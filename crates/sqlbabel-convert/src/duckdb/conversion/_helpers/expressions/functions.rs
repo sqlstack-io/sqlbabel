@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::expressions::date_functions::parsed;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_function;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
 use crate::duckdb::conversion::_helpers::expressions::json::json_function;
+use crate::duckdb::conversion::_helpers::expressions::json_builders::json_builder;
 use crate::duckdb::conversion::_helpers::expressions::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::expressions::list_functions::{
     distinct_within, equatable, list_function,
@@ -24,11 +25,13 @@ use crate::duckdb::conversion::_helpers::support::guards::{
     doubled, float_raise, float_raise_unless_known, known_double, ranged,
 };
 use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    CONDITIONAL_RULE, FUNCTION_KIND, MATH_RULE, POSITION_ARGUMENTS, POSITION_FUNCTION, POSITION_IN,
+    CONDITIONAL_RULE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, MATH_RULE,
+    NAN_SIGN_DIVERGENCE, NAN_SIGN_ERROR, POSITION_ARGUMENTS, POSITION_FUNCTION, POSITION_IN,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -52,6 +55,12 @@ const DOUBLE_FUNCTIONS: &[(&str, &str)] = &[
     ("acosh", "ACOSH"),
     ("atanh", "ATANH"),
 ];
+/// The most decimal places `round_even` of a DOUBLE converts: 10^22 is the largest power of ten a double holds exactly.
+const MAX_EXACT_POWER: i128 = 22;
+/// The largest `x` whose factorial fits in INT64: 20! = 2432902008176640000.
+const FACTORIAL_LIMIT: i128 = 20;
+/// The largest `x` whose factorial DuckDB returns, 33!, the last below HUGEINT's limit.
+const DUCKDB_FACTORIAL_LIMIT: i128 = 33;
 /// The doubles DuckDB's `degrees` and `radians` multiply by: 180 / pi and pi / 180.
 const DEGREES_PER_RADIAN: f64 = 180.0 / std::f64::consts::PI;
 const RADIANS_PER_DEGREE: f64 = std::f64::consts::PI / 180.0;
@@ -161,6 +170,7 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
     }
     if let Some(converted) = text_function(name, &args, site)
         .or_else(|| json_function(name, &args, site))
+        .or_else(|| json_builder(name, &args, site))
         .or_else(|| temporal_function(name, &args, site))
     {
         return converted;
@@ -192,6 +202,59 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             "BigQuery's CBRT may differ from DuckDB's cbrt in the last place: C libraries' cube roots are off by up to 3.67 units".to_owned(),
         )),
         "round_even" | "roundbankers" => round_even(name, &args, site),
+        "fmod" => fmod(name, &args, site),
+        "even" => even(name, &args, site),
+        "signbit" => {
+            let [x] = one(name, &args)?;
+            let _rule = site.log.rule(MATH_RULE);
+            if let Some(Constant::Double(value)) = x.constant {
+                return Ok(constant(Constant::Bool(value.is_sign_negative()), DuckdbType::Boolean));
+            }
+            let x = doubled(name, x)?;
+            site.log.divergence(NAN_SIGN_DIVERGENCE, name);
+            Ok(computed(
+                format!(
+                    "WITH(x AS {}, IF(IS_NAN(x), ERROR({}), x < 0 OR x = 0 AND IEEE_DIVIDE(1, x) < 0))",
+                    x.sql,
+                    string_literal(NAN_SIGN_ERROR)
+                ),
+                DuckdbType::Boolean,
+                true,
+            ))
+        }
+        "factorial" | "!" => factorial(name, &args, site),
+        "gen_random_uuid" | "uuid" | "uuidv4" => {
+            none(name, &args)?;
+            Ok(computed("GENERATE_UUID()".to_owned(), DuckdbType::Uuid, true))
+        }
+        "uuid_extract_version" | "uuid_extract_timestamp" => {
+            let [x] = one(name, &args)?;
+            let x = converted(x.clone(), DuckdbType::Uuid, false, site)?;
+            if let Some(Constant::Null) = x.constant {
+                let result = match name {
+                    "uuid_extract_version" => DuckdbType::Unsigned { bits: 32 },
+                    _ => DuckdbType::TimestampTz,
+                };
+                return Ok(constant(Constant::Null, result));
+            }
+            let version = |uuid: &str| format!("CAST(CONCAT('0x', SUBSTR({uuid}, 15, 1)) AS INT64)");
+            match name {
+                "uuid_extract_version" => Ok(computed(
+                    format!("UNICODE(LOWER(SUBSTR({}, 15, 1))) - {}", x.sql, u32::from(b'0')),
+                    DuckdbType::Unsigned { bits: 32 },
+                    true,
+                )),
+                _ => Ok(computed(
+                    format!(
+                        "WITH(u AS {}, v AS {}, CASE WHEN v = 7 THEN TIMESTAMP_MILLIS(CAST(CONCAT('0x', REPLACE(LEFT(u, 13), '-', '')) AS INT64)) WHEN v IS NOT NULL THEN ERROR(CONCAT('Invalid Input Error: Given UUID is with version ', v, ', not version 7.')) END)",
+                        x.sql,
+                        version("u")
+                    ),
+                    DuckdbType::TimestampTz,
+                    true,
+                )),
+            }
+        }
         "atan2" => {
             let [y, x] = two(name, &args)?;
             let _rule = site.log.rule(MATH_RULE);
@@ -498,6 +561,22 @@ fn round_even(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     let [x, digits] = two(name, args)?;
     let _rule = site.log.rule(MATH_RULE);
     match (x.data_type, &digits.constant) {
+        (DuckdbType::Double, Some(Constant::Int(places)))
+            if (0..=MAX_EXACT_POWER).contains(places) =>
+        {
+            let power = 10f64.powi(i32::try_from(*places).unwrap_or_default());
+            match x.constant {
+                Some(Constant::Double(value)) => {
+                    let rounded = (value * power).round_ties_even() / power;
+                    let kept = match rounded.is_finite() {
+                        true => rounded,
+                        false => value,
+                    };
+                    Ok(constant(Constant::Double(kept), DuckdbType::Double))
+                }
+                _ => Ok(double_round_even(&x.sql, *places)),
+            }
+        }
         (DuckdbType::Decimal { precision, scale }, Some(Constant::Int(value)))
             if (0..=i128::from(scale)).contains(value) =>
         {
@@ -518,6 +597,116 @@ fn round_even(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, R
             ),
         )),
     }
+}
+
+/// DuckDB's `round_even(x, places)` of a DOUBLE: `x * 10^places` rounded half to even and divided back, or `x` itself where the product overflows. BigQuery raises on that overflow, so the SQL scales only magnitudes whose product stays finite, worked out here, and returns `x` above them.
+fn double_round_even(x: &str, places: i128) -> Emitted {
+    let power = 10f64.powi(i32::try_from(places).unwrap_or_default());
+    let mut low = 0f64.to_bits();
+    let mut high = f64::MAX.to_bits();
+    while low < high {
+        let middle = low + (high - low).div_ceil(2);
+        match (f64::from_bits(middle) * power).is_finite() {
+            true => low = middle,
+            false => high = middle - 1,
+        }
+    }
+    let limit = f64::from_bits(low);
+    let scaled = match places {
+        0 => "x".to_owned(),
+        _ => format!("IF(ABS(x) > {limit:?}, 0, x) * {power:?}"),
+    };
+    let divided = match places {
+        0 => String::new(),
+        _ => format!(" / {power:?}"),
+    };
+    let sql = format!(
+        "WITH(x AS {x}, y AS {scaled}, r AS IF(ABS(y - TRUNC(y)) = 0.5, 2 * ROUND(y / 2), ROUND(y)){divided}, \
+         IF(ABS(x) > {limit:?} OR IS_NAN(r), x, r))"
+    );
+    computed(sql, DuckdbType::Double, true)
+}
+
+/// `factorial(x)` and `x!`: DuckDB's HUGEINT product, raising for a negative `x`; BigQuery holds it only up to 20!, so the SQL raises past that, relying on int64_raise.
+fn factorial(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [x] = one(name, args)?;
+    let _rule = site.log.rule(MATH_RULE);
+    if !x.data_type.is_integer() && x.data_type != DuckdbType::Null {
+        return Err(outside_function(
+            name,
+            format!("no rule converts {name} of a {}", x.data_type.name()),
+        ));
+    }
+    if let Some(Constant::Int(value)) = x.constant {
+        if !(0..=DUCKDB_FACTORIAL_LIMIT).contains(&value) {
+            return Err(outside_function(
+                name,
+                format!("DuckDB raises for the factorial of {value}"),
+            ));
+        }
+        return crate::duckdb::conversion::_helpers::expressions::literals::integer_value(
+            (1..=value).product(),
+            DuckdbType::Hugeint,
+        );
+    }
+    site.log.divergence(INT64_RAISE_DIVERGENCE, name);
+    let products: Vec<String> = (1..=FACTORIAL_LIMIT)
+        .scan(1i128, |product, k| {
+            *product *= k;
+            Some(product.to_string())
+        })
+        .collect();
+    Ok(computed(
+        format!(
+            "WITH(x AS {}, CASE WHEN x < 0 THEN ERROR({}) WHEN x > {FACTORIAL_LIMIT} THEN ERROR({}) ELSE [1, {}][OFFSET(x)] END)",
+            x.sql,
+            string_literal("Out of Range Error: factorial of a negative number is undefined"),
+            string_literal(&format!("{INTEGER_OVERFLOW_ERROR} in factorial")),
+            products.join(", ")
+        ),
+        DuckdbType::Hugeint,
+        true,
+    ))
+}
+
+/// `fmod(x, y)`: DuckDB's is `x - y * floor(x / y)` in DOUBLE steps, unlike C's fmod, so `fmod(-7, 2)` is 1.
+fn fmod(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [x, y] = two(name, args)?;
+    let _rule = site.log.rule(MATH_RULE);
+    let (x, y) = (doubled(name, x)?, doubled(name, y)?);
+    if let (Some(x), Some(y)) = (known_double(&x), known_double(&y)) {
+        return Ok(constant(
+            Constant::Double(x - y * (x / y).floor()),
+            DuckdbType::Double,
+        ));
+    }
+    Ok(computed(
+        format!(
+            "WITH(x AS {}, y AS {}, x - y * FLOOR(IEEE_DIVIDE(x, y)))",
+            x.sql, y.sql
+        ),
+        DuckdbType::Double,
+        true,
+    ))
+}
+
+/// `even(x)`: x rounded away from zero to the next even integer.
+fn even(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [x] = one(name, args)?;
+    let _rule = site.log.rule(MATH_RULE);
+    let x = doubled(name, x)?;
+    if let Some(value) = known_double(&x) {
+        let even = ((value.abs() / 2.0).ceil() * 2.0).copysign(value);
+        return Ok(constant(Constant::Double(even), DuckdbType::Double));
+    }
+    Ok(computed(
+        format!(
+            "WITH(x AS {}, IF(x >= 0, CEIL(CEIL(x) / 2) * 2, FLOOR(FLOOR(x) / 2) * 2))",
+            x.sql
+        ),
+        DuckdbType::Double,
+        true,
+    ))
 }
 
 /// `bit_count(x)`: the set bits of x within its type's width.
@@ -573,9 +762,13 @@ fn nullif(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refus
     let nan_safe = data_type != DuckdbType::Double
         || matches!(b.constant, Some(Constant::Double(value)) if !value.is_nan());
     if !nan_safe {
-        return Err(outside_function(
-            name,
-            "DuckDB's nullif treats NaN as equal to NaN and BigQuery's NULLIF does not".to_owned(),
+        return Ok(computed(
+            format!(
+                "WITH(a AS {}, b AS {}, IF(a = b OR IS_NAN(a) AND IS_NAN(b), NULL, a))",
+                a.sql, b.sql
+            ),
+            data_type,
+            true,
         ));
     }
     Ok(computed(
@@ -606,9 +799,27 @@ fn extreme(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refu
     let _rule = site.log.rule(CONDITIONAL_RULE);
     let data_type = shared_type(name, args)?;
     if let (DuckdbType::Double, "least") = (data_type, name) {
-        return Err(outside_function(
-            name,
-            "DuckDB's least skips NaN, which BigQuery's LEAST returns".to_owned(),
+        let [x, y] = args else {
+            return Err(outside_function(
+                name,
+                "no rule skips NaN as DuckDB's least does among more than two values".to_owned(),
+            ));
+        };
+        compare("lt", x, y, site)?;
+        if let (Some(Constant::Double(a)), Some(Constant::Double(b))) = (&x.constant, &y.constant) {
+            let least = match a.is_nan() || b < a {
+                true => *b,
+                false => *a,
+            };
+            return Ok(constant(Constant::Double(least), data_type));
+        }
+        return Ok(computed(
+            format!(
+                "WITH(a AS IFNULL({0}, {1}), b AS IFNULL({1}, {0}), IF(IS_NAN(a) OR b < a, b, a))",
+                x.sql, y.sql
+            ),
+            data_type,
+            true,
         ));
     }
     for (left, right) in args.iter().zip(args.iter().skip(1)) {

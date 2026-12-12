@@ -7,16 +7,22 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
+use crate::duckdb::conversion::_helpers::expressions::lists::unless_null;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::structs::built;
 use crate::duckdb::conversion::_helpers::expressions::text::{arity, case_mapped, text};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, outside_function, understood,
 };
-use crate::duckdb::conversion::constants::{ILIKE_KIND, TEXT_RULE};
+use crate::duckdb::conversion::constants::{ILIKE_KIND, PATTERN_QUOTE_DIVERGENCE, TEXT_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
+/// The highest group number DuckDB's regexp_extract takes.
+const DUCKDB_MAX_GROUP: u8 = 9;
+/// Why a full match raises on a pattern that quotes or escapes past its end, which no wrapping keeps whole.
+const UNWRAPPED_PATTERN_ERROR: &str = "DuckDB matches this whole pattern, which quotes or escapes past its end, so the converted SQL cannot anchor it";
 /// The most capture groups a pattern may hold for its first match to be rewritten: the rewrite adds two, and RE2 rewrites name groups by one digit.
 const FIRST_MATCH_GROUPS: usize = 7;
 
@@ -230,9 +236,20 @@ fn matched(name: &str, args: &[Emitted], full: bool, site: Site<'_>) -> Result<E
             regex_literal(&flagged(&body, insensitive))
         }
         _ if full => {
-            return Err(outside_function(
-                name,
-                "no rule converts a full match of a pattern known only when it runs".to_owned(),
+            let flags = match insensitive {
+                true => "(?i)",
+                false => "",
+            };
+            site.log.divergence(PATTERN_QUOTE_DIVERGENCE, name);
+            return Ok(computed(
+                format!(
+                    r"CASE WHEN {0} IS NULL OR {1} IS NULL THEN NULL WHEN REGEXP_CONTAINS('', {0} || '|') THEN REGEXP_CONTAINS({1}, CONCAT(r'{flags}\A(?:', {0}, r')\z')) ELSE ERROR({2}) END",
+                    pattern.operand(),
+                    x.sql,
+                    string_literal(UNWRAPPED_PATTERN_ERROR)
+                ),
+                DuckdbType::Boolean,
+                true,
             ));
         }
         _ if insensitive => format!("CONCAT('(?i)', {})", pattern.sql),
@@ -307,7 +324,7 @@ fn replaced(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     ))
 }
 
-/// `regexp_extract` of the whole match of a pattern without groups, or of the one group of a pattern with one: BigQuery returns its group 1 whenever it has one, and NULL where DuckDB returns `''`.
+/// `regexp_extract` of the whole match or one group of a known pattern, the other groups made non-capturing as BigQuery's REGEXP_EXTRACT returns its one group, or a STRUCT of the first groups by name; `''` where the match or group is missing, as DuckDB returns.
 fn extracted(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let (x, pattern, group, options) = match args {
         [x, pattern] => (x, pattern, None, None),
@@ -322,11 +339,6 @@ fn extracted(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
     if is_null(&x) || is_null(&pattern) || group.is_some_and(is_null) {
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
-    let group = match group.map(|group| &group.constant) {
-        None => Some(0),
-        Some(Some(Constant::Int(group))) => Some(*group),
-        Some(_) => None,
-    };
     let Some(pattern) = known_text(&pattern) else {
         return Err(outside_function(
             name,
@@ -334,22 +346,67 @@ fn extracted(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         ));
     };
     let groups = regex_groups(pattern).ok_or_else(|| unshaped(name))?;
-    if !matches!((groups, group), (0, Some(0)) | (1, Some(1))) {
-        return Err(outside_function(
-            name,
-            "no rule converts regexp_extract other than the whole match of a pattern without groups or the group of a pattern with one"
-                .to_owned(),
-        ));
-    }
-    Ok(computed(
-        format!(
+    let extract = |keep: usize| -> Result<String, Refusal> {
+        let kept = capturing_only(pattern, keep).ok_or_else(|| {
+            outside_function(
+                name,
+                "no rule converts regexp_extract of a group nested in another or after an alternation at the top"
+                    .to_owned(),
+            )
+        })?;
+        Ok(format!(
             "IFNULL(REGEXP_EXTRACT({0}, {1}), LEFT({0}, 0))",
             x.sql,
-            regex_literal(&flagged(pattern, insensitive))
-        ),
-        DuckdbType::Varchar,
-        true,
-    ))
+            regex_literal(&flagged(&kept, insensitive))
+        ))
+    };
+    match group.map(|group| &group.constant) {
+        Some(Some(Constant::List(names))) => {
+            let names = names
+                .iter()
+                .map(|name| match name {
+                    Constant::Text(name) => Some(name.clone()),
+                    _ => None,
+                })
+                .collect::<Option<Vec<String>>>()
+                .filter(|names| !names.is_empty() && names.len() <= groups)
+                .ok_or_else(|| {
+                    outside_function(
+                        name,
+                        "no rule converts regexp_extract of names other than texts, one for each of the first groups"
+                            .to_owned(),
+                    )
+                })?;
+            let fields = names
+                .into_iter()
+                .enumerate()
+                .map(|(index, field)| {
+                    Ok((field, computed(extract(index + 1)?, DuckdbType::Varchar, true)))
+                })
+                .collect::<Result<Vec<_>, Refusal>>()?;
+            Ok(unless_null(&[&x], built(name, fields)?, site))
+        }
+        None => Ok(computed(extract(0)?, DuckdbType::Varchar, true)),
+        Some(Some(Constant::Int(group))) if *group > i128::from(DUCKDB_MAX_GROUP) => {
+            Err(outside_function(
+                name,
+                format!("DuckDB raises for a group number past {DUCKDB_MAX_GROUP}"),
+            ))
+        }
+        Some(Some(Constant::Int(group))) if *group > groups as i128 => {
+            Ok(computed(format!("LEFT({}, 0)", x.sql), DuckdbType::Varchar, true))
+        }
+        Some(Some(Constant::Int(group))) if *group >= 0 => Ok(computed(
+            extract(*group as usize)?,
+            DuckdbType::Varchar,
+            true,
+        )),
+        _ => Err(outside_function(
+            name,
+            "no rule converts regexp_extract of a group other than a known number from 0 or a list of names"
+                .to_owned(),
+        )),
+    }
 }
 
 /// Whether known options ask to ignore case; `global` when `g` is allowed. Options other than `c`, `i` and that `g` are refused.
@@ -583,6 +640,22 @@ pub(crate) fn capturing_only(pattern: &str, keep: usize) -> Option<String> {
             '[' if !in_class => {
                 in_class = true;
                 written.push(character);
+                for opening in ['^', ']'] {
+                    if characters.get(index + 1) == Some(&opening) {
+                        index += 1;
+                        written.push(opening);
+                    }
+                }
+            }
+            '[' if in_class && characters.get(index + 1) == Some(&':') => {
+                let rest: String = characters[index + 1..].iter().collect();
+                let mut named = rest.chars().peekable();
+                let length = match named_class(&mut named) {
+                    true => 1 + rest.chars().count() - named.count(),
+                    false => 1,
+                };
+                written.extend(&characters[index..index + length]);
+                index += length - 1;
             }
             ']' if in_class => {
                 in_class = false;

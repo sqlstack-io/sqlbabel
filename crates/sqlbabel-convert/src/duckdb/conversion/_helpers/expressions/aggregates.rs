@@ -4,6 +4,9 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
+use crate::duckdb::conversion::_helpers::expressions::json_builders::{
+    key_member, member as json_member,
+};
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::strings::known_text;
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
@@ -17,9 +20,11 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
     AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE,
-    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, LAST_FUNCTION,
-    MEDIAN_DIGITS, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR,
-    RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, SUM_ORDER_ERROR, WITHIN_GROUP_KIND,
+    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE,
+    JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, MEDIAN_DIGITS, NUMERIC_RANGE_DIVERGENCE,
+    RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION,
+    RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, SUM_ORDER_ERROR,
+    WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 use sqlbabel_blocks::floats::constants::{EXACT_DOUBLE_INTEGER, FLOAT_SUM_ORDER};
@@ -37,6 +42,8 @@ pub(crate) const AGGREGATES: &[&str] = &[
     "bool_and",
     "bool_or",
     "string_agg",
+    "json_group_array",
+    "json_group_object",
     "listagg",
     "group_concat",
     "regr_count",
@@ -252,6 +259,8 @@ fn aggregated(
         && !matches!(
             name.as_str(),
             "string_agg"
+                | "json_group_array"
+                | "json_group_object"
                 | "listagg"
                 | "group_concat"
                 | "first"
@@ -270,6 +279,7 @@ fn aggregated(
         "grouping" | "grouping_id" => grouping(&name, &args, &modifiers),
         "countif" | "count_if" => counted_if(&name, &args, &modifiers),
         "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
+        "json_group_array" | "json_group_object" => json_grouped(&name, &args, &modifiers, site),
         "quantile_disc" | "quantile" | "percentile_disc" => quantiled(&name, &args, &modifiers),
         "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
         "list" | "array_agg" => collected(&name, &args, &modifiers),
@@ -448,6 +458,52 @@ fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted
         string_literal(&separator)
     );
     Ok(computed(sql, DuckdbType::Varchar, true))
+}
+
+/// `json_group_array(x)` and `json_group_object(k, v)`: the group's values, or key and value pairs, as one JSON array or object, NULL for no rows; DuckDB writes them in the order rows arrive, so the converted SQL raises where they differ, relying on row_order_raise.
+fn json_grouped(
+    name: &str,
+    args: &[Emitted],
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    if modifiers.distinct
+        || modifiers.filter.is_some()
+        || modifiers.order.is_some()
+        || !modifiers.over.is_empty()
+    {
+        return Err(outside_function(
+            name,
+            "DuckDB's json_group_array and json_group_object are macros, which take no DISTINCT, FILTER, ORDER BY or OVER".to_owned(),
+        ));
+    }
+    let (item, open, close) = match (name, args) {
+        ("json_group_array", [x]) => (json_member(name, x, site)?, "[", "]"),
+        ("json_group_object", [key, value]) if key.data_type == DuckdbType::Varchar => (
+            format!(
+                "CONCAT({}, ':', {})",
+                key_member(name, key, JSON_GROUP_NULL_KEY_ERROR, site)?,
+                json_member(name, value, site)?
+            ),
+            "{",
+            "}",
+        ),
+        _ => {
+            return Err(outside_function(
+                name,
+                "no rule converts these arguments; json_group_object takes a VARCHAR key and a value".to_owned(),
+            ));
+        }
+    };
+    site.log.divergence(ROW_ORDER_DIVERGENCE, name);
+    Ok(computed(
+        format!(
+            "IF(COUNT(DISTINCT {item}) > 1, ERROR({}), CONCAT('{open}', STRING_AGG({item}, ','), '{close}'))",
+            string_literal(ROW_ORDER_ERROR)
+        ),
+        DuckdbType::Json,
+        true,
+    ))
 }
 
 /// `quantile_disc(x, q)`: the `max(ceil(n * q), 1)`th smallest of the `n` non-NULL values, which DuckDB computes exactly for a known decimal `q`, as the converted SQL does in integers.
@@ -862,7 +918,8 @@ fn plain(
         .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
     let (bigquery, data_type) = match (name, x.data_type) {
         ("count", _) => ("COUNT", DuckdbType::BIGINT),
-        ("min" | "max", DuckdbType::Double | DuckdbType::Interval | DuckdbType::Json) => {
+        ("min" | "max", DuckdbType::Double) => return Ok(double_extreme(name, x, modifiers, site)),
+        ("min" | "max", DuckdbType::Interval | DuckdbType::Json) => {
             return Err(outside_function(
                 name,
                 format!(
@@ -882,6 +939,16 @@ fn plain(
             site.log.divergence(INT64_RAISE_DIVERGENCE, name);
             ("SUM", DuckdbType::Hugeint)
         }
+        ("sum", DuckdbType::Decimal { scale, .. }) => {
+            site.log.divergence(NUMERIC_RANGE_DIVERGENCE, name);
+            (
+                "SUM",
+                DuckdbType::Decimal {
+                    precision: 38,
+                    scale,
+                },
+            )
+        }
         _ => {
             return Err(outside_function(
                 name,
@@ -896,6 +963,24 @@ fn plain(
         modifiers.over
     );
     Ok(computed(sql, data_type, true))
+}
+
+/// `min(x)` or `max(x)` of DOUBLE values as DuckDB orders them: NaN after every number, so `min` skips NaN unless no number is left. Zeros of both signs tie and DuckDB returns either, so the SQL raises where the result is zero and the values hold both, relying on zero_sign_ties.
+fn double_extreme(name: &str, x: &Emitted, modifiers: &Modifiers, site: Site<'_>) -> Emitted {
+    site.log.divergence(ZERO_SIGN_DIVERGENCE, name);
+    let (value, over) = (filtered(x, modifiers), &modifiers.over);
+    let result = match name {
+        "min" => {
+            format!("IFNULL(MIN(IF(IS_NAN({value}), NULL, {value})){over}, MAX({value}){over})")
+        }
+        _ => format!("MAX({value}){over}"),
+    };
+    let zero = format!("IF({value} = 0, IEEE_DIVIDE(1, {value}), NULL)");
+    let sql = format!(
+        "IF({result} = 0 AND MIN({zero}){over} <> MAX({zero}){over}, ERROR({}), {result})",
+        string_literal(ZERO_SIGN_ERROR)
+    );
+    computed(sql, DuckdbType::Double, true)
 }
 
 /// Whether the call has no DISTINCT, FILTER, ORDER BY or window.

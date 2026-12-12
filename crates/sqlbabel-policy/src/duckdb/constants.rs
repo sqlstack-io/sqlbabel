@@ -20,6 +20,17 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "numeric_range_raise",
+        title: "DECIMAL sums raise past NUMERIC's 29 digits",
+        differs: "DuckDB sums DECIMAL values into a DECIMAL of up to 38 digits, where BigQuery's \
+                  NUMERIC holds 29 digits before the point and raises beyond them.",
+        details: None,
+        fine_when: "Every DECIMAL sum stays within 29 digits before the point.",
+        wrong_when: "A sum grows past them: the converted SQL raises an error where DuckDB returns \
+                     a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "text_raise",
         title: "BigQuery reads less text as a number or a boolean",
         differs: "BigQuery's CAST rejects text DuckDB reads, such as '1.5' or '1e3' as an integer, \
@@ -270,6 +281,59 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
+        name: "double_text_raise",
+        title: "A few DOUBLE values raise when written as text",
+        differs: "DuckDB writes a DOUBLE as text by its shortest round-trip digits, which the \
+                  converted SQL rebuilds from BigQuery's text. It cannot for a 16-digit shortest \
+                  form, a value below 2.2e-308 or a NaN, whose sign BigQuery cannot read.",
+        details: Some(
+            "The converted SQL raises \"DuckDB writes this DOUBLE as text in a form BigQuery \
+             cannot write\". Casts to text and the JSON builders, such as to_json and \
+             json_object, write a DOUBLE's text.",
+        ),
+        fine_when: "No DOUBLE written as text has a 16-digit shortest form, lies below 2.2e-308 \
+                    or is NaN.",
+        wrong_when: "A DOUBLE written as text is one of those: the converted SQL raises an error \
+                     where DuckDB returns text, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "grapheme_raise",
+        title: "Grapheme functions and reverse raise on joined characters",
+        differs: "DuckDB's grapheme functions and reverse count text by grapheme clusters, where a \
+                  combining mark, a joiner or another joining character joins its neighbour. \
+                  BigQuery counts characters.",
+        details: Some(
+            "The converted SQL raises \"DuckDB counts this text by grapheme clusters\" where the \
+             text holds a joining character, or a code point BigQuery's patterns know no \
+             category of. Text holding neither counts the same in both engines, since DuckDB \
+             keeps a carriage return and a line feed apart.",
+        ),
+        fine_when: "The text holds no combining mark, joiner, variation selector, regional \
+                    indicator, emoji modifier, conjoining Hangul jamo, spacing mark or prepended \
+                    letter.",
+        wrong_when: "The text holds one: the converted SQL raises an error where DuckDB returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "unicode_normalization",
+        title: "Normalization raises on characters newer than DuckDB's Unicode tables",
+        differs: "DuckDB 2.0 normalizes text with Unicode 15.1's tables and leaves alone a \
+                  character Unicode 16, 17 or 18 added, which BigQuery's NFC may compose, reorder \
+                  or decompose.",
+        details: Some(
+            "The converted nfc_normalize is BigQuery's NFC, and strip_accents is NFC of NFD less \
+             every mark; both give DuckDB's result for every character Unicode 15.1 assigns. \
+             The converted SQL raises \"DuckDB's Unicode tables predate a character of this \
+             text\" on any other.",
+        ),
+        fine_when: "The text holds only characters Unicode 15.1 assigns.",
+        wrong_when: "The text holds a character added later: the converted SQL raises an error \
+                     where DuckDB returns text, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "temporal_range_raise",
         title: "BigQuery holds no infinite or out-of-range date, time or interval",
         differs: "BigQuery's dates, datetimes and timestamps hold years 1 to 9999 with no \
@@ -359,6 +423,52 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Member,
     },
     KnownDifference {
+        name: "nan_sign_raise",
+        title: "signbit raises for a NaN",
+        differs: "DuckDB's signbit reads a NaN's sign bit, which depends on how the NaN arose, and \
+                  BigQuery has no function that reads it.",
+        details: Some(
+            "The converted SQL raises \"DuckDB reads the sign bit of a NaN\" and returns DuckDB's \
+             answer for every other value, -0.0 included.",
+        ),
+        fine_when: "No value whose sign bit is read is NaN.",
+        wrong_when: "A value is NaN: the converted SQL raises an error where DuckDB returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "pattern_quote_raise",
+        title: "regexp_full_match raises for a column pattern that quotes or escapes past its end",
+        differs: "DuckDB matches the whole text against the pattern. The converted SQL anchors a \
+                  pattern from a column inside a group, which a \\Q quote left open or a lone \
+                  trailing backslash would swallow.",
+        details: Some(
+            "The converted SQL raises \"DuckDB matches this whole pattern, which quotes or \
+             escapes past its end\" for such a pattern and returns DuckDB's answer for every \
+             other. A pattern written in the statement is anchored at conversion.",
+        ),
+        fine_when: "No pattern read from a column opens a \\Q quote it never closes or ends in a \
+                    lone backslash.",
+        wrong_when: "A pattern does: the converted SQL raises an error where DuckDB returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "zero_sign_ties",
+        title: "min and max of DOUBLE values raise where zeros of both signs tie",
+        differs: "DuckDB's min and max treat 0.0 and -0.0 as equal and return whichever the order \
+                  it reads rows in reaches, where BigQuery returns its own pick.",
+        details: Some(
+            "The converted SQL orders NaN after every number, as DuckDB does, and raises \
+             \"DuckDB returns either signed zero where min or max reaches a zero\" where the \
+             result is zero and the values hold zeros of both signs.",
+        ),
+        fine_when: "The result is not zero, or the values hold zeros of one sign.",
+        wrong_when: "The result is zero and the values hold both 0.0 and -0.0: the converted SQL \
+                     raises an error where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "arg_max_ties",
         title: "arg_max and arg_min raise where tied rows hold several values",
         differs: "arg_max, arg_min and their kin return the value of any one of the rows tying on \
@@ -374,6 +484,20 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         fine_when: "The rows tying on the deciding value hold one value.",
         wrong_when: "Tied rows hold several values: the converted SQL raises an error where DuckDB \
                      returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "row_order_raise",
+        title: "json_group_array and json_group_object raise where a group's values differ",
+        differs: "json_group_array and json_group_object write a group's values in the order \
+                  DuckDB reads rows, which BigQuery does not keep, and take no ORDER BY.",
+        details: Some(
+            "The converted SQL raises \"DuckDB writes a group's values in the order rows \
+             arrive\" where a group of several rows holds different values.",
+        ),
+        fine_when: "Each group holds one row, or values that are all alike.",
+        wrong_when: "A group's values differ: the converted SQL raises an error where DuckDB \
+                     returns JSON, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

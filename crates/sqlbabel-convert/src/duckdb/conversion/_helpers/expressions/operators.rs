@@ -8,16 +8,18 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expre
 use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, number, numeric_fits,
 };
+use crate::duckdb::conversion::_helpers::expressions::text::case_mapped;
 use crate::duckdb::conversion::_helpers::support::guards::{
     doubled, float_raise_unless_known, known_double, ranged,
 };
 use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, node_kind, outside, understood,
 };
 use crate::duckdb::conversion::constants::{
-    ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DOUBLE_ZERO, INTEGER_OVERFLOW_ERROR,
-    LOGIC_RULE, NUMERIC_INTEGER_DIGITS,
+    ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DECIMAL_PRODUCT_OVERFLOW_ERROR, DOUBLE_ZERO,
+    INT64_DECIMAL_WIDTH, INTEGER_OVERFLOW_ERROR, LOGIC_RULE, NUMERIC_INTEGER_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
@@ -122,6 +124,7 @@ fn decimal_type(operator: Arithmetic, left: DuckdbType, right: DuckdbType) -> Du
     let scale = s1.max(s2);
     let whole = (p1 - s1).max(p2 - s2);
     let (precision, scale) = match operator {
+        Arithmetic::Multiply if narrow_product(left, right) => (INT64_DECIMAL_WIDTH, s1 + s2),
         Arithmetic::Multiply => (p1 + p2, s1 + s2),
         Arithmetic::Modulo => (whole + scale, scale),
         _ => (whole + scale + 1, scale),
@@ -130,6 +133,39 @@ fn decimal_type(operator: Arithmetic, left: DuckdbType, right: DuckdbType) -> Du
         precision: precision.min(38),
         scale,
     }
+}
+
+/// Whether DuckDB keeps a DECIMAL product in 18 digits and raises past them: its operands' digits add up to more than 18, neither operand has more than 18 and the product has fewer than 18 places.
+fn narrow_product(left: DuckdbType, right: DuckdbType) -> bool {
+    let (p1, s1) = left.as_decimal().unwrap_or((10, 0));
+    let (p2, s2) = right.as_decimal().unwrap_or((10, 0));
+    p1 + p2 > INT64_DECIMAL_WIDTH
+        && p1.max(p2) <= INT64_DECIMAL_WIDTH
+        && s1 + s2 < INT64_DECIMAL_WIDTH
+}
+
+/// A DECIMAL product DuckDB keeps in 18 digits: BigQuery's NUMERIC product, raising as DuckDB does where it reaches 10^(18 - scale); known operands fold.
+fn narrow_multiplied(left: &Emitted, right: &Emitted, data_type: DuckdbType) -> Emitted {
+    let scale = data_type.as_decimal().map_or(0, |(_, scale)| scale);
+    let limit = 10i128.pow(u32::from(INT64_DECIMAL_WIDTH - scale));
+    let raise = format!("ERROR({})", string_literal(DECIMAL_PRODUCT_OVERFLOW_ERROR));
+    if let (Some(a), Some(b)) = (scaled(left, data_type), scaled(right, data_type)) {
+        return match a.checked_mul(b) {
+            Some(value) if value.unsigned_abs() < 10u128.pow(u32::from(INT64_DECIMAL_WIDTH)) => {
+                constant(Constant::Decimal(value), data_type)
+            }
+            _ => computed(raise, data_type, true),
+        };
+    }
+    let product = infix(left, "*", right, data_type);
+    computed(
+        format!(
+            "WITH(p AS {}, IF(ABS(p) >= {limit}, {raise}, p))",
+            product.sql
+        ),
+        data_type,
+        true,
+    )
 }
 
 /// `x + y`, `x - y`, `x * y`, `x / y`, `x // y`, `x % y` and `x ** y`.
@@ -195,6 +231,9 @@ pub(crate) fn apply(
                 && let Some(value) = fold_decimal(operator, (a, b), (&left, &right))
             {
                 return decimal(value, data_type);
+            }
+            if operator == Arithmetic::Multiply && narrow_product(left.data_type, right.data_type) {
+                return Ok(narrow_multiplied(&left, &right, data_type));
             }
             Ok(match operator {
                 Arithmetic::Modulo => {
@@ -346,8 +385,38 @@ pub(crate) fn plus(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
 
 /// A comparison node: `=`, `<>`, `<`, `<=`, `>`, `>=` and `IS [NOT] DISTINCT FROM`.
 pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let (left, right) = operands(payload, kind, site)?;
+    let pair = understood(payload, kind, &["left", "right"])?;
+    let (left, right) = (field(pair, "left"), field(pair, "right"));
+    let (left_nocase, right_nocase) = (nocase(left)?, nocase(right)?);
+    if left_nocase.is_none() && right_nocase.is_none() {
+        let (left, right) = operands(payload, kind, site)?;
+        return compare(kind, &left, &right, site);
+    }
+    let lowered = |side: &Value| -> Result<Emitted, Refusal> {
+        case_mapped("lower", &[expression(side, site)?], false, site)
+    };
+    let left = lowered(left_nocase.unwrap_or(left))?;
+    let right = lowered(right_nocase.unwrap_or(right))?;
     compare(kind, &left, &right, site)
+}
+
+/// The operand under `COLLATE NOCASE`, which DuckDB compares as both sides lowercased; `None` for an operand without a collation, and a refusal for any other collation.
+fn nocase(operand: &Value) -> Result<Option<&Value>, Refusal> {
+    let Some(("collation", node)) = node_kind(operand) else {
+        return Ok(None);
+    };
+    let node = understood(
+        node,
+        "collation",
+        &["this", "collation", "quoted", "double_quoted"],
+    )?;
+    match field(node, "collation").as_str() {
+        Some(name) if name.eq_ignore_ascii_case("nocase") => Ok(Some(field(node, "this"))),
+        _ => Err(outside(
+            "collation",
+            "no rule converts a collation other than NOCASE".to_owned(),
+        )),
+    }
 }
 
 /// Two operands compared as DuckDB compares them, where NaN equals itself and sorts above every number.
@@ -645,6 +714,93 @@ pub(crate) fn bitwise_pair(
         return integer_value(value, data_type);
     }
     Ok(infix(left, symbol, right, data_type))
+}
+
+/// `x << s` and `x >> s` over signed integers, shifted as DuckDB shifts within the result's width. A left shift raises for a negative shift, a negative value, a shift past the width of any value but 0, and an overflow. A right shift is arithmetic and gives 0 for a shift outside the width; BigQuery's `>>` is logical, so a negative value shifts as its complement.
+pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (left, right) = operands(payload, kind, site)?;
+    let _rule = site.log.rule(BITWISE_RULE);
+    let symbol = match kind {
+        "bitwise_left_shift" => "<<",
+        _ => ">>",
+    };
+    let data_type = integer_type(&left, &right);
+    let signed = |side: &Emitted| {
+        side.data_type == DuckdbType::Null
+            || matches!(side.data_type, DuckdbType::Signed { bits } if bits <= 64)
+    };
+    let (DuckdbType::Signed { bits }, true, true) = (data_type, signed(&left), signed(&right))
+    else {
+        return Err(outside(
+            kind,
+            format!(
+                "no rule applies {symbol} to a {} and a {}",
+                left.data_type.name(),
+                right.data_type.name()
+            ),
+        ));
+    };
+    let high = (1i128 << (bits - 1)) - 1;
+    if let (Some(Constant::Int(x)), Some(Constant::Int(s))) = (&left.constant, &right.constant) {
+        let (x, s) = (*x, *s);
+        let value = match symbol {
+            "<<" if s < 0 || x < 0 || (x != 0 && (s >= i128::from(bits) || x > high >> s)) => {
+                return Err(outside(kind, format!("DuckDB raises for {x} << {s}")));
+            }
+            "<<" if x == 0 => 0,
+            "<<" => x << s,
+            _ if s < 0 || s >= i128::from(bits) => 0,
+            _ => x >> s,
+        };
+        return integer_value(value, data_type);
+    }
+    let raise = |message: &str| {
+        format!(
+            "ERROR({})",
+            string_literal(&format!("Out of Range Error: {message}"))
+        )
+    };
+    if let Some(Constant::Int(s)) = right.constant {
+        let x = left.operand();
+        let sql = match symbol {
+            "<<" if (0..i128::from(bits)).contains(&s) => format!(
+                "IF({x} < 0, {}, IF({x} > {}, {}, {x} << {s}))",
+                raise("Cannot left-shift negative number"),
+                high >> s,
+                raise("Overflow in left shift"),
+            ),
+            "<<" => {
+                return Err(outside(
+                    kind,
+                    format!("DuckDB raises for a left shift by {s} of any value but 0"),
+                ));
+            }
+            _ if (0..i128::from(bits)).contains(&s) => {
+                format!("IF({x} < 0, ~(~{x} >> {s}), {x} >> {s})")
+            }
+            _ => format!("IF({x} IS NULL, NULL, 0)"),
+        };
+        return Ok(computed(sql, data_type, true));
+    }
+    let body = match symbol {
+        "<<" => format!(
+            "CASE WHEN x IS NULL OR s IS NULL THEN NULL WHEN s < 0 THEN {} WHEN x < 0 THEN {} \
+             WHEN x = 0 THEN 0 WHEN s >= {bits} THEN {} WHEN x > {high} >> s THEN {} ELSE x << s END",
+            raise("Cannot left-shift by negative number"),
+            raise("Cannot left-shift negative number"),
+            raise("Left-shift value is out of range"),
+            raise("Overflow in left shift"),
+        ),
+        _ => format!(
+            "CASE WHEN x IS NULL OR s IS NULL THEN NULL WHEN s < 0 OR s >= {bits} THEN 0 \
+             WHEN x < 0 THEN ~(~x >> s) ELSE x >> s END"
+        ),
+    };
+    Ok(computed(
+        format!("WITH(x AS {}, s AS {}, {body})", left.sql, right.sql),
+        data_type,
+        true,
+    ))
 }
 
 /// `~x`: the complement within the operand's width, which for an unsigned type is its largest value less `x`.

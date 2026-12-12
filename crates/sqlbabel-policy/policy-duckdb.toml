@@ -49,6 +49,12 @@ free = { s = [0, 9], "p - s" = [0, 29] }
 reason = "NUMERIC is BigQuery's only decimal result type and holds 29 digits before the point and 9 after, so a DuckDB DECIMAL within those bounds returns the same values; they compare by value, whatever the scale. A wider DECIMAL is not admitted, since BigQuery would round its extra scale or raise."
 
 [[comparator.type_equality]]
+snowflake = "NUMERIC"
+duckdb = "DECIMAL(p,s)"
+free = { s = [0, 9], "p - s" = [30, 38] }
+reason = "DuckDB returns the sum of a DECIMAL as DECIMAL(38, s), wider than NUMERIC's 29 digits before the point. BigQuery's NUMERIC holds only values within its range and raises beyond it, relying on numeric_range_raise, so the values both engines return compare exactly, by value."
+
+[[comparator.type_equality]]
 snowflake = "INT64"
 duckdb = "TINYINT"
 reason = "BigQuery's one integer type holds every TINYINT value; the values compare exactly."
@@ -165,16 +171,24 @@ failure = "loud"
 reason = "BigQuery raises on a FLOAT64 overflow and on an argument outside a function's domain, such as SQRT(-1), LN(0) or ACOS(2), where DuckDB returns an infinity or NaN. Every other value is the same. The failure is loud, never a wrong value."
 native_errors = ["double overflow*", "Floating point error in function*", "Argument to SQRT cannot be negative*"]
 
+[divergences.numeric_range_raise]
+constructs = ["fn:sum"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB sums DECIMAL values into a DECIMAL(38, s), which holds up to 38 digits, where BigQuery's NUMERIC holds 29 before the point and raises beyond them. Every sum within NUMERIC is the same. The failure is loud, never a wrong value."
+native_errors = ["numeric overflow*", "Error in SUM aggregation: numeric overflow*"]
+
 [divergences.text_raise]
 constructs = ["node:cast", "fn:strptime", "fn:try_strptime"]
 replay = "warn"
 default = "allow"
 failure = "loud"
 reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a time than DuckDB's: it rejects '1.5' and '1e3' as integers, '1_000' as any number, 't', 'yes' and '1' as booleans, and a date or time with a missing seconds field, a space around it, an offset DuckDB ignores or more than six digits after the point. Text both read converts to the same value; text only DuckDB reads raises. The failure is loud, never a wrong value."
-native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
+native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Bad BIGNUMERIC value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
 
 [divergences.int64_raise]
-constructs = ["node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg"]
+constructs = ["fn:factorial", "fn:!", "fn:parse_formatted_bytes", "fn:md5_number_upper", "fn:md5_number_lower", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -279,6 +293,30 @@ default = "refuse"
 failure = "value"
 reason = "Allowed, lower and upper convert to BigQuery's LOWER and UPPER with no guard. DuckDB and BigQuery map 57 characters' lower case and 157 characters' upper case differently, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota; text holding one gets BigQuery's case, with no error. `sqlbabel explain case_mapping` lists them. --strict ignores the allowance and keeps the guard."
 
+[divergences.double_text_raise]
+constructs = ["node:cast", "fn:to_json", "fn:json_quote", "fn:json_array", "fn:json_object", "fn:array_to_json", "fn:row_to_json"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB writes a DOUBLE as text as Python's repr does: its shortest round-trip digits, positional while 1e-4 <= |x| < 1e16 with .0 on a whole value, such as 12.0, 0.0001 and 1e-05, and -nan for a NaN whose sign bit is set. BigQuery's CAST to STRING gives %.15g digits, or %.17g where those do not read back, so the converted SQL rebuilds DuckDB's text from them. It cannot where the shortest form has 16 digits, below 2.2e-308, or for a NaN, whose sign BigQuery cannot read, so the SQL raises on those values. The failure is loud, never a wrong value."
+native_errors = ["DuckDB writes this DOUBLE as text in a form BigQuery cannot write*"]
+
+[divergences.grapheme_raise]
+constructs = ["fn:left_grapheme", "fn:right_grapheme", "fn:substring_grapheme", "fn:length_grapheme", "fn:reverse"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's grapheme functions and reverse count text by grapheme clusters, where a combining mark, a joiner, a variation selector, a regional indicator pair, an emoji modifier, a conjoining Hangul jamo, a spacing mark or a prepended letter joins its neighbour. BigQuery counts characters. The converted SQL counts characters where the text holds none of those, and every such text gives the same answer, since DuckDB keeps a carriage return and line feed apart; it raises where the text holds one, or a code point BigQuery's patterns know no category of. The failure is loud, never a wrong value."
+native_errors = ["DuckDB counts this text by grapheme clusters*"]
+
+[divergences.unicode_normalization]
+constructs = ["fn:nfc_normalize", "fn:strip_accents"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB 2.0 normalizes with Unicode 15.1's tables and BigQuery with later ones. nfc_normalize converts to NORMALIZE(x, NFC) and strip_accents to NFC of NFD less every mark, which give DuckDB's results for every character 15.1 assigns. Unicode 16, 17 and 18 added characters NFC may compose, reorder or decompose, characters that start a new composition, and new marks; DuckDB leaves them alone, so the SQL raises where the text holds one. The failure is loud, never a wrong value."
+native_errors = ["DuckDB's Unicode tables predate a character of this text*"]
+
 [divergences.json_number_raise]
 constructs = ["node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value", "node:cast"]
 replay = "warn"
@@ -340,6 +378,30 @@ reason = "DuckDB's first and last without ORDER BY return the value of the first
 # arg_max, arg_min and their kin return the value of one of the rows tying on the value that
 # decides the result, which DuckDB takes from the order it reads rows in.
 
+[divergences.nan_sign_raise]
+constructs = ["fn:signbit"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's signbit reads a NaN's sign bit, which depends on how the NaN arose: 'NaN' cast from text is positive and inf - inf negative on x86. BigQuery has no function reading a NaN's sign, so the converted SQL raises for a NaN and returns DuckDB's answer for every other value, -0.0 included. The failure is loud, never a wrong value."
+native_errors = ["DuckDB reads the sign bit of a NaN*"]
+
+[divergences.pattern_quote_raise]
+constructs = ["fn:regexp_full_match"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's regexp_full_match matches the whole text against a pattern. Where the pattern comes from a column, the converted SQL anchors it inside a group, which keeps its meaning unless the pattern opens a \\Q quote it never closes or ends in a lone backslash: those swallow the group's end. The converted SQL raises for such a pattern and returns DuckDB's answer for every other. The failure is loud, never a wrong value."
+native_errors = ["DuckDB matches this whole pattern, which quotes or escapes past its end*"]
+
+[divergences.zero_sign_ties]
+constructs = ["fn:min", "fn:max"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's min and max of DOUBLE values order NaN after every number, which the converted SQL follows, and treat 0.0 and -0.0 as equal, returning the one the order DuckDB reads rows in reaches; BigQuery returns its own pick. The converted SQL returns the same value everywhere else and raises where the result is zero and the values hold zeros of both signs. The failure is loud, never a wrong value."
+native_errors = ["DuckDB returns either signed zero where min or max reaches a zero*"]
+
 [divergences.arg_max_ties]
 constructs = ["fn:arg_max", "fn:arg_min", "fn:max_by", "fn:min_by", "fn:arg_max_null", "fn:arg_min_null", "fn:arg_max_nulls_last", "fn:arg_min_nulls_last"]
 replay = "warn"
@@ -347,6 +409,14 @@ default = "allow"
 failure = "loud"
 reason = "arg_max, arg_min and their kin return the value of one of the rows tying on the value that decides the result, which DuckDB takes from the order it reads rows in, and list the top n rows' values with tied rows in that order. The converted SQL returns the value where the tied rows hold one value, and a list where breaking ties by the value up or down lists the same values, and raises otherwise. A deciding column of distinct values never ties and relies on nothing. The failure is loud, never a wrong value."
 native_errors = ["DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min*"]
+
+[divergences.row_order_raise]
+constructs = ["fn:json_group_array", "fn:json_group_object"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "json_group_array and json_group_object write a group's values in the order DuckDB reads rows, which BigQuery does not keep, and take no ORDER BY. The converted SQL writes the group where its values are alike, or it has one row, and raises where they differ. The failure is loud, never a wrong value."
+native_errors = ["DuckDB writes a group's values in the order rows arrive*"]
 
 # reservoir_quantile keeps a sample of its input once the input outgrows the reservoir, chosen at
 # random.
@@ -380,3 +450,15 @@ required = ["type-combination"]
 [edge_cases.effect]
 description = "Per-form effect obligations: each DDL and DML form's cases, their statements' outcomes and the state their probes read before and after, measured against BigQuery's recorded receipts for their conversion."
 required = ["effect"]
+
+[expected_divergences]
+"translation/expressions/cast.double-colon.toml#t008_boundary" = "double_text_raise"
+"translation/functions/numeric.signbit.toml#t003_boundary" = "nan_sign_raise"
+"translation/functions/text.md5-number-lower.toml#t001_types" = "int64_raise"
+"translation/functions/text.md5-number-lower.toml#t004_boundary" = "int64_raise"
+"translation/functions/text.md5-number-upper.toml#t001_types" = "int64_raise"
+"translation/functions/text.md5-number-upper.toml#t004_boundary" = "int64_raise"
+"translation/functions/utility.md5-number-lower.toml#t001_types" = "int64_raise"
+"translation/functions/utility.md5-number-lower.toml#t004_boundary" = "int64_raise"
+"translation/functions/utility.md5-number-upper.toml#t001_types" = "int64_raise"
+"translation/functions/utility.md5-number-upper.toml#t004_boundary" = "int64_raise"

@@ -14,6 +14,16 @@ const BIGQUERY_FIXTURE: &str =
 fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
     let test_cases = [
         ConvertTestCase {
+            description: "regexp_extract of the second of two groups makes the first non-capturing, as BigQuery's REGEXP_EXTRACT returns its one group",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '(a)(b)', 2) AS r FROM input",
+            expected_sql: "SELECT IFNULL(REGEXP_EXTRACT(CAST(i AS STRING), '(?:a)(b)'), LEFT(CAST(i AS STRING), 0)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "regexp_extract of a group past the pattern's groups is empty text, where the parentheses stand in a class",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '[[:alpha:]()]', 1) AS r FROM input",
+            expected_sql: "SELECT LEFT(CAST(i AS STRING), 0) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "INTEGER addition raises where DuckDB's INT32 overflows, though BigQuery computes in INT64",
             query: "SELECT i + 1 AS r FROM input",
             expected_sql: "SELECT WITH(v AS i + 1, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 addition'), v)) AS r FROM input",
@@ -24,6 +34,21 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[\x{130}\x{3a3}\x{1c89}\x{a7cb}-\x{a7dc}\x{10d50}-\x{10d65}\x{16ea0}-\x{16eb8}]'), ERROR('DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery\'s result'), LOWER(CAST(i AS STRING))) AS r FROM input",
         },
         ConvertTestCase {
+            description: "reverse of a column raises where the text may join a grapheme cluster, and length_grapheme of ASCII text counts characters with no guard",
+            query: "SELECT reverse(CAST(i AS VARCHAR)) AS r, length_grapheme('DuckDB') AS s FROM input",
+            expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[^\p{L}\p{N}\p{P}\p{S}\p{Z}\p{Cc}\p{Co}]|[\x{1100}-\x{11FF}\x{A960}-\x{A97F}\x{D7B0}-\x{D7FF}\x{1F1E6}-\x{1F1FF}\x{1F3FB}-\x{1F3FF}\x{FF9E}\x{FF9F}\x{E33}\x{EB3}\x{D4E}\x{11000}-\x{11FFF}]'), ERROR('DuckDB counts this text by grapheme clusters, which join characters BigQuery counts apart'), REVERSE(CAST(i AS STRING))) AS r, LENGTH('DuckDB') AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "strip_accents of a column strips marks after NFD and raises on characters added after DuckDB's Unicode; nfc_normalize of known text holding none needs no guard, and of ASCII text is the text",
+            query: "SELECT strip_accents(CAST(i AS VARCHAR)) AS r, nfc_normalize('été') AS s, nfc_normalize('DuckDB') AS t FROM input",
+            expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[\x{5c8}-\x{5c9}\x{897}\x{1acf}-\x{1af0}\x{105c9}\x{105e4}\x{10d69}-\x{10d6d}\x{10ecb}-\x{10ecf}\x{10ef0}-\x{10efc}\x{11383}\x{11385}\x{1138e}\x{11391}\x{113b8}-\x{113c0}\x{113c2}\x{113c5}\x{113c7}-\x{113ca}\x{113cc}-\x{113d0}\x{113d2}\x{113e1}-\x{113e2}\x{11b60}-\x{11b67}\x{11f5a}\x{1611e}-\x{1612f}\x{16d67}-\x{16d6a}\x{1d127}-\x{1d128}\x{1d250}-\x{1d252}\x{1d25b}-\x{1d25c}\x{1d25f}\x{1d280}-\x{1d281}\x{1e5ee}-\x{1e5ef}\x{1e6e3}\x{1e6e6}\x{1e6ee}-\x{1e6ef}\x{1e6f5}]'), ERROR('DuckDB\'s Unicode tables predate a character of this text, which BigQuery normalizes'), NORMALIZE(REGEXP_REPLACE(NORMALIZE(CAST(i AS STRING), NFD), r'\pM', ''), NFC)) AS r, NORMALIZE('été', NFC) AS s, 'DuckDB' AS t FROM input",
+        },
+        ConvertTestCase {
+            description: "md5_number_lower reads the digest's last 8 bytes and md5_number_upper its first 8, each little-endian, raising past INT64",
+            query: "SELECT md5_number_lower(CAST(i AS VARCHAR)) AS r, md5_number_upper(CAST(i AS VARCHAR)) AS s FROM input",
+            expected_sql: r"SELECT WITH(b AS REVERSE(SUBSTR(MD5(CAST(i AS STRING)), 9, 8)), IF(b >= b'\x80', ERROR('Integer Overflow in md5_number_lower'), CAST(CONCAT('0x', TO_HEX(b)) AS INT64))) AS r, WITH(b AS REVERSE(SUBSTR(MD5(CAST(i AS STRING)), 1, 8)), IF(b >= b'\x80', ERROR('Integer Overflow in md5_number_upper'), CAST(CONCAT('0x', TO_HEX(b)) AS INT64))) AS s FROM input",
+        },
+        ConvertTestCase {
             description: "upper of plain text folds to BigQuery's UPPER, with no guard",
             query: "SELECT upper('DuckDB') AS r FROM input",
             expected_sql: "SELECT UPPER('DuckDB') AS r FROM input",
@@ -32,6 +57,21 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             description: "upper of text holding a sharp s folds to the error",
             query: "SELECT upper('straße') AS r FROM input",
             expected_sql: "SELECT ERROR('DuckDB and BigQuery uppercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery\\'s result') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "known numbers fold to DuckDB's own results: a DOUBLE's text as Python's repr writes it, even, round_even, factorial, shifts and signbit",
+            query: "SELECT CAST(12.0 AS DOUBLE)::VARCHAR AS r, CAST(1e16 AS DOUBLE)::VARCHAR AS s, CAST(0.0001 AS DOUBLE)::VARCHAR AS t, CAST(1e-5 AS DOUBLE)::VARCHAR AS u, even(-2.5) AS v, round_even(CAST(2.675 AS DOUBLE), 2) AS w, factorial(20) AS x, 3 << 3 AS y, (-8) >> 1 AS z, signbit(CAST('-0.0' AS DOUBLE)) AS q FROM input",
+            expected_sql: "SELECT '12.0' AS r, '1e+16' AS s, '0.0001' AS t, '1e-05' AS u, -4.0 AS v, 2.68 AS w, 2432902008176640000 AS x, 24 AS y, -4 AS z, TRUE AS q FROM input",
+        },
+        ConvertTestCase {
+            description: "a left shift by a known amount raises for a negative value and an overflow of the INTEGER; a right shift is arithmetic, and 0 past the width",
+            query: "SELECT i << 2 AS r, b >> 1 AS s, b >> 70 AS t FROM input",
+            expected_sql: "SELECT IF(i < 0, ERROR('Out of Range Error: Cannot left-shift negative number'), IF(i > 536870911, ERROR('Out of Range Error: Overflow in left shift'), i << 2)) AS r, IF(b < 0, ~(~b >> 1), b >> 1) AS s, IF(b IS NULL, NULL, 0) AS t FROM input",
+        },
+        ConvertTestCase {
+            description: "least of DOUBLEs skips NaN and keeps the first of tied values, and nullif treats NaN as equal to NaN, as DuckDB does",
+            query: "SELECT least(d, CAST(i AS DOUBLE)) AS r, nullif(d, d) AS s FROM input",
+            expected_sql: "SELECT WITH(a AS IFNULL(d, CAST(i AS FLOAT64)), b AS IFNULL(CAST(i AS FLOAT64), d), IF(IS_NAN(a) OR b < a, b, a)) AS r, WITH(a AS d, b AS d, IF(a = b OR IS_NAN(a) AND IS_NAN(b), NULL, a)) AS s FROM input",
         },
         ConvertTestCase {
             description: "unicode of empty text is -1, as DuckDB gives it",
@@ -463,6 +503,16 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
 fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
+            description: "a known factorial past INT64 refuses, as BigQuery holds no such integer",
+            query: "SELECT factorial(21) AS r FROM input",
+            expected_reason: "outside INT64",
+        },
+        RefuseTestCase {
+            description: "a known left shift that overflows refuses, as DuckDB raises",
+            query: "SELECT CAST(9223372036854775807 AS BIGINT) << 1 AS r FROM input",
+            expected_reason: "DuckDB raises",
+        },
+        RefuseTestCase {
             description: "a TIMESTAMPTZ cast to a TIME refuses, as DuckDB casts none",
             query: "SELECT CAST(TIMESTAMPTZ '2016-07-30 12:34:56+02' AS TIME) AS r FROM input",
             expected_reason: "no rule converts a",
@@ -478,14 +528,14 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "no rule converts translate of characters known only when it runs",
         },
         RefuseTestCase {
-            description: "regexp_extract of a pattern with two groups refuses, as BigQuery's takes at most one",
-            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '(a)(b)', 2) AS r FROM input",
-            expected_reason: "no rule converts regexp_extract other than",
+            description: "regexp_extract of a group nested in another refuses, as its other groups cannot all be made non-capturing around it",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '((a)b)', 2) AS r FROM input",
+            expected_reason: "no rule converts regexp_extract of a group nested in another",
         },
         RefuseTestCase {
-            description: "regexp_extract of group 1 refuses where the only parentheses stand in a class beside a named class",
-            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '[[:alpha:]()]', 1) AS r FROM input",
-            expected_reason: "no rule converts regexp_extract other than",
+            description: "regexp_extract of group 10 refuses, as DuckDB raises past group 9 where BigQuery would read the group",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)', 10) AS r FROM input",
+            expected_reason: "DuckDB raises for a group number past 9",
         },
         RefuseTestCase {
             description: "json_valid of literal text nested past 128 levels refuses, which DuckDB reads",

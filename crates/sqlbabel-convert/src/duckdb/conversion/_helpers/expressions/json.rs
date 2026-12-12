@@ -55,6 +55,15 @@ pub(crate) fn json_function(
             name,
             "DuckDB lists an object's keys in document order with every duplicate, where BigQuery's JSON type sorts them and keeps one of each".to_owned(),
         )),
+        "json_strip_nulls" | "json_remove" | "json_set" | "json_insert" | "json_replace"
+        | "json_merge_patch" => Err(outside_function(
+            name,
+            "DuckDB writes the edited object's keys in its own order with every duplicate, where BigQuery's JSON type sorts them and keeps one of each".to_owned(),
+        )),
+        "json_contains" => Err(outside_function(
+            name,
+            "DuckDB searches the document's nested values to any depth for the needle, which BigQuery SQL cannot walk".to_owned(),
+        )),
         "json" => match args {
             [x] => json_read(name, (x, None), Read::Json, site),
             _ => Err(arity(name, args.len())),

@@ -8,6 +8,7 @@ pub(crate) mod formatting;
 pub(crate) mod functions;
 pub(crate) mod intervals;
 pub(crate) mod json;
+pub(crate) mod json_builders;
 pub(crate) mod json_literals;
 pub(crate) mod json_numbers;
 pub(crate) mod lambdas;

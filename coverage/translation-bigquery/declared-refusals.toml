@@ -220,6 +220,63 @@ statements = [
   "translation/expressions/string.supported-format-specifiers.toml#t008_boundary",
 ]
 
+[[refused]]
+id = "approx-count-distinct"
+refusal = "SBL0003"
+construct = "fn:APPROX_COUNT_DISTINCT"
+reason = "APPROX_COUNT_DISTINCT returns an estimate from a sketch whose hash and precision BigQuery does not publish, so no DuckDB aggregate returns its numbers, and convert refuses it whatever the input, as a column's values are known only as the query runs. BigQuery returned 5004 for the 5000 distinct values 1 to 5000; on the smaller cases its estimate happened to equal the exact count."
+receipts = [
+  "translation/functions/approximate-aggregate.approx-count-distinct.hand.toml#h001",
+]
+statements = [
+  "translation/functions/approximate-aggregate.approx-count-distinct.hand.toml#h001",
+  "translation/functions/approximate-aggregate.approx-count-distinct.toml#t001_type",
+  "translation/functions/approximate-aggregate.approx-count-distinct.toml#t002_type",
+  "translation/functions/approximate-aggregate.approx-count-distinct.toml#t003_type",
+  "translation/functions/approximate-aggregate.approx-count-distinct.toml#t004_null",
+  "translation/functions/approximate-aggregate.approx-count-distinct.toml#t005_boundary",
+]
+
+[[refused]]
+id = "approx-quantiles"
+refusal = "SBL0003"
+construct = "fn:APPROX_QUANTILES"
+reason = "APPROX_QUANTILES returns estimated quantiles from a sketch whose algorithm and size BigQuery does not publish, so no DuckDB aggregate returns its values, and convert refuses it whatever the input. BigQuery returned 1, 249, 498, 750 and 1000 for APPROX_QUANTILES of 1 to 1000 in 4, where the exact quartiles are 250 and 500."
+receipts = [
+  "translation/functions/approximate-aggregate.approx-quantiles.hand.toml#h001",
+]
+statements = [
+  "translation/functions/approximate-aggregate.approx-quantiles.hand.toml#h001",
+  "translation/functions/approximate-aggregate.approx-quantiles.toml#t001_type",
+  "translation/functions/approximate-aggregate.approx-quantiles.toml#t002_type",
+]
+
+[[refused]]
+id = "approx-top-count"
+refusal = "SBL0003"
+construct = "fn:APPROX_TOP_COUNT"
+reason = "APPROX_TOP_COUNT returns estimated counts from a sketch BigQuery does not publish, and orders tied counts by no stated rule, so no DuckDB aggregate returns its arrays, and convert refuses it whatever the input. BigQuery returned b before a for APPROX_TOP_COUNT of a, b, b, a and c in 2, both counted 2."
+receipts = [
+  "translation/functions/approximate-aggregate.approx-top-count.hand.toml#h001",
+]
+statements = [
+  "translation/functions/approximate-aggregate.approx-top-count.hand.toml#h001",
+  "translation/functions/approximate-aggregate.approx-top-count.toml#t001_type",
+]
+
+[[refused]]
+id = "approx-top-sum"
+refusal = "SBL0003"
+construct = "fn:APPROX_TOP_SUM"
+reason = "APPROX_TOP_SUM returns estimated sums from a sketch BigQuery does not publish, which can far exceed the exact sum, so no DuckDB aggregate returns its arrays, and convert refuses it whatever the input. BigQuery returned 952480954 for key 2000 of APPROX_TOP_SUM(MOD(v, 3000), v, 2) over 1 to 200000, whose exact sum is 6767000."
+receipts = [
+  "translation/functions/approximate-aggregate.approx-top-sum.hand.toml#h001",
+]
+statements = [
+  "translation/functions/approximate-aggregate.approx-top-sum.hand.toml#h001",
+  "translation/functions/approximate-aggregate.approx-top-sum.toml#t001_type",
+]
+
 [[declared]]
 id = "special-casing"
 divergence = "special_casing"
@@ -244,4 +301,27 @@ divergence = "edit_distance_alphabet"
 reason = "DuckDB's levenshtein counts bytes, so the converted SQL maps each distinct code point of the two strings to a one-byte character, and raises where the strings hold more than 127 distinct code points rather than count a multi-byte character as several. BigQuery returned 128 for EDIT_DISTANCE of the 128 letters U+0100 to U+017F against 'a'."
 statements = [
   "translation/functions/string.edit-distance.hand.toml#h003",
+]
+
+[[declared]]
+id = "unicode-normalization"
+divergence = "unicode_normalization"
+reason = "BigQuery normalizes STRING to NFC, NFKC, NFD or NFKD and folds case fully, and DuckDB normalizes only to NFC and lowers without full folding, so the converted SQL raises where a value holds a character those forms or that folding may change, rather than return another string. BigQuery returned e and U+0301 for NORMALIZE('é', NFD), U+0301 unchanged for NORMALIZE of U+0301 alone with NFD, fi for NORMALIZE('ﬁ', NFKC), strasse for NORMALIZE_AND_CASEFOLD('Straße'), and e U+0301 😀 space u U+0308 for both NORMALIZE('é😀 ü', NFD) and NORMALIZE_AND_CASEFOLD('é😀 ü', NFKD)."
+statements = [
+  "translation/functions/string.normalize-and-casefold.hand.toml#h002",
+  "translation/functions/string.normalize-and-casefold.toml#t008_boundary",
+  "translation/functions/string.normalize.hand.toml#h002",
+  "translation/functions/string.normalize.hand.toml#h003",
+  "translation/functions/string.normalize.hand.toml#h006",
+  "translation/functions/string.normalize.toml#t012_boundary",
+]
+
+[[declared]]
+id = "json-text-form"
+divergence = "json_text_form"
+reason = "BigQuery writes JSON as canonical text, keeping the first of duplicate keys and writing a number from 1e15 with an exponent, and rounds a wide number PARSE_JSON reads; DuckDB keeps every duplicate key, writes such a number without an exponent and keeps a wide number's digits. The converted SQL raises where the JSON holds such a part, rather than write other text. BigQuery returned {\"a\":1} for PARSE_JSON('{\"a\": 1, \"a\": 2}'), 1e+15 for JSON_QUERY(JSON '{\"a\": 1e15}', '$.a'), and {\"a\":1,\"b\":1.2345678901234568e+29} for TO_JSON_STRING of PARSE_JSON of 123456789012345678901234567890 with wide_number_mode 'round'."
+statements = [
+  "translation/expressions/functions-reference.named-arguments.toml#t001_type",
+  "translation/functions/json.json-query.hand.toml#h001",
+  "translation/functions/json.parse-json.hand.toml#h001",
 ]

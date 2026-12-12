@@ -433,3 +433,39 @@ subject = "not-translatable:net-public-suffix"
 sha256 = "4f53c5cd5bb4adef3a53bbd44b9c9ef9239dd3e7cfe359cd9cc564e63ac0c261"
 scope = "full"
 reviewed_utc = "2026-12-08T11:24:17Z"
+
+[[signoff]]
+subject = "declared-refusal:unicode-normalization"
+sha256 = "389fedccf5fd042fa9274e624a14bbefee05921052b1ec0d42e220bcf69c66c7"
+scope = "full"
+reviewed_utc = "2026-12-12T03:18:51Z"
+
+[[signoff]]
+subject = "declared-refusal:json-text-form"
+sha256 = "b34fee7225cdf9f54e1de086f28d1b9136bed84a97b6144b9c4a4f0369c3d0ea"
+scope = "full"
+reviewed_utc = "2026-12-12T03:18:51Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:approx-count-distinct"
+sha256 = "7ec1465b6c210f0dca18ea4af0d512cae7293194691d3ccf22b614c5a0b1848f"
+scope = "full"
+reviewed_utc = "2026-12-12T03:27:33Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:approx-quantiles"
+sha256 = "907928e5b4ba93808d0889b333fe5ecb82e80e91c0062d1f89217733431bb7b7"
+scope = "full"
+reviewed_utc = "2026-12-12T03:27:33Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:approx-top-count"
+sha256 = "ba48eac11ac89a8454c2caa610823fa98fcc017baae75cb8ecce8dd30d6642f0"
+scope = "full"
+reviewed_utc = "2026-12-12T03:27:33Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:approx-top-sum"
+sha256 = "799150b2fa076ffbfc240817357b52ad094f31a57cdf3d3c5fff6ad0e5ace723"
+scope = "full"
+reviewed_utc = "2026-12-12T03:27:33Z"
