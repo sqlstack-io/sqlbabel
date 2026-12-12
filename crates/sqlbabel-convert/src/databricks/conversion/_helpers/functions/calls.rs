@@ -9,7 +9,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::{ANY_VALUE_CHOICE, DATABRICKS_SESSION_ZONE};
 
 use crate::databricks::clocks::constants::{
-    BARE_CLOCK_NAMES, CURRENT_TIMEZONE_NAME, DUCKDB_SESSION_ZONE,
+    BARE_CLOCK_NAMES, CURRENT_TIMEZONE_NAME, DUCKDB_SESSION_ZONE, SESSION_ZONE_READERS,
 };
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{
@@ -115,6 +115,10 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     }
     if name == CURRENT_TIMEZONE_NAME {
         return session_zone(&name, args, site);
+    }
+    if SESSION_ZONE_READERS.contains(&name.as_str()) {
+        site.log
+            .divergence(DATABRICKS_SESSION_ZONE, &format!("fn:{name}"));
     }
     if name == STRUCT_NAME && !distinct {
         let _rule = site.log.rule(STRUCT_RULE);

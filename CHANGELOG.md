@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.74.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.73.0...v0.74.0) (2026-12-12)
+
+
+### Features
+
+* **databricks:** code US-ASCII and UTF-16BE, and extract with column patterns Java and RE2 read alike ([#674](https://github.com/sqlstack-io/sqlbabel/issues/674)) ([aa29d82](https://github.com/sqlstack-io/sqlbabel/commit/aa29d828209061a87dacb7e45db11ee669b40f32))
+* **databricks:** convert an INSERT of literals after SET ANSI_MODE = FALSE ([#665](https://github.com/sqlstack-io/sqlbabel/issues/665)) ([0b3aa74](https://github.com/sqlstack-io/sqlbabel/commit/0b3aa7423e297f4f41ae7192cb6e8ac540ff5229))
+* **databricks:** convert GEOMETRY SRIDs and GEOGRAPHY results as Databricks writes them ([#668](https://github.com/sqlstack-io/sqlbabel/issues/668)) ([47b3cca](https://github.com/sqlstack-io/sqlbabel/commit/47b3cca3f33020b85e345cf187d437ab84c5479b))
+* **databricks:** convert random draws, streaming tables, view column masks and arrays of structs ([#676](https://github.com/sqlstack-io/sqlbabel/issues/676)) ([ade2145](https://github.com/sqlstack-io/sqlbabel/commit/ade2145c35b7ed5bee51876c8803b34a79748bfa))
+
+
+### Bug Fixes
+
+* **bigquery:** spell out NULL order and fix percentile and JSON nulls ([#675](https://github.com/sqlstack-io/sqlbabel/issues/675)) ([16f0c7c](https://github.com/sqlstack-io/sqlbabel/commit/16f0c7c8e0e2fea12e12d40e70fb8c80cf56a39c))
+* convert effect scripts and declare PostgreSQL's UTC sessions ([#678](https://github.com/sqlstack-io/sqlbabel/issues/678)) ([8a5b843](https://github.com/sqlstack-io/sqlbabel/commit/8a5b843e144314815d8f53758c6e32e22a9ae8cd))
+* **databricks:** type a minus written on an integer literal as Spark's signed literal ([#666](https://github.com/sqlstack-io/sqlbabel/issues/666)) ([608a850](https://github.com/sqlstack-io/sqlbabel/commit/608a850bfcb8d750d61a419590c839385337b063))
+
 ## [0.73.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.72.0...v0.73.0) (2026-12-12)
 
 
