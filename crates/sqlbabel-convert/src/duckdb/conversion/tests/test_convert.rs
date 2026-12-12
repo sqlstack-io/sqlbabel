@@ -34,6 +34,21 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[\x{130}\x{3a3}\x{1c89}\x{a7cb}-\x{a7dc}\x{10d50}-\x{10d65}\x{16ea0}-\x{16eb8}]'), ERROR('DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery\'s result'), LOWER(CAST(i AS STRING))) AS r FROM input",
         },
         ConvertTestCase {
+            description: "reverse of a column raises where the text may join a grapheme cluster, and length_grapheme of ASCII text counts characters with no guard",
+            query: "SELECT reverse(CAST(i AS VARCHAR)) AS r, length_grapheme('DuckDB') AS s FROM input",
+            expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[^\p{L}\p{N}\p{P}\p{S}\p{Z}\p{Cc}\p{Co}]|[\x{1100}-\x{11FF}\x{A960}-\x{A97F}\x{D7B0}-\x{D7FF}\x{1F1E6}-\x{1F1FF}\x{1F3FB}-\x{1F3FF}\x{FF9E}\x{FF9F}\x{E33}\x{EB3}\x{D4E}\x{11000}-\x{11FFF}]'), ERROR('DuckDB counts this text by grapheme clusters, which join characters BigQuery counts apart'), REVERSE(CAST(i AS STRING))) AS r, LENGTH('DuckDB') AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "strip_accents of a column strips marks after NFD and raises on characters added after DuckDB's Unicode; nfc_normalize of known text holding none needs no guard, and of ASCII text is the text",
+            query: "SELECT strip_accents(CAST(i AS VARCHAR)) AS r, nfc_normalize('été') AS s, nfc_normalize('DuckDB') AS t FROM input",
+            expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[\x{5c8}-\x{5c9}\x{897}\x{1acf}-\x{1af0}\x{105c9}\x{105e4}\x{10d69}-\x{10d6d}\x{10ecb}-\x{10ecf}\x{10ef0}-\x{10efc}\x{11383}\x{11385}\x{1138e}\x{11391}\x{113b8}-\x{113c0}\x{113c2}\x{113c5}\x{113c7}-\x{113ca}\x{113cc}-\x{113d0}\x{113d2}\x{113e1}-\x{113e2}\x{11b60}-\x{11b67}\x{11f5a}\x{1611e}-\x{1612f}\x{16d67}-\x{16d6a}\x{1d127}-\x{1d128}\x{1d250}-\x{1d252}\x{1d25b}-\x{1d25c}\x{1d25f}\x{1d280}-\x{1d281}\x{1e5ee}-\x{1e5ef}\x{1e6e3}\x{1e6e6}\x{1e6ee}-\x{1e6ef}\x{1e6f5}]'), ERROR('DuckDB\'s Unicode tables predate a character of this text, which BigQuery normalizes'), NORMALIZE(REGEXP_REPLACE(NORMALIZE(CAST(i AS STRING), NFD), r'\pM', ''), NFC)) AS r, NORMALIZE('été', NFC) AS s, 'DuckDB' AS t FROM input",
+        },
+        ConvertTestCase {
+            description: "md5_number_lower reads the digest's last 8 bytes and md5_number_upper its first 8, each little-endian, raising past INT64",
+            query: "SELECT md5_number_lower(CAST(i AS VARCHAR)) AS r, md5_number_upper(CAST(i AS VARCHAR)) AS s FROM input",
+            expected_sql: r"SELECT WITH(b AS REVERSE(SUBSTR(MD5(CAST(i AS STRING)), 9, 8)), IF(b >= b'\x80', ERROR('Integer Overflow in md5_number_lower'), CAST(CONCAT('0x', TO_HEX(b)) AS INT64))) AS r, WITH(b AS REVERSE(SUBSTR(MD5(CAST(i AS STRING)), 1, 8)), IF(b >= b'\x80', ERROR('Integer Overflow in md5_number_upper'), CAST(CONCAT('0x', TO_HEX(b)) AS INT64))) AS s FROM input",
+        },
+        ConvertTestCase {
             description: "upper of plain text folds to BigQuery's UPPER, with no guard",
             query: "SELECT upper('DuckDB') AS r FROM input",
             expected_sql: "SELECT UPPER('DuckDB') AS r FROM input",

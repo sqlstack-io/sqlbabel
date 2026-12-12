@@ -265,6 +265,54 @@ pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 pub const NUMERIC_RANGE_DIVERGENCE: &str = "numeric_range_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// The divergence of text holding a character Unicode added after DuckDB 2.0's 15.1 tables, which BigQuery's normalization may compose, reorder, decompose or strip as a mark.
+pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
+/// The guard's message where text holds such a character.
+pub const UNICODE_NORMALIZATION_ERROR: &str =
+    "DuckDB's Unicode tables predate a character of this text, which BigQuery normalizes";
+/// The characters Unicode 16 and 17 added that NFC may compose, reorder or decompose, or that are marks: DuckDB 2.0 leaves each alone, where BigQuery's NFC or a strip of marks may not.
+pub const NORMALIZATION_ADDED: &[(u32, u32)] = &[
+    (0x05C8, 0x05C9),
+    (0x0897, 0x0897),
+    (0x1ACF, 0x1AF0),
+    (0x105C9, 0x105C9),
+    (0x105E4, 0x105E4),
+    (0x10D69, 0x10D6D),
+    (0x10ECB, 0x10ECF),
+    (0x10EF0, 0x10EFC),
+    (0x11383, 0x11383),
+    (0x11385, 0x11385),
+    (0x1138E, 0x1138E),
+    (0x11391, 0x11391),
+    (0x113B8, 0x113C0),
+    (0x113C2, 0x113C2),
+    (0x113C5, 0x113C5),
+    (0x113C7, 0x113CA),
+    (0x113CC, 0x113D0),
+    (0x113D2, 0x113D2),
+    (0x113E1, 0x113E2),
+    (0x11B60, 0x11B67),
+    (0x11F5A, 0x11F5A),
+    (0x1611E, 0x1612F),
+    (0x16D67, 0x16D6A),
+    (0x1D127, 0x1D128),
+    (0x1D250, 0x1D252),
+    (0x1D25B, 0x1D25C),
+    (0x1D25F, 0x1D25F),
+    (0x1D280, 0x1D281),
+    (0x1E5EE, 0x1E5EF),
+    (0x1E6E3, 0x1E6E3),
+    (0x1E6E6, 0x1E6E6),
+    (0x1E6EE, 0x1E6EF),
+    (0x1E6F5, 0x1E6F5),
+];
+/// The divergence of text holding a character that may join its neighbour in one grapheme cluster, which DuckDB's grapheme functions count as one and BigQuery's as several.
+pub const GRAPHEME_RAISE_DIVERGENCE: &str = "grapheme_raise";
+/// The guard's message where text holds a character that may join a grapheme cluster.
+pub const GRAPHEME_ERROR: &str =
+    "DuckDB counts this text by grapheme clusters, which join characters BigQuery counts apart";
+/// An RE2 pattern for a character that may join its neighbour in a grapheme cluster, as DuckDB's grapheme functions and reverse read them: a mark, a format character such as a joiner, a code point RE2 knows no category of, a conjoining Hangul jamo, a regional indicator, an emoji modifier, a halfwidth sound mark, a spacing mark or prepended letter, and every character of the historic Brahmic scripts from U+11000, which hold the remaining prepended letters. A carriage return and line feed stay two in DuckDB.
+pub const GRAPHEME_JOINER_PATTERN: &str = r"[^\p{L}\p{N}\p{P}\p{S}\p{Z}\p{Cc}\p{Co}]|[\x{1100}-\x{11FF}\x{A960}-\x{A97F}\x{D7B0}-\x{D7FF}\x{1F1E6}-\x{1F1FF}\x{1F3FB}-\x{1F3FF}\x{FF9E}\x{FF9F}\x{E33}\x{EB3}\x{D4E}\x{11000}-\x{11FFF}]";
 /// The most digits a DECIMAL may hold for median to average it exactly, as DuckDB does in doubles.
 pub const MEDIAN_DIGITS: u8 = 15;
 /// DuckDB's quantile over a reservoir sample of its input.

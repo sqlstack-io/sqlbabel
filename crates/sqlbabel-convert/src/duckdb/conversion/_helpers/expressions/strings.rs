@@ -4,14 +4,16 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::patterns::regex_literal;
 use crate::duckdb::conversion::_helpers::expressions::text::{arity, text};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
     BASE64_ERROR, BASE64_GROUP, BASE64_MAX_PADDING, BIGQUERY_OUTPUT_LIMIT, DUCKDB_STRING_LIMIT,
-    HAMMING_EMPTY_ERROR, HAMMING_LENGTH_ERROR, JACCARD_EMPTY_ERROR, LEFT_FUNCTION,
-    SIZE_RAISE_DIVERGENCE, SUBSTRING_HIGH, SUBSTRING_LENGTH_ERROR, SUBSTRING_LOW,
+    GRAPHEME_ERROR, GRAPHEME_JOINER_PATTERN, GRAPHEME_RAISE_DIVERGENCE, HAMMING_EMPTY_ERROR,
+    HAMMING_LENGTH_ERROR, INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, JACCARD_EMPTY_ERROR,
+    LEFT_FUNCTION, SIZE_RAISE_DIVERGENCE, SUBSTRING_HIGH, SUBSTRING_LENGTH_ERROR, SUBSTRING_LOW,
     SUBSTRING_OFFSET_ERROR, TEXT_RULE, URL_DECODE_ERROR, URL_DECODE_ERROR_END,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
@@ -47,6 +49,9 @@ pub(crate) fn string_function(
         "translate" => translated(name, args, site),
         "left" | "right" => sided(name, args, site),
         "substring" | "substr" => substring(name, args, site),
+        "left_grapheme" | "right_grapheme" | "substring_grapheme" | "length_grapheme"
+        | "reverse" => clustered(name, args, site),
+        "md5_number_upper" | "md5_number_lower" => md5_half(name, args, site),
         "split_part" => split_part(name, args, site),
         "repeat" => repeated(name, args, site),
         "lpad" | "rpad" => padded(name, args, site),
@@ -403,6 +408,73 @@ fn sided(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
     Ok(computed(
         format!("{function}({}, {count})", x.sql),
         DuckdbType::Varchar,
+        true,
+    ))
+}
+
+/// The grapheme functions and `reverse`, which DuckDB computes over grapheme clusters: the same function over characters, where the text holds no character that may join a cluster, and a raise of the `grapheme_raise` divergence where it may. ASCII text never joins one, since DuckDB keeps a carriage return and line feed apart.
+fn clustered(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let Some(x) = args.first() else {
+        return Err(arity(name, 0));
+    };
+    let x = text(name, x, site)?;
+    let by_character = match (name, args) {
+        ("left_grapheme", _) => sided(LEFT_FUNCTION, args, site)?,
+        ("right_grapheme", _) => sided("right", args, site)?,
+        ("substring_grapheme", _) => substring("substring", args, site)?,
+        (_, [_]) => {
+            let _rule = site.log.rule(TEXT_RULE);
+            let (sql, data_type) = match name {
+                "length_grapheme" => (format!("LENGTH({})", x.sql), DuckdbType::BIGINT),
+                _ => (format!("REVERSE({})", x.sql), DuckdbType::Varchar),
+            };
+            computed(sql, data_type, true)
+        }
+        _ => return Err(arity(name, args.len())),
+    };
+    if is_null(&x) || is_null(&by_character) || known_text(&x).is_some_and(str::is_ascii) {
+        return Ok(by_character);
+    }
+    site.log.divergence(GRAPHEME_RAISE_DIVERGENCE, name);
+    Ok(computed(
+        format!(
+            "IF(REGEXP_CONTAINS({}, {}), ERROR({}), {})",
+            x.sql,
+            regex_literal(GRAPHEME_JOINER_PATTERN),
+            string_literal(GRAPHEME_ERROR),
+            by_character.sql
+        ),
+        by_character.data_type,
+        true,
+    ))
+}
+
+/// `md5_number_upper(x)` and `md5_number_lower(x)`: the first or last 8 bytes of the MD5 digest read little-endian as a UBIGINT, which INT64 holds below 2^63; past that the SQL raises, relying on int64_raise.
+fn md5_half(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [x] = args else {
+        return Err(arity(name, args.len()));
+    };
+    let _rule = site.log.rule(TEXT_RULE);
+    let x = match x.data_type {
+        DuckdbType::Blob => x.clone(),
+        _ => text(name, x, site)?,
+    };
+    let data_type = DuckdbType::Unsigned { bits: 64 };
+    if is_null(&x) {
+        return Ok(constant(Constant::Null, data_type));
+    }
+    let start = match name {
+        "md5_number_upper" => 1,
+        _ => 9,
+    };
+    site.log.divergence(INT64_RAISE_DIVERGENCE, name);
+    Ok(computed(
+        format!(
+            "WITH(b AS REVERSE(SUBSTR(MD5({}), {start}, 8)), IF(b >= b'\\x80', ERROR({}), CAST(CONCAT('0x', TO_HEX(b)) AS INT64)))",
+            x.sql,
+            string_literal(&format!("{INTEGER_OVERFLOW_ERROR} in {name}"))
+        ),
+        data_type,
         true,
     ))
 }

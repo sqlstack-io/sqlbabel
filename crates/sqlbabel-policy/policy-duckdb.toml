@@ -188,7 +188,7 @@ reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a ti
 native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Bad BIGNUMERIC value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
 
 [divergences.int64_raise]
-constructs = ["fn:factorial", "fn:!", "fn:parse_formatted_bytes", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg"]
+constructs = ["fn:factorial", "fn:!", "fn:parse_formatted_bytes", "fn:md5_number_upper", "fn:md5_number_lower", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -300,6 +300,22 @@ default = "allow"
 failure = "loud"
 reason = "DuckDB writes a DOUBLE as text as Python's repr does: its shortest round-trip digits, positional while 1e-4 <= |x| < 1e16 with .0 on a whole value, such as 12.0, 0.0001 and 1e-05, and -nan for a NaN whose sign bit is set. BigQuery's CAST to STRING gives %.15g digits, or %.17g where those do not read back, so the converted SQL rebuilds DuckDB's text from them. It cannot where the shortest form has 16 digits, below 2.2e-308, or for a NaN, whose sign BigQuery cannot read, so the SQL raises on those values. The failure is loud, never a wrong value."
 native_errors = ["DuckDB writes this DOUBLE as text in a form BigQuery cannot write*"]
+
+[divergences.grapheme_raise]
+constructs = ["fn:left_grapheme", "fn:right_grapheme", "fn:substring_grapheme", "fn:length_grapheme", "fn:reverse"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's grapheme functions and reverse count text by grapheme clusters, where a combining mark, a joiner, a variation selector, a regional indicator pair, an emoji modifier, a conjoining Hangul jamo, a spacing mark or a prepended letter joins its neighbour. BigQuery counts characters. The converted SQL counts characters where the text holds none of those, and every such text gives the same answer, since DuckDB keeps a carriage return and line feed apart; it raises where the text holds one, or a code point BigQuery's patterns know no category of. The failure is loud, never a wrong value."
+native_errors = ["DuckDB counts this text by grapheme clusters*"]
+
+[divergences.unicode_normalization]
+constructs = ["fn:nfc_normalize", "fn:strip_accents"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB 2.0 normalizes with Unicode 15.1's tables and BigQuery with later ones. nfc_normalize converts to NORMALIZE(x, NFC) and strip_accents to NFC of NFD less every mark, which give DuckDB's results for every character 15.1 assigns. Unicode 16 and 17 added characters NFC may compose, reorder or decompose, and new marks; DuckDB leaves them alone, so the SQL raises where the text holds one. The failure is loud, never a wrong value."
+native_errors = ["DuckDB's Unicode tables predate a character of this text*"]
 
 [divergences.json_number_raise]
 constructs = ["node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value", "node:cast"]
