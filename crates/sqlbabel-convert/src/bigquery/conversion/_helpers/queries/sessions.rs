@@ -101,9 +101,12 @@ fn sessions(call: &Value, alias: Option<&Value>, cx: Context<'_>) -> Result<Sour
             false => format!("PARTITION BY {}", keys.join(", ")),
         }
     };
-    let ordered = format!("{} ORDER BY \"lo#\", \"hi#\"", by(""))
-        .trim_start()
-        .to_owned();
+    let ordered = format!(
+        "{} ORDER BY \"lo#\" NULLS FIRST, \"hi#\" NULLS FIRST",
+        by("")
+    )
+    .trim_start()
+    .to_owned();
     let outputs: Vec<String> = source
         .columns
         .iter()
