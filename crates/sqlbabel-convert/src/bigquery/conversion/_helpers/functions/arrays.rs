@@ -656,7 +656,7 @@ fn code_points(name: &str, values: &[Emitted]) -> Option<Emitted> {
     let (invalid, message, written) = match (name, input) {
         (_, BigqueryType::String) => {
             return Some(typed(
-                format!("list_transform(regexp_extract_all({s}, '(?s).'), lambda c: unicode(c))"),
+                format!("list_transform(regexp_extract_all({s}, '(?s).'), lambda c: CAST(unicode(c) AS BIGINT))"),
                 output,
             ));
         }

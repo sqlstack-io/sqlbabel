@@ -42,7 +42,7 @@ pub(crate) fn duckdb_probe(probe: &EffectProbe, catalog: &Catalog) -> Result<Str
     }
 }
 
-/// A table's or view's rows, ordered as the BigQuery probe orders them: by each column's value, NULL last, then by each FLOAT64 column's text, which puts -0.0 before 0.0 as the BigQuery probe's sign keys do. A table of a type the BigQuery probe cannot order raises there, so it is refused here.
+/// A table's or view's rows, ordered as the BigQuery probe orders them: by each column's value, NULL last whatever the session's default, then, where a column is FLOAT64, by the row's text, which puts -0.0 before 0.0 as the BigQuery probe's sign keys do. Naming no column, it also reads the table before a statement adds one. A table of a type the BigQuery probe cannot order raises there, so it is refused here.
 fn rows(name: &Name, catalog: &Catalog) -> Result<String, Refusal> {
     let relation = catalog.find(name)?.ok_or_else(|| unknown(&name.1))?;
     if let Some(column) = relation.columns.iter().find(|column| !orderable(column.data_type)) {
@@ -56,20 +56,18 @@ fn rows(name: &Name, catalog: &Catalog) -> Result<String, Refusal> {
             ),
         ));
     }
-    let floats: Vec<String> = relation
+    let floats = relation
         .columns
         .iter()
-        .filter(|column| column.data_type == BigqueryType::Float64)
-        .map(|column| format!("CAST({} AS VARCHAR)", quoted(&column.name)))
-        .collect();
-    let order = match floats.is_empty() {
-        true => "ALL".to_owned(),
-        false => {
-            let values = relation.columns.iter().map(|column| quoted(&column.name));
-            values.chain(floats).collect::<Vec<String>>().join(", ")
-        }
+        .any(|column| column.data_type == BigqueryType::Float64);
+    let tie = match floats {
+        true => format!(", CAST({} AS VARCHAR)", quoted(&name.1)),
+        false => String::new(),
     };
-    Ok(format!("SELECT * FROM {} ORDER BY {order}", written(name)))
+    Ok(format!(
+        "SELECT * FROM {} ORDER BY COLUMNS(*) ASC NULLS LAST{tie}",
+        written(name)
+    ))
 }
 
 /// Whether the BigQuery probe orders a column of `data_type` as DuckDB does: any scalar type but INTERVAL, RANGE and JSON.

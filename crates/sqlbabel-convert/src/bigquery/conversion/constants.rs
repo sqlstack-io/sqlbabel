@@ -460,6 +460,11 @@ const TIME_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::TimeText,
     snowflake: &[],
 };
+/// A value a column's limit rejects.
+const CONSTRAINT: FailureMode = FailureMode {
+    kind: ErrorKind::ConstraintViolation,
+    snowflake: &[],
+};
 /// Text that is not JSON.
 const JSON_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::JsonParse,
@@ -471,6 +476,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARRAY_RULE, &[INVALID_ARGUMENT]),
     (ARITHMETIC_RULE, &[OVERFLOW, DIVISION_BY_ZERO]),
     (BITWISE_RULE, &[INVALID_ARGUMENT]),
+    (DML_RULE, &[CONSTRAINT, INVALID_ARGUMENT]),
     (JSON_RULE, &[JSON_TEXT]),
     (
         CAST_RULE,

@@ -148,7 +148,8 @@ fn stored_query(sql: &str, columns: &Columns, targets: &[&Column]) -> Result<Str
             constant: None,
         };
         values.push(into_column(&value, column, "insert")?.sql);
-        exact &= *data_type == column.data_type || *data_type == BigqueryType::Null;
+        exact &= (*data_type == column.data_type && *data_type != BigqueryType::Float64)
+            || *data_type == BigqueryType::Null;
         names.push(read);
     }
     match exact {
@@ -584,6 +585,9 @@ fn inserted(
 /// `value` as `column` receives it: assigned, then, for a NUMERIC(P, S) column, rounded to S places half away from zero as BigQuery rounds it, which DuckDB's cast to a smaller scale does; an INT64 or NULL constant needs no rounding. The column's CHECK then bounds the digits.
 fn into_column(value: &Emitted, column: &Column, what: &str) -> Result<Emitted, Refusal> {
     let value = assigned(value, column.data_type, what)?;
+    if column.data_type == BigqueryType::Float64 {
+        return Ok(unsigned_zero(value));
+    }
     match (column.limit, &value.constant) {
         (Some(Limit::Digits { scale, .. }), _)
             if scale < NUMERIC_COLUMN_SCALE && !matches!(value.constant, Some(Constant::Int(_) | Constant::Null)) =>
@@ -595,6 +599,23 @@ fn into_column(value: &Emitted, column: &Column, what: &str) -> Result<Emitted, 
             })
         }
         _ => Ok(value),
+    }
+}
+
+/// A FLOAT64 value as BigQuery stores it in a column, -0.0 as 0.0: its query results keep the sign, its tables do not, and DuckDB's do. Adding 0.0 clears the sign and leaves every other value, NaN and infinities included; a constant needs no addition, and -0.0 is written as 0.0.
+fn unsigned_zero(value: Emitted) -> Emitted {
+    match value.constant {
+        Some(Constant::Float(number)) if number == 0.0 && number.is_sign_negative() => Emitted {
+            sql: "0.0".to_owned(),
+            data_type: value.data_type,
+            constant: Some(Constant::Float(0.0)),
+        },
+        Some(Constant::Float(_) | Constant::Null) => value,
+        _ => Emitted {
+            sql: format!("({} + 0.0)", value.sql),
+            data_type: value.data_type,
+            constant: None,
+        },
     }
 }
 
