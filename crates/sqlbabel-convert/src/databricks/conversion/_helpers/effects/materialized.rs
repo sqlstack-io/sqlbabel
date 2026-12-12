@@ -207,7 +207,7 @@ pub(crate) fn after_materialized(
             || utility.is_some_and(|utility| MATERIALIZED_VIEW_UTILITIES.contains(&utility)));
     if !kept {
         return Err(refuse(
-            "no rule converts a statement after a materialized view that may drop, replace, describe or refresh it otherwise",
+            "no rule converts a statement after a materialized view or streaming table that may drop, replace, describe or refresh it otherwise, as a streaming table is held only as its first build",
         ));
     }
     let written = match (kind, payload.get("table")) {
@@ -219,7 +219,7 @@ pub(crate) fn after_materialized(
         read.extend(read_relations(payload));
         if read.iter().any(|name| stale(catalog, name)) {
             return Err(refuse(
-                "no rule converts a read of a materialized view after a write to a table it read, before a refresh",
+                "no rule converts a read of a materialized view or streaming table after a write to a table it read, before a refresh",
             ));
         }
     }
