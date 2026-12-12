@@ -368,6 +368,138 @@ cases = ["cases/translation/expressions/case.toml#t003_types"]
 required = true
 
 [[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t011"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "DOUBLE"
+note = "CAST to VARCHAR of 0.0 and of 0.0 times -1.0, a -0.0 computed at run time: DuckDB writes '0.0' and '-0.0'. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t012"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST of hexadecimal text after leading spaces to INTEGER: DuckDB skips the spaces and reads the number. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t013"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST of text below zero to UTINYINT: DuckDB returns NULL for -0.4 and -1, and 0 for -0 alone. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t014"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST of binary text after a leading space to INTEGER: DuckDB reads 5, which BigQuery cannot read. Receipt of text_raise. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t015"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST of a 20-digit number to HUGEINT: DuckDB holds the value, past BigQuery's INT64. Receipt of int64_raise. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t016"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST of the largest UBIGINT text: DuckDB holds the value, past BigQuery's INT64. Receipt of int64_raise. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t017"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST of DECIMAL text with an exponent: DuckDB reads no exponent in DECIMAL text and returns NULL, where BigQuery would read 1.0. Receipt of text_raise. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h007"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t018"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "DOUBLE"
+note = "CAST to VARCHAR of -0.0 read from text: DuckDB writes '-0.0'. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h008"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t019"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "DOUBLE"
+note = "CAST to VARCHAR of a -0.0 the query writes as a constant, where the row holds NULL: DuckDB writes '-0.0'. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h009"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t020"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST to DECIMAL of text holding the letter e but no number: DuckDB returns NULL for each. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h010"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t021"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST of 1e2 to DECIMAL: DuckDB reads 100.00, but reads other exponents by rules of its own, so the converted SQL raises. Receipt of text_raise. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h011"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t022"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST to UINTEGER of the constant -0 followed by a space: DuckDB returns NULL, where it reads -0 alone as 0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h012"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.cast.cast-try-cast-as.t001"
 form = "dd.expressions.cast.cast-try-cast-as"
 kind = "type_combination"

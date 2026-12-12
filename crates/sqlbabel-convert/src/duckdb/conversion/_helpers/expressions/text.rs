@@ -12,7 +12,8 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
-    CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, LOWER_DIFFERS, LOWERCASE_ERROR, TEXT_RULE,
+    CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, LOWER_DIFFERS, LOWERCASE_ERROR,
+    NORMALIZATION_ADDED, TEXT_RULE, UNICODE_NORMALIZATION_DIVERGENCE, UNICODE_NORMALIZATION_ERROR,
     UPPER_DIFFERS, UPPERCASE_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
@@ -43,6 +44,7 @@ pub(crate) fn text_function(
         "ascii" => unary((name, args), DuckdbType::INTEGER, site, |x| {
             (format!("UNICODE({})", x.sql), true)
         }),
+        "nfc_normalize" | "strip_accents" => normalized(name, args, site),
         "unicode" | "ord" => unary((name, args), DuckdbType::INTEGER, site, |x| {
             (
                 format!("IF({0} = '', -1, UNICODE({1}))", x.operand(), x.sql),
@@ -143,6 +145,45 @@ pub(crate) fn case_mapped(
             "IF(REGEXP_CONTAINS({0}, r'[{1}]'), {raise}, {function}({0}))",
             x.sql,
             class(differs)
+        ),
+        DuckdbType::Varchar,
+        true,
+    ))
+}
+
+/// `nfc_normalize(x)` as BigQuery's NFC, and `strip_accents(x)` as NFC of NFD less every mark, which DuckDB's 15.1 tables compute alike; raising where the text holds a character Unicode added since, which DuckDB leaves alone. ASCII text is its own result.
+fn normalized(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [x] = args else {
+        return Err(arity(name, args.len()));
+    };
+    let _rule = site.log.rule(TEXT_RULE);
+    let x = text(name, x, site)?;
+    let function = match name {
+        "nfc_normalize" => format!("NORMALIZE({}, NFC)", x.sql),
+        _ => format!(
+            "NORMALIZE(REGEXP_REPLACE(NORMALIZE({}, NFD), r'\\pM', ''), NFC)",
+            x.sql
+        ),
+    };
+    let raise = format!("ERROR({})", string_literal(UNICODE_NORMALIZATION_ERROR));
+    match &x.constant {
+        Some(Constant::Null) => return Ok(x),
+        Some(Constant::Text(value)) if value.is_ascii() => return Ok(x),
+        Some(Constant::Text(value)) if !holds_any(value, NORMALIZATION_ADDED) => {
+            return Ok(computed(function, DuckdbType::Varchar, true));
+        }
+        Some(_) => {
+            site.log.divergence(UNICODE_NORMALIZATION_DIVERGENCE, name);
+            return Ok(computed(raise, DuckdbType::Varchar, true));
+        }
+        None => {}
+    }
+    site.log.divergence(UNICODE_NORMALIZATION_DIVERGENCE, name);
+    Ok(computed(
+        format!(
+            "IF(REGEXP_CONTAINS({0}, r'[{1}]'), {raise}, {function})",
+            x.sql,
+            class(NORMALIZATION_ADDED)
         ),
         DuckdbType::Varchar,
         true,

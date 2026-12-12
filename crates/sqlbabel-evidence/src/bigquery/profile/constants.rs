@@ -128,6 +128,22 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         "Invalid Input Error: 'to_base' ",
         ErrorKind::InvalidArgument,
     ),
+    (
+        "Invalid Input Error: JSON key cannot be NULL",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Invalid Input Error: json_group_object key cannot be NULL",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Invalid Input Error: Mismatch Function: Strings must be of equal length!",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Invalid Input Error: Jaccard Function: An argument too short!",
+        ErrorKind::InvalidArgument,
+    ),
     ("Conversion Error: Malformed JSON", ErrorKind::JsonParse),
     (
         "Floating point error in function",

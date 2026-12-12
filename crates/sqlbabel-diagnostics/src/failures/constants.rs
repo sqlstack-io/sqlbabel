@@ -263,6 +263,19 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("Invalid input for binary digit", ErrorKind::InvalidArgument),
     ("'to_base' ", ErrorKind::InvalidArgument),
     (
+        "Mismatch Function: Strings must be of equal length!",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Jaccard Function: An argument too short!",
+        ErrorKind::InvalidArgument,
+    ),
+    ("JSON key cannot be NULL", ErrorKind::InvalidArgument),
+    (
+        "json_group_object key cannot be NULL",
+        ErrorKind::InvalidArgument,
+    ),
+    (
         "argument can not contain NULL values",
         ErrorKind::InvalidArgument,
     ),

@@ -36,6 +36,8 @@ pub enum DuckdbType {
     Blob,
     /// `JSON`, text DuckDB has read as JSON, which BigQuery holds as a STRING.
     Json,
+    /// `UUID`, which BigQuery holds as a STRING of DuckDB's text: lowercase, hyphenated 8-4-4-4-12.
+    Uuid,
     /// `DATE`, a day of the proleptic Gregorian calendar.
     Date,
     /// `TIMESTAMP`, a date and time of day to the microsecond, without a zone.
@@ -87,6 +89,7 @@ impl Element {
             DuckdbType::Time => (12, 0, 0),
             DuckdbType::Interval => (13, 0, 0),
             DuckdbType::Null => (14, 0, 0),
+            DuckdbType::Uuid => (15, 0, 0),
             DuckdbType::List(_) | DuckdbType::Array { .. } | DuckdbType::Struct => return None,
         };
         Some(Self(u32::from_be_bytes([0, tag, a, b])))
@@ -113,6 +116,7 @@ impl Element {
             11 => DuckdbType::TimestampTz,
             12 => DuckdbType::Time,
             13 => DuckdbType::Interval,
+            15 => DuckdbType::Uuid,
             _ => DuckdbType::Null,
         }
     }
@@ -153,6 +157,7 @@ impl DuckdbType {
             Self::Varchar => "VARCHAR".to_owned(),
             Self::Blob => "BLOB".to_owned(),
             Self::Json => "JSON".to_owned(),
+            Self::Uuid => "UUID".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::TimestampTz => "TIMESTAMPTZ".to_owned(),
@@ -182,7 +187,7 @@ impl DuckdbType {
             Self::Signed { .. } | Self::Unsigned { .. } | Self::Hugeint | Self::Null => "INT64",
             Self::Decimal { .. } => "NUMERIC",
             Self::Double => "FLOAT64",
-            Self::Varchar | Self::Json => "STRING",
+            Self::Varchar | Self::Json | Self::Uuid => "STRING",
             Self::Blob => "BYTES",
             Self::Date => "DATE",
             Self::Timestamp => "DATETIME",
@@ -193,7 +198,7 @@ impl DuckdbType {
                 Self::Boolean => "ARRAY<BOOL>",
                 Self::Decimal { .. } => "ARRAY<NUMERIC>",
                 Self::Double => "ARRAY<FLOAT64>",
-                Self::Varchar | Self::Json => "ARRAY<STRING>",
+                Self::Varchar | Self::Json | Self::Uuid => "ARRAY<STRING>",
                 Self::Blob => "ARRAY<BYTES>",
                 Self::Date => "ARRAY<DATE>",
                 Self::Timestamp => "ARRAY<DATETIME>",
