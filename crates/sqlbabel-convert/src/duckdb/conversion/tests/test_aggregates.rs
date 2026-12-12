@@ -265,7 +265,7 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
         ReliedTestCase {
             description: "min of DOUBLEs skips NaN, which DuckDB orders above every number and BigQuery's MIN returns, and raises on a zero both signs tie at",
             query: "SELECT min(d) AS r FROM input",
-            expected_sql: "SELECT IF(IFNULL(MIN(IF(IS_NAN(d), NULL, d)), MAX(d)) = 0 AND MIN(IF(d = 0, CAST(d AS STRING), NULL)) <> MAX(IF(d = 0, CAST(d AS STRING), NULL)), ERROR('DuckDB returns either signed zero where min or max reaches a zero the values hold with both signs'), IFNULL(MIN(IF(IS_NAN(d), NULL, d)), MAX(d))) AS r FROM input",
+            expected_sql: "SELECT IF(IFNULL(MIN(IF(IS_NAN(d), NULL, d)), MAX(d)) = 0 AND MIN(IF(d = 0, IEEE_DIVIDE(1, d), NULL)) <> MAX(IF(d = 0, IEEE_DIVIDE(1, d), NULL)), ERROR('DuckDB returns either signed zero where min or max reaches a zero the values hold with both signs'), IFNULL(MIN(IF(IS_NAN(d), NULL, d)), MAX(d))) AS r FROM input",
             expected_divergences: &["zero_sign_ties"],
         },
         ReliedTestCase {
