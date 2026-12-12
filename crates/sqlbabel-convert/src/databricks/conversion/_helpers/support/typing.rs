@@ -135,6 +135,16 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
             return understood(node, "data_type", &["data_type", "name"])
                 .map(|_| DatabricksType::Null);
         }
+        "custom"
+            if node
+                .get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|name| name.contains(" COLLATE ")) =>
+        {
+            return Err(refusal(
+                "no rule converts a string type written with a collation, which decides how Databricks compares and names its values",
+            ));
+        }
         "geometry" | "geography" => {
             let payload = understood(node, "data_type", &["data_type", "subtype", "srid", "crs"])?;
             let srid = field(payload, "srid").as_u64();

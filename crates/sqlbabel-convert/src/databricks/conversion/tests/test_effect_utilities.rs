@@ -1537,3 +1537,61 @@ fn given_volumes_when_converted_then_the_catalog_lists_them_or_file_statements_a
         );
     }
 }
+
+#[test]
+fn given_a_string_type_written_with_a_collation_no_rule_reads_when_converted_then_it_is_refused() {
+    let test_cases = [
+        EffectTestCase {
+            description: "CREATE TABLE AS SELECT a CAST to STRING COLLATE UTF8_LCASE, whose column Databricks compares by lower case",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "CREATE TABLE u AS SELECT a, CAST(b AS STRING COLLATE UTF8_LCASE) AS c FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "a string type written with a collation",
+        },
+        EffectTestCase {
+            description: "a temporary function whose parameter is STRING COLLATE UTF8_LCASE, which its body compares by lower case",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "CREATE TEMPORARY FUNCTION f(x STRING COLLATE UTF8_LCASE) RETURNS BOOLEAN RETURN x = 'A'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "a string type written with a collation",
+        },
+        EffectTestCase {
+            description: "a UTF8_LCASE column compared with a CAST to STRING COLLATE UTF8_BINARY, which Databricks never compares by lower case",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, e BOOLEAN)",
+            ],
+            statements: &[
+                "INSERT INTO s1.u SELECT a, b = CAST('A' AS STRING COLLATE UTF8_BINARY) FROM s1.t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule compares a UTF8_LCASE column with a",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let reason = analyze_effect((&setup, &statements), &[], false)
+            .map(|converted| converted.statements)
+            .expect_err(test_case.description)
+            .reason;
+        assert!(
+            reason.contains(test_case.expected_refusal),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}

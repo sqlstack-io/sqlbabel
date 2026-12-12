@@ -21,8 +21,8 @@ use crate::databricks::conversion::_helpers::support::typing::{
     cast_key, coarse_time_digits, databricks_type, rejected_cast, same_cast,
 };
 use crate::databricks::conversion::constants::{
-    BIGINT_WHOLE_DIGITS, BOUND_COLUMN, CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH,
-    DECIMAL_PLAIN_SCALE, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS, EPOCH_DATE,
+    BIGINT_WHOLE_DIGITS, BINARY_STRING_TYPE, BOUND_COLUMN, CAST_RULE, CLOCK_TEXT_LENGTH,
+    DATE_TEXT_LENGTH, DECIMAL_PLAIN_SCALE, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS, EPOCH_DATE,
     FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH,
     LAMBDA_ELEMENT, LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND,
     SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING, TIME_PRECISION, UNFORMATTED_YEAR_ERROR,
@@ -101,14 +101,16 @@ pub(crate) fn null(site: Site<'_>) -> Emitted {
     typed("NULL".to_owned(), DatabricksType::Null)
 }
 
-/// `CAST(x AS T)`, when DuckDB converts the value as Databricks does; a `TIME(p)` below microseconds is the TIME with the digits past `p` dropped, as Databricks truncates them.
+/// `CAST(x AS T)`, when DuckDB converts the value as Databricks does; a `TIME(p)` below microseconds is the TIME with the digits past `p` dropped, as Databricks truncates them. A cast to `STRING COLLATE UTF8_BINARY` is the cast to STRING typed with that collation, as `x COLLATE UTF8_BINARY` is.
 pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let cast = understood(payload, "cast", &["this", "to", BOUND_COLUMN])?;
     let to = field(cast, "to");
     let digits = coarse_time_digits(to)?;
-    let target = match digits {
-        Some(_) => DatabricksType::Time,
-        None => databricks_type(to)?,
+    let binary = to.get("name").and_then(Value::as_str) == Some(BINARY_STRING_TYPE);
+    let target = match (digits, binary) {
+        (Some(_), _) => DatabricksType::Time,
+        (None, true) => DatabricksType::String,
+        (None, false) => databricks_type(to)?,
     };
     let source = expression(field(cast, "this"), site)?;
     if flag(cast, BOUND_COLUMN) && source.data_type != target {
@@ -145,6 +147,11 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     log_added_guards(&value.sql, &[&source.sql], (&cast_key(to), site.log));
     Ok(match digits {
         Some(digits) => truncated_time(&value, digits),
+        None if binary => Emitted {
+            literal: None,
+            data_type: DatabricksType::BinaryString,
+            ..value
+        },
         None => value,
     })
 }

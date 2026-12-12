@@ -404,6 +404,36 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             query: "SELECT x1 FROM input ORDER BY x1 COLLATE UTF8_LCASE",
             expected_reason: "no rule gives a INT a collation",
         },
+        RefuseTestCase {
+            description: "a comparison of a CAST to STRING COLLATE UTF8_LCASE, which Databricks compares by lower case",
+            query: "SELECT CAST(s AS STRING COLLATE UTF8_LCASE) = 'A' AS e FROM input",
+            expected_reason: "a string type written with a collation",
+        },
+        RefuseTestCase {
+            description: "a CAST to a collated string under a collation other than UTF8_BINARY",
+            query: "SELECT CAST(s AS STRING COLLATE UNICODE) AS c FROM input",
+            expected_reason: "a string type written with a collation",
+        },
+        RefuseTestCase {
+            description: "a TRY_CAST to a collated string",
+            query: "SELECT try_cast(x1 AS STRING COLLATE UTF8_LCASE) AS c FROM input",
+            expected_reason: "a string type written with a collation",
+        },
+        RefuseTestCase {
+            description: "a :: cast to a collated string",
+            query: "SELECT s::STRING COLLATE UTF8_LCASE = 'A' AS e FROM input",
+            expected_reason: "a string type written with a collation",
+        },
+        RefuseTestCase {
+            description: "a CAST to a map of collated string values",
+            query: "SELECT CAST(map('k', s) AS MAP<STRING, STRING COLLATE UTF8_LCASE>) AS c FROM input",
+            expected_reason: "a string type written with a collation",
+        },
+        RefuseTestCase {
+            description: "a CAST to an array of collated strings",
+            query: "SELECT CAST(array(s) AS ARRAY<STRING COLLATE UTF8_LCASE>) AS c FROM input",
+            expected_reason: "a string type written with a collation",
+        },
     ];
     for test_case in test_cases {
         let reason = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -452,6 +482,15 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             query: "SELECT s COLLATE UTF8_BINARY AS c FROM input",
             expected_sql: &["SELECT \"s\" AS \"c\""],
             expected_types: &[DatabricksType::BinaryString],
+        },
+        ConvertTestCase {
+            description: "a CAST to STRING COLLATE UTF8_BINARY is the cast to STRING, typed with the collation as COLLATE UTF8_BINARY is",
+            query: "SELECT CAST(x1 AS STRING COLLATE utf8_binary) AS c, CAST(s AS STRING COLLATE UTF8_BINARY) = 'a' AS e FROM input",
+            expected_sql: &[
+                "CAST(\"x1\" AS VARCHAR) AS \"c\"",
+                "(CAST(\"s\" AS VARCHAR) = 'a') AS \"e\"",
+            ],
+            expected_types: &[DatabricksType::BinaryString, DatabricksType::Boolean],
         },
         ConvertTestCase {
             description: "a comparison under UTF8_BINARY compares the strings byte by byte, either side",
