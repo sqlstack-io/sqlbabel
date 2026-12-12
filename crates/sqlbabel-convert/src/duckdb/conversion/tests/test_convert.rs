@@ -713,6 +713,11 @@ fn given_rows_of_literals_all_zeros_of_both_signs_when_converted_then_they_are_r
             expected_reason: "holding zeros of both signs",
         },
         RefuseTestCase {
+            description: "input fixture rows of lists [-0.0, NaN] and [0.0, NaN] refuse, as BigQuery merges NaN with NaN",
+            query: "WITH input AS (SELECT 1 AS ordinal, [CAST('-0.0' AS DOUBLE), CAST('nan' AS DOUBLE)] AS x1 UNION ALL SELECT 2, [CAST('0.0' AS DOUBLE), CAST('nan' AS DOUBLE)]) SELECT x1 AS r FROM input",
+            expected_reason: "holding zeros of both signs",
+        },
+        RefuseTestCase {
             description: "VALUES rows of 0.0, NULL and -0.0 refuse, as a NULL row does not keep the zeros apart",
             query: "SELECT r FROM (VALUES (CAST('0.0' AS DOUBLE)), (CAST(NULL AS DOUBLE)), (CAST('-0.0' AS DOUBLE))) AS v(r)",
             expected_reason: "holding zeros of both signs",

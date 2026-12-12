@@ -676,7 +676,7 @@ fn member_merges(rows: &[Vec<Emitted>], index: usize, position: usize) -> bool {
     mixed_zero_signs(rows.iter().map(|row| struct_member(&row[index], position)))
 }
 
-/// Whether BigQuery may merge `values`, a list column's value in each row: every value that is not NULL equals the others, as BigQuery compares them, though their zeros' signs differ. BigQuery merges a column whose every row holds an equal constant.
+/// Whether BigQuery may merge `values`, a list column's value in each row: every value that is not NULL is [`merged`] with the others, though their zeros' signs differ. BigQuery merges a column whose every row holds an equal constant.
 fn equal_but_signed<'a>(values: impl Iterator<Item = Option<&'a Constant>>) -> bool {
     let mut known: Vec<&Constant> = Vec::new();
     for value in values {
@@ -690,8 +690,19 @@ fn equal_but_signed<'a>(values: impl Iterator<Item = Option<&'a Constant>>) -> b
         return false;
     };
     let spelled = format!("{first:?}");
-    known.iter().all(|value| value == first)
+    known.iter().all(|value| merged(value, first))
         && known.iter().any(|value| format!("{value:?}") != spelled)
+}
+
+/// Whether BigQuery takes constants `a` and `b` as one value when it merges them: as equal, with -0.0 equal to 0.0 and any NaN equal to another.
+fn merged(a: &Constant, b: &Constant) -> bool {
+    match (a, b) {
+        (Constant::Double(a), Constant::Double(b)) => a == b || (a.is_nan() && b.is_nan()),
+        (Constant::List(a), Constant::List(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| merged(a, b))
+        }
+        (a, b) => a == b,
+    }
 }
 
 /// The value of the member at `position` of the STRUCT `cell`: NULL where the STRUCT is NULL, and none where conversion does not know it.
