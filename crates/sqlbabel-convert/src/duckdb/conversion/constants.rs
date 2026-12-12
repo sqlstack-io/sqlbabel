@@ -361,6 +361,12 @@ pub const PATTERN_QUOTE_DIVERGENCE: &str = "pattern_quote_raise";
 pub const ZERO_SIGN_DIVERGENCE: &str = "zero_sign_ties";
 /// The guard's message where `min` or `max` reaches a zero both signs of which are among the values.
 pub const ZERO_SIGN_ERROR: &str = "DuckDB returns either signed zero where min or max reaches a zero the values hold with both signs";
+/// The guard's message where a DOUBLE median's middle values are zeros and the values hold zeros of both signs.
+pub const MEDIAN_ZERO_SIGN_ERROR: &str = "DuckDB returns either signed zero where the median reaches a zero the values hold with both signs";
+/// The guard's message where a DOUBLE median reads a value whose half may round, which a fused multiply-add rounds otherwise.
+pub const MEDIAN_HALF_ERROR: &str = "float_sum_order: BigQuery takes the median of these DOUBLE values as DuckDB does only where none lies between zero and 2^-1021, whose halves may round";
+/// 2^-1021, twice the least normal DOUBLE: half of any DOUBLE at least this far from zero is exact.
+pub const EXACT_HALF_LIMIT: &str = "4.450147717014403e-308";
 /// The guard's message where rows of several values tie on the value deciding arg_max or arg_min.
 pub const ARG_TIES_ERROR: &str = "DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values";
 /// The characters of one base64 group, and the most `=` that may pad the last.

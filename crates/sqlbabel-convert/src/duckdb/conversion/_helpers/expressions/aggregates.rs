@@ -20,8 +20,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
     AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE,
-    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE,
-    JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, MEDIAN_DIGITS, NUMERIC_RANGE_DIVERGENCE,
+    EXACT_HALF_LIMIT, EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE,
+    JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR, NUMERIC_RANGE_DIVERGENCE,
     RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION,
     RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, SUM_ORDER_ERROR,
     WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
@@ -283,7 +283,7 @@ fn aggregated(
         "quantile_disc" | "quantile" | "percentile_disc" => quantiled(&name, &args, &modifiers),
         "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
         "list" | "array_agg" => collected(&name, &args, &modifiers),
-        "median" => interpolated(&name, args.first(), &modifiers),
+        "median" => interpolated(&name, args.first(), &modifiers, site),
         "reservoir_quantile" => sampled(&args, &modifiers, site),
         "avg" | "mean" => match args.as_slice() {
             [x] => summed((&name, true), x, &modifiers, site),
@@ -306,7 +306,7 @@ fn aggregated(
             _ => Err(arity(&name, args.len())),
         },
         "quantile_cont" | "percentile_cont" => match args.as_slice() {
-            [x, q] if fraction(q) == Some(HALF) => interpolated(&name, Some(x), &modifiers),
+            [x, q] if fraction(q) == Some(HALF) => interpolated(&name, Some(x), &modifiers, site),
             [_, _] => Err(outside_function(
                 &name,
                 "no rule converts a quantile other than 0.5: DuckDB interpolates between two values in floating point, and whether it fuses the multiply and add depends on how it was built".to_owned(),
@@ -764,10 +764,14 @@ fn interpolated(
     name: &str,
     x: Option<&Emitted>,
     modifiers: &Modifiers,
+    site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let Some(x) = x else {
         return Err(arity(name, 0));
     };
+    if x.data_type == DuckdbType::Double && !modifiers.distinct {
+        return Ok(double_median(name, x, modifiers, site));
+    }
     let int64 = x
         .data_type
         .integer_range()
@@ -805,6 +809,29 @@ fn interpolated(
         ),
     };
     Ok(computed(sql, data_type, false))
+}
+
+/// `median(x)` of DOUBLE values: DuckDB orders NaN after every number and returns `lo * 0.5 + hi * 0.5` of the two middle values, the middle one standing for both where the count is odd. Each half is exact unless a value lies between zero and 2^-1021, so a fused multiply-add cannot change the sum elsewhere; the SQL raises there, relying on float_sum_order. Zeros of both signs tie and DuckDB picks either, so the SQL raises where both middle values are zero and the values hold both signs, relying on zero_sign_ties.
+fn double_median(name: &str, x: &Emitted, modifiers: &Modifiers, site: Site<'_>) -> Emitted {
+    site.log.divergence(ZERO_SIGN_DIVERGENCE, name);
+    site.log.divergence(FLOAT_SUM_ORDER, name);
+    let value = filtered(x, modifiers);
+    let middle = |offset: &str| {
+        format!(
+            "ARRAY_AGG({value} IGNORE NULLS ORDER BY IS_NAN({value}), {value})[SAFE_OFFSET(DIV({offset}, 2))]"
+        )
+    };
+    let (low, high) = (
+        middle(&format!("COUNT({value}) - 1")),
+        middle(&format!("COUNT({value})")),
+    );
+    let zero = format!("IF({value} = 0, IEEE_DIVIDE(1, {value}), NULL)");
+    let sql = format!(
+        "CASE WHEN {low} = 0 AND {high} = 0 AND MIN({zero}) <> MAX({zero}) THEN ERROR({}) WHEN COUNTIF({value} <> 0 AND ABS({value}) < {EXACT_HALF_LIMIT}) > 0 THEN ERROR({}) ELSE {low} * 0.5 + {high} * 0.5 END",
+        string_literal(MEDIAN_ZERO_SIGN_ERROR),
+        string_literal(MEDIAN_HALF_ERROR)
+    );
+    computed(sql, DuckdbType::Double, true)
 }
 
 /// `reservoir_quantile(x, q[, size])`: while the group holds at most `size` values, DuckDB keeps them all and returns the one at offset `floor((n - 1) * q)`, the product taken in doubles; past that it samples at random, so the SQL raises there, relying on reservoir_raise.
