@@ -10,6 +10,13 @@ pub(crate) struct ConvertTestCase {
     pub(crate) expected_types: &'static [DatabricksType],
 }
 
+/// A type and its name as TYPEOF writes it, if any recording shows that name.
+pub(crate) struct CatalogNameTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) data_type: DatabricksType,
+    pub(crate) expected_name: Option<&'static str>,
+}
+
 /// A query over the fixture and text its refusal's reason must hold.
 pub(crate) struct RefuseTestCase {
     pub(crate) description: &'static str,

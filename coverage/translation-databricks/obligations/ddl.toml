@@ -973,6 +973,28 @@ cases = ["cases/translation/ddl/create-table-using.toml#e004"]
 required = true
 
 [[obligation]]
+id = "db.ddl.create-view.temporary-view-using.t001"
+form = "db.ddl.create-view.temporary-view-using"
+kind = "effect"
+target = "no input"
+note = "CREATE TEMPORARY VIEW USING PARQUET over Parquet files a query wrote under a volume raises an internal error, None.get (SQLSTATE 42000), on 2026.48, as it did when the case was first recorded; the view is never made, so the INSERT that reads it raises TABLE_OR_VIEW_NOT_FOUND and log stays empty. Hand-written for session 13."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view.temporary-view-using.s13.hand.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-view.temporary-view-using.t002"
+form = "db.ddl.create-view.temporary-view-using"
+kind = "effect"
+target = "no input"
+note = "CREATE TEMPORARY VIEW USING CSV with typed columns over CSV files a query wrote under a volume raises an internal error, None.get (SQLSTATE 42000), on 2026.48; the view is never made, so the INSERT that reads it raises TABLE_OR_VIEW_NOT_FOUND and log stays empty. Hand-written for session 13."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view.temporary-view-using.s13.hand.toml#e002"]
+required = true
+
+[[obligation]]
 id = "db.ddl.create-view.view-as.t001"
 form = "db.ddl.create-view.view-as"
 kind = "effect"

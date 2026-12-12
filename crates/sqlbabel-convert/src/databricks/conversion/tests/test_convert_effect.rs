@@ -487,13 +487,6 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "no rule compares under the collation `UNICODE_CI`",
         },
         EffectTestCase {
-            description: "resetting a setting that changes results is refused",
-            setup: &[],
-            statements: &["RESET ANSI_MODE"],
-            expected_statements: &[],
-            expected_refusal: "no rule converts resetting `ANSI_MODE`",
-        },
-        EffectTestCase {
             description: "a value Databricks may reject for an inert setting is refused, not dropped",
             setup: &[],
             statements: &["SET USE_CACHED_RESULT = maybe"],
@@ -1851,6 +1844,26 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             setup: &["CREATE TABLE t (a INT, b STRING)"],
             statements: &["CREATE MATERIALIZED VIEW t REFRESH POLICY FULL AS SELECT a FROM t"],
             expected_key: "syntax:stmt_create_materialized_view_refresh_policy",
+        },
+        EffectConstructTestCase {
+            description: "a temporary view USING a data source names its own key, not the utility statement",
+            setup: &[],
+            statements: &["CREATE TEMPORARY VIEW tv USING PARQUET OPTIONS (path '/tmp/p1')"],
+            expected_key: "syntax:stmt_create_temporary_view_using",
+        },
+        EffectConstructTestCase {
+            description: "a temporary view USING a data source with typed columns, replaced, names the same key",
+            setup: &[],
+            statements: &[
+                "CREATE OR REPLACE TEMPORARY VIEW tv (a INT, b STRING) USING CSV OPTIONS (path '/tmp/d1')",
+            ],
+            expected_key: "syntax:stmt_create_temporary_view_using",
+        },
+        EffectConstructTestCase {
+            description: "a global temporary view USING a data source names the same key",
+            setup: &[],
+            statements: &["CREATE GLOBAL TEMPORARY VIEW tv USING PARQUET OPTIONS (path '/tmp/p1')"],
+            expected_key: "syntax:stmt_create_temporary_view_using",
         },
         EffectConstructTestCase {
             description: "CREATE DATABASE names its own key, not CREATE SCHEMA",

@@ -336,6 +336,23 @@ fn given_session_settings_when_converted_then_later_statements_convert_under_the
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "resetting a setting that changes how Databricks evaluates, never set, leaves the session at its start, so a later statement converts",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &[
+                "RESET LEGACY_TIME_PARSER_POLICY",
+                "INSERT INTO t VALUES (1)",
+            ],
+            expected_statements: &["CHECKPOINT", "INSERT INTO \"t\" VALUES (1)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "resetting a setting no rule knows is refused",
+            setup: &[],
+            statements: &["RESET STORE_ASSIGNMENT_POLICY"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts resetting `STORE_ASSIGNMENT_POLICY`",
+        },
+        EffectTestCase {
             description: "the time parser policy at its start value CORRECTED still refuses a later statement, as no rule reads the patterns it governs",
             setup: &["CREATE TABLE t (a INT)"],
             statements: &[
