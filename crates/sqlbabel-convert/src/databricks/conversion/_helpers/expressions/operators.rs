@@ -285,10 +285,17 @@ fn unicode_equality(
     Ok((plain(left), plain(right)))
 }
 
-/// One side of a comparison: `x COLLATE UTF8_BINARY` compares as `x`, byte by byte as every string without a collation does, and a string literal `COLLATE UTF8_LCASE` as a UTF8_LCASE string; another collation is refused.
+/// One side of a comparison: `x COLLATE UTF8_BINARY`, or a value typed `STRING COLLATE UTF8_BINARY`, compares as `x`, byte by byte as every string without a collation does, and a string literal `COLLATE UTF8_LCASE` as a UTF8_LCASE string; another collation is refused.
 fn compared(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let Some((COLLATION_KIND, payload)) = node_kind(node) else {
-        return operand(node, site);
+        let value = operand(node, site)?;
+        return Ok(match value.data_type {
+            DatabricksType::BinaryString => Emitted {
+                data_type: DatabricksType::String,
+                ..value
+            },
+            _ => value,
+        });
     };
     let (name, text) = collation(payload, site)?;
     match name.as_str() {
