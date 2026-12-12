@@ -1053,6 +1053,9 @@ fn age(args: &[Emitted], site: Site<'_>) -> Option<Result<Emitted, Refusal>> {
         values.push(read);
     }
     let _rule = site.log.rule(DATETIME_RULE);
+    if let [_] = values.as_slice() {
+        site.log.divergence(SESSION_ZONE_DIVERGENCE, "fn:AGE");
+    }
     let call = match values.as_slice() {
         [(b, _)] if to == T::Timestamp => format!("age({b})"),
         [(b, _)] => format!(

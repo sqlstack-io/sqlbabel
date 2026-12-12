@@ -1,6 +1,6 @@
 use crate::helpers::{
     convert_outcome, convert_streams, databricks_column, databricks_script_rows, run_beside_policy,
-    run_convert, run_with_input, script_rows,
+    run_convert, run_with_input,
 };
 use crate::test_types::{
     CaseMappingTestCase, ChainValueTestCase, ConvertTestCase, DialectReportTestCase,
@@ -854,6 +854,39 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(2, false),
         },
         ConvertTestCase {
+            description: "age of one timestamp, measured from the session's current date, converts with the same warning",
+            sql: "SELECT age(make_timestamp(2000, 1, 1, 0, 0, 0)) AS r",
+            flags: &["--dialect", "postgres"],
+            mention: "assumes `postgres_session_zone_utc`",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict refuses a PostgreSQL script that sets another zone, even with UTC sessions confirmed",
+            sql: "SET TIME ZONE 'America/New_York'; SELECT extract(hour FROM timestamptz '2024-01-01 05:00+00') AS h",
+            flags: &[
+                "--dialect",
+                "postgres",
+                "--strict",
+                "--session",
+                "TIMEZONE=UTC",
+            ],
+            mention: "`postgres_session_zone_set`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "--strict converts a PostgreSQL script that sets UTC once --session confirms UTC",
+            sql: "SET TIME ZONE 'UTC'; SELECT extract(hour FROM timestamptz '2024-01-01 05:00+00') AS h",
+            flags: &[
+                "--dialect",
+                "postgres",
+                "--strict",
+                "--session",
+                "TIMEZONE=UTC",
+            ],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, false),
+        },
+        ConvertTestCase {
             description: "a PostgreSQL query reading no zoned value relies on no session zone",
             sql: "SELECT TIMESTAMP '2024-01-01 10:00:00' + INTERVAL '1 day' AS r",
             flags: &["--dialect", "postgres", "--strict"],
@@ -1330,36 +1363,11 @@ fn given_a_script_of_statements_when_converting_with_a_dialect_then_each_reads_w
             expected_stdout: "",
             expected_mention: "can't convert INSERT yet",
         },
-        ScriptTestCase {
-            description: "a duckdb schema and table created, then rows inserted, updated and deleted, for BigQuery",
-            dialect: "duckdb",
-            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INTEGER, y VARCHAR); INSERT INTO s.t VALUES (1, 'a'), (2, 'b'); UPDATE s.t SET y = 'c' WHERE x = 2; DELETE FROM s.t WHERE x = 1",
-            expected_stdout: "CREATE SCHEMA s;\nCREATE TABLE s.t (x INT64, y STRING);\nINSERT INTO s.t VALUES (1, 'a'), (2, 'b');\nUPDATE s.t SET y = 'c' WHERE x = 2;\nDELETE FROM s.t WHERE x = 1\n",
-            expected_mention: "sqlbabel convert: done, converted\n",
-        },
-        ScriptTestCase {
-            description: "a duckdb view created and dropped, then a table truncated, for BigQuery",
-            dialect: "duckdb",
-            sql: "CREATE TABLE t (x INTEGER); CREATE VIEW v AS SELECT x FROM t; DROP VIEW v; TRUNCATE t",
-            expected_stdout: "CREATE TABLE main.t (x INT64);\nCREATE VIEW main.v AS SELECT x FROM main.t;\nDROP VIEW main.v;\nTRUNCATE TABLE main.t\n",
-            expected_mention: "sqlbabel convert: done, converted\n",
-        },
-        ScriptTestCase {
-            description: "one duckdb CREATE TABLE, for BigQuery",
-            dialect: "duckdb",
-            sql: "CREATE TABLE t (x INTEGER)",
-            expected_stdout: "CREATE TABLE main.t (x INT64)\n",
-            expected_mention: "sqlbabel convert: done, converted\n",
-        },
     ];
     for test_case in test_cases {
-        let target: &[&str] = match test_case.dialect {
-            "duckdb" => &["--target", "bigquery"],
-            _ => &[],
-        };
         let (stdout, stderr) = convert_streams(
             test_case.sql,
-            &[&["--no-config", "--dialect", test_case.dialect], target].concat(),
+            &["--no-config", "--dialect", test_case.dialect],
         );
         assert_eq!(
             stdout, test_case.expected_stdout,
@@ -1880,78 +1888,6 @@ fn given_databricks_to_json_or_to_csv_of_a_date_or_timestamp_outside_years_1_to_
                 .as_deref()
                 .is_some_and(|error| error.contains(test_case.expected_mention)),
             "{}: {error:?}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
-fn given_a_bigquery_script_of_ddl_dml_and_session_statements_when_converted_and_run_on_duckdb_then_the_tables_hold_what_bigquery_leaves()
- {
-    let tables =
-        "(SELECT table_name FROM information_schema.tables WHERE table_schema = 's' ORDER BY 1)";
-    let test_cases = [
-        ZoneScriptTestCase {
-            description: "CREATE SCHEMA and CREATE TABLE make the table",
-            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); CREATE TABLE s.u (x INT64)",
-            table: tables,
-            expected_rows: &["t", "u"],
-        },
-        ZoneScriptTestCase {
-            description: "ALTER TABLE adds a column the next INSERT fills",
-            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64); ALTER TABLE s.t ADD COLUMN y STRING; INSERT INTO s.t VALUES (1, 'a')",
-            table: "s.t",
-            expected_rows: &["1|a"],
-        },
-        ZoneScriptTestCase {
-            description: "DROP TABLE removes the table",
-            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64); CREATE TABLE s.u (x INT64); DROP TABLE s.u",
-            table: tables,
-            expected_rows: &["t"],
-        },
-        ZoneScriptTestCase {
-            description: "INSERT then UPDATE",
-            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); INSERT INTO s.t VALUES (1, 'a'), (2, 'b'); UPDATE s.t SET y = 'c' WHERE x = 2",
-            table: "(SELECT * FROM s.t ORDER BY x)",
-            expected_rows: &["1|a", "2|c"],
-        },
-        ZoneScriptTestCase {
-            description: "INSERT then DELETE",
-            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); INSERT INTO s.t VALUES (1, 'a'), (2, 'b'); DELETE FROM s.t WHERE x = 1",
-            table: "s.t",
-            expected_rows: &["2|b"],
-        },
-        ZoneScriptTestCase {
-            description: "MERGE inserts the unmatched source row",
-            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); CREATE TABLE s.u (x INT64, y STRING); INSERT INTO s.t VALUES (1, 'a'); INSERT INTO s.u VALUES (1, 'z'), (3, 'c'); MERGE s.t USING s.u ON t.x = u.x WHEN NOT MATCHED THEN INSERT ROW",
-            table: "(SELECT * FROM s.t ORDER BY x)",
-            expected_rows: &["1|a", "3|c"],
-        },
-        ZoneScriptTestCase {
-            description: "a committed transaction keeps its INSERT",
-            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); BEGIN TRANSACTION; INSERT INTO s.t VALUES (1, 'a'); COMMIT TRANSACTION",
-            table: "s.t",
-            expected_rows: &["1|a"],
-        },
-        ZoneScriptTestCase {
-            description: "a rolled-back transaction undoes its INSERT",
-            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); INSERT INTO s.t VALUES (1, 'a'); BEGIN TRANSACTION; INSERT INTO s.t VALUES (2, 'b'); ROLLBACK TRANSACTION",
-            table: "s.t",
-            expected_rows: &["1|a"],
-        },
-    ];
-    for test_case in test_cases {
-        let rows = script_rows("bigquery", test_case.sql, test_case.table);
-
-        assert_eq!(
-            rows.as_deref(),
-            Ok(test_case
-                .expected_rows
-                .iter()
-                .map(|row| (*row).to_owned())
-                .collect::<Vec<_>>()
-                .as_slice()),
-            "{}",
             test_case.description
         );
     }

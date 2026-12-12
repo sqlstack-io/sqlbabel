@@ -19,7 +19,7 @@ use crate::postgres::conversion::constants::{
     SESSION_ZONE_DIVERGENCE, SET_STATEMENT_SYNTAX, SET_TRANSACTION_SYNTAX, SET_TRANSACTION_VERB,
     SETTING_FUNCTION, SKIPPED_VARIABLE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING,
     TRANSACTION_FLAG_SETTINGS, TRANSACTION_ISOLATION_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES,
-    ZONE_IN_TRANSACTION,
+    ZONE_IN_TRANSACTION, ZONE_SET_DIVERGENCE,
 };
 
 /// The schemas a `SET search_path` leaves in force, `None` for the profile's own path.
@@ -226,7 +226,15 @@ fn setting(
         ("SET", [value]) => {
             let zone = literal_text(value).unwrap_or_default();
             match zone == UTC_ZONE || zone_name(zone) {
-                true => Ok(format!("SET TimeZone = '{zone}'")),
+                true => {
+                    if zone != UTC_ZONE {
+                        log.divergence(
+                            ZONE_SET_DIVERGENCE,
+                            &format!("syntax:{SET_STATEMENT_SYNTAX}"),
+                        );
+                    }
+                    Ok(format!("SET TimeZone = '{zone}'"))
+                }
                 false => Err(refused_syntax(
                     SET_STATEMENT_SYNTAX,
                     format!(
@@ -293,7 +301,7 @@ fn search_path(
 /// `SELECT set_config('TimeZone', 'zone', false) [AS name]` alone, as a SET of the zone and a SELECT of the name PostgreSQL returns: `UTC` for any case of `utc`, else a region's name as written, which PostgreSQL returns unchanged; `None` where the statement selects no lone call to it, so a query converts it, where a call nested in it is refused; the call with a `FROM` or another clause is refused. A local setting, an `Etc/` zone, which the session probe reads back as PostgreSQL does not, and a call inside a transaction, whose ROLLBACK PostgreSQL undoes and DuckDB keeps, are refused.
 pub(crate) fn time_zone_select(
     select: &Value,
-    catalog: &Catalog,
+    (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Option<Result<String, Refusal>> {
     let [item] = select
         .as_object()
@@ -351,6 +359,9 @@ pub(crate) fn time_zone_select(
             return refusal("the zone is no literal UTC or region name PostgreSQL and DuckDB read alike and PostgreSQL returns as written".to_owned());
         }
     };
+    if zone != UTC_ZONE {
+        log.divergence(ZONE_SET_DIVERGENCE, "fn:SET_CONFIG");
+    }
     Some(Ok(format!(
         "SET TimeZone = '{zone}'; SELECT '{zone}' AS {}",
         quoted(&column)

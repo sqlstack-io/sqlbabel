@@ -110,6 +110,8 @@ pub const WINDOW_RULE: &str = "rule.postgres.window";
 pub const ROW_ORDER_DIVERGENCE: &str = "window_row_order";
 /// The divergence a value relies on where it depends on the session time zone, which both engines run in as UTC.
 pub const SESSION_ZONE_DIVERGENCE: &str = "postgres_session_zone_utc";
+/// The divergence a script relies on once it sets a time zone other than UTC, after which conversions that read a zoned value's fields in UTC differ.
+pub const ZONE_SET_DIVERGENCE: &str = "postgres_session_zone_set";
 /// The divergence of an aggregate whose result follows the order rows come in, raised where that order is left open.
 pub const AGGREGATE_ORDER_DIVERGENCE: &str = "aggregate_row_order";
 /// What the guard of [`AGGREGATE_ORDER_DIVERGENCE`] raises.

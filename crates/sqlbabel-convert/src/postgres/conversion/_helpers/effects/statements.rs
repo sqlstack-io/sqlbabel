@@ -167,7 +167,7 @@ fn converted(
         }
         "select" => {
             let _rule = log.rule(SESSION_RULE);
-            match time_zone_select(payload, catalog) {
+            match time_zone_select(payload, (catalog, log)) {
                 Some(converted) => {
                     log.divergence(SESSION_ZONE_DIVERGENCE, "fn:SET_CONFIG");
                     converted
