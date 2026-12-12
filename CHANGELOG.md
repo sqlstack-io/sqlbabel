@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.75.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.74.0...v0.75.0) (2026-12-12)
+
+
+### Features
+
+* **check:** report unknown columns in closed scopes for PostgreSQL and SQLite ([#682](https://github.com/sqlstack-io/sqlbabel/issues/682)) ([4d4759f](https://github.com/sqlstack-io/sqlbabel/commit/4d4759f832660e0616bb9cbb1636b270b8784ad4))
+* **databricks:** convert approximate aggregates within their documented bounds ([#688](https://github.com/sqlstack-io/sqlbabel/issues/688)) ([1b5bdb1](https://github.com/sqlstack-io/sqlbabel/commit/1b5bdb146a78eed2696a3dcbc8c5a77499cb06cc))
+* **databricks:** convert TYPEOF of nested types, DECIMAL elements, UNIFORM and RESET of the time parser policy ([#684](https://github.com/sqlstack-io/sqlbabel/issues/684)) ([153508f](https://github.com/sqlstack-io/sqlbabel/commit/153508fcbc5843fd29d6262c3708d23f895d128c))
+* **duckdb:** convert closing functions to BigQuery ([#681](https://github.com/sqlstack-io/sqlbabel/issues/681)) ([82d0861](https://github.com/sqlstack-io/sqlbabel/commit/82d08610dee7616b05b972ca9e4e9c6bcd3bd919))
+* **evidence:** record each BigQuery result under its own job ID ([#686](https://github.com/sqlstack-io/sqlbabel/issues/686)) ([2edf79e](https://github.com/sqlstack-io/sqlbabel/commit/2edf79e0691429a333fe94494239763b00f2100e))
+
+
+### Bug Fixes
+
+* **databricks:** declare the session time zone for timestamps and their text ([#679](https://github.com/sqlstack-io/sqlbabel/issues/679)) ([d1e14d6](https://github.com/sqlstack-io/sqlbabel/commit/d1e14d631bcc70883ebb04fa2a457b9e2ff321ab))
+* **databricks:** keep a cast's collation, converting UTF8_BINARY and refusing the rest ([#685](https://github.com/sqlstack-io/sqlbabel/issues/685)) ([bcd674c](https://github.com/sqlstack-io/sqlbabel/commit/bcd674c0c23577bdab784a2b026f0419429eadd3))
+
 ## [0.74.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.73.0...v0.74.0) (2026-12-12)
 
 
