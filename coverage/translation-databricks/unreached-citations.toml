@@ -4,3 +4,15 @@
 [[citation]]
 obligation = "db.expressions.object-type.t001"
 case = "cases/translation/expressions/object-type.pa.hand.toml#p001"
+
+# CREATE TEMPORARY VIEW ... USING over files a query wrote under a volume. Two blockers keep these
+# cases from their form: the parser reads the statement as a utility statement with no key of its
+# own that links to the form, and convert refuses the setup's INSERT OVERWRITE DIRECTORY into a
+# /Volumes path until a project maps the path. Both entries count unmet, so the form gets no credit.
+[[citation]]
+obligation = "db.ddl.create-view.temporary-view-using.t001"
+case = "cases/translation/ddl/create-view.temporary-view-using.s13.hand.toml#e001"
+
+[[citation]]
+obligation = "db.ddl.create-view.temporary-view-using.t002"
+case = "cases/translation/ddl/create-view.temporary-view-using.s13.hand.toml#e002"

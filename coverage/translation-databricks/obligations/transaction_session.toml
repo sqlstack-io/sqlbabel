@@ -126,6 +126,17 @@ cases = ["cases/translation/transaction_session/commit.toml#e002"]
 required = true
 
 [[obligation]]
+id = "db.transaction_session.conf-mgmt-reset.t004"
+form = "db.transaction_session.conf-mgmt-reset"
+kind = "effect"
+target = "no input"
+note = "After RESET, the session-start policy reads a single-digit month and day under a two-digit pattern and raises, so the INSERT adds no row: [CANNOT_PARSE_TIMESTAMP] Text '2026-1-5' could not be parsed at index 5 (SQLSTATE 22007), the CORRECTED policy's error. It reads the workspace's default policy, CORRECTED, as session_defaults.json records it. Hand-written for session 13."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-reset.s13.hand.toml#e001"]
+required = true
+
+[[obligation]]
 id = "db.transaction_session.conf-mgmt-reset.t001"
 form = "db.transaction_session.conf-mgmt-reset"
 kind = "effect"
@@ -442,17 +453,6 @@ note = "DROP TEMPORARY VARIABLE IF EXISTS of an absent variable changes nothing.
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/transaction_session/drop-variable.toml#e002"]
-required = true
-
-[[obligation]]
-id = "db.transaction_session.legacy-time-parser-policy.t005"
-form = "db.transaction_session.legacy-time-parser-policy"
-kind = "effect"
-target = "no input"
-note = "After RESET, the session-start policy reads a single-digit month and day under a two-digit pattern and raises, so the INSERT adds no row: [CANNOT_PARSE_TIMESTAMP] Text '2026-1-5' could not be parsed at index 5 (SQLSTATE 22007), the CORRECTED policy's error. It reads the workspace's default policy, CORRECTED, as session_defaults.json records it. Hand-written for session 13."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/transaction_session/legacy-time-parser-policy.s13.hand.toml#e001"]
 required = true
 
 [[obligation]]
