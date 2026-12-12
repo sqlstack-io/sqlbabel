@@ -463,11 +463,11 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
-            description: "ANSI mode changes what casts and arithmetic return, which DuckDB does not follow, so a statement after it is refused",
+            description: "without ANSI mode, an INSERT of VALUES is refused, as only an INSERT of a SELECT without FROM converts",
             setup: &["CREATE TABLE t (a INT)"],
             statements: &["SET ANSI_MODE = false", "INSERT INTO t VALUES (1)"],
             expected_statements: &[],
-            expected_refusal: "after SET ANSI_MODE changed how Databricks evaluates it",
+            expected_refusal: "an INSERT other than of a SELECT after SET ANSI_MODE = FALSE",
         },
         EffectTestCase {
             description: "the time parser policy changes how texts read as times, so a statement after it is refused",
@@ -1752,7 +1752,7 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             setup: &["CREATE TABLE t (a INT, b STRING)"],
             statements: &[
                 "SET ANSI_MODE = FALSE",
-                "INSERT INTO t SELECT CAST('q' AS INT), 'cast'",
+                "INSERT INTO t SELECT a + 1, b FROM t",
             ],
             expected_key: "syntax:stmt_set_ansi_mode",
         },

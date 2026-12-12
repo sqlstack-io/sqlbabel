@@ -181,6 +181,8 @@ pub(crate) struct Catalog {
     pub(crate) lower_case_session: bool,
     /// The settings a SET changed that change how Databricks evaluates later statements, not yet reset, each with the key of its SET.
     pub(crate) unreset: Vec<(String, &'static str)>,
+    /// Whether the last SET of ANSI mode gave it the literal FALSE, under which the rule for statements without ANSI mode applies.
+    pub(crate) ansi_off: bool,
     /// The query tags the session set, by key, in the order set.
     pub(crate) query_tags: Vec<(String, String)>,
     /// The search path `SET PATH` last set, with the key of its SET, `None` while the session keeps the default path.

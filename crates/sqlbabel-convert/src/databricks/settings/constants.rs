@@ -16,6 +16,10 @@ pub(crate) const EVALUATION_SETTINGS: &[(&str, Option<&str>)] = &[
     ("ANSI_MODE", Some("true")),
     ("LEGACY_TIME_PARSER_POLICY", None),
 ];
+/// The setting whose SET to FALSE makes Databricks give NULL where ANSI mode raises.
+pub(crate) const ANSI_SETTING: &str = "ANSI_MODE";
+/// The value of ANSI_SETTING under which the rule for statements without ANSI mode applies; any other value but the start value is refused.
+pub(crate) const ANSI_OFF: &str = "false";
 /// The setting `SET PATH` sets.
 pub(crate) const PATH_SETTING: &str = "PATH";
 /// The search paths `SET PATH` may set, by the words naming them: the default path, and the system path of the built-in functions with or without the current schema after it.
