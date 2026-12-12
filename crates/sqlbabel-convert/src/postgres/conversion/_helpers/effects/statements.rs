@@ -22,7 +22,7 @@ use crate::postgres::conversion::_helpers::effects::session::{time_zone_select, 
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::postgres::conversion::constants::{
     CURRVAL_FUNCTION, ENUM_FUNCTIONS, LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS,
-    SCHEMA_PATH_FUNCTIONS, SESSION_RULE, STATEMENT_CLOCK_FUNCTION,
+    SCHEMA_PATH_FUNCTIONS, SESSION_RULE, SESSION_ZONE_DIVERGENCE, STATEMENT_CLOCK_FUNCTION,
 };
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -168,7 +168,10 @@ fn converted(
         "select" => {
             let _rule = log.rule(SESSION_RULE);
             match time_zone_select(payload, catalog) {
-                Some(converted) => converted,
+                Some(converted) => {
+                    log.divergence(SESSION_ZONE_DIVERGENCE, "fn:SET_CONFIG");
+                    converted
+                }
                 None => returned_query(node, (catalog, log)),
             }
         }

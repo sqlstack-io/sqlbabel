@@ -80,16 +80,23 @@ in `sqlbabel.toml`; without it, `convert` warns, and `--strict` refuses CURRENT_
 | Session parameter | Dialect | Values |
 | --- | --- | --- |
 | `TIMEZONE` | Databricks | `UTC` or `Etc/UTC`, as the Databricks session reports it. Other zones exit 2. |
+| `TIMEZONE` | PostgreSQL | `UTC` or `Etc/UTC`, the zone of both sessions. Other zones exit 2. |
 
-Any other `--session` parameter exits 2 and names it. PostgreSQL and SQLite take none.
+Any other `--session` parameter exits 2 and names it. SQLite takes none.
 
 ## Converting PostgreSQL
 
 `--dialect postgres` reads PostgreSQL instead, on the same terms as Databricks: `convert` converts
 only what recorded PostgreSQL results prove and refuses the rest with a coded diagnostic. It reads
-no project, and `--project`, `--session`, `--overrides`, `--verified-override` and
-`--python-runtime` exit 2. `--strict`, `--config` and the folder's `sqlbabel.toml` apply as for
-Databricks.
+no project, and `--project`, `--overrides`, `--verified-override` and `--python-runtime` exit 2.
+`--strict`, `--config` and the folder's `sqlbabel.toml` apply as for Databricks.
+
+PostgreSQL conversions are proven only where both sessions run in UTC. A statement whose result
+depends on the session time zone relies on the `postgres_session_zone_utc` known difference: a
+timestamp or time with time zone read beside a date or plain timestamp, AT LOCAL, the clock
+functions such as `now()` and `current_date`, `current_setting('TimeZone')`, and statements that
+set, reset or show the time zone. Confirm it with `--session TIMEZONE=UTC`; without it, `convert`
+warns, and `--strict` refuses such a statement.
 
 {/* example: no-inputs */}
 ```console

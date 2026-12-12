@@ -16,9 +16,10 @@ use crate::postgres::conversion::constants::{
     DEFAULT_SCHEMAS, DISCARD_ALL, DISCARD_PLANS, DISCARD_SEQUENCES, DISCARD_SYNTAX, ETC_ZONE_AREA,
     PUBLIC_SCHEMA, REFRESH_UTILITY, RESET_ALL, RESET_VERB, SEARCH_PATH_SETTING,
     SESSION_CHARACTERISTICS_SYNTAX, SESSION_CHARACTERISTICS_VERB, SESSION_RULE,
-    SET_STATEMENT_SYNTAX, SET_TRANSACTION_SYNTAX, SET_TRANSACTION_VERB, SETTING_FUNCTION,
-    SKIPPED_VARIABLE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING, TRANSACTION_FLAG_SETTINGS,
-    TRANSACTION_ISOLATION_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES, ZONE_IN_TRANSACTION,
+    SESSION_ZONE_DIVERGENCE, SET_STATEMENT_SYNTAX, SET_TRANSACTION_SYNTAX, SET_TRANSACTION_VERB,
+    SETTING_FUNCTION, SKIPPED_VARIABLE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING,
+    TRANSACTION_FLAG_SETTINGS, TRANSACTION_ISOLATION_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES,
+    ZONE_IN_TRANSACTION,
 };
 
 /// The schemas a `SET search_path` leaves in force, `None` for the profile's own path.
@@ -40,7 +41,7 @@ pub(crate) fn utility(
         ("COMMIT", []) => catalog.end(true).map(|()| "COMMIT".to_owned()),
         ("ROLLBACK", []) => catalog.end(false).map(|()| "ROLLBACK".to_owned()),
         ("SET", [operand]) => {
-            let (sql, search_path) = setting(operand, catalog)?;
+            let (sql, search_path) = setting(operand, (catalog, log))?;
             catalog.search_path = search_path;
             Ok(sql)
         }
@@ -52,6 +53,9 @@ pub(crate) fn utility(
         ("DISCARD", [what]) => {
             let what = discard_target(what);
             let sql = discard(&what, catalog)?;
+            if what == DISCARD_ALL {
+                log.divergence(SESSION_ZONE_DIVERGENCE, &format!("syntax:{DISCARD_SYNTAX}"));
+            }
             if what == DISCARD_SEQUENCES || what == DISCARD_ALL {
                 catalog.discarded_sequences = true;
                 catalog.last_sequence = LastSequence::Undefined;
@@ -62,7 +66,7 @@ pub(crate) fn utility(
             }
             Ok(sql)
         }
-        ("SHOW", [name]) => show(name),
+        ("SHOW", [name]) => show(name, log),
         (REFRESH_UTILITY, [view]) => {
             uncursored(catalog)?;
             refresh(view, catalog)
@@ -152,12 +156,15 @@ fn refresh(view: &Value, catalog: &Catalog) -> Result<String, Refusal> {
 }
 
 /// `SHOW TimeZone` as the one row PostgreSQL returns, the setting in a text column named `TimeZone`; other settings PostgreSQL writes in its own words, which DuckDB has no setting for.
-fn show(name: &Value) -> Result<String, Refusal> {
+fn show(name: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
     let name = identifier(node_kind(name).map_or(name, |(_, payload)| payload))?;
     match name == TIME_ZONE_SETTING {
-        true => Ok(format!(
-            "SELECT current_setting('{TIME_ZONE_COLUMN}') AS \"{TIME_ZONE_COLUMN}\""
-        )),
+        true => {
+            log.divergence(SESSION_ZONE_DIVERGENCE, "syntax:show");
+            Ok(format!(
+                "SELECT current_setting('{TIME_ZONE_COLUMN}') AS \"{TIME_ZONE_COLUMN}\""
+            ))
+        }
         false => Err(refused(
             "show",
             format!("no rule converts SHOW of the setting `{name}`"),
@@ -166,9 +173,16 @@ fn show(name: &Value) -> Result<String, Refusal> {
 }
 
 /// `SET TimeZone = 'Area/Place'`, or `RESET TimeZone` as a SET of the UTC zone the PostgreSQL profile pins as the server's default, which PostgreSQL returns to where DuckDB's RESET would read the machine's own zone; other settings change how PostgreSQL writes values, which DuckDB has no setting for.
-fn setting(operand: &Value, catalog: &Catalog) -> Result<(String, SearchPath), Refusal> {
+fn setting(
+    operand: &Value,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<(String, SearchPath), Refusal> {
     let (verb, rest) = keyword_tuple(operand)?;
     if verb == RESET_ALL {
+        log.divergence(
+            SESSION_ZONE_DIVERGENCE,
+            &format!("syntax:{SET_STATEMENT_SYNTAX}"),
+        );
         return match catalog.before_transaction {
             Some(_) => Err(refused_syntax(
                 "stmt_reset_all",
@@ -203,6 +217,10 @@ fn setting(operand: &Value, catalog: &Catalog) -> Result<(String, SearchPath), R
             ZONE_IN_TRANSACTION.to_owned(),
         ));
     }
+    log.divergence(
+        SESSION_ZONE_DIVERGENCE,
+        &format!("syntax:{SET_STATEMENT_SYNTAX}"),
+    );
     let sql = match (verb.as_str(), &rest[1..]) {
         ("RESET", []) => Ok(format!("SET TimeZone = '{UTC_ZONE}'")),
         ("SET", [value]) => {

@@ -1,6 +1,7 @@
 //! Command-line text shared by every command.
 
 use sqlbabel_convert::duckdb::conversion::constants::SESSION_ZONE_DIVERGENCE;
+use sqlbabel_convert::postgres::conversion::constants::SESSION_ZONE_DIVERGENCE as POSTGRES_SESSION_ZONE;
 use sqlbabel_diagnostics::classification::models::ConstructFamily;
 use sqlbabel_policy::policy::constants::{
     DATABRICKS_SESSION_ZONE, TIMEZONE_PARAMETER, UTC_ZONE_SPELLINGS,
@@ -11,6 +12,7 @@ use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
 use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
 use sqlbabel_policy::duckdb::main::known_difference::known_difference as duckdb_difference;
+use sqlbabel_policy::postgres::main::known_difference::known_difference as postgres_difference;
 use sqlbabel_policy::postgres::main::postgres_policy::postgres_policy;
 use sqlbabel_policy::sqlite::main::sqlite_policy::sqlite_policy;
 
@@ -83,7 +85,15 @@ pub(crate) const DATABRICKS_REPORTING: DialectReporting = DialectReporting {
     declared: &DATABRICKS_SETTINGS,
     entry: databricks_difference,
 };
-/// How `convert` reads PostgreSQL, which declares no session parameter.
+/// The session parameters `--dialect postgres` takes: its time zone, which confirms DuckDB's. Conversions are proven only in UTC, so only UTC's spellings are taken.
+pub(crate) const POSTGRES_SETTINGS: [DeclaredSetting; 1] = [DeclaredSetting {
+    name: TIMEZONE_PARAMETER,
+    valid: |zone| UTC_ZONE_SPELLINGS.contains(&zone),
+    rejected: "PostgreSQL conversions are proven only in UTC; give UTC or Etc/UTC, as both \
+               sessions' TimeZone",
+    confirms: POSTGRES_SESSION_ZONE,
+}];
+/// How `convert` reads PostgreSQL, whose only session parameter is the time zone.
 pub(crate) const POSTGRES_REPORTING: DialectReporting = DialectReporting {
     dialect: "postgres",
     title: "PostgreSQL",
@@ -91,8 +101,8 @@ pub(crate) const POSTGRES_REPORTING: DialectReporting = DialectReporting {
     profile: POSTGRES_PROFILE,
     options_error: POSTGRES_OPTIONS_ERROR,
     policy: postgres_policy,
-    declared: &[],
-    entry: |_| None,
+    declared: &POSTGRES_SETTINGS,
+    entry: postgres_difference,
 };
 /// How `convert` reads BigQuery GoogleSQL, which declares no session parameter.
 pub(crate) const BIGQUERY_REPORTING: DialectReporting = DialectReporting {

@@ -270,7 +270,12 @@ pub(crate) fn bigquery_column(sql: &str) -> Result<String, String> {
 
 /// The rows of `table` after the Databricks script `sql`, converted and run on DuckDB from a UTC session, each its columns as text joined by `|`, or why it was not converted or failed to run.
 pub(crate) fn databricks_script_rows(sql: &str, table: &str) -> Result<Vec<String>, String> {
-    let (converted, stderr) = convert_streams(sql, &["--no-config", "--dialect", "databricks"]);
+    script_rows("databricks", sql, &format!("\"{table}\""))
+}
+
+/// The rows the DuckDB reference `table` holds after the `dialect` script `sql`, converted and run on DuckDB from a UTC session, each its columns as text joined by `|`, or why it was not converted or failed to run.
+pub(crate) fn script_rows(dialect: &str, sql: &str, table: &str) -> Result<Vec<String>, String> {
+    let (converted, stderr) = convert_streams(sql, &["--no-config", "--dialect", dialect]);
     let converted = (!converted.trim().is_empty())
         .then_some(converted)
         .ok_or(stderr)?;
@@ -282,9 +287,7 @@ pub(crate) fn databricks_script_rows(sql: &str, table: &str) -> Result<Vec<Strin
         .execute_batch(&converted)
         .map_err(|error| error.to_string())?;
     let mut statement = connection
-        .prepare(&format!(
-            "SELECT CAST(COLUMNS(*) AS VARCHAR) FROM \"{table}\""
-        ))
+        .prepare(&format!("SELECT CAST(COLUMNS(*) AS VARCHAR) FROM {table}"))
         .map_err(|error| error.to_string())?;
     statement
         .query_map([], |row| {
