@@ -11,8 +11,8 @@ use crate::databricks::conversion::_helpers::effects::probes::duckdb_probe;
 use crate::databricks::conversion::_helpers::effects::statements::{effect_statement, own_key};
 use crate::databricks::conversion::_helpers::support::tree::refused;
 use crate::databricks::conversion::constants::{
-    DDL_RESULT, RETURNED_STATEMENTS, RETURNED_UTILITIES, SESSION_PROBE, SESSION_START,
-    TABLES_PROBE, UTILITY_KIND,
+    DDL_RESULT, LISTING_UTILITIES, RETURNED_STATEMENTS, RETURNED_UTILITIES, SESSION_PROBE,
+    SESSION_START, TABLES_PROBE, UTILITY_KIND,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{ConvertedEffect, EffectProbe};
@@ -128,6 +128,14 @@ fn returned(tree: &Expression, sql: String) -> Result<String, Refusal> {
                             == Some(QUERY_TAGS_KEY)
                     })
                 }) =>
+        {
+            Ok(sql)
+        }
+        "utility_statement"
+            if node
+                .pointer(UTILITY_KIND)
+                .and_then(Value::as_str)
+                .is_some_and(|utility| LISTING_UTILITIES.contains(&utility)) =>
         {
             Ok(sql)
         }

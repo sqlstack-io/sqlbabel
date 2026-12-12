@@ -1909,6 +1909,23 @@ pub const RETURNED_STATEMENTS: &[&str] = &[
     "drop_schema",
     "use",
 ];
+/// The option of a CREATE statement that leaves an existing object as it is.
+pub const IF_NOT_EXISTS_OPTION: &str = "IF NOT EXISTS";
+/// The option of a DROP statement that leaves a missing object missing.
+pub const IF_EXISTS_OPTION: &str = "IF EXISTS";
+/// The option of a SHOW statement that lists only the names a pattern matches.
+pub const LIKE_OPTION: &str = "LIKE";
+/// The option of a CREATE statement that gives the object a comment.
+pub const COMMENT_OPTION: &str = "COMMENT";
+/// The node of a utility statement, which its own statement key names in a refusal.
+pub const UTILITY_NODE: &str = "utility_statement";
+/// The utility statements that return the rows a listing returns, which a recording compares as rows.
+pub const LISTING_UTILITIES: &[&str] = &["SHOW VOLUMES"];
+/// The ALTER TABLE action that moves a table's or a partition's files.
+pub const SET_LOCATION_ACTION: &str = "SetLocation";
+/// Why an INSERT writing files to a directory is refused: no rule writes the files yet.
+pub const FILE_OUTPUT_REASON: &str =
+    "no rule converts an INSERT that writes files to a directory yet";
 /// The utility statements Databricks answers with the same empty `Result`, by the words the parser keeps for them.
 pub const RETURNED_UTILITIES: &[&str] = &[
     "CREATE CATALOG",

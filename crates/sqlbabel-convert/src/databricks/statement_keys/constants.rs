@@ -90,8 +90,8 @@ pub const UTILITY_KEYS: &[(&str, &str)] = &[
     ("ALTER MATERIALIZED VIEW", ALTER_MATERIALIZED_VIEW_KEY),
     ("CREATE CATALOG", CREATE_CATALOG_KEY),
     ("DROP CATALOG", "stmt_drop_catalog"),
-    ("CREATE VOLUME", "stmt_create_volume"),
-    ("CREATE EXTERNAL VOLUME", "stmt_create_volume"),
+    ("CREATE VOLUME", CREATE_VOLUME_KEY),
+    ("CREATE EXTERNAL VOLUME", CREATE_VOLUME_KEY),
     ("ALTER VOLUME", "stmt_alter_volume"),
     ("DROP VOLUME", "stmt_drop_volume"),
     ("CREATE STREAMING TABLE", STREAMING_TABLE_KEY),
@@ -114,6 +114,8 @@ pub const STREAMING_TABLE_KEY: &str = "stmt_create_streaming_table";
 pub const ALTER_STREAMING_TABLE_KEY: &str = "stmt_alter_streaming_table";
 /// The key of `ALTER STREAMING TABLE ... ALTER COLUMN`, a column's comment or mask, a form apart.
 pub const ALTER_STREAMING_TABLE_COLUMN_KEY: &str = "stmt_alter_streaming_table_column";
+/// The key of `CREATE [EXTERNAL] VOLUME`.
+pub const CREATE_VOLUME_KEY: &str = "stmt_create_volume";
 /// The key of `UNDROP VOLUME`, by its ID or by name.
 pub const UNDROP_VOLUME_KEY: &str = "stmt_undrop_volume";
 /// The `UNDROP` statements by name, by the kind the parser reads: only a volume is told apart, as a table and a materialized view share one form.
