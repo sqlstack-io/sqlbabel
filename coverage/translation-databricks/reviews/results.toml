@@ -171,9 +171,9 @@ reviewed_utc = "2026-12-04T11:29:15Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "309ad4ced59babdbdd92d7a0bf50fe51d862b63e201cccaff11157c250d66146"
+sha256 = "19b2ddbd30439b0f53e9abbc341bce8f7f578e0f93532d7ee367d769a76ec9fa"
 scope = "full"
-reviewed_utc = "2026-12-10T04:28:35Z"
+reviewed_utc = "2026-12-12T15:45:00Z"
 
 [[signoff]]
 subject = "function-links"
@@ -294,3 +294,9 @@ subject = "declared-convert-refusal:seeded-uniform"
 sha256 = "987fae713dd04f1e42a2fd85bef7bbb02db139341fbfe5afa37a3534c8715944"
 scope = "full"
 reviewed_utc = "2026-12-12T06:17:05Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:to-date-pattern"
+sha256 = "f4bd9e3b3103cd68cc367a593a9837bdf0c67596d1dcfc2321c929b996650079"
+scope = "full"
+reviewed_utc = "2026-12-12T15:45:00Z"

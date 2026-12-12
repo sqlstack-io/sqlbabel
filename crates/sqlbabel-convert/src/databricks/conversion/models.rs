@@ -348,7 +348,7 @@ impl DatabricksType {
         }
     }
 
-    /// The type as `TYPEOF` writes it, Spark's catalogString: lower-case names, `struct<name:type,...>`, `map<key,value>` and `array<element>` without spaces, a struct field's name as written, `string` for UTF8_BINARY and `string collate UTF8_LCASE`; `None` for a field name that is no plain identifier, whose spelling no recording shows.
+    /// The type as `TYPEOF` writes it, Spark's catalogString: lower-case names, `struct<name:type,...>`, `map<key,value>` and `array<element>` without spaces, a struct field's name as written; `None` for a field name that is no plain identifier or a string with an explicit collation, whose spellings no recording shows.
     pub fn catalog_name(self) -> Option<String> {
         match self {
             Self::Array(element) => Some(format!("array<{}>", element.scalar().catalog_name()?)),
@@ -380,8 +380,7 @@ impl DatabricksType {
             Self::StructArray(fields) => {
                 Some(format!("array<{}>", Self::Struct(fields).catalog_name()?))
             }
-            Self::LowerCaseString => Some("string collate UTF8_LCASE".to_owned()),
-            Self::BinaryString => Some("string".to_owned()),
+            Self::LowerCaseString | Self::BinaryString => None,
             Self::Boolean
             | Self::TinyInt
             | Self::SmallInt
