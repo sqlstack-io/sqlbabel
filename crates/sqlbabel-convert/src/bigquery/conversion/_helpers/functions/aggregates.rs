@@ -258,7 +258,6 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value, rest @ ..] = values.as_slice() else {
         return Err(mismatch());
     };
-    // A variance or standard deviation squares each deviation, so which of -0.0 and 0.0 DISTINCT keeps changes nothing.
     if call.distinct
         && !matches!(
             name,
