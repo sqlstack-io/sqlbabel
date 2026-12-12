@@ -36,8 +36,9 @@ pub(crate) fn materialized_view(
         {
             column_action((kind, streaming), operands, (catalog, log))
         }
-        ALTER_MATERIALIZED_VIEW => schedule(operands, (catalog, log)),
-        ALTER_STREAMING_TABLE => Err(unread(kind)),
+        ALTER_MATERIALIZED_VIEW | ALTER_STREAMING_TABLE => {
+            schedule((kind, streaming), operands, (catalog, log))
+        }
         REFRESH_MATERIALIZED_VIEW => refresh(operands, (catalog, log)),
         _ => create(
             (kind, kind == REPLACE_MATERIALIZED_VIEW, streaming),
@@ -354,12 +355,12 @@ fn column_action(
     }
 }
 
-/// `ALTER MATERIALIZED VIEW name {ADD | ALTER} SCHEDULE EVERY n unit` or `DROP SCHEDULE` of a materialized view the case created: a schedule refreshes the view only once its interval passes, which no case waits for, so nothing. ADD of a view with a schedule, ALTER or DROP of one without, and an interval Databricks rejects are refused.
+/// `ALTER {MATERIALIZED VIEW | STREAMING TABLE} name {ADD | ALTER} SCHEDULE EVERY n unit` or `DROP SCHEDULE`, written as the utility statement `statement`, of one the case created: a schedule refreshes it only once its interval passes, which no case waits for, so nothing. ADD of one with a schedule, ALTER or DROP of one without, and an interval Databricks rejects are refused.
 fn schedule(
+    (statement, streaming): (&str, bool),
     operands: &[Value],
     (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
-    let statement = "ALTER MATERIALIZED VIEW";
     let Some((table, rest)) = operands.split_first() else {
         return Err(unread(statement));
     };
@@ -367,7 +368,7 @@ fn schedule(
         return Err(unread(statement));
     };
     let name = object_name(table)?;
-    materialized(&name, false, catalog)?;
+    materialized(&name, streaming, catalog)?;
     let relation = catalog.relation_mut(&name)?;
     let scheduled = match rest {
         [action] if words(action) == Some("DROP SCHEDULE") && valued(action).is_none() => {

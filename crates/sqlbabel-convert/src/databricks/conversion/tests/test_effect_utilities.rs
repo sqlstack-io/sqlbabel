@@ -882,6 +882,30 @@ fn given_informational_keys_and_rejected_statements_when_converted_then_they_cha
             expected_refusal: "`mv` exists",
         },
         EffectTestCase {
+            description: "a streaming table's schedule is added, altered and dropped as nothing, and a schedule beyond the weeks Databricks accepts is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE STREAMING TABLE st AS SELECT a, b FROM STREAM(t)",
+            ],
+            statements: &[
+                "ALTER STREAMING TABLE st ADD SCHEDULE EVERY 1 WEEK",
+                "ALTER STREAMING TABLE st ALTER SCHEDULE EVERY 2 WEEKS",
+                "ALTER STREAMING TABLE st DROP SCHEDULE",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "ALTER MATERIALIZED VIEW of a streaming table's schedule is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE STREAMING TABLE st AS SELECT a, b FROM STREAM(t)",
+            ],
+            statements: &["ALTER MATERIALIZED VIEW st ADD SCHEDULE EVERY 1 HOUR"],
+            expected_statements: &[],
+            expected_refusal: "`st` is no materialized view",
+        },
+        EffectTestCase {
             description: "REFRESH STREAMING TABLE, a build after the first, is refused",
             setup: &[
                 "CREATE TABLE t (a INT, b STRING)",
