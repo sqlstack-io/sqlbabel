@@ -357,6 +357,17 @@ cases = ["cases/translation/query/setops.toml#t005_types"]
 required = true
 
 [[obligation]]
+id = "dd.query.values.t003"
+form = "dd.query.values"
+kind = "type_combination"
+target = "BIGINT"
+note = "VALUES rows of 0.0, NULL and -0.0, which BigQuery would merge into one zero were the rows constant UNION ALL branches. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/values.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.query.values.t001"
 form = "dd.query.values"
 kind = "type_combination"
