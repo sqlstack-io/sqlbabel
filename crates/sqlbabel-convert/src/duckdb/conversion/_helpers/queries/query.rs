@@ -18,9 +18,7 @@ use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{
-    DOUBLE_ZERO, FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE, ZERO_SIGN_MERGE_REFUSAL,
-};
+use crate::duckdb::conversion::constants::{FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
 /// The BigQuery SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -529,7 +527,7 @@ fn keyed(
     Ok((keys.join(", "), emitted))
 }
 
-/// The input fixture's CTE `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)`, as BigQuery reads it, and the relation it defines.
+/// The input fixture's CTE `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)` as BigQuery reads it, its rows written as [`constant_relation`] writes them, and the relation it defines.
 pub(crate) fn fixture_cte(
     cte: &Value,
     log: &ProvenanceLog,
@@ -571,9 +569,9 @@ pub(crate) fn fixture_cte(
         }
         rows.push(row);
     }
-    let (selects, scope) = constant_relation(&names, &rows, &not_fixture(&name))?;
+    let (sql, scope) = constant_relation(&names, &rows, &not_fixture(&name))?;
     Ok((
-        format!("{} AS ({})", quoted(&name), selects.join(" UNION ALL ")),
+        format!("{} AS ({sql})", quoted(&name)),
         Scope {
             relation: Some(name),
             ..scope
@@ -581,12 +579,12 @@ pub(crate) fn fixture_cte(
     ))
 }
 
-/// Rows of typed constants as BigQuery `SELECT`s, the first naming the columns `names`, and the relation they make, or `refusal` where a column holds two types, no typed value, or no cell in some row.
+/// Rows of typed constants as the BigQuery query reading them, its columns named `names`, and the relation they make, or `refusal` where a column holds two types, no typed value, or no cell in some row. One row is a `SELECT` of its constants; more are `UNNEST` of an array of STRUCTs, which BigQuery keeps row by row, where it would fold a `UNION ALL` of `SELECT`s and merge equal constants across them, 0.0 with -0.0.
 pub(crate) fn constant_relation(
     names: &[String],
     rows: &[Vec<Emitted>],
     refusal: &Refusal,
-) -> Result<(Vec<String>, Scope), Refusal> {
+) -> Result<(String, Scope), Refusal> {
     let width = names.len();
     if width == 0 || rows.iter().any(|row| row.len() != width) {
         return Err(refusal.clone());
@@ -604,25 +602,11 @@ pub(crate) fn constant_relation(
         if types.any(|other| other != data_type) {
             return Err(refusal.clone());
         }
-        let merges = match data_type {
-            DuckdbType::Double => {
-                mixed_zero_signs(rows.iter().map(|row| row[index].constant.as_ref()))
-            }
-            DuckdbType::Struct => {
-                let layout = struct_layout(rows, index).ok_or_else(|| refusal.clone())?;
-                let merges = layout.iter().enumerate().any(|(position, member)| {
-                    member.data_type == DuckdbType::Double && member_merges(rows, index, position)
-                });
-                structs.push((column.clone(), layout));
-                merges
-            }
-            _ => false,
-        };
-        if merges {
-            return Err(Refusal {
-                reason: ZERO_SIGN_MERGE_REFUSAL.to_owned(),
-                ..refusal.clone()
-            });
+        if data_type == DuckdbType::Struct {
+            structs.push((
+                column.clone(),
+                struct_layout(rows, index).ok_or_else(|| refusal.clone())?,
+            ));
         }
         if rows
             .iter()
@@ -635,11 +619,18 @@ pub(crate) fn constant_relation(
         }
         columns.push((column.clone(), data_type));
     }
-    let selects: Vec<String> = rows
+    let cells: Vec<String> = rows
         .iter()
         .enumerate()
-        .map(|(index, row)| fixture_select(index, row, &columns))
+        .map(|(index, row)| row_cells(index, row, &columns))
         .collect();
+    let sql = match cells.as_slice() {
+        [only] => format!("SELECT {only}"),
+        _ => format!(
+            "SELECT * FROM UNNEST([STRUCT({})])",
+            cells.join("), STRUCT(")
+        ),
+    };
     let scope = Scope {
         columns,
         never_null,
@@ -647,37 +638,7 @@ pub(crate) fn constant_relation(
         structs,
         ..Scope::default()
     };
-    Ok((selects, scope))
-}
-
-/// Whether BigQuery may merge `values`, a DOUBLE column's value in each row, into one zero: every value that is not NULL is a zero, and both signs appear. BigQuery merges a column whose every row holds an equal constant, and a row of another value keeps them apart.
-fn mixed_zero_signs<'a>(values: impl Iterator<Item = Option<&'a Constant>>) -> bool {
-    let mut signs: Vec<bool> = Vec::new();
-    for value in values {
-        match value {
-            Some(Constant::Double(value)) if *value == DOUBLE_ZERO => {
-                signs.push(value.is_sign_negative());
-            }
-            Some(Constant::Null) => {}
-            Some(_) => return false,
-            None => return true,
-        }
-    }
-    signs.contains(&true) && signs.contains(&false)
-}
-
-/// Whether BigQuery may merge the DOUBLE member at `position` of STRUCT column `index` of `rows` into one zero.
-fn member_merges(rows: &[Vec<Emitted>], index: usize, position: usize) -> bool {
-    mixed_zero_signs(rows.iter().map(|row| struct_member(&row[index], position)))
-}
-
-/// The value of the member at `position` of the STRUCT `cell`: NULL where the STRUCT is NULL, and none where conversion does not know it.
-fn struct_member(cell: &Emitted, position: usize) -> Option<&Constant> {
-    match &cell.constant {
-        Some(Constant::Struct(members)) => members.get(position).map(|(_, _, value)| value),
-        Some(Constant::Null) => Some(&Constant::Null),
-        _ => None,
-    }
+    Ok((sql, scope))
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.
@@ -703,8 +664,8 @@ fn union_rows(node: &Value) -> Result<Vec<&Value>, Refusal> {
     }
 }
 
-/// One fixture row as a `SELECT` of its constants, the first row naming the columns.
-fn fixture_select(index: usize, row: &[Emitted], columns: &Columns) -> String {
+/// One row's constants, comma-separated, the first row naming the columns.
+fn row_cells(index: usize, row: &[Emitted], columns: &Columns) -> String {
     let cells: Vec<String> = row
         .iter()
         .zip(columns)
@@ -722,7 +683,7 @@ fn fixture_select(index: usize, row: &[Emitted], columns: &Columns) -> String {
             }
         })
         .collect();
-    format!("SELECT {}", cells.join(", "))
+    cells.join(", ")
 }
 
 /// The fields every STRUCT cell of column `index` has, with no SQL; `None` where two differ or a field holds no type.

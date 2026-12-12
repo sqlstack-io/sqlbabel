@@ -7,7 +7,7 @@ use crate::duckdb::conversion::tests::test_types::{
 /// Three rows in two groups of `g`, with a NULL `x` and `d`; `ordinal` is the only column of distinct values.
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST('a' AS VARCHAR) AS g, CAST(3 AS BIGINT) AS x, CAST(1.5 AS DOUBLE) AS d UNION ALL SELECT 2, CAST('a' AS VARCHAR), CAST(NULL AS BIGINT), CAST(NULL AS DOUBLE) UNION ALL SELECT 3, CAST('b' AS VARCHAR), CAST(-7 AS BIGINT), CAST(0.5 AS DOUBLE)) ";
 /// The fixture as BigQuery SQL.
-const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, 'a' AS g, 3 AS x, 1.5 AS d UNION ALL SELECT 2, 'a', CAST(NULL AS INT64), CAST(NULL AS FLOAT64) UNION ALL SELECT 3, 'b', -7, 0.5) ";
+const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, 'a' AS g, 3 AS x, 1.5 AS d), STRUCT(2, 'a', CAST(NULL AS INT64), CAST(NULL AS FLOAT64)), STRUCT(3, 'b', -7, 0.5)])) ";
 
 #[test]
 fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_keep_duckdbs_rows() {
