@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
+use crate::duckdb::conversion::_helpers::expressions::json_builders::member as json_member;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::strings::known_text;
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
@@ -19,7 +20,7 @@ use crate::duckdb::conversion::constants::{
     AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE,
     EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, LAST_FUNCTION,
     MEDIAN_DIGITS, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR,
-    RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, SUM_ORDER_ERROR, WITHIN_GROUP_KIND,
+    RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, SUM_ORDER_ERROR, WITHIN_GROUP_KIND,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 use sqlbabel_blocks::floats::constants::{EXACT_DOUBLE_INTEGER, FLOAT_SUM_ORDER};
@@ -37,6 +38,8 @@ pub(crate) const AGGREGATES: &[&str] = &[
     "bool_and",
     "bool_or",
     "string_agg",
+    "json_group_array",
+    "json_group_object",
     "listagg",
     "group_concat",
     "regr_count",
@@ -252,6 +255,8 @@ fn aggregated(
         && !matches!(
             name.as_str(),
             "string_agg"
+                | "json_group_array"
+                | "json_group_object"
                 | "listagg"
                 | "group_concat"
                 | "first"
@@ -270,6 +275,7 @@ fn aggregated(
         "grouping" | "grouping_id" => grouping(&name, &args, &modifiers),
         "countif" | "count_if" => counted_if(&name, &args, &modifiers),
         "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
+        "json_group_array" | "json_group_object" => json_grouped(&name, &args, &modifiers, site),
         "quantile_disc" | "quantile" | "percentile_disc" => quantiled(&name, &args, &modifiers),
         "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
         "list" | "array_agg" => collected(&name, &args, &modifiers),
@@ -448,6 +454,52 @@ fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted
         string_literal(&separator)
     );
     Ok(computed(sql, DuckdbType::Varchar, true))
+}
+
+/// `json_group_array(x)` and `json_group_object(k, v)`: the group's values, or key and value pairs, as one JSON array or object, NULL for no rows; DuckDB writes them in the order rows arrive, so the converted SQL raises where they differ, relying on row_order_raise.
+fn json_grouped(
+    name: &str,
+    args: &[Emitted],
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    if modifiers.distinct
+        || modifiers.filter.is_some()
+        || modifiers.order.is_some()
+        || !modifiers.over.is_empty()
+    {
+        return Err(outside_function(
+            name,
+            "DuckDB's json_group_array and json_group_object are macros, which take no DISTINCT, FILTER, ORDER BY or OVER".to_owned(),
+        ));
+    }
+    let (item, open, close) = match (name, args) {
+        ("json_group_array", [x]) => (json_member(name, x, site)?, "[", "]"),
+        ("json_group_object", [key, value]) if key.data_type == DuckdbType::Varchar => (
+            format!(
+                "CONCAT({}, ':', {})",
+                json_member(name, key, site)?,
+                json_member(name, value, site)?
+            ),
+            "{",
+            "}",
+        ),
+        _ => {
+            return Err(outside_function(
+                name,
+                "no rule converts these arguments; json_group_object takes a VARCHAR key and a value".to_owned(),
+            ));
+        }
+    };
+    site.log.divergence(ROW_ORDER_DIVERGENCE, name);
+    Ok(computed(
+        format!(
+            "IF(COUNT(DISTINCT {item}) > 1, ERROR({}), CONCAT('{open}', STRING_AGG({item}, ','), '{close}'))",
+            string_literal(ROW_ORDER_ERROR)
+        ),
+        DuckdbType::Json,
+        true,
+    ))
 }
 
 /// `quantile_disc(x, q)`: the `max(ceil(n * q), 1)`th smallest of the `n` non-NULL values, which DuckDB computes exactly for a known decimal `q`, as the converted SQL does in integers.

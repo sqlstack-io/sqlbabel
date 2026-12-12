@@ -529,3 +529,7 @@ pub const DEFAULT_CATALOG: &str = "memory";
 pub const EFFECT_RULE: &str = "duckdb.effect";
 /// The divergence of `UPDATE ... FROM` where a target row matches several source rows: DuckDB writes one of them, BigQuery raises.
 pub const UPDATE_MATCH_DIVERGENCE: &str = "update_match_raise";
+/// The divergence an unordered JSON group relies on: DuckDB writes the values in the order rows arrive.
+pub const ROW_ORDER_DIVERGENCE: &str = "row_order_raise";
+/// A guard's message where an unordered JSON group holds values that differ, whose order DuckDB takes from the order rows arrive.
+pub const ROW_ORDER_ERROR: &str = "DuckDB writes a group's values in the order rows arrive, and these rows hold values that differ";

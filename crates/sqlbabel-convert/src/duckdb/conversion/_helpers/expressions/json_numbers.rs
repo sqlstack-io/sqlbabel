@@ -142,6 +142,22 @@ pub(crate) fn printed_double_sql(v: &str) -> String {
     )
 }
 
+/// The DOUBLE `v` as DuckDB writes it in JSON: `NaN`, `Infinity` and `-Infinity`, `-0.0`, else its shortest round-trip digits, fixed while 1e-6 <= |v| < 1e21 with `.0` on a whole value and `1e-7` outside; raising where BigQuery cannot give those digits.
+pub(crate) fn json_double_sql(v: &str) -> String {
+    format!(
+        "WITH(x AS {v}, {parts}, CASE WHEN IS_NAN(x) THEN 'NaN' WHEN IS_INF(x) THEN IF(x > 0, 'Infinity', '-Infinity') \
+         WHEN x = 0 THEN IF(STARTS_WITH(CAST(x AS STRING), '-'), '-0.0', '0.0') \
+         WHEN {unprintable} THEN ERROR({error}) \
+         WHEN e BETWEEN -6 AND 20 THEN CONCAT(IF(x < 0, '-', ''), IF(e >= 0, \
+         CONCAT(RPAD(SUBSTR(d, 1, e + 1), e + 1, '0'), '.', IFNULL(NULLIF(SUBSTR(d, e + 2), ''), '0')), \
+         CONCAT('0.', REPEAT('0', -e - 1), d))) \
+         ELSE CONCAT(IF(x < 0, '-', ''), SUBSTR(d, 1, 1), IF(LENGTH(d) > 1, CONCAT('.', SUBSTR(d, 2)), ''), 'e', e) END)",
+        parts = parts(),
+        unprintable = unprintable(),
+        error = string_literal(DOUBLE_PRINT_ERROR),
+    )
+}
+
 /// The known DOUBLE `value` as DuckDB writes it as text, worked out when the query converts.
 pub(crate) fn printed_double(value: f64) -> String {
     let sign = match value.is_sign_negative() {

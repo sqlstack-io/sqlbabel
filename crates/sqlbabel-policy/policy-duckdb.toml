@@ -280,7 +280,7 @@ failure = "value"
 reason = "Allowed, lower and upper convert to BigQuery's LOWER and UPPER with no guard. DuckDB and BigQuery map 57 characters' lower case and 157 characters' upper case differently, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota; text holding one gets BigQuery's case, with no error. `sqlbabel explain case_mapping` lists them. --strict ignores the allowance and keeps the guard."
 
 [divergences.double_text_raise]
-constructs = ["node:cast"]
+constructs = ["node:cast", "fn:to_json", "fn:json_quote", "fn:json_array", "fn:json_object", "fn:array_to_json", "fn:row_to_json"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -371,6 +371,14 @@ default = "allow"
 failure = "loud"
 reason = "arg_max, arg_min and their kin return the value of one of the rows tying on the value that decides the result, which DuckDB takes from the order it reads rows in, and list the top n rows' values with tied rows in that order. The converted SQL returns the value where the tied rows hold one value, and a list where breaking ties by the value up or down lists the same values, and raises otherwise. A deciding column of distinct values never ties and relies on nothing. The failure is loud, never a wrong value."
 native_errors = ["DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min*"]
+
+[divergences.row_order_raise]
+constructs = ["fn:json_group_array", "fn:json_group_object"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "json_group_array and json_group_object write a group's values in the order DuckDB reads rows, which BigQuery does not keep, and take no ORDER BY. The converted SQL writes the group where its values are alike, or it has one row, and raises where they differ. The failure is loud, never a wrong value."
+native_errors = ["DuckDB writes a group's values in the order rows arrive*"]
 
 # reservoir_quantile keeps a sample of its input once the input outgrows the reservoir, chosen at
 # random.
