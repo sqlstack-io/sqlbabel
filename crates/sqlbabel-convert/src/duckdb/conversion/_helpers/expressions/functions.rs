@@ -25,10 +25,10 @@ use crate::duckdb::conversion::_helpers::support::guards::{
     doubled, float_raise, float_raise_unless_known, known_double, ranged,
 };
 use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_function, refused_function, understood,
 };
-use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::constants::{
     CONDITIONAL_RULE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, MATH_RULE,
     NAN_SIGN_DIVERGENCE, NAN_SIGN_ERROR, POSITION_ARGUMENTS, POSITION_FUNCTION, POSITION_IN,
@@ -202,50 +202,8 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             "BigQuery's CBRT may differ from DuckDB's cbrt in the last place: C libraries' cube roots are off by up to 3.67 units".to_owned(),
         )),
         "round_even" | "roundbankers" => round_even(name, &args, site),
-        "fmod" => {
-            // DuckDB's fmod is x - y * floor(x / y) in DOUBLE steps, not C's fmod: fmod(-7, 2) is 1.
-            let [x, y] = two(name, &args)?;
-            let _rule = site.log.rule(MATH_RULE);
-            let (x, y) = (doubled(name, x)?, doubled(name, y)?);
-            if let (Some(x), Some(y)) = (known_double(&x), known_double(&y)) {
-                return Ok(constant(
-                    Constant::Double(x - y * (x / y).floor()),
-                    DuckdbType::Double,
-                ));
-            }
-            Ok(computed(
-                format!(
-                    "WITH(x AS {}, y AS {}, x - y * FLOOR(IEEE_DIVIDE(x, y)))",
-                    x.sql, y.sql
-                ),
-                DuckdbType::Double,
-                true,
-            ))
-        }
-        "even" => {
-            let [x] = one(name, &args)?;
-            let _rule = site.log.rule(MATH_RULE);
-            let x = doubled(name, x)?;
-            if let Some(value) = known_double(&x) {
-                let whole = match value >= 0.0 {
-                    true => value.ceil(),
-                    false => value.floor(),
-                };
-                let even = match whole % 2.0 == 0.0 {
-                    true => whole,
-                    false => whole + value.signum(),
-                };
-                return Ok(constant(Constant::Double(even), DuckdbType::Double));
-            }
-            Ok(computed(
-                format!(
-                    "WITH(x AS {}, IF(x >= 0, CEIL(CEIL(x) / 2) * 2, FLOOR(FLOOR(x) / 2) * 2))",
-                    x.sql
-                ),
-                DuckdbType::Double,
-                true,
-            ))
-        }
+        "fmod" => fmod(name, &args, site),
+        "even" => even(name, &args, site),
         "signbit" => {
             let [x] = one(name, &args)?;
             let _rule = site.log.rule(MATH_RULE);
@@ -603,7 +561,9 @@ fn round_even(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     let [x, digits] = two(name, args)?;
     let _rule = site.log.rule(MATH_RULE);
     match (x.data_type, &digits.constant) {
-        (DuckdbType::Double, Some(Constant::Int(places))) if (0..=MAX_EXACT_POWER).contains(places) => {
+        (DuckdbType::Double, Some(Constant::Int(places)))
+            if (0..=MAX_EXACT_POWER).contains(places) =>
+        {
             let power = 10f64.powi(i32::try_from(*places).unwrap_or_default());
             match x.constant {
                 Some(Constant::Double(value)) => {
@@ -639,7 +599,6 @@ fn round_even(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     }
 }
 
-/// `bit_count(x)`: the set bits of x within its type's width.
 /// DuckDB's `round_even(x, places)` of a DOUBLE: `x * 10^places` rounded half to even and divided back, or `x` itself where the product overflows. BigQuery raises on that overflow, so the SQL scales only magnitudes whose product stays finite, worked out here, and returns `x` above them.
 fn double_round_even(x: &str, places: i128) -> Emitted {
     let power = 10f64.powi(i32::try_from(places).unwrap_or_default());
@@ -710,6 +669,47 @@ fn factorial(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
     ))
 }
 
+/// `fmod(x, y)`: DuckDB's is `x - y * floor(x / y)` in DOUBLE steps, unlike C's fmod, so `fmod(-7, 2)` is 1.
+fn fmod(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [x, y] = two(name, args)?;
+    let _rule = site.log.rule(MATH_RULE);
+    let (x, y) = (doubled(name, x)?, doubled(name, y)?);
+    if let (Some(x), Some(y)) = (known_double(&x), known_double(&y)) {
+        return Ok(constant(
+            Constant::Double(x - y * (x / y).floor()),
+            DuckdbType::Double,
+        ));
+    }
+    Ok(computed(
+        format!(
+            "WITH(x AS {}, y AS {}, x - y * FLOOR(IEEE_DIVIDE(x, y)))",
+            x.sql, y.sql
+        ),
+        DuckdbType::Double,
+        true,
+    ))
+}
+
+/// `even(x)`: x rounded away from zero to the next even integer.
+fn even(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [x] = one(name, args)?;
+    let _rule = site.log.rule(MATH_RULE);
+    let x = doubled(name, x)?;
+    if let Some(value) = known_double(&x) {
+        let even = ((value.abs() / 2.0).ceil() * 2.0).copysign(value);
+        return Ok(constant(Constant::Double(even), DuckdbType::Double));
+    }
+    Ok(computed(
+        format!(
+            "WITH(x AS {}, IF(x >= 0, CEIL(CEIL(x) / 2) * 2, FLOOR(FLOOR(x) / 2) * 2))",
+            x.sql
+        ),
+        DuckdbType::Double,
+        true,
+    ))
+}
+
+/// `bit_count(x)`: the set bits of x within its type's width.
 fn bit_count(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [x] = one(name, args)?;
     let _rule = site.log.rule(MATH_RULE);

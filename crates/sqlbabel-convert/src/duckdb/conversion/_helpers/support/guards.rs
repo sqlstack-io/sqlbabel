@@ -123,11 +123,7 @@ pub(crate) fn doubled(kind: &str, operand: &Emitted) -> Result<Emitted, Refusal>
             DuckdbType::Double,
         )),
         (DuckdbType::Decimal { scale, .. }, Some(Constant::Decimal(unscaled))) => Ok(constant(
-            Constant::Double(
-                format!("{unscaled}e-{scale}")
-                    .parse()
-                    .unwrap_or(f64::NAN),
-            ),
+            Constant::Double(format!("{unscaled}e-{scale}").parse().unwrap_or(f64::NAN)),
             DuckdbType::Double,
         )),
         (data_type, _) if data_type.is_integer() => Ok(as_double(operand.sql.clone())),

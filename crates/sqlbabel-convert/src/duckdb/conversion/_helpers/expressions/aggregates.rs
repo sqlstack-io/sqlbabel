@@ -16,12 +16,13 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
+    AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
     AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE,
     EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, LAST_FUNCTION,
-    NUMERIC_RANGE_DIVERGENCE,
-    MEDIAN_DIGITS, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR,
-    RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, SUM_ORDER_ERROR, WITHIN_GROUP_KIND,
+    MEDIAN_DIGITS, NUMERIC_RANGE_DIVERGENCE, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE,
+    RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE,
+    ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, SUM_ORDER_ERROR, WITHIN_GROUP_KIND,
+    ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 use sqlbabel_blocks::floats::constants::{EXACT_DOUBLE_INTEGER, FLOAT_SUM_ORDER};
@@ -938,7 +939,13 @@ fn plain(
         }
         ("sum", DuckdbType::Decimal { scale, .. }) => {
             site.log.divergence(NUMERIC_RANGE_DIVERGENCE, name);
-            ("SUM", DuckdbType::Decimal { precision: 38, scale })
+            (
+                "SUM",
+                DuckdbType::Decimal {
+                    precision: 38,
+                    scale,
+                },
+            )
         }
         _ => {
             return Err(outside_function(
@@ -961,7 +968,9 @@ fn double_extreme(name: &str, x: &Emitted, modifiers: &Modifiers, site: Site<'_>
     site.log.divergence(ZERO_SIGN_DIVERGENCE, name);
     let (value, over) = (filtered(x, modifiers), &modifiers.over);
     let result = match name {
-        "min" => format!("IFNULL(MIN(IF(IS_NAN({value}), NULL, {value})){over}, MAX({value}){over})"),
+        "min" => {
+            format!("IFNULL(MIN(IF(IS_NAN({value}), NULL, {value})){over}, MAX({value}){over})")
+        }
         _ => format!("MAX({value}){over}"),
     };
     let zero = format!("IF({value} = 0, CAST({value} AS STRING), NULL)");

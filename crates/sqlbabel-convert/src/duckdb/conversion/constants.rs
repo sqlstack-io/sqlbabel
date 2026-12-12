@@ -265,6 +265,10 @@ pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 pub const NUMERIC_RANGE_DIVERGENCE: &str = "numeric_range_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// The code points below which JSON text escapes a character as `\uXXXX`.
+pub const JSON_CONTROL_LIMIT: u32 = 0x20;
+/// The hexadecimal digits of a UUID.
+pub const UUID_HEX_DIGITS: usize = 32;
 /// The divergence of text holding a character Unicode added after DuckDB 2.0's 15.1 tables, which BigQuery's normalization may compose, reorder, decompose or strip as a mark.
 pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
 /// The guard's message where text holds such a character.
@@ -367,6 +371,8 @@ pub const POSITION_ARGUMENTS: usize = 2;
 pub const ILIKE_KIND: &str = "i_like";
 /// The function that keeps the first characters, where `right` keeps the last.
 pub const LEFT_FUNCTION: &str = "left";
+/// DuckDB's path function that also takes whether to trim the extension.
+pub const PARSE_FILENAME_FUNCTION: &str = "parse_filename";
 /// The most bytes BigQuery's REPEAT, LPAD and RPAD return.
 pub const BIGQUERY_OUTPUT_LIMIT: i128 = 1_048_576;
 /// The most bytes a DuckDB string holds; repeat past it raises DuckDB's Out of Range error.

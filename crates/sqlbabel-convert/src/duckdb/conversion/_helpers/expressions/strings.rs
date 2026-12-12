@@ -13,8 +13,9 @@ use crate::duckdb::conversion::constants::{
     BASE64_ERROR, BASE64_GROUP, BASE64_MAX_PADDING, BIGQUERY_OUTPUT_LIMIT, DUCKDB_STRING_LIMIT,
     GRAPHEME_ERROR, GRAPHEME_JOINER_PATTERN, GRAPHEME_RAISE_DIVERGENCE, HAMMING_EMPTY_ERROR,
     HAMMING_LENGTH_ERROR, INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, JACCARD_EMPTY_ERROR,
-    LEFT_FUNCTION, SIZE_RAISE_DIVERGENCE, SUBSTRING_HIGH, SUBSTRING_LENGTH_ERROR, SUBSTRING_LOW,
-    SUBSTRING_OFFSET_ERROR, TEXT_RULE, URL_DECODE_ERROR, URL_DECODE_ERROR_END,
+    LEFT_FUNCTION, PARSE_FILENAME_FUNCTION, SIZE_RAISE_DIVERGENCE, SUBSTRING_HIGH,
+    SUBSTRING_LENGTH_ERROR, SUBSTRING_LOW, SUBSTRING_OFFSET_ERROR, TEXT_RULE, URL_DECODE_ERROR,
+    URL_DECODE_ERROR_END,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -1038,14 +1039,17 @@ fn path_part(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         )
     };
     let (path, options) = args.split_first().ok_or_else(|| arity(name, 0))?;
+    let filename = name == PARSE_FILENAME_FUNCTION;
+    if options.len() > 1 + usize::from(filename) {
+        return Err(arity(name, args.len()));
+    }
     let mut trim = false;
     let mut separators = r"/\\";
     for (index, option) in options.iter().enumerate() {
-        match (&option.constant, index, name) {
-            (Some(Constant::Bool(value)), 0, "parse_filename") => trim = *value,
-            (Some(Constant::Null), 0, "parse_filename") if options.len() == 2 => {}
-            (Some(Constant::Null), _, _) => {}
-            (Some(Constant::Text(separator)), _, _) if index + 1 == options.len() => {
+        match (&option.constant, index == 0 && filename) {
+            (Some(Constant::Bool(value)), true) => trim = *value,
+            (Some(Constant::Null), _) => {}
+            (Some(Constant::Text(separator)), _) if index + 1 == options.len() => {
                 separators = match separator.to_ascii_lowercase().as_str() {
                     "system" => return Err(unknown()),
                     "forward_slash" => "/",
@@ -1054,9 +1058,6 @@ fn path_part(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
                 }
             }
             _ => return Err(unknown()),
-        }
-        if index > 1 || (index > 0 && name != "parse_filename") {
-            return Err(arity(name, args.len()));
         }
     }
     let path = text(name, path, site)?;

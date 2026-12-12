@@ -26,10 +26,10 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
 use crate::duckdb::conversion::constants::{
-    CAST_RULE, DOUBLE_TEXT_DIVERGENCE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT, INTEGER_OVERFLOW_ERROR,
-    JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS, JSON_NUMBER_KIND_ERROR,
-    JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
-    STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
+    CAST_RULE, DOUBLE_TEXT_DIVERGENCE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT,
+    INTEGER_OVERFLOW_ERROR, JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS,
+    JSON_NUMBER_KIND_ERROR, JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION,
+    MAX_INTEGER_TEXT_DIGITS, STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND, UUID_HEX_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -505,7 +505,9 @@ fn to_decimal(
                 false => Ok(limited(sql, target, whole, outcome)),
             }
         }
-        DuckdbType::Varchar if scale <= NUMERIC_SCALE && precision - scale <= NUMERIC_WHOLE_DIGITS => {
+        DuckdbType::Varchar
+            if scale <= NUMERIC_SCALE && precision - scale <= NUMERIC_WHOLE_DIGITS =>
+        {
             site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
             let x = &value.sql;
             let cast = match try_cast {
@@ -518,7 +520,11 @@ fn to_decimal(
                 string_literal(&format!("Bad BIGNUMERIC value: {UNREAD_TEXT}"))
             );
             let guarded = limited(sql, target, whole, outcome);
-            Ok(computed(format!("CAST({} AS NUMERIC)", guarded.sql), target, true))
+            Ok(computed(
+                format!("CAST({} AS NUMERIC)", guarded.sql),
+                target,
+                true,
+            ))
         }
         source => Err(outside(
             "cast",
@@ -534,7 +540,7 @@ fn to_decimal(
 fn to_text(value: Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
     let text = match (&value.constant, value.data_type) {
         (Some(Constant::Int(number)), _) => Some(number.to_string()),
-        (Some(Constant::Double(number)), _) => Some(printed_double(*number)),
+        (Some(Constant::Double(number)), _) => printed_double(*number),
         (Some(Constant::Bool(flag)), _) => Some(flag.to_string()),
         (Some(Constant::Decimal(unscaled)), DuckdbType::Decimal { scale, .. }) => {
             Some(crate::duckdb::conversion::_helpers::support::text::decimal_text(*unscaled, scale))
@@ -562,7 +568,11 @@ fn to_text(value: Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
         )),
         DuckdbType::Double => {
             site.log.divergence(DOUBLE_TEXT_DIVERGENCE, "cast");
-            Ok(computed(printed_double_sql(&value.sql), DuckdbType::Varchar, true))
+            Ok(computed(
+                printed_double_sql(&value.sql),
+                DuckdbType::Varchar,
+                true,
+            ))
         }
         source => Err(outside(
             "cast",
@@ -607,7 +617,6 @@ fn to_boolean(value: Emitted, try_cast: bool, site: Site<'_>) -> Result<Emitted,
     }
 }
 
-/// Known text as a BLOB, read as DuckDB reads it: ASCII as written and `\xHH` as one byte.
 /// Text or bytes cast to a BLOB: DuckDB reads ASCII text whose every backslash starts a `\xHH` escape, and raises on other text, or gives NULL under TRY_CAST.
 fn to_blob(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
     let bytes = match &value.constant {
@@ -625,7 +634,8 @@ fn to_blob(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
         ));
     }
     let x = &value.sql;
-    let valid = format!(r"REGEXP_CONTAINS({x}, r'\A(?:[\x00-\x5b\x5d-\x7f]|\\x[0-9a-fA-F]{{2}})*\z')");
+    let valid =
+        format!(r"REGEXP_CONTAINS({x}, r'\A(?:[\x00-\x5b\x5d-\x7f]|\\x[0-9a-fA-F]{{2}})*\z')");
     let decoded = format!(
         r"IFNULL((SELECT STRING_AGG(IF(STARTS_WITH(t, '\\'), FROM_HEX(SUBSTR(t, 3)), CAST(t AS BYTES)), b'' ORDER BY o) FROM UNNEST(REGEXP_EXTRACT_ALL({x}, r'\\x[0-9a-fA-F]{{2}}|[^\\]+')) AS t WITH OFFSET AS o), b'')"
     );
@@ -639,6 +649,7 @@ fn to_blob(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
     Ok(computed(sql, DuckdbType::Blob, true))
 }
 
+/// Known text as a BLOB, read as DuckDB reads it: ASCII as written and `\xHH` as one byte.
 fn blob_text(text: &str) -> Option<Vec<u8>> {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -808,12 +819,16 @@ fn to_uuid(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
 
 /// DuckDB's text of the UUID `text` reads as; `None` where DuckDB cannot read it.
 fn uuid_text(text: &str) -> Option<String> {
-    let inner = match (text.strip_prefix('{'), text.strip_suffix('}')) {
-        (Some(_), Some(_)) if text.len() >= 2 => &text[1..text.len() - 1],
-        _ => text,
-    };
-    let hex: String = inner.chars().filter(|c| *c != '-').collect::<String>().to_ascii_lowercase();
-    if hex.len() != 32 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+    let inner = text
+        .strip_prefix('{')
+        .and_then(|rest| rest.strip_suffix('}'))
+        .unwrap_or(text);
+    let hex: String = inner
+        .chars()
+        .filter(|c| *c != '-')
+        .collect::<String>()
+        .to_ascii_lowercase();
+    if hex.len() != UUID_HEX_DIGITS || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
     Some(format!(

@@ -5,10 +5,10 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_arithmetic;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
-use crate::duckdb::conversion::_helpers::expressions::text::case_mapped;
 use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, number, numeric_fits,
 };
+use crate::duckdb::conversion::_helpers::expressions::text::case_mapped;
 use crate::duckdb::conversion::_helpers::support::guards::{
     doubled, float_raise_unless_known, known_double, ranged,
 };
@@ -139,7 +139,9 @@ fn decimal_type(operator: Arithmetic, left: DuckdbType, right: DuckdbType) -> Du
 fn narrow_product(left: DuckdbType, right: DuckdbType) -> bool {
     let (p1, s1) = left.as_decimal().unwrap_or((10, 0));
     let (p2, s2) = right.as_decimal().unwrap_or((10, 0));
-    p1 + p2 > INT64_DECIMAL_WIDTH && p1.max(p2) <= INT64_DECIMAL_WIDTH && s1 + s2 < INT64_DECIMAL_WIDTH
+    p1 + p2 > INT64_DECIMAL_WIDTH
+        && p1.max(p2) <= INT64_DECIMAL_WIDTH
+        && s1 + s2 < INT64_DECIMAL_WIDTH
 }
 
 /// A DECIMAL product DuckDB keeps in 18 digits: BigQuery's NUMERIC product, raising as DuckDB does where it reaches 10^(18 - scale); known operands fold.
@@ -157,7 +159,10 @@ fn narrow_multiplied(left: &Emitted, right: &Emitted, data_type: DuckdbType) -> 
     }
     let product = infix(left, "*", right, data_type);
     computed(
-        format!("WITH(p AS {}, IF(ABS(p) >= {limit}, {raise}, p))", product.sql),
+        format!(
+            "WITH(p AS {}, IF(ABS(p) >= {limit}, {raise}, p))",
+            product.sql
+        ),
         data_type,
         true,
     )
@@ -400,7 +405,11 @@ fn nocase(operand: &Value) -> Result<Option<&Value>, Refusal> {
     let Some(("collation", node)) = node_kind(operand) else {
         return Ok(None);
     };
-    let node = understood(node, "collation", &["this", "collation", "quoted", "double_quoted"])?;
+    let node = understood(
+        node,
+        "collation",
+        &["this", "collation", "quoted", "double_quoted"],
+    )?;
     match field(node, "collation").as_str() {
         Some(name) if name.eq_ignore_ascii_case("nocase") => Ok(Some(field(node, "this"))),
         _ => Err(outside(
@@ -720,7 +729,8 @@ pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitt
         side.data_type == DuckdbType::Null
             || matches!(side.data_type, DuckdbType::Signed { bits } if bits <= 64)
     };
-    let (DuckdbType::Signed { bits }, true, true) = (data_type, signed(&left), signed(&right)) else {
+    let (DuckdbType::Signed { bits }, true, true) = (data_type, signed(&left), signed(&right))
+    else {
         return Err(outside(
             kind,
             format!(
@@ -744,7 +754,12 @@ pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitt
         };
         return integer_value(value, data_type);
     }
-    let raise = |message: &str| format!("ERROR({})", string_literal(&format!("Out of Range Error: {message}")));
+    let raise = |message: &str| {
+        format!(
+            "ERROR({})",
+            string_literal(&format!("Out of Range Error: {message}"))
+        )
+    };
     if let Some(Constant::Int(s)) = right.constant {
         let x = left.operand();
         let sql = match symbol {
@@ -754,8 +769,15 @@ pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitt
                 high >> s,
                 raise("Overflow in left shift"),
             ),
-            "<<" => return Err(outside(kind, format!("DuckDB raises for a left shift by {s} of any value but 0"))),
-            _ if (0..i128::from(bits)).contains(&s) => format!("IF({x} < 0, ~(~{x} >> {s}), {x} >> {s})"),
+            "<<" => {
+                return Err(outside(
+                    kind,
+                    format!("DuckDB raises for a left shift by {s} of any value but 0"),
+                ));
+            }
+            _ if (0..i128::from(bits)).contains(&s) => {
+                format!("IF({x} < 0, ~(~{x} >> {s}), {x} >> {s})")
+            }
             _ => format!("IF({x} IS NULL, NULL, 0)"),
         };
         return Ok(computed(sql, data_type, true));

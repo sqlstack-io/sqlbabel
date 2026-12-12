@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
-use crate::duckdb::conversion::constants::{DOUBLE_TEXT_DIVERGENCE, JSON_RULE};
+use crate::duckdb::conversion::constants::{DOUBLE_TEXT_DIVERGENCE, JSON_CONTROL_LIMIT, JSON_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// The JSON builder `name` of converted arguments; `None` when `name` is none of these.
@@ -64,7 +64,7 @@ fn object(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refus
     if args.len() % 2 == 1 {
         return Err(arity(name, args.len()));
     }
-    let mut members = Vec::new();
+    let mut members: Vec<String> = Vec::new();
     for pair in args.chunks(2) {
         let [key, value] = pair else {
             return Err(arity(name, args.len()));
@@ -180,7 +180,10 @@ fn element(name: &str, x: &Emitted, site: Site<'_>) -> Result<String, Refusal> {
             Ok(format!("CAST({} AS STRING)", x.sql))
         }
         DuckdbType::Boolean => Ok(format!("IF({}, 'true', 'false')", x.sql)),
-        DuckdbType::Varchar => Ok(json_text(&format!("NULLIF(TO_JSON_STRING({}), 'null')", x.sql), false)),
+        DuckdbType::Varchar => Ok(json_text(
+            &format!("NULLIF(TO_JSON_STRING({}), 'null')", x.sql),
+            false,
+        )),
         DuckdbType::Double => {
             site.log.divergence(DOUBLE_TEXT_DIVERGENCE, name);
             Ok(json_double_sql(&x.sql))
@@ -188,7 +191,10 @@ fn element(name: &str, x: &Emitted, site: Site<'_>) -> Result<String, Refusal> {
         DuckdbType::Json => Ok(json_read(name, (x, None), Read::Json, site)?.sql),
         other => Err(outside_function(
             name,
-            format!("no rule writes a {} as JSON text as DuckDB does", other.name()),
+            format!(
+                "no rule writes a {} as JSON text as DuckDB does",
+                other.name()
+            ),
         )),
     }
 }
@@ -206,7 +212,7 @@ fn json_string(text: &str) -> String {
             '\n' => written.push_str("\\n"),
             '\r' => written.push_str("\\r"),
             '\t' => written.push_str("\\t"),
-            control if u32::from(control) < 0x20 => {
+            control if u32::from(control) < JSON_CONTROL_LIMIT => {
                 written.push_str(&format!("\\u{:04X}", u32::from(control)));
             }
             other => written.push(other),

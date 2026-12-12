@@ -1,5 +1,7 @@
 //! JSON numbers as DuckDB prints them: an integer keeps its digits, `-0` aside, and a real becomes its shortest round-trip digits, fixed while 1e-6 ≤ |x| < 1e21 with `.0` on a whole value and `1.5e-7` outside; BigQuery keeps the stored text, so the converted SQL writes each number again, raising where BigQuery's `CAST(x AS STRING)` cannot give those digits: a shortest form of 16 significant digits, or a value below the normal range.
 
+use std::num::FpCategory;
+
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::constants::{
     DOUBLE_PRINT_ERROR, JSON_ESCAPE_PATTERN, JSON_NEGATIVE_ZERO, JSON_NUMBER_ERROR,
@@ -158,29 +160,31 @@ pub(crate) fn json_double_sql(v: &str) -> String {
     )
 }
 
-/// The known DOUBLE `value` as DuckDB writes it as text, worked out when the query converts.
-pub(crate) fn printed_double(value: f64) -> String {
+/// The known DOUBLE `value` as DuckDB writes it as text, worked out when the query converts; `None` where Rust's scientific text does not read back.
+pub(crate) fn printed_double(value: f64) -> Option<String> {
     let sign = match value.is_sign_negative() {
         true => "-",
         false => "",
     };
-    if value.is_nan() {
-        return format!("{sign}nan");
-    }
-    if value.is_infinite() {
-        return format!("{sign}inf");
-    }
-    if value == 0.0 {
-        return format!("{sign}0.0");
+    match value.classify() {
+        FpCategory::Nan => return Some(format!("{sign}nan")),
+        FpCategory::Infinite => return Some(format!("{sign}inf")),
+        FpCategory::Zero => return Some(format!("{sign}0.0")),
+        FpCategory::Subnormal | FpCategory::Normal => {}
     }
     let scientific = format!("{:e}", value.abs());
     let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
-    let exponent: i32 = exponent.parse().unwrap_or_default();
+    let Ok(exponent) = exponent.parse::<i32>() else {
+        return None;
+    };
     let digits = mantissa.replace('.', "");
     let body = match exponent {
         0..=15 => {
             let whole = usize::try_from(exponent + 1).unwrap_or_default();
-            let fraction = digits.get(whole..).filter(|rest| !rest.is_empty()).unwrap_or("0");
+            let fraction = digits
+                .get(whole..)
+                .filter(|rest| !rest.is_empty())
+                .unwrap_or("0");
             format!("{:0<whole$}.{fraction}", &digits[..digits.len().min(whole)])
         }
         -4..=-1 => {
@@ -197,10 +201,13 @@ pub(crate) fn printed_double(value: f64) -> String {
                 true => '-',
                 false => '+',
             };
-            format!("{first}{point}e{exponent_sign}{:02}", exponent.unsigned_abs())
+            format!(
+                "{first}{point}e{exponent_sign}{:02}",
+                exponent.unsigned_abs()
+            )
         }
     };
-    format!("{sign}{body}")
+    Some(format!("{sign}{body}"))
 }
 
 /// `result` over the number token `t`, its value `x`, BigQuery's significant digits `d` of |x| and the decimal exponent `e` of the first of them.

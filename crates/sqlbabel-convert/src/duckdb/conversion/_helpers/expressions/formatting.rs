@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::iter::Peekable;
+use std::num::FpCategory;
 use std::str::Chars;
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -18,10 +19,32 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
     BASE_DIGITS, BINARY_DIGIT_ERROR, BINARY_UNITS, DECIMAL_UNITS, DOUBLE_FORMAT_REASON,
-    INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, MAX_FORMAT_WIDTH, TEXT_RULE, TO_BASE_LENGTH_ERROR, TO_BASE_LENGTHS, TO_BASE_NUMBER_ERROR,
-    TO_BASE_RADIX_ERROR, TO_BASE_RADIXES,
+    INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, MAX_FORMAT_WIDTH, TEXT_RULE,
+    TO_BASE_LENGTH_ERROR, TO_BASE_LENGTHS, TO_BASE_NUMBER_ERROR, TO_BASE_RADIX_ERROR,
+    TO_BASE_RADIXES,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+
+/// The partial blocks DuckDB's bar ends with, by eighths of a block.
+const BAR_EIGHTHS: [&str; 8] = [
+    "", "\u{258f}", "\u{258e}", "\u{258d}", "\u{258c}", "\u{258b}", "\u{258a}", "\u{2589}",
+];
+/// DuckDB's bar width when none is given.
+const BAR_WIDTH: f64 = 80.0;
+/// The widest bar DuckDB draws.
+const BAR_MAX_WIDTH: f64 = 1000.0;
+/// The units `parse_formatted_bytes` reads, lowercased, and the bytes each stands for.
+const BYTE_UNITS: &[(&[&str], u64)] = &[
+    (&["b", "byte", "bytes"], 1),
+    (&["k", "kb", "kilobyte", "kilobytes"], 1_000),
+    (&["m", "mb", "megabyte", "megabytes"], 1_000_000),
+    (&["g", "gb", "gigabyte", "gigabytes"], 1_000_000_000),
+    (&["t", "tb", "terabyte", "terabytes"], 1_000_000_000_000),
+    (&["kib"], 1 << 10),
+    (&["mib"], 1 << 20),
+    (&["gib"], 1 << 30),
+    (&["tib"], 1 << 40),
+];
 
 /// A function converting one call's arguments.
 type Rule = fn(&str, &[Emitted], Site<'_>) -> Result<Emitted, Refusal>;
@@ -557,13 +580,6 @@ fn byte_size(value: i128, (base, units): (i128, &[&str])) -> String {
     format!("{sign}{magnitude} {noun}")
 }
 
-/// The partial blocks DuckDB's bar ends with, by eighths of a block.
-const BAR_EIGHTHS: [&str; 8] = ["", "\u{258f}", "\u{258e}", "\u{258d}", "\u{258c}", "\u{258b}", "\u{258a}", "\u{2589}"];
-/// DuckDB's bar width when none is given.
-const BAR_WIDTH: f64 = 80.0;
-/// The widest bar DuckDB draws.
-const BAR_MAX_WIDTH: f64 = 1000.0;
-
 /// `bar(x, min, max [, width])` with known bounds and width: full blocks for each whole unit of `width * (x - min) / (max - min)`, a partial block for its eighths, and spaces to `width`; none for NaN or at most `min`, all at least `max`.
 fn bar(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refusal> {
     let (x, min, max, width) = match args {
@@ -571,19 +587,22 @@ fn bar(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refusal
         [x, min, max, width] => (x, min, max, Some(width)),
         _ => return Err(arity(name, args.len())),
     };
-    let known = |value: &Emitted| doubled(name, value).ok().and_then(|value| known_double(&value));
-    let (Some(min), Some(max), Some(width)) = (
-        known(min),
-        known(max),
-        width.map_or(Some(BAR_WIDTH), known),
-    ) else {
+    let known = |value: &Emitted| -> Result<Option<f64>, Refusal> {
+        Ok(known_double(&doubled(name, value)?))
+    };
+    let width = match width {
+        Some(width) => known(width)?,
+        None => Some(BAR_WIDTH),
+    };
+    let (Some(min), Some(max), Some(width)) = (known(min)?, known(max)?, width) else {
         return Err(outside_function(
             name,
             "no rule converts bar of bounds or a width known only when it runs".to_owned(),
         ));
     };
     let range = max - min;
-    if !(1.0..=BAR_MAX_WIDTH).contains(&width) || !range.is_finite() || !(width * range).is_finite() {
+    if !(1.0..=BAR_MAX_WIDTH).contains(&width) || !range.is_finite() || !(width * range).is_finite()
+    {
         return Err(outside_function(
             name,
             "no rule converts bar of a width outside 1 to 1000 or bounds whose span or scaled span overflows".to_owned(),
@@ -593,7 +612,7 @@ fn bar(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refusal
     if is_null(x) {
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
-    if let Some(value) = known(x) {
+    if let Some(value) = known(x)? {
         let drawn = match value.is_nan() || value <= min {
             true => 0.0,
             false if value >= max => width,
@@ -610,11 +629,14 @@ fn bar(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refusal
         return Ok(constant(Constant::Text(text), DuckdbType::Varchar));
     }
     let x = doubled(name, x)?;
-    let above = match min == 0.0 {
+    let above = match min.classify() == FpCategory::Zero {
         true => x.sql.clone(),
         false => format!("({} - {min:?})", x.sql),
     };
-    let eighths: Vec<String> = BAR_EIGHTHS.iter().map(|block| string_literal(block)).collect();
+    let eighths: Vec<String> = BAR_EIGHTHS
+        .iter()
+        .map(|block| string_literal(block))
+        .collect();
     Ok(computed(
         format!(
             "WITH(n AS CAST(TRUNC(8 * IF(IS_NAN({0}) OR {0} <= {min:?}, 0, IF({0} >= {max:?}, {width:?}, {width:?} * {3} / {range:?}))) AS INT64), CONCAT(REPEAT({1}, DIV(n, 8)), [{2}][OFFSET(MOD(n, 8))], REPEAT(' ', GREATEST({whole} - DIV(n, 8) - SIGN(MOD(n, 8)), 0))))",
@@ -627,19 +649,6 @@ fn bar(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refusal
         true,
     ))
 }
-
-/// The units `parse_formatted_bytes` reads, lowercased, and the bytes each stands for.
-const BYTE_UNITS: &[(&[&str], u64)] = &[
-    (&["b", "byte", "bytes"], 1),
-    (&["k", "kb", "kilobyte", "kilobytes"], 1_000),
-    (&["m", "mb", "megabyte", "megabytes"], 1_000_000),
-    (&["g", "gb", "gigabyte", "gigabytes"], 1_000_000_000),
-    (&["t", "tb", "terabyte", "terabytes"], 1_000_000_000_000),
-    (&["kib"], 1 << 10),
-    (&["mib"], 1 << 20),
-    (&["gib"], 1 << 30),
-    (&["tib"], 1 << 40),
-];
 
 /// `parse_formatted_bytes(text)`: DuckDB's memory-size reading, a number of digits, points, `e` and `-` then a unit, the product truncated; raising as DuckDB raises, and where the bytes pass INT64.
 fn parsed_bytes(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -654,10 +663,7 @@ fn parsed_bytes(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted,
     let space = r"[ \t\n\v\f\r]";
     let units: Vec<String> = BYTE_UNITS
         .iter()
-        .map(|(names, bytes)| {
-            let names: Vec<String> = names.iter().map(|unit| string_literal(unit)).collect();
-            format!("WHEN u IN ({}) THEN {bytes}", names.join(", "))
-        })
+        .map(|(names, bytes)| format!("WHEN u IN ({}) THEN {bytes}", quoted_units(names)))
         .collect();
     Ok(computed(
         format!(
@@ -668,10 +674,20 @@ fn parsed_bytes(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted,
             string_literal("Invalid Input Error: Invalid memory limit: '"),
             string_literal("Invalid Input Error: Memory cannot be negative"),
             string_literal("Invalid Input Error: Unknown unit for memory: '"),
-            string_literal("' (expected: KB, MB, GB, TB for 1000^i units or KiB, MiB, GiB, TiB for 1024^i units)"),
-            string_literal(&format!("{INTEGER_OVERFLOW_ERROR}: parse_formatted_bytes returns more bytes than BigQuery's INT64 holds")),
+            string_literal(
+                "' (expected: KB, MB, GB, TB for 1000^i units or KiB, MiB, GiB, TiB for 1024^i units)"
+            ),
+            string_literal(&format!(
+                "{INTEGER_OVERFLOW_ERROR}: parse_formatted_bytes returns more bytes than BigQuery's INT64 holds"
+            )),
         ),
         DuckdbType::Unsigned { bits: 64 },
         true,
     ))
+}
+
+/// Byte unit names as BigQuery string literals, separated by commas.
+fn quoted_units(names: &[&str]) -> String {
+    let quoted: Vec<String> = names.iter().map(|unit| string_literal(unit)).collect();
+    quoted.join(", ")
 }
