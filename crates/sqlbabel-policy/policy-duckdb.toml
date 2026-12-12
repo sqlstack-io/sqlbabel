@@ -404,3 +404,7 @@ required = ["type-combination"]
 [edge_cases.effect]
 description = "Per-form effect obligations: each DDL and DML form's cases, their statements' outcomes and the state their probes read before and after, measured against BigQuery's recorded receipts for their conversion."
 required = ["effect"]
+
+[expected_divergences]
+"translation/expressions/cast.double-colon.toml#t008_boundary" = "double_text_raise"
+"translation/functions/numeric.signbit.toml#t003_boundary" = "nan_sign_raise"
