@@ -274,7 +274,9 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
         });
     }
     if let (DatabricksType::Array(element), DatabricksType::String) = (source.data_type, target) {
-        return (element != Element::Null && !element.is_float()).then(|| array_text(source));
+        let written =
+            !matches!(element, Element::Null | Element::Decimal { .. }) && !element.is_float();
+        return written.then(|| array_text(source));
     }
     if let (Some(Literal::Number(number)), DatabricksType::Double) = (&source.literal, target)
         && !number_fits(number, target)

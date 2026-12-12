@@ -14,6 +14,8 @@ mod test_column_masks;
 mod test_convert;
 #[path = "tests/test_convert_effect.rs"]
 mod test_convert_effect;
+#[path = "tests/test_decimal_elements.rs"]
+mod test_decimal_elements;
 #[path = "tests/test_documents.rs"]
 mod test_documents;
 #[path = "tests/test_effect_utilities.rs"]
@@ -30,6 +32,8 @@ mod test_raises;
 mod test_search;
 #[path = "tests/test_statement_keys.rs"]
 mod test_statement_keys;
+#[path = "tests/test_type_names.rs"]
+mod test_type_names;
 #[path = "tests/test_types.rs"]
 mod test_types;
 #[path = "tests/test_vectors.rs"]
