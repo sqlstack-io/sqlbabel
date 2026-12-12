@@ -182,6 +182,40 @@ fn given_column_masks_when_converted_then_reads_return_the_mask_or_are_refused()
             expected_refusal: "whether Databricks keeps it when the table is replaced",
         },
         EffectTestCase {
+            description: "renaming a masked table is refused, as no recording shows whether its mask moves with it",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f1(b STRING) RETURNS STRING RETURN '***'",
+            ],
+            statements: &[
+                "ALTER TABLE t ALTER COLUMN b SET MASK f1",
+                "ALTER TABLE t RENAME TO t2",
+            ],
+            expected_statements: &[],
+            expected_refusal: "whether Databricks keeps it when the table is renamed",
+        },
+        EffectTestCase {
+            description: "a table dropped and created again under a masked table's name reads unmasked",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+                "CREATE FUNCTION f1(b STRING) RETURNS STRING RETURN '***'",
+            ],
+            statements: &[
+                "ALTER TABLE t ALTER COLUMN b SET MASK f1",
+                "DROP TABLE t",
+                "CREATE TABLE t (a INT, b STRING)",
+                "INSERT INTO log SELECT a, b FROM t",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "DROP TABLE \"t\"",
+                "CREATE TABLE \"t\" (\"a\" INTEGER, \"b\" VARCHAR)",
+                "INSERT INTO \"log\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "a table created LIKE a masked table is refused",
             setup: &[
                 "CREATE TABLE t (a INT, b STRING)",

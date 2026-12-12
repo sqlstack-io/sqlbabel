@@ -257,6 +257,14 @@ fn rename_table(
             format!("`{target}` exists, and Databricks raises an error DuckDB words otherwise"),
         ));
     }
+    if !catalog.relation(table)?.masks.is_empty() {
+        return Err(refused(
+            "rename_table",
+            format!(
+                "`{table}` has a column mask, and no recording shows whether Databricks keeps it when the table is renamed"
+            ),
+        ));
+    }
     catalog.unviewed("rename_table", None)?;
     catalog.relation_mut(table)?.name.clone_from(&target);
     Ok((
