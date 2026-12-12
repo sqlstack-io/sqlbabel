@@ -881,6 +881,58 @@ fn given_informational_keys_and_rejected_statements_when_converted_then_they_cha
             expected_statements: &[],
             expected_refusal: "`mv` exists",
         },
+        EffectTestCase {
+            description: "REFRESH STREAMING TABLE, a build after the first, is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE STREAMING TABLE st AS SELECT a, b FROM STREAM(t)",
+            ],
+            statements: &["REFRESH STREAMING TABLE st"],
+            expected_statements: &[],
+            expected_refusal: "as a streaming table is held only as its first build",
+        },
+        EffectTestCase {
+            description: "CREATE OR REFRESH STREAMING TABLE of an existing one, a build after the first, is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE STREAMING TABLE st AS SELECT a, b FROM STREAM(t)",
+            ],
+            statements: &["CREATE OR REFRESH STREAMING TABLE st AS SELECT a, b FROM STREAM(t)"],
+            expected_statements: &[],
+            expected_refusal: "as a streaming table is held only as its first build",
+        },
+        EffectTestCase {
+            description: "a read of a streaming table after a write to the table it streams is refused, as the first build no longer holds what the stream would read",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+                "CREATE STREAMING TABLE st AS SELECT a, b FROM STREAM(t)",
+            ],
+            statements: &[
+                "INSERT INTO t VALUES (4, 'z')",
+                "INSERT INTO log SELECT a, b FROM st",
+            ],
+            expected_statements: &[],
+            expected_refusal: "streaming table after a write to a table it read, before a refresh",
+        },
+        EffectTestCase {
+            description: "a streaming table created after a write to its source reads the source as it is then",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "INSERT INTO t VALUES (4, 'z')",
+                "CREATE STREAMING TABLE st AS SELECT a, b FROM STREAM(t)",
+                "INSERT INTO log SELECT a, b FROM st",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"t\" VALUES (4, 'z')",
+                "CREATE TABLE \"st\" AS SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\"",
+                "INSERT INTO \"log\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"st\"",
+            ],
+            expected_refusal: "",
+        },
     ];
     for test_case in test_cases {
         let setup: Vec<String> = test_case
