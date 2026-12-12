@@ -11,7 +11,7 @@ use crate::duckdb::conversion::_helpers::queries::relations::with_clause;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, flag, node_kind, outside, refused, understood,
+    Payload, field, flag, node_kind, outside, understood,
 };
 use crate::duckdb::conversion::constants::{QUERY_RULE, ZERO_SIGN_MERGE_REFUSAL};
 use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType};
@@ -93,7 +93,7 @@ pub(crate) fn zero_signs_kept(kind: &str, columns: &Columns) -> Result<(), Refus
         .iter()
         .any(|(_, data_type)| matches!(data_type, DuckdbType::Double | DuckdbType::Struct))
     {
-        true => Err(refused(kind, ZERO_SIGN_MERGE_REFUSAL.to_owned())),
+        true => Err(outside(kind, ZERO_SIGN_MERGE_REFUSAL.to_owned())),
         false => Ok(()),
     }
 }

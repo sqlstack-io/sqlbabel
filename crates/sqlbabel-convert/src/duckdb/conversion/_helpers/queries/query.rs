@@ -605,19 +605,24 @@ pub(crate) fn constant_relation(
             return Err(refusal.clone());
         }
         let merges = match data_type {
-            DuckdbType::Double => mixed_zero_signs(rows, index),
+            DuckdbType::Double => {
+                mixed_zero_signs(rows.iter().map(|row| row[index].constant.as_ref()))
+            }
             DuckdbType::Struct => {
                 let layout = struct_layout(rows, index).ok_or_else(|| refusal.clone())?;
-                let holds_double = layout
-                    .iter()
-                    .any(|member| member.data_type == DuckdbType::Double);
+                let merges = layout.iter().enumerate().any(|(position, member)| {
+                    member.data_type == DuckdbType::Double && member_merges(rows, index, position)
+                });
                 structs.push((column.clone(), layout));
-                holds_double
+                merges
             }
             _ => false,
         };
-        if merges && rows.len() > 1 {
-            return Err(refused("union", ZERO_SIGN_MERGE_REFUSAL.to_owned()));
+        if merges {
+            return Err(Refusal {
+                reason: ZERO_SIGN_MERGE_REFUSAL.to_owned(),
+                ..refusal.clone()
+            });
         }
         if rows
             .iter()
@@ -645,16 +650,34 @@ pub(crate) fn constant_relation(
     Ok((selects, scope))
 }
 
-/// Whether column `index` of `rows` holds both 0.0 and -0.0, which BigQuery merges where they are every row's constant.
-fn mixed_zero_signs(rows: &[Vec<Emitted>], index: usize) -> bool {
-    let signs: Vec<bool> = rows
-        .iter()
-        .filter_map(|row| match row[index].constant {
-            Some(Constant::Double(value)) if value == DOUBLE_ZERO => Some(value.is_sign_negative()),
-            _ => None,
-        })
-        .collect();
+/// Whether BigQuery may merge `values`, a DOUBLE column's value in each row, into one zero: every value that is not NULL is a zero, and both signs appear. BigQuery merges a column whose every row holds an equal constant, and a row of another value keeps them apart.
+fn mixed_zero_signs<'a>(values: impl Iterator<Item = Option<&'a Constant>>) -> bool {
+    let mut signs: Vec<bool> = Vec::new();
+    for value in values {
+        match value {
+            Some(Constant::Double(value)) if *value == DOUBLE_ZERO => {
+                signs.push(value.is_sign_negative());
+            }
+            Some(Constant::Null) => {}
+            Some(_) => return false,
+            None => return true,
+        }
+    }
     signs.contains(&true) && signs.contains(&false)
+}
+
+/// Whether BigQuery may merge the DOUBLE member at `position` of STRUCT column `index` of `rows` into one zero.
+fn member_merges(rows: &[Vec<Emitted>], index: usize, position: usize) -> bool {
+    mixed_zero_signs(rows.iter().map(|row| struct_member(&row[index], position)))
+}
+
+/// The value of the member at `position` of the STRUCT `cell`: NULL where the STRUCT is NULL, and none where conversion does not know it.
+fn struct_member(cell: &Emitted, position: usize) -> Option<&Constant> {
+    match &cell.constant {
+        Some(Constant::Struct(members)) => members.get(position).map(|(_, _, value)| value),
+        Some(Constant::Null) => Some(&Constant::Null),
+        _ => None,
+    }
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.
