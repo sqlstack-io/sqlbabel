@@ -78,6 +78,7 @@ fn create(
         return Err(unread(statement));
     };
     unqualified(&name, "utility_statement")?;
+    catalog.unvolumed(&name, "utility_statement")?;
     match catalog.relation(&name) {
         Ok(existing) if existing.materialized && replace => {}
         Ok(existing) if existing.materialized && if_not_exists => {

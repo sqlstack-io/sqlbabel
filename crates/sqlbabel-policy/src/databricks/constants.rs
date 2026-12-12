@@ -81,6 +81,19 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
+        name: "math_last_digits",
+        title: "Other floating-point functions can differ from Databricks in their last digits",
+        differs: "Databricks computes ACOS, ACOSH, ASINH, ATANH, ATAN2, CBRT, COSH, COT, CSC, EXP, \
+                  EXPM1, HYPOT, LOG10, LOG1P, LOG2, SEC, SINH, TAN and TANH with Java's maths \
+                  library, and DuckDB with the system's or a formula over exp, ln and sqrt. The two \
+                  results can be up to 16 units in the last place apart.",
+        details: None,
+        fine_when: "The result is compared or shown to fewer than 14 significant digits.",
+        wrong_when: "An exact comparison or the last digits of the DOUBLE matter: DuckDB can \
+                     return a value a few units in the last place from Databricks's, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "central_moment_order",
         title: "VAR_POP and the moment and regression statistics vary with row order, as they do in Databricks",
         differs: "Databricks updates a running mean and second moment row by row in the order rows \
@@ -427,7 +440,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "script_only_metadata",
-        title: "Schema, catalog and column definition comments and informational keys stay in the script",
+        title: "Volumes, schema, catalog and column definition comments and informational keys stay in the script",
         differs: "Databricks stores a schema's or catalog's comment, the comment a column is \
                   defined with and a table's informational primary and foreign keys, and the \
                   converted SQL keeps them only for the statements of the same script that \
@@ -437,11 +450,12 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
              foreign key that Databricks only records. A comment written in a table's or view's \
              column definition, or in ADD COLUMN, is not passed to DuckDB, while ALTER COLUMN \
              COMMENT and COMMENT ON TABLE are. DESCRIBE SCHEMA, DESCRIBE CATALOG and DESCRIBE \
-             TABLE in the same script return the comment Databricks returns.",
+             TABLE in the same script return the comment Databricks returns. DuckDB holds no \
+             volume: the script keeps the volumes it creates for its own SHOW VOLUMES.",
         ),
         fine_when: "Only the converted script reads these comments and keys.",
-        wrong_when: "A later query reads DuckDB's catalog for one of these comments or a \
-                     table's keys: DuckDB returns none, with no error.",
+        wrong_when: "A later query reads DuckDB's catalog for one of these comments, a \
+                     table's keys or a volume: DuckDB returns none, with no error.",
         failure: DivergenceFailure::Value,
     },
 ];

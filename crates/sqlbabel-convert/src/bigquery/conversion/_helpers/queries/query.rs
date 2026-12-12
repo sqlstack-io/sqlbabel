@@ -7,19 +7,27 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     coerced, common_type, expression, rendered,
 };
+use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
 use crate::bigquery::conversion::_helpers::functions::arrays::written;
+use crate::bigquery::conversion::_helpers::functions::collation::{collate, collated_item};
+use crate::bigquery::conversion::_helpers::functions::user_functions::{
+    calls_aggregate, table_call,
+};
 use crate::bigquery::conversion::_helpers::functions::windows::{refined, specification};
 use crate::bigquery::conversion::_helpers::queries::gap_fill::gap_fill;
 use crate::bigquery::conversion::_helpers::queries::grouping::{
     group_by, groups_under_all, keyable,
 };
 use crate::bigquery::conversion::_helpers::queries::pipe::pipe;
-use crate::bigquery::conversion::_helpers::queries::relations::{joined, unnested};
-use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::bigquery::conversion::_helpers::queries::relations::{cross_unnested, joined, unnested};
+use crate::bigquery::conversion::_helpers::queries::sessions::sessionized;
+use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site, UserFunction};
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::bigquery::conversion::constants::{FIXTURE_RULE, PIPE_ORDERED, QUERY_RULE};
+use crate::bigquery::conversion::constants::{
+    FIXTURE_RULE, NAN_ORDER_RULE, PIPE_ORDERED, QUERY_RULE,
+};
 use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
 /// A table a query may read by name: the input fixture or a common table after it.
@@ -33,6 +41,10 @@ type SelectItems = (Vec<(String, Emitted)>, Vec<bool>);
 pub(crate) struct Context<'a> {
     pub(crate) log: &'a ProvenanceLog,
     pub(crate) relations: &'a [Relation],
+    /// The SQL functions the effect case made.
+    pub(crate) functions: &'a [UserFunction],
+    /// The parameters of the table function whose body the query is, which its query block reads before its columns.
+    pub(crate) parameters: &'a [(String, Emitted)],
     /// The scope of the query block around a subquery in one of its expressions, which only the subquery's WHERE clause reads.
     pub(crate) outer: Option<&'a Scope>,
     /// Whether the outputs are written as the result, where BigQuery writes a NULL array as an empty one.
@@ -74,11 +86,53 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
     let cx = Context {
         log,
         relations: &relations,
+        functions: &[],
+        parameters: &[],
         outer: None,
         top: true,
     };
     let (sql, columns) = query(&node, cx)?;
     Ok((format!("{prefix}{sql}"), columns))
+}
+
+/// The DuckDB SQL of a query an effect statement runs and its columns: it reads the tables `relations` names, then each table its own WITH clause names after them; its outputs are written as stored, a NULL array as an empty one.
+pub(crate) fn query_over(
+    node: &Value,
+    (relations, functions, parameters): (&[Relation], &[UserFunction], &[(String, Emitted)]),
+    log: &ProvenanceLog,
+) -> Result<(String, Columns), Refusal> {
+    let mut node = node.clone();
+    let mut relations = relations.to_vec();
+    let mut tables: Vec<String> = Vec::new();
+    if let Some(with) = leading_with(&mut node).filter(|with| !with.is_null()) {
+        let with = understood(&with, "with", &["ctes"])?;
+        for cte in list(with, "ctes") {
+            let cx = Context {
+                log,
+                relations: &relations,
+                functions,
+                parameters,
+                outer: None,
+                top: false,
+            };
+            let (sql, relation) = common_table(cte, cx)?;
+            tables.push(sql);
+            relations.push(relation);
+        }
+    }
+    let cx = Context {
+        log,
+        relations: &relations,
+        functions,
+        parameters,
+        outer: None,
+        top: true,
+    };
+    let (sql, columns) = query(&node, cx)?;
+    match tables.is_empty() {
+        true => Ok((sql, columns)),
+        false => Ok((format!("WITH {} {sql}", tables.join(", ")), columns)),
+    }
 }
 
 /// The WITH clause a statement starts with, taken off the first query block, which pipes and set operations nest leftmost.
@@ -161,6 +215,8 @@ pub(crate) fn select(
     };
     let mut scope = Scope {
         relations: cx.relations.to_vec(),
+        functions: cx.functions.to_vec(),
+        variables: cx.parameters.to_vec(),
         ..Scope::default()
     };
     if let Some(source) = &source {
@@ -175,9 +231,23 @@ pub(crate) fn select(
         scope: &scope,
         outputs: false,
     };
-    let (outputs, keyed) = select_items(list(select, "expressions"), site, cx.top)?;
+    let rereads = cx.top.then(|| reread_outputs(select)).flatten();
+    let (outputs, keyed) = select_items(list(select, "expressions"), site, cx.top, rereads)?;
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
+    }
+    if cx.top
+        && let Some((_, emitted)) = outputs
+            .iter()
+            .find(|(_, emitted)| matches!(emitted.data_type, BigqueryType::Struct(_)))
+    {
+        return Err(refused(
+            "select",
+            format!(
+                "no rule writes a {} result column as BigQuery returns it",
+                emitted.data_type.name()
+            ),
+        ));
     }
     let items: Vec<String> = outputs
         .iter()
@@ -233,18 +303,6 @@ pub(crate) fn select(
         sql.push_str(&format!(
             " GROUP BY {}",
             group_by(keys, &outputs, &keyed, row)?
-        ));
-    }
-    if let Some((name, emitted)) = outputs
-        .iter()
-        .find(|(_, emitted)| emitted.data_type.range_element().is_some())
-    {
-        return Err(outside(
-            "select",
-            format!(
-                "`{name}` is a {}: DuckDB has no range type, so no DuckDB value compares with it",
-                emitted.data_type.name()
-            ),
         ));
     }
     let columns: Columns = outputs
@@ -337,8 +395,65 @@ fn row_clauses(select: &Payload, named: Site<'_>, shadowed: &[String]) -> Result
     Ok(tail)
 }
 
+/// The names GROUP BY, HAVING, QUALIFY and ORDER BY write, any of which may read an output; `None` when DISTINCT, GROUP BY ALL or a key by position may read any output.
+fn reread_outputs(select: &Payload) -> Option<Vec<String>> {
+    if flag(select, "distinct") {
+        return None;
+    }
+    let clauses = ["group_by", "having", "qualify", "order_by"].map(|name| field(select, name));
+    let keys = |clause: &Value| -> Vec<Value> {
+        clause
+            .get("expressions")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+    };
+    let literal = |key: &Value| matches!(node_kind(key), Some(("literal", _)));
+    let positional = keys(clauses[0]).iter().any(literal)
+        || keys(clauses[3])
+            .iter()
+            .any(|ordered| ordered.get("this").is_some_and(literal));
+    if positional
+        || clauses[0]
+            .get("all")
+            .is_some_and(|all| all != &Value::Bool(false))
+    {
+        return None;
+    }
+    let mut names: Vec<String> = Vec::new();
+    for clause in clauses {
+        names.extend(column_names(clause));
+    }
+    Some(names)
+}
+
+/// Every unqualified column name under `node`.
+fn column_names(node: &Value) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    if let Some(("column", column)) = node_kind(node)
+        && column.get("table").is_none_or(Value::is_null)
+        && let Some(name) = column
+            .get("name")
+            .and_then(|name| name.get("name"))
+            .and_then(Value::as_str)
+    {
+        names.push(name.to_owned());
+    }
+    match node {
+        Value::Object(object) => names.extend(object.values().flat_map(column_names)),
+        Value::Array(items) => names.extend(items.iter().flat_map(column_names)),
+        _ => {}
+    }
+    names
+}
+
 /// The block's select items and, for each, whether GROUP BY ALL keys it; below the result an unnamed item takes BigQuery's name `f<n>_`, and in it each item's columns rely on the divergences the item and the block's sources used.
-fn select_items(items: &[Value], site: Site<'_>, top: bool) -> Result<SelectItems, Refusal> {
+fn select_items(
+    items: &[Value],
+    site: Site<'_>,
+    top: bool,
+    rereads: Option<Vec<String>>,
+) -> Result<SelectItems, Refusal> {
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut keyed: Vec<bool> = Vec::new();
     let sources = 0..site.log.divergence_mark();
@@ -351,14 +466,14 @@ fn select_items(items: &[Value], site: Site<'_>, top: bool) -> Result<SelectItem
             }
             mark = usize::MAX;
         } else {
-            keyed.push(groups_under_all(item));
+            keyed.push(groups_under_all(item) && !calls_aggregate(item, &site.scope.functions));
             let unnamed = !matches!(node_kind(item), Some(("alias" | "column", _)));
             match unnamed && !top {
                 true => {
                     let name = format!("f{}_", outputs.len());
                     outputs.push((name, expression(item, site)?));
                 }
-                false => outputs.push(projected(item, site)?),
+                false => outputs.push(projected(item, site, rereads.as_deref())?),
             }
         }
         for column in (first..outputs.len()).filter(|_| top) {
@@ -617,6 +732,21 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
     {
         return Ok(source);
     }
+    if let [first, second] = list(payload, "expressions")
+        && let Some(source) = cross_unnested(first, second, cx)?
+    {
+        return Ok(source);
+    }
+    if let [source] = list(payload, "expressions")
+        && let Some(source) = sessionized(source, cx)
+    {
+        return source;
+    }
+    if let [source] = list(payload, "expressions")
+        && let Some(source) = table_call(source, cx)
+    {
+        return source;
+    }
     if let [source] = list(payload, "expressions")
         && let Some(("subquery", subquery)) = node_kind(source)
     {
@@ -640,8 +770,26 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
     if let [source] = list(payload, "expressions")
         && let Some(("table", table)) = node_kind(source)
     {
-        let table = understood(table, "table", &["name", "alias"])?;
-        let name = identifier(field(table, "name"))?;
+        let qualified = match (table.get("schema"), table.get("name")) {
+            (Some(dataset @ Value::Object(_)), Some(name)) => {
+                let key = format!("{}.{}", identifier(dataset)?, identifier(name)?);
+                cx.relations
+                    .iter()
+                    .any(|(defined, _)| *defined == key)
+                    .then_some(key)
+            }
+            _ => None,
+        };
+        let fields: &[&str] = match qualified {
+            Some(_) => &["name", "schema", "alias"],
+            None => &["name", "alias"],
+        };
+        let table = understood(table, "table", fields)?;
+        let dotted = qualified.is_some();
+        let name = match qualified {
+            Some(key) => key,
+            None => identifier(field(table, "name"))?,
+        };
         if let Some((defined, columns)) = cx
             .relations
             .iter()
@@ -651,9 +799,16 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
                 Value::Null => None,
                 alias => Some(identifier(alias)?),
             };
+            let (sql, own) = match (dotted, defined.split_once('.')) {
+                (true, Some((dataset, own))) => (
+                    format!("{}.{}", quoted(dataset), quoted(own)),
+                    own.to_owned(),
+                ),
+                _ => (quoted(defined), name),
+            };
             return Ok(Source {
-                sql: quoted(defined),
-                qualifier: Some(alias.clone().unwrap_or(name)),
+                sql,
+                qualifier: Some(alias.clone().unwrap_or(own)),
                 alias,
                 columns: columns.clone(),
                 ..Source::default()
@@ -755,14 +910,22 @@ fn set_operation(
 }
 
 /// One select-list item: `expression AS name`, or a column read by its name.
-fn projected(item: &Value, site: Site<'_>) -> Result<(String, Emitted), Refusal> {
+fn projected(
+    item: &Value,
+    site: Site<'_>,
+    rereads: Option<&[String]>,
+) -> Result<(String, Emitted), Refusal> {
     match node_kind(item) {
         Some(("alias", alias)) => {
             let alias = understood(alias, "alias", &["this", "alias"])?;
-            Ok((
-                identifier(field(alias, "alias"))?,
-                expression(field(alias, "this"), site)?,
-            ))
+            let name = identifier(field(alias, "alias"))?;
+            let unread = rereads
+                .is_some_and(|names| !names.iter().any(|read| read.eq_ignore_ascii_case(&name)));
+            let emitted = match collated_item(item).filter(|_| unread) {
+                Some(arguments) => collate(arguments, false, true, site)?,
+                None => expression(field(alias, "this"), site)?,
+            };
+            Ok((name, emitted))
         }
         Some(("column", column)) => {
             let name = identifier(field(
@@ -778,22 +941,21 @@ fn projected(item: &Value, site: Site<'_>) -> Result<(String, Emitted), Refusal>
     }
 }
 
-/// `ORDER BY` keys, each with its direction; NULLs sort as the session's null order puts them, which the policy pins to BigQuery's.
+/// `ORDER BY` keys, each with its direction and where its NULLs go, written out as BigQuery puts them unless the key says: first ascending, last descending. DuckDB's own default depends on the session.
 pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
     let order_by = understood(order_by, "order_by", &["expressions"])?;
     let mut keys: Vec<String> = Vec::new();
     for ordered in list(order_by, "expressions") {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
-        let nulls = match field(ordered, "nulls_first").as_bool() {
-            Some(true) => " NULLS FIRST",
-            Some(false) => " NULLS LAST",
-            None => "",
-        };
+        let nulls_first = field(ordered, "nulls_first")
+            .as_bool()
+            .unwrap_or(!flag(ordered, "desc"));
+        let nulls = [" NULLS LAST", " NULLS FIRST"][usize::from(nulls_first)];
         let key = expression(field(ordered, "this"), site)?;
-        if key.data_type == BigqueryType::Float64 {
+        if key.data_type == BigqueryType::Json {
             return Err(outside(
                 "ordered",
-                "no rule orders FLOAT64 values, which may be NaN".to_owned(),
+                "BigQuery orders no JSON values".to_owned(),
             ));
         }
         if key.data_type.range_element().is_some() {
@@ -804,6 +966,10 @@ pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal>
             ));
         }
         let direction = ["", " DESC"][usize::from(flag(ordered, "desc"))];
+        if may_be_nan(&key) {
+            let _rule = site.log.rule(NAN_ORDER_RULE);
+            keys.push(format!("NOT isnan({}){direction}{nulls}", key.sql));
+        }
         keys.push(format!("{}{direction}{nulls}", key.sql));
     }
     Ok(keys.join(", "))
@@ -822,6 +988,8 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
         let cx = Context {
             log,
             relations: &relations,
+            functions: &[],
+            parameters: &[],
             outer: None,
             top: false,
         };

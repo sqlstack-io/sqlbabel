@@ -7,6 +7,8 @@ use serde_json::Value;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::expressions::literals::text_value;
 use crate::bigquery::conversion::_helpers::functions::case_sets::{LOWER_SPECIAL, UPPER_SPECIAL};
+use crate::bigquery::conversion::_helpers::functions::regexps::extracted;
+use crate::bigquery::conversion::_helpers::functions::text_format::text_format;
 use crate::bigquery::conversion::_helpers::support::guards::{
     Conditions, conditions, guarded, part, quoted_text, typed,
 };
@@ -21,13 +23,18 @@ use crate::bigquery::conversion::constants::{
     EDIT_ALPHABET, EDIT_ALPHABET_DIVERGENCE, HEX_ERROR, HEX_PATTERN, INITCAP_DELIMITERS,
     LEFT_ERROR, MAX_DISTANCE_ERROR, NON_ASCII_PATTERN, OCCURRENCE_ERROR, OUTPUT_LIMIT,
     PAD_EMPTY_ERROR, PAD_OUTPUT_ERROR, PAD_SIZE_ERROR, POSITION_ERROR, POSITION_PARAMETER,
-    REPEAT_ERROR, REPEAT_OUTPUT_ERROR, RIGHT_ERROR, SPECIAL_CASING_CONSTRUCT_LOWER,
+    REPEAT_ERROR, REPEAT_OUTPUT_ERROR, RIGHT_ERROR, SOUNDEX_LENGTH, SPECIAL_CASING_CONSTRUCT_LOWER,
     SPECIAL_CASING_CONSTRUCT_UPPER, SPECIAL_CASING_DIVERGENCE, STRING_FUNCTIONS, STRING_RULE,
     SUBSTR_ERROR, TRANSLATE_ERROR, TRIM_SPACE_CLASS, UNICODE_MAX, UNICODE_SURROGATES, UTF8_WIDTH,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 use BigqueryType::{Bool, Bytes, Int64, String as Text};
+
+/// Each ASCII letter's SOUNDEX digit, `a` to `z`: 0 for a vowel, Y, H and W, which BigQuery skips without ending a run of one digit.
+const SOUNDEX_DIGITS: &str = "01230120022455012623010202";
+/// Hex digits of one whole UTF-8 sequence, or of any one byte.
+const UTF8_SEQUENCE_OR_BYTE: &str = "[0-7].|C[2-9A-F][89AB].|D.[89AB].|E0[AB].[89AB].|E[1-9A-CEF][89AB].[89AB].|ED[89].[89AB].|F0[9AB].[89AB].[89AB].|F[1-3][89AB].[89AB].[89AB].|F48.[89AB].[89AB].|..";
 
 /// The STRING or BYTES function `name` of `values`; `None` when `name` is no such function.
 pub(crate) fn string_call(
@@ -62,6 +69,7 @@ pub(crate) fn string_call(
         ("UPPER" | "LOWER", [Text], [x]) => Ok(case_mapped(name, x, site)),
         ("UPPER" | "LOWER", [Bytes], [x]) => Ok(bytes_case(name, x)),
         ("REVERSE", [Text], [x]) => Ok(text_reverse(x)),
+        ("SOUNDEX", [Text], [x]) => Ok(soundex(x)),
         ("REVERSE", [Bytes], [x]) => Ok(from_pairs(format!("list_reverse({})", pairs(&x.sql)))),
         ("STARTS_WITH" | "ENDS_WITH", [Text, Text], [x, y]) => Ok(typed(
             format!("{}({}, {})", name.to_ascii_lowercase(), x.sql, y.sql),
@@ -78,6 +86,12 @@ pub(crate) fn string_call(
         )),
         ("STRPOS", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
         ("CONCAT", _, _) if !values.is_empty() => concatenated(name, values),
+        ("FORMAT", [Text, ..], _) => text_format(values),
+        (
+            "REGEXP_EXTRACT" | "REGEXP_SUBSTR" | "REGEXP_INSTR" | "REGEXP_EXTRACT_ALL",
+            [Text, Text, rest @ ..] | [Bytes, Bytes, rest @ ..],
+            _,
+        ) if rest.iter().all(|kind| *kind == Int64) => extracted(name, values, site),
         ("INSTR", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
         ("INSTR", [Text, Text, Int64, Int64], [x, y, p, o]) => Ok(occurrence(x, y, p, o)),
         ("REGEXP_CONTAINS", [Bytes, Bytes], [x, r]) => {
@@ -283,8 +297,52 @@ fn case_mapped(name: &str, x: &Emitted, site: Site<'_>) -> Emitted {
     guarded(vec![(test, &message)], plain, Text, false)
 }
 
+/// `SOUNDEX(x)` as ZetaSQL computes it: of x's ASCII letters alone, the first as written, then the digits of the rest, skipping 0s and any digit equal to the last one written, to three digits padded with 0; empty without a letter.
+fn soundex(x: &Emitted) -> Emitted {
+    if let Some(Constant::Text(text)) = &x.constant {
+        let code = soundex_code(text);
+        return Emitted {
+            constant: Some(Constant::Text(code.clone())),
+            ..typed(quoted_text(&code), Text)
+        };
+    }
+    let letters = format!("regexp_replace({}, '[^A-Za-z]', '', 'g')", x.sql);
+    let digits =
+        format!("translate(lower({letters}), 'abcdefghijklmnopqrstuvwxyz', '{SOUNDEX_DIGITS}')");
+    let runs = format!(
+        "regexp_replace(replace({digits}, '0', ''), '(1)1*|(2)2*|(3)3*|(4)4*|(5)5*|(6)6*', '\\1\\2\\3\\4\\5\\6', 'g')"
+    );
+    typed(
+        format!(
+            "(CASE WHEN {letters} = '' THEN '' ELSE left({letters}, 1) || rpad(left(CASE WHEN left({digits}, 1) = '0' THEN {runs} ELSE {runs}[2:] END, 3), 3, '0') END)"
+        ),
+        Text,
+    )
+}
+
+/// [`soundex`] of known text.
+fn soundex_code(text: &str) -> String {
+    let mut code = String::new();
+    let mut previous = '0';
+    for letter in text.chars().filter(char::is_ascii_alphabetic) {
+        let index = usize::from(letter.to_ascii_lowercase() as u8 - b'a');
+        let digit = char::from(SOUNDEX_DIGITS.as_bytes()[index]);
+        if code.is_empty() {
+            code.push(letter);
+            previous = digit;
+        } else if digit != '0' && digit != previous && code.len() < SOUNDEX_LENGTH {
+            code.push(digit);
+            previous = digit;
+        }
+    }
+    match code.is_empty() {
+        true => code,
+        false => format!("{code:0<4}"),
+    }
+}
+
 /// Whether `character` is in one of the inclusive code point `ranges`.
-fn in_ranges(character: char, ranges: &[(u32, u32)]) -> bool {
+pub(crate) fn in_ranges(character: char, ranges: &[(u32, u32)]) -> bool {
     let point = u32::from(character);
     ranges
         .iter()
@@ -292,7 +350,7 @@ fn in_ranges(character: char, ranges: &[(u32, u32)]) -> bool {
 }
 
 /// A regular expression class of the code point `ranges`.
-fn character_class(ranges: &[(u32, u32)]) -> String {
+pub(crate) fn character_class(ranges: &[(u32, u32)]) -> String {
     let mut class = String::from("[");
     for (low, high) in ranges {
         let (Some(low), Some(high)) = (char::from_u32(*low), char::from_u32(*high)) else {
@@ -458,7 +516,7 @@ fn occurrence(x: &Emitted, y: &Emitted, p: &Emitted, o: &Emitted) -> Emitted {
 }
 
 /// The BYTES `x` as text of one character per byte, the character of the byte's value, so DuckDB's LIKE and RE2 read it as BigQuery's read bytes; a literal of printable ASCII as it is.
-fn latin1(x: &Emitted) -> String {
+pub(crate) fn latin1(x: &Emitted) -> String {
     match &x.constant {
         Some(Constant::Bytes(bytes)) if bytes.iter().all(|byte| (b' '..=b'~').contains(byte)) => {
             quoted_text(&String::from_utf8_lossy(bytes))
@@ -471,14 +529,19 @@ fn latin1(x: &Emitted) -> String {
 }
 
 /// BYTES from text `latin1` wrote.
-fn from_latin1(sql: String) -> String {
+pub(crate) fn from_latin1(sql: String) -> String {
     unhexed(format!(
         "array_to_string(list_transform(regexp_extract_all({sql}, '(?s).'), lambda c: printf('%02X', unicode(c))), '')"
     ))
 }
 
 /// The check that a BYTES regular expression of `x` and pattern `r` sets the `i` flag where a byte above 0x7F could fold, logging the `bytes_case_folding` divergence it raises, and its message.
-fn case_folding(name: &str, x: &Emitted, r: &Emitted, site: Site<'_>) -> (Conditions, String) {
+pub(crate) fn case_folding(
+    name: &str,
+    x: &Emitted,
+    r: &Emitted,
+    site: Site<'_>,
+) -> (Conditions, String) {
     let folding = match (&r.constant, &x.constant) {
         (Some(Constant::Bytes(pattern)), _) if !regex_case_flag(pattern) => None,
         (Some(Constant::Bytes(pattern)), Some(Constant::Bytes(value)))
@@ -542,7 +605,7 @@ fn byte_trim(name: &str, bytes: &Emitted) -> String {
 }
 
 /// The hex digit pairs of the BYTES `sql`, one per byte.
-fn pairs(sql: &str) -> String {
+pub(crate) fn pairs(sql: &str) -> String {
     format!("regexp_extract_all(hex({sql}), '..')")
 }
 
@@ -551,8 +614,41 @@ fn from_pairs(list: String) -> Emitted {
     typed(unhexed(format!("array_to_string({list}, '')")), Bytes)
 }
 
+/// BYTES `x` read as UTF-8, each byte that begins no whole sequence written as U+FFFD, as SAFE_CONVERT_BYTES_TO_STRING writes it.
+pub(crate) fn utf8_replaced(x: &Emitted) -> Emitted {
+    if let Some(Constant::Bytes(bytes)) = &x.constant {
+        let mut text = String::new();
+        let mut rest: &[u8] = bytes;
+        while !rest.is_empty() {
+            match std::str::from_utf8(rest) {
+                Ok(valid) => {
+                    text.push_str(valid);
+                    rest = &[];
+                }
+                Err(error) => {
+                    let (valid, after) = rest.split_at(error.valid_up_to());
+                    text.push_str(std::str::from_utf8(valid).unwrap_or_default());
+                    text.push(char::REPLACEMENT_CHARACTER);
+                    rest = &after[1..];
+                }
+            }
+        }
+        return Emitted {
+            constant: Some(Constant::Text(text.clone())),
+            ..typed(quoted_text(&text), Text)
+        };
+    }
+    typed(
+        format!(
+            "decode(unhex(array_to_string(list_transform(regexp_extract_all(hex({}), '{UTF8_SEQUENCE_OR_BYTE}'), lambda h: CASE WHEN length(h) = 2 AND h >= '80' THEN 'EFBFBD' ELSE h END), '')))",
+            x.sql
+        ),
+        Text,
+    )
+}
+
 /// BYTES from hex digits.
-fn unhexed(hex: String) -> String {
+pub(crate) fn unhexed(hex: String) -> String {
     format!("unhex({hex})")
 }
 

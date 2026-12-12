@@ -26,3 +26,27 @@ pub(crate) struct ColumnDivergenceTestCase {
     pub(crate) query: &'static str,
     pub(crate) expected_columns: &'static [usize],
 }
+
+/// An effect case's setup, statements and probed tables, and the DuckDB statements then probes they convert to, or a part of the reason they are refused.
+pub(crate) struct EffectTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) setup: &'static [&'static str],
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) probes: &'static [&'static str],
+    pub(crate) expected: &'static [&'static str],
+    pub(crate) expected_refusal: &'static str,
+}
+
+/// An RE2 pattern and whether every match of it holds a character.
+pub(crate) struct NeverEmptyTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) pattern: &'static str,
+    pub(crate) expected_never_empty: bool,
+}
+
+/// An RE2 pattern and how many capturing groups it holds, `None` where a class does not close.
+pub(crate) struct CaptureGroupsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) pattern: &'static str,
+    pub(crate) expected_groups: Option<usize>,
+}

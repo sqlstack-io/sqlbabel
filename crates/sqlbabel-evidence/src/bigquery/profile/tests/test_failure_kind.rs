@@ -113,6 +113,30 @@ fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_n
             expected_kind: None,
         },
         FailureKindTestCase {
+            description: "a STRING longer than its column's length violates a constraint",
+            reason: "invalidQuery",
+            message: "Field s: STRING(3) has maximum length 3 but got a value with length 4",
+            expected_kind: Some(ErrorKind::ConstraintViolation),
+        },
+        FailureKindTestCase {
+            description: "a NUMERIC beyond its column's precision and scale violates a constraint",
+            reason: "invalidQuery",
+            message: "Field n: NUMERIC(5, 2) has precision 5 and scale 2 but got a value that is not in range of [-999.99, 999.99]",
+            expected_kind: Some(ErrorKind::ConstraintViolation),
+        },
+        FailureKindTestCase {
+            description: "another error starting with Field, of a column changing type, has no kind",
+            reason: "invalidQuery",
+            message: "Field a has changed type from INTEGER to STRING",
+            expected_kind: None,
+        },
+        FailureKindTestCase {
+            description: "an error of a struct field whose name holds the limit's words has no kind",
+            reason: "invalidQuery",
+            message: "Field s: STRUCT<x STRING(3) has maximum length 3> is missing",
+            expected_kind: None,
+        },
+        FailureKindTestCase {
             description: "another runtime message has no kind",
             reason: "invalidQuery",
             message: "Resources exceeded during query execution",

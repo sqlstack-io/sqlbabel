@@ -38,9 +38,14 @@ fn given_a_statistical_aggregate_when_converted_then_duckdb_computes_it_guarded_
             expected_select: "(CASE WHEN covar_samp(\"x1\", \"x1\") = 0 THEN error(",
         },
         ConvertTestCase {
+            description: "a variance of DISTINCT FLOAT64 values squares each deviation, so it is DuckDB's whichever of -0.0 and 0.0 DISTINCT keeps",
+            query: "SELECT VAR_POP(DISTINCT f) AS r FROM input",
+            expected_select: "THEN var_pop(DISTINCT \"f\") + CAST('NaN' AS DOUBLE)",
+        },
+        ConvertTestCase {
             description: "a window keeps its OVER on every aggregate of the guard",
             query: "SELECT VAR_SAMP(f) OVER (ORDER BY ordinal) AS r FROM input",
-            expected_select: "bool_and(isfinite(\"f\")) OVER (ORDER BY \"ordinal\")",
+            expected_select: "bool_and(isfinite(\"f\")) OVER (ORDER BY \"ordinal\" NULLS FIRST)",
         },
     ];
     for test_case in test_cases {

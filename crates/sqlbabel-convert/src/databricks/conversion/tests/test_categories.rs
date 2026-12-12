@@ -185,7 +185,7 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
         },
         CategoryTestCase {
             description: "a function no rule converts at all",
-            query: "SELECT tan(x1) AS r FROM input",
+            query: "SELECT randn() AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
     ];

@@ -20,7 +20,7 @@ rust-version.workspace = true
 # `clickhouse`: the ClickHouse-to-DuckDB rules and pipeline.
 [features]
 default = []
-bigquery = ["sqlbabel-parse/bigquery"]
+bigquery = ["sqlbabel-parse/bigquery", "sqlbabel-semantics/duckdb"]
 duckdb = ["sqlbabel-parse/bigquery", "sqlbabel-parse/duckdb"]
 # Databricks refusals name casts with the classifier's type names, which sqlbabel-diagnostics keeps
 # under its `snowflake` feature; that feature adds no dependency.

@@ -984,6 +984,105 @@ cases = ["cases/translation/expressions/data-types.numeric.toml#t006_null"]
 required = true
 
 [[obligation]]
+id = "bq.expressions.data-types.parameterized-data-types.t001"
+form = "bq.expressions.data-types.parameterized-data-types"
+kind = "effect"
+target = "no input"
+note = "A STRING(3) column stores values of up to three characters, counted as characters. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/data-types.parameterized-data-types.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.parameterized-data-types.t002"
+form = "bq.expressions.data-types.parameterized-data-types"
+kind = "effect"
+target = "no input"
+note = "A STRING(3) column rejects a longer value. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/data-types.parameterized-data-types.toml#e002"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.parameterized-data-types-2.t001"
+form = "bq.expressions.data-types.parameterized-data-types-2"
+kind = "effect"
+target = "no input"
+note = "A NUMERIC(5, 2) column rounds a value to two decimal places, half away from zero. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/data-types.parameterized-data-types-2.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.parameterized-data-types-2.t002"
+form = "bq.expressions.data-types.parameterized-data-types-2"
+kind = "effect"
+target = "no input"
+note = "A NUMERIC(5, 2) column rejects a value that rounds past its precision. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/data-types.parameterized-data-types-2.toml#e002"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.parameterized-data-types-3.t001"
+form = "bq.expressions.data-types.parameterized-data-types-3"
+kind = "effect"
+target = "no input"
+note = "A DECIMAL(4) column rounds a value to an integer, half away from zero. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/data-types.parameterized-data-types-3.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.parameterized-data-types-3.t002"
+form = "bq.expressions.data-types.parameterized-data-types-3"
+kind = "effect"
+target = "no input"
+note = "A DECIMAL(4) column rejects a value that rounds past its precision. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/data-types.parameterized-data-types-3.toml#e002"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.parameterized-data-types.parameterized-data-types.t001"
+form = "bq.expressions.data-types.parameterized-data-types.parameterized-data-types"
+kind = "effect"
+target = "no input"
+note = "A BYTES(2) column stores values of up to two bytes. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/data-types.parameterized-data-types.parameterized-data-types.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.parameterized-data-types.parameterized-data-types.t002"
+form = "bq.expressions.data-types.parameterized-data-types.parameterized-data-types"
+kind = "effect"
+target = "no input"
+note = "A BYTES(2) column rejects a longer value. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/data-types.parameterized-data-types.parameterized-data-types.toml#e002"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.range.t001"
+form = "bq.expressions.data-types.range"
+kind = "type_combination"
+target = "RANGE<DATE>, RANGE<DATETIME>, RANGE<TIMESTAMP>"
+note = "RANGE values of each element type read back whole: bounded, unbounded on each side, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.range.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.data-types.string.t001"
 form = "bq.expressions.data-types.string"
 kind = "type_combination"
@@ -1578,6 +1677,17 @@ cases = ["cases/translation/expressions/format-elements.format-string-as-literal
 required = true
 
 [[obligation]]
+id = "bq.expressions.format-elements.format-string-as-year-part.t007"
+form = "bq.expressions.format-elements.format-string-as-year-part"
+kind = "type_combination"
+target = "STRING"
+note = "CAST AS DATE FORMAT of text outside the strict shape BigQuery's lenient parser reads: a one-digit month, a leading space and a two-digit year, which it reads as the year 16. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-string-as-year-part.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.format-elements.format-string-as-year-part.t001"
 form = "bq.expressions.format-elements.format-string-as-year-part"
 kind = "type_combination"
@@ -1740,6 +1850,17 @@ note = "CAST(x1 AS STRING FORMAT 'HH24:MI:SS.FF6') with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/format-elements.format-year-part-as-string.toml#t013_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.calling-persistent-user-defined-functions-udfs.t001"
+form = "bq.expressions.functions-reference.calling-persistent-user-defined-functions-udfs"
+kind = "effect"
+target = "no input"
+note = "Persistent functions of the default dataset and of a dataset the case creates, called with their dataset. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/functions-reference.calling-persistent-user-defined-functions-udfs.toml#e001"]
 required = true
 
 [[obligation]]
@@ -1982,6 +2103,17 @@ note = "The literal 1 -- a comment\n + 2."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/lexical.dash-comment.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.dashed-table-name.t001"
+form = "bq.expressions.lexical.dashed-table-name"
+kind = "effect"
+target = "no input"
+note = "A table name holding a dash, read unquoted in FROM. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/lexical.dashed-table-name.toml#e001"]
 required = true
 
 [[obligation]]
@@ -2480,6 +2612,28 @@ cases = ["cases/translation/expressions/lexical.quoted-string.toml#t005_literal"
 required = true
 
 [[obligation]]
+id = "bq.expressions.lexical.range-literals.t001"
+form = "bq.expressions.lexical.range-literals"
+kind = "type_combination"
+target = "INT64"
+note = "Range literals of each element type, with UNBOUNDED on either side and a zone offset on a timestamp bound. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.range-literals.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.range-literals.t002"
+form = "bq.expressions.lexical.range-literals"
+kind = "error_parity"
+target = "INT64"
+note = "A range literal whose lower bound is not before its upper bound is rejected. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.range-literals.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.lexical.raw-bytes.t001"
 form = "bq.expressions.lexical.raw-bytes"
 kind = "type_combination"
@@ -2829,6 +2983,17 @@ note = "Field access on a column."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/operators.field-access-operator.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.in-operator.t004"
+form = "bq.expressions.operators.in-operator"
+kind = "type_combination"
+target = "INT64"
+note = "NOT IN a subquery holding a NULL is NULL for every value it does not hold, and FALSE for one it holds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.in-operator.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -5659,6 +5824,17 @@ cases = ["cases/translation/expressions/subqueries.table-subqueries.toml#t002_ty
 required = true
 
 [[obligation]]
+id = "bq.expressions.system-variables.system-variable.t001"
+form = "bq.expressions.system-variables.system-variable"
+kind = "type_combination"
+target = "INT64"
+note = "@@time_zone reads the session's default time zone. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/system-variables.system-variable.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.time.current-time.t001"
 form = "bq.expressions.time.current-time"
 kind = "type_combination"
@@ -5700,6 +5876,17 @@ note = "SELECT CURRENT_TIMESTAMP > TIMESTAMP '2026-01-01 00:00:00+00' AS r FROM 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/timestamp.current-timestamp.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.t003"
+form = "bq.expressions.window-function-calls.referencing-a-named-window"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "a named window with an explicitly ascending ORDER BY. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-function-calls.referencing-a-named-window.hand.toml#h001"]
 required = true
 
 [[obligation]]

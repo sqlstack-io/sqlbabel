@@ -30,6 +30,15 @@ pub const UTC_ZONE: &str = "UTC";
 pub const ARRAY_START: &str = "ARRAY<";
 /// How the recorded type of a struct column starts: `STRUCT<name type, ...>`.
 pub const STRUCT_START: &str = "STRUCT<";
+/// How the recorded type of a range column starts: `RANGE<element>`, of DATE, DATETIME or TIMESTAMP.
+pub const RANGE_START: &str = "RANGE<";
+/// How the jobs API writes a range: `[start, end)`, a missing bound as `UNBOUNDED`.
+pub const RANGE_OPEN: &str = "[";
+pub const RANGE_CLOSE: &str = ")";
+pub const RANGE_SEPARATOR: &str = ", ";
+pub const UNBOUNDED_TEXT: &str = "UNBOUNDED";
+/// The fields a range decodes to, as the conversion writes a range: its start and its end, NULL when unbounded.
+pub const RANGE_FIELDS: [&str; 2] = ["lo", "hi"];
 /// The name of an array's element field in Arrow, as DuckDB names it.
 pub const LIST_ITEM: &str = "l";
 /// NUMERIC's 38 digits, 9 after the point.
@@ -44,6 +53,12 @@ pub const SPECIAL_FLOATS: [(&str, f64); 3] = [
     ("Infinity", f64::INFINITY),
     ("-Infinity", f64::NEG_INFINITY),
 ];
+/// The start of BigQuery's error for a value a parameterized column's limit rejects: `Field <name>: ` before the column's type.
+pub const COLUMN_LIMIT_START: &str = "Field ";
+/// The parameterized types whose limits BigQuery checks when writing a column, each as its error names it before its parameters.
+pub const LIMITED_TYPES: &[&str] = &["STRING(", "BYTES(", "NUMERIC(", "BIGNUMERIC("];
+/// What follows a limited type's parameters in its error: a STRING or BYTES length, or a NUMERIC or BIGNUMERIC precision and scale.
+pub const LIMIT_FRAGMENTS: &[&str] = &[") has maximum length ", ") has precision "];
 /// The kinds of BigQuery runtime errors by how their message starts.
 pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("division by zero", ErrorKind::DivisionByZero),
@@ -70,6 +85,26 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ),
     (
         "GENERATE_ARRAY step cannot be 0",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "GENERATE_ARRAY start, end, and step cannot be NaN",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "GENERATE_ARRAY step cannot be +/-inf",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Range start element must be smaller than range end element",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Provided RANGE inputs do not overlap",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "input RANGE cannot have UNBOUNDED endpoints",
         ErrorKind::InvalidArgument,
     ),
     (
@@ -183,6 +218,43 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("Invalid codepoint", ErrorKind::InvalidArgument),
+    ("Invalid ASCII value", ErrorKind::InvalidArgument),
+    (
+        "Invalid input: syntax error while parsing",
+        ErrorKind::JsonParse,
+    ),
+    (
+        "Invalid input: attempting to parse an empty input",
+        ErrorKind::JsonParse,
+    ),
+    ("The provided JSON ", ErrorKind::InvalidArgument),
+    ("A key cannot be NULL", ErrorKind::InvalidArgument),
+    (
+        "Failed to parse input timestamp string",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Entire timestamp string has been parsed before dealing with format element",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Too many arguments to FORMAT", ErrorKind::InvalidArgument),
+    ("Too few arguments to FORMAT", ErrorKind::InvalidArgument),
+    (
+        "Array inputs are not equal in length",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Unexpected NULL element in input array",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Cannot compute cosine distance against",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Elements in input array to RANGE_BUCKET",
+        ErrorKind::InvalidArgument,
+    ),
     (
         "UPDATE/MERGE must match at most one source row for each target row",
         ErrorKind::InvalidArgument,
@@ -265,3 +337,73 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
 ];
 /// The recorder's reason for an error the dry run already raised, which does not compile.
 pub const COMPILE_REASON: &str = "dryRun";
+/// Whether a column `INFORMATION_SCHEMA.COLUMNS` describes has a type BigQuery cannot order as DuckDB's `ORDER BY ALL` does: BigQuery orders no ARRAY, STRUCT, JSON or GEOGRAPHY, and orders RANGE and INTERVAL values otherwise than DuckDB orders the structs and intervals they convert to.
+pub const UNORDERABLE_COLUMN: &str = "(STARTS_WITH(data_type, 'ARRAY') OR STARTS_WITH(data_type, 'STRUCT') \
+     OR STARTS_WITH(data_type, 'RANGE') OR data_type IN ('JSON', 'GEOGRAPHY', 'INTERVAL'))";
+/// A column's key in a table probe's order, ascending with NULL last as in DuckDB.
+pub const ORDER_KEY: &str = "FORMAT('`%s` ASC NULLS LAST', column_name)";
+/// A FLOAT64 column's keys: NaN after every number and before NULL as in DuckDB, where BigQuery orders it first; then the value.
+pub const FLOAT_ORDER_KEY: &str =
+    "FORMAT('IS_NAN(`%s`) ASC NULLS LAST, `%s` ASC NULLS LAST', column_name, column_name)";
+/// A FLOAT64 column's key after every column's value keys: the sign of a zero, -0.0 first, which DuckDB's probe orders by each column's text after every value.
+pub const ZERO_SIGN_KEY: &str = "FORMAT('IEEE_DIVIDE(1, `%s`) ASC NULLS LAST', column_name)";
+/// The tables and views of the default dataset, each as `table` or `view`: a clone or snapshot is a table.
+pub const TABLES_PROBE_SQL: &str = "SELECT IF(table_type = 'VIEW', 'view', 'table') AS kind, \
+     table_name AS name FROM INFORMATION_SCHEMA.TABLES ORDER BY kind, name";
+/// The dataset an effect case runs in, which the recorder creates and drops: the one its statements name no dataset in.
+pub const DEFAULT_DATASET: &str = "main";
+/// The statements an effect case may run, by the parser's node.
+pub const EFFECT_STATEMENTS: &[&str] = &[
+    "create_table",
+    "create_view",
+    "create_schema",
+    "create_object",
+    "drop_table",
+    "drop_view",
+    "drop_function",
+    "drop_object",
+    "alter_object",
+    "insert",
+    "update",
+    "delete",
+    "merge",
+    "truncate",
+    "transaction",
+    "commit",
+    "rollback",
+];
+/// The kinds of object an effect case's `CREATE`, `DROP` and `ALTER` statements of the parser's generic nodes may act on.
+pub const EFFECT_OBJECT_KINDS: &[&str] = &[
+    "TABLE",
+    "VIEW",
+    "SCHEMA",
+    "FUNCTION",
+    "AGGREGATE FUNCTION",
+    "TABLE FUNCTION",
+];
+/// The one option an effect case may set: a description.
+pub const EFFECT_OPTIONS: &[&str] = &["description"];
+/// The words of a statement's items that reach a service outside the case.
+pub const OUTSIDE_WORDS: &[&str] = &["REMOTE", "WITH CONNECTION"];
+/// Functions that read outside the case: another database, an object store, the session's user, or a table's history.
+pub const OUTSIDE_FUNCTIONS: &[&str] = &[
+    "EXTERNAL_QUERY",
+    "EXTERNAL_OBJECT_TRANSFORM",
+    "SESSION_USER",
+    "APPENDS",
+    "CHANGES",
+    "VECTOR_SEARCH",
+];
+/// Function namespaces that reach a model, an object store or a key service.
+pub const OUTSIDE_NAMESPACES: &[&str] = &["ML", "AI", "OBJ", "KEYS", "VECTOR_INDEX"];
+/// Function namespaces BigQuery defines, which name no dataset.
+pub const FUNCTION_NAMESPACES: &[&str] = &[
+    "SAFE",
+    "NET",
+    "HLL_COUNT",
+    "KLL_QUANTILES",
+    "AEAD",
+    "DETERMINISTIC_ENCRYPT",
+    "DETERMINISTIC_DECRYPT_BYTES",
+    "DETERMINISTIC_DECRYPT_STRING",
+];

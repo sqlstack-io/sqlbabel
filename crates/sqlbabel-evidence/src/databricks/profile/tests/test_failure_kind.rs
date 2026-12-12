@@ -186,6 +186,13 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             expected_kind: Some(ErrorKind::ObjectNotFound),
         },
         FailureKindTestCase {
+            description: "a routine the search path does not hold is an object not found",
+            message: Some(
+                "[UNRESOLVED_ROUTINE] Cannot resolve routine `f1` on search path [`system`.`builtin`, `system`.`ai`]. SQLSTATE: 42883; line 1 pos 23",
+            ),
+            expected_kind: Some(ErrorKind::ObjectNotFound),
+        },
+        FailureKindTestCase {
             description: "a missing catalog, as the warehouse names it, is an object not found",
             message: Some(
                 "[NO_SUCH_CATALOG_EXCEPTION] Catalog 'c9' was not found. Please verify the catalog name and then retry the query or command again. SQLSTATE: 42704",

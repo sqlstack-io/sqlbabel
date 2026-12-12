@@ -16,6 +16,17 @@ cases = ["cases/translation/query/aggregate-pipe.aggregate.toml#t001_type"]
 required = true
 
 [[obligation]]
+id = "bq.query.aggregate-pipe.aggregate-group-by.t002"
+form = "bq.query.aggregate-pipe.aggregate-group-by"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "pipe AGGREGATE ordering its output by a GROUP BY key written DESC NULLS LAST. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/aggregate-pipe.aggregate-group-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.query.aggregate-pipe.aggregate-group-by.t001"
 form = "bq.query.aggregate-pipe.aggregate-group-by"
 kind = "type_combination"
@@ -57,6 +68,17 @@ note = "SELECT SUM AS FROM, the standard form of |> AGGREGATE."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/aggregate-pipe.select-sum-as-from.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.aggregation-threshold.t001"
+form = "bq.query.aggregation-threshold"
+kind = "type_combination"
+target = "INT64, STRING, INT64"
+note = "AGGREGATION_THRESHOLD drops groups with fewer distinct privacy units than the threshold. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/aggregation-threshold.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -145,6 +167,17 @@ note = "UNNEST WITH OFFSET."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/from.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.group-by.by.t003"
+form = "bq.query.group-by.by"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "GROUP BY ALL keys every select item without an aggregate. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.by.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -302,6 +335,17 @@ cases = ["cases/translation/query/join-operation.on.toml#t003_type"]
 required = true
 
 [[obligation]]
+id = "bq.query.join-operation.using.t003"
+form = "bq.query.join-operation.using"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "JOIN USING two columns, and a LEFT JOIN USING keeping unmatched rows. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/join-operation.using.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.query.join-operation.using.t001"
 form = "bq.query.join-operation.using"
 kind = "type_combination"
@@ -379,6 +423,17 @@ cases = ["cases/translation/query/limit-pipe.toml#t001_type"]
 required = true
 
 [[obligation]]
+id = "bq.query.order-by.t003"
+form = "bq.query.order-by"
+kind = "type_combination"
+target = "INT64"
+note = "an explicitly ascending ORDER BY puts NULL first. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/order-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.query.order-by.t001"
 form = "bq.query.order-by"
 kind = "type_combination"
@@ -442,6 +497,17 @@ note = "QUALIFY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/qualify.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.t002"
+form = "bq.query.query-syntax.consecutive-join-conditions"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "consecutive JOINs with USING conditions. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/query-syntax.consecutive-join-conditions.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -618,6 +684,17 @@ note = "|> SET."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/set-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.union-pipe.t002"
+form = "bq.query.union-pipe"
+kind = "type_combination"
+target = "INT64"
+note = "pipe UNION DISTINCT keeps one of each row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/union-pipe.hand.toml#h001"]
 required = true
 
 [[obligation]]

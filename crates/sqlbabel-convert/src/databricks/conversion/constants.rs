@@ -177,6 +177,12 @@ pub const UTF8_MALFORMED: &str = "E0[AB][0-9A-F]|E[1-9A-CEF][89AB][0-9A-F]|ED[89
 pub const REPLACEMENT_CHARACTER: u32 = 0xFFFD;
 /// The one charset of `CHARSETS` DuckDB codes.
 pub const UTF8_CHARSET: &str = "utf-8";
+/// The charset of `CHARSETS` whose text and bytes are UTF-8's where they are ASCII.
+pub const ASCII_CHARSET: &str = "us-ascii";
+/// The charset of `CHARSETS` that `ENCODE` writes as UTF-16 code units, high byte first, without a byte order mark.
+pub const UTF16BE_CHARSET: &str = "utf-16be";
+/// Bytes that are all ASCII, in upper-case hex.
+pub const ASCII_HEX: &str = "(?:[0-7][0-9A-F])*";
 /// What a raise for a charset Databricks does not name says after the rejected-argument fragment.
 pub const CHARSET_ERROR: &str = "the charset is not one Databricks codes";
 /// The error a charset Databricks codes and no rule does raises.
@@ -194,6 +200,10 @@ pub const CASE_MAPPING_ERROR: &str =
 pub const REGEX_METACHARACTERS: &str = r"\.^$|?*+()[]{}";
 /// [`REGEX_METACHARACTERS`] as an RE2 class body.
 pub const REGEX_METACHARACTER_CLASS: &str = r"\\.^$|?*+()\[\]{}";
+/// A pattern Java and RE2 read alike as written: text, `\d`, `\w`, `\D`, `\W`, `\t`, `\n`, `\r`, `\f` and escaped metacharacters, and classes of characters, ranges, `\d` and `\w` without nesting or intersection, each under at most one greedy or lazy quantifier below 1000; and `^`, `|`, and capturing and `(?:` groups, unquantified.
+pub const SHARED_PATTERN: &str = r"(?s)(?:(?:[^\\.^$|?*+()\[\]{}]|\\[dwDWtnrf\\.^$|?*+()\[\]{}]|\[\^?(?:[^\\\[\]&^\-]-[^\\\[\]&^\-]|[^\\\[\]&^\-]|\\[dwtnrf\\.^$|?*+()\[\]{}\-])+\])(?:(?:[*+?]|\{[0-9]{1,3}(?:,[0-9]{0,3})?\})\??)?|\((?:\?:)?|\)|\||\^)*";
+/// The parts of a [`SHARED_PATTERN`] that hold a `(` opening no capturing group: an escape, a class, or `(?:`.
+pub const GROUPLESS_PARTS: &str = r"(?s)\\.|\[(?:\\.|[^\]\\])*\]|\(\?:";
 /// The error `RLIKE` raises for a pattern holding a metacharacter, whose Java meaning no rule shows RE2 sharing.
 pub const PATTERN_ERROR: &str =
     "the pattern holds a regular-expression metacharacter no rule converts";
@@ -506,16 +516,8 @@ pub const STRING_FUNCTION_RULE: &str = "rule.databricks.string_function";
 pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
-/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
-pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
-    ("SIN", "sin_last_place"),
-    ("COS", "cos_last_place"),
-    ("ASIN", "asin_last_place"),
-    ("ATAN", "atan_last_place"),
-    ("POW", "pow_last_place"),
-    ("POWER", "pow_last_place"),
-    ("LN", "ln_last_place"),
-    ("LOG", "ln_last_place"),
+/// Each function relying on a divergence whenever it converts, beside the floating-point functions: TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
+pub const FUNCTION_DIVERGENCES: [(&str, &str); 4] = [
     ("TO_BINARY", "to_binary_odd_hex"),
     ("TRY_TO_BINARY", "to_binary_odd_hex"),
     ("URL_DECODE", "url_decode_invalid_utf8"),
@@ -680,6 +682,8 @@ pub const PIVOT_RULE: &str = "rule.databricks.pivot";
 pub const COLUMN_KIND: &str = "column";
 /// The node kind of a literal.
 pub const LITERAL_KIND: &str = "literal";
+/// The field marking a cast that binds a column to a SQL function's parameter, which converts only when the column has the parameter's type.
+pub const BOUND_COLUMN: &str = "bound_column";
 /// The clause naming a column or table by a string, `IDENTIFIER('...')`.
 pub const IDENTIFIER_NAME: &str = "IDENTIFIER";
 /// The word `LIMIT ALL` reads as a variable, keeping every row.
@@ -818,17 +822,6 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("SHIFTLEFT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHTUNSIGNED", DatabricksType::Int, &[0, 1]),
-    ("DEGREES", DatabricksType::Double, &[0]),
-    ("RADIANS", DatabricksType::Double, &[0]),
-    ("SIN", DatabricksType::Double, &[0]),
-    ("COS", DatabricksType::Double, &[0]),
-    ("ASIN", DatabricksType::Double, &[0]),
-    ("ATAN", DatabricksType::Double, &[0]),
-    ("RINT", DatabricksType::Double, &[0]),
-    ("LN", DatabricksType::Double, &[0]),
-    ("LOG", DatabricksType::Double, &[0]),
-    ("POW", DatabricksType::Double, &[0, 1]),
-    ("POWER", DatabricksType::Double, &[0, 1]),
     ("SQRT", DatabricksType::Double, &[0]),
     ("CEIL", DatabricksType::Double, &[0]),
     ("CEILING", DatabricksType::Double, &[0]),
@@ -1833,6 +1826,19 @@ pub const LOWER_CASE_SESSION_STATEMENTS: &[&str] = &[
 pub const COMPARISON_KINDS: &[&str] = &["eq", "neq", "lt", "lte", "gt", "gte", "null_safe_eq"];
 /// What a statement converts to when nothing a probe or a later statement reads changes on DuckDB: it reports no count.
 pub const INERT_STATEMENT: &str = "CHECKPOINT";
+/// The property an `ALTER TABLE ... ALTER COLUMN c SET MASK f` writes.
+pub const MASK_SET_PROPERTY: &str = "COLUMN SET MASK";
+/// The property an `ALTER TABLE ... ALTER COLUMN c DROP MASK` writes.
+pub const MASK_DROP_PROPERTY: &str = "COLUMN DROP MASK";
+/// The statements naming a masked table that are refused, as no recording shows how Databricks masks the rows they read: UPDATE, DELETE and MERGE, a view, which reads its tables each time it is read, and the utility statements, among them a materialized view's.
+pub const MASK_UNREAD_KINDS: &[&str] = &[
+    "update",
+    "delete",
+    "merge",
+    "create_view",
+    "alter_view",
+    "utility_statement",
+];
 /// The longest table, view or variable name an effect case defines.
 pub const MAX_EFFECT_NAME_BYTES: usize = 63;
 /// The table format every effect case's tables use, Databricks's default.
@@ -1913,6 +1919,23 @@ pub const RETURNED_STATEMENTS: &[&str] = &[
     "drop_schema",
     "use",
 ];
+/// The option of a CREATE statement that leaves an existing object as it is.
+pub const IF_NOT_EXISTS_OPTION: &str = "IF NOT EXISTS";
+/// The option of a DROP statement that leaves a missing object missing.
+pub const IF_EXISTS_OPTION: &str = "IF EXISTS";
+/// The option of a SHOW statement that lists only the names a pattern matches.
+pub const LIKE_OPTION: &str = "LIKE";
+/// The option of a CREATE statement that gives the object a comment.
+pub const COMMENT_OPTION: &str = "COMMENT";
+/// The node of a utility statement, which its own statement key names in a refusal.
+pub const UTILITY_NODE: &str = "utility_statement";
+/// The utility statements that return the rows a listing returns, which a recording compares as rows.
+pub const LISTING_UTILITIES: &[&str] = &["SHOW VOLUMES"];
+/// The ALTER TABLE action that moves a table's or a partition's files.
+pub const SET_LOCATION_ACTION: &str = "SetLocation";
+/// Why an INSERT writing files to a directory is refused: no rule writes the files yet.
+pub const FILE_OUTPUT_REASON: &str =
+    "no rule converts an INSERT that writes files to a directory yet";
 /// The utility statements Databricks answers with the same empty `Result`, by the words the parser keeps for them.
 pub const RETURNED_UTILITIES: &[&str] = &[
     "CREATE CATALOG",

@@ -665,7 +665,7 @@ fn ascii_encoded(a: &str, b: &str) -> (String, String) {
 }
 
 /// `s` as the list of its UTF-16 code units, a character above U+FFFF as its high and low surrogates, as Java counts it.
-fn utf16_units(s: &str) -> String {
+pub(crate) fn utf16_units(s: &str) -> String {
     let (c, plane) = (JARO_UNIT, UTF16_SUPPLEMENTARY);
     format!(
         "flatten(list_transform(string_split({s}, ''), lambda {c}: CASE WHEN unicode({c}) < {plane} THEN [unicode({c})] \

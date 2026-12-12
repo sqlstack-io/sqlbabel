@@ -3,6 +3,7 @@
 use serde_json::{Map, Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::bigquery::conversion::_helpers::functions::user_functions::calls_aggregate;
 use crate::bigquery::conversion::_helpers::queries::grouping::aggregates_or_windows;
 use crate::bigquery::conversion::_helpers::queries::query::{
     Context, Source, common_table, query, relation, select,
@@ -119,7 +120,12 @@ fn apply(
                 understood(items, "select", &["expressions"])?,
                 "expressions",
             );
-            if !block.bare() || ((ordered || limited) && items.iter().any(aggregates_or_windows)) {
+            if !block.bare()
+                || ((ordered || limited)
+                    && items.iter().any(|item| {
+                        aggregates_or_windows(item) || calls_aggregate(item, cx.functions)
+                    }))
+            {
                 block = close(block, cx, reordered)?;
             }
             let mut expressions: Vec<Value> = match name {

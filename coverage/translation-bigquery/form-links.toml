@@ -335,6 +335,11 @@ forms = ["bq.expressions.data-types.geography"]
 constructs = ["cast:UNKNOWN"]
 forms = ["bq.expressions.data-types.range"]
 
+[[cited_forms]]
+forms = ["bq.expressions.lexical.range-literals"]
+reason = "RANGE<T> '[a, b)' reads as a cast of its string to RANGE<T>, the same tree as CAST('[a, b)' AS RANGE<T>); its cases must write the literal."
+constructs = ["node:cast", "cast:UNKNOWN"]
+
 # DATE, DATETIME, TIME and TIMESTAMP literals, keyed by their spelling.
 [[link]]
 constructs = ["spelling:date_literal"]
@@ -448,15 +453,22 @@ forms = ["bq.expressions.time.current-time"]
 constructs = ["node:function", "call_bare:CURRENT_TIMESTAMP"]
 forms = ["bq.expressions.timestamp.current-timestamp"]
 
-# A CAST between a date or time type and STRING with a FORMAT clause. Only a refusal names this key, so
-# a refused one counts against the three format forms, not against CAST.
-[[link]]
-constructs = ["syntax:cast_format"]
-forms = [
-  "bq.expressions.format-elements.format-string-as-literal",
-  "bq.expressions.format-elements.format-string-as-year-part",
-  "bq.expressions.format-elements.format-year-part-as-string",
-]
+# A CAST between a date or time type and STRING with a FORMAT clause reads as the plain cast, since the
+# shared tree keys no FORMAT clause, so each format form is credited only by its own cases.
+[[cited_forms]]
+forms = ["bq.expressions.format-elements.format-year-part-as-string"]
+reason = "CAST(d AS STRING FORMAT f) shares the tree of CAST(d AS STRING); its cases must write the FORMAT clause."
+constructs = ["node:cast", "cast:STRING"]
+
+[[cited_forms]]
+forms = ["bq.expressions.format-elements.format-string-as-year-part"]
+reason = "CAST(s AS DATE FORMAT f) shares the tree of CAST(s AS DATE); its cases must write the FORMAT clause."
+constructs = ["node:cast"]
+
+[[cited_forms]]
+forms = ["bq.expressions.format-elements.format-string-as-literal"]
+reason = "A quoted text in a CAST's FORMAT clause shares the tree of the plain cast; its cases must write the FORMAT clause with the text."
+constructs = ["node:cast"]
 
 # An array literal reads as a call of ARRAY. ARRAY(subquery) links by name, so a literal reaches its
 # form too; that can only lower the form's state, which matches only once its own cases meet their
@@ -762,12 +774,15 @@ reason = "An ORDER BY inside an aggregate call belongs to the grammar of the agg
 constructs = ["cast:ARRAY"]
 forms = ["bq.expressions.data-types.array"]
 
+# A STRUCT type, of a cast or of an input column a statement reads. A field read as column.field
+# writes no key of its own, so the type reaches the field access form too; for the STRUCT subscript
+# cases that also charges field access, which only lowers the measure.
 [[link]]
 constructs = ["cast:OBJECT"]
-forms = ["bq.expressions.data-types.struct"]
+forms = ["bq.expressions.data-types.struct", "bq.expressions.operators.field-access-operator"]
 
 # STRUCT constructors. A typed STRUCT<...>(...) holds every key a typeless STRUCT(...) does, so it
-# reaches the typeless form too; conversion refuses every STRUCT, so neither form is credited.
+# reaches the typeless form too.
 [[link]]
 constructs = ["fn:STRUCT"]
 forms = ["bq.expressions.data-types.typeless-struct-syntax"]
@@ -776,8 +791,8 @@ forms = ["bq.expressions.data-types.typeless-struct-syntax"]
 constructs = ["fn:STRUCT", "cast:OBJECT"]
 forms = ["bq.expressions.data-types.typed-struct-syntax"]
 
-# A STRUCT constructor whose field is then read refuses at the dot, which counts against the
-# constructor's form as well as field access.
+# A STRUCT constructor whose field is then read counts against the constructor's form as well as
+# field access where either is refused.
 [[link]]
 constructs = ["fn:STRUCT", "node:dot"]
 forms = ["bq.expressions.data-types.typeless-struct-syntax"]
@@ -893,3 +908,163 @@ forms = [
   "bq.functions.aggregate-dp.percentile-cont",
   "bq.functions.aggregate-dp.sum",
 ]
+
+# Effect cases: statements that change state. A statement node only one documented form writes links to
+# it; a node several forms share names no form itself, each of those forms credited by its own cited
+# cases.
+[[link]]
+constructs = ["node:insert"]
+forms = ["bq.dml.insert"]
+
+[[link]]
+constructs = ["node:update"]
+forms = ["bq.dml.update"]
+
+[[link]]
+constructs = ["node:delete"]
+forms = ["bq.dml.delete"]
+
+[[link]]
+constructs = ["node:merge"]
+forms = ["bq.dml.merge"]
+
+[[link]]
+constructs = ["node:truncate"]
+forms = ["bq.dml.truncate-table"]
+
+[[link]]
+constructs = ["node:create_schema"]
+forms = ["bq.ddl.create-schema"]
+
+[[link]]
+constructs = ["node:create_view"]
+forms = ["bq.ddl.create-view"]
+
+[[link]]
+constructs = ["node:drop_table"]
+forms = ["bq.ddl.drop-table"]
+
+[[link]]
+constructs = ["node:drop_view"]
+forms = ["bq.ddl.drop-view"]
+
+[[link]]
+constructs = ["node:drop_function"]
+forms = ["bq.ddl.drop-function"]
+
+[[link]]
+constructs = ["node:like_property"]
+forms = ["bq.ddl.create-table-like"]
+
+[[link]]
+constructs = ["node:transaction"]
+forms = ["bq.transaction_session.transactions.begin"]
+
+[[link]]
+constructs = ["node:commit"]
+forms = ["bq.transaction_session.transactions.commit"]
+
+[[link]]
+constructs = ["node:rollback"]
+forms = ["bq.transaction_session.transactions.rollback"]
+
+[[no_form]]
+constructs = ["node:column_def"]
+reason = "A column definition is part of the grammar of the ALTER TABLE ADD COLUMN that writes it."
+
+[[no_form]]
+constructs = ["node:when", "node:whens"]
+reason = "The WHEN clauses are part of the MERGE form, which links by node:merge."
+
+[[no_form]]
+constructs = ["node:alter_object", "node:create_table", "node:create_object", "node:drop_object"]
+reason = "Every ALTER reads as one node, CREATE TABLE as one whether written plainly, with CLONE, COPY or a parameterized column type, CREATE FUNCTION as one whether scalar, aggregate or table, and DROP of a schema or a table function as one, so each of those forms is credited by its own cited cases."
+
+[[cited_forms]]
+forms = [
+  "bq.ddl.alter-column-drop-default",
+  "bq.ddl.alter-column-drop-not-null",
+  "bq.ddl.alter-column-set-data-type",
+  "bq.ddl.alter-column-set-default",
+  "bq.ddl.alter-column-set-options",
+  "bq.ddl.alter-table-add-column",
+  "bq.ddl.alter-table-add-foreign-key",
+  "bq.ddl.alter-table-add-primary-key",
+  "bq.ddl.alter-table-drop-column",
+  "bq.ddl.alter-table-drop-constraint",
+  "bq.ddl.alter-table-drop-primary-key",
+  "bq.ddl.alter-table-rename-column",
+  "bq.ddl.alter-table-rename-to",
+  "bq.ddl.alter-table-set-options",
+  "bq.ddl.alter-view-set-options",
+]
+reason = "Every ALTER TABLE, ALTER COLUMN and ALTER VIEW action reads as node:alter_object; its cases must write the action the form names."
+constructs = ["node:alter_object"]
+
+[[cited_forms]]
+forms = [
+  "bq.ddl.create-table",
+  "bq.ddl.create-table-clone",
+  "bq.ddl.create-table-copy",
+  "bq.expressions.data-types.parameterized-data-types",
+  "bq.expressions.data-types.parameterized-data-types-2",
+  "bq.expressions.data-types.parameterized-data-types-3",
+  "bq.expressions.data-types.parameterized-data-types.parameterized-data-types",
+]
+reason = "CREATE TABLE reads as node:create_table whether plain, with CLONE or COPY, or with a STRING(L), BYTES(L) or NUMERIC(P, S) column, which adds no key of its own; its cases must write the form."
+constructs = ["node:create_table"]
+
+[[cited_forms]]
+forms = [
+  "bq.ddl.create-aggregate-function-statement-sql",
+  "bq.ddl.create-function.as",
+  "bq.ddl.create-table-function",
+]
+reason = "CREATE FUNCTION, CREATE AGGREGATE FUNCTION and CREATE TABLE FUNCTION read as node:create_object; its cases must write the form."
+constructs = ["node:create_object"]
+
+[[cited_forms]]
+forms = ["bq.ddl.drop-schema", "bq.ddl.drop-table-function"]
+reason = "DROP SCHEMA and DROP TABLE FUNCTION read as node:drop_object; its cases must write the form."
+constructs = ["node:drop_object"]
+
+# A table named in a dashed project, and a call of a persistent function named with its dataset, read
+# as any table or call does.
+[[cited_forms]]
+forms = [
+  "bq.expressions.functions-reference.calling-persistent-user-defined-functions-udfs",
+  "bq.expressions.lexical.dashed-table-name",
+]
+reason = "A dashed project name and a dataset-qualified function call add no key of their own; their cases must write one."
+constructs = ["node:table"]
+
+# A statement ended by a semicolon reads as the same SELECT.
+[[cited_forms]]
+forms = ["bq.utility.lexical.statement-separator"]
+reason = "A trailing semicolon adds no key; its cases must end the statement with one."
+constructs = ["node:select"]
+
+# @@name, @name and ? each read as one parameter node with the same spelling.
+[[no_form]]
+constructs = ["node:parameter", "spelling:bind_variable"]
+reason = "A system variable, a named query parameter and a positional one read as one parameter node, so each of those forms is credited by its own cited cases."
+
+[[cited_forms]]
+forms = ["bq.expressions.system-variables.system-variable"]
+reason = "@@name reads as the parameter node @name and ? read as too; its cases must write a system variable."
+constructs = ["node:parameter"]
+
+# SELECT WITH AGGREGATION_THRESHOLD reads as a query hint, as SELECT WITH DIFFERENTIAL_PRIVACY does.
+[[no_form]]
+constructs = ["clause:query_hint"]
+reason = "SELECT WITH AGGREGATION_THRESHOLD and SELECT WITH DIFFERENTIAL_PRIVACY both read as a query hint, so each of those forms is credited by its own cited cases or [[within]] entry."
+
+[[cited_forms]]
+forms = ["bq.query.aggregation-threshold"]
+reason = "SELECT WITH AGGREGATION_THRESHOLD reads as the query hint SELECT WITH DIFFERENTIAL_PRIVACY reads as too; its cases must write the threshold clause."
+constructs = ["clause:query_hint"]
+
+# Functions a case defines with CREATE FUNCTION or CREATE TABLE FUNCTION, called by their own names.
+[[no_form]]
+constructs = ["fn:TWICE", "fn:PLUS_ONE", "fn:ABOVE", "fn:MAIN.ABOVE", "fn:MAIN.TAGGED", "fn:MAIN.TWICE", "fn:S2.TWICE", "fn:S.F", "fn:S.TOTAL"]
+reason = "A call of a function the case defines names no built-in function form; the CREATE and DROP statements around it link to theirs."

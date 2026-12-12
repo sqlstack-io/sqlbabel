@@ -77,7 +77,7 @@ pub(crate) fn verify_command(
     let rendered = if arguments.output.json() {
         serde_json::to_string_pretty(&report).unwrap_or_default() + "\n"
     } else {
-        render(&report, evidence.policy.source_dialect.title())
+        render(&report, recording_engine(evidence.policy.source_dialect))
             + &coverage.as_ref().map(render_coverage).unwrap_or_default()
     };
     let _ = stdout.write_all(rendered.as_bytes());
@@ -535,11 +535,20 @@ fn is_finding(check: &ErrorCheck) -> bool {
     )
 }
 
-fn error_note(check: &ErrorCheck, dialect: &str) -> String {
+/// The engine that recorded `dialect`'s cases: BigQuery for DuckDB's, whose conversions to BigQuery are recorded there, and the dialect's own otherwise.
+pub(crate) fn recording_engine(dialect: EvidenceDialect) -> &'static str {
+    match dialect {
+        EvidenceDialect::Duckdb => EvidenceDialect::Bigquery.title(),
+        other => other.title(),
+    }
+}
+
+/// The verify line's note on an error check, naming `dialect`, the engine that recorded the case.
+pub(crate) fn error_note(check: &ErrorCheck, dialect: &str) -> String {
     match check {
         ErrorCheck::Agrees { .. } | ErrorCheck::DivergenceRaise { .. } => String::new(),
         ErrorCheck::UnknownSnowflakeError { errno, sqlstate } => format!(
-            "; error check: Snowflake error {} (SQLSTATE {}) is not in the taxonomy",
+            "; error check: {dialect} error {} (SQLSTATE {}) is not in the taxonomy",
             errno.unwrap_or_default(),
             sqlstate.as_deref().unwrap_or("unknown")
         ),

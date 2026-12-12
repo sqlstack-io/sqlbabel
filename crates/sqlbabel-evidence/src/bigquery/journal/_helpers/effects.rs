@@ -6,7 +6,7 @@ use crate::bigquery::journal::_helpers::outcomes::{
     create_new, metadata, recorded_failure, text_arrow, warehouse_column,
 };
 use crate::bigquery::journal::constants::{
-    BIGQUERY_EFFECT_CONNECTOR, EFFECT_STATEMENT_BYTES, FAILED, SUCCEEDED,
+    BIGQUERY_EFFECT_CONNECTOR, EFFECT_PROBE_TABLES, EFFECT_STATEMENT_BYTES, FAILED, SUCCEEDED,
 };
 use crate::bigquery::journal::models::{
     JournalEffect, JournalProbe, JournalRow, JournalStatement, RowImport,
@@ -183,12 +183,13 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
 
 /// One probe reading as the receipt names it and its Arrow file, checked to read back as the result `base` describes.
 fn probe_rows(probe: &JournalProbe, base: &ResultMetadata) -> Result<(ProbeRows, Vec<u8>), String> {
-    billed(probe.bytes_billed, 1, "a probe")?;
+    billed(probe.bytes_billed, EFFECT_PROBE_TABLES, "a probe")?;
     let (arrow, rows) = text_arrow((&probe.columns, &probe.rows), Some(probe.row_count))?;
     let read = ProbeRows {
         columns: probe.columns.iter().map(warehouse_column).collect(),
         row_count: probe.rows.len() as u64,
         arrow_sha256: content_sha256(&arrow),
+        bytes_billed: Some(probe.bytes_billed),
     };
     let probed = ResultMetadata {
         outcome: RecordedOutcome::Rows,

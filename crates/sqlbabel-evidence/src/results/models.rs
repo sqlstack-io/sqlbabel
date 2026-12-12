@@ -169,6 +169,9 @@ pub struct ProbeRows {
     pub row_count: u64,
     /// SHA-256 of the Arrow IPC file, as lower-case hex.
     pub arrow_sha256: String,
+    /// The bytes the reading billed, where the warehouse bills its reads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bytes_billed: Option<u64>,
 }
 
 /// One result column as the warehouse client describes it.

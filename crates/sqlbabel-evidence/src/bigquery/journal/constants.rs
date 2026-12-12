@@ -17,3 +17,5 @@ pub const RECORDABLE_REASONS: &[&str] = &["invalidQuery", DRY_RUN_REASON];
 pub const BIGQUERY_EFFECT_CONNECTOR: &str = "BigQuery jobs.query REST API, JSON cells, a scratch default dataset, maximumBytesBilled 10485760 for each table a statement reads";
 /// The most bytes one effect statement may bill for each table it reads: BigQuery's 10 MB minimum for each table a statement touches.
 pub const EFFECT_STATEMENT_BYTES: u64 = 10_485_760;
+/// The tables one probe may bill for: the table or view it reads and the `INFORMATION_SCHEMA` view it reads that relation's columns or comments from.
+pub const EFFECT_PROBE_TABLES: u64 = 2;

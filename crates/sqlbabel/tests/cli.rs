@@ -1,5 +1,7 @@
 #[path = "cli/helpers.rs"]
 mod helpers;
+#[path = "cli/test_bigquery_convert.rs"]
+mod test_bigquery_convert;
 #[path = "cli/test_bigquery_zones.rs"]
 mod test_bigquery_zones;
 #[path = "cli/test_bind_check.rs"]
@@ -12,6 +14,8 @@ mod test_bundled;
 mod test_case_mapping;
 #[path = "cli/test_case_subject.rs"]
 mod test_case_subject;
+#[path = "cli/test_charsets_and_column_patterns.rs"]
+mod test_charsets_and_column_patterns;
 #[path = "cli/test_check.rs"]
 mod test_check;
 #[path = "cli/test_compare.rs"]
@@ -48,6 +52,8 @@ mod test_jaro_winkler;
 mod test_joins;
 #[path = "cli/test_json_variant.rs"]
 mod test_json_variant;
+#[path = "cli/test_maths_ulps.rs"]
+mod test_maths_ulps;
 #[path = "cli/test_output_names.rs"]
 mod test_output_names;
 #[path = "cli/test_project.rs"]

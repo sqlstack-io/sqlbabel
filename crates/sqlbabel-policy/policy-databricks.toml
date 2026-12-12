@@ -356,9 +356,11 @@ description = "Per-form effect obligations: each DDL, DML and session form's cas
 required = ["effect"]
 
 # Known divergences, as in `policy.toml`. A divergence that sets `float64_ulps` lets a DOUBLE result
-# of a case relying on it differ by that many units in the last place, and at most 1. Two doubles
+# of a case relying on it differ by that many units in the last place, and at most 16. Two doubles
 # each within 1 ulp of the exact value, with errors summing below 2, are at most 1 unit in the last
-# place apart. Databricks's side: Spark computes each such function with one java.lang.Math or
+# place apart, which the `*_last_place` divergences below rest on; `math_last_digits` allows 16 for
+# the functions DuckDB computes by a formula or a libm whose error is not bounded below 1 ulp.
+# Databricks's side: Spark computes each `*_last_place` function with one java.lang.Math or
 # java.lang.StrictMath call, whose Java contract is within 1 ulp; each reason cites the line of
 # Spark's mathExpressions.scala at commit e55fe54b5aa6a44b56af1a24124d5b458245324c
 # (https://github.com/apache/spark/blob/e55fe54b5aa6a44b56af1a24124d5b458245324c/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/expressions/mathExpressions.scala).
@@ -416,6 +418,24 @@ default = "allow"
 failure = "value"
 float64_ulps = 1
 reason = "LN (line 783, case class Log) and one-argument LOG (line 1666, case class Logarithm) compute as java.lang.StrictMath.log, within 1 ulp; DuckDB's ln has largest known errors of 0.520 ulp in GNU libc 2.44, 0.508 in Apple and 0.577 in MSVC (Table 3, log). The two results can differ in their last bit; which libm Photon uses is undocumented."
+
+# The other floating-point functions. ACOS (line 209), CBRT (line 271), COSH (line 446), SINH (line
+# 966), TAN (line 1030), TANH (line 1075), ATAN2 (line 1408, each argument plus 0.0) and HYPOT
+# (line 1611) call java.lang.Math once; EXP (line 573), EXPM1 (line 594), LOG10 (line 832) and LOG1P
+# (line 850) java.lang.StrictMath once; ACOSH (line 468) and ASINH (line 986) fdlibm's algorithms;
+# ATANH (line 1097) 0.5 * (log1p(x) - log1p(-x)); LOG2 (line 802) log(x) / log(2); COT (line 1050),
+# SEC (line 421) and CSC (line 942) 1 / tan, cos or sin. DuckDB computes most with its libm, whose
+# error Table 3 bounds above 1 ulp for some of them, and EXPM1, LOG1P, SINH and HYPOT by formulas over
+# exp, ln and sqrt that keep their accuracy near zero and at the overflow points. Every recorded row
+# is within 2 ulps, and the committed random-input check within 16 at every magnitude, exact on
+# zeros, infinities and NaN.
+[divergences.math_last_digits]
+constructs = ["fn:ACOS", "fn:ACOSH", "fn:ASINH", "fn:ATANH", "fn:ATAN2", "fn:CBRT", "fn:COSH", "fn:COT", "fn:CSC", "fn:EXP", "fn:EXPM1", "fn:HYPOT", "fn:LOG10", "fn:LOG1P", "fn:LOG2", "fn:SEC", "fn:SINH", "fn:TAN", "fn:TANH"]
+replay = "warn"
+default = "allow"
+failure = "value"
+float64_ulps = 16
+reason = "These functions compute with Java's Math or StrictMath, fdlibm's algorithms or a formula over them, and DuckDB with its libm or, for EXPM1, LOG1P, SINH and HYPOT, a formula over exp, ln and sqrt. Each result is within 16 units in the last place of Databricks's, and the same on zeros, infinities and NaN; which libm Photon uses is undocumented."
 
 # VAR_POP runs as Spark's HashAggregate of CentralMomentAgg (updateExpressions, momentOrder 2): the
 # SKEWNESS and KURTOSIS update the same state to momentOrder 3 and 4; COVAR_POP, COVAR_SAMP and
@@ -603,13 +623,15 @@ reason = "Databricks reads a DOUBLE for CONV and FORMAT_NUMBER through Java's Do
 # A pattern that is no constant is only known per row. Java's and RE2's syntax differ in places
 # (a dot and line terminators, a dollar before a final newline, character class escapes, inline
 # flags), so the converted SQL reads such a pattern as text and raises for any metacharacter.
+# REGEXP_EXTRACT and REGEXP_EXTRACT_ALL instead run a pattern written only in syntax both read
+# alike, unquantified groups and no dot, dollar or \s, and raise for any other.
 
 [divergences.regex_column_pattern]
 constructs = ["fn:RLIKE", "fn:REGEXP", "fn:REGEXP_LIKE", "fn:REGEXP_REPLACE", "fn:REGEXP_EXTRACT", "fn:REGEXP_EXTRACT_ALL", "fn:REGEXP_SUBSTR", "fn:REGEXP_INSTR", "fn:REGEXP_COUNT", "fn:SPLIT"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Databricks reads a regular expression with Java's syntax and DuckDB with RE2's, which differ for some metacharacters. A constant pattern is translated or refused when converted; a pattern that is no constant is matched as text where it holds no metacharacter, and the converted SQL raises where it holds one. The failure is loud, never a wrong value."
+reason = "Databricks reads a regular expression with Java's syntax and DuckDB with RE2's, which differ for some metacharacters. A constant pattern is translated or refused when converted; a pattern that is no constant is matched as text where it holds no metacharacter, or by REGEXP_EXTRACT and REGEXP_EXTRACT_ALL as a regular expression where it is written only in syntax both engines read alike, and the converted SQL raises for any other pattern. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: the pattern holds a regular-expression metacharacter no rule converts*"]
 
 # The runtime guards below raise for a value no rule reads as Databricks does, where Databricks returns
@@ -652,7 +674,7 @@ replay = "warn"
 default = "allow"
 failure = "loud"
 kept_under_strict = true
-reason = "Databricks codes text in each charset it names through Java's charsets, and DuckDB codes only UTF-8. ENCODE and DECODE convert for UTF-8 and raise as Databricks does for a name it does not know; the converted SQL raises for any other charset Databricks codes. The failure is loud, never a wrong value."
+reason = "Databricks codes text in each charset it names through Java's charsets, and DuckDB codes only UTF-8. ENCODE and DECODE convert for UTF-8, for US-ASCII of ASCII text or bytes, and ENCODE for UTF-16BE, and raise as Databricks does for a name it does not know; the converted SQL raises for any other charset Databricks codes and for US-ASCII of anything else. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: no rule codes text in this charset as Databricks does*"]
 
 [divergences.ip_text]
@@ -700,23 +722,19 @@ reason = "DuckDB's JSON keeps decimal numbers as doubles, reads a different set 
 # for its own DESCRIBE statements and never tells DuckDB, so anything reading DuckDB's catalog later finds none.
 
 [divergences.script_only_metadata]
-constructs = ["syntax:stmt_create_schema", "syntax:stmt_create_database", "syntax:stmt_create_catalog", "syntax:stmt_create_table", "syntax:stmt_alter_table_add_column", "syntax:stmt_alter_table_add_columns", "node:create_view", "syntax:stmt_column_constraint", "syntax:stmt_table_constraint", "syntax:stmt_table_constraint_novalidate", "syntax:stmt_alter_table_add_constraint", "syntax:stmt_alter_table_add_constraint_novalidate"]
+constructs = ["syntax:stmt_create_schema", "syntax:stmt_create_database", "syntax:stmt_create_catalog", "syntax:stmt_create_volume", "syntax:stmt_create_table", "syntax:stmt_alter_table_add_column", "syntax:stmt_alter_table_add_columns", "node:create_view", "syntax:stmt_column_constraint", "syntax:stmt_table_constraint", "syntax:stmt_table_constraint_novalidate", "syntax:stmt_alter_table_add_constraint", "syntax:stmt_alter_table_add_constraint_novalidate"]
 replay = "warn"
 default = "allow"
 failure = "value"
-reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table's or view's column is defined with, and a table's informational PRIMARY KEY and FOREIGN KEY in its catalog. DuckDB stores no comment on a schema or catalog and would enforce a key, and the converted SQL does not pass a column's defined comment on, so it keeps them only for the same script's DESCRIBE statements. A query that later reads DuckDB's catalog finds no comment and no key, silently. Strict mode refuses them."
+reason = "Databricks stores a volume, a schema's or catalog's COMMENT, the COMMENT a table's or view's column is defined with, and a table's informational PRIMARY KEY and FOREIGN KEY in its catalog. DuckDB stores no comment on a schema or catalog and would enforce a key, and the converted SQL does not pass a column's defined comment on, so it keeps them only for the same script's DESCRIBE statements. DuckDB holds no volume, so the script keeps the volumes it creates only for its own SHOW VOLUMES. A query that later reads DuckDB's catalog finds no comment, key or volume, silently. Strict mode refuses them."
 
 # Recorded cases whose rows reach a loud known difference: the converted SQL raises where Databricks returned a value.
 # The evidence is append-only, so the expected divergence is named here; coverage leaves these cases uncredited.
 [expected_divergences]
 "translation/functions/conv.double.pa.hand.toml#p001" = "java_double_digits"
 "translation/functions/date-from-unix-date.toml#t005_boundary_1" = "epoch_count_range"
-"translation/functions/decode-cs.rows.np.hand.toml#p001" = "charset_coding"
-"translation/functions/encode.rows.np.hand.toml#p001" = "charset_coding"
 "translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"
 "translation/functions/from-json.more.np.hand.toml#p006" = "json_fidelity"
-"translation/functions/regexp-extract-all.rows-b.np.hand.toml#p001" = "regex_column_pattern"
-"translation/functions/regexp-extract.rows-b.np.hand.toml#p001" = "regex_column_pattern"
 "translation/functions/st-astext.np.hand.toml#p001" = "shape_text"
 "translation/functions/st-geomfromgeojson.np.hand.toml#p001" = "shape_text"
 "translation/functions/st-geomfromtext.np.hand.toml#p001" = "shape_text"
