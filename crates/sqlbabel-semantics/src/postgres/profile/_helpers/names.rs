@@ -149,7 +149,8 @@ fn first_output(query: &Expression) -> (Strength, String) {
             Some(Expression::Alias(alias)) => named(&alias.alias.name),
             Some(first) => match figured(first) {
                 unmodeled @ (Strength::Unmodeled, _) => unmodeled,
-                _ => (Strength::Named, postgres_name(first)),
+                (Strength::None, _) => (Strength::Named, UNNAMED.to_owned()),
+                (_, name) => (Strength::Named, name),
             },
             None => (Strength::None, String::new()),
         },
