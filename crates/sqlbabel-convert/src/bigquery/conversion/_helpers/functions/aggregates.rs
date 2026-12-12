@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, rendered};
+use crate::bigquery::conversion::_helpers::expressions::literals::bytes;
 use crate::bigquery::conversion::_helpers::functions::windows::count;
 use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
 use crate::bigquery::conversion::_helpers::queries::query::key_order;
@@ -13,8 +14,9 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
-    AGGREGATE_RULE, CORR_ZERO_COVARIANCE_ERROR, FLOAT_AGGREGATE_DIVERGENCE,
-    FLOAT_AGGREGATE_OVERFLOW_ERROR, INTEGER_OVERFLOW_ERROR,
+    AGGREGATE_RULE, ANY_VALUE_NAME, APPROXIMATE_AGGREGATES, CORR_ZERO_COVARIANCE_ERROR,
+    ESTIMATE_REFUSAL, FLOAT_AGGREGATE_DIVERGENCE, FLOAT_AGGREGATE_OVERFLOW_ERROR,
+    INTEGER_OVERFLOW_ERROR, MAX_BY_NAME, STRING_AGG_NAME, SUM_RANGE_DIVERGENCE,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -37,6 +39,9 @@ pub(crate) fn plain_aggregate(
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
     let name = name.to_ascii_uppercase();
+    if let Some(refusal) = estimated(&name) {
+        return Some(Err(refusal));
+    }
     known(&name).then(|| {
         aggregate(
             &Call {
@@ -83,6 +88,13 @@ pub(crate) fn windowed_aggregate(
     })
 }
 
+/// The refusal of an approximate aggregate, `None` for any other name.
+fn estimated(name: &str) -> Option<Refusal> {
+    APPROXIMATE_AGGREGATES
+        .contains(&name)
+        .then(|| outside_function(name, ESTIMATE_REFUSAL.to_owned()))
+}
+
 /// An `aggregate_function` node, or a `within_group` node holding one with its ORDER BY.
 pub(crate) fn aggregate_node(
     kind: &str,
@@ -110,6 +122,9 @@ pub(crate) fn aggregate_node(
         .as_str()
         .unwrap_or_default()
         .to_ascii_uppercase();
+    if let Some(refusal) = estimated(&name) {
+        return Err(refusal);
+    }
     if !known(&name) {
         return Err(refused_function(
             &name,
@@ -136,6 +151,9 @@ fn known(name: &str) -> bool {
         name,
         "COUNT"
             | "COUNTIF"
+            | "ANY_VALUE"
+            | "MAX_BY"
+            | "MIN_BY"
             | "SUM"
             | "MIN"
             | "MAX"
@@ -161,11 +179,12 @@ fn known(name: &str) -> bool {
     )
 }
 
+/// One aggregate call as DuckDB SQL: DuckDB's any_value skips NULLs as BigQuery's does, which value of several it returns being unspecified in both; DuckDB orders NaN above every number, so its FLOAT64 max is NaN for a NaN input as BigQuery's MIN and MAX are; BigQuery's LIMIT counts the values left once NULLs are skipped, and DuckDB's string_agg takes no BLOB.
 fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(AGGREGATE_RULE);
     let name = call.name.as_str();
     let collects = matches!(name, "ARRAY_AGG" | "ARRAY_CONCAT_AGG");
-    let limit = match (call.limit, collects) {
+    let limit = match (call.limit, collects || name == STRING_AGG_NAME) {
         (None, _) => String::new(),
         (Some(limit), true) => match count(limit) {
             Some(rows) => format!("[1:{rows}]"),
@@ -212,6 +231,11 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
             )),
         };
     }
+    if let [only] = call.args
+        && let Some(("having_max", having)) = node_kind(only)
+    {
+        return having_extreme(call, having, site);
+    }
     let values: Vec<Emitted> = call
         .args
         .iter()
@@ -249,27 +273,42 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
             format!("COUNT({distinct}{argument}){over}"),
             BigqueryType::Int64,
         )),
-        ("COUNTIF", BigqueryType::Bool | BigqueryType::Null, []) if !call.distinct => Ok(typed(
-            format!("COUNT(*) FILTER (WHERE {argument}){over}"),
+        ("COUNTIF", BigqueryType::Bool | BigqueryType::Null, []) => Ok(typed(
+            match call.distinct {
+                true => format!("COUNT(DISTINCT {argument}) FILTER (WHERE {argument}){over}"),
+                false => format!("COUNT(*) FILTER (WHERE {argument}){over}"),
+            },
             BigqueryType::Int64,
         )),
-        ("SUM", BigqueryType::Int64, []) => Ok(summed(&argument, distinct, over)),
-        ("SUM", BigqueryType::Numeric, []) => Ok(typed(
-            format!(
-                "CAST(sum({distinct}{argument}){over} AS {})",
-                BigqueryType::Numeric.duckdb_name()
-            ),
-            BigqueryType::Numeric,
-        )),
+        ("ANY_VALUE", _, []) => Ok(typed(format!("any_value({argument}){over}"), data_type)),
+        ("MAX_BY" | "MIN_BY", _, [by]) => Ok(extreme_by(value, by, name == MAX_BY_NAME, over)?),
+        ("SUM", BigqueryType::Int64 | BigqueryType::Numeric, []) => {
+            site.log.divergence(SUM_RANGE_DIVERGENCE, &format!("fn:{name}"));
+            Ok(match data_type {
+                BigqueryType::Int64 => summed(&argument, distinct, over),
+                _ => typed(
+                    format!(
+                        "CAST(sum({distinct}{argument}){over} AS {})",
+                        BigqueryType::Numeric.duckdb_name()
+                    ),
+                    BigqueryType::Numeric,
+                ),
+            })
+        }
         ("SUM", BigqueryType::Float64, []) => Err(outside_function(
             name,
             "a FLOAT64 sum rounds as the engine orders its additions, which differs".to_owned(),
         )),
-        ("MIN" | "MAX", BigqueryType::Float64, []) => Err(outside_function(
-            name,
-            "BigQuery's MIN and MAX return NaN for a NaN input, while DuckDB orders NaN last"
-                .to_owned(),
-        )),
+        ("MAX", BigqueryType::Float64, []) => {
+            Ok(typed(format!("max({argument}){over}"), data_type))
+        }
+        ("MIN", BigqueryType::Float64, []) => {
+            let negated = match argument.starts_with('-') {
+                true => format!("-({argument})"),
+                false => format!("-{argument}"),
+            };
+            Ok(typed(format!("(-max({negated}){over})"), data_type))
+        }
         (
             "MIN" | "MAX",
             BigqueryType::Int64
@@ -291,20 +330,33 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
             format!("{}({distinct}{argument}){over}", name.to_ascii_lowercase()),
             BigqueryType::Int64,
         )),
-        ("STRING_AGG", BigqueryType::String, rest) => {
+        ("STRING_AGG", BigqueryType::String | BigqueryType::Bytes, rest) => {
             let delimiter = match rest {
-                [] => quoted_text(","),
-                [delimiter]
-                    if delimiter.data_type == BigqueryType::String
-                        && delimiter.constant.is_some() =>
-                {
+                [] if data_type == BigqueryType::String => quoted_text(","),
+                [] => bytes(b",".to_vec()).sql,
+                [delimiter] if delimiter.data_type == data_type && delimiter.constant.is_some() => {
                     rendered(delimiter)
                 }
                 _ => return Err(mismatch()),
             };
+            if data_type == BigqueryType::String && limit.is_empty() {
+                return Ok(typed(
+                    format!("string_agg({distinct}{argument}, {delimiter}{ordering})"),
+                    data_type,
+                ));
+            }
+            let values = collected(
+                format!(
+                    "list({distinct}{argument}{ordering}) FILTER (WHERE {argument} IS NOT NULL)"
+                ),
+                &limit,
+            );
             Ok(typed(
-                format!("string_agg({distinct}{argument}, {delimiter}{ordering})"),
-                BigqueryType::String,
+                match data_type {
+                    BigqueryType::String => format!("array_to_string({values}, {delimiter})"),
+                    _ => format!("list_reduce({values}, lambda a, b: a || {delimiter} || b)"),
+                },
+                data_type,
             ))
         }
         ("ARRAY_AGG", element, []) if BigqueryType::array_of(element).is_some() => {
@@ -370,6 +422,63 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
         }
         _ => Err(mismatch()),
     }
+}
+
+/// `ANY_VALUE(x HAVING MAX y)` or `HAVING MIN y`: `x` of a row where `y` is greatest or least, as MAX_BY and MIN_BY are.
+fn having_extreme(call: &Call<'_>, having: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let having = understood(having, "having_max", &["this", "expression", "max"])?;
+    if call.name != ANY_VALUE_NAME || call.distinct {
+        return Err(refused(
+            "having_max",
+            format!("no rule converts {} with HAVING MAX or MIN", call.name),
+        ));
+    }
+    let max = match node_kind(field(having, "max")) {
+        Some(("boolean", flag)) => flag.get("value").and_then(Value::as_bool) == Some(true),
+        _ => {
+            return Err(refused(
+                "having_max",
+                "HAVING names neither MAX nor MIN".to_owned(),
+            ));
+        }
+    };
+    let value = expression(field(having, "this"), site)?;
+    let by = expression(field(having, "expression"), site)?;
+    extreme_by(&value, &by, max, call.over)
+}
+
+/// `value` of a row where `by` is greatest (`max`) or least: rows of a NULL `by` are skipped, and among the rows tied there a non-NULL `value` is preferred, so the result is NULL only where every such row's `value` is, as BigQuery's ANY_VALUE over those rows gives.
+fn extreme_by(value: &Emitted, by: &Emitted, max: bool, over: &str) -> Result<Emitted, Refusal> {
+    let name = ["MIN_BY", "MAX_BY"][usize::from(max)];
+    if !matches!(
+        by.data_type,
+        BigqueryType::Int64
+            | BigqueryType::Numeric
+            | BigqueryType::String
+            | BigqueryType::Bytes
+            | BigqueryType::Bool
+            | BigqueryType::Date
+            | BigqueryType::Datetime
+            | BigqueryType::Time
+            | BigqueryType::Timestamp
+    ) {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule orders {} values to find the row",
+                by.data_type.name()
+            ),
+        ));
+    }
+    let (x, y) = (sql_of(value), sql_of(by));
+    let (function, preferred) = match max {
+        true => ("arg_max_null", "IS NOT NULL"),
+        false => ("arg_min_null", "IS NULL"),
+    };
+    Ok(typed(
+        format!("{function}({x}, ({y}, {x} {preferred})) FILTER (WHERE {y} IS NOT NULL){over}"),
+        value.data_type,
+    ))
 }
 
 /// Whether BigQuery's statistical aggregates read `kind` as a FLOAT64 computed from FLOAT64 sums; NUMERIC, which BigQuery sums exactly, is left out.

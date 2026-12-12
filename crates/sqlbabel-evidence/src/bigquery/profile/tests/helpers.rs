@@ -5,6 +5,7 @@ use arrow::array::{ArrayRef, StringArray};
 use arrow::datatypes::{DataType, Field, Schema};
 use arrow::record_batch::RecordBatch;
 use arrow::util::display::array_value_to_string;
+use sqlbabel_compare::comparison::models::RecordedResult;
 use sqlbabel_compare::values::models::ResultSet;
 use sqlbabel_policy::policy::models::EvidenceDialect;
 
@@ -26,6 +27,19 @@ pub(crate) fn read_column(
     type_name: &str,
     cells: &[Option<&str>],
 ) -> Result<ArrayRef, EvidenceError> {
+    let result = recorded(type_name, cells)?;
+    Ok(Arc::clone(result.rows.batches[0].column(0)))
+}
+
+/// The type the comparator reads a recorded column of `type_name` as.
+pub(crate) fn compared_type(type_name: &str) -> String {
+    recorded(type_name, &[]).expect("the column reads").columns[0]
+        .snowflake_type
+        .clone()
+}
+
+/// The result BigQuery's jobs API returned as one column of `cells` of `type_name`, read as evidence.
+fn recorded(type_name: &str, cells: &[Option<&str>]) -> Result<RecordedResult, EvidenceError> {
     let column = WarehouseColumn {
         name: "r".to_owned(),
         type_code: None,
@@ -67,8 +81,16 @@ pub(crate) fn read_column(
         schema,
         batches: vec![batch],
     };
-    let result = bigquery_evidence()
+    bigquery_evidence()
         .recorded_result(&metadata, &rows)
-        .expect("BigQuery stores cell text")?;
-    Ok(Arc::clone(result.rows.batches[0].column(0)))
+        .expect("BigQuery stores cell text")
+}
+
+/// `items` as a TOML array of strings.
+pub(crate) fn toml_list(items: &[&str]) -> String {
+    let quoted: Vec<String> = items
+        .iter()
+        .map(|item| serde_json::to_string(item).expect("a string serialises"))
+        .collect();
+    format!("[{}]", quoted.join(", "))
 }

@@ -18,6 +18,7 @@ use crate::bigquery::conversion::_helpers::functions::arrays::subscript;
 use crate::bigquery::conversion::_helpers::functions::calls::{call, function};
 use crate::bigquery::conversion::_helpers::functions::dates::extract;
 use crate::bigquery::conversion::_helpers::functions::strings::{concatenated, like};
+use crate::bigquery::conversion::_helpers::functions::structs::field_named;
 use crate::bigquery::conversion::_helpers::functions::windows::window_node;
 use crate::bigquery::conversion::_helpers::queries::subqueries::{
     exists, membership, scalar_subquery,
@@ -28,7 +29,7 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, refused, understood, unresolved_node,
 };
 use crate::bigquery::conversion::constants::{
-    FUNCTION_KIND, LITERAL_RULE, STRING_RULE, TEMPORAL_RULE, WITH_EXPRESSION_ITEMS,
+    FUNCTION_KIND, LITERAL_RULE, STRING_RULE, STRUCT_RULE, TEMPORAL_RULE, WITH_EXPRESSION_ITEMS,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -122,6 +123,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "subscript" => subscript(payload, site),
         "method_call" => method_call(payload, site),
         "tuple" => with_expression(payload, site),
+        "dot" => dot(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
 }
@@ -137,6 +139,13 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let name = identifier(field(column, "name"))?;
     if let table @ Value::Object(_) = field(column, "table") {
         let table = identifier(table)?;
+        if !site.scope.has_table(&table)
+            && let Ok(value) = site.scope.read(&table)
+            && matches!(value.data_type, BigqueryType::Struct(_))
+        {
+            let _rule = site.log.rule(STRUCT_RULE);
+            return field_named(&value, &name);
+        }
         if !site.scope.has_table(&table) {
             return match site.scope.read_enclosing(&table, &name) {
                 Some(read) => read.map_err(|reason| unresolved_node("column", reason)),
@@ -165,6 +174,15 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     site.scope
         .read(&name)
         .map_err(|reason| unresolved_node("column", reason))
+}
+
+/// `x.name`: the field `name` of the STRUCT `x`.
+fn dot(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let node = understood(payload, "dot", &["this", "field"])?;
+    let value = expression(field(node, "this"), site)?;
+    let name = identifier(field(node, "field"))?;
+    let _rule = site.log.rule(STRUCT_RULE);
+    field_named(&value, &name)
 }
 
 /// `(x).F(args)`, which BigQuery reads as `F(x, args)`.

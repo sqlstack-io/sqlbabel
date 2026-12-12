@@ -60,6 +60,17 @@ cases = ["cases/translation/query/aggregate-pipe.select-sum-as-from.toml#t001_ty
 required = true
 
 [[obligation]]
+id = "bq.query.aggregation-threshold.t001"
+form = "bq.query.aggregation-threshold"
+kind = "type_combination"
+target = "INT64, STRING, INT64"
+note = "AGGREGATION_THRESHOLD drops groups with fewer distinct privacy units than the threshold. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/aggregation-threshold.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.query.as-pipe.t001"
 form = "bq.query.as-pipe"
 kind = "type_combination"

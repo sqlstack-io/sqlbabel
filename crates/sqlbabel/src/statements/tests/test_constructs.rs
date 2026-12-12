@@ -9,7 +9,7 @@ use crate::statements::_helpers::constructs::{column_types, constructs};
 use crate::statements::_helpers::outcomes::{effect_citation, refused_statement};
 use crate::statements::tests::test_types::{
     ColumnTypesTestCase, ConstructsTestCase, ProbedConstructsTestCase, RefusedStatementTestCase,
-    ReverseCitationTestCase,
+    ReverseCitationTestCase, StructColumnTypesTestCase,
 };
 
 /// Keys of the Snowflake numeric and text types whose forms differ only in the type name a cast writes.
@@ -937,6 +937,82 @@ fn given_input_columns_when_reading_column_types_then_only_a_referenced_column_a
                 .iter()
                 .any(|keys| timestamptz.iter().all(|key| keys.contains(key))),
             test_case.expected_timestamptz,
+            "{}: {types:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_struct_input_column_when_a_field_of_it_is_read_then_its_type_counts_unless_a_relation_has_its_name()
+ {
+    let test_cases = [
+        StructColumnTypesTestCase {
+            description: "x1.a reads a field of the STRUCT column x1",
+            policy: "policy-bigquery.toml",
+            construct: "bq.expressions.data-types.struct",
+            session_profile: "bigquery-default-v1",
+            struct_type: "STRUCT<a INT64>",
+            row: "STRUCT(1 AS a)",
+            query: "SELECT x1.a AS r FROM input ORDER BY ordinal",
+            expected_counted: true,
+        },
+        StructColumnTypesTestCase {
+            description: "x1.a reads the column a of the table aliased x1, not the STRUCT column",
+            policy: "policy-bigquery.toml",
+            construct: "bq.expressions.data-types.struct",
+            session_profile: "bigquery-default-v1",
+            struct_type: "STRUCT<a INT64>",
+            row: "STRUCT(1 AS a)",
+            query: "SELECT x1.a AS r FROM input AS x1 ORDER BY ordinal",
+            expected_counted: false,
+        },
+        StructColumnTypesTestCase {
+            description: "x1.a reads the column a of the subquery aliased x1, not the STRUCT column",
+            policy: "policy-bigquery.toml",
+            construct: "bq.expressions.data-types.struct",
+            session_profile: "bigquery-default-v1",
+            struct_type: "STRUCT<a INT64>",
+            row: "STRUCT(1 AS a)",
+            query: "SELECT x1.a AS r FROM (SELECT 1 AS a) AS x1",
+            expected_counted: false,
+        },
+        StructColumnTypesTestCase {
+            description: "x1.a reads the column a of the LATERAL VIEW named x1, whose alias the tree holds as bare text",
+            policy: "policy-databricks.toml",
+            construct: "db.functions.explode",
+            session_profile: "dbx-default-v1",
+            struct_type: "STRUCT<a: INT>",
+            row: "named_struct('a', 1)",
+            query: "SELECT x1.a AS r FROM input LATERAL VIEW explode(array(1)) x1 AS a ORDER BY ordinal",
+            expected_counted: false,
+        },
+    ];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for test_case in test_cases {
+        let policy = load_policy(&root.join("crates/sqlbabel-policy").join(test_case.policy))
+            .expect("the policy loads");
+        let directory = tempfile::tempdir().expect("a temporary directory");
+        let toml = format!(
+            "category = \"translation\"\nconstruct = \"{}\"\n\
+             session_profile = \"{}\"\n\n[[case]]\nid = \"t001\"\ndescription = \"d\"\n\
+             columns = [{{ name = \"x1\", type = \"{}\" }}]\n\
+             rows = [[\"{}\"]]\n\
+             query = \"{}\"\norder = \"ordered\"\ntags = [\"type-combination\"]\n",
+            test_case.construct,
+            test_case.session_profile,
+            test_case.struct_type,
+            test_case.row,
+            test_case.query
+        );
+        std::fs::write(directory.path().join("typed.toml"), toml).expect("the case file writes");
+        let cases = load_cases(directory.path(), &policy).expect("the case loads");
+
+        let types = column_types(&cases[0]);
+
+        assert_eq!(
+            !types.is_empty(),
+            test_case.expected_counted,
             "{}: {types:?}",
             test_case.description
         );
