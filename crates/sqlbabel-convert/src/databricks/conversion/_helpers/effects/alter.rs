@@ -77,7 +77,7 @@ pub(crate) fn alter_table(
             }
             "AlterColumn" => alter_column(&name, payload, (catalog, log))?,
             "SetTableProperties" => set_properties(&name, payload, catalog)?,
-            "SetProperty" => mask_action(&name, payload, catalog)?,
+            "SetProperty" => mask_action(&name, payload, (catalog, log))?,
             "UnsetTableProperties" => unset_properties(payload)?,
             "AddConstraint" => add_constraint(&name, payload, (catalog, log))?,
             "DropConstraint" => drop_constraint(&name, payload, (catalog, log))?,

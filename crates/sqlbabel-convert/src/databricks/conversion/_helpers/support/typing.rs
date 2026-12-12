@@ -40,11 +40,13 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
         "array" => {
             let payload = understood(node, "data_type", &["data_type", "element_type"])?;
             let element = databricks_type(field(payload, "element_type"))?;
-            if let DatabricksType::Struct(_) = element {
-                return Err(cast_refusal(
-                    field(payload, "element_type"),
-                    "no rule maps arrays of STRUCT elements to DuckDB",
-                ));
+            if let DatabricksType::Struct(fields) = element {
+                return DatabricksType::struct_array(fields).ok_or_else(|| {
+                    cast_refusal(
+                        field(payload, "element_type"),
+                        "no rule maps arrays of STRUCT elements with nested fields to DuckDB",
+                    )
+                });
             }
             return match Element::of(element) {
                 Some(element) if element != Element::Null => Ok(DatabricksType::Array(element)),
@@ -284,7 +286,7 @@ pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
         (from, T::Boolean) if from.is_integral() => true,
         (T::Decimal { .. }, T::Decimal { .. }) | (T::Float, T::Double) => true,
         (T::Date, T::Timestamp | T::TimestampNtz) | (T::TimestampNtz, T::Timestamp) => true,
-        (T::Array(Element::Null), T::Array(_)) => true,
+        (T::Array(Element::Null), T::Array(_) | T::StructArray(_)) => true,
         (T::Array(from), T::Array(to)) => same_cast(from.scalar(), to.scalar()),
         (T::Map(Element::Null, Element::Null), T::Map(..)) => true,
         (T::Map(from_key, from_value), T::Map(to_key, to_value)) => {

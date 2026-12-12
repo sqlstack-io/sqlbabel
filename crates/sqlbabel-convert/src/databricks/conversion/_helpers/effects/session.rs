@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::databricks::clocks::constants::{TIME_ZONE_NAMES, UNKNOWN_ICU_ZONE, UTC_ZONE};
 use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Variable, plain_name, stored, value,
 };
@@ -29,8 +30,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     ANALYZE_TABLES_COMPUTED, BINARY_COLLATION, INERT_STATEMENT, LOWER_CASE_COLLATION,
-    MATERIALIZED_VIEW_UTILITIES, QUERY_ROW_NAME, SESSION_RULE, SESSION_START, TIME_ZONE_NAMES,
-    UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
+    MATERIALIZED_VIEW_UTILITIES, QUERY_ROW_NAME, SESSION_RULE, SESSION_START, WAREHOUSE_REJECTED,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue, SearchPath};

@@ -44,6 +44,8 @@ mod test_evidence_commands;
 mod test_explain;
 #[path = "cli/test_function.rs"]
 mod test_function;
+#[path = "cli/test_geometries.rs"]
+mod test_geometries;
 #[path = "cli/test_ip_addresses.rs"]
 mod test_ip_addresses;
 #[path = "cli/test_jaro_winkler.rs"]
@@ -60,6 +62,8 @@ mod test_output_names;
 mod test_project;
 #[path = "cli/test_qualified_calls.rs"]
 mod test_qualified_calls;
+#[path = "cli/test_random_values.rs"]
+mod test_random_values;
 #[path = "cli/test_read_check.rs"]
 mod test_read_check;
 #[path = "cli/test_review.rs"]
@@ -72,6 +76,8 @@ mod test_run;
 mod test_set_chains;
 #[path = "cli/test_set_quantifier.rs"]
 mod test_set_quantifier;
+#[path = "cli/test_struct_arrays.rs"]
+mod test_struct_arrays;
 #[path = "cli/test_text_float.rs"]
 mod test_text_float;
 #[path = "cli/test_type_names.rs"]

@@ -2,7 +2,7 @@
 
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
-use crate::databricks::conversion::_helpers::expressions::literals::typed;
+use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::functions::arrays::{captured, element, known};
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
@@ -10,7 +10,9 @@ use crate::databricks::conversion::constants::{
     LAMBDA_ELEMENT, MAP_DUPLICATE_KEY_ERROR, MAP_LENGTH_ERROR, MAP_NULL_KEY_ERROR,
     STR_TO_MAP_ENTRY, STR_TO_MAP_KEY, STR_TO_MAP_METACHARACTERS,
 };
-use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
+use crate::databricks::conversion::models::{
+    DatabricksType, Element, Emitted, Literal, StructField,
+};
 
 /// The rewrite of the map function `name`, `None` when no rewrite handles it.
 pub(crate) fn map_rewrite(name: &str) -> Option<Rewrite> {
@@ -20,6 +22,7 @@ pub(crate) fn map_rewrite(name: &str) -> Option<Rewrite> {
         "MAP_VALUES" => |values| part(values, "map_values", false),
         "MAP_CONCAT" => concat,
         "MAP_FROM_ARRAYS" => from_arrays,
+        "MAP_FROM_ENTRIES" => from_entries,
         "MAP_CONTAINS_KEY" => contains_key,
         "STR_TO_MAP" => str_to_map,
         _ => return None,
@@ -127,6 +130,34 @@ fn from_arrays(values: &[Emitted]) -> Option<Emitted> {
              THEN CAST(error('{ARGUMENT_REJECTED}: {MAP_LENGTH_ERROR}') AS {name}) ELSE {} END)",
             checked_keys(k, &format!("map({k}, {v})"), data_type),
             name = data_type.duckdb_name()
+        ),
+        data_type,
+    ))
+}
+
+/// `MAP_FROM_ENTRIES(a)` of an array of key and value structs: NULL for a NULL array or one holding a NULL entry, raising for a NULL or repeated key.
+fn from_entries(values: &[Emitted]) -> Option<Emitted> {
+    let [entries] = values else { return None };
+    let DatabricksType::StructArray([key, value]) = entries.data_type else {
+        return None;
+    };
+    let key_type = known(Element::of(key.data_type)?).filter(|key| !key.is_float())?;
+    let data_type = DatabricksType::Map(key_type, Element::of(value.data_type)?);
+    let (x, e) = (&entries.sql, LAMBDA_ELEMENT);
+    if captured(x) {
+        return None;
+    }
+    let part = |field: &StructField| {
+        format!(
+            "list_transform({x}, lambda {e}: struct_extract({e}, {}))",
+            quoted_text(field.name)
+        )
+    };
+    let keys = part(key);
+    Some(typed(
+        format!(
+            "(CASE WHEN {x} IS NULL OR list_position({x}, NULL) IS NOT NULL THEN NULL ELSE {} END)",
+            checked_keys(&keys, &format!("map({keys}, {})", part(value)), data_type)
         ),
         data_type,
     ))

@@ -13,6 +13,7 @@ use crate::databricks::conversion::_helpers::expressions::patterns::lower_cased;
 use crate::databricks::conversion::_helpers::expressions::windows::{
     inlined_windows, spelled, spelled_item,
 };
+use crate::databricks::conversion::_helpers::functions::geometries::geography_result;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
 use crate::databricks::conversion::_helpers::functions::numbers::java_digits_text;
 use crate::databricks::conversion::_helpers::functions::structs::{rendered_fields, struct_text};
@@ -436,6 +437,7 @@ fn set_operation(
                     | DatabricksType::CalendarInterval
                     | DatabricksType::Map(..)
                     | DatabricksType::Struct(_)
+                    | DatabricksType::StructArray(_)
                     | DatabricksType::Variant
             ) || data_type.is_shape()
                 || matches!(data_type, DatabricksType::Array(element) if element.is_float())
@@ -510,6 +512,10 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
         DatabricksType::Map(key, value) => map_text(&emitted.sql, key, value),
         DatabricksType::Struct(fields) => struct_text(&emitted.sql, fields),
         DatabricksType::Variant => variant_text(&emitted.sql, log),
+        shape @ DatabricksType::Geography(_) => {
+            log.divergence(SHAPE_TEXT_DIVERGENCE, &shape_key(shape));
+            geography_result(&emitted.sql)
+        }
         shape if shape.is_shape() => {
             log.divergence(SHAPE_TEXT_DIVERGENCE, &shape_key(shape));
             format!(
@@ -1250,6 +1256,7 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
             !RENDERED_ELEMENTS.contains(&key) || !RENDERED_ELEMENTS.contains(&value)
         }
         DatabricksType::Struct(fields) => !rendered_fields(fields),
+        DatabricksType::StructArray(_) => true,
         _ => false,
     });
     match untyped {
@@ -1378,7 +1385,7 @@ fn item(key: Emitted, ordered: &Payload) -> Result<String, Refusal> {
     if let Some(reason) = unordered {
         return Err(refused("order_by", reason.to_owned()));
     }
-    if let DatabricksType::Array(_) = key.data_type {
+    if let DatabricksType::Array(_) | DatabricksType::StructArray(_) = key.data_type {
         return Err(refused(
             "order_by",
             "no rule orders by an array as Databricks does".to_owned(),
