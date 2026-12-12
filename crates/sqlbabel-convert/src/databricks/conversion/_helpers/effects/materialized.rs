@@ -8,16 +8,20 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Relation, object_name, relation_sql, unqualified,
 };
 use crate::databricks::conversion::_helpers::effects::maintenance::valued;
+use crate::databricks::conversion::_helpers::effects::masks::masked_column;
 use crate::databricks::conversion::_helpers::effects::objects::view_query;
-use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
+use crate::databricks::conversion::_helpers::support::tree::{
+    node_kind, quoted, refused, refused_syntax,
+};
 use crate::databricks::conversion::constants::{
-    ALTER_MATERIALIZED_VIEW, DDL_RULE, INERT_STATEMENT, INSERT_KIND, MATERIALIZED_STATEMENTS,
-    MATERIALIZED_VIEW_UTILITIES, REFRESH_MATERIALIZED_VIEW, REFRESH_POLICIES,
-    REPLACE_MATERIALIZED_VIEW, SCHEDULE_UNITS, UTILITY_STATEMENT_KIND,
+    ALTER_COLUMN_OPTION, ALTER_MATERIALIZED_VIEW, ALTER_STREAMING_TABLE, CREATE_STREAMING_TABLE,
+    DDL_RULE, INERT_STATEMENT, INSERT_KIND, MATERIALIZED_STATEMENTS, MATERIALIZED_VIEW_UTILITIES,
+    REFRESH_MATERIALIZED_VIEW, REFRESH_POLICIES, REPLACE_MATERIALIZED_VIEW, SCHEDULE_UNITS,
+    UTILITY_STATEMENT_KIND,
 };
 use crate::databricks::statement_keys::constants::MATERIALIZED_VIEW_KEY;
 
-/// `CREATE [OR REPLACE] MATERIALIZED VIEW`, `ALTER MATERIALIZED VIEW` or `REFRESH MATERIALIZED VIEW`, written as the utility statement `kind`.
+/// `CREATE [OR REPLACE] MATERIALIZED VIEW`, `ALTER MATERIALIZED VIEW`, `REFRESH MATERIALIZED VIEW`, `CREATE STREAMING TABLE` or `ALTER STREAMING TABLE`, written as the utility statement `kind`.
 pub(crate) fn materialized_view(
     kind: &str,
     operands: &[Value],
@@ -25,10 +29,21 @@ pub(crate) fn materialized_view(
 ) -> Result<String, Refusal> {
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("utility_statement")?;
+    let streaming = matches!(kind, CREATE_STREAMING_TABLE | ALTER_STREAMING_TABLE);
     match kind {
-        ALTER_MATERIALIZED_VIEW => schedule(operands, catalog),
+        ALTER_MATERIALIZED_VIEW | ALTER_STREAMING_TABLE
+            if operands.get(1).and_then(words) == Some(ALTER_COLUMN_OPTION) =>
+        {
+            column_action((kind, streaming), operands, (catalog, log))
+        }
+        ALTER_MATERIALIZED_VIEW => schedule(operands, (catalog, log)),
+        ALTER_STREAMING_TABLE => Err(unread(kind)),
         REFRESH_MATERIALIZED_VIEW => refresh(operands, (catalog, log)),
-        _ => create(kind == REPLACE_MATERIALIZED_VIEW, operands, (catalog, log)),
+        _ => create(
+            (kind, kind == REPLACE_MATERIALIZED_VIEW, streaming),
+            operands,
+            (catalog, log),
+        ),
     }
 }
 
@@ -47,13 +62,35 @@ fn unread(statement: &str) -> Refusal {
     )
 }
 
-/// `CREATE [OR REPLACE] MATERIALIZED VIEW [IF NOT EXISTS] name [REFRESH POLICY policy] AS query`: a DuckDB table of the query's rows, as Databricks computes them when it creates the view; the policy decides only how a later refresh runs.
+/// The materialized view `name`, refused unless the case created it as a streaming table when `streaming`, and as a materialized view otherwise, as Databricks rejects the other.
+fn materialized<'a>(
+    name: &str,
+    streaming: bool,
+    catalog: &'a Catalog,
+) -> Result<&'a Relation, Refusal> {
+    let relation = catalog.relation(name)?;
+    if !relation.materialized || relation.streaming != streaming {
+        return Err(refused(
+            "utility_statement",
+            format!(
+                "`{name}` is no {}, which Databricks rejects otherwise",
+                if streaming {
+                    "streaming table"
+                } else {
+                    "materialized view"
+                }
+            ),
+        ));
+    }
+    Ok(relation)
+}
+
+/// `CREATE [OR REPLACE] MATERIALIZED VIEW [IF NOT EXISTS] name [REFRESH POLICY policy] AS query`: a DuckDB table of the query's rows, as Databricks computes them when it creates the view; the policy decides only how a later refresh runs. `CREATE STREAMING TABLE [IF NOT EXISTS] name AS query` likewise, its first build reading every row each `STREAM(table)` holds.
 fn create(
-    replace: bool,
+    (statement, replace, streaming): (&str, bool, bool),
     operands: &[Value],
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
-    let statement = "CREATE MATERIALIZED VIEW";
     let mut name: Option<String> = None;
     let mut if_not_exists = false;
     let mut query: Option<&Value> = None;
@@ -66,7 +103,8 @@ fn create(
                 if_not_exists = true;
             }
             (_, Some(policy))
-                if REFRESH_POLICIES.contains(&policy)
+                if !streaming
+                    && REFRESH_POLICIES.contains(&policy)
                     && name.is_some()
                     && query.is_none()
                     && valued(operand).is_none() => {}
@@ -74,13 +112,21 @@ fn create(
             _ => return Err(unread(statement)),
         }
     }
+    let query = match (query, streaming) {
+        (Some(query), true) => snapshot(query),
+        (query, false) => query.cloned(),
+        (None, true) => None,
+    };
     let (Some(name), Some(query)) = (name, query) else {
         return Err(unread(statement));
     };
+    let query = &query;
     unqualified(&name, "utility_statement")?;
     match catalog.relation(&name) {
-        Ok(existing) if existing.materialized && replace => {}
-        Ok(existing) if existing.materialized && if_not_exists => {
+        Ok(existing) if existing.materialized && existing.streaming == streaming && replace => {}
+        Ok(existing)
+            if existing.materialized && existing.streaming == streaming && if_not_exists =>
+        {
             return Ok(INERT_STATEMENT.to_owned());
         }
         Ok(_) => {
@@ -100,6 +146,7 @@ fn create(
         name: name.clone(),
         columns,
         materialized: true,
+        streaming,
         materialized_query: sql.clone(),
         ..Relation::default()
     });
@@ -134,13 +181,7 @@ fn refresh(
         return Err(unread(statement));
     };
     let name = object_name(table)?;
-    let relation = catalog.relation(&name)?;
-    if !relation.materialized {
-        return Err(refused(
-            "utility_statement",
-            format!("`{name}` is no materialized view, which Databricks rejects otherwise"),
-        ));
-    }
+    let relation = materialized(&name, false, catalog)?;
     let sql = format!(
         "CREATE OR REPLACE TABLE {} AS {}",
         relation_sql(&relation.name),
@@ -201,6 +242,41 @@ fn stale(catalog: &Catalog, name: &str) -> bool {
         .any(|view| view.eq_ignore_ascii_case(name))
 }
 
+/// The query `query` of a streaming table with each `STREAM(table)` read as the table, as the table's first build reads every row it holds; `None` when it reads no stream, which no rule converts.
+fn snapshot(query: &Value) -> Option<Value> {
+    let (read, streams) = streamed(query);
+    (streams > 0).then_some(read)
+}
+
+/// `value` with each `STREAM(table)` node replaced by its table, and how many it replaced.
+fn streamed(value: &Value) -> (Value, usize) {
+    if let Some(table) = value
+        .pointer("/stream/this/paren/this")
+        .filter(|table| matches!(node_kind(table), Some(("table", _))))
+    {
+        return (table.clone(), 1);
+    }
+    match value {
+        Value::Object(fields) => {
+            let read: Vec<(String, (Value, usize))> = fields
+                .iter()
+                .map(|(key, field)| (key.clone(), streamed(field)))
+                .collect();
+            let streams = read.iter().map(|(_, (_, streams))| streams).sum();
+            let fields: serde_json::Map<String, Value> = read
+                .into_iter()
+                .map(|(key, (field, _))| (key, field))
+                .collect();
+            (Value::Object(fields), streams)
+        }
+        Value::Array(items) => {
+            let (items, streams): (Vec<Value>, Vec<usize>) = items.iter().map(streamed).unzip();
+            (Value::Array(items), streams.iter().sum())
+        }
+        other => (other.clone(), 0),
+    }
+}
+
 /// The names of the tables and views `query` reads.
 pub(crate) fn read_relations(query: &Value) -> Vec<String> {
     match query {
@@ -217,8 +293,72 @@ pub(crate) fn read_relations(query: &Value) -> Vec<String> {
     }
 }
 
+/// `ALTER {MATERIALIZED VIEW | STREAMING TABLE} name ALTER COLUMN c COMMENT 'text'` or `SET MASK f`, written as the utility statement `statement`, of one the case created, which DuckDB holds as a table: the comment as DuckDB's COMMENT ON COLUMN, and the mask kept in the catalog, so each later read applies it, as for a table. A mask on one another materialized view reads, whose refresh would read it masked, and any other column action are refused.
+fn column_action(
+    (statement, streaming): (&str, bool),
+    operands: &[Value],
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let [table, alter, action] = operands else {
+        return Err(unread(statement));
+    };
+    let (Some(("table", _)), Some(column)) = (node_kind(table), valued(alter)) else {
+        return Err(unread(statement));
+    };
+    let name = object_name(table)?;
+    let relation = materialized(&name, streaming, catalog)?;
+    let column = relation.column(&object_name(column)?)?.name.clone();
+    match (words(action), valued(action)) {
+        (Some("COMMENT"), Some(text)) => {
+            let Some(text) = text
+                .pointer("/literal/value")
+                .and_then(Value::as_str)
+                .filter(|_| text.pointer("/literal/literal_type") == Some(&Value::from("string")))
+            else {
+                return Err(unread(statement));
+            };
+            let sql = format!(
+                "COMMENT ON COLUMN {}.{} IS '{}'",
+                relation_sql(&relation.name),
+                quoted(&column),
+                text.replace('\'', "''")
+            );
+            if let Some(commented) = catalog
+                .relation_mut(&name)?
+                .columns
+                .iter_mut()
+                .find(|commented| commented.name == column)
+            {
+                commented.comment = Some(text.to_owned());
+            }
+            Ok(sql)
+        }
+        (Some("SET MASK"), Some(function)) => {
+            if catalog
+                .materialized_sources
+                .iter()
+                .any(|(_, source)| source.eq_ignore_ascii_case(&name))
+            {
+                return Err(refused(
+                    "utility_statement",
+                    format!(
+                        "another materialized view reads `{name}`, and no recording shows whether its refresh reads the mask"
+                    ),
+                ));
+            }
+            catalog.unviewed("utility_statement", None)?;
+            let function = object_name(function)?;
+            masked_column("utility_statement", (&name, &column, &function), catalog)
+        }
+        _ => Err(unread(statement)),
+    }
+}
+
 /// `ALTER MATERIALIZED VIEW name {ADD | ALTER} SCHEDULE EVERY n unit` or `DROP SCHEDULE` of a materialized view the case created: a schedule refreshes the view only once its interval passes, which no case waits for, so nothing. ADD of a view with a schedule, ALTER or DROP of one without, and an interval Databricks rejects are refused.
-fn schedule(operands: &[Value], catalog: &mut Catalog) -> Result<String, Refusal> {
+fn schedule(
+    operands: &[Value],
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
     let statement = "ALTER MATERIALIZED VIEW";
     let Some((table, rest)) = operands.split_first() else {
         return Err(unread(statement));
@@ -227,13 +367,8 @@ fn schedule(operands: &[Value], catalog: &mut Catalog) -> Result<String, Refusal
         return Err(unread(statement));
     };
     let name = object_name(table)?;
+    materialized(&name, false, catalog)?;
     let relation = catalog.relation_mut(&name)?;
-    if !relation.materialized {
-        return Err(refused(
-            "utility_statement",
-            format!("`{name}` is no materialized view, which Databricks rejects otherwise"),
-        ));
-    }
     let scheduled = match rest {
         [action] if words(action) == Some("DROP SCHEDULE") && valued(action).is_none() => {
             if !relation.scheduled {

@@ -826,6 +826,61 @@ fn given_informational_keys_and_rejected_statements_when_converted_then_they_cha
             expected_statements: &[],
             expected_refusal: "one that does not",
         },
+        EffectTestCase {
+            description: "CREATE STREAMING TABLE holds the rows its first build reads from the stream of a table",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE STREAMING TABLE st AS SELECT a, b FROM STREAM(t) WHERE a > 1",
+                "CREATE STREAMING TABLE IF NOT EXISTS st AS SELECT a, b FROM STREAM(t)",
+                "INSERT INTO log SELECT a, b FROM st",
+            ],
+            expected_statements: &[
+                "CREATE TABLE \"st\" AS SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\" WHERE (\"a\" > 1)",
+                "CHECKPOINT",
+                "INSERT INTO \"log\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"st\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a streaming table of a query reading no stream is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CREATE STREAMING TABLE st AS SELECT a, b FROM t"],
+            expected_statements: &[],
+            expected_refusal: "no rule reads this CREATE STREAMING TABLE",
+        },
+        EffectTestCase {
+            description: "REFRESH MATERIALIZED VIEW of a streaming table is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE STREAMING TABLE st AS SELECT a, b FROM STREAM(t)",
+            ],
+            statements: &["REFRESH MATERIALIZED VIEW st"],
+            expected_statements: &[],
+            expected_refusal: "`st` is no materialized view",
+        },
+        EffectTestCase {
+            description: "ALTER STREAMING TABLE of a materialized view is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a, b FROM t",
+            ],
+            statements: &["ALTER STREAMING TABLE mv ALTER COLUMN b COMMENT 'c'"],
+            expected_statements: &[],
+            expected_refusal: "`mv` is no streaming table",
+        },
+        EffectTestCase {
+            description: "CREATE STREAMING TABLE IF NOT EXISTS of a materialized view's name is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a, b FROM t",
+            ],
+            statements: &["CREATE STREAMING TABLE IF NOT EXISTS mv AS SELECT a, b FROM STREAM(t)"],
+            expected_statements: &[],
+            expected_refusal: "`mv` exists",
+        },
     ];
     for test_case in test_cases {
         let setup: Vec<String> = test_case
