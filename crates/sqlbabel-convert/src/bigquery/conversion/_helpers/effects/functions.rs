@@ -347,7 +347,10 @@ fn replaceable(catalog: &Catalog, name: &str) -> Result<(), Refusal> {
     }
 }
 
-/// Refuses a parameter named as a column of a table, or as any name the body gives a column, an alias or a field: BigQuery reads such a name in the body as the column, and the DuckDB macro would read it as the parameter.
+/// Columns a query reads under names it need not write: an UNNEST's `WITH OFFSET` and RANGE_SESSIONIZE's session.
+const IMPLICIT_COLUMNS: [&str; 2] = ["offset", "session_range"];
+
+/// Refuses a parameter named as a column of a table or of a table function's result, as a column a query reads without naming it, or as any name the body gives a column, an alias or a field: BigQuery reads such a name in the body as the column, and the DuckDB macro would read it as the parameter.
 fn shadowing(
     parameters: &[(String, BigqueryType)],
     catalog: &Catalog,
@@ -364,6 +367,24 @@ fn shadowing(
                 format!(
                     "the parameter `{parameter}` is also a column of `{}`",
                     relation.name
+                ),
+            ));
+        }
+        let implicit = IMPLICIT_COLUMNS
+            .iter()
+            .any(|column| column.eq_ignore_ascii_case(parameter));
+        let returned = catalog.functions.iter().any(|function| {
+            function.columns.as_ref().is_some_and(|columns| {
+                columns
+                    .iter()
+                    .any(|(column, _)| column.eq_ignore_ascii_case(parameter))
+            })
+        });
+        if implicit || returned {
+            return Err(refused(
+                "create_function",
+                format!(
+                    "the parameter `{parameter}` is also the name of a column a table function or the body may return without naming it"
                 ),
             ));
         }

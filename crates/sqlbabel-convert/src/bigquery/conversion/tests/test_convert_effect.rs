@@ -104,6 +104,14 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "the body names something `p` other than by reading it",
         },
         EffectTestCase {
+            description: "a table function whose parameter is named as another table function's column is refused, as BigQuery reads that column",
+            setup: &["CREATE TABLE FUNCTION f(x INT64) AS (SELECT x + 41 AS p)"],
+            statements: &["CREATE TABLE FUNCTION g(p INT64) AS (SELECT p AS r FROM f(1))"],
+            probes: &[],
+            expected: &[],
+            expected_refusal: "a column a table function or the body may return without naming it",
+        },
+        EffectTestCase {
             description: "a table function whose body reads its parameter beside other names converts",
             setup: &[],
             statements: &[
