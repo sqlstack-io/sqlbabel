@@ -177,6 +177,12 @@ pub const UTF8_MALFORMED: &str = "E0[AB][0-9A-F]|E[1-9A-CEF][89AB][0-9A-F]|ED[89
 pub const REPLACEMENT_CHARACTER: u32 = 0xFFFD;
 /// The one charset of `CHARSETS` DuckDB codes.
 pub const UTF8_CHARSET: &str = "utf-8";
+/// The charset of `CHARSETS` whose text and bytes are UTF-8's where they are ASCII.
+pub const ASCII_CHARSET: &str = "us-ascii";
+/// The charset of `CHARSETS` that `ENCODE` writes as UTF-16 code units, high byte first, without a byte order mark.
+pub const UTF16BE_CHARSET: &str = "utf-16be";
+/// Bytes that are all ASCII, in upper-case hex.
+pub const ASCII_HEX: &str = "(?:[0-7][0-9A-F])*";
 /// What a raise for a charset Databricks does not name says after the rejected-argument fragment.
 pub const CHARSET_ERROR: &str = "the charset is not one Databricks codes";
 /// The error a charset Databricks codes and no rule does raises.
@@ -194,6 +200,10 @@ pub const CASE_MAPPING_ERROR: &str =
 pub const REGEX_METACHARACTERS: &str = r"\.^$|?*+()[]{}";
 /// [`REGEX_METACHARACTERS`] as an RE2 class body.
 pub const REGEX_METACHARACTER_CLASS: &str = r"\\.^$|?*+()\[\]{}";
+/// A pattern Java and RE2 read alike as written: text, `\d`, `\w`, `\D`, `\W`, `\t`, `\n`, `\r`, `\f` and escaped metacharacters, and classes of characters, ranges, `\d` and `\w` without nesting or intersection, each under at most one greedy or lazy quantifier below 1000; and `^`, `|`, and capturing and `(?:` groups, unquantified.
+pub const SHARED_PATTERN: &str = r"(?s)(?:(?:[^\\.^$|?*+()\[\]{}]|\\[dwDWtnrf\\.^$|?*+()\[\]{}]|\[\^?(?:[^\\\[\]&^\-]-[^\\\[\]&^\-]|[^\\\[\]&^\-]|\\[dwtnrf\\.^$|?*+()\[\]{}\-])+\])(?:(?:[*+?]|\{[0-9]{1,3}(?:,[0-9]{0,3})?\})\??)?|\((?:\?:)?|\)|\||\^)*";
+/// The parts of a [`SHARED_PATTERN`] that hold a `(` opening no capturing group: an escape, a class, or `(?:`.
+pub const GROUPLESS_PARTS: &str = r"(?s)\\.|\[(?:\\.|[^\]\\])*\]|\(\?:";
 /// The error `RLIKE` raises for a pattern holding a metacharacter, whose Java meaning no rule shows RE2 sharing.
 pub const PATTERN_ERROR: &str =
     "the pattern holds a regular-expression metacharacter no rule converts";
@@ -1909,6 +1919,23 @@ pub const RETURNED_STATEMENTS: &[&str] = &[
     "drop_schema",
     "use",
 ];
+/// The option of a CREATE statement that leaves an existing object as it is.
+pub const IF_NOT_EXISTS_OPTION: &str = "IF NOT EXISTS";
+/// The option of a DROP statement that leaves a missing object missing.
+pub const IF_EXISTS_OPTION: &str = "IF EXISTS";
+/// The option of a SHOW statement that lists only the names a pattern matches.
+pub const LIKE_OPTION: &str = "LIKE";
+/// The option of a CREATE statement that gives the object a comment.
+pub const COMMENT_OPTION: &str = "COMMENT";
+/// The node of a utility statement, which its own statement key names in a refusal.
+pub const UTILITY_NODE: &str = "utility_statement";
+/// The utility statements that return the rows a listing returns, which a recording compares as rows.
+pub const LISTING_UTILITIES: &[&str] = &["SHOW VOLUMES"];
+/// The ALTER TABLE action that moves a table's or a partition's files.
+pub const SET_LOCATION_ACTION: &str = "SetLocation";
+/// Why an INSERT writing files to a directory is refused: no rule writes the files yet.
+pub const FILE_OUTPUT_REASON: &str =
+    "no rule converts an INSERT that writes files to a directory yet";
 /// The utility statements Databricks answers with the same empty `Result`, by the words the parser keeps for them.
 pub const RETURNED_UTILITIES: &[&str] = &[
     "CREATE CATALOG",

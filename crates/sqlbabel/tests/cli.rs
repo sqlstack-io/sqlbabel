@@ -12,6 +12,8 @@ mod test_bundled;
 mod test_case_mapping;
 #[path = "cli/test_case_subject.rs"]
 mod test_case_subject;
+#[path = "cli/test_charsets_and_column_patterns.rs"]
+mod test_charsets_and_column_patterns;
 #[path = "cli/test_check.rs"]
 mod test_check;
 #[path = "cli/test_compare.rs"]

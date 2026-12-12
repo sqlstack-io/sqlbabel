@@ -43,6 +43,14 @@ pub(crate) fn missing_raise(what: &str, log: &ProvenanceLog) -> String {
     raised(OBJECT_MISSING_RAISED, what)
 }
 
+/// DuckDB SQL raising, under the rejected-statement rule, that Databricks does not set the location of a partition of the Delta table `table`.
+pub(crate) fn location_rejected(table: &str, log: &ProvenanceLog) -> String {
+    let _rule = log.rule(REJECTED_RULE);
+    unsupported(&format!(
+        "SET LOCATION of a partition of the Delta table `{table}`"
+    ))
+}
+
 /// A refusal of the utility statement, which its own key names.
 fn refused_utility(reason: &str) -> Refusal {
     refused("utility_statement", reason.to_owned())

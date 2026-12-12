@@ -19,6 +19,9 @@ use crate::databricks::conversion::_helpers::effects::rejected::{
 };
 use crate::databricks::conversion::_helpers::effects::statement_forms::set_keys;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
+use crate::databricks::conversion::_helpers::effects::volumes::{
+    create_volume, drop_volume, show_volumes,
+};
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, identifier, list, node_kind, quoted, refused, refused_syntax,
@@ -32,8 +35,8 @@ use crate::databricks::conversion::constants::{
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue, SearchPath};
 use crate::databricks::settings::constants::{
-    BYTE_SIZE_UNITS, EVALUATION_SETTINGS, PATH_SETTING, STATEMENT_TIMEOUT_MAX, TIME_ZONE_RESETS,
-    UNSET_TAG, VERBOSE_SETTING,
+    ANSI_OFF, ANSI_SETTING, BYTE_SIZE_UNITS, EVALUATION_SETTINGS, PATH_SETTING,
+    STATEMENT_TIMEOUT_MAX, TIME_ZONE_RESETS, UNSET_TAG, VERBOSE_SETTING,
 };
 use crate::databricks::settings::main::_inert_kind::inert_kind;
 use crate::databricks::settings::main::_search_path::search_path_named;
@@ -107,6 +110,9 @@ pub(crate) fn utility(
         ("SET COLLATION", _) => session_collation(operands, (catalog, log)),
         ("CREATE CATALOG", _) => create_catalog(operands, (catalog, log)),
         ("DROP CATALOG", _) => drop_catalog(operands, (catalog, log)),
+        ("CREATE VOLUME", _) => create_volume(operands, (catalog, log)),
+        ("DROP VOLUME", _) => drop_volume(operands, (catalog, log)),
+        ("SHOW VOLUMES", _) => show_volumes(operands, (catalog, log)),
         (kind, _) => Err(refused(
             "utility_statement",
             format!("no rule converts {kind}"),
@@ -315,6 +321,12 @@ pub(crate) fn set(
         if field(item, "kind").is_null()
             && let Some((setting, key, default)) = evaluation_setting(item)
         {
+            if setting == ANSI_SETTING {
+                catalog.ansi_off = field(item, "value")
+                    .pointer("/var/this")
+                    .and_then(Value::as_str)
+                    .is_some_and(|value| value.eq_ignore_ascii_case(ANSI_OFF));
+            }
             catalog.unreset.retain(|(set, _)| *set != setting);
             if !default {
                 catalog.unreset.push((setting, key));
