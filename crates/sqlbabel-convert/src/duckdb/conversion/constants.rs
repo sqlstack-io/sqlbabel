@@ -274,20 +274,23 @@ pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
 /// The guard's message where text holds such a character.
 pub const UNICODE_NORMALIZATION_ERROR: &str =
     "DuckDB's Unicode tables predate a character of this text, which BigQuery normalizes";
-/// The characters Unicode 16 and 17 added that NFC may compose, reorder or decompose, or that are marks: DuckDB 2.0 leaves each alone, where BigQuery's NFC or a strip of marks may not.
+/// The characters Unicode 16, 17 and 18 added that NFC may compose, reorder or decompose, that start or end a composition, or that are marks: DuckDB 2.0 leaves each alone, where BigQuery's NFC or a strip of marks may not.
 pub const NORMALIZATION_ADDED: &[(u32, u32)] = &[
     (0x05C8, 0x05C9),
     (0x0897, 0x0897),
+    (0x0B53, 0x0B54),
     (0x1ACF, 0x1AF0),
     (0x105C9, 0x105C9),
+    (0x105D2, 0x105D2),
+    (0x105DA, 0x105DA),
     (0x105E4, 0x105E4),
     (0x10D69, 0x10D6D),
     (0x10ECB, 0x10ECF),
     (0x10EF0, 0x10EFC),
-    (0x11383, 0x11383),
-    (0x11385, 0x11385),
+    (0x11382, 0x11385),
+    (0x1138B, 0x1138B),
     (0x1138E, 0x1138E),
-    (0x11391, 0x11391),
+    (0x11390, 0x11391),
     (0x113B8, 0x113C0),
     (0x113C2, 0x113C2),
     (0x113C5, 0x113C5),
@@ -296,8 +299,10 @@ pub const NORMALIZATION_ADDED: &[(u32, u32)] = &[
     (0x113D2, 0x113D2),
     (0x113E1, 0x113E2),
     (0x11B60, 0x11B67),
+    (0x11DF0, 0x11DF0),
     (0x11F5A, 0x11F5A),
     (0x1611E, 0x1612F),
+    (0x16D63, 0x16D63),
     (0x16D67, 0x16D6A),
     (0x1D127, 0x1D128),
     (0x1D250, 0x1D252),

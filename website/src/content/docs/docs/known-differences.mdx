@@ -564,7 +564,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 **Normalization raises on characters newer than DuckDB's Unicode tables.** Allowed by default.
 
-- **What differs:** DuckDB 2.0 normalizes text with Unicode 15.1's tables and leaves alone a character Unicode 16 or 17 added, which BigQuery's NFC may compose, reorder or decompose.
+- **What differs:** DuckDB 2.0 normalizes text with Unicode 15.1's tables and leaves alone a character Unicode 16, 17 or 18 added, which BigQuery's NFC may compose, reorder or decompose.
 - **Fine when:** The text holds only characters Unicode 15.1 assigns.
 - **Wrong when:** The text holds a character added later: the converted SQL raises an error where DuckDB returns text, never a different value.
 - **Details:** The converted nfc_normalize is BigQuery's NFC, and strip_accents is NFC of NFD less every mark; both give DuckDB's result for every character Unicode 15.1 assigns. The converted SQL raises "DuckDB's Unicode tables predate a character of this text" on any other.

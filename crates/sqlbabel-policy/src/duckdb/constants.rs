@@ -320,8 +320,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         name: "unicode_normalization",
         title: "Normalization raises on characters newer than DuckDB's Unicode tables",
         differs: "DuckDB 2.0 normalizes text with Unicode 15.1's tables and leaves alone a \
-                  character Unicode 16 or 17 added, which BigQuery's NFC may compose, reorder or \
-                  decompose.",
+                  character Unicode 16, 17 or 18 added, which BigQuery's NFC may compose, reorder \
+                  or decompose.",
         details: Some(
             "The converted nfc_normalize is BigQuery's NFC, and strip_accents is NFC of NFD less \
              every mark; both give DuckDB's result for every character Unicode 15.1 assigns. \

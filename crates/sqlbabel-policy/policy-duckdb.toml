@@ -314,7 +314,7 @@ constructs = ["fn:nfc_normalize", "fn:strip_accents"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB 2.0 normalizes with Unicode 15.1's tables and BigQuery with later ones. nfc_normalize converts to NORMALIZE(x, NFC) and strip_accents to NFC of NFD less every mark, which give DuckDB's results for every character 15.1 assigns. Unicode 16 and 17 added characters NFC may compose, reorder or decompose, and new marks; DuckDB leaves them alone, so the SQL raises where the text holds one. The failure is loud, never a wrong value."
+reason = "DuckDB 2.0 normalizes with Unicode 15.1's tables and BigQuery with later ones. nfc_normalize converts to NORMALIZE(x, NFC) and strip_accents to NFC of NFD less every mark, which give DuckDB's results for every character 15.1 assigns. Unicode 16, 17 and 18 added characters NFC may compose, reorder or decompose, characters that start a new composition, and new marks; DuckDB leaves them alone, so the SQL raises where the text holds one. The failure is loud, never a wrong value."
 native_errors = ["DuckDB's Unicode tables predate a character of this text*"]
 
 [divergences.json_number_raise]

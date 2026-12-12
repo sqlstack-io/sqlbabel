@@ -211,3 +211,27 @@ subject = "declared-refusal:update-match-raise"
 sha256 = "8bffbdcbd017176902ee3e7d166645e613e6199a34028523f6df8abfe1ff7a09"
 scope = "full"
 reviewed_utc = "2026-12-10T21:58:00Z"
+
+[[signoff]]
+subject = "declared-refusal:double-text-raise"
+sha256 = "f7cecde36935843d419d59c52e0f77d31d3c9991781254f823e16886dc8aeca9"
+scope = "full"
+reviewed_utc = "2026-12-12T10:48:06Z"
+
+[[signoff]]
+subject = "declared-refusal:nan-sign-raise"
+sha256 = "f388d70370baf926218e7d2b80c2f287213c706c11b0eda895b49b11effe6bb4"
+scope = "full"
+reviewed_utc = "2026-12-12T10:48:06Z"
+
+[[signoff]]
+subject = "declared-refusal:md5-number-int64-raise"
+sha256 = "12dfbb58625d2fbacd1eb944616ce3beac22407f6748e7a0b1aa9f349fb2e13c"
+scope = "full"
+reviewed_utc = "2026-12-12T10:48:06Z"
+
+[[signoff]]
+subject = "declared-refusal:grapheme-raise"
+sha256 = "005cf62ca385072ea2b4e0486c1c6f4afc01b2a9ab583953c2540d98caf2aa47"
+scope = "full"
+reviewed_utc = "2026-12-12T10:48:06Z"
