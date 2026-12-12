@@ -457,4 +457,20 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                      table's keys: DuckDB returns none, with no error.",
         failure: DivergenceFailure::Value,
     },
+    KnownDifference {
+        name: "random_draws",
+        title: "Random functions draw other values than Databricks",
+        differs: "Databricks draws RAND, RANDOM, RANDN, RANDSTR and UNIFORM from its own \
+                  generator and DuckDB from another, so the values differ, as they do between \
+                  two Databricks runs.",
+        details: Some(
+            "Only draws without a seed convert, over the range Databricks draws from. A seeded \
+             draw, which Databricks repeats on every row, is refused, and so is a bound or length \
+             that is not a constant.",
+        ),
+        fine_when: "The query needs only values drawn at random from the documented range.",
+        wrong_when: "Something expects the exact values a Databricks run drew: DuckDB returns \
+                     other values, with no error.",
+        failure: DivergenceFailure::Value,
+    },
 ];

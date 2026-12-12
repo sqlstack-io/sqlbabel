@@ -507,12 +507,25 @@ pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
 /// Each function relying on a divergence whenever it converts, beside the floating-point functions: TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
-pub const FUNCTION_DIVERGENCES: [(&str, &str); 4] = [
+pub const FUNCTION_DIVERGENCES: [(&str, &str); 9] = [
     ("TO_BINARY", "to_binary_odd_hex"),
     ("TRY_TO_BINARY", "to_binary_odd_hex"),
     ("URL_DECODE", "url_decode_invalid_utf8"),
     ("TRY_URL_DECODE", "url_decode_invalid_utf8"),
+    ("RAND", RANDOM_DRAWS),
+    ("RANDOM", RANDOM_DRAWS),
+    ("RANDN", RANDOM_DRAWS),
+    ("RANDSTR", RANDOM_DRAWS),
+    ("UNIFORM", RANDOM_DRAWS),
 ];
+/// The divergence every random draw relies on: DuckDB's generator draws other values than Databricks's.
+pub const RANDOM_DRAWS: &str = "random_draws";
+/// The characters RANDSTR draws from, each equally likely.
+pub const RANDSTR_ALPHABET: &str = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/// The longest RANDSTR a rule writes, as DuckDB builds the string from a list of its characters.
+pub const RANDSTR_MAX_LENGTH: i64 = 65536;
+/// The largest bound, and count of values, of an integer UNIFORM a rule writes: 2^53, below which a DOUBLE draw scaled to the range reaches every integer in it.
+pub const UNIFORM_MAX_RANGE: i64 = 1 << 53;
 /// The functions whose conversion of a count wider than INT raises beyond the epoch bound, relying on the divergence EPOCH_RANGE.
 pub const EPOCH_FUNCTIONS: &[&str] = &[
     "TIMESTAMP_SECONDS",
@@ -564,6 +577,8 @@ pub const NULL_TYPED_FUNCTIONS: [&str; 1] = ["MAP"];
 pub const ARRAY_LENGTH_RULE: &str = "rule.databricks.array_length";
 /// The IP address functions, rejecting text no reading takes as an address or block.
 pub const IP_RULE: &str = "rule.databricks.ip";
+/// A random draw without a seed, from DuckDB's generator over the range Databricks draws from.
+pub const RANDOM_RULE: &str = "rule.databricks.random";
 /// RAISE_ERROR and ASSERT_TRUE, raising the query's own message with DuckDB's `error()`.
 pub const RAISE_RULE: &str = "rule.databricks.raise";
 /// What a raise for a NULL map key says after the rejected-argument fragment.

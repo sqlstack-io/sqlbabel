@@ -1201,9 +1201,9 @@ fn given_databricks_sql_when_converting_with_the_dialect_then_proven_forms_conve
         },
         ConvertTestCase {
             description: "a function no Databricks rule proves is refused by name",
-            sql: "SELECT randn() AS r",
+            sql: "SELECT uuid() AS r",
             flags: &["--dialect", "databricks"],
-            mention: "no rule converts the function RANDN",
+            mention: "no rule converts the function UUID",
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
