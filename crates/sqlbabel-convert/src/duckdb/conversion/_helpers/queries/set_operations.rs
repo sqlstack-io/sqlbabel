@@ -11,9 +11,9 @@ use crate::duckdb::conversion::_helpers::queries::relations::with_clause;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, flag, node_kind, outside, understood,
+    Payload, field, flag, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::QUERY_RULE;
+use crate::duckdb::conversion::constants::{QUERY_RULE, ZERO_SIGN_MERGE_REFUSAL};
 use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType};
 
 /// The name the row numbering of `EXCEPT ALL` and `INTERSECT ALL` starts from.
@@ -65,6 +65,7 @@ pub(crate) fn set_operation(
             )
         }
     };
+    zero_signs_kept(kind, &columns)?;
     let mut scope = Scope {
         columns: columns.clone(),
         ..Scope::default()
@@ -84,6 +85,17 @@ pub(crate) fn set_operation(
     };
     let tail = order_and_limit(&limit_clauses(operation), sorting)?;
     Ok((format!("{prefix}{body}{tail}"), columns))
+}
+
+/// Refuses a set operation `kind` with a DOUBLE column, or a STRUCT that may hold one: conversion does not know its rows, which BigQuery may fold to equal constants and merge, 0.0 with -0.0.
+pub(crate) fn zero_signs_kept(kind: &str, columns: &Columns) -> Result<(), Refusal> {
+    match columns
+        .iter()
+        .any(|(_, data_type)| matches!(data_type, DuckdbType::Double | DuckdbType::Struct))
+    {
+        true => Err(refused(kind, ZERO_SIGN_MERGE_REFUSAL.to_owned())),
+        false => Ok(()),
+    }
 }
 
 /// One side of a set operation, in parentheses when it is itself a set operation or a block with its own `ORDER BY` or limit, which BigQuery would otherwise read as the whole operation's.

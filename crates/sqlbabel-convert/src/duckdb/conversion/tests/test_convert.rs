@@ -483,6 +483,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             query: "SELECT time_bucket(INTERVAL 1 MONTH, DATE '2016-07-30', INTERVAL 3 DAY) AS r FROM input",
             expected_sql: "SELECT DATE_BUCKET(DATE '2016-07-30', INTERVAL 1 MONTH, DATE '2000-01-04') AS r FROM input",
         },
+        ConvertTestCase {
+            description: "a -0.0 computed when the query runs converts, as only a constant's sign is lost when BigQuery plans the query",
+            query: "SELECT -(d * 0) AS r FROM input",
+            expected_sql: "SELECT -(d * 0.0) AS r FROM input",
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(
@@ -652,6 +657,21 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT date_part(CAST(i AS VARCHAR), DATE '2016-07-30') AS r FROM input",
             expected_reason: "a part named by text known only when the query runs",
         },
+        RefuseTestCase {
+            description: "a set operation of a -0.0 literal and a 0.0 literal refuses, as BigQuery merges equal constants across UNION ALL branches",
+            query: "SELECT CAST('-0' AS DOUBLE) AS r FROM input UNION ALL SELECT CAST(0 AS DOUBLE) FROM input",
+            expected_reason: "do not mix zero signs",
+        },
+        RefuseTestCase {
+            description: "a set operation of zeros computed from the input refuses, as BigQuery folds them to constants and merges them",
+            query: "SELECT d * 0 AS r FROM input UNION ALL SELECT -(d * 0) FROM input",
+            expected_reason: "do not mix zero signs",
+        },
+        RefuseTestCase {
+            description: "a set operation of STRUCTs holding a DOUBLE refuses, as BigQuery merges equal STRUCT constants too",
+            query: "SELECT {'a': CAST('-0' AS DOUBLE)} AS r FROM input UNION ALL SELECT {'a': d * 0} FROM input",
+            expected_reason: "do not mix zero signs",
+        },
     ];
     for test_case in test_cases {
         let refusal = analyze(
@@ -664,6 +684,51 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             "{}: {}",
             test_case.description,
             refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_rows_of_literals_mixing_zero_signs_when_converted_then_they_are_refused_as_bigquery_merges_them()
+ {
+    let test_cases = [
+        RefuseTestCase {
+            description: "input fixture rows of -0.0 and 0.0 refuse",
+            query: "WITH input AS (SELECT 1 AS ordinal, CAST('-0.0' AS DOUBLE) AS x1 UNION ALL SELECT 2, CAST('0.0' AS DOUBLE)) SELECT x1 AS r FROM input",
+            expected_reason: "do not mix zero signs",
+        },
+        RefuseTestCase {
+            description: "VALUES rows of 0.0 and -0.0 refuse",
+            query: "SELECT r FROM (VALUES (CAST('0.0' AS DOUBLE)), (CAST('-0.0' AS DOUBLE))) AS v(r)",
+            expected_reason: "do not mix zero signs",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal =
+            analyze(test_case.query, DuckdbOptions::default()).expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_rows_of_literals_of_one_zero_sign_when_converted_then_they_keep_their_values() {
+    let test_cases = [ConvertTestCase {
+        description: "input fixture rows of -0.0 twice and another value convert, as they mix no zero signs",
+        query: "WITH input AS (SELECT 1 AS ordinal, CAST('-0.0' AS DOUBLE) AS x1 UNION ALL SELECT 2, CAST('2.0' AS DOUBLE) UNION ALL SELECT 3, CAST('-0.0' AS DOUBLE)) SELECT x1 AS r FROM input",
+        expected_sql: "WITH input AS (SELECT 1 AS ordinal, CAST('-0' AS FLOAT64) AS x1 UNION ALL SELECT 2, 2.0 UNION ALL SELECT 3, CAST('-0' AS FLOAT64)) SELECT x1 AS r FROM input",
+    }];
+    for test_case in test_cases {
+        let converted =
+            analyze(test_case.query, DuckdbOptions::default()).expect(test_case.description);
+        assert_eq!(
+            converted.sql, test_case.expected_sql,
+            "{}",
+            test_case.description
         );
     }
 }

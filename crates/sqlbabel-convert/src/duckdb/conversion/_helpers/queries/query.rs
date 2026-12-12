@@ -18,7 +18,9 @@ use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE};
+use crate::duckdb::conversion::constants::{
+    DOUBLE_ZERO, FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE, ZERO_SIGN_MERGE_REFUSAL,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
 /// The BigQuery SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -602,11 +604,20 @@ pub(crate) fn constant_relation(
         if types.any(|other| other != data_type) {
             return Err(refusal.clone());
         }
-        if data_type == DuckdbType::Struct {
-            structs.push((
-                column.clone(),
-                struct_layout(rows, index).ok_or_else(|| refusal.clone())?,
-            ));
+        let merges = match data_type {
+            DuckdbType::Double => mixed_zero_signs(rows, index),
+            DuckdbType::Struct => {
+                let layout = struct_layout(rows, index).ok_or_else(|| refusal.clone())?;
+                let holds_double = layout
+                    .iter()
+                    .any(|member| member.data_type == DuckdbType::Double);
+                structs.push((column.clone(), layout));
+                holds_double
+            }
+            _ => false,
+        };
+        if merges && rows.len() > 1 {
+            return Err(refused("union", ZERO_SIGN_MERGE_REFUSAL.to_owned()));
         }
         if rows
             .iter()
@@ -632,6 +643,18 @@ pub(crate) fn constant_relation(
         ..Scope::default()
     };
     Ok((selects, scope))
+}
+
+/// Whether column `index` of `rows` holds both 0.0 and -0.0, which BigQuery merges where they are every row's constant.
+fn mixed_zero_signs(rows: &[Vec<Emitted>], index: usize) -> bool {
+    let signs: Vec<bool> = rows
+        .iter()
+        .filter_map(|row| match row[index].constant {
+            Some(Constant::Double(value)) if value == DOUBLE_ZERO => Some(value.is_sign_negative()),
+            _ => None,
+        })
+        .collect();
+    signs.contains(&true) && signs.contains(&false)
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.
