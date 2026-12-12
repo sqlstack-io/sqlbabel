@@ -53,8 +53,8 @@ use crate::postgres::conversion::constants::{
     CLIENT_ENCODING, COALESCE, CURRENT_SCHEMA, GREGORIAN_TO_UNIX_MICROS, GROUP_RULE,
     GROUPING_FUNCTION, JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS,
     NUMERIC_DIGITS_DIVERGENCE, RANDOM_BOUNDS_ERROR, RANGE_TYPE, ROW_TYPE_ERROR, SAME_FUNCTION_RULE,
-    SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR, SEQUENCE_RULE, TIME_ZONE_SETTING, TYPE_OF_RULE,
-    UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
+    SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR, SEQUENCE_RULE, SESSION_ZONE_DIVERGENCE,
+    TIME_ZONE_SETTING, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 use crate::postgres::text_formats::constants::{POPULATE_FUNCTIONS, RECORD_FUNCTIONS};
@@ -302,6 +302,7 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "current_setting" => match args {
             [setting] if zone_setting(setting) => {
                 let _rule = site.log.rule(SAME_FUNCTION_RULE);
+                site.log.divergence(SESSION_ZONE_DIVERGENCE, "fn:CURRENT_SETTING");
                 Ok(typed(
                     format!("current_setting('{TIME_ZONE_SETTING}')"),
                     PostgresType::Text,
@@ -315,6 +316,7 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
                     ) =>
             {
                 let _rule = site.log.rule(SAME_FUNCTION_RULE);
+                site.log.divergence(SESSION_ZONE_DIVERGENCE, "fn:CURRENT_SETTING");
                 let zone = format!("current_setting('{TIME_ZONE_SETTING}')");
                 let sql = match (missing.data_type, missing.sql.as_str()) {
                     (PostgresType::Null, _) => "CAST(NULL AS VARCHAR)".to_owned(),

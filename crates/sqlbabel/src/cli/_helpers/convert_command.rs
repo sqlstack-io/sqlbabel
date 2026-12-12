@@ -32,6 +32,7 @@ use sqlbabel_policy::known_differences::models::KnownDifference;
 use sqlbabel_policy::policy::constants::{PROJECT_UDF, SESSION_TIME_ZONE, TIMEZONE_PARAMETER};
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 use sqlbabel_policy::policy::models::{DivergenceFailure, Policy};
+use sqlbabel_policy::postgres::main::known_difference::known_difference as postgres_difference;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::tokens::models::SourceLocation;
 use std::collections::{BTreeMap, BTreeSet};
@@ -67,11 +68,13 @@ use crate::cli::constants::{
 };
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
+use sqlbabel_convert::bigquery::analysis::main::analyze_effect::analyze_effect as analyze_bigquery_effect;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
 use sqlbabel_convert::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
 use sqlbabel_convert::databricks::zones::main::with_zone_rules::with_zone_rules;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
+use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
 use sqlbabel_convert::duckdb::conversion::constants::{
     CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
     JSON_NUMBER_TEXT_DIVERGENCE, LOWER_DIFFERENT_CHARACTERS, UPPER_DIFFERENT_CHARACTERS,
@@ -83,9 +86,7 @@ use sqlbabel_convert::snowflake::analysis::main::with_divergence_help::with_dive
 use sqlbabel_convert::sqlite::analysis::main::analyze::analyze as analyze_sqlite;
 use sqlbabel_convert::sqlite::analysis::main::analyze_effect::analyze_effect as analyze_sqlite_effect;
 use sqlbabel_convert::sqlite::analysis::main::analyze_inline::analyze_inline as analyze_sqlite_inline;
-use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::provenance::models::Provenance;
-use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_parse::bigquery::parse as parse_bigquery;
 use sqlbabel_parse::bigquery::scan::main::scan::scan as scan_bigquery;
 use sqlbabel_parse::bigquery::scan::models::TokenKind as BigqueryToken;
@@ -176,11 +177,13 @@ const BIGQUERY_SCRIPTS: ScriptRules = ScriptRules {
     },
     parsed: |sql| parse_bigquery(sql).map_err(|error| error.message),
     query: |sql| analyze_bigquery(sql).map(|converted| (converted.sql, converted.provenance)),
-    effects: |_| {
-        Err(missing(
-            Construct::new(ConstructFamily::Node, "statement"),
-            "no rule converts a BigQuery DDL, DML or session statement".to_owned(),
-        ))
+    effects: |statements| {
+        analyze_bigquery_effect((&[], statements), &[]).map(|converted| {
+            (
+                effect_sql(converted.setup, converted.statements),
+                converted.provenance,
+            )
+        })
     },
 };
 
@@ -198,11 +201,13 @@ const DUCKDB_SCRIPTS: ScriptRules = ScriptRules {
         analyze_duckdb(sql, DuckdbOptions::default())
             .map(|converted| (converted.sql, converted.provenance))
     },
-    effects: |_| {
-        Err(missing(
-            Construct::new(ConstructFamily::Node, "statement"),
-            "no rule converts a DuckDB DDL, DML or session statement to BigQuery".to_owned(),
-        ))
+    effects: |statements| {
+        analyze_duckdb_effect((&[], statements), &[], DuckdbOptions::default()).map(|converted| {
+            (
+                effect_sql(converted.setup, converted.statements),
+                converted.provenance,
+            )
+        })
     },
 };
 
@@ -491,6 +496,7 @@ fn difference_warning(used: &KnownDifferenceUse, sql: &str) -> Diagnostic {
         snowflake_difference(&used.name),
         databricks_difference(&used.name),
         duckdb_difference(&used.name),
+        postgres_difference(&used.name),
     ]
     .into_iter()
     .flatten()
@@ -587,6 +593,7 @@ fn explain_difference(name: &str) -> Option<String> {
         snowflake_difference(name),
         databricks_difference(name),
         duckdb_difference(name),
+        postgres_difference(name),
     ]
         .into_iter()
         .flatten()
