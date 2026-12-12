@@ -7,7 +7,7 @@ import json
 import random
 from pathlib import Path
 
-from scripts.bigquery_receipts._helpers.values import row_of
+from scripts.bigquery_receipts.exceptions import StopRun
 from scripts.bigquery_receipts.types import Row
 from scripts.bigquery_results._helpers.record import (
     effect_row,
@@ -24,6 +24,7 @@ from scripts.bigquery_results.constants import (
     RECORDER_HELP,
     SOURCE_DIALECT,
 )
+from scripts.bigquery_results.exceptions import SkipCase
 from scripts.bigquery_results.models import Engine
 
 
@@ -52,22 +53,24 @@ def pending_cases(*, pending: Path, effects: bool, done: set[str]) -> list[Row]:
         for case in cases
         if case.get("source_dialect") == SOURCE_DIALECT
         and bool(case.get("effect")) == effects
-        and str(case.get("case_hash")) not in done
+        and str(case.get("case_reference")) not in done
     ]
 
 
 def journaled(journal: Path) -> set[str]:
-    """The effect case hashes the journal already answers."""
+    """The case references the journal already answers; a partial last line stops the run."""
     if not journal.exists():
         return set()
-    rows: list[Row] = [json.loads(line) for line in journal.read_text().splitlines() if line]
-    return {str(row_of(row.get("effect")).get("case_hash")) for row in rows if row.get("effect")}
+    text: str = journal.read_text()
+    if text and not text.endswith("\n"):
+        raise StopRun(f"{journal} ends in a partial line; remove it before recording again")
+    return {str(json.loads(line)["key"]) for line in text.splitlines() if line}
 
 
 def record(*, arguments: argparse.Namespace, engine: Engine) -> int:
     """Record the chosen cases in a shuffled order, appending one journal line per case."""
     effects: bool = arguments.command == COMMAND_EFFECTS
-    done: set[str] = journaled(arguments.journal) if effects else set()
+    done: set[str] = journaled(arguments.journal)
     cases: list[Row] = pending_cases(pending=arguments.pending, effects=effects, done=done)
     chooser: random.Random = random.Random(arguments.seed)
     chooser.shuffle(cases)
@@ -75,20 +78,27 @@ def record(*, arguments: argparse.Namespace, engine: Engine) -> int:
         kept: int = arguments.sample if effects else len(cases) * arguments.sample // 100
         cases = cases[: max(1, kept)]
     total: int = 0
+    skipped: int = 0
     with arguments.journal.open("a") as journal:
         for number, case in enumerate(cases, 1):
             if effects and total + worst_case(case) > arguments.budget:
                 print(f"stopped before case {number}: {total} bytes billed")
                 break
-            row, billed = (
-                effect_row(engine=engine, case=case)
-                if effects
-                else (query_row(engine=engine, case=case), 0)
-            )
+            try:
+                row, billed = (
+                    effect_row(engine=engine, case=case)
+                    if effects
+                    else (query_row(engine=engine, case=case), 0)
+                )
+            except SkipCase as skip:
+                total += skip.billed
+                skipped += 1
+                print(f"not recorded: {case['case_reference']}: {skip}", flush=True)
+                continue
             total += billed
             journal.write(journal_line(row))
             journal.flush()
             if effects or number % PROGRESS_EVERY == 0:
                 print(f"{number}/{len(cases)} {row['state']}, {total} bytes billed", flush=True)
-    print(f"done: {len(cases)} cases, {total} bytes billed")
+    print(f"done: {len(cases) - skipped} cases, {skipped} not recorded, {total} bytes billed")
     return 0

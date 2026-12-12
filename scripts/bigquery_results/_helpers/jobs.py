@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import uuid
 
 from scripts.bigquery_receipts._helpers.jobs import errors_of
@@ -13,7 +14,11 @@ from scripts.bigquery_receipts.constants import (
     BACKOFF_LIMIT_SECONDS,
     BACKOFF_SECONDS,
     DONE_STATE,
+    EMAIL_MARK,
+    EMAIL_PATTERN,
     HTTP_ERROR_STATUS,
+    JOB_ID_PATTERN,
+    JOB_MARK,
     JOB_PREFIX,
     LOCATION,
     POLL_SECONDS,
@@ -27,14 +32,19 @@ from scripts.bigquery_receipts.types import Row
 from scripts.bigquery_results.constants import (
     JOB_TIMEOUT_MS,
     LEGACY_TYPES,
+    OK_STATUS,
     PAGE_ROWS,
     POLL_LIMIT_SECONDS,
     PROJECT_MASK,
+    QUERY_CAP,
     RANGE_TYPE,
     RECORD_TYPE,
     REPEATED_MODE,
     RETRIED_JOB_REASONS,
+    SCHEMA_FIELD,
+    STATEMENT_END,
 )
+from scripts.bigquery_results.exceptions import SkipCase
 from scripts.bigquery_results.models import Engine, Job
 
 
@@ -46,12 +56,13 @@ def job_id_sha256(ids: list[str]) -> str:
 
 
 def masked(*, engine: Engine, text: str) -> str:
-    """The text with the project's name replaced."""
-    return text.replace(engine.project, PROJECT_MASK)
+    """The text with the project's name, job IDs and email addresses replaced."""
+    found: str = re.sub(EMAIL_PATTERN, EMAIL_MARK, text.replace(engine.project, PROJECT_MASK))
+    return re.sub(JOB_ID_PATTERN, JOB_MARK, found)
 
 
 def failure(*, engine: Engine, error: EngineMessage, reason: str | None = None) -> Row:
-    """A journal error: the API's reason, or `reason`, and the message with the project masked."""
+    """A journal error: the API's reason, or `reason`, and the message with names masked."""
     return {"reason": reason or error.reason, "message": masked(engine=engine, text=error.message)}
 
 
@@ -109,6 +120,23 @@ def run_job(*, engine: Engine, sql: str, cap: int) -> Job:
     raise StopRun(f"the backend failed every run: {job.errors[0].reason}")
 
 
+def failed_job_id(*, engine: Engine, sql: str, error: EngineMessage) -> str:
+    """The job ID of one statement whose dry run raised `error`, run once where the dry run was."""
+    if STATEMENT_END in sql.strip().removesuffix(STATEMENT_END):
+        raise SkipCase(
+            f"a script whose dry run failed would run its first statements: {sql[:80]}", 0
+        )
+    job: Job = run_job(engine=engine, sql=sql, cap=QUERY_CAP)
+    if job.bytes_billed:
+        raise StopRun(f"stopped: {job.bytes_billed} bytes billed by {sql[:80]}")
+    if not job.errors:
+        raise StopRun(f"a statement whose dry run failed ran without error: {sql[:80]}")
+    if (job.errors[0].reason, job.errors[0].message) != (error.reason, error.message):
+        stated: str = masked(engine=engine, text=job.errors[0].message)
+        raise StopRun(f"a statement failed otherwise than its dry run: {stated}")
+    return job.job_id
+
+
 def _run_once(*, engine: Engine, sql: str, cap: int) -> Job:
     job_id: str = JOB_PREFIX + uuid.uuid4().hex
     path: str = f"/projects/{engine.project}/jobs"
@@ -135,6 +163,8 @@ def _run_once(*, engine: Engine, sql: str, cap: int) -> Job:
         waited += POLL_SECONDS
         _, reply = request(engine=engine, method="GET", path=get)
     query: Row = row_of(row_of(reply.get("statistics")).get("query"))
+    if query.get("cacheHit"):
+        raise StopRun("a job answered from the query cache")
     affected: object = query.get("numDmlAffectedRows")
     return Job(
         job_id=job_id,
@@ -179,7 +209,9 @@ def read_rows(*, engine: Engine, job: Job) -> Row:
     page: Row = {}
     token: str = ""
     while True:
-        _, page = request(engine=engine, method="GET", path=f"{path}?{query}{token}")
+        status, page = request(engine=engine, method="GET", path=f"{path}?{query}{token}")
+        if status != OK_STATUS or page.get("jobComplete") is not True or SCHEMA_FIELD not in page:
+            raise StopRun(f"a finished job's rows did not read: HTTP {status}")
         rows += [_cells(record) for record in rows_of(page.get("rows"))]
         if not page.get("pageToken"):
             break

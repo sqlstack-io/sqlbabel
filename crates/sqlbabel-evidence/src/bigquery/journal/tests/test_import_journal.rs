@@ -86,6 +86,21 @@ fn given_a_bigquery_journal_line_when_imported_then_only_unbilled_answers_to_the
             },
         },
         ImportTestCase {
+            description: "a line whose job ID hash is not a SHA-256 records nothing",
+            line: answered(json!({
+                "state": "FAILED",
+                "error": { "reason": "invalidQuery", "message": "Integer Overflow" },
+                "job_id_sha256": "AB",
+            })),
+            other_sql: None,
+            expected_counts: ImportCounts {
+                rows: 0,
+                errors: 0,
+                not_recordable: 1,
+                unmatched: 0,
+            },
+        },
+        ImportTestCase {
             description: "a line no pending case's SQL matches is unmatched",
             line: answered(rows()),
             other_sql: Some("SELECT 1"),

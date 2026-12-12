@@ -1,22 +1,13 @@
-"""Datasets the recorders make for one case or one failed statement, and drop when it ends."""
+"""Datasets the recorders make for one effect case, and drop when it ends."""
 
 from __future__ import annotations
-
-import uuid
-from dataclasses import replace
 
 from scripts.bigquery_receipts.constants import LOCATION
 from scripts.bigquery_receipts.exceptions import StopRun
 from scripts.bigquery_receipts.types import Row
-from scripts.bigquery_results._helpers.jobs import request, run_job
-from scripts.bigquery_results.constants import (
-    ISOLATED_EXPIRATION_MS,
-    ISOLATED_PREFIX,
-    NOT_FOUND_STATUS,
-    OK_STATUS,
-    QUERY_CAP,
-)
-from scripts.bigquery_results.models import Engine, Job
+from scripts.bigquery_results._helpers.jobs import request
+from scripts.bigquery_results.constants import DATASET_EXPIRATION_MS, NOT_FOUND_STATUS, OK_STATUS
+from scripts.bigquery_results.models import Engine
 
 
 def _path(*, engine: Engine, name: str) -> str:
@@ -38,7 +29,7 @@ def create(*, engine: Engine, name: str) -> None:
     body: Row = {
         "datasetReference": {"projectId": engine.project, "datasetId": name},
         "location": LOCATION,
-        "defaultTableExpirationMs": ISOLATED_EXPIRATION_MS,
+        "defaultTableExpirationMs": DATASET_EXPIRATION_MS,
     }
     path: str = f"/projects/{engine.project}/datasets"
     status, _ = request(engine=engine, method="POST", path=path, body=body)
@@ -53,16 +44,3 @@ def drop(*, engine: Engine, name: str) -> None:
     status, _ = request(engine=engine, method="GET", path=path)
     if status != NOT_FOUND_STATUS:
         raise StopRun(f"dataset {name} was not dropped (HTTP {status})")
-
-
-def failed_job_id(*, engine: Engine, sql: str) -> str:
-    """The job ID of `sql`, whose dry run failed, run once in a new dataset dropped after."""
-    name: str = ISOLATED_PREFIX + uuid.uuid4().hex
-    create(engine=engine, name=name)
-    try:
-        job: Job = run_job(engine=replace(engine, dataset=name), sql=sql, cap=QUERY_CAP)
-    finally:
-        drop(engine=engine, name=name)
-    if not job.errors:
-        raise StopRun(f"a statement whose dry run failed ran without error: {sql[:80]}")
-    return job.job_id

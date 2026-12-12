@@ -12,9 +12,9 @@ from scripts.bigquery_receipts._helpers.values import items_of, row_of
 from scripts.bigquery_receipts.exceptions import StopRun
 from scripts.bigquery_receipts.models import EngineMessage
 from scripts.bigquery_receipts.types import Row
-from scripts.bigquery_results._helpers.datasets import failed_job_id
 from scripts.bigquery_results._helpers.jobs import (
     dry_run,
+    failed_job_id,
     failure,
     job_id_sha256,
     read_rows,
@@ -35,6 +35,7 @@ from scripts.bigquery_results.constants import (
     TIME_ZONE_PARAMETER,
     TIME_ZONE_QUERY,
 )
+from scripts.bigquery_results.exceptions import SkipCase
 from scripts.bigquery_results.models import Engine, Job
 
 
@@ -57,7 +58,7 @@ def query_row(*, engine: Engine, case: Row) -> Row:
     }
     errors, _ = dry_run(engine=engine, sql=sql)
     if errors:
-        job_id: str = failed_job_id(engine=engine, sql=sql)
+        job_id: str = failed_job_id(engine=engine, sql=sql, error=errors[0])
         return {
             **row,
             "recorded_at": now(),
@@ -83,7 +84,7 @@ def _statement(*, engine: Engine, sql: str, most: int = MOST_TABLES) -> tuple[Ro
             "bytes_billed": 0,
             "error": _compile_error(engine=engine, errors=errors),
         }
-        return failed, failed_job_id(engine=engine, sql=sql)
+        return failed, failed_job_id(engine=engine, sql=sql, error=errors[0])
     if tables > most:
         raise StopRun(
             f"stopped: {sql[:80]} reads {tables} tables, past the {most} the budget assumes"
@@ -134,33 +135,36 @@ def effect_row(*, engine: Engine, case: Row) -> tuple[Row, int]:
     scratch: Engine = replace(engine, dataset=SCRATCH_DEFAULT)
     schemas: list[str] = re.findall(SCHEMA_PATTERN, "\n".join(setup + statements), re.IGNORECASE)
     billed: int = 0
-    with Scratch(engine=engine, schemas=schemas):
-        for text in setup:
-            outcome, job_id = _statement(engine=scratch, sql=text, most=SETUP_MOST_TABLES)
-            ids.append(job_id)
-            billed += int(str(outcome["bytes_billed"]))
-            if outcome["state"] != SUCCEEDED:
-                failed: Row = {**row, "bytes_billed": billed, "state": FAILED}
-                return {
-                    **failed,
-                    "error": outcome["error"],
-                    "job_id_sha256": job_id_sha256(ids),
-                }, billed
-        row["bytes_billed"] = billed
-        before, error, cost, probed = _readings(engine=scratch, probes=probes)
-        ids += probed
-        billed += cost
-        outcomes: list[Row] = []
-        after: list[Row] = []
-        if error is None:
-            for text in statements:
-                outcome, job_id = _statement(engine=scratch, sql=text)
+    try:
+        with Scratch(engine=engine, schemas=schemas):
+            for text in setup:
+                outcome, job_id = _statement(engine=scratch, sql=text, most=SETUP_MOST_TABLES)
                 ids.append(job_id)
-                outcomes.append(outcome)
                 billed += int(str(outcome["bytes_billed"]))
-            after, error, cost, probed = _readings(engine=scratch, probes=probes)
+                if outcome["state"] != SUCCEEDED:
+                    failed: Row = {**row, "bytes_billed": billed, "state": FAILED}
+                    return {
+                        **failed,
+                        "error": outcome["error"],
+                        "job_id_sha256": job_id_sha256(ids),
+                    }, billed
+            row["bytes_billed"] = billed
+            before, error, cost, probed = _readings(engine=scratch, probes=probes)
             ids += probed
             billed += cost
+            outcomes: list[Row] = []
+            after: list[Row] = []
+            if error is None:
+                for text in statements:
+                    outcome, job_id = _statement(engine=scratch, sql=text)
+                    ids.append(job_id)
+                    outcomes.append(outcome)
+                    billed += int(str(outcome["bytes_billed"]))
+                after, error, cost, probed = _readings(engine=scratch, probes=probes)
+                ids += probed
+                billed += cost
+    except SkipCase as skip:
+        raise SkipCase(str(skip), billed) from None
     if error is not None:
         return {**row, "state": FAILED, "error": error, "job_id_sha256": job_id_sha256(ids)}, billed
     effect_out: Row = {

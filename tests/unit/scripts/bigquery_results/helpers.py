@@ -13,24 +13,43 @@ from scripts.bigquery_results.models import Engine
 PROJECT: str = "test-project-1"
 COMPILE_ERROR: Row = {"reason": "invalidQuery", "message": "Unrecognized name: nope at [2:8]"}
 SCRIPT: str = "CREATE TABLE t AS SELECT 1 AS a;\nSELECT nope FROM t"
+FAILING: str = "SELECT nope FROM t;"
 QUERY: str = "SELECT 1 AS a"
+RESULTS: Row = {
+    "jobComplete": True,
+    "schema": {"fields": [{"name": "a", "type": "INTEGER"}]},
+    "rows": [{"f": [{"v": "1"}]}],
+    "totalRows": "1",
+}
 
 
-def finished(*, errors: list[Row], billed: int) -> Row:
-    """A finished job's reply: DONE, its errors, if any, and the bytes it billed."""
+def finished(*, errors: list[Row], billed: int, cached: bool = False) -> Row:
+    """A finished job's reply: DONE, its errors, if any, the bytes it billed and any cache hit."""
     return {
         "status": {"state": "DONE", "errorResult": next(iter(errors), None), "errors": errors},
-        "statistics": {"query": {"totalBytesBilled": str(billed)}},
+        "statistics": {"query": {"totalBytesBilled": str(billed), "cacheHit": cached}},
     }
 
 
 class FakeBigQuery:
     """Each dry run answers `dry_errors`, each query job `job_errors` and `billed` bytes."""
 
-    def __init__(self, *, dry_errors: list[Row], job_errors: list[Row], billed: int) -> None:
+    def __init__(
+        self,
+        *,
+        dry_errors: list[Row],
+        job_errors: list[Row],
+        billed: int,
+        cached: bool = False,
+        results_status: int = 200,
+        failing_drops: tuple[str, ...] = (),
+    ) -> None:
         self.dry_errors: list[Row] = dry_errors
         self.job_errors: list[Row] = job_errors
         self.billed: int = billed
+        self.cached: bool = cached
+        self.results_status: int = results_status
+        self.failing_drops: tuple[str, ...] = failing_drops
         self.created: list[str] = []
         self.dropped: list[str] = []
         self.executed: list[Row] = []
@@ -47,7 +66,7 @@ class FakeBigQuery:
         return {
             ("POST", "/jobs", True): lambda *_: (200, finished(errors=self.dry_errors, billed=0)),
             ("POST", "/jobs", False): self._run_job,
-            ("GET", "/queries/<n>", False): lambda *_: (200, {}),
+            ("GET", "/queries/<n>", False): lambda *_: (self.results_status, RESULTS),
             ("POST", "/datasets", False): self._create,
             ("DELETE", "/datasets/<n>", False): self._drop,
             ("GET", "/datasets/<n>", False): self._dataset,
@@ -55,22 +74,24 @@ class FakeBigQuery:
 
     def _run_job(self, sent: Row, _: str) -> tuple[int, Row]:
         self.executed.append(sent)
-        return 200, finished(errors=self.job_errors, billed=self.billed)
+        return 200, finished(errors=self.job_errors, billed=self.billed, cached=self.cached)
 
     def _create(self, sent: Row, _: str) -> tuple[int, Row]:
         self.created.append(str(field(value=sent, path=("datasetReference", "datasetId"))))
         return 200, {}
 
     def _drop(self, _: Row, dataset: str) -> tuple[int, Row]:
-        self.dropped.append(dataset)
-        return 204, {}
+        replies: dict[bool, tuple[int, Row]] = {True: (403, {}), False: (204, {})}
+        failing: bool = dataset in self.failing_drops
+        self.dropped += [dataset][: int(not failing)]
+        return replies[failing]
 
     def _dataset(self, _: Row, dataset: str) -> tuple[int, Row]:
         replies: dict[bool, tuple[int, Row]] = {
-            True: (404, {}),
-            False: (200, {"creationTime": "1"}),
+            True: (200, {"creationTime": "1"}),
+            False: (404, {}),
         }
-        return replies[dataset in self.dropped]
+        return replies[dataset in self.created and dataset not in self.dropped]
 
     def _queries(self) -> list[Row]:
         return [row_of(row_of(job.get("configuration")).get("query")) for job in self.executed]

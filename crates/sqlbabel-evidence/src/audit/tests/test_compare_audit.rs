@@ -36,6 +36,20 @@ fn given_a_re_recorded_case_when_compared_then_only_the_same_answer_matches() {
             expected_detail: "a copy, not a second run",
         },
         AuditTestCase {
+            description: "a re-recording without the query ID its stored result has is invalid",
+            stored: |dir| identified_error_result(dir, ("42804", "\"aa\"")),
+            fresh: |dir| identified_error_result(dir, ("42804", "null")),
+            expected_outcome: "invalid",
+            expected_detail: "cannot be told from a copy",
+        },
+        AuditTestCase {
+            description: "a re-recording with a query ID its stored result lacks matches",
+            stored: |dir| identified_error_result(dir, ("42804", "null")),
+            fresh: |dir| identified_error_result(dir, ("42804", "\"bb\"")),
+            expected_outcome: "matched",
+            expected_detail: "",
+        },
+        AuditTestCase {
             description: "a fresh result that does not parse is invalid",
             stored: |dir| error_result(dir, "42804"),
             fresh: |dir| write(dir, &format!("{HASH}.json"), "{ not json"),

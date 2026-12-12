@@ -37,8 +37,9 @@ COMMAND_EFFECTS: str = "effects"
 COMMAND_DEFAULTS: str = "defaults"
 PROGRESS_EVERY: int = 50
 LEGACY_TYPES: dict[str, str] = {"INTEGER": "INT64", "FLOAT": "FLOAT64", "BOOLEAN": "BOOL"}
-ISOLATED_PREFIX: str = "sqlbabel_failed_"
-ISOLATED_EXPIRATION_MS: str = "3600000"
+DATASET_EXPIRATION_MS: str = "3600000"
+STATEMENT_END: str = ";"
+SCHEMA_FIELD: str = "schema"
 
 RECORD_TYPE: str = "RECORD"
 RANGE_TYPE: str = "RANGE"
@@ -54,6 +55,7 @@ RECORDER_HELP: str = (
     " or 10 MB per table it reads (an effect case): BigQuery fails a job that would bill "
     "past `maximumBytesBilled`, without charge. Each row carries job_id_sha256, the SHA-256"
     " of the job IDs it ran, so a repeat can be told from a copy of its result. A dry run "
-    "names no job, so a statement whose dry run failed runs once for its ID, in a fresh, "
-    "empty dataset dropped right after."
+    "names no job, so a single statement whose dry run failed runs once where the dry run "
+    "did, and must fail the same way without billing; a script whose dry run failed is not "
+    "run, since its earlier statements would, and its case stays unrecorded."
 )
