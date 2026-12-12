@@ -693,16 +693,17 @@ kept_under_strict = true
 reason = "Databricks reads and writes GEOMETRY and GEOGRAPHY values with its own spatial library, and the recordings show its readings and its text for some shapes only. The converted SQL raises for a shape no recording shows it reading, and for a GEOMETRY or GEOGRAPHY value returned as a result column. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: no recording shows how Databricks reads this shape*", "Invalid Input Error: no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value*"]
 
-# CURRENT_TIMEZONE reads the session's time zone, which the converted SQL cannot see: it reads DuckDB's
-# session time zone instead, which is right only when the caller runs DuckDB in the same zone.
+# Databricks reads and writes TIMESTAMP values, and the text and counts of seconds made from them, in the
+# session's time zone, which the converted SQL cannot see: it uses DuckDB's session time zone instead,
+# which is right only when the caller runs DuckDB in the same zone.
 
 [divergences.databricks_session_zone]
-constructs = ["fn:CURRENT_TIMEZONE"]
+constructs = ["fn:CURRENT_TIMEZONE", "node:literal", "node:cast", "node:column", "fn:CURRENT_TIMESTAMP", "fn:CURRENT_DATE", "fn:FROM_UNIXTIME", "fn:UNIX_TIMESTAMP", "fn:MAKE_TIMESTAMP", "fn:TO_TIMESTAMP", "fn:FROM_UTC_TIMESTAMP", "fn:TO_UTC_TIMESTAMP", "fn:TO_JSON", "fn:FROM_JSON", "fn:TO_CSV", "fn:FROM_CSV", "fn:TO_XML"]
 assumption = true
 replay = "warn"
 default = "allow"
 failure = "value"
-reason = "CURRENT_TIMEZONE converts as DuckDB's session time zone, which is the Databricks session's zone only when the caller sets DuckDB's TimeZone to that zone, spelled as Databricks reports it: 'Etc/UTC' for a default warehouse session. In any other DuckDB session it returns a different zone silently. Strict mode refuses it unless the caller confirms the zone with --session TIMEZONE=Etc/UTC."
+reason = "Every value of type TIMESTAMP, or holding one, converts as DuckDB reads and writes it in its session time zone, as do FROM_UNIXTIME, UNIX_TIMESTAMP, CURRENT_DATE and CURRENT_TIMEZONE. Databricks uses its own session's zone, so the result matches only when the caller sets DuckDB's TimeZone to that zone, spelled as Databricks reports it: 'Etc/UTC' for a default warehouse session. In any other DuckDB session these values differ silently. Strict mode refuses them unless the caller confirms the zone with --session TIMEZONE=Etc/UTC."
 
 # DuckDB's JSON keeps decimal numbers as doubles, reads lenient spellings Databricks does not and keeps
 # repeated keys, while Databricks keeps exact decimals, reads a valid prefix of longer text and keeps the

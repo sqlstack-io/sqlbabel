@@ -486,7 +486,7 @@ fn given_zone_rules_refused_when_a_zone_function_converts_then_it_reads_no_regio
         DivergenceTestCase {
             description: "a zone column converts with only the check for zones at offset zero",
             query: "SELECT from_utc_timestamp(CAST('2020-01-01 00:00:00' AS TIMESTAMP), s) AS a FROM input",
-            expected_divergences: &["zone_names"],
+            expected_divergences: &["databricks_session_zone", "zone_names"],
         },
         DivergenceTestCase {
             description: "a literal region name converts, raising for it at run time",
@@ -540,6 +540,10 @@ fn given_a_zone_function_reading_a_region_name_when_converted_then_the_function_
             description: "FROM_UTC_TIMESTAMP of a zone column relies on zone_rules itself",
             query: "SELECT from_utc_timestamp(CAST('2020-01-01 00:00:00' AS TIMESTAMP), s) AS a FROM input",
             expected_divergences: &[
+                (
+                    "databricks_session_zone",
+                    &["fn:FROM_UTC_TIMESTAMP", "node:cast"],
+                ),
                 ("zone_names", &["fn:FROM_UTC_TIMESTAMP"]),
                 ("zone_rules", &["fn:FROM_UTC_TIMESTAMP"]),
             ],

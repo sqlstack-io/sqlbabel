@@ -409,16 +409,21 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "databricks_session_zone",
-        title: "CURRENT_TIMEZONE returns the zone DuckDB runs in",
-        differs: "Databricks returns its session's time zone, and the converted SQL returns the \
-                  time zone of the DuckDB session that runs it.",
+        title: "Timestamps are read and written in the zone DuckDB runs in",
+        differs: "Databricks reads, writes and returns TIMESTAMP values in its session's time \
+                  zone, and the converted SQL uses the time zone of the DuckDB session that \
+                  runs it.",
         details: Some(
-            "A default Databricks SQL warehouse session reports 'Etc/UTC', and a session that \
-             set its time zone reports the zone as it was set, such as 'Asia/Kolkata'.",
+            "TIMESTAMP literals and casts, CURRENT_TIMESTAMP, CURRENT_DATE, FROM_UNIXTIME, \
+             UNIX_TIMESTAMP, MAKE_TIMESTAMP, TO_TIMESTAMP, FROM_UTC_TIMESTAMP and \
+             TO_UTC_TIMESTAMP, the UNIX_* counts of a TIMESTAMP, and TO_JSON, FROM_JSON, \
+             TO_CSV, FROM_CSV and TO_XML of a TIMESTAMP field are affected, as is \
+             CURRENT_TIMEZONE. A default Databricks SQL warehouse session uses 'Etc/UTC'.",
         ),
         fine_when: "DuckDB runs in the Databricks session's time zone, spelled the same way.",
         wrong_when: "DuckDB runs in another zone, or spells the same zone differently, such as \
-                     'UTC' for 'Etc/UTC': the converted SQL returns that zone, with no error.",
+                     'UTC' for 'Etc/UTC': timestamps, their text and their counts of seconds \
+                     shift by the zones' offset, with no error.",
         failure: DivergenceFailure::Value,
     },
     KnownDifference {

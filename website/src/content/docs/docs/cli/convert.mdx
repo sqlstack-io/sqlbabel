@@ -70,11 +70,13 @@ error[SBL0002]: SQLBabel can't convert RANDN yet
 sqlbabel convert: refused, 1 refusal
 ```
 
-CURRENT_TIMEZONE converts to the time zone of the DuckDB session that runs it, relying on the
+A Databricks statement that reads or returns a TIMESTAMP, or text, dates or counts of seconds made
+from one (such as FROM_UNIXTIME, UNIX_TIMESTAMP, CURRENT_DATE, TO_JSON of a TIMESTAMP field or
+CURRENT_TIMEZONE), converts in the time zone of the DuckDB session that runs it, relying on the
 `databricks_session_zone` known difference. Databricks conversions are proven only in UTC, which a
 default warehouse session reports as `Etc/UTC`, so run DuckDB with `SET TimeZone = 'Etc/UTC'`.
 Confirm it with `--session TIMEZONE=Etc/UTC`, or `TIMEZONE = "Etc/UTC"` under `[project.session]`
-in `sqlbabel.toml`; without it, `convert` warns, and `--strict` refuses CURRENT_TIMEZONE. A
+in `sqlbabel.toml`; without it, `convert` warns, and `--strict` refuses the statement. A
 `sqlbabel.toml` whose `TIMEZONE` is another zone exits 2 and names the file.
 
 | Session parameter | Dialect | Values |

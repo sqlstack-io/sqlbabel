@@ -28,12 +28,18 @@ fn given_a_runtime_guard_when_converting_then_its_divergence_is_recorded_on_the_
         GuardConstructTestCase {
             description: "a text column cast to a timestamp: the guard is the cast's",
             query: "SELECT CAST(s AS TIMESTAMP) AS a FROM input",
-            expected_constructs: &[("timestamp_text", &["cast:TIMESTAMPTZ"])],
+            expected_constructs: &[
+                ("databricks_session_zone", &["node:cast"]),
+                ("timestamp_text", &["cast:TIMESTAMPTZ"]),
+            ],
         },
         GuardConstructTestCase {
             description: "TIMESTAMP of a text column, a function named after its type: the guard is the function's",
             query: "SELECT timestamp(s) AS a FROM input",
-            expected_constructs: &[("timestamp_text", &["fn:TIMESTAMP"])],
+            expected_constructs: &[
+                ("databricks_session_zone", &["fn:TIMESTAMP"]),
+                ("timestamp_text", &["fn:TIMESTAMP"]),
+            ],
         },
         GuardConstructTestCase {
             description: "ENCODE of a text charset: the guard against a charset no rule codes is ENCODE's",
@@ -44,6 +50,10 @@ fn given_a_runtime_guard_when_converting_then_its_divergence_is_recorded_on_the_
             description: "FROM_UTC_TIMESTAMP of a text zone: the guard against a zone no rule reads, and the region names it reads, are the function's",
             query: "SELECT from_utc_timestamp(TIMESTAMP '2024-01-01 00:00:00', s) AS a FROM input",
             expected_constructs: &[
+                (
+                    "databricks_session_zone",
+                    &["fn:FROM_UTC_TIMESTAMP", "node:literal"],
+                ),
                 ("zone_names", &["fn:FROM_UTC_TIMESTAMP"]),
                 ("zone_rules", &["fn:FROM_UTC_TIMESTAMP"]),
             ],
