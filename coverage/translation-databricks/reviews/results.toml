@@ -264,3 +264,9 @@ subject = "declared-refusal:timestamp-seconds-epoch-range"
 sha256 = "95db7e85e0b0d9dcc3106be8476661ff5c92633168574d9b31cb30fa6c566c2b"
 scope = "full"
 reviewed_utc = "2026-12-09T15:10:46Z"
+
+[[signoff]]
+subject = "not-translatable:volumes-storage-and-access-policies"
+sha256 = "d6c089d14cca7e998b674910579854947de8cf40f7850af6ea5f32fc6cabe48e"
+scope = "full"
+reviewed_utc = "2026-12-11T21:40:24Z"

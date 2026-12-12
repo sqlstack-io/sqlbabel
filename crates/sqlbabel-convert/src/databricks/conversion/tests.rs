@@ -8,6 +8,8 @@ mod test_categories;
 mod test_clocks;
 #[path = "tests/test_column_divergences.rs"]
 mod test_column_divergences;
+#[path = "tests/test_column_masks.rs"]
+mod test_column_masks;
 #[path = "tests/test_convert.rs"]
 mod test_convert;
 #[path = "tests/test_convert_effect.rs"]
