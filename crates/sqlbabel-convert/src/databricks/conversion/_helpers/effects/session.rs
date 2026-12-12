@@ -33,12 +33,13 @@ use crate::databricks::conversion::constants::{
     UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
-use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue, SearchPath};
 use crate::databricks::settings::constants::{
-    BYTE_SIZE_UNITS, EVALUATION_SETTINGS, STATEMENT_TIMEOUT_MAX, TIME_ZONE_RESETS, UNSET_TAG,
-    VERBOSE_SETTING,
+    BYTE_SIZE_UNITS, EVALUATION_SETTINGS, PATH_SETTING, STATEMENT_TIMEOUT_MAX, TIME_ZONE_RESETS,
+    UNSET_TAG, VERBOSE_SETTING,
 };
 use crate::databricks::settings::main::_inert_kind::inert_kind;
+use crate::databricks::settings::main::_search_path::search_path_named;
 use crate::databricks::statement_keys::constants::{
     QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REFRESH_FUNCTION_KEY,
 };
@@ -326,6 +327,10 @@ pub(crate) fn set(
             }
             continue;
         }
+        if field(item, "kind").is_null() && names(field(item, "name"), PATH_SETTING) {
+            catalog.path = search_path(item, catalog)?.zip(setting_key(field(item, "name")));
+            continue;
+        }
         if field(item, "kind").is_null() && inert_setting(item)? {
             match query_tag(item) {
                 Some((tag, Some(value))) => {
@@ -408,6 +413,29 @@ fn names(name: &Value, setting: &str) -> bool {
         .is_some_and(|named| named.eq_ignore_ascii_case(setting))
 }
 
+/// The search path `SET PATH = ...` sets, `None` for the default path. A path other than those SEARCH_PATHS lists is refused, as is one set after `USE` moved the session, whose current schema is no longer the case's.
+fn search_path(
+    item: &serde_json::Map<String, Value>,
+    catalog: &Catalog,
+) -> Result<Option<SearchPath>, Refusal> {
+    let name = field(item, "name");
+    if catalog.position.is_some() {
+        return Err(refused_setting(
+            name,
+            "no rule converts SET PATH after USE moved the session".to_owned(),
+        ));
+    }
+    let path = search_path_named(field(item, "value"));
+    match path {
+        Some(SearchPath::Default) => Ok(None),
+        Some(path) => Ok(Some(path)),
+        None => Err(refused_setting(
+            name,
+            "no rule converts a search path other than DEFAULT_PATH, SYSTEM_PATH, or SYSTEM_PATH, CURRENT_SCHEMA".to_owned(),
+        )),
+    }
+}
+
 /// The session's query tags after `SET QUERY_TAGS['key'] = UNSET` removes the tag `key`. Unsetting a tag the session does not hold is refused, as is one where the case reads what the SET returns: no recording shows either.
 fn unset_tag(tag: &str, catalog: &Catalog) -> Result<Vec<(String, String)>, Refusal> {
     let held = catalog.query_tags.iter().any(|(key, _)| key == tag);
@@ -479,6 +507,10 @@ pub(crate) fn reset(
         catalog.zone = None;
         catalog.zone_key = None;
         return Ok(SESSION_START.to_owned());
+    }
+    if named.eq_ignore_ascii_case(PATH_SETTING) {
+        catalog.path = None;
+        return Ok(INERT_STATEMENT.to_owned());
     }
     if let Some(at) = catalog
         .unreset

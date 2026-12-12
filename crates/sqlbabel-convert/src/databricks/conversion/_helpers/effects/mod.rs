@@ -3,6 +3,7 @@ pub(crate) mod catalog;
 pub(crate) mod functions;
 pub(crate) mod listings;
 pub(crate) mod maintenance;
+pub(crate) mod masks;
 pub(crate) mod materialized;
 pub(crate) mod namespaces;
 pub(crate) mod objects;

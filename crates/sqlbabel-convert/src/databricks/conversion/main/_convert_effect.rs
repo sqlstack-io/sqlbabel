@@ -9,7 +9,6 @@ use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
 use crate::databricks::conversion::_helpers::effects::namespaces::scripted_names;
 use crate::databricks::conversion::_helpers::effects::probes::duckdb_probe;
 use crate::databricks::conversion::_helpers::effects::statements::{effect_statement, own_key};
-use crate::databricks::conversion::_helpers::support::guards::log_guard_divergences;
 use crate::databricks::conversion::_helpers::support::tree::refused;
 use crate::databricks::conversion::constants::{
     DDL_RESULT, LISTING_UTILITIES, RETURNED_STATEMENTS, RETURNED_UTILITIES, SESSION_PROBE,
@@ -75,14 +74,23 @@ pub(crate) fn convert_effect(
                 .to_owned(),
         ));
     }
+    if probes.iter().any(|probe| {
+        probe
+            .table
+            .as_deref()
+            .and_then(|table| catalog.masked(table))
+            .is_some()
+    }) {
+        return Err(refused(
+            "probe",
+            "a probe reads a masked table, which no recording shows Databricks returning to the probe".to_owned(),
+        ));
+    }
     let home = catalog.position.is_some();
     let probes: Vec<String> = probes
         .iter()
         .map(|probe| duckdb_probe(probe, home))
         .collect::<Result<_, _>>()?;
-    for sql in setup.iter().chain(&statements).chain(&probes) {
-        log_guard_divergences(sql, &log);
-    }
     Ok(ConvertedEffect {
         setup,
         statements,

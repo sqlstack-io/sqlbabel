@@ -414,6 +414,17 @@ pub enum InertValue {
     Seconds,
 }
 
+/// The search path a Databricks session resolves an unqualified function name on, as `SET PATH` sets it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SearchPath {
+    /// `DEFAULT_PATH`, the path a session starts with: the built-in functions, then the current schema's.
+    Default,
+    /// `SYSTEM_PATH`: the built-in functions alone, so a function of the current schema resolves only by a qualified name.
+    System,
+    /// `SYSTEM_PATH, CURRENT_SCHEMA`: the built-in functions, then the current schema's.
+    SystemThenSchema,
+}
+
 /// Which way a shift moves bits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shift {

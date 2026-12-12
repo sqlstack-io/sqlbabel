@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
+use crate::databricks::conversion::_helpers::effects::masks::mask_action;
 use crate::databricks::conversion::_helpers::effects::objects::{
     column_definition, column_sql, foreign_key, key_columns,
 };
@@ -76,6 +77,7 @@ pub(crate) fn alter_table(
             }
             "AlterColumn" => alter_column(&name, payload, (catalog, log))?,
             "SetTableProperties" => set_properties(&name, payload, catalog)?,
+            "SetProperty" => mask_action(&name, payload, catalog)?,
             "UnsetTableProperties" => unset_properties(payload)?,
             "AddConstraint" => add_constraint(&name, payload, (catalog, log))?,
             "DropConstraint" => drop_constraint(&name, payload, (catalog, log))?,
@@ -211,6 +213,7 @@ fn drop_column(
         return Ok(INERT_STATEMENT.to_owned());
     }
     let column = relation.column(&column)?.name.clone();
+    unmasked(relation, &column, "drop_column")?;
     if relation.layout.contains(&column) || keyed(relation, &column) {
         return Err(refused(
             "drop_column",
@@ -233,6 +236,19 @@ fn drop_column(
     ))
 }
 
+/// Refuses `column` of `relation` when a mask covers it, as no recording shows what Databricks does to the mask.
+fn unmasked(relation: &Relation, column: &str, kind: &str) -> Result<(), Refusal> {
+    match relation.mask(column) {
+        Some(_) => Err(refused(
+            kind,
+            format!(
+                "`{column}` is masked, and no recording shows what Databricks does to its mask"
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+
 /// `RENAME COLUMN c TO d`, on a table with column mapping.
 fn rename_column(
     table: &str,
@@ -245,6 +261,7 @@ fn rename_column(
     let new = plain_name(&identifier(field(rename, "new_name"))?, "rename_column")?;
     let relation = catalog.relation_mut(table)?;
     let old = relation.column(&old)?.name.clone();
+    unmasked(relation, &old, "rename_column")?;
     if relation.has_column(&new) {
         return Err(refused(
             "rename_column",
@@ -287,6 +304,14 @@ fn rename_table(
         return Err(refused(
             "rename_table",
             format!("`{target}` exists, and Databricks raises an error DuckDB words otherwise"),
+        ));
+    }
+    if !catalog.relation(table)?.masks.is_empty() {
+        return Err(refused(
+            "rename_table",
+            format!(
+                "`{table}` has a column mask, and no recording shows whether Databricks keeps it when the table is renamed"
+            ),
         ));
     }
     catalog.unviewed("rename_table", None)?;

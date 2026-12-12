@@ -16,8 +16,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::databricks_type;
 use crate::databricks::conversion::constants::{
-    BUILTIN_FUNCTIONS, CALL_KINDS, DDL_RULE, FROM_CLAUSE, FROM_RELATIONS, INERT_STATEMENT,
-    LAMBDA_KIND, LITERAL_KIND, MAX_TREE_DEPTH, SET_OPERATION_KINDS,
+    BOUND_COLUMN, BUILTIN_FUNCTIONS, CALL_KINDS, COLUMN_KIND, DDL_RULE, FROM_CLAUSE,
+    FROM_RELATIONS, INERT_STATEMENT, LAMBDA_KIND, LITERAL_KIND, MAX_TREE_DEPTH,
+    SET_OPERATION_KINDS,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -70,6 +71,9 @@ pub(crate) fn create_function(
     comment_only(list(create, "options"))?;
     let temporary = flag(create, "temporary");
     let (replace, if_not_exists) = (flag(create, "or_replace"), flag(create, "if_not_exists"));
+    if replace && catalog.masking(&name) {
+        return Err(masking_refusal("create_function", &name));
+    }
     if let Some(existing) = catalog.function(&name) {
         match (existing.temporary == temporary, replace, if_not_exists) {
             (true, false, true) => return Ok(INERT_STATEMENT.to_owned()),
@@ -156,6 +160,9 @@ pub(crate) fn drop_function(
     catalog.outside_transaction("drop_function")?;
     let name = object_name(field(drop, "name"))?;
     unqualified(&name, "drop_function")?;
+    if catalog.masking(&name) {
+        return Err(masking_refusal("drop_function", &name));
+    }
     let if_exists = flag(drop, "if_exists");
     if !if_exists && catalog.function(&name).is_none() && !builtin(&name) {
         return Ok(missing_raise(&format!("the function `{name}`"), log));
@@ -436,6 +443,30 @@ fn selects(node: &Value) -> Result<Vec<&Map<String, Value>>, Refusal> {
     }
 }
 
+/// The SQL functions the case created that `node` calls by name, in the order called.
+pub(crate) fn case_calls<'a>(node: &Value, catalog: &'a Catalog) -> Vec<&'a Function> {
+    let mut called: Vec<&'a Function> = Vec::new();
+    let mut pending: Vec<&Value> = vec![node];
+    while let Some(node) = pending.pop() {
+        match node {
+            Value::Object(fields) => {
+                if let Some((kind, call)) = node_kind(node)
+                    && CALL_KINDS.contains(&kind)
+                    && let Some(function) = field_of(call, "name")
+                        .as_str()
+                        .and_then(|name| catalog.function(name))
+                {
+                    called.push(function);
+                }
+                pending.extend(fields.values().rev());
+            }
+            Value::Array(items) => pending.extend(items.iter().rev()),
+            _ => {}
+        }
+    }
+    called
+}
+
 /// `node` with every call of a SQL function the case created replaced by its body, the arguments in place: a value function anywhere a value goes, a table function only as a relation of FROM.
 pub(crate) fn inlined(
     node: &Value,
@@ -547,9 +578,17 @@ fn call_body(
     }
     let mut replacements: Vec<(String, Value)> = Vec::new();
     for (parameter, given) in function.parameters.iter().zip(bound) {
-        let node = match (given, &parameter.default) {
-            (Some(node), _) => argument(node, parameter.data_type, (catalog, log))?,
-            (None, Some(default)) => default,
+        let replacement = match (given, &parameter.default) {
+            (Some(node), _)
+                if !relation && node_kind(node).is_some_and(|(kind, _)| kind == COLUMN_KIND) =>
+            {
+                bound_column(node, &parameter.type_node)
+            }
+            (Some(node), _) => cast(
+                argument(node, parameter.data_type, (catalog, log))?,
+                &parameter.type_node,
+            ),
+            (None, Some(default)) => cast(default, &parameter.type_node),
             (None, None) => {
                 return Err(refused_call(
                     name,
@@ -557,7 +596,7 @@ fn call_body(
                 ));
             }
         };
-        replacements.push((parameter.name.clone(), cast(node, &parameter.type_node)));
+        replacements.push((parameter.name.clone(), replacement));
     }
     let body = replaced(&function.body, &replacements);
     match (&function.returns, relation) {
@@ -579,9 +618,25 @@ fn call_body(
     }
 }
 
+/// The value of `function`, a one-parameter value function, for `argument`, an expression every read evaluates alike, such as a column: the body with the parameter replaced by the argument cast to its type, cast to the return type. A body reads nothing but its parameters, so the argument cannot name another thing in it.
+pub(crate) fn applied(function: &Function, argument: &Value) -> Option<Value> {
+    match (function.parameters.as_slice(), &function.returns) {
+        ([parameter], Returns::Value(_, type_node)) => {
+            let replacements = [(parameter.name.clone(), cast(argument, &parameter.type_node))];
+            Some(cast(&replaced(&function.body, &replacements), type_node))
+        }
+        _ => None,
+    }
+}
+
 /// `{"paren": CAST(node AS type)}`, which the converter reads as Databricks reads the cast.
 fn cast(node: &Value, type_node: &Value) -> Value {
     json!({ "paren": { "this": { "cast": { "this": node, "to": type_node } } } })
+}
+
+/// The column `node` a value function's call passes, cast to the parameter's type and marked so the cast converts only when the column already has that type: Databricks coerces any other type by its own rules. A body reads nothing but its parameters, so the column cannot mean another thing inside it, and reading a column twice reads one value.
+fn bound_column(node: &Value, type_node: &Value) -> Value {
+    json!({ "paren": { "this": { "cast": { "this": node, "to": type_node, BOUND_COLUMN: true } } } })
 }
 
 /// `node` with each unqualified column naming a parameter replaced, compared without case.
@@ -648,6 +703,14 @@ fn node_of(kind: &str, payload: Value) -> Value {
     let mut node = Map::new();
     node.insert(kind.to_owned(), payload);
     Value::Object(node)
+}
+
+/// The refusal of replacing or dropping `name` while a column mask names it, which no recording shows.
+fn masking_refusal(kind: &str, name: &str) -> Refusal {
+    refused(
+        kind,
+        format!("`{name}` masks a column, and no recording shows what Databricks does to the mask"),
+    )
 }
 
 /// A missing-rule refusal of a call of the SQL function `name`.
