@@ -98,7 +98,8 @@ pub(crate) fn window_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
                 format!("BigQuery's {name} takes a window that only partitions"),
             ));
         }
-        return percentile(&name, &values, &window.sql);
+        let respect_nulls = field(call, "ignore_nulls").as_bool() == Some(false);
+        return percentile(&name, &values, &window.sql, respect_nulls);
     }
     let lower = name.to_ascii_lowercase();
     let (sql, data_type) = match (name.as_str(), values.as_slice(), args) {

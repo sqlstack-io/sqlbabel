@@ -5,6 +5,28 @@
 # sets aside are uncited. See README.md.
 
 [[obligation]]
+id = "bq.functions.aggregate.any-value.t002"
+form = "bq.functions.aggregate.any-value"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "ANY_VALUE over a partition whose rows hold one value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.any-value.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.any-value.t003"
+form = "bq.functions.aggregate.any-value"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "ANY_VALUE with HAVING MAX and HAVING MIN, each group's deciding value unique. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.any-value.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "bq.functions.aggregate.any-value.t001"
 form = "bq.functions.aggregate.any-value"
 kind = "type_combination"
@@ -335,6 +357,17 @@ cases = ["cases/translation/functions/aggregate.bit-xor.toml#t005_type"]
 required = true
 
 [[obligation]]
+id = "bq.functions.aggregate.count.t008"
+form = "bq.functions.aggregate.count"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "COUNT over a partitioned window ordered ascending, a running count. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.count.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.aggregate.count.t001"
 form = "bq.functions.aggregate.count"
 kind = "type_combination"
@@ -409,6 +442,17 @@ note = "COUNT(*)."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregate.count.toml#t008_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.countif.t006"
+form = "bq.functions.aggregate.countif"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "COUNTIF over a partitioned window ordered ascending and descending. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.countif.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -555,6 +599,17 @@ cases = ["cases/translation/functions/aggregate.logical-or.toml#t003_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.aggregate.max.t010"
+form = "bq.functions.aggregate.max"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "MAX over a partitioned window ordered ascending and descending. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.aggregate.max.t001"
 form = "bq.functions.aggregate.max"
 kind = "type_combination"
@@ -673,6 +728,17 @@ note = "MAX_BY per group."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregate.max-by.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min.t010"
+form = "bq.functions.aggregate.min"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "MIN over a partitioned window ordered ascending and descending. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -6165,6 +6231,17 @@ cases = ["cases/translation/functions/json.json-array-insert.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.json.json-extract.t007"
+form = "bq.functions.json.json-extract"
+kind = "type_combination"
+target = "STRING"
+note = "JSON_EXTRACT of a JSON-formatted STRING where the path selects a JSON null, BigQuery's documented examples JSON_EXTRACT('null', '$') and a null member: SQL NULL, beside a string \"null\". Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.json.json-extract.t001"
 form = "bq.functions.json.json-extract"
 kind = "type_combination"
@@ -6580,6 +6657,17 @@ note = "JSON_QUERY of a number 1e15 known only as the query runs, which BigQuery
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-query.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.json.json-query.t008"
+form = "bq.functions.json.json-query"
+kind = "type_combination"
+target = "STRING"
+note = "JSON_QUERY of a JSON-formatted STRING where the path selects a JSON null, which BigQuery documents as SQL NULL, beside a string, a missing member and the whole document. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-query.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -7207,6 +7295,17 @@ note = "STRING(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.string.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.json.to-json.t008"
+form = "bq.functions.json.to-json"
+kind = "type_combination"
+target = "INT64"
+note = "TO_JSON with stringify_wide_numbers => FALSE writes every number as a number. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.to-json.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -9498,6 +9597,17 @@ cases = ["cases/translation/functions/mathematical.trunc.toml#t010_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.navigation.first-value.t005"
+form = "bq.functions.navigation.first-value"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "FIRST_VALUE with RESPECT NULLS over an explicitly ascending ORDER BY, whose first row holds a NULL value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.first-value.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.navigation.first-value.t001"
 form = "bq.functions.navigation.first-value"
 kind = "type_combination"
@@ -9539,6 +9649,17 @@ note = "FIRST_VALUE(x2) over one NULL row."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/navigation.first-value.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.lag.t005"
+form = "bq.functions.navigation.lag"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "LAG over an explicitly ascending ORDER BY, NULL first. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.lag.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -9586,6 +9707,17 @@ cases = ["cases/translation/functions/navigation.lag.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.navigation.last-value.t005"
+form = "bq.functions.navigation.last-value"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "LAST_VALUE with RESPECT NULLS over an explicitly ascending ORDER BY. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.last-value.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.navigation.last-value.t001"
 form = "bq.functions.navigation.last-value"
 kind = "type_combination"
@@ -9630,6 +9762,17 @@ cases = ["cases/translation/functions/navigation.last-value.toml#t005_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.navigation.lead.t004"
+form = "bq.functions.navigation.lead"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "LEAD over an explicitly ascending ORDER BY, NULL first. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.lead.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.navigation.lead.t001"
 form = "bq.functions.navigation.lead"
 kind = "type_combination"
@@ -9660,6 +9803,17 @@ note = "LEAD(x2, 1, -1) over one NULL row."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/navigation.lead.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.nth-value.t005"
+form = "bq.functions.navigation.nth-value"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "NTH_VALUE with RESPECT NULLS over an explicitly ascending ORDER BY. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.nth-value.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -9740,6 +9894,28 @@ cases = ["cases/translation/functions/navigation.percentile-cont.hand.toml#h003"
 required = true
 
 [[obligation]]
+id = "bq.functions.navigation.percentile-cont.t006"
+form = "bq.functions.navigation.percentile-cont"
+kind = "type_combination"
+target = "INT64"
+note = "PERCENTILE_CONT with RESPECT NULLS, BigQuery's documented example: the NULL counts as a row and sorts first, so 0 gives NULL and 0.01 gives 0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-cont.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-cont.t007"
+form = "bq.functions.navigation.percentile-cont"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "PERCENTILE_CONT with RESPECT NULLS over partitions holding NULLs before NaN, a single value, and only NULLs, at percentiles that land on and between NULLs. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-cont.hand.toml#h005"]
+required = true
+
+[[obligation]]
 id = "bq.functions.navigation.percentile-cont.t001"
 form = "bq.functions.navigation.percentile-cont"
 kind = "type_combination"
@@ -9781,6 +9957,28 @@ note = "PERCENTILE_DISC of FLOAT64 with NaN, which BigQuery orders first (probes
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/navigation.percentile-disc.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-disc.t005"
+form = "bq.functions.navigation.percentile-disc"
+kind = "type_combination"
+target = "STRING"
+note = "PERCENTILE_DISC with RESPECT NULLS, BigQuery's documented example: the NULL counts as a row and sorts first, so 0 gives NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-disc.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-disc.t006"
+form = "bq.functions.navigation.percentile-disc"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "PERCENTILE_DISC with RESPECT NULLS over partitions holding NULLs before NaN and only NULLs. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-disc.hand.toml#h004"]
 required = true
 
 [[obligation]]
@@ -10048,6 +10246,17 @@ cases = ["cases/translation/functions/net.net-safe-ip-from-string.toml#t002_null
 required = true
 
 [[obligation]]
+id = "bq.functions.numbering.cume-dist.t005"
+form = "bq.functions.numbering.cume-dist"
+kind = "type_combination"
+target = "INT64"
+note = "CUME_DIST over an explicitly ascending ORDER BY with ties and NULLs. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.cume-dist.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.numbering.cume-dist.t001"
 form = "bq.functions.numbering.cume-dist"
 kind = "type_combination"
@@ -10089,6 +10298,17 @@ note = "CUME_DIST() over one NULL row."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/numbering.cume-dist.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.dense-rank.t005"
+form = "bq.functions.numbering.dense-rank"
+kind = "type_combination"
+target = "INT64"
+note = "DENSE_RANK over an explicitly ascending ORDER BY with ties and NULLs. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.dense-rank.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -10136,6 +10356,17 @@ cases = ["cases/translation/functions/numbering.dense-rank.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.numbering.ntile.t004"
+form = "bq.functions.numbering.ntile"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "NTILE over an explicitly ascending ORDER BY, NULL first. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.ntile.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.numbering.ntile.t001"
 form = "bq.functions.numbering.ntile"
 kind = "type_combination"
@@ -10166,6 +10397,17 @@ note = "NTILE(2) over one NULL row."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/numbering.ntile.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.percent-rank.t005"
+form = "bq.functions.numbering.percent-rank"
+kind = "type_combination"
+target = "INT64"
+note = "PERCENT_RANK over an explicitly ascending ORDER BY with ties and NULLs. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.percent-rank.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -10213,6 +10455,17 @@ cases = ["cases/translation/functions/numbering.percent-rank.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.numbering.rank.t005"
+form = "bq.functions.numbering.rank"
+kind = "type_combination"
+target = "INT64"
+note = "RANK over an explicitly ascending ORDER BY with ties and NULLs. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.rank.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.numbering.rank.t001"
 form = "bq.functions.numbering.rank"
 kind = "type_combination"
@@ -10254,6 +10507,17 @@ note = "RANK() over one NULL row."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/numbering.rank.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.row-number.t005"
+form = "bq.functions.numbering.row-number"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "ROW_NUMBER over an explicitly ascending ORDER BY, NULL first. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.row-number.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -10433,6 +10697,17 @@ cases = ["cases/translation/functions/range.range-start.toml#t004_type"]
 required = true
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.corr.t005"
+form = "bq.functions.statistical-aggregate.corr"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "CORR over a partition whose pairs vary. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.corr.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.corr.t001"
 form = "bq.functions.statistical-aggregate.corr"
 kind = "type_combination"
@@ -10474,6 +10749,17 @@ note = "CORR(x1, x2) over only NULL values."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/statistical-aggregate.corr.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-pop.t005"
+form = "bq.functions.statistical-aggregate.covar-pop"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "COVAR_POP over a partitioned window ordered ascending. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.covar-pop.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -10521,6 +10807,17 @@ cases = ["cases/translation/functions/statistical-aggregate.covar-pop.toml#t004_
 required = true
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.covar-samp.t005"
+form = "bq.functions.statistical-aggregate.covar-samp"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "COVAR_SAMP over a partitioned window ordered descending. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.covar-samp.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.covar-samp.t001"
 form = "bq.functions.statistical-aggregate.covar-samp"
 kind = "type_combination"
@@ -10562,6 +10859,50 @@ note = "COVAR_SAMP(x1, x2) over only NULL values."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/statistical-aggregate.covar-samp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev.t005"
+form = "bq.functions.statistical-aggregate.stddev"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV of DISTINCT values in each group. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev.t006"
+form = "bq.functions.statistical-aggregate.stddev"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV over a partitioned window ordered ascending. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev.t007"
+form = "bq.functions.statistical-aggregate.stddev"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV of DISTINCT INT64 values in each group, with repeats. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev.t008"
+form = "bq.functions.statistical-aggregate.stddev"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV of DISTINCT FLOAT64 values where -0.0 and 0.0, and two NaNs, are one value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev.hand.toml#h004"]
 required = true
 
 [[obligation]]
@@ -10609,6 +10950,50 @@ cases = ["cases/translation/functions/statistical-aggregate.stddev.toml#t004_nul
 required = true
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-pop.t005"
+form = "bq.functions.statistical-aggregate.stddev-pop"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV_POP of DISTINCT values in each group. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-pop.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-pop.t006"
+form = "bq.functions.statistical-aggregate.stddev-pop"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV_POP over a partitioned window ordered descending. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-pop.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-pop.t007"
+form = "bq.functions.statistical-aggregate.stddev-pop"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV_POP of DISTINCT INT64 values in each group, with repeats. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-pop.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-pop.t008"
+form = "bq.functions.statistical-aggregate.stddev-pop"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV_POP of DISTINCT FLOAT64 values where -0.0 and 0.0, and two NaNs, are one value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-pop.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.stddev-pop.t001"
 form = "bq.functions.statistical-aggregate.stddev-pop"
 kind = "type_combination"
@@ -10650,6 +11035,50 @@ note = "STDDEV_POP(x1) over only NULL values."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/statistical-aggregate.stddev-pop.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-samp.t005"
+form = "bq.functions.statistical-aggregate.stddev-samp"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV_SAMP of DISTINCT values in each group. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-samp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-samp.t006"
+form = "bq.functions.statistical-aggregate.stddev-samp"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV_SAMP over a partitioned window ordered ascending. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-samp.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-samp.t007"
+form = "bq.functions.statistical-aggregate.stddev-samp"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV_SAMP of DISTINCT INT64 values in each group, with repeats. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-samp.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-samp.t008"
+form = "bq.functions.statistical-aggregate.stddev-samp"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "STDDEV_SAMP of DISTINCT FLOAT64 values where -0.0 and 0.0, and two NaNs, are one value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-samp.hand.toml#h004"]
 required = true
 
 [[obligation]]
@@ -10697,6 +11126,50 @@ cases = ["cases/translation/functions/statistical-aggregate.stddev-samp.toml#t00
 required = true
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.var-pop.t005"
+form = "bq.functions.statistical-aggregate.var-pop"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VAR_POP of DISTINCT values in each group. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-pop.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-pop.t006"
+form = "bq.functions.statistical-aggregate.var-pop"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VAR_POP over a partitioned window ordered ascending. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-pop.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-pop.t007"
+form = "bq.functions.statistical-aggregate.var-pop"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VAR_POP of DISTINCT INT64 values in each group, with repeats. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-pop.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-pop.t008"
+form = "bq.functions.statistical-aggregate.var-pop"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VAR_POP of DISTINCT FLOAT64 values where -0.0 and 0.0, and two NaNs, are one value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-pop.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.var-pop.t001"
 form = "bq.functions.statistical-aggregate.var-pop"
 kind = "type_combination"
@@ -10741,6 +11214,50 @@ cases = ["cases/translation/functions/statistical-aggregate.var-pop.toml#t004_nu
 required = true
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.var-samp.t005"
+form = "bq.functions.statistical-aggregate.var-samp"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VAR_SAMP of DISTINCT values in each group. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-samp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-samp.t006"
+form = "bq.functions.statistical-aggregate.var-samp"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VAR_SAMP over a partitioned window ordered descending. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-samp.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-samp.t007"
+form = "bq.functions.statistical-aggregate.var-samp"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VAR_SAMP of DISTINCT INT64 values in each group, with repeats. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-samp.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-samp.t008"
+form = "bq.functions.statistical-aggregate.var-samp"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VAR_SAMP of DISTINCT FLOAT64 values where -0.0 and 0.0, and two NaNs, are one value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-samp.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.var-samp.t001"
 form = "bq.functions.statistical-aggregate.var-samp"
 kind = "type_combination"
@@ -10782,6 +11299,50 @@ note = "VAR_SAMP(x1) over only NULL values."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/statistical-aggregate.var-samp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.variance.t005"
+form = "bq.functions.statistical-aggregate.variance"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VARIANCE of DISTINCT values in each group. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.variance.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.variance.t006"
+form = "bq.functions.statistical-aggregate.variance"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VARIANCE over a partitioned window ordered descending. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.variance.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.variance.t007"
+form = "bq.functions.statistical-aggregate.variance"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VARIANCE of DISTINCT INT64 values in each group, with repeats. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.variance.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.variance.t008"
+form = "bq.functions.statistical-aggregate.variance"
+kind = "type_combination"
+target = "STRING, INT64, FLOAT64"
+note = "VARIANCE of DISTINCT FLOAT64 values where -0.0 and 0.0, and two NaNs, are one value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.variance.hand.toml#h004"]
 required = true
 
 [[obligation]]
@@ -14126,6 +14687,17 @@ note = "DATETIME_BUCKET(x1, x2, x3) with NULL as argument 3."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/time-series.datetime-bucket.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.time-series.gap-fill.t003"
+form = "bq.functions.time-series.gap-fill"
+kind = "type_combination"
+target = "DATETIME, INT64"
+note = "GAP_FILL with ignore_null_values => TRUE carries the last non-NULL value past a NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time-series.gap-fill.hand.toml#h001"]
 required = true
 
 [[obligation]]

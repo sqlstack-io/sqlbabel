@@ -357,6 +357,154 @@ fn given_session_settings_when_converted_then_later_statements_convert_under_the
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "without ANSI mode, a text that names no integer casts to NULL",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT CAST('q' AS INT), 'cast'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT CAST(NULL AS INTEGER) AS \"sqlbabel_column_0\", 'cast' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, a division by zero gives NULL",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT CAST(1 / 0 AS INT), 'div'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT CAST(NULL AS INTEGER) AS \"sqlbabel_column_0\", 'div' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, digits a TINYINT does not hold cast to NULL, and digits it holds keep their value",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT CAST('300' AS TINYINT), 'big'",
+                "INSERT INTO t SELECT CAST('-12' AS TINYINT), 'small'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT CAST(NULL AS TINYINT) AS \"sqlbabel_column_0\", 'big' AS \"sqlbabel_column_1\"",
+                "INSERT INTO \"t\" SELECT CAST('-12' AS TINYINT) AS \"sqlbabel_column_0\", 'small' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, arithmetic of integer literals whose result fits INT converts",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT 2 + 3 * -4, 'sum'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT (2 + (3 * -4)) AS \"sqlbabel_column_0\", 'sum' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, arithmetic of integer literals that overflows INT is refused, as Databricks wraps it and DuckDB raises",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT 2147483647 + 1, 'over'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "overflows INT",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, a minus written on a literal is part of it, so -2147483648 is an INT and -2147483648 + 1 fits",
+            setup: &["CREATE TABLE t (a BIGINT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT -2147483648 + 1, 'low'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT (CAST(-2147483648 AS BIGINT) + CAST(1 AS BIGINT)) AS \"sqlbabel_column_0\", 'low' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, -2147483648 - 1 overflows INT, which Databricks wraps before a BIGINT column stores it, so it is refused",
+            setup: &["CREATE TABLE t (a BIGINT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT -2147483648 - 1, 'low'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "result -2147483649 overflows INT",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, a minus on a parenthesised literal negates a BIGINT, so -(2147483648) - 1 fits",
+            setup: &["CREATE TABLE t (a BIGINT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT -(2147483648) - 1, 'wide'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT (CAST(-2147483648 AS BIGINT) - CAST(1 AS BIGINT)) AS \"sqlbabel_column_0\", 'wide' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, arithmetic of a column is refused, as nothing shows it cannot overflow",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET ANSI_MODE = FALSE", "UPDATE t SET a = a + 1"],
+            expected_statements: &[],
+            expected_refusal: "a statement other than an INSERT after SET ANSI_MODE = FALSE",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, an INSERT of a SELECT reading a table is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT a * 2, b FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "reads a table or clauses after SET ANSI_MODE = FALSE",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, a text of digits and letters cast to an integer type is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT CAST('5.7' AS INT), 'x'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "a cast of the text `5.7` to an integer type",
+        },
+        EffectTestCase {
+            description: "ANSI mode set to the quoted text 'false' is not FALSE, so a later statement is still refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = 'false'",
+                "INSERT INTO t SELECT CAST('q' AS INT), 'cast'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "after SET ANSI_MODE changed how Databricks evaluates it",
+        },
+        EffectTestCase {
+            description: "ANSI mode off beside another evaluation setting is refused by that setting",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "SET LEGACY_TIME_PARSER_POLICY = LEGACY",
+                "INSERT INTO t SELECT CAST('q' AS INT), 'cast'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "changed how Databricks evaluates it",
+        },
+        EffectTestCase {
             description: "a bare SET and SET -v list settings and change nothing, where the case does not read them",
             setup: &[],
             statements: &["SET", "SET -v"],

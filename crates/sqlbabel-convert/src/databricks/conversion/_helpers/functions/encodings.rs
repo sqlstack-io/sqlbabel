@@ -6,12 +6,14 @@ use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::functions::arrays::captured;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
+use crate::databricks::conversion::_helpers::functions::strings::utf16_units;
 use crate::databricks::conversion::constants::{
-    BASE64_ALPHABET, BASE64_LINE, BASE64_READING_ERROR, BASE64_UNIT_ERROR, BASE64_UNITS,
-    BASE64_UNPADDED, CHARSET_ERROR, CHARSETS, HEX_MIXED_ERROR, HEX_READING_ERROR, HEX_TEXT,
-    LAMBDA_ELEMENT, ODD_HEX_ERROR, ODD_HEX_TEXT, REPLACEMENT_CHARACTER, SUPPLEMENTARY_CHARACTER,
-    UNCODED_CHARSET_ERROR, URL_DIGIT_ERROR, URL_ESCAPE_ERROR, URL_JAVA_DIGITS,
-    URL_MALFORMED_ESCAPE, UTF8_CHARSET, UTF8_MALFORMED, UTF8_SEQUENCE,
+    ASCII_CHARSET, ASCII_HEX, BASE64_ALPHABET, BASE64_LINE, BASE64_READING_ERROR,
+    BASE64_UNIT_ERROR, BASE64_UNITS, BASE64_UNPADDED, CHARSET_ERROR, CHARSETS, HEX_MIXED_ERROR,
+    HEX_READING_ERROR, HEX_TEXT, LAMBDA_ELEMENT, ODD_HEX_ERROR, ODD_HEX_TEXT,
+    REPLACEMENT_CHARACTER, SUPPLEMENTARY_CHARACTER, UNCODED_CHARSET_ERROR, URL_DIGIT_ERROR,
+    URL_ESCAPE_ERROR, URL_JAVA_DIGITS, URL_MALFORMED_ESCAPE, UTF8_CHARSET, UTF8_MALFORMED,
+    UTF8_SEQUENCE, UTF16BE_CHARSET,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -162,35 +164,59 @@ fn url_decode(values: &[Emitted], try_decode: bool) -> Option<Emitted> {
     ))
 }
 
-/// `ENCODE(s, charset)` with `encode`, else `DECODE(b, charset)`, in UTF-8: NULL before the charset is read, raising for any other charset.
+/// `ENCODE(s, charset)` with `encode`, else `DECODE(b, charset)`: in UTF-8, in US-ASCII for ASCII text or bytes, and for `ENCODE` in UTF-16BE; NULL before the charset is read, raising for any other charset or for US-ASCII of anything else.
 fn charset_coded(values: &[Emitted], encode: bool) -> Option<Emitted> {
     let [value, charset] = values else {
         return None;
     };
-    let sql = match (value.data_type, encode) {
-        (DatabricksType::String, true) => format!("encode({})", value.sql),
-        (DatabricksType::Binary, false) if !captured(&value.sql) => replaced_utf8(&value.sql),
-        (DatabricksType::String, false) => value.sql.clone(),
+    let v = &value.sql;
+    let ascii_text = format!("NOT regexp_matches({v}, '[^\\x00-\\x7F]')");
+    let (sql, ascii, utf16) = match (value.data_type, encode) {
+        (DatabricksType::String, true) => (format!("encode({v})"), ascii_text, utf16be_encoded(v)),
+        (DatabricksType::Binary, false) if !captured(v) => (
+            replaced_utf8(v),
+            format!("regexp_full_match(hex({v}), '{ASCII_HEX}')"),
+            None,
+        ),
+        (DatabricksType::String, false) => (v.clone(), ascii_text, None),
         _ => return None,
     };
     if charset.data_type != DatabricksType::String {
         return None;
     }
-    let (v, c) = (&value.sql, &charset.sql);
+    let c = &charset.sql;
     let named: Vec<String> = CHARSETS.iter().map(|name| format!("'{name}'")).collect();
     let data_type = match encode {
         true => DatabricksType::Binary,
         false => DatabricksType::String,
     };
+    let utf16 = utf16
+        .map(|utf16| format!("WHEN lower({c}) = '{UTF16BE_CHARSET}' THEN {utf16} "))
+        .unwrap_or_default();
     Some(typed(
         format!(
             "(CASE WHEN {v} IS NULL OR {c} IS NULL THEN NULL \
              WHEN lower({c}) = '{UTF8_CHARSET}' THEN {sql} \
+             WHEN lower({c}) = '{ASCII_CHARSET}' AND {ascii} THEN {sql} \
+             {utf16}\
              WHEN lower({c}) IN ({}) THEN error('{UNCODED_CHARSET_ERROR}') \
              ELSE error('{ARGUMENT_REJECTED}: {CHARSET_ERROR}') END)",
             named.join(", ")
         ),
         data_type,
+    ))
+}
+
+/// The bytes of `text` in UTF-16BE: each UTF-16 code unit, a character above U+FFFF as its two surrogates, high byte first; `None` where `text` names a lambda parameter, which DuckDB misreads inside lambdas of the same name.
+fn utf16be_encoded(text: &str) -> Option<String> {
+    if captured(text) {
+        return None;
+    }
+    let e = LAMBDA_ELEMENT;
+    Some(format!(
+        "(CASE WHEN {text} = '' THEN encode({text}) \
+         ELSE from_hex(array_to_string(list_transform({}, lambda {e}: printf('%04X', {e})), '')) END)",
+        utf16_units(text)
     ))
 }
 

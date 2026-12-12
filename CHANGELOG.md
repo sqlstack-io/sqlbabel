@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.73.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.72.0...v0.73.0) (2026-12-12)
+
+
+### Features
+
+* **bigquery:** convert JSON, STRUCT, RANGE, DDL, DML and transactions to DuckDB ([#669](https://github.com/sqlstack-io/sqlbabel/issues/669)) ([115a126](https://github.com/sqlstack-io/sqlbabel/commit/115a12676696d7c975cd9bbe1b46f0d89cce6c09))
+* **bigquery:** rely on zone_rules where a statement reads a region's rules ([#660](https://github.com/sqlstack-io/sqlbabel/issues/660)) ([1802a37](https://github.com/sqlstack-io/sqlbabel/commit/1802a37c87c031a70622915a78076188e512c8bc))
+* **bigquery:** translate queries, aggregates, windows and arrays to DuckDB ([#655](https://github.com/sqlstack-io/sqlbabel/issues/655)) ([e4c7562](https://github.com/sqlstack-io/sqlbabel/commit/e4c7562c4c21b463a362ec4ea745460d04b3a0a0))
+* **bigquery:** translate the statistical aggregates with floats whose last digits may differ ([#659](https://github.com/sqlstack-io/sqlbabel/issues/659)) ([a084edd](https://github.com/sqlstack-io/sqlbabel/commit/a084edd66524726355b56b62d667c4a24ebc82cb))
+* **clickhouse:** convert ClickHouse numbers, types, operators and conversions to DuckDB ([#646](https://github.com/sqlstack-io/sqlbabel/issues/646)) ([33e72da](https://github.com/sqlstack-io/sqlbabel/commit/33e72da45fb8dc80e85b7818a6bdb0bbd11e2ff4))
+* **databricks:** convert statements after ANSI_MODE's start value, SET, SET -v and unsetting a query tag ([#653](https://github.com/sqlstack-io/sqlbabel/issues/653)) ([6981406](https://github.com/sqlstack-io/sqlbabel/commit/6981406c8bb2c39771d14c7971bb04646cddaf28))
+* **databricks:** convert statements after SET PATH, and pass a SQL function a column of its parameter's type ([#664](https://github.com/sqlstack-io/sqlbabel/issues/664)) ([600c84a](https://github.com/sqlstack-io/sqlbabel/commit/600c84aa35ff2928af746588d56625cc3bf945f5))
+* **databricks:** convert the clock functions and DATEPART ([4848d49](https://github.com/sqlstack-io/sqlbabel/commit/4848d491445f3baf51fc38c34ff06f4a924f6983))
+* **databricks:** convert the floating-point functions within 16 units in the last place ([#662](https://github.com/sqlstack-io/sqlbabel/issues/662)) ([ea76b78](https://github.com/sqlstack-io/sqlbabel/commit/ea76b786e4769dcc4568dd389798e94415f297a3))
+* **databricks:** convert the zone functions for region names and read timestamp text with a T ([#656](https://github.com/sqlstack-io/sqlbabel/issues/656)) ([d1b3aac](https://github.com/sqlstack-io/sqlbabel/commit/d1b3aace74d5874d43002bad7393d07dbfbb2104))
+* **databricks:** infer BOOLEAN, DATE, TIMESTAMP, DECIMAL and more CSV field types in SCHEMA_OF_CSV ([#641](https://github.com/sqlstack-io/sqlbabel/issues/641)) ([a683c1a](https://github.com/sqlstack-io/sqlbabel/commit/a683c1acb1fa34bdd593ec0b07c93ed73b2715a1))
+* **databricks:** keep a case's volumes in the effect catalog ([#673](https://github.com/sqlstack-io/sqlbabel/issues/673)) ([ea98e24](https://github.com/sqlstack-io/sqlbabel/commit/ea98e24f517af3e1e7e9b88d3001730f6550adc9))
+* **databricks:** read a masked column through its mask function ([#672](https://github.com/sqlstack-io/sqlbabel/issues/672)) ([2a1c78c](https://github.com/sqlstack-io/sqlbabel/commit/2a1c78c0ec5435b33b35fe6f609987e2db427748))
+* **databricks:** read a VARIANT as DECIMAL in VARIANT_GET and TRY_VARIANT_GET ([#642](https://github.com/sqlstack-io/sqlbabel/issues/642)) ([7524a3a](https://github.com/sqlstack-io/sqlbabel/commit/7524a3ae89b58d114b9718b9861f9199544c9d96))
+* **databricks:** read DOUBLE, BOOLEAN, DATE and TIMESTAMP fields in FROM_JSON ([#639](https://github.com/sqlstack-io/sqlbabel/issues/639)) ([0108304](https://github.com/sqlstack-io/sqlbabel/commit/0108304980a15ed473f71a22256d074066ab3428))
+* **databricks:** read FROM_CSV with a sep option and BOOLEAN, DATE and TIMESTAMP fields ([#645](https://github.com/sqlstack-io/sqlbabel/issues/645)) ([da7ebe3](https://github.com/sqlstack-io/sqlbabel/commit/da7ebe39cf047caf47bbf7e34bcfc8041024227f))
+* **databricks:** read FROM_JSON into a top-level ARRAY or MAP from STRING ([#648](https://github.com/sqlstack-io/sqlbabel/issues/648)) ([8d49c34](https://github.com/sqlstack-io/sqlbabel/commit/8d49c3427f9839788c357cc59e3c071c4c142969))
+* **databricks:** read IP blocks written as bytes ([#651](https://github.com/sqlstack-io/sqlbabel/issues/651)) ([b3ab888](https://github.com/sqlstack-io/sqlbabel/commit/b3ab88860f3d5a8bbb57f9b517a6d36337d58364))
+* **databricks:** read VARIANT_GET into ARRAY ([#652](https://github.com/sqlstack-io/sqlbabel/issues/652)) ([01dbd35](https://github.com/sqlstack-io/sqlbabel/commit/01dbd35d7aa66a9133303045932691316f0b2605))
+* **databricks:** read VARIANT_GET into DOUBLE and BOOLEAN ([#649](https://github.com/sqlstack-io/sqlbabel/issues/649)) ([9f72e56](https://github.com/sqlstack-io/sqlbabel/commit/9f72e56df8b063069e4f7e092eafb6b806f3cb29))
+* **databricks:** write nested structs, arrays, attributes and a rowTag in TO_XML ([#647](https://github.com/sqlstack-io/sqlbabel/issues/647)) ([677cdff](https://github.com/sqlstack-io/sqlbabel/commit/677cdffe8a137071da9218603c15b873c2dd6dcc))
+* **duckdb:** convert DDL and DML to BigQuery ([#640](https://github.com/sqlstack-io/sqlbabel/issues/640)) ([2a15943](https://github.com/sqlstack-io/sqlbabel/commit/2a1594317e110a64ae420842dbad5b96ab2edf2f))
+
+
+### Bug Fixes
+
+* **bigquery:** look 24 hours back for the earlier reading of a repeated wall time ([#657](https://github.com/sqlstack-io/sqlbabel/issues/657)) ([31973d5](https://github.com/sqlstack-io/sqlbabel/commit/31973d52861b1c9f696f1a9466ce36b62437f6fd))
+* **coverage:** key the OBJECT type a Databricks function's constant type string names ([#650](https://github.com/sqlstack-io/sqlbabel/issues/650)) ([56a69fd](https://github.com/sqlstack-io/sqlbabel/commit/56a69fd2e919f5d0b950db17ca98a544b2e0ab56))
+* **databricks:** raise for DATE and TIMESTAMP text outside years 1 to 9999 in TO_JSON and TO_CSV ([#644](https://github.com/sqlstack-io/sqlbabel/issues/644)) ([646cd3d](https://github.com/sqlstack-io/sqlbabel/commit/646cd3db60df51393a603d133f9c28ea7fcd22bf))
+* **databricks:** record a guard's divergence only where a rule writes the guard ([#667](https://github.com/sqlstack-io/sqlbabel/issues/667)) ([d2085b9](https://github.com/sqlstack-io/sqlbabel/commit/d2085b9b30cb24d2fcead0191f0028b34731b046))
+* **databricks:** record zone_rules at the zone function, not wherever the SQL holds its lookup ([#663](https://github.com/sqlstack-io/sqlbabel/issues/663)) ([5de1db7](https://github.com/sqlstack-io/sqlbabel/commit/5de1db741077f16b0945802dcd9bb4588abaedba))
+* **snowflake:** rely on zone_rules for CONVERT_TIMEZONE of a region name ([#661](https://github.com/sqlstack-io/sqlbabel/issues/661)) ([799589a](https://github.com/sqlstack-io/sqlbabel/commit/799589afc7796782c64d7b6bbeb60c7989fbbcf4))
+* **verify:** name the case's own recorded engine when DuckDB fails or matches ([#671](https://github.com/sqlstack-io/sqlbabel/issues/671)) ([129120d](https://github.com/sqlstack-io/sqlbabel/commit/129120d0ad2572a6649696d9b3ec2bc9c397c283))
+
 ## [0.72.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.71.0...v0.72.0) (2026-12-10)
 
 

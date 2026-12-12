@@ -177,6 +177,12 @@ pub const UTF8_MALFORMED: &str = "E0[AB][0-9A-F]|E[1-9A-CEF][89AB][0-9A-F]|ED[89
 pub const REPLACEMENT_CHARACTER: u32 = 0xFFFD;
 /// The one charset of `CHARSETS` DuckDB codes.
 pub const UTF8_CHARSET: &str = "utf-8";
+/// The charset of `CHARSETS` whose text and bytes are UTF-8's where they are ASCII.
+pub const ASCII_CHARSET: &str = "us-ascii";
+/// The charset of `CHARSETS` that `ENCODE` writes as UTF-16 code units, high byte first, without a byte order mark.
+pub const UTF16BE_CHARSET: &str = "utf-16be";
+/// Bytes that are all ASCII, in upper-case hex.
+pub const ASCII_HEX: &str = "(?:[0-7][0-9A-F])*";
 /// What a raise for a charset Databricks does not name says after the rejected-argument fragment.
 pub const CHARSET_ERROR: &str = "the charset is not one Databricks codes";
 /// The error a charset Databricks codes and no rule does raises.
@@ -194,6 +200,10 @@ pub const CASE_MAPPING_ERROR: &str =
 pub const REGEX_METACHARACTERS: &str = r"\.^$|?*+()[]{}";
 /// [`REGEX_METACHARACTERS`] as an RE2 class body.
 pub const REGEX_METACHARACTER_CLASS: &str = r"\\.^$|?*+()\[\]{}";
+/// A pattern Java and RE2 read alike as written: text, `\d`, `\w`, `\D`, `\W`, `\t`, `\n`, `\r`, `\f` and escaped metacharacters, and classes of characters, ranges, `\d` and `\w` without nesting or intersection, each under at most one greedy or lazy quantifier below 1000; and `^`, `|`, and capturing and `(?:` groups, unquantified.
+pub const SHARED_PATTERN: &str = r"(?s)(?:(?:[^\\.^$|?*+()\[\]{}]|\\[dwDWtnrf\\.^$|?*+()\[\]{}]|\[\^?(?:[^\\\[\]&^\-]-[^\\\[\]&^\-]|[^\\\[\]&^\-]|\\[dwtnrf\\.^$|?*+()\[\]{}\-])+\])(?:(?:[*+?]|\{[0-9]{1,3}(?:,[0-9]{0,3})?\})\??)?|\((?:\?:)?|\)|\||\^)*";
+/// The parts of a [`SHARED_PATTERN`] that hold a `(` opening no capturing group: an escape, a class, or `(?:`.
+pub const GROUPLESS_PARTS: &str = r"(?s)\\.|\[(?:\\.|[^\]\\])*\]|\(\?:";
 /// The error `RLIKE` raises for a pattern holding a metacharacter, whose Java meaning no rule shows RE2 sharing.
 pub const PATTERN_ERROR: &str =
     "the pattern holds a regular-expression metacharacter no rule converts";

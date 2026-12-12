@@ -113,3 +113,14 @@ catches = "a statement dropped or run otherwise: another outcome, affected-row c
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/dml/update.toml#e002"]
 required = true
+
+[[obligation]]
+id = "bq.dml.update.t003"
+form = "bq.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE of a table under an alias, its SET and WHERE reading the alias. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e003"]
+required = true

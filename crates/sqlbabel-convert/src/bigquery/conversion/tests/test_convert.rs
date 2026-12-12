@@ -18,7 +18,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "COUNT(*) over a window that refines a named one keeps its OVER, the refined window written in full",
             query: "SELECT COUNT(*) OVER (w ROWS 1 PRECEDING) AS r FROM input WINDOW w AS (ORDER BY ordinal)",
-            expected_select: "COUNT(*) OVER (ORDER BY \"ordinal\" ROWS 1 PRECEDING) AS \"r\"",
+            expected_select: "COUNT(*) OVER (ORDER BY \"ordinal\" NULLS FIRST ROWS 1 PRECEDING) AS \"r\"",
         },
         ConvertTestCase {
             description: "a FULL JOIN USING column reads either side's value, and qualified columns keep their relation",
@@ -53,7 +53,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "a pipe's ORDER BY, LIMIT and SELECT fold into one block, since SQL projects rows the same before ordering them",
             query: "FROM input |> ORDER BY ordinal DESC |> LIMIT 1 |> SELECT x1",
-            expected_select: "SELECT \"x1\" AS \"x1\" FROM \"input\" ORDER BY \"ordinal\" DESC LIMIT 1",
+            expected_select: "SELECT \"x1\" AS \"x1\" FROM \"input\" ORDER BY \"ordinal\" DESC NULLS LAST LIMIT 1",
         },
         ConvertTestCase {
             description: "pipe AGGREGATE puts its grouping keys before its aggregates and GROUP AND ORDER BY orders by them",
@@ -83,7 +83,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "ARRAY_AGG with IGNORE NULLS, ORDER BY and LIMIT filters, orders, then keeps the first rows",
             query: "SELECT ARRAY_LENGTH(ARRAY_AGG(x1 IGNORE NULLS ORDER BY ordinal DESC LIMIT 2)) AS r FROM input",
-            expected_select: "len((list(\"x1\" ORDER BY \"ordinal\" DESC) FILTER (WHERE \"x1\" IS NOT NULL))[1:2]) AS \"r\"",
+            expected_select: "len((list(\"x1\" ORDER BY \"ordinal\" DESC NULLS LAST) FILTER (WHERE \"x1\" IS NOT NULL))[1:2]) AS \"r\"",
         },
         ConvertTestCase {
             description: "an array literal takes its elements' supertype, and the length of a known array folds",
@@ -108,17 +108,17 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "RANK over a partitioned, ordered window keeps the window as written",
             query: "SELECT x1, RANK() OVER (PARTITION BY x1 ORDER BY ordinal DESC) AS r FROM input",
-            expected_select: "rank() OVER (PARTITION BY \"x1\" ORDER BY \"ordinal\" DESC) AS \"r\"",
+            expected_select: "rank() OVER (PARTITION BY \"x1\" ORDER BY \"ordinal\" DESC NULLS LAST) AS \"r\"",
         },
         ConvertTestCase {
             description: "a named window stays named, its WINDOW clause written before QUALIFY",
             query: "SELECT LAG(x1, 2, 0) OVER w AS r FROM input WINDOW w AS (ORDER BY ordinal) QUALIFY r > 0",
-            expected_select: "lag(\"x1\", 2, 0) OVER \"w\" AS \"r\" FROM \"input\" WINDOW \"w\" AS (ORDER BY \"ordinal\") QUALIFY",
+            expected_select: "lag(\"x1\", 2, 0) OVER \"w\" AS \"r\" FROM \"input\" WINDOW \"w\" AS (ORDER BY \"ordinal\" NULLS FIRST) QUALIFY",
         },
         ConvertTestCase {
             description: "an aggregate over a ROWS frame takes the OVER after its FILTER",
             query: "SELECT COUNTIF(x1 > 0) OVER (ORDER BY ordinal ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM input",
-            expected_select: "COUNT(*) FILTER (WHERE (\"x1\" > 0)) OVER (ORDER BY \"ordinal\" ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS \"r\"",
+            expected_select: "COUNT(*) FILTER (WHERE (\"x1\" > 0)) OVER (ORDER BY \"ordinal\" NULLS FIRST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS \"r\"",
         },
         ConvertTestCase {
             description: "INT64 SUM raises when the positive or the negative values alone leave INT64, as BigQuery's sum in input order may",
@@ -133,7 +133,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "a FLOAT64 key sorts NaN after NULL and before every number, as BigQuery does",
             query: "SELECT ARRAY_AGG(f ORDER BY f DESC) AS r FROM input",
-            expected_select: "list(\"f\" ORDER BY NOT isnan(\"f\") DESC, \"f\" DESC)",
+            expected_select: "list(\"f\" ORDER BY NOT isnan(\"f\") DESC NULLS LAST, \"f\" DESC NULLS LAST)",
         },
         ConvertTestCase {
             description: "MIN of FLOAT64 is NaN for a NaN input, as DuckDB's max is",
@@ -148,7 +148,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "STRING_AGG with LIMIT keeps that many non-NULL values; of BYTES it joins them with BYTES",
             query: "SELECT STRING_AGG(CAST(x1 AS STRING), '-' ORDER BY ordinal LIMIT 1) AS r, STRING_AGG(CAST(CAST(x1 AS STRING) AS BYTES) ORDER BY ordinal) AS b FROM input",
-            expected_select: "SELECT array_to_string((list(CAST(\"x1\" AS VARCHAR) ORDER BY \"ordinal\") FILTER (WHERE CAST(\"x1\" AS VARCHAR) IS NOT NULL))[1:1], '-') AS \"r\"",
+            expected_select: "SELECT array_to_string((list(CAST(\"x1\" AS VARCHAR) ORDER BY \"ordinal\" NULLS FIRST) FILTER (WHERE CAST(\"x1\" AS VARCHAR) IS NOT NULL))[1:1], '-') AS \"r\"",
         },
         ConvertTestCase {
             description: "RANGE_BUCKET counts the elements at most the point; a known sorted array needs no check",
@@ -168,7 +168,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "STRING_AGG keeps its ORDER BY and writes BigQuery's default delimiter",
             query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY ordinal DESC) AS r FROM input",
-            expected_select: "string_agg(CAST(\"x1\" AS VARCHAR), ',' ORDER BY \"ordinal\" DESC) AS \"r\"",
+            expected_select: "string_agg(CAST(\"x1\" AS VARCHAR), ',' ORDER BY \"ordinal\" DESC NULLS LAST) AS \"r\"",
         },
         ConvertTestCase {
             description: "GROUP BY a select alias that shadows a column groups by the alias, as BigQuery reads the name",
@@ -308,7 +308,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "RANGE_SESSIONIZE by default joins ranges that meet, each starting a session only past every earlier end",
             query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r FROM input) SELECT k, RANGE_START(session_range) AS s FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k']) ORDER BY k",
-            expected_select: "count(*) FILTER (WHERE NOT \"lo#\" <= \"reach#\") OVER (PARTITION BY \"k\" ORDER BY \"lo#\", \"hi#\" ROWS UNBOUNDED PRECEDING)",
+            expected_select: "count(*) FILTER (WHERE NOT \"lo#\" <= \"reach#\") OVER (PARTITION BY \"k\" ORDER BY \"lo#\" NULLS FIRST, \"hi#\" NULLS FIRST ROWS UNBOUNDED PRECEDING)",
         },
         ConvertTestCase {
             description: "RANGE_SESSIONIZE raises on every row of a partition holding an unbounded range, so a filter cannot skip the raise",
@@ -676,6 +676,26 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "CASE WHEN len(s) = 0 THEN NULL ELSE s[len(s)] END",
         },
         ConvertTestCase {
+            description: "PERCENTILE_CONT with RESPECT NULLS counts the NULLs, sorted before NaN, and interpolates from a NULL to the value above it",
+            query: "SELECT PERCENTILE_CONT(f, 0.25 RESPECT NULLS) OVER () AS r FROM input ORDER BY ordinal",
+            expected_select: "list_concat(list_filter(list(\"f\") OVER (), lambda v: v IS NULL), list_transform(list_sort(",
+        },
+        ConvertTestCase {
+            description: "PERCENTILE_CONT with RESPECT NULLS takes the value above where the one below is NULL",
+            query: "SELECT PERCENTILE_CONT(f, 0.25 RESPECT NULLS) OVER () AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN s[((len(s) - 1) >> 2) + 1] IS NULL THEN s[((len(s) - 1) >> 2) + 2] ELSE",
+        },
+        ConvertTestCase {
+            description: "PERCENTILE_DISC with RESPECT NULLS counts the NULLs and sorts them first",
+            query: "SELECT PERCENTILE_DISC(x1, 0 RESPECT NULLS) OVER () AS r FROM input ORDER BY ordinal",
+            expected_select: "list_concat(list_filter(list(\"x1\") OVER (), lambda v: v IS NULL), list_sort(",
+        },
+        ConvertTestCase {
+            description: "JSON_EXTRACT and JSON_QUERY of a JSON-formatted STRING are SQL NULL where the path selects a JSON null",
+            query: "SELECT JSON_EXTRACT(CAST(x1 AS STRING), '$') AS r, JSON_QUERY('{\"a\": null}', '$.a') AS s FROM input ORDER BY ordinal",
+            expected_select: "ELSE NULLIF(CAST(json_extract('{\"a\": null}', '$.a') AS VARCHAR), 'null') END) AS \"s\"",
+        },
+        ConvertTestCase {
             description: "a case-insensitive COLLATE result column no clause reads is its value, which a collation leaves alone",
             query: "SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(\"x1\" AS VARCHAR) AS \"r\" FROM \"input\" ORDER BY \"ordinal\"",
@@ -886,6 +906,12 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
         RefuseTestCase {
             description: "DISTINCT over a FLOAT64 item, for the same reason",
             query: "SELECT DISTINCT f FROM input",
+            expected_construct: "node:group_by",
+            expected_reason: "FLOAT64 key",
+        },
+        RefuseTestCase {
+            description: "MAX of DISTINCT FLOAT64, which returns the zero DISTINCT keeps with its sign",
+            query: "SELECT MAX(DISTINCT f) AS r FROM input",
             expected_construct: "node:group_by",
             expected_reason: "FLOAT64 key",
         },

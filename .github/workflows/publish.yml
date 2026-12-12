@@ -144,6 +144,13 @@ jobs:
       contents: read
       id-token: write
     steps:
+      # The room check is a release tool, so it comes from the workflow's own commit rather than the
+      # release tag, which may predate it.
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          sparse-checkout: scripts/check_pypi_project_room.sh
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           pattern: dist-*
@@ -178,6 +185,11 @@ jobs:
             esac
           done
           printf '%s\n' "${files[@]}"
+      - name: Check the release fits each project's PyPI size limit
+        env:
+          PYPI_SIZE_LIMIT_GIB_SQLBABEL: ${{ vars.PYPI_SIZE_LIMIT_GIB_SQLBABEL || '10' }}
+          PYPI_SIZE_LIMIT_GIB_SQLBABEL_CLI: ${{ vars.PYPI_SIZE_LIMIT_GIB_SQLBABEL_CLI || '10' }}
+        run: source/scripts/check_pypi_project_room.sh dist/*
       # sqlbabel pins sqlbabel-cli to its own version, so the CLI goes first: when its upload fails,
       # the job stops before sqlbabel is published without the CLI it requires. Skipping files
       # PyPI already has lets a rerun upload only what an earlier run could not.

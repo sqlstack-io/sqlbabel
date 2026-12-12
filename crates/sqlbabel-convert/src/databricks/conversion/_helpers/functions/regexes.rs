@@ -6,9 +6,10 @@ use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::functions::strings::strings;
 use crate::databricks::conversion::constants::{
-    GROUP_INDEX_ERROR, JAVA_DOT, JAVA_END, JAVA_SPACE, LAMBDA_ELEMENT, LINE_END_ERROR, MAX_GROUP,
-    MAX_REPEAT, MAX_TREE_DEPTH, PATTERN_ERROR, REGEX_METACHARACTER_CLASS, REGEX_METACHARACTERS,
-    REPLACEMENT_ERROR, SUPPLEMENTARY_CHARACTERS, SURROGATE_ERROR,
+    GROUP_INDEX_ERROR, GROUPLESS_PARTS, JAVA_DOT, JAVA_END, JAVA_SPACE, LAMBDA_ELEMENT,
+    LINE_END_ERROR, MAX_GROUP, MAX_REPEAT, MAX_TREE_DEPTH, PATTERN_ERROR,
+    REGEX_METACHARACTER_CLASS, REGEX_METACHARACTERS, REPLACEMENT_ERROR, SHARED_PATTERN,
+    SUPPLEMENTARY_CHARACTERS, SURROGATE_ERROR,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -275,6 +276,9 @@ fn extract(values: &[Emitted], all: bool) -> Option<Emitted> {
     if text.data_type != DatabricksType::String || value.data_type != DatabricksType::String {
         return None;
     }
+    if value.literal.is_none() {
+        return column_extract(text, value, index, all);
+    }
     let pattern = pattern(value)?;
     if all && !pattern.steps_alike() || !pattern.matches_alike() {
         return None;
@@ -289,32 +293,92 @@ fn extract(values: &[Emitted], all: bool) -> Option<Emitted> {
             if index > MAX_GROUP {
                 return None;
             }
-            let extracted = format!(
-                "regexp_extract{}({}, {}, {index})",
-                if all { "_all" } else { "" },
-                text.sql,
-                pattern.sql()
-            );
-            match all && index > 0 {
-                true => format!(
-                    "list_transform({extracted}, lambda {LAMBDA_ELEMENT}: coalesce({LAMBDA_ELEMENT}, ''))"
-                ),
-                false => extracted,
-            }
+            extracted(&text.sql, &pattern.sql(), index, all)
         }
         _ => {
             tests.push((
                 pattern.found(&text.sql),
                 format!("{ARGUMENT_REJECTED}: {GROUP_INDEX_ERROR}"),
             ));
-            let none = match all {
-                true => "CAST([] AS VARCHAR[])",
-                false => "''",
-            };
-            format!("(CASE WHEN {} IS NULL THEN NULL ELSE {none} END)", text.sql)
+            unmatched(&text.sql, all)
         }
     };
     Some(typed(guarded(&[text, value], &tests, sql), data_type))
+}
+
+/// [`extract`] of a column pattern, run by RE2 where it is a [`SHARED_PATTERN`]: raising for any other pattern, for `all` one that matches empty text (Java steps on after an empty match otherwise), and on a match for a group the pattern lacks.
+fn column_extract(text: &Emitted, value: &Emitted, index: i64, all: bool) -> Option<Emitted> {
+    let (s, p) = (&text.sql, &value.sql);
+    let mut tests: Vec<Raise> = vec![(
+        format!(
+            "NOT regexp_full_match({p}, {})",
+            quoted_text(SHARED_PATTERN)
+        ),
+        PATTERN_ERROR.to_owned(),
+    )];
+    if all {
+        tests.push((
+            format!("{p} <> '' AND regexp_matches('', {p})"),
+            PATTERN_ERROR.to_owned(),
+        ));
+        if index == 0 {
+            tests.push((
+                format!("{p} = '' AND regexp_matches({s}, '{SUPPLEMENTARY_CHARACTERS}')"),
+                SURROGATE_ERROR.to_owned(),
+            ));
+        }
+    }
+    let groups = format!(
+        "length(regexp_replace(regexp_replace({p}, {}, '', 'g'), '[^(]', '', 'g'))",
+        quoted_text(GROUPLESS_PARTS)
+    );
+    let missing = format!("{ARGUMENT_REJECTED}: {GROUP_INDEX_ERROR}");
+    let found = format!("regexp_matches({s}, {p})");
+    let sql = match usize::try_from(index) {
+        Ok(index) if index <= MAX_GROUP => {
+            if index > 0 {
+                tests.push((format!("{groups} < {index} AND {found}"), missing));
+            }
+            extracted(s, p, index, all)
+        }
+        Ok(index) => {
+            tests.push((format!("{groups} < {index} AND {found}"), missing));
+            tests.push((format!("{groups} >= {index}"), PATTERN_ERROR.to_owned()));
+            unmatched(s, all)
+        }
+        Err(_) => {
+            tests.push((found, missing));
+            unmatched(s, all)
+        }
+    };
+    let data_type = match all {
+        true => DatabricksType::Array(Element::String),
+        false => DatabricksType::String,
+    };
+    Some(typed(guarded(&[text, value], &tests, sql), data_type))
+}
+
+/// DuckDB's group `index` of the first match of `pattern` in `text`, or with `all` of each, a group outside the match as ''.
+fn extracted(text: &str, pattern: &str, index: usize, all: bool) -> String {
+    let extracted = format!(
+        "regexp_extract{}({text}, {pattern}, {index})",
+        if all { "_all" } else { "" }
+    );
+    match all && index > 0 {
+        true => format!(
+            "list_transform({extracted}, lambda {LAMBDA_ELEMENT}: coalesce({LAMBDA_ELEMENT}, ''))"
+        ),
+        false => extracted,
+    }
+}
+
+/// What extracting gives where the pattern does not match `text`: '', or with `all` no matches; NULL for NULL text.
+fn unmatched(text: &str, all: bool) -> String {
+    let none = match all {
+        true => "CAST([] AS VARCHAR[])",
+        false => "''",
+    };
+    format!("(CASE WHEN {text} IS NULL THEN NULL ELSE {none} END)")
 }
 
 /// `REGEXP_SUBSTR(s, p)`: the first match, NULL when there is none or it is empty.

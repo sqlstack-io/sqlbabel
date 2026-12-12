@@ -941,17 +941,16 @@ fn projected(
     }
 }
 
-/// `ORDER BY` keys, each with its direction; NULLs sort as the session's null order puts them, which the policy pins to BigQuery's.
+/// `ORDER BY` keys, each with its direction and where its NULLs go, written out as BigQuery puts them unless the key says: first ascending, last descending. DuckDB's own default depends on the session.
 pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
     let order_by = understood(order_by, "order_by", &["expressions"])?;
     let mut keys: Vec<String> = Vec::new();
     for ordered in list(order_by, "expressions") {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
-        let nulls = match field(ordered, "nulls_first").as_bool() {
-            Some(true) => " NULLS FIRST",
-            Some(false) => " NULLS LAST",
-            None => "",
-        };
+        let nulls_first = field(ordered, "nulls_first")
+            .as_bool()
+            .unwrap_or(!flag(ordered, "desc"));
+        let nulls = [" NULLS LAST", " NULLS FIRST"][usize::from(nulls_first)];
         let key = expression(field(ordered, "this"), site)?;
         if key.data_type == BigqueryType::Json {
             return Err(outside(

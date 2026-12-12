@@ -115,6 +115,17 @@ cases = ["cases/translation/ddl/alter-table-drop-column.toml#e001"]
 required = true
 
 [[obligation]]
+id = "bq.ddl.alter-table-drop-column.t002"
+form = "bq.ddl.alter-table-drop-column"
+kind = "effect"
+target = "no input"
+note = "DROP COLUMN IF EXISTS drops a column there and does nothing for one that is not. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-drop-column.toml#e002"]
+required = true
+
+[[obligation]]
 id = "bq.ddl.alter-table-drop-constraint.t001"
 form = "bq.ddl.alter-table-drop-constraint"
 kind = "effect"
@@ -123,6 +134,17 @@ note = "DROP CONSTRAINT removes a named foreign key, which ADD CONSTRAINT of the
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-table-drop-constraint.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.ddl.alter-table-drop-constraint.t002"
+form = "bq.ddl.alter-table-drop-constraint"
+kind = "effect"
+target = "no input"
+note = "DROP CONSTRAINT IF EXISTS drops a named key there and does nothing for one that is not. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-drop-constraint.toml#e002"]
 required = true
 
 [[obligation]]
@@ -137,6 +159,17 @@ cases = ["cases/translation/ddl/alter-table-drop-primary-key.toml#e001"]
 required = true
 
 [[obligation]]
+id = "bq.ddl.alter-table-drop-primary-key.t002"
+form = "bq.ddl.alter-table-drop-primary-key"
+kind = "effect"
+target = "no input"
+note = "DROP PRIMARY KEY IF EXISTS drops the key, then does nothing when none is left. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-drop-primary-key.toml#e002"]
+required = true
+
+[[obligation]]
 id = "bq.ddl.alter-table-rename-column.t001"
 form = "bq.ddl.alter-table-rename-column"
 kind = "effect"
@@ -145,6 +178,17 @@ note = "RENAME COLUMN keeps the values under the new name. Hand-written."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-table-rename-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.ddl.alter-table-rename-column.t002"
+form = "bq.ddl.alter-table-rename-column"
+kind = "effect"
+target = "no input"
+note = "RENAME COLUMN IF EXISTS renames a column there and does nothing for one that is not. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-rename-column.toml#e002"]
 required = true
 
 [[obligation]]
@@ -192,6 +236,28 @@ cases = ["cases/translation/ddl/create-aggregate-function-statement-sql.toml#e00
 required = true
 
 [[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.t002"
+form = "bq.ddl.create-aggregate-function-statement-sql"
+kind = "effect"
+target = "no input"
+note = "CREATE TEMP AGGREGATE FUNCTION with RETURNS, read with GROUP BY. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-aggregate-function-statement-sql.toml#e002"]
+required = true
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.t003"
+form = "bq.ddl.create-aggregate-function-statement-sql"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE AGGREGATE FUNCTION with RETURNS replaces the body, read naming it with its dataset. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-aggregate-function-statement-sql.toml#e003"]
+required = true
+
+[[obligation]]
 id = "bq.ddl.create-function.as.t001"
 form = "bq.ddl.create-function.as"
 kind = "effect"
@@ -203,6 +269,28 @@ cases = ["cases/translation/ddl/create-function.as.toml#e001"]
 required = true
 
 [[obligation]]
+id = "bq.ddl.create-function.as.t002"
+form = "bq.ddl.create-function.as"
+kind = "effect"
+target = "no input"
+note = "CREATE TEMP FUNCTION with RETURNS, read by an INSERT. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.as.toml#e002"]
+required = true
+
+[[obligation]]
+id = "bq.ddl.create-function.as.t003"
+form = "bq.ddl.create-function.as"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE FUNCTION with RETURNS replaces the body, read by an INSERT naming it with its dataset. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.as.toml#e003"]
+required = true
+
+[[obligation]]
 id = "bq.ddl.create-schema.t001"
 form = "bq.ddl.create-schema"
 kind = "effect"
@@ -211,6 +299,17 @@ note = "CREATE SCHEMA, then a table in it read into the default dataset. Hand-wr
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/create-schema.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.ddl.create-schema.t002"
+form = "bq.ddl.create-schema"
+kind = "effect"
+target = "no input"
+note = "CREATE SCHEMA IF NOT EXISTS creates the schema, then does nothing the second time. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-schema.toml#e002"]
 required = true
 
 [[obligation]]
@@ -280,6 +379,17 @@ cases = ["cases/translation/ddl/create-table-copy.toml#e001"]
 required = true
 
 [[obligation]]
+id = "bq.ddl.create-table-copy.t002"
+form = "bq.ddl.create-table-copy"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE TABLE COPY replaces a table with the copy's columns and rows. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-copy.toml#e002"]
+required = true
+
+[[obligation]]
 id = "bq.ddl.create-table-function.t001"
 form = "bq.ddl.create-table-function"
 kind = "effect"
@@ -310,6 +420,17 @@ note = "CREATE TABLE LIKE copies the columns and no rows. Hand-written."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/create-table-like.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.ddl.create-table-like.t002"
+form = "bq.ddl.create-table-like"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE TABLE LIKE replaces a table with the columns and no rows. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-like.toml#e002"]
 required = true
 
 [[obligation]]
@@ -365,6 +486,17 @@ note = "DROP SCHEMA CASCADE drops its tables; a new schema takes the name. Hand-
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/drop-schema.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.ddl.drop-schema.t002"
+form = "bq.ddl.drop-schema"
+kind = "effect"
+target = "no input"
+note = "DROP SCHEMA IF EXISTS drops a schema, then does nothing once it is gone; DROP SCHEMA RESTRICT drops an empty one, which CREATE SCHEMA then makes anew. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-schema.toml#e002"]
 required = true
 
 [[obligation]]

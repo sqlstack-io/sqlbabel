@@ -15,8 +15,13 @@ const MAX_FRACTION_BITS: u32 = 64;
 const SMALL_MANTISSA: u64 = 1 << 20;
 const SMALL_FRACTION_BITS: u32 = 62;
 
-/// `PERCENTILE_CONT(value, p)` or `PERCENTILE_DISC(value, p)` `OVER window`, where `window` partitions only, as BigQuery requires, and `p` is a literal in [0, 1].
-pub(crate) fn percentile(name: &str, values: &[Emitted], window: &str) -> Result<Emitted, Refusal> {
+/// `PERCENTILE_CONT(value, p)` or `PERCENTILE_DISC(value, p)` `OVER window`, where `window` partitions only, as BigQuery requires, and `p` is a literal in [0, 1]. With `respect_nulls`, as ZetaSQL does, the NULLs count among the rows and sort first, and an interpolation from a NULL takes the value above it.
+pub(crate) fn percentile(
+    name: &str,
+    values: &[Emitted],
+    window: &str,
+    respect_nulls: bool,
+) -> Result<Emitted, Refusal> {
     let refuse = |why: String| Err(outside_function(name, why));
     let [value, p] = values else {
         return refuse(format!("{name} takes a value and a percentile"));
@@ -68,6 +73,12 @@ pub(crate) fn percentile(name: &str, values: &[Emitted], window: &str) -> Result
         ),
         false => format!("list_sort({present})"),
     };
+    let sorted = match respect_nulls {
+        true => format!(
+            "list_concat(list_filter(list({element}) OVER {window}, lambda v: v IS NULL), {sorted})"
+        ),
+        false => sorted,
+    };
     let rows = match continuous {
         true => "(len(s) - 1)",
         false => "len(s)",
@@ -109,8 +120,12 @@ pub(crate) fn percentile(name: &str, values: &[Emitted], window: &str) -> Result
                     )
                 }
             };
+            let below_null = match respect_nulls {
+                true => format!(" WHEN s[{index} + 1] IS NULL THEN s[{index} + 2]"),
+                false => String::new(),
+            };
             format!(
-                "CASE WHEN {fraction} = 0 THEN s[{index} + 1] ELSE s[{index} + 1] * {left} + s[{index} + 2] * {right} END"
+                "CASE WHEN {fraction} = 0 THEN s[{index} + 1]{below_null} ELSE s[{index} + 1] * {left} + s[{index} + 2] * {right} END"
             )
         }
     };

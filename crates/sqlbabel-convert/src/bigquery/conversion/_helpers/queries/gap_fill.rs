@@ -419,11 +419,11 @@ impl Filling {
             ),
             (
                 &[LOCF, LINEAR][..],
-                format!("\"gap_back\" AS ({within}ORDER BY \"gap_time\", \"gap_grid\" ROWS UNBOUNDED PRECEDING)"),
+                format!("\"gap_back\" AS ({within}ORDER BY \"gap_time\" NULLS FIRST, \"gap_grid\" NULLS FIRST ROWS UNBOUNDED PRECEDING)"),
             ),
             (
                 &[LINEAR][..],
-                format!("\"gap_ahead\" AS ({within}ORDER BY \"gap_time\", \"gap_grid\" DESC ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)"),
+                format!("\"gap_ahead\" AS ({within}ORDER BY \"gap_time\" NULLS FIRST, \"gap_grid\" DESC NULLS LAST ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)"),
             ),
         ]
         .into_iter()
