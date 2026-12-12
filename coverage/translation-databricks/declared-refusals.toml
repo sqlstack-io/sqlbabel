@@ -154,7 +154,7 @@ statements = [
 id = "seeded-rand"
 refusal = "SBL0002"
 construct = "fn:RAND"
-reason = "RAND(7) = RAND(7) on each row of the input. Databricks draws a seeded value from its own generator, seeded by the seed and the partition, so two draws with one seed agree on a row. DuckDB's generator takes its seed for the whole session and draws other values, so no rule converts a seeded draw and convert refuses it; the unseeded draws convert under random_draws."
+reason = "RAND(7) = RAND(7) on each row of the input. Spark gives each partition its own XORShiftRandom seeded with the seed plus the partition's index, so a seeded value depends on how the cluster partitions the rows, which the query does not fix and DuckDB cannot know. No rule can reproduce it, so convert refuses a seeded draw; the unseeded draws convert under random_draws."
 receipts = [
   "translation/functions/rand.props.hand.toml#q003",
 ]
@@ -166,7 +166,7 @@ statements = [
 id = "seeded-randn"
 refusal = "SBL0002"
 construct = "fn:RANDN"
-reason = "RANDN(7) = RANDN(7) on each row of the input. Databricks draws a seeded value from its own generator, seeded by the seed and the partition, so two draws with one seed agree on a row. DuckDB's generator takes its seed for the whole session and draws other values, so no rule converts a seeded draw and convert refuses it; the unseeded draws convert under random_draws."
+reason = "RANDN(7) = RANDN(7) on each row of the input. Spark gives each partition its own XORShiftRandom seeded with the seed plus the partition's index, so a seeded value depends on how the cluster partitions the rows, which the query does not fix and DuckDB cannot know. No rule can reproduce it, so convert refuses a seeded draw; the unseeded draws convert under random_draws."
 receipts = [
   "translation/functions/randn.props.hand.toml#q002",
 ]
@@ -178,7 +178,7 @@ statements = [
 id = "seeded-random"
 refusal = "SBL0002"
 construct = "fn:RANDOM"
-reason = "RANDOM(7) = RANDOM(7) on each row of the input. Databricks draws a seeded value from its own generator, seeded by the seed and the partition, so two draws with one seed agree on a row. DuckDB's generator takes its seed for the whole session and draws other values, so no rule converts a seeded draw and convert refuses it; the unseeded draws convert under random_draws."
+reason = "RANDOM(7) = RANDOM(7) on each row of the input. Spark gives each partition its own XORShiftRandom seeded with the seed plus the partition's index, so a seeded value depends on how the cluster partitions the rows, which the query does not fix and DuckDB cannot know. No rule can reproduce it, so convert refuses a seeded draw; the unseeded draws convert under random_draws."
 receipts = [
   "translation/functions/random.props.hand.toml#q002",
 ]
@@ -190,7 +190,7 @@ statements = [
 id = "seeded-randstr"
 refusal = "SBL0002"
 construct = "fn:RANDSTR"
-reason = "RANDSTR(6, 7) = RANDSTR(6, 7) on each row of the input. Databricks draws a seeded value from its own generator, seeded by the seed and the partition, so two draws with one seed agree on a row. DuckDB's generator takes its seed for the whole session and draws other values, so no rule converts a seeded draw and convert refuses it; the unseeded draws convert under random_draws."
+reason = "RANDSTR(6, 7) = RANDSTR(6, 7) on each row of the input. Spark gives each partition its own XORShiftRandom seeded with the seed plus the partition's index, so a seeded value depends on how the cluster partitions the rows, which the query does not fix and DuckDB cannot know. No rule can reproduce it, so convert refuses a seeded draw; the unseeded draws convert under random_draws."
 receipts = [
   "translation/functions/randstr.props.hand.toml#q002",
 ]
@@ -202,7 +202,7 @@ statements = [
 id = "seeded-uniform"
 refusal = "SBL0002"
 construct = "fn:UNIFORM"
-reason = "UNIFORM(1, 1000, 7) = UNIFORM(1, 1000, 7) on each row of the input. Databricks draws a seeded value from its own generator, seeded by the seed and the partition, so two draws with one seed agree on a row. DuckDB's generator takes its seed for the whole session and draws other values, so no rule converts a seeded draw and convert refuses it; the unseeded draws convert under random_draws."
+reason = "UNIFORM(1, 1000, 7) = UNIFORM(1, 1000, 7) on each row of the input. Spark gives each partition its own XORShiftRandom seeded with the seed plus the partition's index, so a seeded value depends on how the cluster partitions the rows, which the query does not fix and DuckDB cannot know. No rule can reproduce it, so convert refuses a seeded draw; the unseeded draws convert under random_draws."
 receipts = [
   "translation/functions/uniform.props.hand.toml#q003",
 ]
