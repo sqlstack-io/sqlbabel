@@ -14,6 +14,7 @@ use crate::databricks::conversion::_helpers::effects::functions::{
     create_function, drop_function, inlined,
 };
 use crate::databricks::conversion::_helpers::effects::listings::{describe, show};
+use crate::databricks::conversion::_helpers::effects::masks::masked_reads;
 use crate::databricks::conversion::_helpers::effects::materialized::after_materialized;
 use crate::databricks::conversion::_helpers::effects::namespaces::{drop_schema, use_namespace};
 use crate::databricks::conversion::_helpers::effects::objects::{
@@ -68,9 +69,11 @@ pub(crate) fn effect_node(
             return Err(refused(kind, CLOCK_DEFAULT_REASON.to_owned()));
         }
         Some((kind @ ("create_view" | "alter_view"), _)) => {
+            let kind = kind.to_owned();
+            let node = masked_reads(node, catalog)?;
             if !matches!(inlined(&node, (catalog, log)), Ok(same) if same == node) {
                 return Err(refused(
-                    kind,
+                    &kind,
                     "no rule converts a view that calls a SQL function the case created, which Databricks resolves each time the view is read"
                         .to_owned(),
                 ));
@@ -86,7 +89,7 @@ pub(crate) fn effect_node(
                     .to_owned(),
             ));
         }
-        _ => inlined(&node, (catalog, log))?,
+        _ => inlined(&masked_reads(node, catalog)?, (catalog, log))?,
     };
     let node = match catalog.lower_case_session {
         true => lower_case_session(node)?,
