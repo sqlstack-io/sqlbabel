@@ -29,6 +29,12 @@ fn given_typeof_of_a_nested_or_collated_value_when_converted_then_it_is_spark_ca
             expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
+            description: "a map of DECIMAL values names their precision and scale, as recorded",
+            query: "SELECT typeof(map('k', CAST(x1 AS DECIMAL(10, 2)))) AS r FROM input",
+            expected_sql: &["'map<string,decimal(10,2)>' AS \"r\""],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "text collated UTF8_BINARY is plain string, as Spark names the default collation",
             query: "SELECT typeof(s COLLATE UTF8_BINARY) AS r FROM input",
             expected_sql: &["'string' AS \"r\""],

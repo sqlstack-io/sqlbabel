@@ -161,6 +161,13 @@ pub enum Element {
     Float,
     /// `DOUBLE`.
     Double,
+    /// `DECIMAL(precision, scale)`, which no rule writes as text, since Java may write it in scientific notation.
+    Decimal {
+        /// Total digits, 1 to 38.
+        precision: u8,
+        /// Digits after the point.
+        scale: u8,
+    },
     /// The elements of `array()` or `array(NULL)`, `VOID`.
     Null,
 }
@@ -177,6 +184,7 @@ impl Element {
             Self::String => DatabricksType::String,
             Self::Float => DatabricksType::Float,
             Self::Double => DatabricksType::Double,
+            Self::Decimal { precision, scale } => DatabricksType::Decimal { precision, scale },
             Self::Null => DatabricksType::Null,
         }
     }
@@ -197,6 +205,9 @@ impl Element {
             DatabricksType::String => Some(Self::String),
             DatabricksType::Float => Some(Self::Float),
             DatabricksType::Double => Some(Self::Double),
+            DatabricksType::Decimal { precision, scale } => {
+                Some(Self::Decimal { precision, scale })
+            }
             DatabricksType::Null => Some(Self::Null),
             _ => None,
         }

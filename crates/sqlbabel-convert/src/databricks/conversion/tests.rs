@@ -14,6 +14,8 @@ mod test_column_masks;
 mod test_convert;
 #[path = "tests/test_convert_effect.rs"]
 mod test_convert_effect;
+#[path = "tests/test_decimal_elements.rs"]
+mod test_decimal_elements;
 #[path = "tests/test_documents.rs"]
 mod test_documents;
 #[path = "tests/test_effect_utilities.rs"]
