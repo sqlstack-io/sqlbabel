@@ -245,6 +245,16 @@ fn given_a_value_shown_in_the_session_time_zone_when_converted_then_it_relies_on
             expected_divergences: &["databricks_session_zone"],
         },
         DivergenceTestCase {
+            description: "INLINE of an array of structs with a TIMESTAMP field, whose values are read in the session zone",
+            query: "SELECT 1 AS r FROM (SELECT inline(CAST(NULL AS ARRAY<STRUCT<t: TIMESTAMP>>)))",
+            expected_divergences: &["databricks_session_zone"],
+        },
+        DivergenceTestCase {
+            description: "INLINE of an array of structs with a TIMESTAMP_NTZ field, which reads no session zone",
+            query: "SELECT 1 AS r FROM (SELECT inline(CAST(NULL AS ARRAY<STRUCT<t: TIMESTAMP_NTZ>>)))",
+            expected_divergences: &[],
+        },
+        DivergenceTestCase {
             description: "FROM_CSV into a TIMESTAMP field, read from session-zone text",
             query: "SELECT from_csv(s, 'd DATE, t TIMESTAMP') AS r FROM input",
             expected_divergences: &["databricks_session_zone"],

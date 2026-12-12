@@ -258,7 +258,9 @@ impl DatabricksType {
             Self::Timestamp => true,
             Self::Array(element) => element.scalar().zoned(),
             Self::Map(key, value) => key.scalar().zoned() || value.scalar().zoned(),
-            Self::Struct(fields) => fields.iter().any(|field| field.data_type.zoned()),
+            Self::Struct(fields) | Self::StructArray(fields) => {
+                fields.iter().any(|field| field.data_type.zoned())
+            }
             Self::Boolean
             | Self::TinyInt
             | Self::SmallInt
