@@ -34,6 +34,7 @@ pub(crate) fn converted(source: RecordSource, rule_uses: &[(&str, &[&str])]) -> 
             divergences: BTreeMap::new(),
             column_divergences: BTreeMap::new(),
             shapes: BTreeMap::new(),
+            estimates: BTreeSet::new(),
         }),
         refused_constructs: Vec::new(),
     }

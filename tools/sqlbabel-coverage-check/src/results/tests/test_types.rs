@@ -642,3 +642,10 @@ pub(crate) struct CitedGroupsTestCase {
     /// Text the load problems hold, empty when there are none.
     pub(crate) expected_problem: &'static str,
 }
+
+/// COUNT_IF as a form an estimate reaches: the outcomes of its statements beside its exactly matching cited case, and the state it takes.
+pub(crate) struct EstimateFormTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) others: &'static [StatementOutcome],
+    pub(crate) expected_state: ResultState,
+}

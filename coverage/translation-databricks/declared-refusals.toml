@@ -90,6 +90,54 @@ statements = [
   "translation/transaction_session/conf-mgmt-set-timezone.zone-reads.hand.toml#e007",
 ]
 
+[[declared]]
+id = "top-k-cutoff"
+divergence = "top_k_cutoff"
+reason = "APPROX_TOP_K tracking 100 items over 1,000 values whose counts run from 1 to 1,999: Databricks returned no item, as its sketch tells none apart from its error, and the converted SQL raises rather than return the five most frequent."
+statements = [
+  "translation/functions/approx-top-k.big.hand.toml#p001",
+]
+
+[[refused]]
+id = "percentile-receipt-fraction"
+refusal = "SBL0002"
+construct = "node:within_group"
+reason = "Approximate percentile receipts whose exact column is PERCENTILE_DISC at 0.9 or 0.1, fractions outside the steps of 1/1024 the PERCENTILE_DISC rule converts. The receipt, not the approximate percentile it checks, is refused; the receipts at 0.25, 0.5 and 0.75 convert and judge the estimate."
+receipts = [
+  "translation/functions/approx-percentile.big.hand.toml#p002",
+  "translation/functions/percentile-approx.big.hand.toml#p002",
+]
+statements = [
+  "translation/functions/approx-percentile.big.hand.toml#p002",
+  "translation/functions/percentile-approx.big.hand.toml#p002",
+]
+
+[[refused]]
+id = "top-k-result-column"
+refusal = "SBL0002"
+construct = "node:select"
+reason = "APPROX_TOP_K returned as the statement's result, an ARRAY<STRUCT> column no rule writes as Databricks returns it. Its items tying on count come back in an order neither engine defines: three INT values seen once each were recorded as 0, 12 and -7. APPROX_TOP_K converts where a query reads its items, as the approx-top-k receipts do through LATERAL VIEW inline."
+receipts = [
+  "translation/functions/approx-top-k.toml#t001_types_1",
+  "translation/functions/approx-top-k.toml#t002_types_2",
+  "translation/functions/approx-top-k.toml#t003_types_3",
+  "translation/functions/approx-top-k.toml#t004_types_4",
+  "translation/functions/approx-top-k.toml#t005_null_1",
+  "translation/functions/approx-top-k.toml#t006_boundary_1",
+  "translation/functions/approx-top-k.toml#t007_boundary_2",
+  "translation/functions/approx-top-k.toml#t008_wrong_kind",
+]
+statements = [
+  "translation/functions/approx-top-k.toml#t001_types_1",
+  "translation/functions/approx-top-k.toml#t002_types_2",
+  "translation/functions/approx-top-k.toml#t003_types_3",
+  "translation/functions/approx-top-k.toml#t004_types_4",
+  "translation/functions/approx-top-k.toml#t005_null_1",
+  "translation/functions/approx-top-k.toml#t006_boundary_1",
+  "translation/functions/approx-top-k.toml#t007_boundary_2",
+  "translation/functions/approx-top-k.toml#t008_wrong_kind",
+]
+
 [[refused]]
 id = "to-date-pattern"
 refusal = "SBL0002"

@@ -12,6 +12,20 @@ fn given_a_query_reading_several_relations_when_converted_then_duckdb_reads_them
  {
     let test_cases = [
         ConvertTestCase {
+            description: "an ARRAY<STRUCT> column of a derived table, which LATERAL VIEW inline reads around it",
+            query: "SELECT t.a AS r FROM (SELECT array(named_struct('a', x1, 'b', s)) AS pairs FROM input) d \
+                    LATERAL VIEW inline(d.pairs) t AS a, b",
+            expected_sql: &["AS \"d\" CROSS JOIN LATERAL", "unnest(\"pairs\")"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "an ARRAY<STRUCT> column of a common table, which LATERAL VIEW inline reads",
+            query: ", t AS (SELECT array(named_struct('a', x1)) AS pairs FROM input) \
+                    SELECT e.a AS r FROM t LATERAL VIEW inline(t.pairs) e AS a",
+            expected_sql: &["unnest(\"pairs\")"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
             description: "a common table built on the fixture keeps its columns' types",
             query: ", t AS (SELECT x1 + 1 AS y FROM input) SELECT y AS r FROM t",
             expected_sql: &[
@@ -189,6 +203,22 @@ fn given_a_query_reading_several_relations_when_converted_then_duckdb_reads_them
 #[test]
 fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "an ARRAY<STRUCT> result column, which no rule writes as Databricks returns it",
+            query: "SELECT array(named_struct('a', x1)) AS r FROM input",
+            expected_reason: "no rule writes the ARRAY<STRUCT<a: INT>> result column `r`",
+        },
+        RefuseTestCase {
+            description: "an ARRAY<STRUCT> column of a derived table with DISTINCT, which compares it",
+            query: "SELECT 1 AS r FROM (SELECT DISTINCT array(named_struct('a', x1)) AS pairs FROM input) d",
+            expected_reason: "no rule compares the ARRAY<STRUCT<a: INT>> column `pairs` for DISTINCT",
+        },
+        RefuseTestCase {
+            description: "an ARRAY<STRUCT> column of a set operation's branch in a derived table",
+            query: "SELECT 1 AS r FROM (SELECT array(named_struct('a', x1)) AS pairs FROM input \
+                    UNION ALL SELECT array(named_struct('a', x1)) AS pairs FROM input) d",
+            expected_reason: "no rule writes the ARRAY<STRUCT<a: INT>> result column `pairs`",
+        },
         RefuseTestCase {
             description: "an unqualified name both joined relations have",
             query: ", w AS (SELECT s FROM input) SELECT s FROM input JOIN w ON input.ordinal = 1",

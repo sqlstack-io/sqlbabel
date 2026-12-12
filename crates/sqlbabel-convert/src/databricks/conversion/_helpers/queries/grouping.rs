@@ -15,6 +15,7 @@ use crate::databricks::conversion::constants::{
     UNGROUPED_SKIPS, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+use crate::databricks::estimates::constants::ESTIMATED_AGGREGATES;
 
 /// The `GROUP BY` clause, or none for `GROUP BY ALL` over aggregates only, a global aggregate; `outputs` are the block's results, each with whether its expression holds an aggregate; an integer key names one by position.
 pub(crate) fn group_by(
@@ -168,6 +169,7 @@ fn aggregate_name(call: &Value) -> bool {
         || ORDERED_PICKS.contains(&name.as_str())
         || name == ANY_VALUE_NAME
         || OWN_AGGREGATES.contains(&name.as_str())
+        || ESTIMATED_AGGREGATES.contains(&name.as_str())
 }
 
 /// The grouping set of CUBE's `units` that `mask` keeps, the first unit its highest bit.

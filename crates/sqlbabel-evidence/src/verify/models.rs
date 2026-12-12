@@ -82,6 +82,8 @@ pub enum Verdict {
     },
     /// The replay matched the recorded result, or an equivalence's spellings recorded one result.
     Passed,
+    /// The source returned an estimate where DuckDB returned the exact value, and the recorded estimate differs from it within the bound the source documents.
+    WithinEstimate,
     /// As the case expects, Snowflake returned rows and DuckDB raised, under a declared divergence.
     Diverged {
         /// The divergence id.
@@ -307,4 +309,13 @@ pub(crate) enum SessionCheck {
     Unproven,
     /// A parameter had another value.
     Mismatch(String),
+}
+
+/// One item of a top-k receipt: the item's text, NULL as `None`, its estimated and exact counts, and the rows counted.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct TopItem {
+    pub(crate) item: Option<String>,
+    pub(crate) approximate: i128,
+    pub(crate) exact: i128,
+    pub(crate) rows: i128,
 }

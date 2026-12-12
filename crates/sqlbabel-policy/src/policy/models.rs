@@ -283,6 +283,9 @@ pub struct Divergence {
     /// Per data family, the last-place units a 64-bit float may differ by; others compare exactly.
     #[serde(default)]
     pub float64_family_ulps: BTreeMap<String, u64>,
+    /// Whether the source returns an estimate whose documented bound the conversion records: a case relying on it is judged against that bound and never reads as matching.
+    #[serde(default)]
+    pub estimate: bool,
 }
 
 /// What relying on a known divergence can do where DuckDB and Snowflake differ.

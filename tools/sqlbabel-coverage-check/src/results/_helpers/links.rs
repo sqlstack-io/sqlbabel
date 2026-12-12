@@ -12,8 +12,10 @@ use crate::results::constants::{
     NULL_FAMILY, STATEMENT_REFUSAL, SUBFAMILY_PARTS, WINDOW_SUBFAMILIES,
 };
 use crate::results::models::{
-    LinksFile, RecordedCall, RecordedStatement, RefusedStatement, StatementOutcome, WithinLink,
+    LinksFile, RecordedCall, RecordedStatement, RefusedStatement, ResultsFiles, StatementOutcome,
+    WithinLink,
 };
+use crate::results::types::ChargedForms;
 
 /// A function form a call links to, and the call-shape key prefix its syntax needs.
 pub(crate) type FunctionForm = (String, &'static str);
@@ -687,8 +689,19 @@ fn own_forms(
     }
 }
 
-/// The forms each statement matching only within ULPs is charged to, by reference: those its `tolerance` constructs reach, which alone it counts for or against. A statement using no tolerance construct is absent and charges every form it links. Fails on a tolerance construct that calls no catalogued function form.
-pub(crate) fn charged_forms<'a>(
+/// The forms each statement matching only within ULPs or within an estimate is charged to, as `charged_forms` gives them, and the forms an estimate reaches, as `estimate_forms` gives them.
+pub(crate) fn tolerance_forms<'a>(
+    statements: &'a [RecordedStatement],
+    functions: &FunctionIndex,
+    files: &ResultsFiles,
+) -> Result<(ChargedForms<'a>, BTreeSet<String>), Vec<String>> {
+    let charged = charged_forms(statements, functions, (&files.links, &files.tolerance))?;
+    let estimated = estimate_forms(statements, functions, (&files.links, &files.estimates));
+    Ok((charged, estimated))
+}
+
+/// The forms each statement matching only within ULPs or within an estimate is charged to, by reference: those its `tolerance` constructs reach, which alone it counts for or against. A statement using no tolerance construct is absent and charges every form it links. Fails on a tolerance construct that calls no catalogued function form.
+fn charged_forms<'a>(
     statements: &'a [RecordedStatement],
     functions: &FunctionIndex,
     (links, tolerance): (&LinksFile, &BTreeSet<String>),
@@ -708,16 +721,40 @@ pub(crate) fn charged_forms<'a>(
     if !problems.is_empty() {
         return Err(problems);
     }
-    let mut charged: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
-    for statement in statements
-        .iter()
-        .filter(|statement| statement.outcome == StatementOutcome::MatchingWithinUlps)
-    {
+    let charged = statements.iter().filter(|statement| {
+        matches!(
+            statement.outcome,
+            StatementOutcome::MatchingWithinUlps | StatementOutcome::MatchingWithinEstimate
+        )
+    });
+    Ok(reached_forms(charged, functions, (links, tolerance)))
+}
+
+/// The forms the `estimates` constructs reach in any recorded statement: each reads as matching only within its estimate.
+fn estimate_forms(
+    statements: &[RecordedStatement],
+    functions: &FunctionIndex,
+    (links, estimates): (&LinksFile, &BTreeSet<String>),
+) -> BTreeSet<String> {
+    reached_forms(statements.iter(), functions, (links, estimates))
+        .into_values()
+        .flatten()
+        .collect()
+}
+
+/// The forms `constructs` reach in each of `statements`, by reference; a statement using none is absent.
+fn reached_forms<'a>(
+    statements: impl Iterator<Item = &'a RecordedStatement>,
+    functions: &FunctionIndex,
+    (links, constructs): (&LinksFile, &BTreeSet<String>),
+) -> BTreeMap<&'a str, BTreeSet<String>> {
+    let mut reached: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for statement in statements {
         let used: BTreeSet<&str> = statement.constructs.iter().map(String::as_str).collect();
         let forms: BTreeSet<String> = statement
             .constructs
             .iter()
-            .filter(|construct| tolerance.contains(*construct))
+            .filter(|construct| constructs.contains(*construct))
             .flat_map(|construct| {
                 construct_forms(
                     (construct, false),
@@ -729,8 +766,8 @@ pub(crate) fn charged_forms<'a>(
             })
             .collect();
         if !forms.is_empty() {
-            charged.insert(&statement.reference, forms);
+            reached.insert(&statement.reference, forms);
         }
     }
-    Ok(charged)
+    reached
 }

@@ -66,6 +66,16 @@ fn declared_clause(count: usize, converting: bool) -> String {
     }
 }
 
+/// The count matching only within an estimate's documented bound, said only where there is one.
+fn estimate_clause(count: usize) -> String {
+    match count {
+        0 => String::new(),
+        count => format!(
+            ", {count} more where the source's estimate differs from the exact value within its documented bound"
+        ),
+    }
+}
+
 fn tally_line(name: &str, tally: &FormTally, converting: bool) -> String {
     let line = format!(
         "{name}: {} of {} translatable forms match ({}), {} more whose floats' last digits may differ; \
@@ -84,7 +94,8 @@ fn tally_line(name: &str, tally: &FormTally, converting: bool) -> String {
         tally.not_translatable,
         tally.catalogued,
     );
-    line + &declared_clause(tally.matching_with_declared_refusals, converting)
+    line + &estimate_clause(tally.matching_within_estimate)
+        + &declared_clause(tally.matching_with_declared_refusals, converting)
 }
 
 fn report_lines(report: &ResultsReport) -> Vec<String> {
@@ -103,7 +114,8 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
             report.forms.refused,
             report.forms.differs,
             report.forms.unmeasured,
-        ) + &declared_clause(report.forms.matching_with_declared_refusals, converting),
+        ) + &estimate_clause(report.forms.matching_within_estimate)
+            + &declared_clause(report.forms.matching_with_declared_refusals, converting),
         format!(
             "statements (our recorded statements, not a sample of real-world SQL): {} of \
              {} return rows matching the recordings ({}), {} more whose floats' last digits may differ; \
@@ -117,7 +129,7 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
             percent(statements.matching_errors, statements.recorded),
             statements.unlinked,
             statements.refused_in_setup,
-        ),
+        ) + &estimate_clause(statements.matching_within_estimate),
         format!(
             "statements by outcome: {}",
             statements
@@ -385,7 +397,7 @@ pub(crate) fn results(
     let Some(policy) = policy else {
         return Err(fail(&["a measure of statements needs --policy".to_owned()]));
     };
-    (files.tolerance, files.policy_sha256) =
+    (files.tolerance, files.estimates, files.policy_sha256) =
         load_tolerance(policy).map_err(|problems| fail(&problems))?;
     let recorded: StatementsFile = read_json(statements).map_err(|problem| fail(&[problem]))?;
     let suite: &Path = cases.parent().unwrap_or(cases);

@@ -3,6 +3,7 @@
 pub mod analysis;
 pub(crate) mod clocks;
 pub mod conversion;
+pub(crate) mod estimates;
 pub(crate) mod maths;
 pub(crate) mod settings;
 pub mod statement_keys;

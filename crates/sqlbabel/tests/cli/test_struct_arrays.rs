@@ -1,5 +1,7 @@
-use crate::helpers::{convert_outcome, databricks_column, run_convert};
-use crate::test_types::{ChainValueTestCase, ConvertTestCase, RunErrorTestCase};
+use crate::helpers::{convert_outcome, databricks_column, databricks_column_with, run_convert};
+use crate::test_types::{
+    ChainValueTestCase, ConvertTestCase, FlaggedColumnTestCase, RunErrorTestCase,
+};
 
 #[test]
 fn given_databricks_arrays_of_structs_when_running_then_duckdb_returns_what_databricks_returned() {
@@ -141,6 +143,59 @@ fn given_databricks_arrays_of_structs_outside_the_rules_when_converting_then_con
             run_convert(test_case.sql, test_case.flags, test_case.mention),
             test_case.expected_outcome,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_approx_top_k_either_side_of_its_cutoff_when_running_then_duckdb_returns_the_top_items_or_raises()
+ {
+    let test_cases = [
+        FlaggedColumnTestCase {
+            description: "12 distinct items, all a 16-slot sketch for maxItemsTracked 10 keeps exactly, return the top item",
+            sql: "SELECT t.cnt FROM (SELECT approx_top_k(i, 1, 10) AS est FROM explode(sequence(1, 12)) AS s(i)) a LATERAL VIEW inline(a.est) t AS item, cnt",
+            flags: &[],
+            expected_value: Some("BigInt(1)"),
+            expected_mention: "",
+        },
+        FlaggedColumnTestCase {
+            description: "13 distinct items of count 1 each, more than the sketch keeps exactly, raise",
+            sql: "SELECT t.cnt FROM (SELECT approx_top_k(i, 1, 10) AS est FROM explode(sequence(1, 13)) AS s(i)) a LATERAL VIEW inline(a.est) t AS item, cnt",
+            flags: &[],
+            expected_value: None,
+            expected_mention: "top_k_cutoff",
+        },
+        FlaggedColumnTestCase {
+            description: "13 distinct items whose top count 10 of 22 rows exceeds 7/16 of the rows return the top item",
+            sql: "SELECT t.cnt FROM (SELECT approx_top_k(CASE WHEN i <= 10 THEN 0 ELSE i END, 1, 10) AS est FROM explode(sequence(1, 22)) AS s(i)) a LATERAL VIEW inline(a.est) t AS item, cnt",
+            flags: &[],
+            expected_value: Some("BigInt(10)"),
+            expected_mention: "",
+        },
+        FlaggedColumnTestCase {
+            description: "13 distinct items whose top count 9 of 21 rows is within 7/16 of the rows raise",
+            sql: "SELECT t.cnt FROM (SELECT approx_top_k(CASE WHEN i <= 9 THEN 0 ELSE i END, 1, 10) AS est FROM explode(sequence(1, 21)) AS s(i)) a LATERAL VIEW inline(a.est) t AS item, cnt",
+            flags: &[],
+            expected_value: None,
+            expected_mention: "top_k_cutoff",
+        },
+    ];
+    for test_case in test_cases {
+        let outcome = databricks_column_with(test_case.sql, test_case.flags);
+
+        assert_eq!(
+            outcome.as_deref().ok(),
+            test_case.expected_value,
+            "{}: {outcome:?}",
+            test_case.description
+        );
+        assert!(
+            outcome
+                .as_ref()
+                .err()
+                .is_none_or(|error| error.contains(test_case.expected_mention)),
+            "{}: {outcome:?}",
             test_case.description
         );
     }

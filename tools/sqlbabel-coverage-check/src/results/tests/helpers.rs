@@ -580,8 +580,17 @@ pub(crate) fn measure_linked(
 /// As `measure_linked`, with `tolerance` as the constructs the policy lets differ within ULPs.
 pub(crate) fn measure_tolerant(
     statements: Vec<RecordedStatement>,
-    (links, obligations, retired): (&str, &str, &str),
+    files: (&str, &str, &str),
     tolerance: &[&str],
+) -> Result<ResultsReport, Vec<String>> {
+    measure_estimated(statements, files, (tolerance, &[]))
+}
+
+/// As `measure_tolerant`, with `estimates` the constructs of the policy's estimate divergences, each also tolerant.
+pub(crate) fn measure_estimated(
+    statements: Vec<RecordedStatement>,
+    (links, obligations, retired): (&str, &str, &str),
+    (tolerance, estimates): (&[&str], &[&str]),
 ) -> Result<ResultsReport, Vec<String>> {
     let directory = tempfile::tempdir().expect("directory");
     let root = tree(directory.path());
@@ -593,6 +602,7 @@ pub(crate) fn measure_tolerant(
     let coverage = load_coverage(&root, None).expect("coverage loads");
     let mut files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
     files.tolerance = tolerance.iter().map(|key| (*key).to_owned()).collect();
+    files.estimates = estimates.iter().map(|key| (*key).to_owned()).collect();
     measure_results(
         &coverage,
         &files,
