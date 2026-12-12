@@ -49,6 +49,12 @@ free = { s = [0, 9], "p - s" = [0, 29] }
 reason = "NUMERIC is BigQuery's only decimal result type and holds 29 digits before the point and 9 after, so a DuckDB DECIMAL within those bounds returns the same values; they compare by value, whatever the scale. A wider DECIMAL is not admitted, since BigQuery would round its extra scale or raise."
 
 [[comparator.type_equality]]
+snowflake = "NUMERIC"
+duckdb = "DECIMAL(p,s)"
+free = { s = [0, 9], "p - s" = [30, 38] }
+reason = "DuckDB returns the sum of a DECIMAL as DECIMAL(38, s), wider than NUMERIC's 29 digits before the point. BigQuery's NUMERIC holds only values within its range and raises beyond it, relying on numeric_range_raise, so the values both engines return compare exactly, by value."
+
+[[comparator.type_equality]]
 snowflake = "INT64"
 duckdb = "TINYINT"
 reason = "BigQuery's one integer type holds every TINYINT value; the values compare exactly."
@@ -164,6 +170,14 @@ default = "allow"
 failure = "loud"
 reason = "BigQuery raises on a FLOAT64 overflow and on an argument outside a function's domain, such as SQRT(-1), LN(0) or ACOS(2), where DuckDB returns an infinity or NaN. Every other value is the same. The failure is loud, never a wrong value."
 native_errors = ["double overflow*", "Floating point error in function*", "Argument to SQRT cannot be negative*"]
+
+[divergences.numeric_range_raise]
+constructs = ["fn:sum"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB sums DECIMAL values into a DECIMAL(38, s), which holds up to 38 digits, where BigQuery's NUMERIC holds 29 before the point and raises beyond them. Every sum within NUMERIC is the same. The failure is loud, never a wrong value."
+native_errors = ["numeric overflow*", "Error in SUM aggregation: numeric overflow*"]
 
 [divergences.text_raise]
 constructs = ["node:cast", "fn:strptime", "fn:try_strptime"]

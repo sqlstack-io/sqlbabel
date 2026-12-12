@@ -18,8 +18,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, node_kind, outside, understood,
 };
 use crate::duckdb::conversion::constants::{
-    ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DOUBLE_ZERO, INTEGER_OVERFLOW_ERROR,
-    LOGIC_RULE, NUMERIC_INTEGER_DIGITS,
+    ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DECIMAL_PRODUCT_OVERFLOW_ERROR, DOUBLE_ZERO,
+    INT64_DECIMAL_WIDTH, INTEGER_OVERFLOW_ERROR, LOGIC_RULE, NUMERIC_INTEGER_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
@@ -119,11 +119,12 @@ fn number_type(left: &Emitted, right: &Emitted, kind: &str) -> Result<DuckdbType
 
 /// The DECIMAL type DuckDB gives `operator` over two DECIMALs or integers.
 fn decimal_type(operator: Arithmetic, left: DuckdbType, right: DuckdbType) -> DuckdbType {
-    let (p1, s1) = left.as_decimal().unwrap_or((10, 0));
-    let (p2, s2) = right.as_decimal().unwrap_or((10, 0));
+    let (p1, s1) = decimal_width(left);
+    let (p2, s2) = decimal_width(right);
     let scale = s1.max(s2);
     let whole = (p1 - s1).max(p2 - s2);
     let (precision, scale) = match operator {
+        Arithmetic::Multiply if narrow_product(left, right) => (INT64_DECIMAL_WIDTH, s1 + s2),
         Arithmetic::Multiply => (p1 + p2, s1 + s2),
         Arithmetic::Modulo => (whole + scale, scale),
         _ => (whole + scale + 1, scale),
@@ -132,6 +133,46 @@ fn decimal_type(operator: Arithmetic, left: DuckdbType, right: DuckdbType) -> Du
         precision: precision.min(38),
         scale,
     }
+}
+
+/// The precision and scale DuckDB gives an operand of DECIMAL arithmetic: an integer type's as many digits as its widest value, such as 19 for BIGINT.
+fn decimal_width(data_type: DuckdbType) -> (u8, u8) {
+    data_type
+        .as_decimal()
+        .or_else(|| {
+            let (low, high) = data_type.integer_range()?;
+            let widest = low.unsigned_abs().max(high.unsigned_abs());
+            Some((u8::try_from(widest.to_string().len()).map_or(38, |digits| digits.min(38)), 0))
+        })
+        .unwrap_or((10, 0))
+}
+
+/// Whether DuckDB keeps a DECIMAL product in 18 digits and raises past them: its operands' digits add up to more than 18, neither operand has more than 18 and the product has fewer than 18 places.
+fn narrow_product(left: DuckdbType, right: DuckdbType) -> bool {
+    let (p1, s1) = decimal_width(left);
+    let (p2, s2) = decimal_width(right);
+    p1 + p2 > INT64_DECIMAL_WIDTH && p1.max(p2) <= INT64_DECIMAL_WIDTH && s1 + s2 < INT64_DECIMAL_WIDTH
+}
+
+/// A DECIMAL product DuckDB keeps in 18 digits: BigQuery's NUMERIC product, raising as DuckDB does where it reaches 10^(18 - scale); known operands fold.
+fn narrow_multiplied(left: &Emitted, right: &Emitted, data_type: DuckdbType) -> Emitted {
+    let scale = data_type.as_decimal().map_or(0, |(_, scale)| scale);
+    let limit = 10i128.pow(u32::from(INT64_DECIMAL_WIDTH - scale));
+    let raise = format!("ERROR({})", string_literal(DECIMAL_PRODUCT_OVERFLOW_ERROR));
+    if let (Some(a), Some(b)) = (scaled(left, data_type), scaled(right, data_type)) {
+        return match a.checked_mul(b) {
+            Some(value) if value.unsigned_abs() < 10u128.pow(u32::from(INT64_DECIMAL_WIDTH)) => {
+                constant(Constant::Decimal(value), data_type)
+            }
+            _ => computed(raise, data_type, true),
+        };
+    }
+    let product = infix(left, "*", right, data_type);
+    computed(
+        format!("WITH(p AS {}, IF(ABS(p) >= {limit}, {raise}, p))", product.sql),
+        data_type,
+        true,
+    )
 }
 
 /// `x + y`, `x - y`, `x * y`, `x / y`, `x // y`, `x % y` and `x ** y`.
@@ -197,6 +238,9 @@ pub(crate) fn apply(
                 && let Some(value) = fold_decimal(operator, (a, b), (&left, &right))
             {
                 return decimal(value, data_type);
+            }
+            if operator == Arithmetic::Multiply && narrow_product(left.data_type, right.data_type) {
+                return Ok(narrow_multiplied(&left, &right, data_type));
             }
             Ok(match operator {
                 Arithmetic::Modulo => {

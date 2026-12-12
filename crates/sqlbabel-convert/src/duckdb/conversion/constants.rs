@@ -261,6 +261,8 @@ pub const MICROS_PER_DAY: i64 = 86_400_000_000;
 pub const DAYS_PER_MONTH: i64 = 30;
 /// The divergence of BigQuery raising beyond INT64 where a HUGEINT or UBIGINT holds the value.
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
+/// The divergence of a DECIMAL sum past NUMERIC's 29 digits before the point, which DuckDB's DECIMAL(38, s) holds and BigQuery raises on.
+pub const NUMERIC_RANGE_DIVERGENCE: &str = "numeric_range_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
 /// The most digits a DECIMAL may hold for median to average it exactly, as DuckDB does in doubles.
@@ -352,6 +354,11 @@ pub const MAX_DECIMAL_PRECISION: u8 = 38;
 pub const DOUBLE_ZERO: f64 = 0.0;
 /// The fractional digits BigQuery's NUMERIC holds.
 pub const NUMERIC_SCALE: u8 = 9;
+/// The most digits of a DECIMAL DuckDB stores in 64 bits, where it keeps a product of two such DECIMALs and raises past them.
+pub const INT64_DECIMAL_WIDTH: u8 = 18;
+/// How DuckDB's error starts where a DECIMAL product kept in 18 digits overflows them.
+pub const DECIMAL_PRODUCT_OVERFLOW_ERROR: &str =
+    "Out of Range Error: Overflow in multiplication of DECIMAL(18)";
 /// The integer digits BigQuery's NUMERIC holds.
 pub const NUMERIC_INTEGER_DIGITS: u8 = 29;
 /// The magnitude below which a DOUBLE rounds to an integer an i128 holds, so a cast of it folds.

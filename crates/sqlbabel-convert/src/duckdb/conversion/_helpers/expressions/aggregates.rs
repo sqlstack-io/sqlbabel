@@ -19,6 +19,7 @@ use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
     AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE,
     EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, LAST_FUNCTION,
+    NUMERIC_RANGE_DIVERGENCE,
     MEDIAN_DIGITS, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR,
     RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, SUM_ORDER_ERROR, WITHIN_GROUP_KIND,
 };
@@ -934,6 +935,10 @@ fn plain(
         ("sum", _) if int64 => {
             site.log.divergence(INT64_RAISE_DIVERGENCE, name);
             ("SUM", DuckdbType::Hugeint)
+        }
+        ("sum", DuckdbType::Decimal { scale, .. }) => {
+            site.log.divergence(NUMERIC_RANGE_DIVERGENCE, name);
+            ("SUM", DuckdbType::Decimal { precision: 38, scale })
         }
         _ => {
             return Err(outside_function(

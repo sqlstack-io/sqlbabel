@@ -202,6 +202,26 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             "BigQuery's CBRT may differ from DuckDB's cbrt in the last place: C libraries' cube roots are off by up to 3.67 units".to_owned(),
         )),
         "round_even" | "roundbankers" => round_even(name, &args, site),
+        "fmod" => {
+            // DuckDB's fmod is x - y * floor(x / y) in DOUBLE steps, not C's fmod: fmod(-7, 2) is 1.
+            let [x, y] = two(name, &args)?;
+            let _rule = site.log.rule(MATH_RULE);
+            let (x, y) = (doubled(name, x)?, doubled(name, y)?);
+            if let (Some(x), Some(y)) = (known_double(&x), known_double(&y)) {
+                return Ok(constant(
+                    Constant::Double(x - y * (x / y).floor()),
+                    DuckdbType::Double,
+                ));
+            }
+            Ok(computed(
+                format!(
+                    "WITH(x AS {}, y AS {}, x - y * FLOOR(IEEE_DIVIDE(x, y)))",
+                    x.sql, y.sql
+                ),
+                DuckdbType::Double,
+                true,
+            ))
+        }
         "even" => {
             let [x] = one(name, &args)?;
             let _rule = site.log.rule(MATH_RULE);

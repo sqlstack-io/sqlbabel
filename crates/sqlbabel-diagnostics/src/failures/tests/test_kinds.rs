@@ -88,6 +88,17 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::InvalidArgument),
         },
         DuckdbMessageTestCase {
+            description: "hamming of texts of different lengths",
+            message: "Invalid Input Error: Mismatch Function: Strings must be of equal length!"
+                .to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "jaccard of a text too short for its n-grams",
+            message: "Invalid Input Error: Jaccard Function: An argument too short!".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
             description: "a vector function given a NULL element",
             message: "Invalid Input Error: \"<->\": left argument can not contain NULL values".to_owned(),
             expected_failure: untagged(ErrorKind::InvalidArgument),
