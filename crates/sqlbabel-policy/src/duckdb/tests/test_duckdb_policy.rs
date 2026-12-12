@@ -38,7 +38,7 @@ fn given_the_compiled_in_duckdb_policy_when_parsing_then_it_compares_exactly_in_
 }
 
 #[test]
-fn given_a_duckdb_decimal_when_bigquery_returns_numeric_then_only_decimals_numeric_holds_compare() {
+fn given_a_duckdb_decimal_when_bigquery_returns_numeric_then_only_decimals_within_numerics_scale_compare() {
     let policy = parse_policy_text(POLICY_TEXT)
         .unwrap_or_else(|error| panic!("policy-duckdb.toml must parse: {error}"));
     let test_cases = [
@@ -63,18 +63,23 @@ fn given_a_duckdb_decimal_when_bigquery_returns_numeric_then_only_decimals_numer
             expected_match: true,
         },
         DecimalTestCase {
-            description: "one digit before the point beyond NUMERIC",
+            description: "one digit before the point beyond NUMERIC, where BigQuery raises on a wider value",
             duckdb_type: "DECIMAL(30,0)",
-            expected_match: false,
+            expected_match: true,
         },
         DecimalTestCase {
-            description: "38 digits before the point",
-            duckdb_type: "DECIMAL(38,0)",
-            expected_match: false,
+            description: "a DECIMAL sum's 38 digits, where BigQuery raises on a wider value",
+            duckdb_type: "DECIMAL(38,2)",
+            expected_match: true,
         },
         DecimalTestCase {
             description: "a scale beyond NUMERIC's 9",
             duckdb_type: "DECIMAL(20,10)",
+            expected_match: false,
+        },
+        DecimalTestCase {
+            description: "a DECIMAL sum's 38 digits with a scale beyond NUMERIC's 9",
+            duckdb_type: "DECIMAL(38,10)",
             expected_match: false,
         },
     ];

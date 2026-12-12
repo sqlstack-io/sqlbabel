@@ -356,6 +356,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | Known difference | Name | Default | Fails with |
 |------------------|------|---------|------------|
 | [BigQuery raises where DuckDB returns an infinity or NaN](#float_raise) | `float_raise` | allowed | an error |
+| [DECIMAL sums raise past NUMERIC's 29 digits](#numeric_range_raise) | `numeric_range_raise` | allowed | an error |
 | [BigQuery reads less text as a number or a boolean](#text_raise) | `text_raise` | allowed | an error |
 | [BigQuery raises beyond its one integer type](#int64_raise) | `int64_raise` | allowed | an error |
 | [BigQuery's REPEAT, LPAD and RPAD raise past 1 MB](#size_raise) | `size_raise` | allowed | an error |
@@ -372,12 +373,18 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [Plain JSON reads keep each number's text as stored](#json_number_text) | `json_number_text` | refused | a different value |
 | [lower and upper raise on a few rare characters](#case_raise) | `case_raise` | allowed | an error |
 | [Plain LOWER and UPPER map a few rare characters differently](#case_mapping) | `case_mapping` | refused | a different value |
+| [A few DOUBLE values raise when written as text](#double_text_raise) | `double_text_raise` | allowed | an error |
+| [Grapheme functions and reverse raise on joined characters](#grapheme_raise) | `grapheme_raise` | allowed | an error |
+| [Normalization raises on characters newer than DuckDB's Unicode tables](#unicode_normalization) | `unicode_normalization` | allowed | an error |
 | [BigQuery holds no infinite or out-of-range date, time or interval](#temporal_range_raise) | `temporal_range_raise` | allowed | an error |
 | [to_seconds and to_milliseconds raise another kind of error on NaN and infinity](#non_finite_interval_raise) | `non_finite_interval_raise` | allowed | an error |
 | [A time zone name known only when the query runs must be UTC or Area/Place](#zone_name_raise) | `zone_name_raise` | allowed | an error |
 | [Local dates, times and parts of a TIMESTAMPTZ read in UTC](#duckdb_session_zone_utc) | `duckdb_session_zone_utc` | allowed | a different value |
 | [first, last and any_value without ORDER BY can return another of the group's values](#row_choice) | `row_choice` | allowed | another of the group's values |
+| [signbit raises for a NaN](#nan_sign_raise) | `nan_sign_raise` | allowed | an error |
+| [min and max of DOUBLE values raise where zeros of both signs tie](#zero_sign_ties) | `zero_sign_ties` | allowed | an error |
 | [arg_max and arg_min raise where tied rows hold several values](#arg_max_ties) | `arg_max_ties` | allowed | an error |
+| [json_group_array and json_group_object raise where a group's values differ](#row_order_raise) | `row_order_raise` | allowed | an error |
 | [reservoir_quantile raises past its sample size](#reservoir_raise) | `reservoir_raise` | allowed | an error |
 
 ### `float_raise`
@@ -387,6 +394,14 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **What differs:** BigQuery raises on a FLOAT64 overflow and on an argument outside a function's domain, such as SQRT(-1) or LN(0), where DuckDB returns an infinity or NaN.
 - **Fine when:** No DOUBLE in the query overflows or leaves a function's domain.
 - **Wrong when:** A value overflows or leaves a function's domain: the converted SQL raises an error where DuckDB returns a value, never a different value.
+
+### `numeric_range_raise`
+
+**DECIMAL sums raise past NUMERIC's 29 digits.** Allowed by default.
+
+- **What differs:** DuckDB sums DECIMAL values into a DECIMAL of up to 38 digits, where BigQuery's NUMERIC holds 29 digits before the point and raises beyond them.
+- **Fine when:** Every DECIMAL sum stays within 29 digits before the point.
+- **Wrong when:** A sum grows past them: the converted SQL raises an error where DuckDB returns a value, never a different value.
 
 ### `text_raise`
 
@@ -527,6 +542,33 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Wrong when:** The text holds one: BigQuery returns its own case for it, with no error.
 - **Details:** Lower case differs for U+0130, U+03A3, U+1C89, U+A7CB, U+A7CC, U+A7CE, U+A7D2, U+A7D4, U+A7DA, U+A7DC, U+10D50, U+10D51, U+10D52, U+10D53, U+10D54, U+10D55, U+10D56, U+10D57, U+10D58, U+10D59, U+10D5A, U+10D5B, U+10D5C, U+10D5D, U+10D5E, U+10D5F, U+10D60, U+10D61, U+10D62, U+10D63, U+10D64, U+10D65, U+16EA0, U+16EA1, U+16EA2, U+16EA3, U+16EA4, U+16EA5, U+16EA6, U+16EA7, U+16EA8, U+16EA9, U+16EAA, U+16EAB, U+16EAC, U+16EAD, U+16EAE, U+16EAF, U+16EB0, U+16EB1, U+16EB2, U+16EB3, U+16EB4, U+16EB5, U+16EB6, U+16EB7, U+16EB8 (U+03A3 only at the end of a word). Upper case differs for U+00DF, U+0149, U+019B, U+01F0, U+0264, U+0390, U+03B0, U+0587, U+1C8A, U+1E96, U+1E97, U+1E98, U+1E99, U+1E9A, U+1F50, U+1F52, U+1F54, U+1F56, U+1F80, U+1F81, U+1F82, U+1F83, U+1F84, U+1F85, U+1F86, U+1F87, U+1F88, U+1F89, U+1F8A, U+1F8B, U+1F8C, U+1F8D, U+1F8E, U+1F8F, U+1F90, U+1F91, U+1F92, U+1F93, U+1F94, U+1F95, U+1F96, U+1F97, U+1F98, U+1F99, U+1F9A, U+1F9B, U+1F9C, U+1F9D, U+1F9E, U+1F9F, U+1FA0, U+1FA1, U+1FA2, U+1FA3, U+1FA4, U+1FA5, U+1FA6, U+1FA7, U+1FA8, U+1FA9, U+1FAA, U+1FAB, U+1FAC, U+1FAD, U+1FAE, U+1FAF, U+1FB2, U+1FB3, U+1FB4, U+1FB6, U+1FB7, U+1FBC, U+1FC2, U+1FC3, U+1FC4, U+1FC6, U+1FC7, U+1FCC, U+1FD2, U+1FD3, U+1FD6, U+1FD7, U+1FE2, U+1FE3, U+1FE4, U+1FE6, U+1FE7, U+1FF2, U+1FF3, U+1FF4, U+1FF6, U+1FF7, U+1FFC, U+A7CD, U+A7CF, U+A7D3, U+A7D5, U+A7DB, U+FB00, U+FB01, U+FB02, U+FB03, U+FB04, U+FB05, U+FB06, U+FB13, U+FB14, U+FB15, U+FB16, U+FB17, U+10D70, U+10D71, U+10D72, U+10D73, U+10D74, U+10D75, U+10D76, U+10D77, U+10D78, U+10D79, U+10D7A, U+10D7B, U+10D7C, U+10D7D, U+10D7E, U+10D7F, U+10D80, U+10D81, U+10D82, U+10D83, U+10D84, U+10D85, U+16EBB, U+16EBC, U+16EBD, U+16EBE, U+16EBF, U+16EC0, U+16EC1, U+16EC2, U+16EC3, U+16EC4, U+16EC5, U+16EC6, U+16EC7, U+16EC8, U+16EC9, U+16ECA, U+16ECB, U+16ECC, U+16ECD, U+16ECE, U+16ECF, U+16ED0, U+16ED1, U+16ED2, U+16ED3.
 
+### `double_text_raise`
+
+**A few DOUBLE values raise when written as text.** Allowed by default.
+
+- **What differs:** DuckDB writes a DOUBLE as text by its shortest round-trip digits, which the converted SQL rebuilds from BigQuery's text. It cannot for a 16-digit shortest form, a value below 2.2e-308 or a NaN, whose sign BigQuery cannot read.
+- **Fine when:** No DOUBLE written as text has a 16-digit shortest form, lies below 2.2e-308 or is NaN.
+- **Wrong when:** A DOUBLE written as text is one of those: the converted SQL raises an error where DuckDB returns text, never a different value.
+- **Details:** The converted SQL raises "DuckDB writes this DOUBLE as text in a form BigQuery cannot write". Casts to text and the JSON builders, such as to_json and json_object, write a DOUBLE's text.
+
+### `grapheme_raise`
+
+**Grapheme functions and reverse raise on joined characters.** Allowed by default.
+
+- **What differs:** DuckDB's grapheme functions and reverse count text by grapheme clusters, where a combining mark, a joiner or another joining character joins its neighbour. BigQuery counts characters.
+- **Fine when:** The text holds no combining mark, joiner, variation selector, regional indicator, emoji modifier, conjoining Hangul jamo, spacing mark or prepended letter.
+- **Wrong when:** The text holds one: the converted SQL raises an error where DuckDB returns a value, never a different value.
+- **Details:** The converted SQL raises "DuckDB counts this text by grapheme clusters" where the text holds a joining character, or a code point BigQuery's patterns know no category of. Text holding neither counts the same in both engines, since DuckDB keeps a carriage return and a line feed apart.
+
+### `unicode_normalization`
+
+**Normalization raises on characters newer than DuckDB's Unicode tables.** Allowed by default.
+
+- **What differs:** DuckDB 2.0 normalizes text with Unicode 15.1's tables and leaves alone a character Unicode 16 or 17 added, which BigQuery's NFC may compose, reorder or decompose.
+- **Fine when:** The text holds only characters Unicode 15.1 assigns.
+- **Wrong when:** The text holds a character added later: the converted SQL raises an error where DuckDB returns text, never a different value.
+- **Details:** The converted nfc_normalize is BigQuery's NFC, and strip_accents is NFC of NFD less every mark; both give DuckDB's result for every character Unicode 15.1 assigns. The converted SQL raises "DuckDB's Unicode tables predate a character of this text" on any other.
+
 ### `temporal_range_raise`
 
 **BigQuery holds no infinite or out-of-range date, time or interval.** Allowed by default.
@@ -571,6 +613,24 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Wrong when:** A query relies on which row's value is picked: the converted SQL can return another of the group's values, never a value outside the group.
 - **Details:** first and last can return NULL where the group holds one. any_value and the converted SQL return NULL only where the group holds no other value. A call with ORDER BY on a column of distinct values, or on the value itself, picks the same row in both engines and relies on nothing.
 
+### `nan_sign_raise`
+
+**signbit raises for a NaN.** Allowed by default.
+
+- **What differs:** DuckDB's signbit reads a NaN's sign bit, which depends on how the NaN arose, and BigQuery has no function that reads it.
+- **Fine when:** No value whose sign bit is read is NaN.
+- **Wrong when:** A value is NaN: the converted SQL raises an error where DuckDB returns a value, never a different value.
+- **Details:** The converted SQL raises "DuckDB reads the sign bit of a NaN" and returns DuckDB's answer for every other value, -0.0 included.
+
+### `zero_sign_ties`
+
+**min and max of DOUBLE values raise where zeros of both signs tie.** Allowed by default.
+
+- **What differs:** DuckDB's min and max treat 0.0 and -0.0 as equal and return whichever the order it reads rows in reaches, where BigQuery returns its own pick.
+- **Fine when:** The result is not zero, or the values hold zeros of one sign.
+- **Wrong when:** The result is zero and the values hold both 0.0 and -0.0: the converted SQL raises an error where DuckDB returns a value, never a different value.
+- **Details:** The converted SQL orders NaN after every number, as DuckDB does, and raises "DuckDB returns either signed zero where min or max reaches a zero" where the result is zero and the values hold zeros of both signs.
+
 ### `arg_max_ties`
 
 **arg_max and arg_min raise where tied rows hold several values.** Allowed by default.
@@ -579,6 +639,15 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Fine when:** The rows tying on the deciding value hold one value.
 - **Wrong when:** Tied rows hold several values: the converted SQL raises an error where DuckDB returns a value, never a different value.
 - **Details:** The converted SQL raises "DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values". Rows tying on one value return it, a top-n list raises only where breaking ties by the value up or down lists different values, and a deciding column of distinct values never ties.
+
+### `row_order_raise`
+
+**json_group_array and json_group_object raise where a group's values differ.** Allowed by default.
+
+- **What differs:** json_group_array and json_group_object write a group's values in the order DuckDB reads rows, which BigQuery does not keep, and take no ORDER BY.
+- **Fine when:** Each group holds one row, or values that are all alike.
+- **Wrong when:** A group's values differ: the converted SQL raises an error where DuckDB returns JSON, never a different value.
+- **Details:** The converted SQL raises "DuckDB writes a group's values in the order rows arrive" where a group of several rows holds different values.
 
 ### `reservoir_raise`
 
