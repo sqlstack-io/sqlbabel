@@ -39,3 +39,13 @@ sql = "SELECT 1 AS r FROM (SELECT 1 c1, 2 c2) t1 GROUP BY c1 HAVING EXISTS (SELE
 id = "outer-aggregate-under-where"
 reason = "The same aggregate under the enclosing query's WHERE is rejected (42803)."
 sql = "SELECT 1 AS r FROM (SELECT 1 c1, 2 c2) t1 WHERE EXISTS (SELECT 1 FROM (SELECT 1 c1) t2 WHERE t2.c1 = sum(t1.c2))"
+
+[[statement]]
+id = "sub-select-name-reads-its-row"
+reason = "A bare name matching a sub-select's alias reads as its whole row; E201 must not refuse it as an unknown column."
+sql = "SELECT t FROM (SELECT 1 AS a) AS t"
+
+[[statement]]
+id = "sub-select-unknown-column"
+reason = "A column no sub-select offers is rejected without a schema (42703), beside a name that reads as a whole row."
+sql = "SELECT t, nope FROM (SELECT 1 AS a) AS t"

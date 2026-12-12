@@ -252,7 +252,7 @@ impl DialectRules for SqliteRules {
         Some(String::new())
     }
 
-    /// Not an unknown window in a query SQLite drops uncompiled: beside AND 0, or in a CTE nothing reads.
+    /// Not an unknown window or column in a query SQLite drops uncompiled: beside AND 0, or in a CTE nothing reads.
     fn reported_findings(
         &self,
         statement: &Expression,

@@ -134,6 +134,24 @@ fn given_a_sqlite_query_sqlite_rejects_when_checking_then_the_broken_rule_is_fou
             sql: "SELECT nope FROM orders",
             expected_findings: &[("E201", "Unknown column 'nope' in table 'orders'", 7)],
         },
+        QueryFindingsTestCase {
+            description: "an unknown column with no FROM item, beside a double-quoted one SQLite reads as text (no such column)",
+            sql: "SELECT \"nope\", nope",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                15,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "an unknown column in a CTE a compiled query reads (no such column)",
+            sql: "WITH x AS (SELECT nope) SELECT * FROM x",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                18,
+            )],
+        },
     ];
     let schema = sqlite_shop_schema();
     for test_case in test_cases {
@@ -149,6 +167,11 @@ fn given_a_sqlite_query_sqlite_rejects_when_checking_then_the_broken_rule_is_fou
 #[test]
 fn given_a_sqlite_query_sqlite_accepts_when_checking_then_nothing_is_found() {
     let test_cases = [
+        QueryFindingsTestCase {
+            description: "an unknown column in a CTE nothing reads, and beside AND 0, which SQLite never compiles (accepted)",
+            sql: "WITH x AS (SELECT nope) SELECT 1 FROM orders WHERE 0 AND nope",
+            expected_findings: &[],
+        },
         QueryFindingsTestCase {
             description: "a nested select list's named window reading the enclosing query's alias (3.40: accepted)",
             sql: "SELECT quantity AS q FROM orders WHERE EXISTS (SELECT sum(1) OVER w FROM customers WINDOW w AS (ORDER BY q))",
