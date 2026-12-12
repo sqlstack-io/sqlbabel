@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::DATABRICKS_SESSION_ZONE;
 
 use crate::databricks::conversion::_helpers::expressions::bitwise::{
     bitwise, bitwise_not, concat_operator, plus, shift, truth_test,
@@ -98,12 +99,32 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         COLLATION_KIND => collate(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     };
+    if let Ok(emitted) = &converted
+        && emitted.data_type.zoned()
+    {
+        site.log
+            .divergence(DATABRICKS_SESSION_ZONE, &construct_key(kind, payload));
+    }
     match converted {
         Ok(_) if folded => Err(outside(kind, NULL_OPERAND_REASON.to_owned())),
         Ok(emitted) if emitted.data_type == DatabricksType::LowerCaseString => {
             Err(refused(kind, LOWER_CASE_READ.to_owned()))
         }
         converted => converted,
+    }
+}
+
+/// The key of the construct the node `kind` is: its function's name for a call, the node otherwise.
+fn construct_key(kind: &str, payload: &Value) -> String {
+    match kind {
+        FUNCTION_KIND | AGGREGATE_CALL_KIND => format!(
+            "fn:{}",
+            payload["name"]
+                .as_str()
+                .unwrap_or_default()
+                .to_ascii_uppercase()
+        ),
+        _ => format!("node:{kind}"),
     }
 }
 

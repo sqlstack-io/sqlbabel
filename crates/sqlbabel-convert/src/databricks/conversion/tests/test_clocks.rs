@@ -4,7 +4,7 @@ use crate::databricks::analysis::main::analyze::analyze;
 use crate::databricks::analysis::main::analyze_effect::analyze_effect;
 use crate::databricks::conversion::models::DatabricksType;
 use crate::databricks::conversion::tests::test_types::{
-    ConvertTestCase, EffectTestCase, RefuseTestCase,
+    ConvertTestCase, DivergenceTestCase, EffectTestCase, RefuseTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
@@ -210,6 +210,79 @@ fn given_a_clock_read_in_effect_statements_when_converted_then_only_one_outside_
                 test_case.expected_refusal.is_empty()
             ),
             "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_value_shown_in_the_session_time_zone_when_converted_then_it_relies_on_the_session_zone()
+{
+    let test_cases = [
+        DivergenceTestCase {
+            description: "a TIMESTAMP literal, read as wall time in the session zone",
+            query: "SELECT TIMESTAMP '2016-07-30 12:34:56' AS r FROM input",
+            expected_divergences: &["databricks_session_zone"],
+        },
+        DivergenceTestCase {
+            description: "CURRENT_TIMESTAMP, shown in the session zone",
+            query: "SELECT current_timestamp() AS r FROM input",
+            expected_divergences: &["databricks_session_zone"],
+        },
+        DivergenceTestCase {
+            description: "UNIX_SECONDS of a TIMESTAMP cast from text",
+            query: "SELECT unix_seconds(CAST(s AS TIMESTAMP)) AS r FROM input",
+            expected_divergences: &["databricks_session_zone"],
+        },
+        DivergenceTestCase {
+            description: "TO_JSON of a struct holding a TIMESTAMP, written as session-zone text",
+            query: "SELECT to_json(named_struct('t', TIMESTAMP '2016-07-30 12:34:56')) AS r FROM input",
+            expected_divergences: &["databricks_session_zone"],
+        },
+        DivergenceTestCase {
+            description: "TO_JSON of a struct whose TIMESTAMP field is a column",
+            query: "SELECT to_json(named_struct('t', ts)) AS r FROM (SELECT CAST(s AS TIMESTAMP) AS ts FROM input)",
+            expected_divergences: &["databricks_session_zone"],
+        },
+        DivergenceTestCase {
+            description: "FROM_CSV into a TIMESTAMP field, read from session-zone text",
+            query: "SELECT from_csv(s, 'd DATE, t TIMESTAMP') AS r FROM input",
+            expected_divergences: &["databricks_session_zone"],
+        },
+        DivergenceTestCase {
+            description: "FROM_JSON into a TIMESTAMP field, read from session-zone text",
+            query: "SELECT from_json(s, 't TIMESTAMP') AS r FROM input",
+            expected_divergences: &["databricks_session_zone"],
+        },
+        DivergenceTestCase {
+            description: "FROM_UNIXTIME, text written in the session zone",
+            query: "SELECT from_unixtime(x1) AS r FROM input",
+            expected_divergences: &["databricks_session_zone"],
+        },
+        DivergenceTestCase {
+            description: "a TIMESTAMP_NTZ literal, a wall time with no zone",
+            query: "SELECT TIMESTAMP_NTZ '2016-07-30 12:34:56' AS r FROM input",
+            expected_divergences: &[],
+        },
+        DivergenceTestCase {
+            description: "a DATE literal",
+            query: "SELECT DATE '2016-07-30' AS r FROM input",
+            expected_divergences: &[],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        let relied: Vec<&str> = converted
+            .provenance
+            .divergences
+            .keys()
+            .map(String::as_str)
+            .filter(|divergence| *divergence == "databricks_session_zone")
+            .collect();
+        assert_eq!(
+            relied, test_case.expected_divergences,
+            "{}",
             test_case.description
         );
     }

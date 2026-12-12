@@ -1778,12 +1778,12 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
         DivergenceTestCase {
             description: "a zone function of a zone column relies on the guard for zone names it cannot read, and on DuckDB's zone rules for a region name",
             query: "SELECT from_utc_timestamp(CAST('2020-01-01 00:00:00' AS TIMESTAMP), s) AS a FROM input",
-            expected_divergences: &["zone_names", "zone_rules"],
+            expected_divergences: &["databricks_session_zone", "zone_names", "zone_rules"],
         },
         DivergenceTestCase {
             description: "a zone function of a literal zone at offset zero reads no region rules",
             query: "SELECT to_utc_timestamp(CAST('2020-01-01 00:00:00' AS TIMESTAMP), 'UTC') AS a FROM input",
-            expected_divergences: &["zone_names"],
+            expected_divergences: &["databricks_session_zone", "zone_names"],
         },
         DivergenceTestCase {
             description: "a zone function of a literal region name relies on DuckDB's zone rules",

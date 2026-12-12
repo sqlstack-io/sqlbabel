@@ -249,6 +249,17 @@ impl DatabricksType {
         }
     }
 
+    /// Whether a value of the type is, or holds, a `TIMESTAMP`, whose text, parts and conversions depend on the session time zone.
+    pub fn zoned(self) -> bool {
+        match self {
+            Self::Timestamp => true,
+            Self::Array(element) => element.scalar().zoned(),
+            Self::Map(key, value) => key.scalar().zoned() || value.scalar().zoned(),
+            Self::Struct(fields) => fields.iter().any(|field| field.data_type.zoned()),
+            _ => false,
+        }
+    }
+
     /// Whether the type is an exact integer.
     pub fn is_integral(self) -> bool {
         self.integer_digits().is_some()
