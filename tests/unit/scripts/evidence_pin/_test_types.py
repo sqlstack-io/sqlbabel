@@ -52,6 +52,15 @@ class RecordedRewriteTestCase:
 
 
 @dataclass(frozen=True)
+class RecordedRemovalTestCase:
+    description: str
+    deleted: tuple[str, ...]
+    key: RewriteKey
+    expected_return_code: int
+    expected_fragment: str
+
+
+@dataclass(frozen=True)
 class PinCheckTestCase:
     description: str
     prepare: Preparation
