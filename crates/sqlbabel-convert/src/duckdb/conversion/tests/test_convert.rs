@@ -484,6 +484,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT DATE_BUCKET(DATE '2016-07-30', INTERVAL 1 MONTH, DATE '2000-01-04') AS r FROM input",
         },
         ConvertTestCase {
+            description: "CASE with a constant -0.0 branch beside a column converts, as only two constant zeros merge",
+            query: "SELECT CASE WHEN d > 0 THEN d ELSE CAST('-0.0' AS DOUBLE) END AS r FROM input",
+            expected_sql: "SELECT CASE WHEN 0.0 < d OR IS_NAN(d) THEN d ELSE CAST('-0' AS FLOAT64) END AS r FROM input",
+        },
+        ConvertTestCase {
             description: "a -0.0 computed when the query runs converts, as only a constant's sign is lost when BigQuery plans the query",
             query: "SELECT -(d * 0) AS r FROM input",
             expected_sql: "SELECT -(d * 0.0) AS r FROM input",
@@ -656,6 +661,16 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "a part named by a column refuses",
             query: "SELECT date_part(CAST(i AS VARCHAR), DATE '2016-07-30') AS r FROM input",
             expected_reason: "a part named by text known only when the query runs",
+        },
+        RefuseTestCase {
+            description: "CASE whose branches are the constants 0.0 and -0.0, which BigQuery merges over two or more rows",
+            query: "SELECT CASE WHEN d > 0 THEN CAST('0.0' AS DOUBLE) ELSE CAST('-0.0' AS DOUBLE) END AS r FROM input",
+            expected_reason: "the constants 0.0 and -0.0",
+        },
+        RefuseTestCase {
+            description: "IF whose branches are the constants -0.0 and 0.0",
+            query: "SELECT if(d > 0, CAST('-0.0' AS DOUBLE), CAST('0.0' AS DOUBLE)) AS r FROM input",
+            expected_reason: "the constants 0.0 and -0.0",
         },
         RefuseTestCase {
             description: "a set operation of a -0.0 literal and a 0.0 literal refuses, as BigQuery merges equal constants across UNION ALL branches",

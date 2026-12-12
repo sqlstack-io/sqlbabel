@@ -413,6 +413,8 @@ pub const TRY_CAST_KIND: &str = "try_cast";
 pub const MAX_DECIMAL_PRECISION: u8 = 38;
 /// Zero as a DOUBLE, which equals -0.
 pub const DOUBLE_ZERO: f64 = 0.0;
+/// Why CASE and IF refuse result branches that are constant DOUBLE zeros of both signs.
+pub const ZERO_SIGN_BRANCHES_REFUSAL: &str = "no rule converts branches that are the constants 0.0 and -0.0: over two or more rows BigQuery merges them and returns the first branch's zero in every row";
 /// Why a set operation with a DOUBLE column, a list of DOUBLEs, or a STRUCT that may hold one, is refused.
 pub const ZERO_SIGN_MERGE_REFUSAL: &str = "where each branch of a UNION ALL holds an equal constant in a column, BigQuery returns the first branch's constant in every row, merging equal values holding zeros of both signs, and it may fold any value this statement reads to a constant; conversion does not know a set operation's rows, so it refuses a DOUBLE column, a list of DOUBLEs, or a STRUCT that may hold one";
 /// The fractional digits BigQuery's NUMERIC holds.

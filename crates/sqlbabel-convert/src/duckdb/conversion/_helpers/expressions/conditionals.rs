@@ -8,9 +8,13 @@ use crate::duckdb::conversion::_helpers::expressions::functions::shared_type;
 use crate::duckdb::conversion::_helpers::expressions::operators::{boolean, compare, computed};
 use crate::duckdb::conversion::_helpers::expressions::subqueries::in_subquery;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
-use crate::duckdb::conversion::_helpers::support::tree::{field, flag, list, refused, understood};
-use crate::duckdb::conversion::constants::{CASE_KIND, CONDITIONAL_RULE, IN_KIND};
-use crate::duckdb::conversion::models::{DuckdbType, Emitted};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, flag, list, outside, refused, understood,
+};
+use crate::duckdb::conversion::constants::{
+    CASE_KIND, CONDITIONAL_RULE, IN_KIND, ZERO_SIGN_BRANCHES_REFUSAL,
+};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// `CASE [operand] WHEN ... THEN ... [ELSE ...] END`: an operand's branches stay `CASE x WHEN v` where each comparison is plain `x = v`, and become `WHEN x = v` otherwise.
 pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -40,6 +44,9 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         .chain(otherwise.clone())
         .collect();
     let data_type = shared_type("case", &results)?;
+    if zero_signs_both(&results) {
+        return Err(outside(CASE_KIND, ZERO_SIGN_BRANCHES_REFUSAL.to_owned()));
+    }
     let mut tests: Vec<String> = Vec::new();
     let mut plain = operand.is_some();
     for (condition, _) in &branches {
@@ -76,6 +83,16 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         data_type,
         true,
     ))
+}
+
+/// Whether `results` hold the constant DOUBLE zeros of both signs, which BigQuery merges across a CASE's or IF's branches.
+pub(crate) fn zero_signs_both(results: &[Emitted]) -> bool {
+    let zero = |negative: bool| {
+        results.iter().any(|result| {
+            matches!(result.constant, Some(Constant::Double(number)) if number == 0.0 && number.is_sign_negative() == negative)
+        })
+    };
+    zero(true) && zero(false)
 }
 
 /// `x [NOT] IN (a, b, ...)` or `x [NOT] IN (SELECT ...)`: BigQuery's `IN` where each comparison is plain `x = a`, else the `OR` of DuckDB's comparisons, which is NULL as `IN` is where none holds and one is NULL.
