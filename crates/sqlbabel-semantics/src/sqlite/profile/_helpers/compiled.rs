@@ -7,22 +7,42 @@ use sqlbabel_syntax::ExpressionWalk;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::expressions::queries::models::With;
 
+use crate::lineage::constants::UNKNOWN_COLUMN_CODE;
 use crate::lineage::models::NameFinding;
 use crate::sqlite::profile::constants::{FALSE_DIGITS, UNKNOWN_WINDOW, UNKNOWN_WINDOW_CODE};
 
-/// `found` without the unknown-window findings about a query SQLite never compiles.
+/// `found` without the unknown-window and unknown-column findings about a query SQLite never compiles.
 pub(crate) fn compiled_findings(
     statement: &Expression,
     found: Vec<NameFinding>,
 ) -> Vec<NameFinding> {
-    if !found.iter().any(unknown_window) {
+    if !found.iter().any(resolved_when_compiled) {
         return found;
     }
     let dead: FxHashSet<usize> = uncompiled(statement);
+    let dead_columns: FxHashSet<(usize, usize)> = statement
+        .dfs()
+        .filter(|node| dead.contains(&address(node)))
+        .filter_map(|node| match node {
+            Expression::Column(column) => column.name.span.or(column.span),
+            _ => None,
+        })
+        .map(|span| (span.start, span.end))
+        .collect();
     found
         .into_iter()
-        .filter(|finding| !(unknown_window(finding) && dead.contains(&finding.node)))
+        .filter(|finding| match finding.code {
+            UNKNOWN_COLUMN_CODE => !finding
+                .span
+                .is_some_and(|span| dead_columns.contains(&(span.start, span.end))),
+            _ => !(unknown_window(finding) && dead.contains(&finding.node)),
+        })
         .collect()
+}
+
+/// A name SQLite resolves only when it compiles the query: a window, or a column found by its span.
+fn resolved_when_compiled(finding: &NameFinding) -> bool {
+    unknown_window(finding) || finding.code == UNKNOWN_COLUMN_CODE
 }
 
 fn unknown_window(finding: &NameFinding) -> bool {

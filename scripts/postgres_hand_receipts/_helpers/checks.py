@@ -1,4 +1,4 @@
-"""Whether each hand receipt records its listed case on 18.6, and the rule scan over them."""
+"""Whether each hand receipt records its listed case on the pinned engine, and the rule scan."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from pathlib import Path
 
 from scripts.postgres_hand_receipts.constants import (
     DECIDED_PHASES,
-    ENGINE,
     EXIT_ACCEPTED,
     EXIT_REFUSED,
-    IMAGE_SHA256,
+    POSTGRES_HAND,
 )
-from scripts.postgres_receipts.constants import ACCEPTED, ENGINE_VERSION, INPUT_KEYS
+from scripts.postgres_hand_receipts.models import HandDialect
+from scripts.postgres_receipts.constants import ACCEPTED, INPUT_KEYS
 from scripts.postgres_receipts.types import Row
 
 
@@ -28,8 +28,11 @@ def receipts_by_case(directory: Path) -> dict[str, Row]:
     return receipts
 
 
-def receipt_problems(*, cases: list[Row], receipts: dict[str, Row]) -> list[str]:
-    """A problem per case lacking an 18.6 result of its own inputs, and per unlisted receipt."""
+def receipt_problems(
+    *, cases: list[Row], receipts: dict[str, Row], dialect: HandDialect = POSTGRES_HAND
+) -> list[str]:
+    """A problem per case lacking a pinned-engine result of its inputs, and per unlisted receipt."""
+    engine: str = f"{dialect.title} {dialect.engine_version}"
     problems: list[str] = []
     listed: set[str] = set()
     for case in cases:
@@ -37,13 +40,15 @@ def receipt_problems(*, cases: list[Row], receipts: dict[str, Row]) -> list[str]
         listed.add(case_id)
         receipt: Row | None = receipts.get(case_id)
         if receipt is None:
-            problems.append(f"{case_id}: no receipt; record it on PostgreSQL {ENGINE_VERSION}")
+            problems.append(f"{case_id}: no receipt; record it on {engine}")
             continue
         if any(case[mine] != receipt.get(theirs) for mine, theirs in INPUT_KEYS):
             problems.append(f"{case_id}: the receipt records other SQL, setup, session or capture")
-        if (receipt.get("engine"), receipt.get("engine_version")) != (ENGINE, ENGINE_VERSION):
-            problems.append(f"{case_id}: not recorded on PostgreSQL {ENGINE_VERSION}")
-        if receipt.get("engine_image_sha256") != IMAGE_SHA256:
+        pinned: tuple[str, str] = (dialect.engine, dialect.engine_version)
+        if (receipt.get("engine"), receipt.get("engine_version")) != pinned:
+            problems.append(f"{case_id}: not recorded on {engine}")
+        image: str | None = dialect.image_sha256
+        if image is not None and receipt.get("engine_image_sha256") != image:
             problems.append(f"{case_id}: not recorded on the pinned image")
         if receipt.get("phase") not in DECIDED_PHASES or not receipt.get("outcome"):
             problems.append(f"{case_id}: the receipt records no result")
@@ -59,6 +64,7 @@ def scan(
     cases: list[Row],
     receipts: dict[str, Row],
     check: Callable[[str], int],
+    dialect: HandDialect = POSTGRES_HAND,
 ) -> tuple[list[str], dict[str, tuple[int, int]]]:
     """Per-phase counts of `check` refusals, and a problem per refused accepted or odd exit."""
     problems: list[str] = []
@@ -70,7 +76,8 @@ def scan(
             problems.append(f"{case['case_id']}: check exited {code}")
         elif phase == ACCEPTED and code == EXIT_REFUSED:
             problems.append(
-                f"{case['case_id']}: PostgreSQL {ENGINE_VERSION} accepted it, but check refuses it"
+                f"{case['case_id']}: {dialect.title} {dialect.engine_version} accepted it,"
+                " but check refuses it"
             )
         total, refused = figures.get(phase, (0, 0))
         figures[phase] = (total + 1, refused + int(code == EXIT_REFUSED))

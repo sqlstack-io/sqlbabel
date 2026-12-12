@@ -382,9 +382,9 @@ fn given_snowflake_sql_when_checked_then_problems_are_coded_and_the_exit_status_
             expected_stderr_mention: "error[SBL0348]: Missing FROM-clause entry",
         },
         CheckCommandTestCase {
-            description: "SQLite registers no shared rule: an unknown qualifier in a CTE SQLite never compiles exits 0",
+            description: "an unknown qualifier or column in a CTE SQLite never compiles, and a double-quoted name it reads as text, exit 0",
             arguments: &["check", "--dialect", "sqlite"],
-            sql: "WITH x AS (SELECT t.a) SELECT 1",
+            sql: "WITH x AS (SELECT t.a, nope) SELECT 1; SELECT \"nope\" FROM (SELECT 1 AS a)",
             expected_exit_code: Some(0),
             expected_stdout_prefix: "",
             expected_stderr_mention: "sqlbabel check: done, no problems",
@@ -613,7 +613,7 @@ fn given_each_dialect_rule_example_when_checked_in_its_dialect_then_its_register
         RuleExampleTestCase {
             description: "every SQLite rule's example",
             dialect: "sqlite",
-            expected_examples: 9,
+            expected_examples: 10,
         },
     ];
     let rules: toml::Table = std::fs::read_to_string(

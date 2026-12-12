@@ -442,20 +442,20 @@ impl Parser<'_> {
                 false => None,
             };
             self.expect_char(']')?;
-            let iterator: Expression = match names.len() {
-                1 => column_from(names),
-                _ => tuple(
-                    names
-                        .into_iter()
-                        .map(|name| column_from(vec![name]))
-                        .collect(),
-                ),
-            };
+            let mut variables = names.into_iter().map(|name| column_from(vec![name]));
+            let (variable, position): (Expression, Option<Box<Expression>>) =
+                match (variables.next(), variables.next(), variables.len()) {
+                    (Some(element), index, 0) => (element, index.map(Box::new)),
+                    (element, index, _) => (
+                        tuple(element.into_iter().chain(index).chain(variables).collect()),
+                        None,
+                    ),
+                };
             return Ok(Expression::Comprehension(Box::new(Comprehension {
                 this: Box::new(first),
-                expression: Box::new(source),
-                position: None,
-                iterator: Some(Box::new(iterator)),
+                expression: Box::new(variable),
+                position,
+                iterator: Some(Box::new(source)),
                 condition,
             })));
         }

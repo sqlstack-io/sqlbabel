@@ -162,6 +162,12 @@ pub(crate) trait DialectRules: Sync {
     /// Whether an unknown column's message names a FROM item that is no stored table by its alias.
     fn messages_name_unstored_items_by_alias(&self) -> bool;
 
+    /// Whether a double-quoted name no column in reach offers reads as a string literal, as SQLite reads it.
+    fn unknown_quoted_names_read_as_text(&self) -> bool;
+
+    /// Whether a bare name no column offers reads as the row of the FROM item it names, as in `SELECT t FROM t`.
+    fn bare_item_names_read_as_rows(&self) -> bool;
+
     /// Whether a qualifier may name any name in reach: outputs, CTEs, aliases and lambda parameters.
     fn qualifiers_reach_every_name(&self) -> bool;
 

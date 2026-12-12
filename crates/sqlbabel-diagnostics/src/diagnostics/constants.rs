@@ -816,14 +816,16 @@ pub const CODES: &[CodeEntry] = &[
         code: "SBL0337",
         name: "postgres_order_by_or_using_column",
         alias: None,
-        title: "ORDER BY or USING names no output column",
+        title: "Column, ORDER BY position or USING column does not exist",
         help: Some(
-            "order by a position within the select list or an output column, and join USING a column both sides have",
+            "name a column the FROM items offer, order by a position within the select list or an output column, and join USING a column both sides have",
         ),
-        explanation: "PostgreSQL rejects an ORDER BY position past the select list (SQLSTATE \
-            42P10), a set operation's ORDER BY naming no output column (42703), and a JOIN USING \
-            column missing from either side (42703). An unknown unqualified column is left to a \
-            schema, since PostgreSQL reads a FROM item's name as its whole row.",
+        explanation: "PostgreSQL rejects a column that no FROM item in reach offers when the \
+            columns of each are known without a schema, such as a sub-select's (SQLSTATE 42703), \
+            an ORDER BY position past the select list (42P10), a set operation's ORDER BY naming \
+            no output column (42703), and a JOIN USING column missing from either side (42703). A \
+            bare name that matches a FROM item reads as that item's whole row, and a column of a \
+            table is left to a schema.",
         example: r#"echo "SELECT 1 AS a ORDER BY 2" | sqlbabel check --dialect postgres"#,
     },
     CodeEntry {
@@ -1033,6 +1035,19 @@ pub const CODES: &[CodeEntry] = &[
         explanation: "SQLite rejects a row value, such as `(1, 2)`, anywhere but a comparison, IN \
             or an UPDATE assignment (row value misused).",
         example: r#"echo "SELECT (1, 2)" | sqlbabel check --dialect sqlite"#,
+    },
+    CodeEntry {
+        code: "SBL0410",
+        name: "sqlite_unknown_column",
+        alias: None,
+        title: "No such column",
+        help: Some("name a column the FROM items offer, or write text in single quotes"),
+        explanation: "SQLite rejects a column that no FROM item in reach offers when the columns \
+            of each are known without a schema, such as a sub-select's, when it compiles the \
+            statement (no such column). A double-quoted name that matches no column reads as \
+            text, and a query SQLite never compiles, beside AND 0 or in a CTE nothing reads, is \
+            not checked.",
+        example: r#"echo "SELECT c2 FROM (SELECT 1 AS c1)" | sqlbabel check --dialect sqlite"#,
     },
 ];
 
@@ -1264,6 +1279,7 @@ pub const DIALECT_RULE_CODES: &[DialectRuleCode] = &[
         dialect: "postgres",
         rule: "E201",
         messages: &[
+            "Unknown column '",
             "ORDER BY position is outside the output column range",
             "Set-operation ORDER BY references a non-output column",
             "must exist on both sides",
@@ -1389,5 +1405,11 @@ pub const DIALECT_RULE_CODES: &[DialectRuleCode] = &[
         rule: "E248",
         messages: &[],
         code: "SBL0409",
+    },
+    DialectRuleCode {
+        dialect: "sqlite",
+        rule: "E201",
+        messages: &["Unknown column '"],
+        code: "SBL0410",
     },
 ];

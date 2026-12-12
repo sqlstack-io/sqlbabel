@@ -1,0 +1,26 @@
+# Statements recorded on SQLite 3.54.1 outside the catalogue, each with why the rule scans need it.
+# `make check-postgres-hand-receipts` (scripts/check_postgres_hand_receipts.py --dialect sqlite)
+# checks that every statement has a receipt of its own SQL recorded on 3.54.1, under the evidence's
+# syntax/sqlite/hand/, and, once hand-receipts-review.toml signs off this file as it reads, that
+# `sqlbabel check --dialect sqlite` refuses none that 3.54.1 accepted. They count toward no form,
+# obligation or published figure: the coverage tools read syntax/sqlite/cases and receipts only.
+
+[[statement]]
+id = "quoted-name-reads-as-text"
+reason = "A double-quoted name no column matches reads as text; E201 must not refuse it as an unknown column."
+sql = "SELECT \"nope\" FROM (SELECT 1 AS a)"
+
+[[statement]]
+id = "sub-select-unknown-column"
+reason = "A bare column no sub-select offers is rejected without a schema (no such column), beside a quoted one read as text."
+sql = "SELECT \"nope\", nope FROM (SELECT 1 AS a)"
+
+[[statement]]
+id = "unread-cte-unknown-column"
+reason = "SQLite never compiles a CTE nothing reads, so an unknown column in it is accepted."
+sql = "WITH x AS (SELECT nope) SELECT 1"
+
+[[statement]]
+id = "and-zero-unknown-column"
+reason = "SQLite drops a term beside AND 0 before compiling it, so an unknown column in it is accepted."
+sql = "SELECT 1 WHERE 0 AND nope"
