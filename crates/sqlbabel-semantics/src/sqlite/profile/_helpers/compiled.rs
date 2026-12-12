@@ -216,13 +216,13 @@ fn unread<'s>(
     dropped: &FxHashSet<usize>,
 ) -> Vec<&'s Expression> {
     let bodies: FxHashSet<usize> = with.ctes.iter().flat_map(|cte| within(&cte.this)).collect();
-    let mut read: FxHashSet<String> = named(owner, &bodies, dropped);
+    let mut read: FxHashSet<String> = named(owner, (&bodies, dropped), with);
     loop {
         let more: FxHashSet<String> = with
             .ctes
             .iter()
             .filter(|cte| read.contains(&cte.alias.name.to_ascii_lowercase()))
-            .flat_map(|cte| named(&cte.this, &FxHashSet::default(), dropped))
+            .flat_map(|cte| named(&cte.this, (&FxHashSet::default(), dropped), with))
             .filter(|name| !read.contains(name))
             .collect();
         if more.is_empty() {
@@ -237,17 +237,40 @@ fn unread<'s>(
         .collect()
 }
 
-/// The table names under `node`, in lower case, outside the nodes in `skipped` and `dropped`.
+/// The table names under `node`, in lower case, outside the nodes in `skipped` and `dropped`, and not a CTE of a WITH nested in `node` other than `examined`, which hides one of its name.
 fn named(
     node: &Expression,
-    skipped: &FxHashSet<usize>,
-    dropped: &FxHashSet<usize>,
+    (skipped, dropped): (&FxHashSet<usize>, &FxHashSet<usize>),
+    examined: &With,
 ) -> FxHashSet<String> {
+    let shadowed: FxHashSet<usize> = node
+        .dfs()
+        .filter_map(owned_with)
+        .filter(|(_, with)| !std::ptr::eq(*with, examined))
+        .flat_map(|(nested, with)| shadowed_tables(nested, with))
+        .collect();
     node.dfs()
-        .filter(|node| !skipped.contains(&address(node)) && !dropped.contains(&address(node)))
+        .filter(|node| {
+            let at: usize = address(node);
+            !skipped.contains(&at) && !dropped.contains(&at) && !shadowed.contains(&at)
+        })
         .filter_map(|node| match node {
             Expression::Table(table) => Some(table.name.name.to_ascii_lowercase()),
             _ => None,
         })
+        .collect()
+}
+
+/// The table references under `nested` that name one of `with`'s CTEs, which SQLite reads there instead of an outer one.
+fn shadowed_tables(nested: &Expression, with: &With) -> Vec<usize> {
+    let names: FxHashSet<String> = with
+        .ctes
+        .iter()
+        .map(|cte| cte.alias.name.to_ascii_lowercase())
+        .collect();
+    nested
+        .dfs()
+        .filter(|node| matches!(node, Expression::Table(table) if names.contains(&table.name.name.to_ascii_lowercase())))
+        .map(address)
         .collect()
 }

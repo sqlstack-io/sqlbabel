@@ -525,6 +525,36 @@ fn given_a_neighbour_postgres_18_6_accepts_when_checking_then_no_rule_is_found()
             sql: "SELECT XMLELEMENT ( NAME x , XMLATTRIBUTES ( t1 . * ) ) FROM t1",
             expected_code: None,
         },
+        RefusalTestCase {
+            description: "an output named by a call the profile does not model, AT TIME ZONE, opens its sub-select (18.6: accepted, named timezone)",
+            sql: "SELECT timezone FROM (SELECT ts AT TIME ZONE 'UTC' FROM (SELECT now() AS ts) a) s",
+            expected_code: None,
+        },
+        RefusalTestCase {
+            description: "a prefix operator, which PostgreSQL names ?column? (18.6: accepted)",
+            sql: "SELECT \"?column?\" FROM (SELECT @ a FROM (SELECT -1 AS a) x) s",
+            expected_code: None,
+        },
+        RefusalTestCase {
+            description: "an unknown column of a sub-select whose operator output PostgreSQL names ?column? (18.6: 42703)",
+            sql: "SELECT nope FROM (SELECT @ a FROM (SELECT -1 AS a) x) s",
+            expected_code: Some("E201"),
+        },
+        RefusalTestCase {
+            description: "a record expansion (x).*, whose columns open its sub-select (18.6: accepted)",
+            sql: "SELECT a FROM (SELECT (x).* FROM (SELECT 1 AS a, 2 AS b) x) s",
+            expected_code: None,
+        },
+        RefusalTestCase {
+            description: "the column SEARCH ... SET adds to a recursive CTE (18.6: accepted)",
+            sql: "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SEARCH DEPTH FIRST BY n SET ord SELECT ord FROM r",
+            expected_code: None,
+        },
+        RefusalTestCase {
+            description: "the columns CYCLE ... SET ... USING adds to a recursive CTE (18.6: accepted)",
+            sql: "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) CYCLE n SET is_cycle USING path SELECT is_cycle, path FROM r",
+            expected_code: None,
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

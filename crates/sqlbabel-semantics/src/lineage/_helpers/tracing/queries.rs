@@ -419,6 +419,7 @@ fn ctes_reach(
                 context,
             ),
         };
+        query.open |= !cte.search_cycle.is_empty();
         let sees_itself: bool =
             reads_own && dialect_rules(context.profile).self_reading_ctes_see_themselves();
         let faulted: bool = match sees_itself {
@@ -863,7 +864,7 @@ pub(crate) fn after_windows(
     named_windows(windows, scope, context)
 }
 
-/// The columns a star selects (a bare star's merged join keys once each), EXCLUDE etc. applied.
+/// The columns a star selects (a bare star's merged join keys once each), EXCLUDE etc. applied; open when its qualifier names no FROM item, as a struct column's `s.*` does.
 pub(crate) fn expanded_star(
     star: &Star,
     scope: &LineageScope<'_>,
@@ -926,7 +927,7 @@ pub(crate) fn expanded_star(
     };
     ResolvedQuery {
         columns: Rc::new(columns),
-        open: !open.is_empty(),
+        open: !open.is_empty() || (qualifier.is_some() && selected.is_empty()),
         open_relation: only.and_then(|only| only.query.open_relation.clone()),
         stored_relation: None,
         from_values: false,

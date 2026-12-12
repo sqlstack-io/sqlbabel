@@ -254,6 +254,11 @@ fn given_a_sqlite_query_sqlite_accepts_when_checking_then_nothing_is_found() {
             expected_findings: &[],
         },
         QueryFindingsTestCase {
+            description: "an unknown column in a CTE a nested WITH's CTE of its name hides, so nothing compiled reads it (accepted)",
+            sql: "WITH a AS (SELECT nope) SELECT 1 FROM (WITH a AS (SELECT 1) SELECT * FROM a)",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
             description: "00, which sqlite3GetInt32 reads as 0, beside AND (accepted)",
             sql: "SELECT 1 WHERE 00 AND nope",
             expected_findings: &[],
