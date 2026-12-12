@@ -482,3 +482,34 @@ reason = "DuckDB's signbit reads a NaN's sign bit, which depends on how the NaN 
 statements = [
   "translation/functions/numeric.signbit.toml#t003_boundary",
 ]
+
+[[declared]]
+id = "md5-number-int64-raise"
+divergence = "int64_raise"
+reason = "md5_number_lower and md5_number_upper return half of an MD5 digest as a UBIGINT, and about half of all digests have a half of 2^63 or more, which INT64 cannot hold; the converted SQL raises on those rather than return another number."
+statements = [
+  "translation/functions/text.md5-number-lower.toml#t001_types",
+  "translation/functions/text.md5-number-lower.toml#t004_boundary",
+  "translation/functions/text.md5-number-upper.toml#t001_types",
+  "translation/functions/text.md5-number-upper.toml#t004_boundary",
+  "translation/functions/utility.md5-number-lower.toml#t001_types",
+  "translation/functions/utility.md5-number-lower.toml#t004_boundary",
+  "translation/functions/utility.md5-number-upper.toml#t001_types",
+  "translation/functions/utility.md5-number-upper.toml#t004_boundary",
+]
+
+[[declared]]
+id = "grapheme-raise"
+divergence = "grapheme_raise"
+reason = "DuckDB's grapheme functions and reverse treat a character with its combining marks, joiners and other joining characters as one, where BigQuery's functions count characters; the converted SQL raises on text holding such a character rather than split a cluster."
+statements = [
+  "translation/functions/text.reverse.hand.toml#h001",
+]
+
+[[declared]]
+id = "unicode-normalization"
+divergence = "unicode_normalization"
+reason = "DuckDB 2.0 normalizes with Unicode 15.1's tables and leaves alone a character Unicode added later, which BigQuery's NFC may compose, reorder or decompose, and its strip of marks may remove; the converted nfc_normalize and strip_accents raise on text holding one rather than return other text."
+statements = [
+  "translation/functions/text.nfc-normalize.hand.toml#h001",
+]

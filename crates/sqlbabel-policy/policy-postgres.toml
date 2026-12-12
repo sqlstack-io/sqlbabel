@@ -428,7 +428,7 @@ assumption = true
 replay = "warn"
 default = "allow"
 failure = "value"
-reason = "A script that sets PostgreSQL's time zone to a zone other than UTC, with SET TIME ZONE or set_config, converts to the same SET of DuckDB's TimeZone, but the conversions of extract, date_part and to_char of a timestamp with time zone read its fields in UTC. After such a SET they give a different value silently. No session setting confirms it, so strict mode refuses such a script."
+reason = "A script that sets PostgreSQL's time zone to a zone other than UTC, with SET TIME ZONE or set_config, converts to the same SET of DuckDB's TimeZone, but the conversions that read a timestamp with time zone's fields, such as extract, date_part and to_char, read them in UTC. After such a SET they give a different value silently. No session setting confirms it, so strict mode refuses such a script."
 
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against PostgreSQL's recorded results."

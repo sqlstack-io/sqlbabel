@@ -446,3 +446,11 @@ required = ["effect"]
 [expected_divergences]
 "translation/expressions/cast.double-colon.toml#t008_boundary" = "double_text_raise"
 "translation/functions/numeric.signbit.toml#t003_boundary" = "nan_sign_raise"
+"translation/functions/text.md5-number-lower.toml#t001_types" = "int64_raise"
+"translation/functions/text.md5-number-lower.toml#t004_boundary" = "int64_raise"
+"translation/functions/text.md5-number-upper.toml#t001_types" = "int64_raise"
+"translation/functions/text.md5-number-upper.toml#t004_boundary" = "int64_raise"
+"translation/functions/utility.md5-number-lower.toml#t001_types" = "int64_raise"
+"translation/functions/utility.md5-number-lower.toml#t004_boundary" = "int64_raise"
+"translation/functions/utility.md5-number-upper.toml#t001_types" = "int64_raise"
+"translation/functions/utility.md5-number-upper.toml#t004_boundary" = "int64_raise"
