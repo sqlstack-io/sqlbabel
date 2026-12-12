@@ -48,8 +48,11 @@ exit 2. `--strict` applies as for Snowflake SQL. `[allow]` is read from the fold
 no dialect has exits 2.
 
 SIN, COS, ASIN, ATAN, POW, POWER, LN and one-argument LOG convert with a known difference: their
-DOUBLE result can be one unit in the last place from Databricks's. The summary line names it, as
-for Snowflake SQL, and `sqlbabel explain <name>` describes it.
+DOUBLE result can be one unit in the last place from Databricks's. ACOS, ACOSH, ASINH, ATANH, ATAN2,
+CBRT, COSH, COT, CSC, EXP, EXPM1, HYPOT, LOG10, LOG1P, LOG2, SEC, SINH, TAN and TANH convert under
+`math_last_digits`: their result can be up to 16 units in the last place from Databricks's, and is
+the same on zeros, infinities and NaN. The summary line names the difference, as for Snowflake SQL,
+and `sqlbabel explain <name>` describes it.
 
 {/* example: no-inputs */}
 ```console
@@ -59,11 +62,11 @@ sqlbabel convert: done, converted
 $ echo "SELECT sin(1.0) AS total" | sqlbabel convert --dialect databricks
 SELECT sin(CAST(CAST(1.0 AS DECIMAL(2, 1)) AS DOUBLE)) AS "total"
 sqlbabel convert: done, converted (1 known difference allowed: sin_last_place — sqlbabel explain sin_last_place)
-$ echo "SELECT tan(1.0) AS total" | sqlbabel convert --dialect databricks
-error[SBL0002]: SQLBabel can't convert TAN yet
+$ echo "SELECT randn() AS total" | sqlbabel convert --dialect databricks
+error[SBL0002]: SQLBabel can't convert RANDN yet
  --> <stdin>
   |
-  = note: no rule converts the function TAN
+  = note: no rule converts the function RANDN
 sqlbabel convert: refused, 1 refusal
 ```
 

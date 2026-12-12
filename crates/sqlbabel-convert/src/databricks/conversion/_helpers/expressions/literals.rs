@@ -15,17 +15,17 @@ use crate::databricks::conversion::_helpers::functions::variants::variant_cast;
 use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, outside, refused, refused_syntax, understood,
+    digits_value, field, flag, outside, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::{
     cast_key, coarse_time_digits, databricks_type, rejected_cast, same_cast,
 };
 use crate::databricks::conversion::constants::{
-    BIGINT_WHOLE_DIGITS, CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DECIMAL_PLAIN_SCALE,
-    DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS, EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX,
-    FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH, LAMBDA_ELEMENT, LITERAL_RULE,
-    MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS,
-    TIME_LITERAL_SPELLING, TIME_PRECISION, UNFORMATTED_YEAR_ERROR,
+    BIGINT_WHOLE_DIGITS, BOUND_COLUMN, CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH,
+    DECIMAL_PLAIN_SCALE, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS, EPOCH_DATE,
+    FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH,
+    LAMBDA_ELEMENT, LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND,
+    SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING, TIME_PRECISION, UNFORMATTED_YEAR_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -103,7 +103,7 @@ pub(crate) fn null(site: Site<'_>) -> Emitted {
 
 /// `CAST(x AS T)`, when DuckDB converts the value as Databricks does; a `TIME(p)` below microseconds is the TIME with the digits past `p` dropped, as Databricks truncates them.
 pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let cast = understood(payload, "cast", &["this", "to"])?;
+    let cast = understood(payload, "cast", &["this", "to", BOUND_COLUMN])?;
     let to = field(cast, "to");
     let digits = coarse_time_digits(to)?;
     let target = match digits {
@@ -111,6 +111,16 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         None => databricks_type(to)?,
     };
     let source = expression(field(cast, "this"), site)?;
+    if flag(cast, BOUND_COLUMN) && source.data_type != target {
+        return Err(refused(
+            "function",
+            format!(
+                "no rule passes a SQL function's {} parameter a column of type {}",
+                target.name(),
+                source.data_type.name()
+            ),
+        ));
+    }
     let _rule = site.log.rule(CAST_RULE);
     if rejected_cast(source.data_type, target) {
         return Err(outside(

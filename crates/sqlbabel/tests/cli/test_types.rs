@@ -609,3 +609,18 @@ pub(crate) struct JsonNumberTestCase {
     pub(crate) expected_select: &'static str,
     pub(crate) expected_notes: usize,
 }
+
+/// A Databricks floating-point function relying on `math_last_digits`, and the reference fdlibm, Java's StrictMath, gives for Databricks's result: `None` where Databricks returns NULL.
+pub(crate) struct MathsUlpsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) call: &'static str,
+    pub(crate) databricks: fn(f64, f64) -> Option<f64>,
+    pub(crate) expected_outcome: MathsUlpsOutcome,
+}
+
+/// Whether every converted result over the edge-case inputs is within the divergence's ulps, and every result of a zero, an infinity or NaN the same bits as Databricks's.
+#[derive(Debug, PartialEq)]
+pub(crate) struct MathsUlpsOutcome {
+    pub(crate) within_ulps: bool,
+    pub(crate) specials_exact: bool,
+}
