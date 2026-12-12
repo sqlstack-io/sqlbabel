@@ -1,4 +1,5 @@
 use sqlbabel_evidence::verify::models::ErrorCheck;
+use sqlbabel_policy::policy::models::EvidenceDialect;
 
 pub(crate) struct ErrorNoteTestCase {
     pub(crate) description: &'static str,
@@ -6,4 +7,11 @@ pub(crate) struct ErrorNoteTestCase {
     /// The engine that recorded the case.
     pub(crate) dialect: &'static str,
     pub(crate) expected_note: &'static str,
+}
+
+pub(crate) struct RecordingEngineTestCase {
+    pub(crate) description: &'static str,
+    /// The policy's source dialect.
+    pub(crate) dialect: EvidenceDialect,
+    pub(crate) expected_engine: &'static str,
 }
