@@ -1,6 +1,7 @@
 //! Date and time functions: `EXTRACT`, the `_ADD`, `_SUB`, `_DIFF` and `_TRUNC` families, `LAST_DAY`, Unix conversions and constructors.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::casts::cast_value;
@@ -16,7 +17,7 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 };
 use crate::bigquery::conversion::_helpers::support::zones::{
     SERVER_ZONE, SERVER_ZONE_ERROR, ZONE_ERROR, either_zone, known_zone, offset_minutes,
-    offset_sql, zoned_instant, zoned_wall,
+    offset_sql, region_name, relies_on_zone_rules, zoned_instant, zoned_wall,
 };
 use crate::bigquery::conversion::constants::{
     DATE_RANGE_ERROR, LAST_DAY_NAME, MAX_DATE_SQL, MAX_DATETIME_SQL, MAX_TIMESTAMP_SQL,
@@ -213,9 +214,9 @@ pub(crate) enum Zone {
     Rejected(String),
 }
 
-/// A time zone argument: a known offset folds to arithmetic, a known name both engines read goes to ICU, and BigQuery's error for any other known text.
-pub(crate) fn zone(value: &Emitted) -> Zone {
-    match &value.constant {
+/// A time zone argument: a known offset folds to arithmetic, a known name both engines read goes to ICU, and BigQuery's error for any other known text; a region name, or a zone read from the data, relies on `zone_rules` at `at`.
+pub(crate) fn zone(value: &Emitted, at: (&ProvenanceLog, &str)) -> Zone {
+    let zone = match &value.constant {
         Some(Constant::Text(text)) => match (offset_minutes(text), known_zone(text)) {
             (Some(minutes), _) => Zone::Offset(minutes),
             (None, true) => Zone::Named(quoted_text(text)),
@@ -223,7 +224,16 @@ pub(crate) fn zone(value: &Emitted) -> Zone {
             (None, false) => Zone::Rejected(quoted_text(&format!("{ZONE_ERROR}{text}"))),
         },
         _ => Zone::Read(value.sql.clone()),
+    };
+    let region = match (&zone, &value.constant) {
+        (Zone::Named(_), Some(Constant::Text(text))) => region_name(text),
+        (Zone::Read(_), None) => true,
+        _ => false,
+    };
+    if region {
+        relies_on_zone_rules(at);
     }
+    zone
 }
 
 /// A TIMESTAMP's wall-clock DATETIME in `zone`, UTC when none is given.
@@ -297,7 +307,9 @@ pub(crate) fn extract(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         (BigqueryType::Null, _) => Ok(null_of(BigqueryType::Int64)),
         (BigqueryType::Interval, None) => interval_part(&value.sql, part).ok_or_else(wrong),
         (BigqueryType::Timestamp, zone_value) => {
-            let zone = zone_value.as_ref().map(zone);
+            let zone = zone_value
+                .as_ref()
+                .map(|value| zone(value, (site.log, "node:extract")));
             let base = local(&value.sql, zone.as_ref());
             let result = part_of(&base, BigqueryType::Timestamp, part).ok_or_else(wrong)?;
             Ok(match result.data_type {
@@ -432,7 +444,11 @@ fn date_function(name: &str, arguments: &[Value], site: Site<'_>) -> Result<Emit
         "TIMESTAMP" => BigqueryType::Timestamp,
         _ => BigqueryType::Time,
     };
-    let target = Target { name, kind };
+    let target = Target {
+        name,
+        kind,
+        log: site.log,
+    };
     match (operation, arguments.len()) {
         ("ADD" | "SUB", 2) => {
             let value = value_at(0)?;
@@ -460,6 +476,7 @@ fn date_function(name: &str, arguments: &[Value], site: Site<'_>) -> Result<Emit
 struct Target<'a> {
     name: &'a str,
     kind: BigqueryType,
+    log: &'a ProvenanceLog,
 }
 
 /// The DuckDB name of a part `date_diff`, `date_sub` and `date_trunc` read.
@@ -780,7 +797,12 @@ fn truncated(
             BigqueryType::Date | BigqueryType::Datetime | BigqueryType::Timestamp,
         ) => (value, value.data_type),
         (BigqueryType::Date, BigqueryType::Datetime | BigqueryType::Timestamp) => {
-            widened = cast_value(value, BigqueryType::Datetime, false)?;
+            widened = cast_value(
+                value,
+                BigqueryType::Datetime,
+                false,
+                (target.log, &format!("fn:{name}")),
+            )?;
             (&widened, BigqueryType::Datetime)
         }
         _ => (value, target.kind),
@@ -791,7 +813,7 @@ fn truncated(
     if value.data_type != kind || (zone_value.is_some() && kind != BigqueryType::Timestamp) {
         return Err(unsupported());
     }
-    let zone = zone_value.map(zone);
+    let zone = zone_value.map(|value| zone(value, (target.log, &format!("fn:{name}"))));
     let sql = match kind {
         BigqueryType::Date => match (part, week_day(part), duckdb_part(part)) {
             (Part::Day, ..) => value.sql.clone(),
@@ -850,6 +872,8 @@ fn truncated(
 fn other_function(name: &str, arguments: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let unsupported =
         || outside_function(name, format!("no rule converts {name} of these arguments"));
+    let construct = format!("fn:{name}");
+    let at = (site.log, construct.as_str());
     if name == LAST_DAY_NAME {
         let value = arguments
             .first()
@@ -920,10 +944,15 @@ fn other_function(name: &str, arguments: &[Value], site: Site<'_>) -> Result<Emi
             in_range(format!("make_date({}, {}, {})", y.0, m.0, d.0), Date)
         }
         ("DATE", [Timestamp, String]) => in_range(
-            format!("CAST({} AS DATE)", local(&sql(0), Some(&zone(&values[1])))),
+            format!(
+                "CAST({} AS DATE)",
+                local(&sql(0), Some(&zone(&values[1], at)))
+            ),
             Date,
         ),
-        ("DATE", [Timestamp | Datetime | Date | String]) => cast_value(&values[0], Date, false)?,
+        ("DATE", [Timestamp | Datetime | Date | String]) => {
+            cast_value(&values[0], Date, false, at)?
+        }
         ("DATETIME", [Int64, Int64, Int64, Int64, Int64, Int64]) => {
             let [y, mo, d, h, mi, sec] = [0, 1, 2, 3, 4, 5].map(|index| wrapped(&values[index]));
             let stamp = format!(
@@ -934,10 +963,10 @@ fn other_function(name: &str, arguments: &[Value], site: Site<'_>) -> Result<Emi
         }
         ("DATETIME", [Date, Time]) => typed(format!("({} + {})", sql(0), sql(1)), Datetime),
         ("DATETIME", [Timestamp, String]) => {
-            in_range(local(&sql(0), Some(&zone(&values[1]))), Datetime)
+            in_range(local(&sql(0), Some(&zone(&values[1], at))), Datetime)
         }
         ("DATETIME", [Timestamp | Date | Datetime | String]) => {
-            cast_value(&values[0], Datetime, false)?
+            cast_value(&values[0], Datetime, false, at)?
         }
         ("TIME", [Int64, Int64, Int64]) => {
             let [h, m, sec] = [0, 1, 2].map(|index| wrapped(&values[index]));
@@ -945,23 +974,28 @@ fn other_function(name: &str, arguments: &[Value], site: Site<'_>) -> Result<Emi
             clock_checked(typed(time, Time), [&h, &m, &sec])
         }
         ("TIME", [Timestamp, String]) => typed(
-            format!("CAST({} AS TIME)", local(&sql(0), Some(&zone(&values[1])))),
+            format!(
+                "CAST({} AS TIME)",
+                local(&sql(0), Some(&zone(&values[1], at)))
+            ),
             Time,
         ),
-        ("TIME", [Timestamp | Datetime | Time | String]) => cast_value(&values[0], Time, false)?,
+        ("TIME", [Timestamp | Datetime | Time | String]) => {
+            cast_value(&values[0], Time, false, at)?
+        }
         ("TIMESTAMP", [Date | Datetime | String, String]) => {
             let wall = match kinds[0] {
                 Date => format!("CAST({} AS TIMESTAMP)", sql(0)),
                 String if values[0].constant.is_some() => {
-                    cast_value(&values[0], Datetime, false)?.sql
+                    cast_value(&values[0], Datetime, false, at)?.sql
                 }
                 String => zoneless_timestamp_text(&values[0]).sql,
                 _ => sql(0),
             };
-            in_range(instant(&wall, Some(&zone(&values[1]))), Timestamp)
+            in_range(instant(&wall, Some(&zone(&values[1], at))), Timestamp)
         }
         ("TIMESTAMP", [Date | Datetime | Timestamp | String]) => {
-            cast_value(&values[0], Timestamp, false)?
+            cast_value(&values[0], Timestamp, false, at)?
         }
         _ => return Err(unsupported()),
     };

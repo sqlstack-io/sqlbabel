@@ -49,6 +49,21 @@ fn icu_zone(zone: &Emitted) -> Option<String> {
     }
 }
 
+/// Whether `zone` is text the zone check admits a region name from, read by DuckDB's zone rules: anything but a literal zone always at offset zero, where the divergence `zone_rules` is allowed.
+fn reads_region(zone: &Emitted) -> bool {
+    zone.data_type == DatabricksType::String && zone_rules_allowed() && !at_offset_zero(zone)
+}
+
+/// Whether the zone function `name` of `values` reads a region name by DuckDB's zone rules, relying on `zone_rules`: FROM_UTC_TIMESTAMP's and TO_UTC_TIMESTAMP's zone, CONVERT_TIMEZONE's target and any source.
+pub(crate) fn reads_zone_rules(name: &str, values: &[Emitted]) -> bool {
+    let zones = match (name, values) {
+        ("FROM_UTC_TIMESTAMP" | "TO_UTC_TIMESTAMP", [_, zone]) => std::slice::from_ref(zone),
+        ("CONVERT_TIMEZONE", [_, _] | [_, _, _]) => &values[..values.len() - 1],
+        _ => &[],
+    };
+    zones.iter().any(reads_region)
+}
+
 /// Whether `zone` is a literal name of a zone always at offset zero, which needs no region rules.
 fn at_offset_zero(zone: &Emitted) -> bool {
     matches!(&zone.literal, Some(Literal::Text(name)) if UTC_ZONE_NAMES.contains(&name.as_str()))
@@ -68,7 +83,7 @@ fn zone_check(zone: &Emitted, instant: &str, result: &str) -> Option<String> {
     let z = &zone.sql;
     let invalid = format!("CAST(error('{ARGUMENT_REJECTED}: {INVALID_ZONE_ERROR}') AS {result})");
     match zone.data_type {
-        DatabricksType::String if !zone_rules_allowed() || at_offset_zero(zone) => Some(format!(
+        DatabricksType::String if !reads_region(zone) => Some(format!(
             "WHEN {z} NOT IN ({}) THEN CASE WHEN NOT regexp_full_match({z}, '{ZONE_SHAPED_TEXT}') \
              THEN {invalid} ELSE CAST(error('{UNREAD_ZONE_ERROR}') AS {result}) END",
             utc_names()

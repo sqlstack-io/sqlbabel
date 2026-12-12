@@ -538,3 +538,14 @@ forms = [
   "db.functions.zstd-compress",
   "db.functions.zstd-decompress",
 ]
+
+[[group]]
+id = "volumes-storage-and-access-policies"
+reason = "A volume-to-path mapping resolves a volume path to a DuckDB path, but some volume statements need more than the path. Connector REMOVE deletes the file at that path, and DuckDB has no statement or function that deletes a file. DESCRIBE VOLUME returns the volume owner principal and its storage URI, which the mapping does not hold. UNDROP VOLUME and SHOW VOLUMES DROPPED read dropped volumes by their Unity Catalog IDs within the retention period, and DuckDB keeps no dropped objects. SHOW POLICIES lists the access policies in effect, including those inherited from the catalog and metastore, and DuckDB has neither policies nor principals."
+forms = [
+  "db.ddl.undrop-volume",
+  "db.utility.connector-remove",
+  "db.utility.describe-volume",
+  "db.utility.show-policies",
+  "db.utility.show-volumes-dropped",
+]

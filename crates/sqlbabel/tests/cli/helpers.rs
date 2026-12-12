@@ -10,8 +10,8 @@ use walkdir::WalkDir;
 
 use crate::test_types::{
     CommandOutcome, CompareTestCase, ConvertOutcome, CoverageOutcome, DivergenceOutcome,
-    ErrorCheckOutcome, FunctionMacroOutcome, FunctionStdinOutcome, ProjectFile, ProjectOutcome,
-    ProjectTestCase, ReplayCacheOutcome, ReviewOutcome, ReviewedRepository,
+    ErrorCheckOutcome, FunctionMacroOutcome, FunctionStdinOutcome, MathsUlpsOutcome, ProjectFile,
+    ProjectOutcome, ProjectTestCase, ReplayCacheOutcome, ReviewOutcome, ReviewedRepository,
 };
 
 fn repository_root() -> PathBuf {
@@ -166,6 +166,20 @@ pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
 
 /// The first column of every row as [`databricks_column`] gives it, converted with `flags` as well.
 pub(crate) fn databricks_column_with(sql: &str, flags: &[&str]) -> Result<String, String> {
+    databricks_values::<duckdb::types::Value>(sql, flags).map(|values| {
+        values
+            .iter()
+            .map(|value| format!("{value:?}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    })
+}
+
+/// The first column of every row Databricks `sql`, converted with `flags`, returns on DuckDB in UTC as [`databricks_column`] runs it, read as `T`, or DuckDB's error.
+pub(crate) fn databricks_values<T: duckdb::types::FromSql>(
+    sql: &str,
+    flags: &[&str],
+) -> Result<Vec<T>, String> {
     let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
         .args([
             "convert",
@@ -203,15 +217,8 @@ pub(crate) fn databricks_column_with(sql: &str, flags: &[&str]) -> Result<String
         .prepare(report["sql"].as_str().unwrap_or_default())
         .and_then(|mut statement| {
             statement
-                .query_map([], |row| row.get::<_, duckdb::types::Value>(0))
+                .query_map([], |row| row.get::<_, T>(0))
                 .and_then(|rows| rows.collect::<Result<Vec<_>, _>>())
-        })
-        .map(|values| {
-            values
-                .iter()
-                .map(|value| format!("{value:?}"))
-                .collect::<Vec<_>>()
-                .join(", ")
         })
         .map_err(|error| error.to_string())
 }
@@ -1748,4 +1755,169 @@ pub(crate) fn jaro_error(a: &str, b: &str) -> String {
     databricks_column(&jaro_scored(&[(a.to_owned(), b.to_owned(), 0.0)]))
         .err()
         .unwrap_or_default()
+}
+
+/// The most units in the last place `math_last_digits` lets a converted function differ by.
+const MATH_LAST_DIGITS_ULPS: u64 = 16;
+/// The pseudo-random inputs drawn in each magnitude band, beside the fixed edge points.
+const DRAWS_PER_BAND: usize = 24;
+
+/// A deterministic xorshift64 draw in [0, 1).
+fn draw(state: &mut u64) -> f64 {
+    *state ^= *state << 13;
+    *state ^= *state >> 7;
+    *state ^= *state << 17;
+    (*state >> 11) as f64 / (1u64 << 53) as f64
+}
+
+/// Inputs near zero, around 1, at the exponential's overflow points and at both ends of DOUBLE, each with both signs, beside zeros, infinities and NaN.
+fn maths_inputs(seed: u64) -> Vec<f64> {
+    let mut state = seed;
+    let bands: [(f64, f64); 6] = [
+        (-320.0, -290.0),
+        (-12.0, 0.0),
+        (0.0, 1.5),
+        (1.5, 2.86),
+        (290.0, 308.2),
+        (2.8506, 2.8519),
+    ];
+    let mut values = vec![
+        0.0,
+        -0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        1.0,
+        -1.0,
+        0.5,
+        22.0,
+        709.78,
+        709.79,
+        710.47,
+        710.48,
+        1e-300,
+        1e300,
+        5e-324,
+        1.79e308,
+    ];
+    for (low, high) in bands {
+        for _ in 0..DRAWS_PER_BAND {
+            let value = 10f64.powf(low + (high - low) * draw(&mut state));
+            values.extend([value, -value]);
+        }
+    }
+    values
+}
+
+/// A Databricks DOUBLE expression for `value`.
+fn double_literal(value: f64) -> String {
+    [
+        (value.is_nan(), "CAST('NaN' AS DOUBLE)"),
+        (value == f64::INFINITY, "CAST('Infinity' AS DOUBLE)"),
+        (value == f64::NEG_INFINITY, "CAST('-Infinity' AS DOUBLE)"),
+        (
+            value == 0.0 && value.is_sign_negative(),
+            "CAST('-0.0' AS DOUBLE)",
+        ),
+    ]
+    .iter()
+    .find(|(applies, _)| *applies)
+    .map_or_else(|| format!("{value:e}"), |(_, text)| (*text).to_owned())
+}
+
+/// `value`'s bits as an integer that orders as the doubles do, with NaN apart.
+fn ordered_bits(value: Option<f64>) -> Option<(bool, i64)> {
+    value.map(|value| {
+        let bits = value.to_bits() as i64;
+        (
+            value.is_nan(),
+            (bits ^ ((bits >> 63) & i64::MAX)) * i64::from(!value.is_nan()),
+        )
+    })
+}
+
+/// The distance between two results in units in the last place: 0 for two NaN or two NULL, `u64::MAX` where only one is.
+fn ulps_apart(got: Option<f64>, want: Option<f64>) -> u64 {
+    let (got, want) = (ordered_bits(got), ordered_bits(want));
+    got.zip(want)
+        .filter(|((got_nan, _), (want_nan, _))| !got_nan && !want_nan)
+        .map_or(
+            u64::from(got != want) * u64::MAX,
+            |((_, got), (_, want))| got.abs_diff(want),
+        )
+}
+
+/// Whether two results are the same bits, or both NaN, or both NULL.
+fn same_result(got: Option<f64>, want: Option<f64>) -> bool {
+    let key = |value: Option<f64>| {
+        value.map(|value| (value.is_nan(), value.to_bits() * u64::from(!value.is_nan())))
+    };
+    key(got) == key(want)
+}
+
+/// Whether `value` is a zero, an infinity or NaN, where the converted result must be exact.
+fn special_input(value: f64) -> bool {
+    value == 0.0 || !value.is_finite()
+}
+
+/// `value` where `x` is above `asymptote` or NaN, else NULL, as Spark's logarithms give.
+pub(crate) fn spark_logarithm(x: f64, asymptote: f64, value: f64) -> Option<f64> {
+    (x.is_nan() || x > asymptote).then_some(value)
+}
+
+/// Java's hypot: Infinity where either argument is infinite, even beside NaN.
+pub(crate) fn java_hypot(x: f64, y: f64) -> Option<f64> {
+    Some([libm::hypot(x, y), f64::INFINITY][usize::from(x.is_infinite() || y.is_infinite())])
+}
+
+/// Converts the Databricks `call` of `x` (and `y`) over the edge-case inputs, runs it on DuckDB and compares each result with `databricks`, printing the largest distance and every input outside the bound.
+pub(crate) fn maths_ulps_outcome(
+    call: &str,
+    databricks: fn(f64, f64) -> Option<f64>,
+) -> MathsUlpsOutcome {
+    let mut ys = maths_inputs(0x2545_F491_4F6C_DD1D);
+    ys.rotate_left(7);
+    let pairs: Vec<(f64, f64)> = maths_inputs(0x5DEE_CE66_D1CE_5EED)
+        .into_iter()
+        .zip(ys)
+        .collect();
+    let rows = pairs
+        .iter()
+        .enumerate()
+        .map(|(index, &(x, y))| format!("({index}, {}, {})", double_literal(x), double_literal(y)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let sql = format!("SELECT {call} AS r FROM VALUES {rows} AS t(i, x, y) ORDER BY i");
+    let values = databricks_values::<Option<f64>>(&sql, &[])
+        .unwrap_or_else(|error| panic!("{call}: {error}"));
+    assert_eq!(values.len(), pairs.len(), "{call}: one row per input");
+    let reads_y = call.contains('y');
+    let special = |x: f64, y: f64| special_input(x) || reads_y && special_input(y);
+    let results: Vec<(f64, f64, Option<f64>, Option<f64>)> = pairs
+        .iter()
+        .zip(values)
+        .map(|(&(x, y), got)| (x, y, got, databricks(x, y)))
+        .collect();
+    let wrong_specials: Vec<_> = results
+        .iter()
+        .filter(|(x, y, got, want)| special(*x, *y) && !same_result(*got, *want))
+        .collect();
+    let outside: Vec<_> = results
+        .iter()
+        .filter(|(_, _, got, want)| ulps_apart(*got, *want) > MATH_LAST_DIGITS_ULPS)
+        .collect();
+    let worst = results
+        .iter()
+        .filter(|(x, y, _, _)| !special(*x, *y))
+        .map(|(x, y, got, want)| (ulps_apart(*got, *want), *x, *y))
+        .max_by_key(|(distance, _, _)| *distance)
+        .unwrap_or_default();
+    eprintln!(
+        "{call}: worst {} ulps, at ({:e}, {:e}); specials differing: {wrong_specials:?}; beyond {MATH_LAST_DIGITS_ULPS} ulps: {outside:?}",
+        worst.0, worst.1, worst.2
+    );
+    MathsUlpsOutcome {
+        within_ulps: outside.is_empty(),
+        specials_exact: wrong_specials.is_empty(),
+    }
 }

@@ -1,10 +1,12 @@
 use crate::verify::tests::helpers::{
     TAMPERED_CANONICAL, TAMPERED_CASE, TAMPERED_TYPING, arrow_edited, defaults_with, errored,
-    errored_by_environment, pinned_value_changed, recorded_before_pinning, round_trip,
-    round_trip_converted, round_trip_with_defaults, untouched, value_changed, values_dropped,
+    errored_by_environment, failure_reasons, pinned_value_changed, recorded_before_pinning,
+    recorded_by_duckdb, round_trip, round_trip_converted, round_trip_with_defaults, untouched,
+    value_changed, values_dropped,
 };
 use crate::verify::tests::test_types::{
-    ClaimedTypeTestCase, ClaimingTypesForTests, RoundTrip, RoundTripTestCase, SessionTestCase,
+    ClaimedTypeTestCase, ClaimingTypesForTests, RaisingForTests, RoundTrip, RoundTripTestCase,
+    SessionTestCase, SourceEngineTestCase,
 };
 
 #[test]
@@ -274,6 +276,34 @@ fn given_a_converter_claiming_source_types_when_verifying_then_a_type_the_record
                 "passed".to_owned(),
             ],
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_rows_another_engine_recorded_when_duckdb_raises_then_the_failure_names_that_engine() {
+    let test_cases = [
+        SourceEngineTestCase {
+            description: "a Snowflake recording",
+            tampering: untouched,
+            expected_reason: "Snowflake returned rows, but DuckDB failed",
+        },
+        SourceEngineTestCase {
+            description: "a DuckDB recording, as the reverse arm makes",
+            tampering: recorded_by_duckdb,
+            expected_reason: "DuckDB returned rows, but DuckDB failed",
+        },
+    ];
+    let converter = RaisingForTests {
+        reference: TAMPERED_CASE,
+    };
+    for test_case in test_cases {
+        let reasons = failure_reasons((test_case.tampering, TAMPERED_CASE), &converter);
+
+        assert!(
+            matches!(reasons.as_slice(), [reason] if reason.starts_with(test_case.expected_reason)),
+            "{}: {reasons:?}",
             test_case.description
         );
     }

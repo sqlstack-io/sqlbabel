@@ -1,6 +1,7 @@
 //! Literals: numbers, strings, bytes, booleans and NULL, each typed as BigQuery types it.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::temporal::temporal_literal;
@@ -15,7 +16,7 @@ const EXACT_DECIMAL_DIGITS: usize = 15;
 const EXACT_DECIMAL_SCALE: usize = 22;
 
 /// A literal node: a number, a string or a byte string of any spelling.
-pub(crate) fn literal(payload: &Value) -> Result<Emitted, Refusal> {
+pub(crate) fn literal(payload: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
     let literal = understood(payload, "literal", &["literal_type", "value"])?;
     let value = field(literal, "value");
     match (field(literal, "literal_type").as_str(), value.as_str()) {
@@ -23,7 +24,7 @@ pub(crate) fn literal(payload: &Value) -> Result<Emitted, Refusal> {
         (Some("string" | "raw_string"), Some(text)) => Ok(text_value(text)),
         (Some("byte_string" | "raw_byte_string"), Some(text)) => byte_string(text),
         (Some(kind @ ("date" | "datetime" | "time" | "timestamp")), Some(text)) => {
-            temporal_literal(kind, text)
+            temporal_literal(kind, text, (log, "node:literal"))
         }
         (Some("joined_string"), _) => joined(value, false),
         (Some("joined_bytes"), _) => joined(value, true),

@@ -523,6 +523,72 @@ fn given_session_settings_when_converted_then_later_statements_convert_under_the
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "under SYSTEM_PATH a call of the case's function fails as of a missing routine; DEFAULT_PATH resolves it again",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+                "CREATE FUNCTION f1(x INT) RETURNS INT RETURN x + 10",
+            ],
+            statements: &[
+                "SET PATH = SYSTEM_PATH",
+                "INSERT INTO log SELECT f1(1), b FROM t",
+                "SET PATH = DEFAULT_PATH",
+                "INSERT INTO log SELECT f1(1), b FROM t",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "SELECT error('object missing: the routine `f1` on the search path')",
+                "CHECKPOINT",
+                "INSERT INTO \"log\" SELECT (CAST(((CAST(1 AS INTEGER)) + 10) AS INTEGER)) AS \"sqlbabel_column_0\", \"b\" AS \"b\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "under SYSTEM_PATH, CURRENT_SCHEMA a call of the case's function resolves as under the default path",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+                "CREATE FUNCTION f1(x INT) RETURNS INT RETURN x + 10",
+            ],
+            statements: &[
+                "SET PATH = SYSTEM_PATH, CURRENT_SCHEMA",
+                "INSERT INTO log SELECT f1(1), b FROM t",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"log\" SELECT (CAST(((CAST(1 AS INTEGER)) + 10) AS INTEGER)) AS \"sqlbabel_column_0\", \"b\" AS \"b\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a call of a temporary function under SYSTEM_PATH, CURRENT_SCHEMA is refused, as the path leaves out the session's functions",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+                "CREATE TEMPORARY FUNCTION f1(x INT) RETURNS INT RETURN x + 10",
+            ],
+            statements: &[
+                "SET PATH = SYSTEM_PATH, CURRENT_SCHEMA",
+                "INSERT INTO log SELECT f1(1), b FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "a call of a temporary function after SET PATH",
+        },
+        EffectTestCase {
+            description: "a statement other than an INSERT under SYSTEM_PATH is refused",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["SET PATH = SYSTEM_PATH", "UPDATE t SET a = 2"],
+            expected_statements: &[],
+            expected_refusal: "after SET PATH set a search path other than the default",
+        },
+        EffectTestCase {
+            description: "a search path naming a schema is refused",
+            setup: &[],
+            statements: &["SET PATH = SYSTEM_PATH, main.s1"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts a search path other than",
+        },
+        EffectTestCase {
             description: "RESET TIMEZONE sets DuckDB to the zone a Databricks session starts in",
             setup: &[],
             statements: &["SET TIME ZONE 'America/New_York'", "RESET TIMEZONE"],
@@ -983,6 +1049,75 @@ fn given_session_listings_a_case_reads_when_converted_then_they_are_refused() {
             .unwrap_or_default();
         assert!(
             reason.contains(test_case.expected_refusal),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_sql_function_arguments_when_converted_then_a_column_of_the_parameter_type_binds_or_is_refused()
+ {
+    let test_cases = [
+        EffectTestCase {
+            description: "a SQL function passed a column of its parameter's type reads the column in the body",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f(a INT DEFAULT 5) RETURNS INT RETURN a + 1",
+            ],
+            statements: &["UPDATE t SET a = f(a)"],
+            expected_statements: &[
+                "UPDATE \"t\" SET \"a\" = (CAST(((CAST(\"a\" AS INTEGER)) + 1) AS INTEGER))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a SQL function passed a column of another type is refused, as Databricks coerces it by its own rules",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f(a INT DEFAULT 5) RETURNS INT RETURN a + 1",
+            ],
+            statements: &["UPDATE t SET a = f(b)"],
+            expected_statements: &[],
+            expected_refusal: "parameter a column of type STRING",
+        },
+        EffectTestCase {
+            description: "a SQL table function passed a column is refused, as only literals bind to its parameters",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f1(n INT) RETURNS TABLE (c INT) RETURN SELECT n",
+            ],
+            statements: &["INSERT INTO t SELECT c, b FROM t, f1(a)"],
+            expected_statements: &[],
+            expected_refusal: "an argument other than a literal it stores",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let written = converted.map_or_else(|_| Vec::new(), |converted| converted.statements);
+        assert_eq!(
+            (written, reason.contains(test_case.expected_refusal)),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
+            ),
             "{}: {reason}",
             test_case.description
         );

@@ -36,9 +36,62 @@ fn given_a_runtime_guard_when_converting_then_its_divergence_is_recorded_on_the_
             expected_constructs: &[("timestamp_text", &["fn:TIMESTAMP"])],
         },
         GuardConstructTestCase {
+            description: "ENCODE of a text charset: the guard against a charset no rule codes is ENCODE's",
+            query: "SELECT encode(s, s) AS a FROM input",
+            expected_constructs: &[("charset_coding", &["fn:ENCODE"])],
+        },
+        GuardConstructTestCase {
+            description: "FROM_UTC_TIMESTAMP of a text zone: the guard against a zone no rule reads, and the region names it reads, are the function's",
+            query: "SELECT from_utc_timestamp(TIMESTAMP '2024-01-01 00:00:00', s) AS a FROM input",
+            expected_constructs: &[
+                ("zone_names", &["fn:FROM_UTC_TIMESTAMP"]),
+                ("zone_rules", &["fn:FROM_UTC_TIMESTAMP"]),
+            ],
+        },
+        GuardConstructTestCase {
             description: "a GEOMETRY result column: its writing is the type's, its reading the function's",
             query: "SELECT st_geomfromtext(s) AS a FROM input",
             expected_constructs: &[("shape_text", &["cast:GEOMETRY", "fn:ST_GEOMFROMTEXT"])],
+        },
+        GuardConstructTestCase {
+            description: "a literal quoting the guard message for an unread zone relies on nothing",
+            query: "SELECT 'no rule reads this zone name as Databricks reads a zone' AS a FROM input",
+            expected_constructs: &[],
+        },
+        GuardConstructTestCase {
+            description: "a literal quoting the guard message for a zone's history relies on nothing",
+            query: "SELECT 'no rule reads this region name before 1970 as Databricks reads it' AS a FROM input",
+            expected_constructs: &[],
+        },
+        GuardConstructTestCase {
+            description: "a literal quoting the guard message for a timestamp reading relies on nothing",
+            query: "SELECT 'no rule reads this text as Databricks reads a timestamp' AS a FROM input",
+            expected_constructs: &[],
+        },
+        GuardConstructTestCase {
+            description: "a literal quoting the guard message for an uncoded charset relies on nothing",
+            query: "SELECT 'no rule codes text in this charset as Databricks does' AS a FROM input",
+            expected_constructs: &[],
+        },
+        GuardConstructTestCase {
+            description: "a literal quoting the guard message for an unrecorded IP shape relies on nothing",
+            query: "SELECT 'no recording shows how Databricks reads this IP address or CIDR block' AS a FROM input",
+            expected_constructs: &[],
+        },
+        GuardConstructTestCase {
+            description: "a literal quoting the guard message for an invalid IP address relies on nothing",
+            query: "SELECT 'the value is no IP address or CIDR block' AS a FROM input",
+            expected_constructs: &[],
+        },
+        GuardConstructTestCase {
+            description: "a literal quoting the guard message for an unrecorded shape relies on nothing",
+            query: "SELECT 'no recording shows how Databricks reads this shape' AS a FROM input",
+            expected_constructs: &[],
+        },
+        GuardConstructTestCase {
+            description: "a literal quoting the guard message for a GEOMETRY result relies on nothing",
+            query: "SELECT 'no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value' AS a FROM input",
+            expected_constructs: &[],
         },
     ];
     for test_case in test_cases {
