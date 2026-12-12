@@ -38,7 +38,8 @@ fn given_the_compiled_in_duckdb_policy_when_parsing_then_it_compares_exactly_in_
 }
 
 #[test]
-fn given_a_duckdb_decimal_when_bigquery_returns_numeric_then_only_decimals_within_numerics_scale_compare() {
+fn given_a_duckdb_decimal_when_bigquery_returns_numeric_then_only_decimals_within_numerics_scale_compare()
+ {
     let policy = parse_policy_text(POLICY_TEXT)
         .unwrap_or_else(|error| panic!("policy-duckdb.toml must parse: {error}"));
     let test_cases = [
