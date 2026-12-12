@@ -34,6 +34,21 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT ERROR('DuckDB and BigQuery uppercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery\\'s result') AS r FROM input",
         },
         ConvertTestCase {
+            description: "known numbers fold to DuckDB's own results: a DOUBLE's text as Python's repr writes it, even, round_even, factorial, shifts and signbit",
+            query: "SELECT CAST(12.0 AS DOUBLE)::VARCHAR AS r, CAST(1e16 AS DOUBLE)::VARCHAR AS s, CAST(0.0001 AS DOUBLE)::VARCHAR AS t, CAST(1e-5 AS DOUBLE)::VARCHAR AS u, even(-2.5) AS v, round_even(CAST(2.675 AS DOUBLE), 2) AS w, factorial(20) AS x, 3 << 3 AS y, (-8) >> 1 AS z, signbit(CAST('-0.0' AS DOUBLE)) AS q FROM input",
+            expected_sql: "SELECT '12.0' AS r, '1e+16' AS s, '0.0001' AS t, '1e-05' AS u, -4.0 AS v, 2.68 AS w, 2432902008176640000 AS x, 24 AS y, -4 AS z, TRUE AS q FROM input",
+        },
+        ConvertTestCase {
+            description: "a left shift by a known amount raises for a negative value and an overflow of the INTEGER; a right shift is arithmetic, and 0 past the width",
+            query: "SELECT i << 2 AS r, b >> 1 AS s, b >> 70 AS t FROM input",
+            expected_sql: "SELECT IF(i < 0, ERROR('Out of Range Error: Cannot left-shift negative number'), IF(i > 536870911, ERROR('Out of Range Error: Overflow in left shift'), i << 2)) AS r, IF(b < 0, ~(~b >> 1), b >> 1) AS s, IF(b IS NULL, NULL, 0) AS t FROM input",
+        },
+        ConvertTestCase {
+            description: "least of DOUBLEs skips NaN and keeps the first of tied values, and nullif treats NaN as equal to NaN, as DuckDB does",
+            query: "SELECT least(d, CAST(i AS DOUBLE)) AS r, nullif(d, d) AS s FROM input",
+            expected_sql: "SELECT WITH(a AS IFNULL(d, CAST(i AS FLOAT64)), b AS IFNULL(CAST(i AS FLOAT64), d), IF(IS_NAN(a) OR b < a, b, a)) AS r, WITH(a AS d, b AS d, IF(a = b OR IS_NAN(a) AND IS_NAN(b), NULL, a)) AS s FROM input",
+        },
+        ConvertTestCase {
             description: "unicode of empty text is -1, as DuckDB gives it",
             query: "SELECT unicode(CAST(i AS VARCHAR)) AS r FROM input",
             expected_sql: "SELECT IF(CAST(i AS STRING) = '', -1, UNICODE(CAST(i AS STRING))) AS r FROM input",
@@ -462,6 +477,16 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
 #[test]
 fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a known factorial past INT64 refuses, as BigQuery holds no such integer",
+            query: "SELECT factorial(21) AS r FROM input",
+            expected_reason: "outside INT64",
+        },
+        RefuseTestCase {
+            description: "a known left shift that overflows refuses, as DuckDB raises",
+            query: "SELECT CAST(9223372036854775807 AS BIGINT) << 1 AS r FROM input",
+            expected_reason: "DuckDB raises",
+        },
         RefuseTestCase {
             description: "a TIMESTAMPTZ cast to a TIME refuses, as DuckDB casts none",
             query: "SELECT CAST(TIMESTAMPTZ '2016-07-30 12:34:56+02' AS TIME) AS r FROM input",

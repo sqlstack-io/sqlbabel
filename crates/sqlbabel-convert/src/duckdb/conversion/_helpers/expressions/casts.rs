@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::expressions::intervals::{
 };
 use crate::duckdb::conversion::_helpers::expressions::json::parsed_json;
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::{
-    number_condition, number_value_text,
+    number_condition, number_value_text, printed_double, printed_double_sql,
 };
 use crate::duckdb::conversion::_helpers::expressions::lists::{to_array, to_list};
 use crate::duckdb::conversion::_helpers::expressions::literals::{
@@ -26,7 +26,7 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
 use crate::duckdb::conversion::constants::{
-    CAST_RULE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT, INTEGER_OVERFLOW_ERROR,
+    CAST_RULE, DOUBLE_TEXT_DIVERGENCE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT, INTEGER_OVERFLOW_ERROR,
     JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS, JSON_NUMBER_KIND_ERROR,
     JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
     STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
@@ -203,7 +203,7 @@ pub(crate) fn converted(
             data_type: DuckdbType::Varchar,
             ..value
         }),
-        (_, DuckdbType::Varchar) => to_text(value),
+        (_, DuckdbType::Varchar) => to_text(value, site),
         (DuckdbType::Varchar, DuckdbType::Json) => parsed_json(value, site),
         (_, DuckdbType::Boolean) => to_boolean(value, try_cast, site),
         (DuckdbType::Varchar | DuckdbType::Blob, DuckdbType::Blob) => to_blob(value),
@@ -491,9 +491,10 @@ fn to_decimal(
     }
 }
 
-fn to_text(value: Emitted) -> Result<Emitted, Refusal> {
+fn to_text(value: Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
     let text = match (&value.constant, value.data_type) {
         (Some(Constant::Int(number)), _) => Some(number.to_string()),
+        (Some(Constant::Double(number)), _) => Some(printed_double(*number)),
         (Some(Constant::Bool(flag)), _) => Some(flag.to_string()),
         (Some(Constant::Decimal(unscaled)), DuckdbType::Decimal { scale, .. }) => {
             Some(crate::duckdb::conversion::_helpers::support::text::decimal_text(*unscaled, scale))
@@ -519,6 +520,10 @@ fn to_text(value: Emitted) -> Result<Emitted, Refusal> {
             DuckdbType::Varchar,
             true,
         )),
+        DuckdbType::Double => {
+            site.log.divergence(DOUBLE_TEXT_DIVERGENCE, "cast");
+            Ok(computed(printed_double_sql(&value.sql), DuckdbType::Varchar, true))
+        }
         source => Err(outside(
             "cast",
             format!(

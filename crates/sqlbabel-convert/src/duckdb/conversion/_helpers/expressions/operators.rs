@@ -12,6 +12,7 @@ use crate::duckdb::conversion::_helpers::support::guards::{
     doubled, float_raise_unless_known, known_double, ranged,
 };
 use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, node_kind, outside, understood,
 };
@@ -645,6 +646,80 @@ pub(crate) fn bitwise_pair(
         return integer_value(value, data_type);
     }
     Ok(infix(left, symbol, right, data_type))
+}
+
+/// `x << s` and `x >> s` over signed integers, shifted as DuckDB shifts within the result's width. A left shift raises for a negative shift, a negative value, a shift past the width of any value but 0, and an overflow. A right shift is arithmetic and gives 0 for a shift outside the width; BigQuery's `>>` is logical, so a negative value shifts as its complement.
+pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (left, right) = operands(payload, kind, site)?;
+    let _rule = site.log.rule(BITWISE_RULE);
+    let symbol = match kind {
+        "bitwise_left_shift" => "<<",
+        _ => ">>",
+    };
+    let data_type = integer_type(&left, &right);
+    let signed = |side: &Emitted| {
+        side.data_type == DuckdbType::Null
+            || matches!(side.data_type, DuckdbType::Signed { bits } if bits <= 64)
+    };
+    let (DuckdbType::Signed { bits }, true, true) = (data_type, signed(&left), signed(&right)) else {
+        return Err(outside(
+            kind,
+            format!(
+                "no rule applies {symbol} to a {} and a {}",
+                left.data_type.name(),
+                right.data_type.name()
+            ),
+        ));
+    };
+    let high = (1i128 << (bits - 1)) - 1;
+    if let (Some(Constant::Int(x)), Some(Constant::Int(s))) = (&left.constant, &right.constant) {
+        let (x, s) = (*x, *s);
+        let value = match symbol {
+            "<<" if s < 0 || x < 0 || (x != 0 && (s >= i128::from(bits) || x > high >> s)) => {
+                return Err(outside(kind, format!("DuckDB raises for {x} << {s}")));
+            }
+            "<<" if x == 0 => 0,
+            "<<" => x << s,
+            _ if s < 0 || s >= i128::from(bits) => 0,
+            _ => x >> s,
+        };
+        return integer_value(value, data_type);
+    }
+    let raise = |message: &str| format!("ERROR({})", string_literal(&format!("Out of Range Error: {message}")));
+    if let Some(Constant::Int(s)) = right.constant {
+        let x = left.operand();
+        let sql = match symbol {
+            "<<" if (0..i128::from(bits)).contains(&s) => format!(
+                "IF({x} < 0, {}, IF({x} > {}, {}, {x} << {s}))",
+                raise("Cannot left-shift negative number"),
+                high >> s,
+                raise("Overflow in left shift"),
+            ),
+            "<<" => return Err(outside(kind, format!("DuckDB raises for a left shift by {s} of any value but 0"))),
+            _ if (0..i128::from(bits)).contains(&s) => format!("IF({x} < 0, ~(~{x} >> {s}), {x} >> {s})"),
+            _ => format!("IF({x} IS NULL, NULL, 0)"),
+        };
+        return Ok(computed(sql, data_type, true));
+    }
+    let body = match symbol {
+        "<<" => format!(
+            "CASE WHEN x IS NULL OR s IS NULL THEN NULL WHEN s < 0 THEN {} WHEN x < 0 THEN {} \
+             WHEN x = 0 THEN 0 WHEN s >= {bits} THEN {} WHEN x > {high} >> s THEN {} ELSE x << s END",
+            raise("Cannot left-shift by negative number"),
+            raise("Cannot left-shift negative number"),
+            raise("Left-shift value is out of range"),
+            raise("Overflow in left shift"),
+        ),
+        _ => format!(
+            "CASE WHEN x IS NULL OR s IS NULL THEN NULL WHEN s < 0 OR s >= {bits} THEN 0 \
+             WHEN x < 0 THEN ~(~x >> s) ELSE x >> s END"
+        ),
+    };
+    Ok(computed(
+        format!("WITH(x AS {}, s AS {}, {body})", left.sql, right.sql),
+        data_type,
+        true,
+    ))
 }
 
 /// `~x`: the complement within the operand's width, which for an unsigned type is its largest value less `x`.

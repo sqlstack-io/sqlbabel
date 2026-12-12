@@ -15,7 +15,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
+    AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
     AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE,
     EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, LAST_FUNCTION,
     MEDIAN_DIGITS, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR,
@@ -862,7 +862,8 @@ fn plain(
         .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
     let (bigquery, data_type) = match (name, x.data_type) {
         ("count", _) => ("COUNT", DuckdbType::BIGINT),
-        ("min" | "max", DuckdbType::Double | DuckdbType::Interval | DuckdbType::Json) => {
+        ("min" | "max", DuckdbType::Double) => return Ok(double_extreme(name, x, modifiers, site)),
+        ("min" | "max", DuckdbType::Interval | DuckdbType::Json) => {
             return Err(outside_function(
                 name,
                 format!(
@@ -896,6 +897,22 @@ fn plain(
         modifiers.over
     );
     Ok(computed(sql, data_type, true))
+}
+
+/// `min(x)` or `max(x)` of DOUBLE values as DuckDB orders them: NaN after every number, so `min` skips NaN unless no number is left. Zeros of both signs tie and DuckDB returns either, so the SQL raises where the result is zero and the values hold both, relying on zero_sign_ties.
+fn double_extreme(name: &str, x: &Emitted, modifiers: &Modifiers, site: Site<'_>) -> Emitted {
+    site.log.divergence(ZERO_SIGN_DIVERGENCE, name);
+    let (value, over) = (filtered(x, modifiers), &modifiers.over);
+    let result = match name {
+        "min" => format!("IFNULL(MIN(IF(IS_NAN({value}), NULL, {value})){over}, MAX({value}){over})"),
+        _ => format!("MAX({value}){over}"),
+    };
+    let zero = format!("IF({value} = 0, CAST({value} AS STRING), NULL)");
+    let sql = format!(
+        "IF({result} = 0 AND MIN({zero}){over} <> MAX({zero}){over}, ERROR({}), {result})",
+        string_literal(ZERO_SIGN_ERROR)
+    );
+    computed(sql, DuckdbType::Double, true)
 }
 
 /// Whether the call has no DISTINCT, FILTER, ORDER BY or window.

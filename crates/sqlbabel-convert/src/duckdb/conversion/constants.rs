@@ -119,6 +119,10 @@ pub const JSON_ROOT_PATH: &str = "'$'";
 pub const UBIGINT_MAX: &str = "BIGNUMERIC '18446744073709551615'";
 /// The divergence of a JSON number whose text DuckDB prints and BigQuery cannot write alike: a real whose shortest form has 16 significant digits, or one below the normal double range.
 pub const JSON_NUMBER_RAISE_DIVERGENCE: &str = "json_number_raise";
+/// The divergence of a DOUBLE whose text DuckDB writes and BigQuery cannot write alike: a NaN, a shortest form of 16 significant digits, or a value below the normal double range.
+pub const DOUBLE_TEXT_DIVERGENCE: &str = "double_text_raise";
+/// The guard's message where BigQuery cannot write a DOUBLE as text as DuckDB does.
+pub const DOUBLE_PRINT_ERROR: &str = "DuckDB writes this DOUBLE as text in a form BigQuery cannot write: it is NaN, its shortest form has 16 significant digits or it is below 2.2e-308";
 /// The known difference of reading JSON numbers with the text they are stored as, where DuckDB re-prints them.
 pub const JSON_NUMBER_TEXT_DIVERGENCE: &str = "json_number_text";
 /// The guard's message where BigQuery cannot print a JSON number as DuckDB does.
@@ -288,6 +292,14 @@ pub const ROW_CHOICE_DIVERGENCE: &str = "row_choice";
 pub const LAST_FUNCTION: &str = "last";
 /// The divergence of arg_max and arg_min raising where rows of several values tie on the value that decides the result.
 pub const ARG_TIES_DIVERGENCE: &str = "arg_max_ties";
+/// The divergence of `signbit` of a NaN, whose sign DuckDB reads and BigQuery cannot.
+pub const NAN_SIGN_DIVERGENCE: &str = "nan_sign_raise";
+/// The guard's message where `signbit` reads a NaN.
+pub const NAN_SIGN_ERROR: &str = "DuckDB reads the sign bit of a NaN, which BigQuery cannot read";
+/// The divergence of `min` or `max` over DOUBLE values reaching a zero both signs of which are among them, where DuckDB returns either.
+pub const ZERO_SIGN_DIVERGENCE: &str = "zero_sign_ties";
+/// The guard's message where `min` or `max` reaches a zero both signs of which are among the values.
+pub const ZERO_SIGN_ERROR: &str = "DuckDB returns either signed zero where min or max reaches a zero the values hold with both signs";
 /// The guard's message where rows of several values tie on the value deciding arg_max or arg_min.
 pub const ARG_TIES_ERROR: &str = "DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values";
 /// The characters of one base64 group, and the most `=` that may pad the last.
