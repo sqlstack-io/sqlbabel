@@ -414,6 +414,22 @@ failure = "loud"
 reason = "PostgreSQL 17 and later hold infinite intervals: an interval times an infinite double is +infinity or -infinity by the signs, and a zero interval times one raises interval out of range. DuckDB's INTERVAL holds no infinity, so the converted SQL raises for an infinite factor held in a column. The failure is loud, never a wrong value; a literal infinite factor is refused."
 native_errors = ["Invalid Input Error: infinite_interval: *"]
 
+[divergences.postgres_session_zone_utc]
+constructs = ["node:at_time_zone", "node:cast", "node:column", "node:literal", "fn:CURRENT_DATE", "fn:CURRENT_SETTING", "fn:CURRENT_TIME", "fn:CURRENT_TIMESTAMP", "fn:AGE", "fn:DATE_ADD", "fn:DATE_SUBTRACT", "fn:LOCALTIME", "fn:LOCALTIMESTAMP", "fn:LOWER", "fn:MAKE_TIMESTAMPTZ", "fn:NOW", "fn:PG_CATALOG.TIMEZONE", "fn:SET_CONFIG", "fn:TO_TIMESTAMP", "fn:TRANSACTION_TIMESTAMP", "fn:TSTZRANGE", "fn:UPPER", "fn:UUID_EXTRACT_TIMESTAMP", "syntax:set_statement", "syntax:show", "syntax:stmt_discard"]
+assumption = true
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "Converted SQL is proven only in sessions whose time zone is UTC: PostgreSQL's TimeZone and DuckDB's TimeZone both 'UTC'. A statement whose result depends on the session time zone relies on that: a timestamp with time zone or time with time zone, or a range of them, read, written or compared beside a date or a timestamp without a time zone; timestamp text without an offset read as one; AT LOCAL; the clock functions now, current_date, current_time, current_timestamp, localtime and localtimestamp; current_setting('TimeZone'); and SET, RESET, SHOW and set_config of the time zone, RESET ALL and DISCARD ALL, which return to the UTC default. In any other session such a statement gives a wrong value silently. Strict mode refuses it unless the caller confirms DuckDB runs in UTC with --session TIMEZONE=UTC."
+
+[divergences.postgres_session_zone_set]
+constructs = ["syntax:set_statement", "fn:SET_CONFIG"]
+assumption = true
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "A script that sets PostgreSQL's time zone to a zone other than UTC, with SET TIME ZONE or set_config, converts to the same SET of DuckDB's TimeZone, but the conversions of extract, date_part and to_char of a timestamp with time zone read its fields in UTC. After such a SET they give a different value silently. No session setting confirms it, so strict mode refuses such a script."
+
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against PostgreSQL's recorded results."
 required = ["type-combination"]

@@ -1,0 +1,64 @@
+//! BigQuery SQL converted by `sqlbabel convert` and run on DuckDB in a default session, with no setting verify applies.
+
+use crate::helpers::bigquery_column;
+use crate::test_types::ChainValueTestCase;
+
+#[test]
+fn given_a_bigquery_order_by_when_run_in_a_default_duckdb_session_then_nulls_sort_where_bigquery_puts_them()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a query's ascending ORDER BY puts NULLs first",
+            sql: "SELECT x FROM UNNEST([3, NULL, 1]) AS x ORDER BY x",
+            expected_value: "Null, BigInt(1), BigInt(3)",
+        },
+        ChainValueTestCase {
+            description: "a query's descending ORDER BY puts NULLs last",
+            sql: "SELECT x FROM UNNEST([3, NULL, 1]) AS x ORDER BY x DESC",
+            expected_value: "BigInt(3), BigInt(1), Null",
+        },
+        ChainValueTestCase {
+            description: "an explicit NULLS LAST on an ascending key stays",
+            sql: "SELECT x FROM UNNEST([3, NULL, 1]) AS x ORDER BY x ASC NULLS LAST",
+            expected_value: "BigInt(1), BigInt(3), Null",
+        },
+        ChainValueTestCase {
+            description: "a window's ascending ORDER BY numbers the NULL row first",
+            sql: "SELECT x FROM (SELECT x, ROW_NUMBER() OVER (ORDER BY x) AS r FROM UNNEST([3, NULL, 1]) AS x) ORDER BY r",
+            expected_value: "Null, BigInt(1), BigInt(3)",
+        },
+        ChainValueTestCase {
+            description: "an aggregate's ascending ORDER BY reads the NULL first",
+            sql: "SELECT STRING_AGG(IFNULL(CAST(x AS STRING), 'null'), ',' ORDER BY x) AS s FROM UNNEST([3, NULL, 1]) AS x",
+            expected_value: "Text(\"null,1,3\")",
+        },
+        ChainValueTestCase {
+            description: "ROLLUP's rows ordered by a NULL key put the NULL group and the total first",
+            sql: "SELECT COUNT(*) AS n, x FROM UNNEST([1, NULL, 1]) AS x GROUP BY ROLLUP(x) ORDER BY x, n",
+            expected_value: "BigInt(1), BigInt(3), BigInt(2)",
+        },
+        ChainValueTestCase {
+            description: "a set operator's ORDER BY puts NULLs first",
+            sql: "SELECT x FROM UNNEST([2]) AS x UNION ALL SELECT NULL ORDER BY x",
+            expected_value: "Null, BigInt(2)",
+        },
+        ChainValueTestCase {
+            description: "a subquery's ORDER BY with LIMIT keeps the NULL row",
+            sql: "SELECT (SELECT x FROM UNNEST([2, NULL]) AS x ORDER BY x LIMIT 1) IS NULL AS r",
+            expected_value: "Boolean(true)",
+        },
+        ChainValueTestCase {
+            description: "a pipe's descending ORDER BY puts NULLs last",
+            sql: "FROM UNNEST([3, NULL, 1]) AS x |> ORDER BY x DESC |> SELECT x",
+            expected_value: "BigInt(3), BigInt(1), Null",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            bigquery_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}

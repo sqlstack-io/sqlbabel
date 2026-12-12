@@ -1,5 +1,7 @@
 #[path = "cli/helpers.rs"]
 mod helpers;
+#[path = "cli/test_bigquery_convert.rs"]
+mod test_bigquery_convert;
 #[path = "cli/test_bigquery_zones.rs"]
 mod test_bigquery_zones;
 #[path = "cli/test_bind_check.rs"]
@@ -32,6 +34,8 @@ mod test_divergence;
 mod test_division;
 #[path = "cli/test_duckdb_macros.rs"]
 mod test_duckdb_macros;
+#[path = "cli/test_effect_scripts.rs"]
+mod test_effect_scripts;
 #[path = "cli/test_error_check.rs"]
 mod test_error_check;
 #[path = "cli/test_evidence_commands.rs"]

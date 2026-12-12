@@ -258,7 +258,12 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value, rest @ ..] = values.as_slice() else {
         return Err(mismatch());
     };
-    if call.distinct {
+    if call.distinct
+        && !matches!(
+            name,
+            "VARIANCE" | "VAR_POP" | "VAR_SAMP" | "STDDEV" | "STDDEV_POP" | "STDDEV_SAMP"
+        )
+    {
         keyable(value.data_type)?;
     }
     let argument = sql_of(value);
