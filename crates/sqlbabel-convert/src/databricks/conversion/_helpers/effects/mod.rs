@@ -14,3 +14,4 @@ pub(crate) mod schemas;
 pub(crate) mod session;
 pub(crate) mod statement_forms;
 pub(crate) mod statements;
+pub(crate) mod volumes;

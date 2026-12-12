@@ -167,6 +167,8 @@ pub(crate) struct Catalog {
     pub(crate) scripted_schemas: Vec<String>,
     /// The catalogs the case created and has not dropped.
     pub(crate) catalogs: Vec<CaseCatalog>,
+    /// The volumes the case created in its schema and has not dropped, by plain name.
+    pub(crate) volumes: Vec<String>,
     /// The catalogs the script creates anywhere, setup included, which `SHOW CATALOGS LIKE` may name before they exist.
     pub(crate) scripted_catalogs: Vec<String>,
     /// Where `USE` moved the session, `None` while it stays in the case's schema.
