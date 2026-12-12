@@ -241,6 +241,21 @@ fn given_duckdb_list_aggregates_when_converted_then_each_aggregates_the_unnested
             expected_sql: "SELECT (SELECT MAX(e1) FROM UNNEST(l) AS e1) AS r FROM input",
         },
         ConvertTestCase {
+            description: "list_mode keeps the most frequent element, the earliest first seen among ties, as DuckDB reads the list in order",
+            query: "SELECT list_mode(l) AS r FROM input",
+            expected_sql: "SELECT (SELECT ARRAY_AGG(e1 ORDER BY o LIMIT 1)[OFFSET(0)] FROM UNNEST(l) AS e1 WITH OFFSET AS o WHERE e1 IS NOT NULL GROUP BY e1 ORDER BY COUNT(*) DESC, MIN(o) LIMIT 1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_median of integers averages the two middle elements as DOUBLEs",
+            query: "SELECT list_median(l) AS r FROM input",
+            expected_sql: "SELECT (SELECT (CAST(ARRAY_AGG(e1 IGNORE NULLS ORDER BY e1)[SAFE_OFFSET(DIV(COUNT(e1) - 1, 2))] AS FLOAT64) + CAST(ARRAY_AGG(e1 IGNORE NULLS ORDER BY e1)[SAFE_OFFSET(DIV(COUNT(e1), 2))] AS FLOAT64)) / 2 FROM UNNEST(l) AS e1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_median of DOUBLEs adds the halves of the two middle elements with NaN sorted last",
+            query: "SELECT array_median(d) AS r FROM input",
+            expected_sql: "SELECT (SELECT CASE WHEN ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1) - 1, 2))] = 0 AND ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1), 2))] = 0 AND MIN(IF(e1 = 0, IEEE_DIVIDE(1, e1), NULL)) <> MAX(IF(e1 = 0, IEEE_DIVIDE(1, e1), NULL)) THEN ERROR('DuckDB returns either signed zero where the median reaches a zero the values hold with both signs') WHEN COUNTIF(e1 <> 0 AND ABS(e1) < 4.450147717014403e-308) > 0 THEN ERROR('float_sum_order: BigQuery takes the median of these DOUBLE values as DuckDB does only where none lies between zero and 2^-1021, whose halves may round') ELSE ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1) - 1, 2))] * 0.5 + ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1), 2))] * 0.5 END FROM UNNEST(d) AS e1) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "array_bit_xor is BigQuery's BIT_XOR",
             query: "SELECT array_bit_xor(l) AS r FROM input",
             expected_sql: "SELECT (SELECT BIT_XOR(e1) FROM UNNEST(l) AS e1) AS r FROM input",
@@ -296,7 +311,7 @@ fn given_duckdb_list_aggregates_no_rule_proves_when_converted_then_they_are_refu
     let test_cases = [
         RefuseTestCase {
             description: "list_aggregate of an aggregate no rule converts",
-            query: "SELECT list_aggregate(l, 'median') AS r FROM input",
+            query: "SELECT list_aggregate(l, 'histogram') AS r FROM input",
             expected_reason: "named in known text",
         },
         RefuseTestCase {

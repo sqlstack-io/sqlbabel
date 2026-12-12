@@ -125,6 +125,7 @@ fn field_name(payload: &Value) -> Option<&str> {
 }
 
 /// The parts of an aggregate call besides its name and arguments.
+#[derive(Default)]
 struct Modifiers {
     distinct: bool,
     filter: Option<Emitted>,
@@ -809,6 +810,11 @@ fn interpolated(
         ),
     };
     Ok(computed(sql, data_type, false))
+}
+
+/// The median of `x`'s non-NULL values, as `median(x)` converts with no DISTINCT, FILTER or window.
+pub(crate) fn median(name: &str, x: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
+    interpolated(name, Some(x), &Modifiers::default(), site)
 }
 
 /// `median(x)` of DOUBLE values: DuckDB orders NaN after every number and returns `lo * 0.5 + hi * 0.5` of the two middle values, the middle one standing for both where the count is odd. Each half is exact unless a value lies between zero and 2^-1021, so a fused multiply-add cannot change the sum elsewhere; the SQL raises there, relying on float_sum_order. Zeros of both signs tie and DuckDB picks either, so the SQL raises where both middle values are zero and the values hold both signs, relying on zero_sign_ties.

@@ -2,6 +2,7 @@
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::aggregates::median;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::expressions::list_texts::aggregated_text;
 use crate::duckdb::conversion::_helpers::expressions::lists::{Rows, list_element, unless_null};
@@ -35,6 +36,7 @@ const AGGREGATE_NAMES: &[&str] = &[
 /// The list aggregates this module converts, by the aggregate's name: `list_<name>` and `array_<name>` call it.
 const AGGREGATES: &[&str] = &[
     "sum", "avg", "min", "max", "count", "bit_and", "bit_or", "bit_xor", "bool_and", "bool_or",
+    "median", "mode",
 ];
 
 /// The list aggregate `name` of converted arguments; `None` where `name` is no list aggregate.
@@ -119,6 +121,13 @@ fn aggregated(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let element = list_element(name, list)?;
+    if aggregate == "median" {
+        let _rule = site.log.rule(LIST_RULE);
+        let e = Rows::at(site).element;
+        let value = median(name, &computed(e.clone(), element, true), site)?;
+        let sql = format!("(SELECT {} FROM UNNEST({}) AS {e})", value.sql, list.sql);
+        return Ok(computed(sql, value.data_type, true));
+    }
     let (shape, data_type) = typed(name, aggregate, element)?;
     let _rule = site.log.rule(LIST_RULE);
     if is_null(list) {
@@ -138,6 +147,13 @@ fn aggregated(
     );
     let select = match shape {
         Shape::Plain(bigquery) => format!("{bigquery}({e})"),
+        Shape::Mode => {
+            let sql = format!(
+                "(SELECT ARRAY_AGG({e} ORDER BY {o} LIMIT 1)[OFFSET(0)] FROM UNNEST({}) AS {e} WITH OFFSET AS {o} WHERE {e} IS NOT NULL GROUP BY {e} ORDER BY COUNT(*) DESC, MIN({o}) LIMIT 1)",
+                list.sql
+            );
+            return Ok(computed(sql, data_type, true));
+        }
         Shape::Last { descending } => {
             let order = match descending {
                 true => format!("IS_NAN({e}) DESC, {e} DESC"),
@@ -187,6 +203,8 @@ enum Shape {
         /// Whether the greatest is kept.
         descending: bool,
     },
+    /// The most frequent element, the earliest first seen among ties, as DuckDB keeps the first of equal elements it reads in list order.
+    Mode,
     /// A DOUBLE sum, where every order of addition is exact.
     Sum,
     /// A DOUBLE average: the sum, where exact, over the count.
@@ -222,6 +240,21 @@ fn typed(name: &str, aggregate: &str, element: DuckdbType) -> Result<(Shape, Duc
         ("bit_xor", _) if int64 => plain("BIT_XOR", element),
         ("bool_and", DuckdbType::Boolean) => plain("LOGICAL_AND", element),
         ("bool_or", DuckdbType::Boolean) => plain("LOGICAL_OR", element),
+        (
+            "mode",
+            DuckdbType::Boolean
+            | DuckdbType::Signed { .. }
+            | DuckdbType::Unsigned { .. }
+            | DuckdbType::Hugeint
+            | DuckdbType::Decimal { .. }
+            | DuckdbType::Double
+            | DuckdbType::Varchar
+            | DuckdbType::Blob
+            | DuckdbType::Date
+            | DuckdbType::Timestamp
+            | DuckdbType::TimestampTz
+            | DuckdbType::Time,
+        ) => Ok((Shape::Mode, element)),
         _ => refused(&format!(
             "no rule converts {aggregate} over {} elements",
             element.name()
