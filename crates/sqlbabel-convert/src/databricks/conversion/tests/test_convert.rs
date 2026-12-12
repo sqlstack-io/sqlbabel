@@ -25,12 +25,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {
-            description: "decimal literals keep their digits, a negated 2^31 is BIGINT, 1e3 is DOUBLE",
+            description: "decimal literals keep their digits, a signed -2^31 is INT, 1e3 is DOUBLE",
             query: "SELECT 2.50 AS d, 0.01 AS e, 2147483648 AS b, -2147483648 AS n, 1e3 AS f FROM input",
             expected_sql: &[
                 "CAST(2.50 AS DECIMAL(3, 2)) AS \"d\"",
                 "CAST(0.01 AS DECIMAL(2, 2)) AS \"e\"",
-                "CAST(-2147483648 AS BIGINT) AS \"n\"",
+                "-2147483648 AS \"n\"",
             ],
             expected_types: &[
                 DatabricksType::Decimal {
@@ -42,7 +42,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                     scale: 2,
                 },
                 DatabricksType::BigInt,
-                DatabricksType::BigInt,
+                DatabricksType::Int,
                 DatabricksType::Double,
             ],
         },
