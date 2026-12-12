@@ -2639,3 +2639,20 @@ note = "The earlier concern is resolved: a dotted name of three or more parts no
 
 [review.definitions]
 "dd.expressions.keywords-and-identifiers.qualified-name" = "2faa57f55fbd937cc3bc3b0cf614b99f6b0c6deecb87bddfbca0f47b8fcd8537"
+
+[[review]]
+id = "dd-expressions-131"
+family = "expressions"
+parser_tree = "3b14d9eae1fb49c7a8eb72440832f764f221486d"
+reviewed_utc = "2026-12-12T14:53:42Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.list.list-comprehension",
+]
+note = "Fresh review of the new comprehension tree, whose fingerprint moved from fec54936 to ae9ab31f. The element variable now sits in expression, the optional second name in position and the source list in iterator; before, the list sat in expression and the names in iterator, as a tuple when there were two. This matches the List Comprehension section of the pinned duckdb-web b68c2955 list page (page b4df7bd4): [<expr> FOR x IN <list>], an optional IF <condition>, and x, i where x is the value and i its position. DuckDB 2.0.0 runs the page's [x FOR x, i IN l IF i != 2] over [4, 5, 6] to [4, 6] and [i FOR x, i IN [4, 5, 6]] to [1, 2, 3], so the second name is the position, as the tree says. Three or more names still parse, as one tuple in expression with no position, which is right: DuckDB 2.0.0 parses [1 FOR x, i, j IN [1, 2]] and refuses it only in binding (this lambda function only supports up to two lambda parameters). Checked against the cases with their DuckDB 2.0.0 receipts at evidence 0faa911e; all 21 obligations are met and every case agrees with its receipt. Accepted: k385f79986726, k0c4098fe7c93 (x, i with IF TRUE) and the quoted names kde117bc3f052, k7692ee7d994c, ke70dc63f8a85 and k5cb530478971. Refused by the parser: k34dd8b045723 (no <expr>), k94c476dc7c20 (no name), k3ac35b3b3e57 (no list), kf9e0fac4d6d4 (IF with no condition), kde475b1727e0 (no FOR), kbce6757002db (no IN), and kbc69dfbe8c9b and k6cd70b831380 (unquoted SELECT as either name). The three suppress rows stand: DuckDB 2.0.0 parses a string literal in place of either name and a trailing comma after x."
+
+[review.fingerprints]
+"dd.expressions.list.list-comprehension" = "ae9ab31f9945cab2f7393dc1341d643c5cb8fdbd944e7e18f048e8dc43f5e462"
+
+[review.definitions]
+"dd.expressions.list.list-comprehension" = "81d844e231c19061a4e21b7216db2a07cca2940c0fb19124ae60e1f85ea4f07c"

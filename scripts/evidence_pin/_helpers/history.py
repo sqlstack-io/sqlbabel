@@ -13,13 +13,19 @@ from scripts.evidence_pin.constants import (
     APPEND_ONLY_NAMES,
     DELETED_STATUS,
     EVIDENCE_MAIN_BRANCH,
+    INTERVAL_STAND_IN_REMOVAL,
     MODIFIED_STATUS,
     PIN_FILE,
     QUERY_ID_MASK,
     SHORT_COMMIT,
 )
 from scripts.evidence_pin.exceptions import PinFileError
-from scripts.evidence_pin.models import ChangedPath, EvidencePins, RecordedRewrite
+from scripts.evidence_pin.models import (
+    ChangedPath,
+    EvidencePins,
+    RecordedRemoval,
+    RecordedRewrite,
+)
 
 
 def main_branch_problems(*, clone: Path, commit: str) -> list[str]:
@@ -88,6 +94,10 @@ def _change_problems(*, clone: Path, old: str, new: str, change: ChangedPath) ->
     span: str = f"between {old[:SHORT_COMMIT]} and {new[:SHORT_COMMIT]}"
     if change.status == ADDED_STATUS:
         return []
+    if change.status == DELETED_STATUS and _recorded_removal(
+        clone=clone, span=(old, new), path=change.path
+    ):
+        return []
     if change.status == DELETED_STATUS:
         return [f"{change.path}: recorded evidence is append-only, but it was deleted {span}"]
     if change.status != MODIFIED_STATUS:
@@ -103,6 +113,17 @@ def _change_problems(*, clone: Path, old: str, new: str, change: ChangedPath) ->
         f"{change.path}: recorded evidence is append-only, but it was rewritten {span}, "
         "not only appended to"
     ]
+
+
+def _recorded_removal(*, clone: Path, span: tuple[str, str], path: str) -> bool:
+    """Whether `INTERVAL_STAND_IN_REMOVAL` removed `path` and `span` holds its commit."""
+    removal: RecordedRemoval = INTERVAL_STAND_IN_REMOVAL
+    old, new = span
+    return (
+        path in removal.paths
+        and is_ancestor(repository=clone, ancestor=old, descendant=removal.parent)
+        and is_ancestor(repository=clone, ancestor=removal.commit, descendant=new)
+    )
 
 
 def _with_recorded_rewrite(

@@ -331,6 +331,20 @@ fn given_a_postgres_query_when_checking_types_and_names_then_findings_follow_pos
                   (SELECT nth_value(id, 2) OVER (ORDER BY id) FROM orders LIMIT 1) FROM orders",
             expected_findings: &[],
         },
+        QueryFindingsTestCase {
+            description: "an unknown column beside a sub-select's name, which reads as its whole row (18.6: 42703)",
+            sql: "SELECT t, nope FROM (SELECT 1 AS a) AS t",
+            expected_findings: &[("E201", "Unknown column 'nope' in table 't'", 10)],
+        },
+        QueryFindingsTestCase {
+            description: "an unknown column with no FROM item (18.6: 42703)",
+            sql: "SELECT nope",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                7,
+            )],
+        },
     ];
     let schema = typed_postgres_shop_schema();
     for test_case in test_cases {

@@ -73,7 +73,7 @@ renumbered. See [Reading diagnostics](/docs/diagnostics/overview/) for the outpu
 | [`SBL0335`](#sbl0335) | `postgres_invalid_collation_definition` | Invalid collation definition |
 | [`SBL0336`](#sbl0336) | `postgres_option_not_boolean` | Option requires a Boolean value |
 | [`SBL0349`](#sbl0349) | `postgres_bytea_trim_without_bytes` | Trim of bytea without the bytes to trim |
-| [`SBL0337`](#sbl0337) | `postgres_order_by_or_using_column` | ORDER BY or USING names no output column |
+| [`SBL0337`](#sbl0337) | `postgres_order_by_or_using_column` | Column, ORDER BY position or USING column does not exist |
 | [`SBL0338`](#sbl0338) | `postgres_non_boolean_condition` | Condition must be boolean |
 | [`SBL0339`](#sbl0339) | `postgres_operator_type_mismatch` | Operator does not exist for these types |
 | [`SBL0340`](#sbl0340) | `postgres_set_operation_types` | Set operation column types cannot be matched |
@@ -94,6 +94,7 @@ renumbered. See [Reading diagnostics](/docs/diagnostics/overview/) for the outpu
 | [`SBL0407`](#sbl0407) | `sqlite_likelihood_argument` | LIKELIHOOD's second argument must be a floating-point literal from 0.0 to 1.0 |
 | [`SBL0408`](#sbl0408) | `sqlite_scalar_function_over` | A scalar function may not be used as a window function |
 | [`SBL0409`](#sbl0409) | `sqlite_row_value_misused` | A row value cannot be a result column |
+| [`SBL0410`](#sbl0410) | `sqlite_unknown_column` | No such column |
 
 ## Conversion
 
@@ -949,11 +950,11 @@ echo "SELECT btrim(BYTEA 'ab')" | sqlbabel check --dialect postgres
 
 ### SBL0337
 
-**ORDER BY or USING names no output column** (`postgres_order_by_or_using_column`)
+**Column, ORDER BY position or USING column does not exist** (`postgres_order_by_or_using_column`)
 
-PostgreSQL rejects an ORDER BY position past the select list (SQLSTATE 42P10), a set operation's ORDER BY naming no output column (42703), and a JOIN USING column missing from either side (42703). An unknown unqualified column is left to a schema, since PostgreSQL reads a FROM item's name as its whole row.
+PostgreSQL rejects a column that no FROM item in reach offers when the columns of each are known without a schema, such as a sub-select's (SQLSTATE 42703), an ORDER BY position past the select list (42P10), a set operation's ORDER BY naming no output column (42703), and a JOIN USING column missing from either side (42703). A bare name that matches a FROM item reads as that item's whole row, and a column of a table is left to a schema.
 
-**Help:** order by a position within the select list or an output column, and join USING a column both sides have
+**Help:** name a column the FROM items offer, order by a position within the select list or an output column, and join USING a column both sides have
 
 **Example:**
 
@@ -1243,4 +1244,18 @@ SQLite rejects a row value, such as `(1, 2)`, anywhere but a comparison, IN or a
 
 ```sh
 echo "SELECT (1, 2)" | sqlbabel check --dialect sqlite
+```
+
+### SBL0410
+
+**No such column** (`sqlite_unknown_column`)
+
+SQLite rejects a column that no FROM item in reach offers when the columns of each are known without a schema, such as a sub-select's, when it compiles the statement (no such column). A double-quoted name that matches no column reads as text, and a query SQLite never compiles, beside AND 0 or in a CTE nothing reads, is not checked.
+
+**Help:** name a column the FROM items offer, or write text in single quotes
+
+**Example:**
+
+```sh
+echo "SELECT c2 FROM (SELECT 1 AS c1)" | sqlbabel check --dialect sqlite
 ```

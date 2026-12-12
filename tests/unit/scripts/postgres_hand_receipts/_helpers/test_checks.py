@@ -4,7 +4,9 @@ from pathlib import Path
 import pytest
 
 from scripts.postgres_hand_receipts._helpers.checks import receipt_problems, scan
-from scripts.postgres_hand_receipts._helpers.entries import read_entries, signed
+from scripts.postgres_hand_receipts._helpers.entries import hand_case, read_entries, signed
+from scripts.postgres_hand_receipts.constants import SQLITE_HAND
+from scripts.postgres_receipts.types import Row
 from tests.unit.scripts.postgres_hand_receipts._helpers._test_types import (
     EntryTestCase,
     ReceiptProblemTestCase,
@@ -200,3 +202,58 @@ def test_given_a_sign_off_when_reading_then_only_one_of_the_list_as_it_reads_sig
         signed(list_text=LIST_TEXT, review=tmp_path / test_case.read_name)
         == test_case.expected_signed
     )
+
+
+SQLITE_CASE: Row = hand_case(
+    entry={"id": "quoted-name-reads-as-text", "sql": "SELECT 1"}, dialect=SQLITE_HAND
+)
+SQLITE_CASE_ID: str = str(SQLITE_CASE["case_id"])
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    [
+        ReceiptProblemTestCase(
+            description="a SQLite receipt on 3.54.1, which pins no image",
+            receipts={SQLITE_CASE_ID: {}},
+            expected_problems=[],
+        ),
+        ReceiptProblemTestCase(
+            description="a SQLite receipt recorded on another version",
+            receipts={SQLITE_CASE_ID: {"engine_version": "3.46.1"}},
+            expected_problems=[f"{SQLITE_CASE_ID}: not recorded on SQLite 3.54.1"],
+        ),
+        ReceiptProblemTestCase(
+            description="a PostgreSQL receipt of the SQLite case",
+            receipts={SQLITE_CASE_ID: {"engine": "postgres", "engine_version": "18.6"}},
+            expected_problems=[f"{SQLITE_CASE_ID}: not recorded on SQLite 3.54.1"],
+        ),
+        ReceiptProblemTestCase(
+            description="no SQLite receipt at all",
+            receipts={},
+            expected_problems=[f"{SQLITE_CASE_ID}: no receipt; record it on SQLite 3.54.1"],
+        ),
+    ],
+    ids=lambda case: case.description,
+)
+def test_given_a_sqlite_hand_receipt_when_checking_then_only_one_off_sqlite_3_54_1_is_a_problem(
+    test_case: ReceiptProblemTestCase,
+) -> None:
+    sqlite_receipt: Row = {
+        "sql_sha256": SQLITE_CASE["sql_sha256"],
+        "session_sha256": SQLITE_CASE["session_sha256"],
+        "engine": "sqlite",
+        "engine_version": "3.54.1",
+        "engine_image_sha256": None,
+    }
+    receipts: dict[str, Row] = {
+        case_id: recorded(case_id=case_id, **{**sqlite_receipt, **changes})
+        for case_id, changes in test_case.receipts.items()
+    }
+
+    problems: list[str] = receipt_problems(
+        cases=[SQLITE_CASE], receipts=receipts, dialect=SQLITE_HAND
+    )
+
+    assert SQLITE_CASE_ID.startswith("sl.hand.")
+    assert problems == test_case.expected_problems

@@ -9,13 +9,13 @@ from pathlib import Path
 from scripts.grammar_obligations._helpers.cases import canonical, digest
 from scripts.postgres_hand_receipts.constants import (
     CAPTURE,
-    CASE_PREFIX,
     ID_PATTERN,
     LINE_BREAK,
+    POSTGRES_HAND,
     SETUP,
 )
+from scripts.postgres_hand_receipts.models import HandDialect
 from scripts.postgres_receipts.types import Row
-from scripts.syntax_obligations_postgres.constants import SESSION
 
 
 def read_entries(text: str) -> tuple[list[Row], list[str]]:
@@ -36,14 +36,14 @@ def read_entries(text: str) -> tuple[list[Row], list[str]]:
     return entries, problems
 
 
-def hand_case(entry: Row) -> Row:
+def hand_case(*, entry: Row, dialect: HandDialect = POSTGRES_HAND) -> Row:
     """The referee case of a hand statement: run in a rolled-back transaction, with no setup."""
     sql: str = str(entry["sql"])
     return {
         "capture": CAPTURE,
-        "case_id": f"{CASE_PREFIX}{entry['id']}",
-        "session": SESSION,
-        "session_sha256": digest(canonical(SESSION)),
+        "case_id": f"{dialect.case_prefix}{entry['id']}",
+        "session": dialect.session,
+        "session_sha256": digest(canonical(dialect.session)),
         "setup": SETUP,
         "setup_sha256": digest(canonical(SETUP)),
         "sql": sql,
@@ -51,10 +51,11 @@ def hand_case(entry: Row) -> Row:
     }
 
 
-def cases_text(entries: list[Row]) -> str:
+def cases_text(*, entries: list[Row], dialect: HandDialect = POSTGRES_HAND) -> str:
     """The hand cases file: one case per line, by case id."""
     cases: list[Row] = sorted(
-        (hand_case(entry) for entry in entries), key=lambda case: str(case["case_id"])
+        (hand_case(entry=entry, dialect=dialect) for entry in entries),
+        key=lambda case: str(case["case_id"]),
     )
     return "".join(f"{canonical(case)}\n" for case in cases)
 

@@ -39,3 +39,1543 @@ sql = "SELECT 1 AS r FROM (SELECT 1 c1, 2 c2) t1 GROUP BY c1 HAVING EXISTS (SELE
 id = "outer-aggregate-under-where"
 reason = "The same aggregate under the enclosing query's WHERE is rejected (42803)."
 sql = "SELECT 1 AS r FROM (SELECT 1 c1, 2 c2) t1 WHERE EXISTS (SELECT 1 FROM (SELECT 1 c1) t2 WHERE t2.c1 = sum(t1.c2))"
+
+[[statement]]
+id = "sub-select-name-reads-its-row"
+reason = "A bare name matching a sub-select's alias reads as its whole row; E201 must not refuse it as an unknown column."
+sql = "SELECT t FROM (SELECT 1 AS a) AS t"
+
+[[statement]]
+id = "sub-select-unknown-column"
+reason = "A column no sub-select offers is rejected without a schema (42703), beside a name that reads as a whole row."
+sql = "SELECT t, nope FROM (SELECT 1 AS a) AS t"
+
+[[statement]]
+id = "sweep-star-record-select-a-from-select-x-from-select-1-as-a"
+reason = "Closed-scope sweep, star-record: a record expansion (x).* outputs columns the model does not list, so it opens its sub-select; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM (SELECT (x).* FROM (SELECT 1 AS a, 2 AS b) x) s"
+
+[[statement]]
+id = "sweep-star-record-select-f1-from-select-row-1-2-s"
+reason = "Closed-scope sweep, star-record: a record expansion (x).* outputs columns the model does not list, so it opens its sub-select; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT f1 FROM (SELECT (ROW(1,2)).*) s"
+
+[[statement]]
+id = "sweep-star-record-select-word-from-select-pg-get-keywords-s"
+reason = "Closed-scope sweep, star-record: a record expansion (x).* outputs columns the model does not list, so it opens its sub-select; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT word FROM (SELECT (pg_get_keywords()).*) s"
+
+[[statement]]
+id = "sweep-star-record-select-f1-from-select-r-from-select-row-1"
+reason = "Closed-scope sweep, star-record: a record expansion (x).* outputs columns the model does not list, so it opens its sub-select; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT f1 FROM (SELECT (r).* FROM (SELECT ROW(1,2) AS r) x) s"
+
+[[statement]]
+id = "sweep-star-qualified-select-a-from-select-x-from-select-1-as"
+reason = "Closed-scope sweep, star-qualified: a FROM item's star lists its columns, so the sub-select stays closed; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM (SELECT x.* FROM (SELECT 1 AS a) x) s"
+
+[[statement]]
+id = "sweep-star-bare-select-a-from-select-from-select-1-as-a-x-s"
+reason = "Closed-scope sweep, star-bare: a bare star lists every FROM item's columns, so the sub-select stays closed; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM (SELECT * FROM (SELECT 1 AS a) x) s"
+
+[[statement]]
+id = "sweep-search-cycle-with-recursive-r-n-as-select-1-union-all"
+reason = "Closed-scope sweep, search-cycle: SEARCH or CYCLE adds columns the CTE's query does not list, so it opens the CTE; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SEARCH DEPTH FIRST BY n SET ord SELECT ord FROM r"
+
+[[statement]]
+id = "sweep-search-cycle-with-recursive-r-n-as-select-1-union-all-2"
+reason = "Closed-scope sweep, search-cycle: SEARCH or CYCLE adds columns the CTE's query does not list, so it opens the CTE; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SEARCH BREADTH FIRST BY n SET ord SELECT ord, n FROM r"
+
+[[statement]]
+id = "sweep-search-cycle-with-recursive-r-n-as-select-1-union-all-3"
+reason = "Closed-scope sweep, search-cycle: SEARCH or CYCLE adds columns the CTE's query does not list, so it opens the CTE; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) CYCLE n SET is_cycle USING path SELECT is_cycle, path FROM r"
+
+[[statement]]
+id = "sweep-search-cycle-with-recursive-r-n-as-select-1-union-all-4"
+reason = "Closed-scope sweep, search-cycle: SEARCH or CYCLE adds columns the CTE's query does not list, so it opens the CTE; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) CYCLE n SET is_cycle TO true DEFAULT false USING path SELECT path FROM r"
+
+[[statement]]
+id = "sweep-recursive-cte-with-recursive-r-as-select-1-as-n-union"
+reason = "Closed-scope sweep, recursive-cte: a recursive CTE's columns are its anchor's, or its column list's; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "WITH RECURSIVE r AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT n FROM r"
+
+[[statement]]
+id = "sweep-recursive-cte-with-recursive-r-m-as-select-1-union-all"
+reason = "Closed-scope sweep, recursive-cte: a recursive CTE's columns are its anchor's, or its column list's; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "WITH RECURSIVE r(m) AS (SELECT 1 UNION ALL SELECT m + 1 FROM r WHERE m < 3) SELECT m FROM r"
+
+[[statement]]
+id = "sweep-cte-columns-with-c-x-as-select-1-as-a-2-as-b-select-x"
+reason = "Closed-scope sweep, cte-columns: a CTE's column list renames its outputs and keeps the unrenamed ones; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "WITH c(x) AS (SELECT 1 AS a, 2 AS b) SELECT x, b FROM c"
+
+[[statement]]
+id = "sweep-cte-columns-with-c-as-select-1-as-a-select-z-from-c-as"
+reason = "Closed-scope sweep, cte-columns: a CTE's column list renames its outputs and keeps the unrenamed ones; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "WITH c AS (SELECT 1 AS a) SELECT z FROM c AS cc(z)"
+
+[[statement]]
+id = "sweep-cte-columns-with-c-as-materialized-select-1-as-a-selec"
+reason = "Closed-scope sweep, cte-columns: a CTE's column list renames its outputs and keeps the unrenamed ones; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "WITH c AS MATERIALIZED (SELECT 1 AS a) SELECT a FROM c"
+
+[[statement]]
+id = "sweep-cte-shadow-with-a-as-select-1-as-x-select-y-from-with"
+reason = "Closed-scope sweep, cte-shadow: a nested WITH's CTE hides an outer one of its name; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "WITH a AS (SELECT 1 AS x) SELECT y FROM (WITH a AS (SELECT 2 AS y) SELECT * FROM a) s"
+
+[[statement]]
+id = "sweep-derived-alias-select-x-b-from-select-1-as-a-2-as-b-s-x"
+reason = "Closed-scope sweep, derived-alias: a derived table's column aliases rename its outputs and keep the unrenamed ones; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT x, b FROM (SELECT 1 AS a, 2 AS b) s(x)"
+
+[[statement]]
+id = "sweep-derived-alias-select-x-y-from-select-1-2-s-x-y"
+reason = "Closed-scope sweep, derived-alias: a derived table's column aliases rename its outputs and keep the unrenamed ones; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT x, y FROM (SELECT 1, 2) s(x, y)"
+
+[[statement]]
+id = "sweep-derived-alias-select-n-from-select-1-as-s-n"
+reason = "Closed-scope sweep, derived-alias: a derived table's column aliases rename its outputs and keep the unrenamed ones; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT n FROM (SELECT 1) AS s(n)"
+
+[[statement]]
+id = "sweep-values-select-column1-column2-from-values-1-2-v"
+reason = "Closed-scope sweep, values: a VALUES list's generated or aliased column names; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT column1, column2 FROM (VALUES (1, 2)) v"
+
+[[statement]]
+id = "sweep-values-select-x-from-values-1-2-v-x"
+reason = "Closed-scope sweep, values: a VALUES list's generated or aliased column names; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT x FROM (VALUES (1, 2)) v(x)"
+
+[[statement]]
+id = "sweep-values-select-x-column2-from-values-1-2-v-x"
+reason = "Closed-scope sweep, values: a VALUES list's generated or aliased column names; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT x, column2 FROM (VALUES (1, 2)) v(x)"
+
+[[statement]]
+id = "sweep-table-function-select-g-from-generate-series-1-2-g"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT g FROM generate_series(1, 2) g"
+
+[[statement]]
+id = "sweep-table-function-select-x-from-generate-series-1-2-as-g"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT x FROM generate_series(1, 2) AS g(x)"
+
+[[statement]]
+id = "sweep-table-function-select-generate-series-from-generate-se"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT generate_series FROM generate_series(1, 2)"
+
+[[statement]]
+id = "sweep-table-function-select-n-o-from-unnest-array-1-with-ord"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT n, o FROM unnest(ARRAY[1]) WITH ORDINALITY AS u(n, o)"
+
+[[statement]]
+id = "sweep-table-function-select-ordinality-unnest-from-unnest-ar"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT ordinality, unnest FROM unnest(ARRAY[1]) WITH ORDINALITY"
+
+[[statement]]
+id = "sweep-table-function-select-a-b-from-rows-from-generate-seri"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a, b FROM ROWS FROM (generate_series(1, 2), unnest(ARRAY[1])) AS r(a, b)"
+
+[[statement]]
+id = "sweep-table-function-select-key-value-from-jsonb-each-a-1"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT key, value FROM jsonb_each('{\"a\":1}')"
+
+[[statement]]
+id = "sweep-table-function-select-a-from-json-to-record-a-1-as-x-a"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM json_to_record('{\"a\":1}') AS x(a int)"
+
+[[statement]]
+id = "sweep-table-function-select-a-from-json-to-recordset-a-1-as"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM json_to_recordset('[{\"a\":1}]') AS x(a int, b text)"
+
+[[statement]]
+id = "sweep-table-function-select-word-from-pg-get-keywords"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT word FROM pg_get_keywords()"
+
+[[statement]]
+id = "sweep-table-function-select-x-from-pg-get-keywords-as-k-x"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT x FROM pg_get_keywords() AS k(x)"
+
+[[statement]]
+id = "sweep-table-function-select-x-from-jsonb-array-elements-1-x"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT x FROM jsonb_array_elements('[1]') x"
+
+[[statement]]
+id = "sweep-table-function-select-value-from-jsonb-array-elements"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT value FROM jsonb_array_elements('[1]')"
+
+[[statement]]
+id = "sweep-table-function-select-a-from-json-table-a-1-columns-a"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM JSON_TABLE('[{\"a\":1}]', '$[*]' COLUMNS (a int PATH '$.a')) jt"
+
+[[statement]]
+id = "sweep-table-function-select-a-from-xmltable-r-passing-r-a-1"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM XMLTABLE('/r' PASSING ('<r><a>1</a></r>'::xml) COLUMNS a int PATH 'a') xt"
+
+[[statement]]
+id = "sweep-table-function-select-s-from-select-from-generate-seri"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT s FROM (SELECT * FROM generate_series(1, 2) s) q"
+
+[[statement]]
+id = "sweep-lateral-select-y-from-select-1-as-a-s-lateral-select-a"
+reason = "Closed-scope sweep, lateral: a LATERAL item reads the items before it; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT y FROM (SELECT 1 AS a) s, LATERAL (SELECT a + 1 AS y) l"
+
+[[statement]]
+id = "sweep-lateral-select-g-from-select-2-as-a-s-lateral-generate"
+reason = "Closed-scope sweep, lateral: a LATERAL item reads the items before it; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT g FROM (SELECT 2 AS a) s, LATERAL generate_series(1, a) g"
+
+[[statement]]
+id = "sweep-lateral-select-l-y-from-select-1-as-a-s-cross-join-lat"
+reason = "Closed-scope sweep, lateral: a LATERAL item reads the items before it; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT l.y FROM (SELECT 1 AS a) s CROSS JOIN LATERAL (SELECT s.a AS y) l"
+
+[[statement]]
+id = "sweep-lateral-select-a-b-from-select-1-as-a-s-join-lateral-s"
+reason = "Closed-scope sweep, lateral: a LATERAL item reads the items before it; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a, b FROM (SELECT 1 AS a) s JOIN LATERAL (SELECT s.a + 1 AS b) l ON true"
+
+[[statement]]
+id = "sweep-using-select-a-from-select-1-as-a-2-as-b-x-join-select"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM (SELECT 1 AS a, 2 AS b) x JOIN (SELECT 1 AS a, 3 AS c) y USING (a)"
+
+[[statement]]
+id = "sweep-using-select-a-b-c-from-select-1-as-a-2-as-b-x-natural"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a, b, c FROM (SELECT 1 AS a, 2 AS b) x NATURAL JOIN (SELECT 1 AS a, 3 AS c) y"
+
+[[statement]]
+id = "sweep-using-select-j-a-from-select-1-as-a-x-join-select-1-as"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT j.a FROM (SELECT 1 AS a) x JOIN (SELECT 1 AS a) y USING (a) AS j"
+
+[[statement]]
+id = "sweep-using-select-x-a-y-a-from-select-1-as-a-x-join-select"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT x.a, y.a FROM (SELECT 1 AS a) x JOIN (SELECT 1 AS a) y USING (a)"
+
+[[statement]]
+id = "sweep-using-select-a-from-select-1-as-a-x-full-join-select-2"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM (SELECT 1 AS a) x FULL JOIN (SELECT 2 AS a) y USING (a)"
+
+[[statement]]
+id = "sweep-using-select-t-a-from-select-1-as-a-x-join-select-1-as"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT t.a FROM ((SELECT 1 AS a) x JOIN (SELECT 1 AS a) y USING (a)) AS t"
+
+[[statement]]
+id = "sweep-using-select-a-from-select-from-select-1-as-a-2-as-b-x"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM (SELECT * FROM (SELECT 1 AS a, 2 AS b) x JOIN (SELECT 1 AS a) y USING (a)) s"
+
+[[statement]]
+id = "sweep-using-select-a-from-select-from-select-1-as-a-x-natura"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM (SELECT * FROM (SELECT 1 AS a) x NATURAL JOIN (SELECT 1 AS a) y) s"
+
+[[statement]]
+id = "sweep-set-operation-select-a-from-select-1-as-a-union-select"
+reason = "Closed-scope sweep, set-operation: a set operation takes its first branch's names; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM (SELECT 1 AS a UNION SELECT 2 AS b) s"
+
+[[statement]]
+id = "sweep-set-operation-select-a-from-select-1-as-a-union-all-se"
+reason = "Closed-scope sweep, set-operation: a set operation takes its first branch's names; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM (SELECT 1 AS a UNION ALL SELECT 2 INTERSECT SELECT 3) s"
+
+[[statement]]
+id = "sweep-set-operation-select-a-from-select-1-as-a-except-selec"
+reason = "Closed-scope sweep, set-operation: a set operation takes its first branch's names; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM ((SELECT 1 AS a) EXCEPT (SELECT 2)) s"
+
+[[statement]]
+id = "sweep-set-operation-select-column-from-select-1-union-select"
+reason = "Closed-scope sweep, set-operation: a set operation takes its first branch's names; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT \"?column?\" FROM (SELECT 1 UNION SELECT 2) s"
+
+[[statement]]
+id = "sweep-set-operation-select-a-from-select-1-as-a-union-select-2"
+reason = "Closed-scope sweep, set-operation: a set operation takes its first branch's names; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM (SELECT 1 AS a UNION SELECT 2 ORDER BY a LIMIT 1) s"
+
+[[statement]]
+id = "sweep-grouping-select-g-from-select-a-as-g-count-from-select"
+reason = "Closed-scope sweep, grouping: a grouped sub-select's outputs; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT g FROM (SELECT a AS g, count(*) FROM (SELECT 1 AS a) x GROUP BY a) s"
+
+[[statement]]
+id = "sweep-grouping-select-count-from-select-count-from-select-1"
+reason = "Closed-scope sweep, grouping: a grouped sub-select's outputs; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT count FROM (SELECT count(*) FROM (SELECT 1) x) s"
+
+[[statement]]
+id = "sweep-table-command-with-c-as-select-1-as-a-select-a-from-ta"
+reason = "Closed-scope sweep, table-command: TABLE names a CTE's columns; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "WITH c AS (SELECT 1 AS a) SELECT a FROM (TABLE c) s"
+
+[[statement]]
+id = "sweep-whole-row-select-s-from-select-1-as-a-s"
+reason = "Closed-scope sweep, whole-row: a bare name of a FROM item reads its whole row; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT s FROM (SELECT 1 AS a) s"
+
+[[statement]]
+id = "sweep-whole-row-select-s-a-from-select-1-as-a-s"
+reason = "Closed-scope sweep, whole-row: a bare name of a FROM item reads its whole row; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT (s).a FROM (SELECT 1 AS a) s"
+
+[[statement]]
+id = "sweep-outer-reference-select-select-b-from-select-1-as-a-y-f"
+reason = "Closed-scope sweep, outer-reference: a sub-select reading an enclosing query's column; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT (SELECT b FROM (SELECT 1 AS a) y) FROM (SELECT 2 AS b) x"
+
+[[statement]]
+id = "sweep-order-alias-select-a-as-x-from-select-1-as-a-s-order-b"
+reason = "Closed-scope sweep, order-alias: an output alias read where the engine allows it; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a AS x FROM (SELECT 1 AS a) s ORDER BY x"
+
+[[statement]]
+id = "sweep-order-alias-select-a-as-x-from-select-1-as-a-s-group-b"
+reason = "Closed-scope sweep, order-alias: an output alias read where the engine allows it; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a AS x FROM (SELECT 1 AS a) s GROUP BY x"
+
+[[statement]]
+id = "sweep-distinct-on-select-a-from-select-distinct-on-a-a-1-as"
+reason = "Closed-scope sweep, distinct-on: DISTINCT ON keeps its select list's names; check must not refuse what PostgreSQL 18.6 accepts."
+sql = "SELECT a FROM (SELECT DISTINCT ON (a) a, 1 AS b FROM (SELECT 1 AS a) x ORDER BY a) s"
+
+[[statement]]
+id = "name-a"
+reason = "Closed-scope sweep, output names: SELECT a unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-v-a"
+reason = "Closed-scope sweep, output names: SELECT v.a unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT v.a FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-1"
+reason = "Closed-scope sweep, output names: SELECT 1 unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT 1 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-x"
+reason = "Closed-scope sweep, output names: SELECT 'x' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT 'x' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-null"
+reason = "Closed-scope sweep, output names: SELECT NULL unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT NULL FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-true"
+reason = "Closed-scope sweep, output names: SELECT true unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT true FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-1-2"
+reason = "Closed-scope sweep, output names: SELECT -1 unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT -1 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-1-5"
+reason = "Closed-scope sweep, output names: SELECT 1.5 unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT 1.5 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-1e3"
+reason = "Closed-scope sweep, output names: SELECT 1e3 unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT 1e3 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-b-101"
+reason = "Closed-scope sweep, output names: SELECT B'101' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT B'101' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-x-1f"
+reason = "Closed-scope sweep, output names: SELECT X'1F' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT X'1F' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-e-x"
+reason = "Closed-scope sweep, output names: SELECT E'x' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT E'x' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-x-2"
+reason = "Closed-scope sweep, output names: SELECT $$x$$ unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT $$x$$ FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-0x1f"
+reason = "Closed-scope sweep, output names: SELECT 0x1F unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT 0x1F FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-1-000"
+reason = "Closed-scope sweep, output names: SELECT 1_000 unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT 1_000 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-b"
+reason = "Closed-scope sweep, output names: SELECT a + b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a + b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-b-2"
+reason = "Closed-scope sweep, output names: SELECT a - b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a - b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-b-3"
+reason = "Closed-scope sweep, output names: SELECT a * b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a * b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-b-4"
+reason = "Closed-scope sweep, output names: SELECT a / b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a / b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-b-5"
+reason = "Closed-scope sweep, output names: SELECT a % b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a % b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-2"
+reason = "Closed-scope sweep, output names: SELECT a ^ 2 unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a ^ 2 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-4"
+reason = "Closed-scope sweep, output names: SELECT |/ 4 unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT |/ 4 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-3"
+reason = "Closed-scope sweep, output names: SELECT @ a unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT @ a FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-4"
+reason = "Closed-scope sweep, output names: SELECT ~a unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT ~a FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-b-6"
+reason = "Closed-scope sweep, output names: SELECT a & b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a & b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-1"
+reason = "Closed-scope sweep, output names: SELECT a << 1 unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a << 1 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-x"
+reason = "Closed-scope sweep, output names: SELECT a || 'x' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a || 'x' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-t"
+reason = "Closed-scope sweep, output names: SELECT t || t unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT t || t FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-5"
+reason = "Closed-scope sweep, output names: SELECT -a unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT -a FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-6"
+reason = "Closed-scope sweep, output names: SELECT +a unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT +a FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-7"
+reason = "Closed-scope sweep, output names: SELECT (a) unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT (a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-8"
+reason = "Closed-scope sweep, output names: SELECT ((a)) unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT ((a)) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-9"
+reason = "Closed-scope sweep, output names: SELECT -(a) unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT -(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-b-7"
+reason = "Closed-scope sweep, output names: SELECT a = b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a = b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-b-8"
+reason = "Closed-scope sweep, output names: SELECT a <> b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a <> b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-b-9"
+reason = "Closed-scope sweep, output names: SELECT a < b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a < b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-between-1-and-2"
+reason = "Closed-scope sweep, output names: SELECT a BETWEEN 1 AND 2 unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a BETWEEN 1 AND 2 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-not-between-1-and-2"
+reason = "Closed-scope sweep, output names: SELECT a NOT BETWEEN 1 AND 2 unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a NOT BETWEEN 1 AND 2 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-in-1-2"
+reason = "Closed-scope sweep, output names: SELECT a IN (1, 2) unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a IN (1, 2) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-not-in-1-2"
+reason = "Closed-scope sweep, output names: SELECT a NOT IN (1, 2) unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a NOT IN (1, 2) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-like-x"
+reason = "Closed-scope sweep, output names: SELECT t LIKE 'x' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT t LIKE 'x' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-not-like-x"
+reason = "Closed-scope sweep, output names: SELECT t NOT LIKE 'x' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT t NOT LIKE 'x' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-like-x-escape"
+reason = "Closed-scope sweep, output names: SELECT t LIKE 'x' ESCAPE '!' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT t LIKE 'x' ESCAPE '!' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-ilike-x"
+reason = "Closed-scope sweep, output names: SELECT t ILIKE 'x' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT t ILIKE 'x' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-similar-to-x"
+reason = "Closed-scope sweep, output names: SELECT t SIMILAR TO 'x' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT t SIMILAR TO 'x' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-x"
+reason = "Closed-scope sweep, output names: SELECT t ~ 'x' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT t ~ 'x' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-is-null"
+reason = "Closed-scope sweep, output names: SELECT a IS NULL unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a IS NULL FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-isnull"
+reason = "Closed-scope sweep, output names: SELECT a ISNULL unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a ISNULL FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-is-not-null"
+reason = "Closed-scope sweep, output names: SELECT a IS NOT NULL unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a IS NOT NULL FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-notnull"
+reason = "Closed-scope sweep, output names: SELECT a NOTNULL unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a NOTNULL FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-is-distinct-from-b"
+reason = "Closed-scope sweep, output names: SELECT a IS DISTINCT FROM b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a IS DISTINCT FROM b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-is-not-distinct-from-b"
+reason = "Closed-scope sweep, output names: SELECT a IS NOT DISTINCT FROM b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a IS NOT DISTINCT FROM b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-f-is-true"
+reason = "Closed-scope sweep, output names: SELECT f IS TRUE unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT f IS TRUE FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-f-is-not-false"
+reason = "Closed-scope sweep, output names: SELECT f IS NOT FALSE unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT f IS NOT FALSE FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-f-is-unknown"
+reason = "Closed-scope sweep, output names: SELECT f IS UNKNOWN unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT f IS UNKNOWN FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-not-f"
+reason = "Closed-scope sweep, output names: SELECT NOT f unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT NOT f FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-f-and-f"
+reason = "Closed-scope sweep, output names: SELECT f AND f unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT f AND f FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-f-or-f"
+reason = "Closed-scope sweep, output names: SELECT f OR f unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT f OR f FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-any-arr"
+reason = "Closed-scope sweep, output names: SELECT a = ANY(arr) unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a = ANY(arr) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-all-arr"
+reason = "Closed-scope sweep, output names: SELECT a = ALL(arr) unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a = ALL(arr) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-some-arr"
+reason = "Closed-scope sweep, output names: SELECT a > SOME(arr) unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a > SOME(arr) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-b-1-2"
+reason = "Closed-scope sweep, output names: SELECT (a, b) = (1, 2) unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT (a, b) = (1, 2) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-row-a-b"
+reason = "Closed-scope sweep, output names: SELECT ROW(a, b) unaliased, read by the name PostgreSQL 18.6 gives it (row)."
+sql = "SELECT \"row\" FROM (SELECT ROW(a, b) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-b-10"
+reason = "Closed-scope sweep, output names: SELECT (a, b) unaliased, read by the name PostgreSQL 18.6 gives it (row)."
+sql = "SELECT \"row\" FROM (SELECT (a, b) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-r"
+reason = "Closed-scope sweep, output names: SELECT r unaliased, read by the name PostgreSQL 18.6 gives it (r)."
+sql = "SELECT \"r\" FROM (SELECT r FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-v"
+reason = "Closed-scope sweep, output names: SELECT v unaliased, read by the name PostgreSQL 18.6 gives it (v)."
+sql = "SELECT \"v\" FROM (SELECT v FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-int"
+reason = "Closed-scope sweep, output names: SELECT a::int unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a::int FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-int4"
+reason = "Closed-scope sweep, output names: SELECT a::int4 unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a::int4 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-integer"
+reason = "Closed-scope sweep, output names: SELECT a::integer unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a::integer FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-bigint"
+reason = "Closed-scope sweep, output names: SELECT a::bigint unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a::bigint FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-smallint"
+reason = "Closed-scope sweep, output names: SELECT a::smallint unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a::smallint FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-real"
+reason = "Closed-scope sweep, output names: SELECT a::real unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a::real FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-float8"
+reason = "Closed-scope sweep, output names: SELECT a::float8 unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a::float8 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-double-precision"
+reason = "Closed-scope sweep, output names: SELECT a::double precision unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a::double precision FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-numeric-10-2"
+reason = "Closed-scope sweep, output names: SELECT a::numeric(10,2) unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a::numeric(10,2) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-decimal"
+reason = "Closed-scope sweep, output names: SELECT a::decimal unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a::decimal FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-varchar-3"
+reason = "Closed-scope sweep, output names: SELECT t::varchar(3) unaliased, read by the name PostgreSQL 18.6 gives it (t)."
+sql = "SELECT \"t\" FROM (SELECT t::varchar(3) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-char-2"
+reason = "Closed-scope sweep, output names: SELECT t::char(2) unaliased, read by the name PostgreSQL 18.6 gives it (t)."
+sql = "SELECT \"t\" FROM (SELECT t::char(2) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-bpchar"
+reason = "Closed-scope sweep, output names: SELECT t::bpchar unaliased, read by the name PostgreSQL 18.6 gives it (t)."
+sql = "SELECT \"t\" FROM (SELECT t::bpchar FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-name"
+reason = "Closed-scope sweep, output names: SELECT t::name unaliased, read by the name PostgreSQL 18.6 gives it (t)."
+sql = "SELECT \"t\" FROM (SELECT t::name FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-text"
+reason = "Closed-scope sweep, output names: SELECT t::text unaliased, read by the name PostgreSQL 18.6 gives it (t)."
+sql = "SELECT \"t\" FROM (SELECT t::text FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-text-int"
+reason = "Closed-scope sweep, output names: SELECT a::text::int unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT a::text::int FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-1-boolean"
+reason = "Closed-scope sweep, output names: SELECT '1'::boolean unaliased, read by the name PostgreSQL 18.6 gives it (bool)."
+sql = "SELECT \"bool\" FROM (SELECT '1'::boolean FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-cast-a-as-text"
+reason = "Closed-scope sweep, output names: SELECT CAST(a AS text) unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT CAST(a AS text) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-cast-a-as-int4"
+reason = "Closed-scope sweep, output names: SELECT CAST(a AS \"int4\") unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT CAST(a AS \"int4\") FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-cast-a-as-pg-catalog-int4"
+reason = "Closed-scope sweep, output names: SELECT CAST(a AS pg_catalog.int4) unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT CAST(a AS pg_catalog.int4) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-cast-t-as-name"
+reason = "Closed-scope sweep, output names: SELECT CAST(t AS name) unaliased, read by the name PostgreSQL 18.6 gives it (t)."
+sql = "SELECT \"t\" FROM (SELECT CAST(t AS name) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-int"
+reason = "Closed-scope sweep, output names: SELECT '{}'::int[] unaliased, read by the name PostgreSQL 18.6 gives it (int4)."
+sql = "SELECT \"int4\" FROM (SELECT '{}'::int[] FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-arr-text"
+reason = "Closed-scope sweep, output names: SELECT arr::text[] unaliased, read by the name PostgreSQL 18.6 gives it (arr)."
+sql = "SELECT \"arr\" FROM (SELECT arr::text[] FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-1-day-interval"
+reason = "Closed-scope sweep, output names: SELECT '1 day'::interval unaliased, read by the name PostgreSQL 18.6 gives it (interval)."
+sql = "SELECT \"interval\" FROM (SELECT '1 day'::interval FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-interval-1-day"
+reason = "Closed-scope sweep, output names: SELECT interval '1 day' unaliased, read by the name PostgreSQL 18.6 gives it (interval)."
+sql = "SELECT \"interval\" FROM (SELECT interval '1 day' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-interval-1-day-2"
+reason = "Closed-scope sweep, output names: SELECT INTERVAL '1' DAY unaliased, read by the name PostgreSQL 18.6 gives it (interval)."
+sql = "SELECT \"interval\" FROM (SELECT INTERVAL '1' DAY FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-timestamp-2020-01-01"
+reason = "Closed-scope sweep, output names: SELECT timestamp '2020-01-01' unaliased, read by the name PostgreSQL 18.6 gives it (timestamp)."
+sql = "SELECT \"timestamp\" FROM (SELECT timestamp '2020-01-01' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-date-2020-01-01"
+reason = "Closed-scope sweep, output names: SELECT date '2020-01-01' unaliased, read by the name PostgreSQL 18.6 gives it (date)."
+sql = "SELECT \"date\" FROM (SELECT date '2020-01-01' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-time-10-00"
+reason = "Closed-scope sweep, output names: SELECT time '10:00' unaliased, read by the name PostgreSQL 18.6 gives it (time)."
+sql = "SELECT \"time\" FROM (SELECT time '10:00' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-timestamptz-2020-01-01"
+reason = "Closed-scope sweep, output names: SELECT timestamptz '2020-01-01' unaliased, read by the name PostgreSQL 18.6 gives it (timestamptz)."
+sql = "SELECT \"timestamptz\" FROM (SELECT timestamptz '2020-01-01' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-int-1"
+reason = "Closed-scope sweep, output names: SELECT int '1' unaliased, read by the name PostgreSQL 18.6 gives it (int4)."
+sql = "SELECT \"int4\" FROM (SELECT int '1' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-ts-date"
+reason = "Closed-scope sweep, output names: SELECT ts::date unaliased, read by the name PostgreSQL 18.6 gives it (ts)."
+sql = "SELECT \"ts\" FROM (SELECT ts::date FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-case-when-f-then-a-end"
+reason = "Closed-scope sweep, output names: SELECT CASE WHEN f THEN a END unaliased, read by the name PostgreSQL 18.6 gives it (case)."
+sql = "SELECT \"case\" FROM (SELECT CASE WHEN f THEN a END FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-case-when-f-then-a-else-b-end"
+reason = "Closed-scope sweep, output names: SELECT CASE WHEN f THEN a ELSE b END unaliased, read by the name PostgreSQL 18.6 gives it (b)."
+sql = "SELECT \"b\" FROM (SELECT CASE WHEN f THEN a ELSE b END FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-case-a-when-1-then-x-else-t-end"
+reason = "Closed-scope sweep, output names: SELECT CASE a WHEN 1 THEN 'x' ELSE t END unaliased, read by the name PostgreSQL 18.6 gives it (t)."
+sql = "SELECT \"t\" FROM (SELECT CASE a WHEN 1 THEN 'x' ELSE t END FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-case-when-f-then-1-else-2-end"
+reason = "Closed-scope sweep, output names: SELECT CASE WHEN f THEN 1 ELSE 2 END unaliased, read by the name PostgreSQL 18.6 gives it (case)."
+sql = "SELECT \"case\" FROM (SELECT CASE WHEN f THEN 1 ELSE 2 END FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-coalesce-t-x"
+reason = "Closed-scope sweep, output names: SELECT COALESCE(t, 'x') unaliased, read by the name PostgreSQL 18.6 gives it (coalesce)."
+sql = "SELECT \"coalesce\" FROM (SELECT COALESCE(t, 'x') FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-nullif-a-b"
+reason = "Closed-scope sweep, output names: SELECT NULLIF(a, b) unaliased, read by the name PostgreSQL 18.6 gives it (nullif)."
+sql = "SELECT \"nullif\" FROM (SELECT NULLIF(a, b) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-greatest-a-b"
+reason = "Closed-scope sweep, output names: SELECT GREATEST(a, b) unaliased, read by the name PostgreSQL 18.6 gives it (greatest)."
+sql = "SELECT \"greatest\" FROM (SELECT GREATEST(a, b) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-least-a-b"
+reason = "Closed-scope sweep, output names: SELECT LEAST(a, b) unaliased, read by the name PostgreSQL 18.6 gives it (least)."
+sql = "SELECT \"least\" FROM (SELECT LEAST(a, b) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-exists-select-1"
+reason = "Closed-scope sweep, output names: SELECT EXISTS (SELECT 1) unaliased, read by the name PostgreSQL 18.6 gives it (exists)."
+sql = "SELECT \"exists\" FROM (SELECT EXISTS (SELECT 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-not-exists-select-1"
+reason = "Closed-scope sweep, output names: SELECT NOT EXISTS (SELECT 1) unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT NOT EXISTS (SELECT 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-select-a"
+reason = "Closed-scope sweep, output names: SELECT (SELECT a) unaliased, read by the name PostgreSQL 18.6 gives it (a)."
+sql = "SELECT \"a\" FROM (SELECT (SELECT a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-select-1-as-z"
+reason = "Closed-scope sweep, output names: SELECT (SELECT 1 AS z) unaliased, read by the name PostgreSQL 18.6 gives it (z)."
+sql = "SELECT \"z\" FROM (SELECT (SELECT 1 AS z) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-select-1"
+reason = "Closed-scope sweep, output names: SELECT (SELECT 1) unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT (SELECT 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-select-max-a-from-select-1-as-a-q"
+reason = "Closed-scope sweep, output names: SELECT (SELECT max(a) FROM (SELECT 1 AS a) q) unaliased, read by the name PostgreSQL 18.6 gives it (max)."
+sql = "SELECT \"max\" FROM (SELECT (SELECT max(a) FROM (SELECT 1 AS a) q) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-array-select-1"
+reason = "Closed-scope sweep, output names: SELECT ARRAY(SELECT 1) unaliased, read by the name PostgreSQL 18.6 gives it (array)."
+sql = "SELECT \"array\" FROM (SELECT ARRAY(SELECT 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-array-a-b"
+reason = "Closed-scope sweep, output names: SELECT ARRAY[a, b] unaliased, read by the name PostgreSQL 18.6 gives it (array)."
+sql = "SELECT \"array\" FROM (SELECT ARRAY[a, b] FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-array-a-b-text"
+reason = "Closed-scope sweep, output names: SELECT ARRAY[a, b]::text[] unaliased, read by the name PostgreSQL 18.6 gives it (array)."
+sql = "SELECT \"array\" FROM (SELECT ARRAY[a, b]::text[] FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-arr-1"
+reason = "Closed-scope sweep, output names: SELECT arr[1] unaliased, read by the name PostgreSQL 18.6 gives it (arr)."
+sql = "SELECT \"arr\" FROM (SELECT arr[1] FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-arr-1-2"
+reason = "Closed-scope sweep, output names: SELECT arr[1:2] unaliased, read by the name PostgreSQL 18.6 gives it (arr)."
+sql = "SELECT \"arr\" FROM (SELECT arr[1:2] FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-arr-1-3"
+reason = "Closed-scope sweep, output names: SELECT (arr)[1] unaliased, read by the name PostgreSQL 18.6 gives it (arr)."
+sql = "SELECT \"arr\" FROM (SELECT (arr)[1] FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-j-k"
+reason = "Closed-scope sweep, output names: SELECT j -> 'k' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT j -> 'k' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-j-k-2"
+reason = "Closed-scope sweep, output names: SELECT j ->> 'k' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT j ->> 'k' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-j-k-3"
+reason = "Closed-scope sweep, output names: SELECT j #> '{k}' unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT j #> '{k}' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-j-k-4"
+reason = "Closed-scope sweep, output names: SELECT j['k'] unaliased, read by the name PostgreSQL 18.6 gives it (j)."
+sql = "SELECT \"j\" FROM (SELECT j['k'] FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-r-f1"
+reason = "Closed-scope sweep, output names: SELECT (r).f1 unaliased, read by the name PostgreSQL 18.6 gives it (f1)."
+sql = "SELECT \"f1\" FROM (SELECT (r).f1 FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-ts-at-time-zone-utc"
+reason = "Closed-scope sweep, output names: SELECT ts AT TIME ZONE 'UTC' unaliased, read by the name PostgreSQL 18.6 gives it (timezone)."
+sql = "SELECT \"timezone\" FROM (SELECT ts AT TIME ZONE 'UTC' FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-ts-at-local"
+reason = "Closed-scope sweep, output names: SELECT ts AT LOCAL unaliased, read by the name PostgreSQL 18.6 gives it (timezone)."
+sql = "SELECT \"timezone\" FROM (SELECT ts AT LOCAL FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-ts-ts-overlaps-ts-ts"
+reason = "Closed-scope sweep, output names: SELECT (ts, ts) OVERLAPS (ts, ts) unaliased, read by the name PostgreSQL 18.6 gives it (overlaps)."
+sql = "SELECT \"overlaps\" FROM (SELECT (ts, ts) OVERLAPS (ts, ts) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-current-date"
+reason = "Closed-scope sweep, output names: SELECT CURRENT_DATE unaliased, read by the name PostgreSQL 18.6 gives it (current_date)."
+sql = "SELECT \"current_date\" FROM (SELECT CURRENT_DATE FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-current-timestamp"
+reason = "Closed-scope sweep, output names: SELECT CURRENT_TIMESTAMP unaliased, read by the name PostgreSQL 18.6 gives it (current_timestamp)."
+sql = "SELECT \"current_timestamp\" FROM (SELECT CURRENT_TIMESTAMP FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-current-timestamp-2"
+reason = "Closed-scope sweep, output names: SELECT CURRENT_TIMESTAMP(2) unaliased, read by the name PostgreSQL 18.6 gives it (current_timestamp)."
+sql = "SELECT \"current_timestamp\" FROM (SELECT CURRENT_TIMESTAMP(2) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-current-time"
+reason = "Closed-scope sweep, output names: SELECT CURRENT_TIME unaliased, read by the name PostgreSQL 18.6 gives it (current_time)."
+sql = "SELECT \"current_time\" FROM (SELECT CURRENT_TIME FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-current-time-1"
+reason = "Closed-scope sweep, output names: SELECT CURRENT_TIME(1) unaliased, read by the name PostgreSQL 18.6 gives it (current_time)."
+sql = "SELECT \"current_time\" FROM (SELECT CURRENT_TIME(1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-localtime"
+reason = "Closed-scope sweep, output names: SELECT LOCALTIME unaliased, read by the name PostgreSQL 18.6 gives it (localtime)."
+sql = "SELECT \"localtime\" FROM (SELECT LOCALTIME FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-localtimestamp"
+reason = "Closed-scope sweep, output names: SELECT LOCALTIMESTAMP unaliased, read by the name PostgreSQL 18.6 gives it (localtimestamp)."
+sql = "SELECT \"localtimestamp\" FROM (SELECT LOCALTIMESTAMP FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-current-user"
+reason = "Closed-scope sweep, output names: SELECT CURRENT_USER unaliased, read by the name PostgreSQL 18.6 gives it (current_user)."
+sql = "SELECT \"current_user\" FROM (SELECT CURRENT_USER FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-session-user"
+reason = "Closed-scope sweep, output names: SELECT SESSION_USER unaliased, read by the name PostgreSQL 18.6 gives it (session_user)."
+sql = "SELECT \"session_user\" FROM (SELECT SESSION_USER FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-user"
+reason = "Closed-scope sweep, output names: SELECT USER unaliased, read by the name PostgreSQL 18.6 gives it (user)."
+sql = "SELECT \"user\" FROM (SELECT USER FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-current-role"
+reason = "Closed-scope sweep, output names: SELECT CURRENT_ROLE unaliased, read by the name PostgreSQL 18.6 gives it (current_role)."
+sql = "SELECT \"current_role\" FROM (SELECT CURRENT_ROLE FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-current-catalog"
+reason = "Closed-scope sweep, output names: SELECT CURRENT_CATALOG unaliased, read by the name PostgreSQL 18.6 gives it (current_catalog)."
+sql = "SELECT \"current_catalog\" FROM (SELECT CURRENT_CATALOG FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-current-schema"
+reason = "Closed-scope sweep, output names: SELECT CURRENT_SCHEMA unaliased, read by the name PostgreSQL 18.6 gives it (current_schema)."
+sql = "SELECT \"current_schema\" FROM (SELECT CURRENT_SCHEMA FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-system-user"
+reason = "Closed-scope sweep, output names: SELECT SYSTEM_USER unaliased, read by the name PostgreSQL 18.6 gives it (system_user)."
+sql = "SELECT \"system_user\" FROM (SELECT SYSTEM_USER FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-extract-year-from-ts"
+reason = "Closed-scope sweep, output names: SELECT extract(year from ts) unaliased, read by the name PostgreSQL 18.6 gives it (extract)."
+sql = "SELECT \"extract\" FROM (SELECT extract(year from ts) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-date-part-year-ts"
+reason = "Closed-scope sweep, output names: SELECT date_part('year', ts) unaliased, read by the name PostgreSQL 18.6 gives it (date_part)."
+sql = "SELECT \"date_part\" FROM (SELECT date_part('year', ts) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-substring-t-from-1-for-1"
+reason = "Closed-scope sweep, output names: SELECT substring(t from 1 for 1) unaliased, read by the name PostgreSQL 18.6 gives it (substring)."
+sql = "SELECT \"substring\" FROM (SELECT substring(t from 1 for 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-substring-t-1"
+reason = "Closed-scope sweep, output names: SELECT substring(t, 1) unaliased, read by the name PostgreSQL 18.6 gives it (substring)."
+sql = "SELECT \"substring\" FROM (SELECT substring(t, 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-substring-t-similar-x-escape"
+reason = "Closed-scope sweep, output names: SELECT substring(t similar 'x' escape '!') unaliased, read by the name PostgreSQL 18.6 gives it (substring)."
+sql = "SELECT \"substring\" FROM (SELECT substring(t similar 'x' escape '!') FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-position-x-in-t"
+reason = "Closed-scope sweep, output names: SELECT position('x' in t) unaliased, read by the name PostgreSQL 18.6 gives it (position)."
+sql = "SELECT \"position\" FROM (SELECT position('x' in t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-overlay-t-placing-y-from-1"
+reason = "Closed-scope sweep, output names: SELECT overlay(t placing 'y' from 1) unaliased, read by the name PostgreSQL 18.6 gives it (overlay)."
+sql = "SELECT \"overlay\" FROM (SELECT overlay(t placing 'y' from 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-trim-t"
+reason = "Closed-scope sweep, output names: SELECT trim(t) unaliased, read by the name PostgreSQL 18.6 gives it (btrim)."
+sql = "SELECT \"btrim\" FROM (SELECT trim(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-trim-leading-x-from-t"
+reason = "Closed-scope sweep, output names: SELECT trim(leading 'x' from t) unaliased, read by the name PostgreSQL 18.6 gives it (ltrim)."
+sql = "SELECT \"ltrim\" FROM (SELECT trim(leading 'x' from t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-trim-trailing-from-t"
+reason = "Closed-scope sweep, output names: SELECT trim(trailing from t) unaliased, read by the name PostgreSQL 18.6 gives it (rtrim)."
+sql = "SELECT \"rtrim\" FROM (SELECT trim(trailing from t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-btrim-t"
+reason = "Closed-scope sweep, output names: SELECT btrim(t) unaliased, read by the name PostgreSQL 18.6 gives it (btrim)."
+sql = "SELECT \"btrim\" FROM (SELECT btrim(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-ltrim-t"
+reason = "Closed-scope sweep, output names: SELECT ltrim(t) unaliased, read by the name PostgreSQL 18.6 gives it (ltrim)."
+sql = "SELECT \"ltrim\" FROM (SELECT ltrim(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-rtrim-t"
+reason = "Closed-scope sweep, output names: SELECT rtrim(t) unaliased, read by the name PostgreSQL 18.6 gives it (rtrim)."
+sql = "SELECT \"rtrim\" FROM (SELECT rtrim(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-collation-for-t"
+reason = "Closed-scope sweep, output names: SELECT collation for (t) unaliased, read by the name PostgreSQL 18.6 gives it (pg_collation_for)."
+sql = "SELECT \"pg_collation_for\" FROM (SELECT collation for (t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-collate-c"
+reason = "Closed-scope sweep, output names: SELECT t COLLATE \"C\" unaliased, read by the name PostgreSQL 18.6 gives it (t)."
+sql = "SELECT \"t\" FROM (SELECT t COLLATE \"C\" FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-is-normalized"
+reason = "Closed-scope sweep, output names: SELECT t IS NORMALIZED unaliased, read by the name PostgreSQL 18.6 gives it (is_normalized)."
+sql = "SELECT \"is_normalized\" FROM (SELECT t IS NORMALIZED FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-is-nfc-normalized"
+reason = "Closed-scope sweep, output names: SELECT t IS NFC NORMALIZED unaliased, read by the name PostgreSQL 18.6 gives it (is_normalized)."
+sql = "SELECT \"is_normalized\" FROM (SELECT t IS NFC NORMALIZED FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-normalize-t"
+reason = "Closed-scope sweep, output names: SELECT normalize(t) unaliased, read by the name PostgreSQL 18.6 gives it (normalize)."
+sql = "SELECT \"normalize\" FROM (SELECT normalize(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-normalize-t-nfd"
+reason = "Closed-scope sweep, output names: SELECT normalize(t, NFD) unaliased, read by the name PostgreSQL 18.6 gives it (normalize)."
+sql = "SELECT \"normalize\" FROM (SELECT normalize(t, NFD) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-upper-t"
+reason = "Closed-scope sweep, output names: SELECT upper(t) unaliased, read by the name PostgreSQL 18.6 gives it (upper)."
+sql = "SELECT \"upper\" FROM (SELECT upper(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-upper-t-2"
+reason = "Closed-scope sweep, output names: SELECT \"upper\"(t) unaliased, read by the name PostgreSQL 18.6 gives it (upper)."
+sql = "SELECT \"upper\" FROM (SELECT \"upper\"(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-pg-catalog-upper-t"
+reason = "Closed-scope sweep, output names: SELECT pg_catalog.upper(t) unaliased, read by the name PostgreSQL 18.6 gives it (upper)."
+sql = "SELECT \"upper\" FROM (SELECT pg_catalog.upper(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-lower-t"
+reason = "Closed-scope sweep, output names: SELECT lower(t) unaliased, read by the name PostgreSQL 18.6 gives it (lower)."
+sql = "SELECT \"lower\" FROM (SELECT lower(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-abs-a"
+reason = "Closed-scope sweep, output names: SELECT abs(a) unaliased, read by the name PostgreSQL 18.6 gives it (abs)."
+sql = "SELECT \"abs\" FROM (SELECT abs(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-round-a"
+reason = "Closed-scope sweep, output names: SELECT round(a) unaliased, read by the name PostgreSQL 18.6 gives it (round)."
+sql = "SELECT \"round\" FROM (SELECT round(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-round-1-5-1"
+reason = "Closed-scope sweep, output names: SELECT round(1.5, 1) unaliased, read by the name PostgreSQL 18.6 gives it (round)."
+sql = "SELECT \"round\" FROM (SELECT round(1.5, 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-power-a-2"
+reason = "Closed-scope sweep, output names: SELECT power(a, 2) unaliased, read by the name PostgreSQL 18.6 gives it (power)."
+sql = "SELECT \"power\" FROM (SELECT power(a, 2) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-pow-a-2"
+reason = "Closed-scope sweep, output names: SELECT pow(a, 2) unaliased, read by the name PostgreSQL 18.6 gives it (pow)."
+sql = "SELECT \"pow\" FROM (SELECT pow(a, 2) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-ceil-a"
+reason = "Closed-scope sweep, output names: SELECT ceil(a) unaliased, read by the name PostgreSQL 18.6 gives it (ceil)."
+sql = "SELECT \"ceil\" FROM (SELECT ceil(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-ceiling-a"
+reason = "Closed-scope sweep, output names: SELECT ceiling(a) unaliased, read by the name PostgreSQL 18.6 gives it (ceiling)."
+sql = "SELECT \"ceiling\" FROM (SELECT ceiling(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-floor-a"
+reason = "Closed-scope sweep, output names: SELECT floor(a) unaliased, read by the name PostgreSQL 18.6 gives it (floor)."
+sql = "SELECT \"floor\" FROM (SELECT floor(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-sqrt-4"
+reason = "Closed-scope sweep, output names: SELECT sqrt(4) unaliased, read by the name PostgreSQL 18.6 gives it (sqrt)."
+sql = "SELECT \"sqrt\" FROM (SELECT sqrt(4) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-length-t"
+reason = "Closed-scope sweep, output names: SELECT length(t) unaliased, read by the name PostgreSQL 18.6 gives it (length)."
+sql = "SELECT \"length\" FROM (SELECT length(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-char-length-t"
+reason = "Closed-scope sweep, output names: SELECT char_length(t) unaliased, read by the name PostgreSQL 18.6 gives it (char_length)."
+sql = "SELECT \"char_length\" FROM (SELECT char_length(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-character-length-t"
+reason = "Closed-scope sweep, output names: SELECT character_length(t) unaliased, read by the name PostgreSQL 18.6 gives it (character_length)."
+sql = "SELECT \"character_length\" FROM (SELECT character_length(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-left-t-1"
+reason = "Closed-scope sweep, output names: SELECT left(t, 1) unaliased, read by the name PostgreSQL 18.6 gives it (left)."
+sql = "SELECT \"left\" FROM (SELECT left(t, 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-right-t-1"
+reason = "Closed-scope sweep, output names: SELECT right(t, 1) unaliased, read by the name PostgreSQL 18.6 gives it (right)."
+sql = "SELECT \"right\" FROM (SELECT right(t, 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-replace-t-x-y"
+reason = "Closed-scope sweep, output names: SELECT replace(t, 'x', 'y') unaliased, read by the name PostgreSQL 18.6 gives it (replace)."
+sql = "SELECT \"replace\" FROM (SELECT replace(t, 'x', 'y') FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-concat-t-t"
+reason = "Closed-scope sweep, output names: SELECT concat(t, t) unaliased, read by the name PostgreSQL 18.6 gives it (concat)."
+sql = "SELECT \"concat\" FROM (SELECT concat(t, t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-concat-ws-t"
+reason = "Closed-scope sweep, output names: SELECT concat_ws(',', t) unaliased, read by the name PostgreSQL 18.6 gives it (concat_ws)."
+sql = "SELECT \"concat_ws\" FROM (SELECT concat_ws(',', t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-to-char-ts-yyyy"
+reason = "Closed-scope sweep, output names: SELECT to_char(ts, 'YYYY') unaliased, read by the name PostgreSQL 18.6 gives it (to_char)."
+sql = "SELECT \"to_char\" FROM (SELECT to_char(ts, 'YYYY') FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-md5-t"
+reason = "Closed-scope sweep, output names: SELECT md5(t) unaliased, read by the name PostgreSQL 18.6 gives it (md5)."
+sql = "SELECT \"md5\" FROM (SELECT md5(t) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-now"
+reason = "Closed-scope sweep, output names: SELECT now() unaliased, read by the name PostgreSQL 18.6 gives it (now)."
+sql = "SELECT \"now\" FROM (SELECT now() FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-pg-typeof-a"
+reason = "Closed-scope sweep, output names: SELECT pg_typeof(a) unaliased, read by the name PostgreSQL 18.6 gives it (pg_typeof)."
+sql = "SELECT \"pg_typeof\" FROM (SELECT pg_typeof(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-date-trunc-day-ts"
+reason = "Closed-scope sweep, output names: SELECT date_trunc('day', ts) unaliased, read by the name PostgreSQL 18.6 gives it (date_trunc)."
+sql = "SELECT \"date_trunc\" FROM (SELECT date_trunc('day', ts) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-make-date-2020-1-1"
+reason = "Closed-scope sweep, output names: SELECT make_date(2020, 1, 1) unaliased, read by the name PostgreSQL 18.6 gives it (make_date)."
+sql = "SELECT \"make_date\" FROM (SELECT make_date(2020, 1, 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-generate-series-1-2"
+reason = "Closed-scope sweep, output names: SELECT generate_series(1, 2) unaliased, read by the name PostgreSQL 18.6 gives it (generate_series)."
+sql = "SELECT \"generate_series\" FROM (SELECT generate_series(1, 2) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-unnest-arr"
+reason = "Closed-scope sweep, output names: SELECT unnest(arr) unaliased, read by the name PostgreSQL 18.6 gives it (unnest)."
+sql = "SELECT \"unnest\" FROM (SELECT unnest(arr) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-array-length-arr-1"
+reason = "Closed-scope sweep, output names: SELECT array_length(arr, 1) unaliased, read by the name PostgreSQL 18.6 gives it (array_length)."
+sql = "SELECT \"array_length\" FROM (SELECT array_length(arr, 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-cardinality-arr"
+reason = "Closed-scope sweep, output names: SELECT cardinality(arr) unaliased, read by the name PostgreSQL 18.6 gives it (cardinality)."
+sql = "SELECT \"cardinality\" FROM (SELECT cardinality(arr) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-count"
+reason = "Closed-scope sweep, output names: SELECT count(*) unaliased, read by the name PostgreSQL 18.6 gives it (count)."
+sql = "SELECT \"count\" FROM (SELECT count(*) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-count-a"
+reason = "Closed-scope sweep, output names: SELECT count(a) unaliased, read by the name PostgreSQL 18.6 gives it (count)."
+sql = "SELECT \"count\" FROM (SELECT count(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-count-distinct-a"
+reason = "Closed-scope sweep, output names: SELECT count(DISTINCT a) unaliased, read by the name PostgreSQL 18.6 gives it (count)."
+sql = "SELECT \"count\" FROM (SELECT count(DISTINCT a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-sum-a"
+reason = "Closed-scope sweep, output names: SELECT sum(a) unaliased, read by the name PostgreSQL 18.6 gives it (sum)."
+sql = "SELECT \"sum\" FROM (SELECT sum(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-avg-a"
+reason = "Closed-scope sweep, output names: SELECT avg(a) unaliased, read by the name PostgreSQL 18.6 gives it (avg)."
+sql = "SELECT \"avg\" FROM (SELECT avg(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-min-a"
+reason = "Closed-scope sweep, output names: SELECT min(a) unaliased, read by the name PostgreSQL 18.6 gives it (min)."
+sql = "SELECT \"min\" FROM (SELECT min(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-max-a"
+reason = "Closed-scope sweep, output names: SELECT max(a) unaliased, read by the name PostgreSQL 18.6 gives it (max)."
+sql = "SELECT \"max\" FROM (SELECT max(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-string-agg-t"
+reason = "Closed-scope sweep, output names: SELECT string_agg(t, ',') unaliased, read by the name PostgreSQL 18.6 gives it (string_agg)."
+sql = "SELECT \"string_agg\" FROM (SELECT string_agg(t, ',') FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-array-agg-a"
+reason = "Closed-scope sweep, output names: SELECT array_agg(a) unaliased, read by the name PostgreSQL 18.6 gives it (array_agg)."
+sql = "SELECT \"array_agg\" FROM (SELECT array_agg(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-bool-and-f"
+reason = "Closed-scope sweep, output names: SELECT bool_and(f) unaliased, read by the name PostgreSQL 18.6 gives it (bool_and)."
+sql = "SELECT \"bool_and\" FROM (SELECT bool_and(f) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-every-f"
+reason = "Closed-scope sweep, output names: SELECT every(f) unaliased, read by the name PostgreSQL 18.6 gives it (every)."
+sql = "SELECT \"every\" FROM (SELECT every(f) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-sum-a-over"
+reason = "Closed-scope sweep, output names: SELECT sum(a) OVER () unaliased, read by the name PostgreSQL 18.6 gives it (sum)."
+sql = "SELECT \"sum\" FROM (SELECT sum(a) OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-row-number-over"
+reason = "Closed-scope sweep, output names: SELECT row_number() OVER () unaliased, read by the name PostgreSQL 18.6 gives it (row_number)."
+sql = "SELECT \"row_number\" FROM (SELECT row_number() OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-rank-over"
+reason = "Closed-scope sweep, output names: SELECT rank() OVER () unaliased, read by the name PostgreSQL 18.6 gives it (rank)."
+sql = "SELECT \"rank\" FROM (SELECT rank() OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-dense-rank-over"
+reason = "Closed-scope sweep, output names: SELECT dense_rank() OVER () unaliased, read by the name PostgreSQL 18.6 gives it (dense_rank)."
+sql = "SELECT \"dense_rank\" FROM (SELECT dense_rank() OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-percent-rank-over"
+reason = "Closed-scope sweep, output names: SELECT percent_rank() OVER () unaliased, read by the name PostgreSQL 18.6 gives it (percent_rank)."
+sql = "SELECT \"percent_rank\" FROM (SELECT percent_rank() OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-cume-dist-over"
+reason = "Closed-scope sweep, output names: SELECT cume_dist() OVER () unaliased, read by the name PostgreSQL 18.6 gives it (cume_dist)."
+sql = "SELECT \"cume_dist\" FROM (SELECT cume_dist() OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-ntile-2-over"
+reason = "Closed-scope sweep, output names: SELECT ntile(2) OVER () unaliased, read by the name PostgreSQL 18.6 gives it (ntile)."
+sql = "SELECT \"ntile\" FROM (SELECT ntile(2) OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-lag-a-over"
+reason = "Closed-scope sweep, output names: SELECT lag(a) OVER () unaliased, read by the name PostgreSQL 18.6 gives it (lag)."
+sql = "SELECT \"lag\" FROM (SELECT lag(a) OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-lead-a-over"
+reason = "Closed-scope sweep, output names: SELECT lead(a) OVER () unaliased, read by the name PostgreSQL 18.6 gives it (lead)."
+sql = "SELECT \"lead\" FROM (SELECT lead(a) OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-first-value-a-over"
+reason = "Closed-scope sweep, output names: SELECT first_value(a) OVER () unaliased, read by the name PostgreSQL 18.6 gives it (first_value)."
+sql = "SELECT \"first_value\" FROM (SELECT first_value(a) OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-last-value-a-over"
+reason = "Closed-scope sweep, output names: SELECT last_value(a) OVER () unaliased, read by the name PostgreSQL 18.6 gives it (last_value)."
+sql = "SELECT \"last_value\" FROM (SELECT last_value(a) OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-nth-value-a-1-over"
+reason = "Closed-scope sweep, output names: SELECT nth_value(a, 1) OVER () unaliased, read by the name PostgreSQL 18.6 gives it (nth_value)."
+sql = "SELECT \"nth_value\" FROM (SELECT nth_value(a, 1) OVER () FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-count-filter-where-f"
+reason = "Closed-scope sweep, output names: SELECT count(*) FILTER (WHERE f) unaliased, read by the name PostgreSQL 18.6 gives it (count)."
+sql = "SELECT \"count\" FROM (SELECT count(*) FILTER (WHERE f) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-percentile-cont-0-5-within-group-order-by-a"
+reason = "Closed-scope sweep, output names: SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY a) unaliased, read by the name PostgreSQL 18.6 gives it (percentile_cont)."
+sql = "SELECT \"percentile_cont\" FROM (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-mode-within-group-order-by-a"
+reason = "Closed-scope sweep, output names: SELECT mode() WITHIN GROUP (ORDER BY a) unaliased, read by the name PostgreSQL 18.6 gives it (mode)."
+sql = "SELECT \"mode\" FROM (SELECT mode() WITHIN GROUP (ORDER BY a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-xmlelement-name-x"
+reason = "Closed-scope sweep, output names: SELECT xmlelement(name x) unaliased, read by the name PostgreSQL 18.6 gives it (xmlelement)."
+sql = "SELECT \"xmlelement\" FROM (SELECT xmlelement(name x) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-xmlconcat-a-xml"
+reason = "Closed-scope sweep, output names: SELECT xmlconcat('<a/>'::xml) unaliased, read by the name PostgreSQL 18.6 gives it (xmlconcat)."
+sql = "SELECT \"xmlconcat\" FROM (SELECT xmlconcat('<a/>'::xml) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-xmlforest-a"
+reason = "Closed-scope sweep, output names: SELECT xmlforest(a) unaliased, read by the name PostgreSQL 18.6 gives it (xmlforest)."
+sql = "SELECT \"xmlforest\" FROM (SELECT xmlforest(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-xmlparse-document-a"
+reason = "Closed-scope sweep, output names: SELECT xmlparse(document '<a/>') unaliased, read by the name PostgreSQL 18.6 gives it (xmlparse)."
+sql = "SELECT \"xmlparse\" FROM (SELECT xmlparse(document '<a/>') FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-xmlpi-name-x"
+reason = "Closed-scope sweep, output names: SELECT xmlpi(name x) unaliased, read by the name PostgreSQL 18.6 gives it (xmlpi)."
+sql = "SELECT \"xmlpi\" FROM (SELECT xmlpi(name x) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-xmlroot-a-xml-version-1-0"
+reason = "Closed-scope sweep, output names: SELECT xmlroot('<a/>'::xml, version '1.0') unaliased, read by the name PostgreSQL 18.6 gives it (xmlroot)."
+sql = "SELECT \"xmlroot\" FROM (SELECT xmlroot('<a/>'::xml, version '1.0') FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-xmlserialize-content-a-xml-as-text"
+reason = "Closed-scope sweep, output names: SELECT xmlserialize(content '<a/>'::xml as text) unaliased, read by the name PostgreSQL 18.6 gives it (xmlserialize)."
+sql = "SELECT \"xmlserialize\" FROM (SELECT xmlserialize(content '<a/>'::xml as text) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-xml-is-document"
+reason = "Closed-scope sweep, output names: SELECT '<a/>'::xml IS DOCUMENT unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT '<a/>'::xml IS DOCUMENT FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-xmlagg-a-xml"
+reason = "Closed-scope sweep, output names: SELECT xmlagg('<a/>'::xml) unaliased, read by the name PostgreSQL 18.6 gives it (xmlagg)."
+sql = "SELECT \"xmlagg\" FROM (SELECT xmlagg('<a/>'::xml) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json-object"
+reason = "Closed-scope sweep, output names: SELECT json_object() unaliased, read by the name PostgreSQL 18.6 gives it (json_object)."
+sql = "SELECT \"json_object\" FROM (SELECT json_object() FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json-object-k-value-1"
+reason = "Closed-scope sweep, output names: SELECT json_object('k' VALUE 1) unaliased, read by the name PostgreSQL 18.6 gives it (json_object)."
+sql = "SELECT \"json_object\" FROM (SELECT json_object('k' VALUE 1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json-array"
+reason = "Closed-scope sweep, output names: SELECT json_array() unaliased, read by the name PostgreSQL 18.6 gives it (json_array)."
+sql = "SELECT \"json_array\" FROM (SELECT json_array() FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json-array-1-2"
+reason = "Closed-scope sweep, output names: SELECT json_array(1, 2) unaliased, read by the name PostgreSQL 18.6 gives it (json_array)."
+sql = "SELECT \"json_array\" FROM (SELECT json_array(1, 2) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json"
+reason = "Closed-scope sweep, output names: SELECT json('{}') unaliased, read by the name PostgreSQL 18.6 gives it (json)."
+sql = "SELECT \"json\" FROM (SELECT json('{}') FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json-scalar-1"
+reason = "Closed-scope sweep, output names: SELECT json_scalar(1) unaliased, read by the name PostgreSQL 18.6 gives it (json_scalar)."
+sql = "SELECT \"json_scalar\" FROM (SELECT json_scalar(1) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json-serialize-json"
+reason = "Closed-scope sweep, output names: SELECT json_serialize('{}'::json) unaliased, read by the name PostgreSQL 18.6 gives it (json_serialize)."
+sql = "SELECT \"json_serialize\" FROM (SELECT json_serialize('{}'::json) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json-exists-jsonb-a"
+reason = "Closed-scope sweep, output names: SELECT json_exists('{}'::jsonb, '$.a') unaliased, read by the name PostgreSQL 18.6 gives it (json_exists)."
+sql = "SELECT \"json_exists\" FROM (SELECT json_exists('{}'::jsonb, '$.a') FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json-value-jsonb-a"
+reason = "Closed-scope sweep, output names: SELECT json_value('{}'::jsonb, '$.a') unaliased, read by the name PostgreSQL 18.6 gives it (json_value)."
+sql = "SELECT \"json_value\" FROM (SELECT json_value('{}'::jsonb, '$.a') FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json-query-jsonb-a"
+reason = "Closed-scope sweep, output names: SELECT json_query('{}'::jsonb, '$.a') unaliased, read by the name PostgreSQL 18.6 gives it (json_query)."
+sql = "SELECT \"json_query\" FROM (SELECT json_query('{}'::jsonb, '$.a') FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json-objectagg-k-a"
+reason = "Closed-scope sweep, output names: SELECT json_objectagg('k' : a) unaliased, read by the name PostgreSQL 18.6 gives it (json_objectagg)."
+sql = "SELECT \"json_objectagg\" FROM (SELECT json_objectagg('k' : a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-json-arrayagg-a"
+reason = "Closed-scope sweep, output names: SELECT json_arrayagg(a) unaliased, read by the name PostgreSQL 18.6 gives it (json_arrayagg)."
+sql = "SELECT \"json_arrayagg\" FROM (SELECT json_arrayagg(a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-is-json"
+reason = "Closed-scope sweep, output names: SELECT t IS JSON unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT t IS JSON FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-t-is-not-json-object"
+reason = "Closed-scope sweep, output names: SELECT t IS NOT JSON OBJECT unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT t IS NOT JSON OBJECT FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-jsonb-build-object-k-a"
+reason = "Closed-scope sweep, output names: SELECT jsonb_build_object('k', a) unaliased, read by the name PostgreSQL 18.6 gives it (jsonb_build_object)."
+sql = "SELECT \"jsonb_build_object\" FROM (SELECT jsonb_build_object('k', a) FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-a-operator-pg-catalog-b"
+reason = "Closed-scope sweep, output names: SELECT a OPERATOR(pg_catalog.+) b unaliased, read by the name PostgreSQL 18.6 gives it (?column?)."
+sql = "SELECT \"?column?\" FROM (SELECT a OPERATOR(pg_catalog.+) b FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"
+
+[[statement]]
+id = "name-gen-random-uuid"
+reason = "Closed-scope sweep, output names: SELECT gen_random_uuid() unaliased, read by the name PostgreSQL 18.6 gives it (gen_random_uuid)."
+sql = "SELECT \"gen_random_uuid\" FROM (SELECT gen_random_uuid() FROM (SELECT 1 AS a, 2 AS b, 'x'::text AS t, now() AS ts, ARRAY[1,2] AS arr, '{\"k\":1}'::jsonb AS j, ROW(1,2) AS r, true AS f) v) s"

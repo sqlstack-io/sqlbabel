@@ -256,12 +256,15 @@ dialect-cases:
 dialect-validate: gate-build
 	@set -e; $(foreach d,$(DIALECT_CASE_DIALECTS),$(GATE_DIR)/syntax-coverage validate --root $(call suite_dir,syntax,$(d)) --evidence $(call syntax_evidence_dir,$(d));)
 
-# Fails on a PostgreSQL hand receipt that is missing or not recorded on the pinned 18.6 image, and,
-# once hand-receipts-review.toml signs off the list, on a statement 18.6 accepted that
-# `sqlbabel check --dialect postgres` refuses. The hand receipts count toward no form or figure.
+# Fails on a PostgreSQL or SQLite hand receipt that is missing or not recorded on the pinned engine
+# (PostgreSQL's 18.6 image, SQLite 3.54.1), and, once its hand-receipts-review.toml signs off the
+# list, on a statement the engine accepted that `sqlbabel check` refuses. The hand receipts count
+# toward no form or figure.
 check-postgres-hand-receipts: gate-build python-module
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) uv run python -m scripts.check_postgres_hand_receipts check \
 	  --evidence $(call syntax_evidence_dir,postgres) --binary $(GATE_DIR)/sqlbabel
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) uv run python -m scripts.check_postgres_hand_receipts \
+	  --dialect sqlite check --evidence $(call syntax_evidence_dir,sqlite) --binary $(GATE_DIR)/sqlbabel
 
 # Where the generated referee cases live: Snowflake's pinned evidence. The environments stay in
 # referee/environments/.

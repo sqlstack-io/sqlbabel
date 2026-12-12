@@ -19,7 +19,8 @@ duckdb = []
 postgres = []
 # Also Snowflake's scalar types and typing rules, and its typed names, scopes and schemas.
 snowflake = []
-sqlite = []
+# Also SQLite's tokenizer, to tell the integer literals it folds from digit-separated ones.
+sqlite = ["sqlbabel-parse/sqlite"]
 sqlserver = []
 
 [dependencies]

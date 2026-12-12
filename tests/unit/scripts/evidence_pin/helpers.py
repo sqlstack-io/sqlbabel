@@ -14,7 +14,7 @@ from scripts.evidence_pin._helpers import history as history_module
 from scripts.evidence_pin._helpers.content_hash import content_sha256
 from scripts.evidence_pin.constants import EVIDENCE_SCRIPT, PIN_FILE
 from scripts.evidence_pin.main.check import run_pin_check
-from scripts.evidence_pin.models import RecordedRewrite
+from scripts.evidence_pin.models import RecordedRemoval, RecordedRewrite
 from tests.unit.scripts.evidence_pin._test_types import (
     Change,
     EvidenceRepositories,
@@ -36,6 +36,8 @@ _STORED_RECEIPTS_FILE: str = "syntax/receipts/stored.jsonl"
 KEPT_RECEIPT: str = '{"case_id": "query.kept"}\n'
 MASKED_RECEIPT: str = '{"case_id": "query.masked"}\n'
 _UNKNOWN_COMMIT: str = "1" * 40
+REMOVED_RESULT: str = "convert/results/removed.json"
+OTHER_RESULT: str = "convert/results/other.json"
 _LISTING_PIPELINE: str = "find . -type f -printf '%P\\0' | LC_ALL=C sort -z | xargs -0 sha256sum"
 _SCRIPT_SWITCHES: tuple[str, ...] = ("EVIDENCE", "REFRESH")
 _READ_ONLY_BITS: int = 0o222
@@ -623,6 +625,34 @@ def recorded_rewrite_check(
         )
         monkeypatch.setattr(history_module, "QUERY_ID_MASK", rewrite)
         other(changed)
+        return "origin/main"
+
+    return pin_check_after(repositories=repositories, change=change, monkeypatch=monkeypatch)
+
+
+def recorded_removal_check(
+    *,
+    repositories: EvidenceRepositories,
+    monkeypatch: pytest.MonkeyPatch,
+    deleted: tuple[str, ...],
+    key: RewriteKey,
+) -> int:
+    """Commit two results and pin them, delete `deleted` in one commit, record that `key`'s
+    commit removed only `REMOVED_RESULT`, and check the move past the deletion.
+    """
+    parent: str = commit_evidence(
+        repositories, files={REMOVED_RESULT: "{}\n", OTHER_RESULT: "{}\n"}
+    )
+
+    def change(changed: EvidenceRepositories) -> str:
+        removing: str = commit_evidence(changed, files={}, deleted=deleted)
+        removal: RecordedRemoval = RecordedRemoval(
+            reason="a test removal",
+            parent=parent,
+            commit=key(removing),
+            paths=frozenset({REMOVED_RESULT}),
+        )
+        monkeypatch.setattr(history_module, "INTERVAL_STAND_IN_REMOVAL", removal)
         return "origin/main"
 
     return pin_check_after(repositories=repositories, change=change, monkeypatch=monkeypatch)
