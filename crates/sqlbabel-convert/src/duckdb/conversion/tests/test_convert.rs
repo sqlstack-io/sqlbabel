@@ -730,9 +730,9 @@ fn given_rows_of_zeros_of_both_signs_beside_another_value_when_converted_then_th
             expected_sql: "WITH input AS (SELECT 1 AS ordinal, CAST('-0' AS FLOAT64) AS x1 UNION ALL SELECT 2, 0.0 UNION ALL SELECT 3, 2.0) SELECT x1 AS r FROM input",
         },
         ConvertTestCase {
-            description: "input fixture rows of STRUCTs whose DOUBLE member holds no zero convert",
-            query: "WITH input AS (SELECT 1 AS ordinal, {'a': CAST('1.5' AS DOUBLE)} AS x1 UNION ALL SELECT 2, {'a': CAST('2.5' AS DOUBLE)}) SELECT x1 AS r FROM input",
-            expected_sql: "WITH input AS (SELECT 1 AS ordinal, STRUCT(1.5 AS a) AS x1 UNION ALL SELECT 2, STRUCT(2.5 AS a)) SELECT x1 AS r FROM input",
+            description: "input fixture rows of STRUCTs whose DOUBLE member holds no zero, beside a NULL STRUCT, convert",
+            query: "WITH input AS (SELECT 1 AS ordinal, {'a': CAST('1.5' AS DOUBLE)} AS x1 UNION ALL SELECT 2, {'a': CAST('2.5' AS DOUBLE)} UNION ALL SELECT 3, CAST(NULL AS STRUCT(a DOUBLE))) SELECT x1 AS r FROM input",
+            expected_sql: "WITH input AS (SELECT 1 AS ordinal, STRUCT(1.5 AS a) AS x1 UNION ALL SELECT 2, STRUCT(2.5 AS a) UNION ALL SELECT 3, CAST(NULL AS STRUCT<a FLOAT64>)) SELECT x1 AS r FROM input",
         },
     ];
     for test_case in test_cases {
