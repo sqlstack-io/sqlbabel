@@ -2,6 +2,7 @@
 
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
+use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
     LAMBDA_ELEMENT, RANDSTR_ALPHABET, RANDSTR_MAX_LENGTH,
 };
@@ -60,11 +61,23 @@ fn randstr(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `UNIFORM(a, b)` of constant DOUBLE bounds, or one DOUBLE and one integer: `a + (b - a) * RAND()`, as Spark computes it. Integer bounds are refused: Spark casts that DOUBLE to the integer type, truncating toward zero, and no recording yet shows which integers Databricks draws.
+/// `UNIFORM(a, b)` of constant DOUBLE bounds, or one DOUBLE and one integer: `a + (b - a) * RAND()`, as Spark computes it. Of constant INT bounds, `a <= b`, that DOUBLE truncated toward zero to an INT, as recorded: (10, 20) draws 10 to 19 and (-20, -10) draws -19 to -10. Narrower integer types, which Spark keeps, and reversed bounds are refused, as no recording shows them.
 fn uniform(values: &[Emitted]) -> Option<Emitted> {
     let [low, high] = values else { return None };
     if low.data_type.is_integral() && high.data_type.is_integral() {
-        return None;
+        let bounds = integer(low).zip(integer(high));
+        let int = wider_integer(low.data_type, high.data_type) == Some(DatabricksType::Int);
+        if !int || !bounds.is_some_and(|(a, b)| a <= b) {
+            return None;
+        }
+        let (a, b) = (
+            format!("CAST({} AS DOUBLE)", low.sql),
+            format!("CAST({} AS DOUBLE)", high.sql),
+        );
+        return Some(typed(
+            format!("CAST(trunc({a} + ({b} - {a}) * random()) AS INTEGER)"),
+            DatabricksType::Int,
+        ));
     }
     let numeric = |value: &Emitted| {
         constant_number(value).is_some()

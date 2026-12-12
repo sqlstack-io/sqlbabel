@@ -518,12 +518,13 @@ pub(crate) fn reset(
         catalog.path = None;
         return Ok(INERT_STATEMENT.to_owned());
     }
-    if let Some(at) = catalog
-        .unreset
+    if EVALUATION_SETTINGS
         .iter()
-        .position(|(setting, _)| setting.eq_ignore_ascii_case(named))
+        .any(|(setting, _)| setting.eq_ignore_ascii_case(named))
     {
-        catalog.unreset.remove(at);
+        catalog
+            .unreset
+            .retain(|(setting, _)| !setting.eq_ignore_ascii_case(named));
         return Ok(INERT_STATEMENT.to_owned());
     }
     match inert_kind(named) {

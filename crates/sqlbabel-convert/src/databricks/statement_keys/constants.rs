@@ -61,6 +61,13 @@ pub const ALTER_TABLE_KEYS: &[(&str, &str)] = &[
 ];
 /// The utility statements by the parser's kind, and their keys.
 pub const UTILITY_KEYS: &[(&str, &str)] = &[
+    ("CREATE TEMPORARY VIEW", TEMPORARY_VIEW_USING_KEY),
+    ("CREATE OR REPLACE TEMPORARY VIEW", TEMPORARY_VIEW_USING_KEY),
+    ("CREATE GLOBAL TEMPORARY VIEW", TEMPORARY_VIEW_USING_KEY),
+    (
+        "CREATE OR REPLACE GLOBAL TEMPORARY VIEW",
+        TEMPORARY_VIEW_USING_KEY,
+    ),
     ("BEGIN TRANSACTION", "stmt_begin"),
     ("BEGIN WORK", "stmt_begin"),
     ("COMMIT", "stmt_commit"),
@@ -130,6 +137,8 @@ pub const INSERT_DIRECTORY_HIVE_KEY: &str = "stmt_insert_overwrite_directory_hiv
 pub const AUTO_CDC_KEY: &str = "stmt_create_streaming_table_auto_cdc";
 /// The key of `CREATE STREAMING TABLE ... FLOW AUTO CDC [ONCE] FROM SNAPSHOT`, a form apart.
 pub const AUTO_CDC_SNAPSHOT_KEY: &str = "stmt_create_streaming_table_auto_cdc_snapshot";
+/// The key of `CREATE [OR REPLACE] [GLOBAL] TEMPORARY VIEW ... USING` a data source, which the parser keeps by its keywords; a temporary view `AS` a query is a `CREATE VIEW`.
+pub const TEMPORARY_VIEW_USING_KEY: &str = "stmt_create_temporary_view_using";
 /// The key of `CREATE MATERIALIZED VIEW`.
 pub const MATERIALIZED_VIEW_KEY: &str = "stmt_create_materialized_view";
 /// The key of `CREATE MATERIALIZED VIEW` with a `REFRESH POLICY`, a form apart.

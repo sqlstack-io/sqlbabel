@@ -163,6 +163,13 @@ pub enum Element {
     Float,
     /// `DOUBLE`.
     Double,
+    /// `DECIMAL(precision, scale)`, which no rule writes as text, since Java may write it in scientific notation.
+    Decimal {
+        /// Total digits, 1 to 38.
+        precision: u8,
+        /// Digits after the point.
+        scale: u8,
+    },
     /// The elements of `array()` or `array(NULL)`, `VOID`.
     Null,
 }
@@ -179,6 +186,7 @@ impl Element {
             Self::String => DatabricksType::String,
             Self::Float => DatabricksType::Float,
             Self::Double => DatabricksType::Double,
+            Self::Decimal { precision, scale } => DatabricksType::Decimal { precision, scale },
             Self::Null => DatabricksType::Null,
         }
     }
@@ -199,6 +207,9 @@ impl Element {
             DatabricksType::String => Some(Self::String),
             DatabricksType::Float => Some(Self::Float),
             DatabricksType::Double => Some(Self::Double),
+            DatabricksType::Decimal { precision, scale } => {
+                Some(Self::Decimal { precision, scale })
+            }
             DatabricksType::Null => Some(Self::Null),
             _ => None,
         }
@@ -334,6 +345,64 @@ impl DatabricksType {
             Self::Geometry(None) => "GEOMETRY(ANY)".to_owned(),
             Self::Geography(Some(srid)) => format!("GEOGRAPHY({srid})"),
             Self::Geography(None) => "GEOGRAPHY(ANY)".to_owned(),
+        }
+    }
+
+    /// The type as `TYPEOF` writes it, Spark's catalogString: lower-case names, `struct<name:type,...>`, `map<key,value>` and `array<element>` without spaces, a struct field's name as written; `None` for a field name that is no plain identifier or a string with an explicit collation, whose spellings no recording shows.
+    pub fn catalog_name(self) -> Option<String> {
+        match self {
+            Self::Array(element) => Some(format!("array<{}>", element.scalar().catalog_name()?)),
+            Self::Map(key, value) => Some(format!(
+                "map<{},{}>",
+                key.scalar().catalog_name()?,
+                value.scalar().catalog_name()?
+            )),
+            Self::Struct(fields) => {
+                let plain = |name: &str| {
+                    name.chars()
+                        .next()
+                        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                };
+                let fields: Option<Vec<String>> = fields
+                    .iter()
+                    .map(|field| {
+                        plain(field.name).then_some(())?;
+                        Some(format!(
+                            "{}:{}",
+                            field.name,
+                            field.data_type.catalog_name()?
+                        ))
+                    })
+                    .collect();
+                Some(format!("struct<{}>", fields?.join(",")))
+            }
+            Self::StructArray(fields) => {
+                Some(format!("array<{}>", Self::Struct(fields).catalog_name()?))
+            }
+            Self::LowerCaseString | Self::BinaryString => None,
+            Self::Boolean
+            | Self::TinyInt
+            | Self::SmallInt
+            | Self::Int
+            | Self::BigInt
+            | Self::Float
+            | Self::Double
+            | Self::Decimal { .. }
+            | Self::String
+            | Self::Binary
+            | Self::Date
+            | Self::Timestamp
+            | Self::TimestampNtz
+            | Self::Time
+            | Self::CoarseTime(_)
+            | Self::DayTimeInterval { .. }
+            | Self::YearMonthInterval { .. }
+            | Self::CalendarInterval
+            | Self::Null
+            | Self::Variant
+            | Self::Geometry(_)
+            | Self::Geography(_) => Some(self.name().to_ascii_lowercase()),
         }
     }
 

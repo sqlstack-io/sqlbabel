@@ -1660,6 +1660,10 @@ constructs = ["spelling:stmt_create_materialized_view"]
 forms = ["db.ddl.create-materialized-view"]
 
 [[link]]
+constructs = ["spelling:stmt_create_temporary_view_using"]
+forms = ["db.ddl.create-view.temporary-view-using"]
+
+[[link]]
 constructs = ["spelling:stmt_create_materialized_view_refresh_policy"]
 forms = ["db.ddl.create-materialized-view", "db.ddl.create-materialized-view-refresh-policy"]
 
@@ -1866,6 +1870,10 @@ forms = ["db.ddl.drop-function"]
 [[link]]
 constructs = ["syntax:stmt_create_materialized_view"]
 forms = ["db.ddl.create-materialized-view"]
+
+[[link]]
+constructs = ["syntax:stmt_create_temporary_view_using"]
+forms = ["db.ddl.create-view.temporary-view-using"]
 
 [[link]]
 constructs = ["syntax:stmt_create_materialized_view_refresh_policy"]

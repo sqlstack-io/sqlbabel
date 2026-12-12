@@ -30,6 +30,11 @@ fn given_random_draws_without_a_seed_when_running_then_duckdb_draws_over_the_ran
             sql: "SELECT typeof(uniform(0.5D, 1.5D)) AS r FROM explode(sequence(1, 2000)) AS t(i) GROUP BY ALL HAVING bool_and(uniform(0.5D, 1.5D) BETWEEN 0.5D AND 1.5D)",
             expected_value: r#"Text("double")"#,
         },
+        ChainValueTestCase {
+            description: "UNIFORM of INT bounds is an INT truncated toward zero, below the upper bound, for positive and negative bounds, as recorded",
+            sql: "SELECT typeof(min(u)) || ' ' || min(u) || ' ' || max(u) || ' ' || min(v) || ' ' || max(v) AS r FROM (SELECT uniform(10, 20) AS u, uniform(-20, -10) AS v FROM explode(sequence(1, 2000)) AS t(i))",
+            expected_value: r#"Text("int 10 19 -19 -10")"#,
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
@@ -66,10 +71,24 @@ fn given_a_seeded_or_unknown_random_draw_when_converting_then_it_is_refused() {
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
-            description: "UNIFORM of integer bounds, which Spark truncates toward zero and no recording yet shows, is refused",
-            sql: "SELECT uniform(1, 1000) AS r",
+            description: "UNIFORM of reversed INT bounds, which no recording shows, is refused",
+            sql: "SELECT uniform(20, 10) AS r",
             flags: &["--dialect", "databricks"],
             mention: "no rule converts UNIFORM of (INT, INT)",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "UNIFORM of SMALLINT bounds, whose SMALLINT draws no recording shows, is refused",
+            sql: "SELECT uniform(1S, 10S) AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "no rule converts UNIFORM of (SMALLINT, SMALLINT)",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "UNIFORM of BIGINT bounds, whose BIGINT draws no recording shows, is refused",
+            sql: "SELECT uniform(1L, 10L) AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "no rule converts UNIFORM of (BIGINT, BIGINT)",
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {

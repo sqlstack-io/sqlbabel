@@ -588,6 +588,28 @@ cases = ["cases/translation/functions/any-value.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.approx-count-distinct.t005"
+form = "db.functions.approx-count-distinct"
+kind = "type_combination"
+target = "INT"
+note = "approx_count_distinct of 150,000 distinct values over 400,000 rows, against the exact count, at the default relativeSD of 0.05. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-count-distinct.big.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.approx-count-distinct.t006"
+form = "db.functions.approx-count-distinct"
+kind = "type_combination"
+target = "INT"
+note = "approx_count_distinct of 300,000 distinct values at relativeSD 0.01, against the exact count. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-count-distinct.big.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.approx-count-distinct.t001"
 form = "db.functions.approx-count-distinct"
 kind = "type_combination"
@@ -629,6 +651,28 @@ note = "approx-count-distinct with a STRING value where the page documents INT."
 catches = "an error where Databricks accepts the value, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/approx-count-distinct.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.approx-percentile.t017"
+form = "db.functions.approx-percentile"
+kind = "type_combination"
+target = "INT"
+note = "approx_percentile at accuracy 100 over a permutation of 0 to 100,002: the estimate, the exact percentile_disc, the count of non-NULL values, and how many values lie below and at or below the estimate, which bound its rank. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-percentile.big.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.approx-percentile.t018"
+form = "db.functions.approx-percentile"
+kind = "type_combination"
+target = "INT"
+note = "approx_percentile at the default accuracy over 1,000,000 values skewed toward zero, with the count of non-NULL values and the estimate's rank bounds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-percentile.big.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -805,6 +849,28 @@ note = "approx-percentile with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/approx-percentile.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.approx-top-k.t007"
+form = "db.functions.approx-top-k"
+kind = "type_combination"
+target = "INT"
+note = "approx_top_k tracking 100 of 1,000 items whose counts all differ, over 1,000,000 rows: each returned item with its approximate count, its exact count and the row count its error bound depends on. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-top-k.big.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.approx-top-k.t008"
+form = "db.functions.approx-top-k"
+kind = "type_combination"
+target = "INT"
+note = "approx_top_k tracking more items than there are, whose counts all differ: each returned item with its approximate and exact counts, which agree. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-top-k.big.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -16050,7 +16116,7 @@ target = "BINARY"
 note = "ip-as-string with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-as-string.toml#t002_types_2"]
+cases = ["cases/translation/functions/ip-as-string.toml#t002_types_2", "cases/translation/functions/ip-as-string.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -22082,6 +22148,39 @@ cases = ["cases/translation/functions/minussign.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.minussignunary.t007"
+form = "db.functions.minussignunary"
+kind = "error_parity"
+target = "INT"
+note = "A minus written on 2147483648 makes an INT literal, so -2147483648 - 1 overflows INT. Hand-written for session 13."
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/minussignunary.literals.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.minussignunary.t008"
+form = "db.functions.minussignunary"
+kind = "error_parity"
+target = "INT"
+note = "A minus written on 9223372036854775808 makes a BIGINT literal, so -9223372036854775808 - 1 overflows BIGINT. Hand-written for session 13."
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/minussignunary.literals.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.minussignunary.t009"
+form = "db.functions.minussignunary"
+kind = "type_combination"
+target = "INT"
+note = "The signed literals at each boundary, typed INT, BIGINT and DECIMAL(19, 0), and a minus on a parenthesised 2147483648, which negates a BIGINT. Hand-written for session 13."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/minussignunary.literals.np.hand.toml#p003"]
+required = true
+
+[[obligation]]
 id = "db.functions.minussignunary.t001"
 form = "db.functions.minussignunary"
 kind = "type_combination"
@@ -23938,6 +24037,28 @@ note = "percentile with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/percentile.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.percentile-approx.t017"
+form = "db.functions.percentile-approx"
+kind = "type_combination"
+target = "INT"
+note = "percentile_approx at accuracy 50 over a permutation of 0 to 100,002, with the count of non-NULL values and the estimate's rank bounds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/percentile-approx.big.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.percentile-approx.t018"
+form = "db.functions.percentile-approx"
+kind = "type_combination"
+target = "INT"
+note = "percentile_approx at accuracy 20 over 1,000,000 values skewed toward zero, with the count of non-NULL values and the estimate's rank bounds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/percentile-approx.big.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -39330,6 +39451,28 @@ cases = ["cases/translation/functions/timestamp-millis.toml#t007_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.timestamp-nanos.t007"
+form = "db.functions.timestamp-nanos"
+kind = "type_combination"
+target = "BIGINT"
+note = "timestamp_nanos of BIGINT nanosecond counts before, at and after the epoch, cast to STRING so all nine fraction digits are recorded. Hand-written for session 13."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp-nanos.s13.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.timestamp-nanos.t008"
+form = "db.functions.timestamp-nanos"
+kind = "type_combination"
+target = "DECIMAL(10,2)"
+note = "timestamp_nanos of DECIMAL(10,2) counts with a fraction of a nanosecond, cast to STRING so the nine fraction digits show how the fraction is dropped. Hand-written for session 13."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp-nanos.s13.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.timestamp-nanos.t001"
 form = "db.functions.timestamp-nanos"
 kind = "type_combination"
@@ -44698,6 +44841,50 @@ cases = ["cases/translation/functions/tuple-union-theta-integer.toml#t006_wrong_
 required = true
 
 [[obligation]]
+id = "db.functions.typeof.t005"
+form = "db.functions.typeof"
+kind = "type_combination"
+target = "INT"
+note = "typeof of a struct whose first field name is upper case. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/typeof.nested.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.typeof.t006"
+form = "db.functions.typeof"
+kind = "type_combination"
+target = "INT"
+note = "typeof of a map from INT to STRING. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/typeof.nested.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.typeof.t007"
+form = "db.functions.typeof"
+kind = "type_combination"
+target = "INT"
+note = "typeof of an array of structs. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/typeof.nested.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.typeof.t008"
+form = "db.functions.typeof"
+kind = "type_combination"
+target = "INT"
+note = "typeof of a map from STRING to DECIMAL(10,2). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/typeof.nested.hand.toml#p004"]
+required = true
+
+[[obligation]]
 id = "db.functions.typeof.t001"
 form = "db.functions.typeof"
 kind = "type_combination"
@@ -44907,6 +45094,28 @@ cases = ["cases/translation/functions/uniform.props.hand.toml#q003"]
 required = true
 
 [[obligation]]
+id = "db.functions.uniform.t004"
+form = "db.functions.uniform"
+kind = "type_combination"
+target = "INT"
+note = "uniform over INT bounds: the least and greatest of 10,000 draws, for positive and for negative bounds, show whether the upper bound is reached and which way a draw rounds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uniform.props.hand.toml#q004"]
+required = true
+
+[[obligation]]
+id = "db.functions.uniform.t005"
+form = "db.functions.uniform"
+kind = "type_combination"
+target = "INT"
+note = "uniform over INT bounds: each value of 10,000 draws for positive and for negative bounds, and whether it was drawn about a tenth of the time, which shows which ten integers each range gives and that each is equally likely. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uniform.props.hand.toml#q005"]
+required = true
+
+[[obligation]]
 id = "db.functions.unix-date.t001"
 form = "db.functions.unix-date"
 kind = "type_combination"
@@ -45047,6 +45256,17 @@ note = "unix_nanos of nanosecond timestamps, which Databricks rejects: TIMESTAMP
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/unix-nanos.s12.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.unix-nanos.t007"
+form = "db.functions.unix-nanos"
+kind = "type_combination"
+target = "BIGINT"
+note = "unix_nanos of the TIMESTAMP_LTZ(9) values timestamp_nanos returns, which spell no nanosecond type name, so it returns each count back. Hand-written for session 13."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/unix-nanos.s13.hand.toml#p001"]
 required = true
 
 [[obligation]]
