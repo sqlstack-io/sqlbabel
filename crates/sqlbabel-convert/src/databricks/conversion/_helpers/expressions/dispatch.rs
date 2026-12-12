@@ -67,7 +67,8 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         }
         "neg" => {
             let neg = understood(payload, "neg", &["this"])?;
-            negated(expression(field(neg, "this"), site)?)
+            let signed = matches!(node_kind(field(neg, "this")), Some(("literal", _)));
+            negated(expression(field(neg, "this"), site)?, signed)
         }
         "add" | "sub" | "mul" => arithmetic(kind, payload, site),
         "div" | "mod" => division(kind, payload, site),

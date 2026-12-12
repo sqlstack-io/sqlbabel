@@ -17,6 +17,12 @@ fn given_typeof_of_a_nested_or_collated_value_when_converted_then_it_is_spark_ca
             expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
+            description: "an array of structs names its element struct in Spark's spelling, as recorded",
+            query: "SELECT typeof(array(named_struct('a', x1))) AS r FROM input",
+            expected_sql: &["'array<struct<a:int>>' AS \"r\""],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "a map has no space after its comma, as recorded",
             query: "SELECT typeof(map(x1, 'v')) AS r FROM input",
             expected_sql: &["'map<int,string>' AS \"r\""],

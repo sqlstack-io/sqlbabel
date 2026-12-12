@@ -166,7 +166,7 @@ DATED: str = "SELECT CURRENT_DATE() AS d"
         ),
         CommandLineTestCase(
             description="a Databricks query no Databricks rule proves",
-            sql="SELECT randn() AS r",
+            sql="SELECT uuid() AS r",
             arguments=("--no-config", "--dialect", "databricks"),
             options=ConvertOptions(no_config=True, dialect="databricks"),
             expected_converted=False,

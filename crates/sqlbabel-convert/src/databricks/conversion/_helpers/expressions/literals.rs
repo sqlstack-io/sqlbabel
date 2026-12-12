@@ -7,6 +7,7 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::texts::{
     as_number, read_text, text_column, try_read_text,
 };
+use crate::databricks::conversion::_helpers::functions::arrays::captured;
 use crate::databricks::conversion::_helpers::functions::dates::from_epoch;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
@@ -256,6 +257,22 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
     if let (DatabricksType::Struct(from), DatabricksType::Struct(to)) = (source.data_type, target) {
         return struct_cast(source, (from, to));
     }
+    if let (DatabricksType::StructArray(from), DatabricksType::StructArray(to)) =
+        (source.data_type, target)
+        && from != to
+    {
+        let element = typed(LAMBDA_ELEMENT.to_owned(), DatabricksType::Struct(from));
+        let cast = struct_cast(&element, (from, to))?;
+        return (!captured(&source.sql)).then(|| {
+            typed(
+                format!(
+                    "list_transform({}, lambda {LAMBDA_ELEMENT}: {})",
+                    source.sql, cast.sql
+                ),
+                target,
+            )
+        });
+    }
     if let (DatabricksType::Array(element), DatabricksType::String) = (source.data_type, target) {
         let written =
             !matches!(element, Element::Null | Element::Decimal { .. }) && !element.is_float();
@@ -344,15 +361,23 @@ fn array_text(source: &Emitted) -> Emitted {
     )
 }
 
-/// A unary minus; on a literal number it folds into the literal, typed by its digits alone, and a STRING column is read as DOUBLE first.
-pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
+/// A unary minus; on a literal number it folds into the literal, typed as the signed literal Spark's grammar reads where the minus is `signed`, written on the literal, and as the operand otherwise, `-(2147483648)` a BIGINT; any other number or interval is its [`negation`]; a STRING column is read as DOUBLE first.
+pub(crate) fn negated(operand: Emitted, signed: bool) -> Result<Emitted, Refusal> {
     let operand = as_number(operand, DatabricksType::Double);
     match (&operand.literal, operand.data_type) {
-        (Some(Literal::Number(digits)), _) if !digits.starts_with('-') => {
-            number(&format!("-{digits}"))
+        (Some(Literal::Number(digits)), data_type) if !digits.starts_with('-') => {
+            let folded = number(&format!("-{digits}"))?;
+            Ok(match signed || folded.data_type == data_type {
+                true => folded,
+                false => Emitted {
+                    sql: format!("CAST(-{digits} AS {})", data_type.duckdb_name()),
+                    data_type,
+                    ..folded
+                },
+            })
         }
         (_, data_type) if data_type.is_numeric() || data_type.is_ansi_interval() => {
-            Ok(typed(format!("(- {})", operand.sql), data_type))
+            Ok(negation(&operand))
         }
         _ => Err(refused(
             "neg",
@@ -364,7 +389,15 @@ pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
     }
 }
 
-/// A number typed as Databricks types it, `-2147483648` a negated BIGINT and a whole number past BIGINT a DECIMAL of scale 0: INT, BIGINT, DECIMAL or DOUBLE.
+/// The minus of the number or interval `operand` in its type; an integer is subtracted from 0, which DuckDB keeps in the type and raises on overflow as Databricks does, where it would fold `-` of a constant such as `CAST(-128 AS TINYINT)` into a wider type.
+pub(crate) fn negation(operand: &Emitted) -> Emitted {
+    match operand.data_type.is_integral() {
+        true => typed(format!("(0 - {})", operand.sql), operand.data_type),
+        false => typed(format!("(- {})", operand.sql), operand.data_type),
+    }
+}
+
+/// A number typed as Databricks types it, the sign part of the literal as in Spark's grammar (`MINUS? INTEGER_VALUE`), so `-2147483648` is an INT, `-9223372036854775808` a BIGINT and a whole number past BIGINT a DECIMAL of scale 0: INT, BIGINT, DECIMAL or DOUBLE.
 fn number(value: &str) -> Result<Emitted, Refusal> {
     let digits = value.strip_prefix('-').unwrap_or(value);
     let (mantissa, exponent) = match digits.split_once(['e', 'E']) {
@@ -399,9 +432,10 @@ fn number(value: &str) -> Result<Emitted, Refusal> {
         });
     }
     if !mantissa.contains('.') {
+        let magnitude = |max: u64| max + u64::from(value.starts_with('-'));
         let data_type = match whole.parse::<u64>() {
-            Ok(number) if number <= i32::MAX as u64 => Some(DatabricksType::Int),
-            Ok(number) if number <= i64::MAX as u64 => Some(DatabricksType::BigInt),
+            Ok(number) if number <= magnitude(i32::MAX as u64) => Some(DatabricksType::Int),
+            Ok(number) if number <= magnitude(i64::MAX as u64) => Some(DatabricksType::BigInt),
             _ => None,
         };
         if let Some(data_type) = data_type {

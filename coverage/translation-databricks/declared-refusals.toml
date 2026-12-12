@@ -127,18 +127,6 @@ statements = [
 ]
 
 [[refused]]
-id = "struct-array-element"
-refusal = "SBL0002"
-construct = "cast:OBJECT"
-reason = "MAP_FROM_ENTRIES of an array of structs that the input fixture casts in. No rule maps an ARRAY whose elements are structs to DuckDB yet, so convert refuses the fixture's cast; the conversion of nested arrays and structs that will map it is still in progress."
-receipts = [
-  "translation/functions/map-from-entries.structs.np.hand.toml#p001",
-]
-statements = [
-  "translation/functions/map-from-entries.structs.np.hand.toml#p001",
-]
-
-[[refused]]
 id = "time-window-function"
 refusal = "SBL0002"
 construct = "fn:WINDOW"
@@ -148,4 +136,64 @@ receipts = [
 ]
 statements = [
   "translation/functions/window.literal.np.hand.toml#p001",
+]
+
+[[refused]]
+id = "seeded-rand"
+refusal = "SBL0002"
+construct = "fn:RAND"
+reason = "RAND(7) = RAND(7) on each row of the input. Spark gives each partition its own XORShiftRandom seeded with the seed plus the partition's index, so a seeded value depends on how the cluster partitions the rows, which the query does not fix and DuckDB cannot know. No rule can reproduce it, so convert refuses a seeded draw; the unseeded draws convert under random_draws."
+receipts = [
+  "translation/functions/rand.props.hand.toml#q003",
+]
+statements = [
+  "translation/functions/rand.props.hand.toml#q003",
+]
+
+[[refused]]
+id = "seeded-randn"
+refusal = "SBL0002"
+construct = "fn:RANDN"
+reason = "RANDN(7) = RANDN(7) on each row of the input. Spark gives each partition its own XORShiftRandom seeded with the seed plus the partition's index, so a seeded value depends on how the cluster partitions the rows, which the query does not fix and DuckDB cannot know. No rule can reproduce it, so convert refuses a seeded draw; the unseeded draws convert under random_draws."
+receipts = [
+  "translation/functions/randn.props.hand.toml#q002",
+]
+statements = [
+  "translation/functions/randn.props.hand.toml#q002",
+]
+
+[[refused]]
+id = "seeded-random"
+refusal = "SBL0002"
+construct = "fn:RANDOM"
+reason = "RANDOM(7) = RANDOM(7) on each row of the input. Spark gives each partition its own XORShiftRandom seeded with the seed plus the partition's index, so a seeded value depends on how the cluster partitions the rows, which the query does not fix and DuckDB cannot know. No rule can reproduce it, so convert refuses a seeded draw; the unseeded draws convert under random_draws."
+receipts = [
+  "translation/functions/random.props.hand.toml#q002",
+]
+statements = [
+  "translation/functions/random.props.hand.toml#q002",
+]
+
+[[refused]]
+id = "seeded-randstr"
+refusal = "SBL0002"
+construct = "fn:RANDSTR"
+reason = "RANDSTR(6, 7) = RANDSTR(6, 7) on each row of the input. Spark gives each partition its own XORShiftRandom seeded with the seed plus the partition's index, so a seeded value depends on how the cluster partitions the rows, which the query does not fix and DuckDB cannot know. No rule can reproduce it, so convert refuses a seeded draw; the unseeded draws convert under random_draws."
+receipts = [
+  "translation/functions/randstr.props.hand.toml#q002",
+]
+statements = [
+  "translation/functions/randstr.props.hand.toml#q002",
+]
+
+[[refused]]
+id = "seeded-uniform"
+refusal = "SBL0002"
+construct = "fn:UNIFORM"
+reason = "UNIFORM(1, 1000, 7) = UNIFORM(1, 1000, 7) on each row of the input. Spark gives each partition its own XORShiftRandom seeded with the seed plus the partition's index, so a seeded value depends on how the cluster partitions the rows, which the query does not fix and DuckDB cannot know. No rule can reproduce it, so convert refuses a seeded draw; the unseeded draws convert under random_draws."
+receipts = [
+  "translation/functions/uniform.props.hand.toml#q003",
+]
+statements = [
+  "translation/functions/uniform.props.hand.toml#q003",
 ]

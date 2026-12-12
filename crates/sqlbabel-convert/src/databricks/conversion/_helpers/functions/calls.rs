@@ -528,7 +528,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     };
     use DatabricksType as T;
     let result = match (name, value.data_type) {
-        ("COUNT", T::CalendarInterval) if distinct => None,
+        ("COUNT", T::CalendarInterval | T::StructArray(_)) if distinct => None,
         ("COUNT", shape) if distinct && shape.is_shape() => None,
         ("COUNT", T::Array(element)) if distinct && element.is_float() => {
             return Err(outside_function(name, FLOAT_ELEMENTS.to_owned()));
@@ -537,7 +537,12 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         (_, T::Null) => None,
         (
             "MIN" | "MAX",
-            T::Array(_) | T::Map(..) | T::Struct(_) | T::Variant | T::CalendarInterval,
+            T::Array(_)
+            | T::Map(..)
+            | T::Struct(_)
+            | T::StructArray(_)
+            | T::Variant
+            | T::CalendarInterval,
         ) => None,
         ("MIN" | "MAX", shape) if shape.is_shape() => None,
         ("MIN" | "MAX", data_type) => Some(typed(call, data_type)),
@@ -1220,7 +1225,9 @@ fn same_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
                         ),
                     ));
                 }
-                Some(DatabricksType::Array(_)) if ORDERING_FUNCTIONS.contains(&name) => {
+                Some(DatabricksType::Array(_) | DatabricksType::StructArray(_))
+                    if ORDERING_FUNCTIONS.contains(&name) =>
+                {
                     return Err(refused_function(
                         name,
                         format!(

@@ -14,6 +14,7 @@ pub(crate) mod lambdas;
 pub(crate) mod maps;
 pub(crate) mod maths;
 pub(crate) mod numbers;
+pub(crate) mod randoms;
 pub(crate) mod regexes;
 pub(crate) mod rewrites;
 pub(crate) mod statistics;

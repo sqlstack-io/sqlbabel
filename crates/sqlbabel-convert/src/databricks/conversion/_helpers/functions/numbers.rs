@@ -4,7 +4,9 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
 use crate::databricks::conversion::_helpers::expressions::bitwise::shifted;
-use crate::databricks::conversion::_helpers::expressions::literals::{bound, cast_value, typed};
+use crate::databricks::conversion::_helpers::expressions::literals::{
+    bound, cast_value, negation, typed,
+};
 use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, comparable, whole_text,
 };
@@ -575,11 +577,11 @@ fn null_if_zero(values: &[Emitted]) -> Option<Emitted> {
     Some(typed(format!("nullif({}, 0)", value.sql), value.data_type))
 }
 
-/// `NEGATIVE(x)`: the unary minus, raising on overflow in both engines.
+/// `NEGATIVE(x)`: the unary minus of a number or interval, raising on overflow in both engines.
 fn negative(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
     match value.data_type.is_numeric() || value.data_type.is_ansi_interval() {
-        true => Some(typed(format!("(- {})", value.sql), value.data_type)),
+        true => Some(negation(value)),
         false => None,
     }
 }

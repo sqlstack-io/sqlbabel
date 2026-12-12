@@ -1,0 +1,111 @@
+use crate::helpers::databricks_column;
+use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
+
+#[test]
+fn given_recorded_shapes_and_srids_when_running_then_duckdb_returns_what_databricks_returned() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "ST_SETSRID of a column SRID keeps each row's SRID, and NULL for a NULL shape or SRID",
+            sql: "SELECT st_srid(st_setsrid(st_geomfromtext(x1), x2)) AS r FROM VALUES \
+                  ('POINT(1 2)', 4326), ('LINESTRING(0 0, 1 1)', 3857), ('POINT(1 2)', 0), \
+                  (CAST(NULL AS STRING), 4326), ('POINT(1 2)', CAST(NULL AS INT)) AS t(x1, x2)",
+            expected_value: "Int(4326), Int(3857), Int(0), Null, Null",
+        },
+        ChainValueTestCase {
+            description: "ST_SETSRID keeps the shape, written back as WKT",
+            sql: "SELECT st_astext(st_setsrid(st_geomfromtext(x1), x2)) AS r FROM VALUES \
+                  ('POINT(1 2)', 4326), ('LINESTRING(0 0, 1 1)', 3857), ('POINT(1 2)', CAST(NULL AS INT)) AS t(x1, x2)",
+            expected_value: r#"Text("POINT(1 2)"), Text("LINESTRING(0 0,1 1)"), Null"#,
+        },
+        ChainValueTestCase {
+            description: "ST_GEOMFROMTEXT with a literal SRID types the shape with that SRID",
+            sql: "SELECT st_srid(st_geomfromtext(x1, 4326)) AS r FROM VALUES ('POINT(1 2)'), ('LINESTRING(0 0,1 1)') AS t(x1)",
+            expected_value: "Int(4326), Int(4326)",
+        },
+        ChainValueTestCase {
+            description: "ST_GEOMFROMWKB with a literal SRID types the shape with that SRID, NULL for NULL bytes",
+            sql: "SELECT st_srid(st_geomfromwkb(x1, 3857)) AS r FROM VALUES \
+                  (X'0101000000000000000000F03F0000000000000040'), (CAST(NULL AS BINARY)) AS t(x1)",
+            expected_value: "Int(3857), Null",
+        },
+        ChainValueTestCase {
+            description: "ST_GEOMFROMTEXT reads WKT in any letter case and with runs of spaces, as Databricks does",
+            sql: "SELECT st_astext(st_geomfromtext(x1)) AS r FROM VALUES ('point ( 1   2 )'), ('LineString(0 0,  1 1)') AS t(x1)",
+            expected_value: r#"Text("POINT(1 2)"), Text("LINESTRING(0 0,1 1)")"#,
+        },
+        ChainValueTestCase {
+            description: "a GEOGRAPHY result column is written as Databricks returns it, SRID=4326 and its WKT",
+            sql: "SELECT st_geogfromtext(x1) AS r FROM VALUES ('POINT(1 2)'), ('LINESTRING(0 0,1 1)'), (CAST(NULL AS STRING)) AS t(x1)",
+            expected_value: r#"Text("SRID=4326;POINT(1 2)"), Text("SRID=4326;LINESTRING(0 0,1 1)"), Null"#,
+        },
+        ChainValueTestCase {
+            description: "TO_GEOGRAPHY reads WKT with or without the SRID=4326 prefix",
+            sql: "SELECT to_geography(x1) AS r FROM VALUES ('POINT(1 2)'), ('SRID=4326;POINT(1 2)') AS t(x1)",
+            expected_value: r#"Text("SRID=4326;POINT(1 2)"), Text("SRID=4326;POINT(1 2)")"#,
+        },
+        ChainValueTestCase {
+            description: "ST_GEOMFROMWKB reads a big-endian 2D point as its own little-endian WKB",
+            sql: "SELECT hex(st_asbinary(st_geomfromwkb(x1))) AS r FROM VALUES (X'00000000013FF00000000000004000000000000000') AS t(x1)",
+            expected_value: r#"Text("0101000000000000000000F03F0000000000000040")"#,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_shape_or_srid_no_recording_shows_when_running_then_duckdb_raises() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "ST_SETSRID of a column SRID no recording shows raises rather than guessing whether Databricks accepts it",
+            sql: "SELECT st_srid(st_setsrid(st_geomfromtext(x1), x2)) AS r FROM VALUES ('POINT(1 2)', 1234) AS t(x1, x2)",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "ST_SETSRID evaluates its shape before its SRID, so text that is no WKT raises even beside a NULL SRID",
+            sql: "SELECT st_srid(st_setsrid(st_geomfromtext(x1), x2)) AS r FROM VALUES ('not wkt', CAST(NULL AS INT)) AS t(x1, x2)",
+            expected_mention: "the text is no WKT shape",
+        },
+        RunErrorTestCase {
+            description: "the GEOGRAPHY readers read only WKT written as its shape is, as no recording shows them reading another letter case",
+            sql: "SELECT st_astext(st_geogfromtext(x1)) AS r FROM VALUES ('point(1 2)') AS t(x1)",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "TO_GEOGRAPHY of an SRID=3857 prefix, which no recording shows, raises",
+            sql: "SELECT st_astext(to_geography(x1)) AS r FROM VALUES ('SRID=3857;POINT(1 2)') AS t(x1)",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "a GEOMETRY result column still raises, as no recording shows how Databricks returns one",
+            sql: "SELECT st_geomfromtext(x1) AS r FROM VALUES ('POINT(1 2)') AS t(x1)",
+            expected_mention: "no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value",
+        },
+        RunErrorTestCase {
+            description: "big-endian EWKB of a point with SRID 4326, which DuckDB reads as the bare point, raises",
+            sql: "SELECT st_astext(st_geomfromwkb(x1)) AS r FROM VALUES (X'0020000001000010E63FF00000000000004000000000000000') AS t(x1)",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "WKT with a tab between coordinates, a spacing no recording shows, raises",
+            sql: "SELECT st_astext(st_geomfromtext(concat('POINT(1', char(9), '2)'))) AS r",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}

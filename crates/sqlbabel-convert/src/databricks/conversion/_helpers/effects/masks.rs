@@ -1,6 +1,7 @@
 //! Column masks: `ALTER TABLE ... ALTER COLUMN c SET MASK f` and `DROP MASK`, kept in the catalog, and each later read of a masked table rewritten to read `f(c)` in the column's place, as Databricks returns it.
 
 use serde_json::{Map, Value, json};
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::effects::catalog::{
@@ -20,7 +21,7 @@ use crate::databricks::conversion::constants::{
 pub(crate) fn mask_action(
     table: &str,
     payload: &Value,
-    catalog: &mut Catalog,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let properties = payload
         .as_object()
@@ -76,15 +77,24 @@ pub(crate) fn mask_action(
         ));
     }
     let function = object_name(field(constraint, "this"))?;
-    let data_type = catalog.relation(table)?.column(&column)?.data_type;
-    let fits = catalog.function(&function).is_some_and(|function| {
+    masked_column("alter_table", (table, &column, &function), catalog)
+}
+
+/// The column `column` of the table or materialized view `table` masked by the SQL function `function`, kept in the catalog, so each later read applies it; DuckDB runs nothing. Only a SQL function the case created, not temporary, of one parameter and a result of the column's type converts; any other is refused as statement kind `kind`.
+pub(crate) fn masked_column(
+    kind: &str,
+    (table, column, function): (&str, &str, &str),
+    catalog: &mut Catalog,
+) -> Result<String, Refusal> {
+    let data_type = catalog.relation(table)?.column(column)?.data_type;
+    let fits = catalog.function(function).is_some_and(|function| {
         !function.temporary
             && matches!(function.parameters.as_slice(), [parameter] if parameter.data_type == data_type)
             && matches!(function.returns, Returns::Value(returned, _) if returned == data_type)
     });
     if !fits {
         return Err(refused(
-            "alter_table",
+            kind,
             format!(
                 "no rule masks a {} column with `{function}`: only a SQL function the case created, not temporary, of one parameter and a result of the column's type converts",
                 data_type.name()
@@ -92,9 +102,9 @@ pub(crate) fn mask_action(
         ));
     }
     let relation = catalog.relation_mut(table)?;
-    let column = relation.column(&column)?.name.clone();
+    let column = relation.column(column)?.name.clone();
     relation.masks.retain(|(masked, _)| *masked != column);
-    relation.masks.push((column, function));
+    relation.masks.push((column, function.to_owned()));
     Ok(INERT_STATEMENT.to_owned())
 }
 

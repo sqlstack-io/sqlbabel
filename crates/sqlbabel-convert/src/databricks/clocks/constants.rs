@@ -28,3 +28,26 @@ pub(crate) const CLOCK_IN_TRANSACTION_REASON: &str = "no rule converts a clock r
 pub(crate) const CLOCK_DEFAULT_REASON: &str = "no rule converts a column default that reads the clock, which Databricks reads per inserting statement and DuckDB once per transaction";
 /// The one precision a timestamp clock keeps as DuckDB reads it: microseconds, Databricks' default.
 pub(crate) const CLOCK_PRECISION: &str = "6";
+/// The spellings of the time zone setting in `SET`.
+pub(crate) const TIME_ZONE_NAMES: &[&str] = &["TIME ZONE", "TIMEZONE"];
+/// ICU's placeholder for a zone it does not know: DuckDB sets it without an error and reads times in UTC there.
+pub(crate) const UNKNOWN_ICU_ZONE: &str = "Etc/Unknown";
+/// The zone both engines name alike besides `Area/Place` names.
+pub(crate) const UTC_ZONE: &str = "UTC";
+/// Why a statement reading or writing times is refused once the script sets a zone other than UTC, before the zone.
+pub(crate) const SCRIPT_ZONE_REASON: &str = "session_zone: no rule converts a statement reading or writing times after the script sets the session time zone to";
+/// The functions a statement may call under a session zone other than UTC: those recorded reading times in that zone as DuckDB, set to it, reads them.
+pub(crate) const ZONE_RECORDED_READS: &[&str] = &["FROM_UNIXTIME", "HOUR", "TO_DATE"];
+/// The calls of ZONE_RECORDED_READS recorded reading ZONE_RECORDED_INSTANT of a literal under a session zone.
+pub(crate) const ZONE_INSTANT_READERS: &[&str] = &["HOUR", "TO_DATE"];
+/// The instant ZONE_INSTANT_READERS are recorded reading under a session zone.
+pub(crate) const ZONE_RECORDED_INSTANT: &str = "TIMESTAMP_SECONDS";
+/// The literal kinds TIMESTAMP, on both sides of `=`, and ZONE_RECORDED_INSTANT are recorded reading under any session zone: epoch seconds, an instant.
+pub(crate) const ZONE_RECORDED_TIMESTAMP_ARGUMENTS: &[&str] = &["number"];
+/// The literal kind TIMESTAMP reads as the start of its day in the session zone, recorded only under ZONE_RECORDED_MIDNIGHTS.
+pub(crate) const ZONE_MIDNIGHT_ARGUMENT: &str = "date";
+/// The session zones recorded reading a DATE's start of day as DuckDB does: zones whose local midnight is never repeated. Where a transition repeats midnight, DuckDB takes the later offset and Java's start of day probably the earlier one.
+pub(crate) const ZONE_RECORDED_MIDNIGHTS: &[&str] = &["Asia/Kolkata"];
+/// Why, after the zone: the conversions of times hold for a UTC session only, beyond ZONE_RECORDED_READS.
+pub(crate) const SCRIPT_ZONE_DETAIL: &str =
+    "where Databricks reads and writes times in that zone and the converted SQL reads them in UTC";

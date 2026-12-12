@@ -25,12 +25,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {
-            description: "decimal literals keep their digits, a negated 2^31 is BIGINT, 1e3 is DOUBLE",
+            description: "decimal literals keep their digits, a signed -2^31 is INT, 1e3 is DOUBLE",
             query: "SELECT 2.50 AS d, 0.01 AS e, 2147483648 AS b, -2147483648 AS n, 1e3 AS f FROM input",
             expected_sql: &[
                 "CAST(2.50 AS DECIMAL(3, 2)) AS \"d\"",
                 "CAST(0.01 AS DECIMAL(2, 2)) AS \"e\"",
-                "CAST(-2147483648 AS BIGINT) AS \"n\"",
+                "-2147483648 AS \"n\"",
             ],
             expected_types: &[
                 DatabricksType::Decimal {
@@ -42,7 +42,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                     scale: 2,
                 },
                 DatabricksType::BigInt,
-                DatabricksType::BigInt,
+                DatabricksType::Int,
                 DatabricksType::Double,
             ],
         },
@@ -198,12 +198,17 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
         },
         ConvertTestCase {
             description: "TYPEOF is the type's lower-case name, and TRY_MAKE_TIMESTAMP checks the hour DuckDB would roll over",
-            query: "SELECT typeof(x1) AS t, try_make_timestamp(x1, 1, 1, x1, 0, 0) AS m FROM input",
+            query: "SELECT typeof(x1) AS t, try_make_timestamp(x1, 1, 1, x1, 0, 0) AS m, typeof(array(x1)) AS a FROM input",
             expected_sql: &[
                 "'int' AS \"t\"",
+                "'array<int>' AS \"a\"",
                 "NOT (\"x1\" BETWEEN 0 AND 23 AND 0 BETWEEN 0 AND 59",
             ],
-            expected_types: &[DatabricksType::String, DatabricksType::Timestamp],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::Timestamp,
+                DatabricksType::String,
+            ],
         },
         ConvertTestCase {
             description: "PMOD wraps its INT sum as Java does, and UNIX_SECONDS rounds before 1970 down",
