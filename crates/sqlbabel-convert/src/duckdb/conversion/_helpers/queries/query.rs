@@ -18,7 +18,9 @@ use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE};
+use crate::duckdb::conversion::constants::{
+    DOUBLE_ZERO, FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE, ZERO_SIGN_MERGE_REFUSAL,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
 /// The BigQuery SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -602,11 +604,30 @@ pub(crate) fn constant_relation(
         if types.any(|other| other != data_type) {
             return Err(refusal.clone());
         }
-        if data_type == DuckdbType::Struct {
-            structs.push((
-                column.clone(),
-                struct_layout(rows, index).ok_or_else(|| refusal.clone())?,
-            ));
+        let merges = match data_type {
+            DuckdbType::Double => {
+                mixed_zero_signs(rows.iter().map(|row| row[index].constant.as_ref()))
+            }
+            DuckdbType::Struct => {
+                let layout = struct_layout(rows, index).ok_or_else(|| refusal.clone())?;
+                let merges = layout.iter().enumerate().any(|(position, member)| {
+                    member.data_type == DuckdbType::Double && member_merges(rows, index, position)
+                });
+                structs.push((column.clone(), layout));
+                merges
+            }
+            DuckdbType::List(element) | DuckdbType::Array { element, .. }
+                if element.get() == DuckdbType::Double =>
+            {
+                equal_but_signed(rows.iter().map(|row| row[index].constant.as_ref()))
+            }
+            _ => false,
+        };
+        if merges {
+            return Err(Refusal {
+                reason: ZERO_SIGN_MERGE_REFUSAL.to_owned(),
+                ..refusal.clone()
+            });
         }
         if rows
             .iter()
@@ -632,6 +653,65 @@ pub(crate) fn constant_relation(
         ..Scope::default()
     };
     Ok((selects, scope))
+}
+
+/// Whether BigQuery may merge `values`, a DOUBLE column's value in each row, into one zero: every value that is not NULL is a zero, and both signs appear. BigQuery merges a column whose every row holds an equal constant, and a row of another value keeps them apart.
+fn mixed_zero_signs<'a>(values: impl Iterator<Item = Option<&'a Constant>>) -> bool {
+    let mut signs: Vec<bool> = Vec::new();
+    for value in values {
+        match value {
+            Some(Constant::Double(value)) if *value == DOUBLE_ZERO => {
+                signs.push(value.is_sign_negative());
+            }
+            Some(Constant::Null) => {}
+            Some(_) => return false,
+            None => return true,
+        }
+    }
+    signs.contains(&true) && signs.contains(&false)
+}
+
+/// Whether BigQuery may merge the DOUBLE member at `position` of STRUCT column `index` of `rows` into one zero.
+fn member_merges(rows: &[Vec<Emitted>], index: usize, position: usize) -> bool {
+    mixed_zero_signs(rows.iter().map(|row| struct_member(&row[index], position)))
+}
+
+/// Whether BigQuery may merge `values`, a list column's value in each row: every value that is not NULL is [`merged`] with the others, though their zeros' signs differ. BigQuery merges a column whose every row holds an equal constant.
+fn equal_but_signed<'a>(values: impl Iterator<Item = Option<&'a Constant>>) -> bool {
+    let mut known: Vec<&Constant> = Vec::new();
+    for value in values {
+        match value {
+            Some(Constant::Null) => {}
+            Some(value) => known.push(value),
+            None => return true,
+        }
+    }
+    let Some(first) = known.first() else {
+        return false;
+    };
+    let spelled = format!("{first:?}");
+    known.iter().all(|value| merged(value, first))
+        && known.iter().any(|value| format!("{value:?}") != spelled)
+}
+
+/// Whether BigQuery takes constants `a` and `b` as one value when it merges them: as equal, with -0.0 equal to 0.0 and any NaN equal to another.
+fn merged(a: &Constant, b: &Constant) -> bool {
+    match (a, b) {
+        (Constant::Double(a), Constant::Double(b)) => a == b || (a.is_nan() && b.is_nan()),
+        (Constant::List(a), Constant::List(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| merged(a, b))
+        }
+        (a, b) => a == b,
+    }
+}
+
+/// The value of the member at `position` of the STRUCT `cell`: NULL where the STRUCT is NULL, and none where conversion does not know it.
+fn struct_member(cell: &Emitted, position: usize) -> Option<&Constant> {
+    match &cell.constant {
+        Some(Constant::Struct(members)) => members.get(position).map(|(_, _, value)| value),
+        Some(Constant::Null) => Some(&Constant::Null),
+        _ => None,
+    }
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.

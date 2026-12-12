@@ -413,6 +413,8 @@ pub const TRY_CAST_KIND: &str = "try_cast";
 pub const MAX_DECIMAL_PRECISION: u8 = 38;
 /// Zero as a DOUBLE, which equals -0.
 pub const DOUBLE_ZERO: f64 = 0.0;
+/// Why a DOUBLE column, a list of DOUBLEs, or a STRUCT that may hold one, of a set operation is refused unless its rows are literals that are not equal values holding zeros of both signs.
+pub const ZERO_SIGN_MERGE_REFUSAL: &str = "where each branch of a UNION ALL holds an equal constant in a column, BigQuery returns the first branch's constant in every row, so 0.0 and -0.0 would merge, and BigQuery may fold any value this statement reads to a constant; a DOUBLE column, a list of DOUBLEs, or a STRUCT that may hold one, converts only where every row is a literal and the rows are not equal values holding zeros of both signs";
 /// The fractional digits BigQuery's NUMERIC holds.
 pub const NUMERIC_SCALE: u8 = 9;
 /// The most digits of a DECIMAL DuckDB stores in 64 bits, where it keeps a product of two such DECIMALs and raises past them.

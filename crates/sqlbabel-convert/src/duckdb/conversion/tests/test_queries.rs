@@ -592,6 +592,11 @@ fn given_a_recursive_cte_bigquery_rejects_when_converted_then_it_is_refused() {
             expected_reason: "other types than its first term",
         },
         RefuseTestCase {
+            description: "a DOUBLE counter, as the first term and each step are branches of a UNION ALL whose zeros BigQuery may merge",
+            query: "WITH RECURSIVE input AS (SELECT 1 AS ordinal), r(n) AS (SELECT CAST(1 AS DOUBLE) UNION ALL SELECT n + 1 FROM r WHERE n < 4) SELECT n FROM r",
+            expected_reason: "holding zeros of both signs",
+        },
+        RefuseTestCase {
             description: "WITH RECURSIVE inside a subquery, which BigQuery takes only at the top",
             query: "WITH input AS (SELECT 1 AS ordinal) SELECT n FROM (WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 4) SELECT n FROM r)",
             expected_reason: "only at the top of a query",
