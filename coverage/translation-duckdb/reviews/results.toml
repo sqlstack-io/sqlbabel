@@ -259,3 +259,15 @@ subject = "declared-refusal:json-syntax-raise"
 sha256 = "d8be4dc24d83c4b8ee31d4b3008e3a40ba2e933581b374a9f575b38bbd37793f"
 scope = "full"
 reviewed_utc = "2026-12-12T11:05:49Z"
+
+[[signoff]]
+subject = "declared-refusal:zero-sign-ties"
+sha256 = "fb16d3e4b33f6528333b6b559b85932ceba32648d2a5e3e8d50e16a9dd8dd28f"
+scope = "full"
+reviewed_utc = "2026-12-12T12:25:43Z"
+
+[[signoff]]
+subject = "declared-refusal:pattern-quote-raise"
+sha256 = "09bd2ffbc5f5a557622c039bcf9c1020e1795a1c039a416ae743ca6b6e026c64"
+scope = "full"
+reviewed_utc = "2026-12-12T12:25:43Z"

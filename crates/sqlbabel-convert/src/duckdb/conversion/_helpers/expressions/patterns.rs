@@ -243,7 +243,7 @@ fn matched(name: &str, args: &[Emitted], full: bool, site: Site<'_>) -> Result<E
             site.log.divergence(PATTERN_QUOTE_DIVERGENCE, name);
             return Ok(computed(
                 format!(
-                    r"CASE WHEN {0} IS NULL THEN NULL WHEN REGEXP_CONTAINS('', {0} || '|') THEN REGEXP_CONTAINS({1}, CONCAT(r'{flags}\A(?:', {0}, r')\z')) ELSE ERROR({2}) END",
+                    r"CASE WHEN {0} IS NULL OR {1} IS NULL THEN NULL WHEN REGEXP_CONTAINS('', {0} || '|') THEN REGEXP_CONTAINS({1}, CONCAT(r'{flags}\A(?:', {0}, r')\z')) ELSE ERROR({2}) END",
                     pattern.operand(),
                     x.sql,
                     string_literal(UNWRAPPED_PATTERN_ERROR)
@@ -646,6 +646,16 @@ pub(crate) fn capturing_only(pattern: &str, keep: usize) -> Option<String> {
                         written.push(opening);
                     }
                 }
+            }
+            '[' if in_class && characters.get(index + 1) == Some(&':') => {
+                let rest: String = characters[index + 1..].iter().collect();
+                let mut named = rest.chars().peekable();
+                let length = match named_class(&mut named) {
+                    true => 1 + rest.chars().count() - named.count(),
+                    false => 1,
+                };
+                written.extend(&characters[index..index + length]);
+                index += length - 1;
             }
             ']' if in_class => {
                 in_class = false;

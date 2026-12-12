@@ -42,17 +42,17 @@ const BLOB_TEXT_ERROR: &str = "Conversion Error: Invalid hex escape code encount
 /// Why a guard raises on number text DuckDB may read and BigQuery cannot read alike.
 const UNREAD_TEXT: &str = "DuckDB reads this number text, with an underscore, a 0b prefix, 30 digits in a row or an exponent past 9, where BigQuery cannot read it alike";
 /// Why a guard raises on DECIMAL text DuckDB may read and BigQuery cannot read alike.
-const UNREAD_DECIMAL_TEXT: &str = "DuckDB reads this DECIMAL text, with an underscore, 30 digits in a row or an exponent, where BigQuery cannot read it alike";
+const UNREAD_DECIMAL_TEXT: &str = "DuckDB reads this DECIMAL text, with an underscore, 30 digits in a row or a number with an exponent, where BigQuery cannot read it alike";
 /// The most digits after the point a NUMERIC holds.
 const NUMERIC_SCALE: u8 = 9;
 /// The most digits before the point a NUMERIC holds.
 const NUMERIC_WHOLE_DIGITS: u8 = 29;
 
-/// A regular expression for number text DuckDB may read where BigQuery's BIGNUMERIC cannot, or can only by rounding twice: underscores between digits, a binary prefix for integers, 30 digits in a row, or an exponent: of two digits for integers, and any for a DECIMAL, whose width DuckDB checks on the digits before the exponent applies.
+/// A regular expression for number text DuckDB may read where BigQuery's BIGNUMERIC cannot, or can only by rounding twice: underscores between digits, a binary prefix for integers, 30 digits in a row, or an exponent: of two digits for integers, and any after a number for a DECIMAL, which DuckDB reads by rules of its own: it checks the width on the digits before the exponent applies, and can return a value past the width.
 fn unread_text_pattern(integer: bool) -> &'static str {
     match integer {
         true => r"r'_|\A[ \t\n\v\f\r]*0[bB]|[0-9]{30}|[eE][+-]?0*[1-9][0-9]'",
-        false => r"r'_|[0-9]{30}|[eE]'",
+        false => r"r'_|[0-9]{30}|[0-9.][eE]'",
     }
 }
 
@@ -346,7 +346,12 @@ fn to_integer(
         {
             Some(number.round_ties_even() as i128)
         }
-        (Some(Constant::Text(text)), _) => integer_text(text),
+        (Some(Constant::Text(text)), _) => integer_text(text).filter(|number| {
+            *number != i128::from(u8::MIN)
+                || low < i128::from(u8::MIN)
+                || !text.trim_ascii_start().starts_with('-')
+                || text.trim_ascii_end() == text
+        }),
         _ => None,
     };
     if let Some(number) = known.filter(|number| fits(*number, target)) {
