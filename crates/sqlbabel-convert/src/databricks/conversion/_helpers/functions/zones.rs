@@ -64,6 +64,11 @@ pub(crate) fn reads_zone_rules(name: &str, values: &[Emitted]) -> bool {
     zones.iter().any(reads_region)
 }
 
+/// Whether the zone function `name` of `values` reads the session's time zone, relying on `databricks_session_zone`: CONVERT_TIMEZONE without a source zone, which Databricks takes as the session's and the rewrite as UTC.
+pub(crate) fn reads_session_zone(name: &str, values: &[Emitted]) -> bool {
+    matches!((name, values), ("CONVERT_TIMEZONE", [_, _]))
+}
+
 /// Whether `zone` is a literal name of a zone always at offset zero, which needs no region rules.
 fn at_offset_zero(zone: &Emitted) -> bool {
     matches!(&zone.literal, Some(Literal::Text(name)) if UTC_ZONE_NAMES.contains(&name.as_str()))
@@ -186,7 +191,7 @@ fn to_utc(values: &[Emitted]) -> Option<Emitted> {
     )
 }
 
-/// `CONVERT_TIMEZONE([source,] target, ts)`: the wall clock in `target` of the instant `ts`'s wall clock names in `source`, the UTC session's zone when it is omitted.
+/// `CONVERT_TIMEZONE([source,] target, ts)`: the wall clock in `target` of the instant `ts`'s wall clock names in `source`, read as UTC when it is omitted, where Databricks reads the session's zone (see `reads_session_zone`).
 fn converted(values: &[Emitted]) -> Option<Emitted> {
     let (source, target, ts) = match values {
         [target, ts] => (None, target, ts),

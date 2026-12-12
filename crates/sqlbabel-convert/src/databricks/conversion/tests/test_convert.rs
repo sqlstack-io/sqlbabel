@@ -1788,7 +1788,7 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
         DivergenceTestCase {
             description: "a zone function of a literal region name relies on DuckDB's zone rules",
             query: "SELECT convert_timezone('Asia/Tokyo', CAST('2020-01-01 00:00:00' AS TIMESTAMP_NTZ)) AS a FROM input",
-            expected_divergences: &["zone_names", "zone_rules"],
+            expected_divergences: &["databricks_session_zone", "zone_names", "zone_rules"],
         },
         DivergenceTestCase {
             description: "ENCODE of a charset column relies on the guard for charsets DuckDB cannot code",

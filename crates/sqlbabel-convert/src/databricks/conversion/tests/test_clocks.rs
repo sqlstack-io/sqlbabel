@@ -260,6 +260,16 @@ fn given_a_value_shown_in_the_session_time_zone_when_converted_then_it_relies_on
             expected_divergences: &["databricks_session_zone"],
         },
         DivergenceTestCase {
+            description: "CONVERT_TIMEZONE without a source zone, which Databricks reads as the session's",
+            query: "SELECT convert_timezone('UTC', TIMESTAMP_NTZ '2024-01-01 10:00:00') AS r FROM input",
+            expected_divergences: &["databricks_session_zone"],
+        },
+        DivergenceTestCase {
+            description: "CONVERT_TIMEZONE with a source zone of a TIMESTAMP_NTZ, which reads no session zone",
+            query: "SELECT convert_timezone('UTC', 'UTC', TIMESTAMP_NTZ '2024-01-01 10:00:00') AS r FROM input",
+            expected_divergences: &[],
+        },
+        DivergenceTestCase {
             description: "a TIMESTAMP_NTZ literal, a wall time with no zone",
             query: "SELECT TIMESTAMP_NTZ '2016-07-30 12:34:56' AS r FROM input",
             expected_divergences: &[],

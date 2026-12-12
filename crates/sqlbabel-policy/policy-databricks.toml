@@ -695,10 +695,11 @@ native_errors = ["Invalid Input Error: no recording shows how Databricks reads t
 
 # Databricks reads and writes TIMESTAMP values, and the text and counts of seconds made from them, in the
 # session's time zone, which the converted SQL cannot see: it uses DuckDB's session time zone instead,
-# which is right only when the caller runs DuckDB in the same zone.
+# which is right only when the caller runs DuckDB in the same zone. The constructs are examples: any
+# function or node whose value is or holds a TIMESTAMP records it, as CONVERT_TIMEZONE without a source does.
 
 [divergences.databricks_session_zone]
-constructs = ["fn:CURRENT_TIMEZONE", "node:literal", "node:cast", "node:column", "fn:CURRENT_TIMESTAMP", "fn:CURRENT_DATE", "fn:FROM_UNIXTIME", "fn:UNIX_TIMESTAMP", "fn:MAKE_TIMESTAMP", "fn:TO_TIMESTAMP", "fn:FROM_UTC_TIMESTAMP", "fn:TO_UTC_TIMESTAMP", "fn:TO_JSON", "fn:FROM_JSON", "fn:TO_CSV", "fn:FROM_CSV", "fn:TO_XML"]
+constructs = ["fn:CURRENT_TIMEZONE", "node:literal", "node:cast", "node:column", "fn:TIMESTAMP", "fn:CURRENT_TIMESTAMP", "fn:CURDATE", "fn:CURRENT_DATE", "fn:CURRENT_TIME", "fn:LOCALTIME", "fn:LOCALTIMESTAMP", "fn:FROM_UNIXTIME", "fn:UNIX_TIMESTAMP", "fn:TO_UNIX_TIMESTAMP", "fn:MAKE_TIMESTAMP", "fn:TO_TIMESTAMP", "fn:FROM_UTC_TIMESTAMP", "fn:TO_UTC_TIMESTAMP", "fn:CONVERT_TIMEZONE", "fn:TO_JSON", "fn:FROM_JSON", "fn:TO_CSV", "fn:FROM_CSV", "fn:TO_XML"]
 assumption = true
 replay = "warn"
 default = "allow"

@@ -2,6 +2,7 @@
 
 use sqlbabel_diagnostics::failures::constants::USER_RAISED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::DATABRICKS_SESSION_ZONE;
 
 use crate::databricks::conversion::_helpers::expressions::literals::{
     cast_value, quoted_text, typed,
@@ -39,7 +40,9 @@ use crate::databricks::conversion::_helpers::functions::strings::{
 use crate::databricks::conversion::_helpers::functions::structs::struct_rewrite;
 use crate::databricks::conversion::_helpers::functions::urls::url_rewrite;
 use crate::databricks::conversion::_helpers::functions::vectors::vector_rewrite;
-use crate::databricks::conversion::_helpers::functions::zones::{reads_zone_rules, zone_rewrite};
+use crate::databricks::conversion::_helpers::functions::zones::{
+    reads_session_zone, reads_zone_rules, zone_rewrite,
+};
 use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
@@ -164,6 +167,10 @@ pub(crate) fn applied(
     if reads_zone_rules(name, values) {
         site.log
             .divergence(ZONE_RULES_DIVERGENCE, &format!("fn:{name}"));
+    }
+    if reads_session_zone(name, values) {
+        site.log
+            .divergence(DATABRICKS_SESSION_ZONE, &format!("fn:{name}"));
     }
     let inputs: Vec<&str> = values.iter().map(|value| value.sql.as_str()).collect();
     log_added_guards(&converted.sql, &inputs, (&format!("fn:{name}"), site.log));

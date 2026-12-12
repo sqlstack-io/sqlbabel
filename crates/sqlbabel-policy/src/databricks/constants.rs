@@ -416,7 +416,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         details: Some(
             "TIMESTAMP literals and casts, CURRENT_TIMESTAMP, CURRENT_DATE, FROM_UNIXTIME, \
              UNIX_TIMESTAMP, MAKE_TIMESTAMP, TO_TIMESTAMP, FROM_UTC_TIMESTAMP and \
-             TO_UTC_TIMESTAMP, the UNIX_* counts of a TIMESTAMP, and TO_JSON, FROM_JSON, \
+             TO_UTC_TIMESTAMP, CONVERT_TIMEZONE without a source zone, the UNIX_* counts of a \
+             TIMESTAMP, and TO_JSON, FROM_JSON, \
              TO_CSV, FROM_CSV and TO_XML of a TIMESTAMP field are affected, as is \
              CURRENT_TIMEZONE. A default Databricks SQL warehouse session uses 'Etc/UTC'.",
         ),
