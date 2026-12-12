@@ -18,6 +18,7 @@ RETRIED_JOB_REASONS: frozenset[str] = frozenset(
     {"backendError", "internalError", "rateLimitExceeded", "jobBackendError"}
 )
 DRY_RUN_REASON: str = "dryRun"
+RECORDABLE_REASONS: frozenset[str] = frozenset({"invalidQuery", DRY_RUN_REASON})
 SUCCEEDED: str = "SUCCEEDED"
 FAILED: str = "FAILED"
 SOURCE_DIALECT: str = "bigquery"
@@ -40,6 +41,7 @@ LEGACY_TYPES: dict[str, str] = {"INTEGER": "INT64", "FLOAT": "FLOAT64", "BOOLEAN
 DATASET_EXPIRATION_MS: str = "3600000"
 STATEMENT_END: str = ";"
 SCHEMA_FIELD: str = "schema"
+OWN_JOB_PATTERN: str = r"\b(?:sqlquack_[0-9a-f]{32}|script_job_[0-9a-f]{32}_\d+)\b"
 
 RECORD_TYPE: str = "RECORD"
 RANGE_TYPE: str = "RANGE"

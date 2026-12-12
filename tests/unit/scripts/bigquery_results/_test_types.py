@@ -46,6 +46,13 @@ class ScratchTestCase:
 
 
 @dataclass(frozen=True)
+class ResumeTestCase:
+    description: str
+    journal: list[Row]
+    expected_pending: list[str]
+
+
+@dataclass(frozen=True)
 class JournalTestCase:
     description: str
     text: str

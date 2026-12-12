@@ -17,7 +17,6 @@ from scripts.bigquery_receipts.constants import (
     EMAIL_MARK,
     EMAIL_PATTERN,
     HTTP_ERROR_STATUS,
-    JOB_ID_PATTERN,
     JOB_MARK,
     JOB_PREFIX,
     LOCATION,
@@ -33,6 +32,7 @@ from scripts.bigquery_results.constants import (
     JOB_TIMEOUT_MS,
     LEGACY_TYPES,
     OK_STATUS,
+    OWN_JOB_PATTERN,
     PAGE_ROWS,
     POLL_LIMIT_SECONDS,
     PROJECT_MASK,
@@ -57,8 +57,8 @@ def job_id_sha256(ids: list[str]) -> str:
 
 def masked(*, engine: Engine, text: str) -> str:
     """The text with the project's name, job IDs and email addresses replaced."""
-    found: str = re.sub(EMAIL_PATTERN, EMAIL_MARK, text.replace(engine.project, PROJECT_MASK))
-    return re.sub(JOB_ID_PATTERN, JOB_MARK, found)
+    found: str = re.sub(EMAIL_PATTERN, EMAIL_MARK, text).replace(engine.project, PROJECT_MASK)
+    return re.sub(OWN_JOB_PATTERN, JOB_MARK, found)
 
 
 def failure(*, engine: Engine, error: EngineMessage, reason: str | None = None) -> Row:

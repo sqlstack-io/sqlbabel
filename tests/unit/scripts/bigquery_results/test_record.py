@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,7 @@ import pytest
 from scripts.bigquery_receipts._helpers.values import row_of
 from scripts.bigquery_receipts.exceptions import StopRun
 from scripts.bigquery_receipts.types import Row
-from scripts.bigquery_results._helpers.journal import journaled
+from scripts.bigquery_results._helpers.journal import journaled, pending_cases
 from scripts.bigquery_results._helpers.record import query_row
 from scripts.bigquery_results.classes.scratch import Scratch
 from scripts.bigquery_results.constants import FAILED, SCRATCH_DEFAULT, SUCCEEDED
@@ -17,6 +18,7 @@ from scripts.bigquery_results.exceptions import SkipCase
 from tests.unit.scripts.bigquery_results._test_types import (
     JournalTestCase,
     RecordTestCase,
+    ResumeTestCase,
     ScratchTestCase,
     SkipTestCase,
     StopTestCase,
@@ -24,17 +26,23 @@ from tests.unit.scripts.bigquery_results._test_types import (
 from tests.unit.scripts.bigquery_results.helpers import (
     COMPILE_ERROR,
     FAILING,
+    PROJECT,
     QUERY,
     SCRIPT,
     FakeBigQuery,
+    answered_line,
     case_of,
     engine_of,
+    pending_queries,
 )
 
 OTHER_ERROR: Row = {"reason": "invalidQuery", "message": "Division by zero: 1 / 0"}
 LEAKING_ERROR: Row = {
     "reason": "invalidQuery",
-    "message": f"Job sqlquack_{'0' * 32} of someone@example.com failed",
+    "message": (
+        f"Job sqlquack_{'0' * 32} of recorder@{PROJECT}.iam.gserviceaccount.com"
+        " failed on job_category_id"
+    ),
 }
 
 
@@ -63,7 +71,7 @@ LEAKING_ERROR: Row = {
             dry_errors=[],
             job_errors=[LEAKING_ERROR],
             expected_state=FAILED,
-            expected_message="Job <job> of <email> failed",
+            expected_message="Job <job> of <email> failed on job_category_id",
         ),
     ],
     ids=lambda case: case.description,
@@ -232,3 +240,32 @@ def test_given_a_journal_ending_in_a_partial_line_when_resumed_then_the_run_stop
     journal.write_text(test_case.text)
     with pytest.raises(StopRun, match=test_case.expected_match):
         journaled(journal)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    [
+        ResumeTestCase(
+            description="only answers the importer records, to the same SQL, are skipped",
+            journal=[
+                answered_line("done", QUERY, {"state": SUCCEEDED}),
+                answered_line("failed", FAILING, {"state": FAILED, "error": COMPILE_ERROR}),
+                answered_line("quota", QUERY, {"state": FAILED, "error": {"reason": "quota"}}),
+                answered_line("edited", QUERY, {"state": SUCCEEDED}),
+            ],
+            expected_pending=["quota", "edited"],
+        ),
+    ],
+    ids=lambda case: case.description,
+)
+def test_given_a_journal_when_resumed_then_only_recorded_answers_are_skipped(
+    test_case: ResumeTestCase, tmp_path: Path
+) -> None:
+    pending: Path = pending_queries(
+        tmp_path / "pending",
+        {"done": QUERY, "failed": FAILING, "quota": QUERY, "edited": FAILING},
+    )
+    journal: Path = tmp_path / "journal.jsonl"
+    journal.write_text("".join(f"{json.dumps(row)}\n" for row in test_case.journal))
+    cases: list[Row] = pending_cases(pending=pending, effects=False, done=journaled(journal))
+    assert [case["case_reference"] for case in cases] == test_case.expected_pending

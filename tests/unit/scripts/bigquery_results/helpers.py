@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from collections.abc import Callable
+from pathlib import Path
 
 from scripts.bigquery_receipts._helpers.values import field, row_of
 from scripts.bigquery_receipts.types import Row
@@ -128,3 +130,17 @@ def engine_of(api: FakeBigQuery) -> Engine:
 def case_of(sql: str) -> Row:
     """A pending query case of `sql`."""
     return {"case_reference": "case-1", "source_sql": sql}
+
+
+def pending_queries(directory: Path, cases: dict[str, str]) -> Path:
+    """A pending directory holding a BigQuery query case per reference and SQL in `cases`."""
+    directory.mkdir()
+    for number, (reference, sql) in enumerate(cases.items()):
+        case: Row = {"source_dialect": "bigquery", "case_reference": reference, "source_sql": sql}
+        (directory / f"{number}.json").write_text(json.dumps(case))
+    return directory
+
+
+def answered_line(reference: str, sql: str, fields: Row) -> Row:
+    """A journal row answering query case `reference` with `sql`, with `fields` added."""
+    return {"key": reference, "sql_sha256": hashlib.sha256(sql.encode()).hexdigest(), **fields}

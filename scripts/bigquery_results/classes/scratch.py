@@ -46,12 +46,18 @@ class Scratch:
 
     def __exit__(self, *_: object) -> None:
         left: list[str] = []
+        interrupted: BaseException | None = None
         for name in reversed(self._names()):
             try:
                 drop(engine=self.engine, name=name)
             except Exception as error:
                 left.append(f"{name} ({error})")
+            except BaseException as error:
+                left.append(f"{name} (interrupted)")
+                interrupted = error
         self._release()
+        if interrupted is not None:
+            raise interrupted
         if left:
             raise StopRun(f"datasets left behind: {', '.join(left)}")
 

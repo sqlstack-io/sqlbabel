@@ -26,6 +26,7 @@ from scripts.bigquery_results.constants import (
     DRY_RUN_REASON,
     FAILED,
     MOST_TABLES,
+    PROBE_PHASES,
     QUERY_CAP,
     SCHEMA_PATTERN,
     SCRATCH_DEFAULT,
@@ -109,7 +110,7 @@ def _readings(*, engine: Engine, probes: list[str]) -> tuple[list[Row], Row | No
     billed: int = 0
     ids: list[str] = []
     for sql in probes:
-        job: Job = run_job(engine=engine, sql=sql, cap=TABLE_CAP)
+        job: Job = run_job(engine=engine, sql=sql, cap=TABLE_CAP * MOST_TABLES)
         ids.append(job.job_id)
         billed += job.bytes_billed
         if job.errors:
@@ -183,11 +184,12 @@ def effect_row(*, engine: Engine, case: Row) -> tuple[Row, int]:
 
 
 def worst_case(case: Row) -> int:
-    """The most an effect case may bill: a table's minimum per setup statement and probe run."""
+    """The most an effect case may bill: a table's minimum per table each run may read."""
     effect: Row = row_of(case.get("effect"))
     statements: int = len(items_of(effect.get("statements")))
-    runs: int = len(items_of(case.get("setup"))) + MOST_TABLES * statements
-    return TABLE_CAP * (runs + 2 * len(items_of(effect.get("probes"))))
+    probes: int = len(PROBE_PHASES) * len(items_of(effect.get("probes")))
+    runs: int = len(items_of(case.get("setup"))) + MOST_TABLES * (statements + probes)
+    return TABLE_CAP * runs
 
 
 def session_defaults(*, engine: Engine) -> Row:

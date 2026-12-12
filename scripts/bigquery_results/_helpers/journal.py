@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 from pathlib import Path
 
+from scripts.bigquery_receipts._helpers.values import row_of
 from scripts.bigquery_receipts.exceptions import StopRun
 from scripts.bigquery_receipts.types import Row
 from scripts.bigquery_results._helpers.record import (
@@ -20,9 +22,12 @@ from scripts.bigquery_results.constants import (
     COMMAND_EFFECTS,
     COMMAND_QUERIES,
     DEFAULT_BUDGET,
+    FAILED,
     PROGRESS_EVERY,
+    RECORDABLE_REASONS,
     RECORDER_HELP,
     SOURCE_DIALECT,
+    SUCCEEDED,
 )
 from scripts.bigquery_results.exceptions import SkipCase
 from scripts.bigquery_results.models import Engine
@@ -53,18 +58,39 @@ def pending_cases(*, pending: Path, effects: bool, done: set[str]) -> list[Row]:
         for case in cases
         if case.get("source_dialect") == SOURCE_DIALECT
         and bool(case.get("effect")) == effects
-        and str(case.get("case_reference")) not in done
+        and answer_of(case) not in done
     ]
 
 
+def answer_of(case: Row) -> str:
+    """What names a pending case's answer: an effect case's hash, or a query's reference and SQL."""
+    if case.get("effect"):
+        return str(case.get("case_hash"))
+    sql_sha256: str = hashlib.sha256(str(case.get("source_sql")).encode()).hexdigest()
+    return f"{case.get('case_reference')} {sql_sha256}"
+
+
+def _recorded(row: Row) -> str | None:
+    """The answer a journal row gives the importer an outcome for, or None."""
+    if row.get("effect"):
+        return str(row_of(row.get("effect")).get("case_hash"))
+    reason: object = row_of(row.get("error")).get("reason")
+    if row.get("state") == SUCCEEDED or (
+        row.get("state") == FAILED and reason in RECORDABLE_REASONS
+    ):
+        return f"{row.get('key')} {row.get('sql_sha256')}"
+    return None
+
+
 def journaled(journal: Path) -> set[str]:
-    """The case references the journal already answers; a partial last line stops the run."""
+    """The answers the journal already records an outcome for; a partial last line stops the run."""
     if not journal.exists():
         return set()
     text: str = journal.read_text()
     if text and not text.endswith("\n"):
         raise StopRun(f"{journal} ends in a partial line; remove it before recording again")
-    return {str(json.loads(line)["key"]) for line in text.splitlines() if line}
+    answers: list[str | None] = [_recorded(json.loads(line)) for line in text.splitlines() if line]
+    return {answer for answer in answers if answer is not None}
 
 
 def record(*, arguments: argparse.Namespace, engine: Engine) -> int:
