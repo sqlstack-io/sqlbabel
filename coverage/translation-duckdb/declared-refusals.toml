@@ -466,3 +466,19 @@ reason = "DuckDB's UPDATE ... FROM keeps one of several source rows that match a
 statements = [
   "translation/dml/update.toml#e004",
 ]
+
+[[declared]]
+id = "double-text-raise"
+divergence = "double_text_raise"
+reason = "DuckDB writes a NaN DOUBLE as nan or -nan by its sign bit, which BigQuery cannot read, and writes 16-digit shortest forms and values below 2.2e-308 with digits BigQuery's CAST to STRING does not give; the converted cast raises on those values rather than return other text."
+statements = [
+  "translation/expressions/cast.double-colon.toml#t008_boundary",
+]
+
+[[declared]]
+id = "nan-sign-raise"
+divergence = "nan_sign_raise"
+reason = "DuckDB's signbit reads a NaN's sign bit, which depends on how the NaN arose, and BigQuery has no function that reads it; the converted signbit raises for a NaN rather than return another answer."
+statements = [
+  "translation/functions/numeric.signbit.toml#t003_boundary",
+]

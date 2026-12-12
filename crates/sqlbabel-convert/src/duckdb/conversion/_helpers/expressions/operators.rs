@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_arithmetic;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
+use crate::duckdb::conversion::_helpers::expressions::text::case_mapped;
 use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, number, numeric_fits,
 };
@@ -347,8 +348,34 @@ pub(crate) fn plus(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
 
 /// A comparison node: `=`, `<>`, `<`, `<=`, `>`, `>=` and `IS [NOT] DISTINCT FROM`.
 pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let (left, right) = operands(payload, kind, site)?;
+    let pair = understood(payload, kind, &["left", "right"])?;
+    let (left, right) = (field(pair, "left"), field(pair, "right"));
+    let (left_nocase, right_nocase) = (nocase(left)?, nocase(right)?);
+    if left_nocase.is_none() && right_nocase.is_none() {
+        let (left, right) = operands(payload, kind, site)?;
+        return compare(kind, &left, &right, site);
+    }
+    let lowered = |side: &Value| -> Result<Emitted, Refusal> {
+        case_mapped("lower", &[expression(side, site)?], false, site)
+    };
+    let left = lowered(left_nocase.unwrap_or(left))?;
+    let right = lowered(right_nocase.unwrap_or(right))?;
     compare(kind, &left, &right, site)
+}
+
+/// The operand under `COLLATE NOCASE`, which DuckDB compares as both sides lowercased; `None` for an operand without a collation, and a refusal for any other collation.
+fn nocase(operand: &Value) -> Result<Option<&Value>, Refusal> {
+    let Some(("collation", node)) = node_kind(operand) else {
+        return Ok(None);
+    };
+    let node = understood(node, "collation", &["this", "collation", "quoted", "double_quoted"])?;
+    match field(node, "collation").as_str() {
+        Some(name) if name.eq_ignore_ascii_case("nocase") => Ok(Some(field(node, "this"))),
+        _ => Err(outside(
+            "collation",
+            "no rule converts a collation other than NOCASE".to_owned(),
+        )),
+    }
 }
 
 /// Two operands compared as DuckDB compares them, where NaN equals itself and sorts above every number.

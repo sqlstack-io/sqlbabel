@@ -14,6 +14,16 @@ const BIGQUERY_FIXTURE: &str =
 fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
     let test_cases = [
         ConvertTestCase {
+            description: "regexp_extract of the second of two groups makes the first non-capturing, as BigQuery's REGEXP_EXTRACT returns its one group",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '(a)(b)', 2) AS r FROM input",
+            expected_sql: "SELECT IFNULL(REGEXP_EXTRACT(CAST(i AS STRING), '(?:a)(b)'), LEFT(CAST(i AS STRING), 0)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "regexp_extract of a group past the pattern's groups is empty text, where the parentheses stand in a class",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '[[:alpha:]()]', 1) AS r FROM input",
+            expected_sql: "SELECT LEFT(CAST(i AS STRING), 0) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "INTEGER addition raises where DuckDB's INT32 overflows, though BigQuery computes in INT64",
             query: "SELECT i + 1 AS r FROM input",
             expected_sql: "SELECT WITH(v AS i + 1, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 addition'), v)) AS r FROM input",
@@ -503,14 +513,9 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "no rule converts translate of characters known only when it runs",
         },
         RefuseTestCase {
-            description: "regexp_extract of a pattern with two groups refuses, as BigQuery's takes at most one",
-            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '(a)(b)', 2) AS r FROM input",
-            expected_reason: "no rule converts regexp_extract other than",
-        },
-        RefuseTestCase {
-            description: "regexp_extract of group 1 refuses where the only parentheses stand in a class beside a named class",
-            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '[[:alpha:]()]', 1) AS r FROM input",
-            expected_reason: "no rule converts regexp_extract other than",
+            description: "regexp_extract of a group nested in another refuses, as its other groups cannot all be made non-capturing around it",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '((a)b)', 2) AS r FROM input",
+            expected_reason: "no rule converts regexp_extract of a group nested in another",
         },
         RefuseTestCase {
             description: "json_valid of literal text nested past 128 levels refuses, which DuckDB reads",

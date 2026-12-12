@@ -331,6 +331,19 @@ pub const SUBSTRING_OFFSET_ERROR: &str =
 /// A guard's message where DuckDB's substring or left raises on its length, worded as DuckDB's own error.
 pub const SUBSTRING_LENGTH_ERROR: &str =
     "Out of Range Error: Substring length outside of supported range";
+/// A guard's message where DuckDB's hamming raises on strings of different byte lengths, worded as DuckDB's own error.
+pub const HAMMING_LENGTH_ERROR: &str =
+    "Invalid Input Error: Mismatch Function: Strings must be of equal length!";
+/// A guard's message where DuckDB's hamming raises on two empty strings, worded as DuckDB's own error.
+pub const HAMMING_EMPTY_ERROR: &str =
+    "Invalid Input Error: Mismatch Function: Strings must be of length > 0!";
+/// A guard's message where DuckDB's jaccard raises on an empty string, worded as DuckDB's own error.
+pub const JACCARD_EMPTY_ERROR: &str =
+    "Invalid Input Error: Jaccard Function: An argument too short!";
+/// The start of DuckDB's error where url_decode decodes bytes that are no UTF-8, followed by the text.
+pub const URL_DECODE_ERROR: &str = "Invalid Input Error: Failed to decode string \"";
+/// The end of DuckDB's error where url_decode decodes bytes that are no UTF-8.
+pub const URL_DECODE_ERROR_END: &str = "\" using URL decoding - decoded value is invalid UTF8";
 /// The node kind of `TRY_CAST`, which returns NULL where `CAST` raises.
 pub const TRY_CAST_KIND: &str = "try_cast";
 /// The most digits a DuckDB DECIMAL holds.

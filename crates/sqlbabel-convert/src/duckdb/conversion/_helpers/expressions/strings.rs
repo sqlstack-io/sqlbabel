@@ -10,8 +10,9 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
     BASE64_ERROR, BASE64_GROUP, BASE64_MAX_PADDING, BIGQUERY_OUTPUT_LIMIT, DUCKDB_STRING_LIMIT,
-    LEFT_FUNCTION, SIZE_RAISE_DIVERGENCE, SUBSTRING_HIGH, SUBSTRING_LENGTH_ERROR, SUBSTRING_LOW,
-    SUBSTRING_OFFSET_ERROR, TEXT_RULE,
+    HAMMING_EMPTY_ERROR, HAMMING_LENGTH_ERROR, JACCARD_EMPTY_ERROR, LEFT_FUNCTION,
+    SIZE_RAISE_DIVERGENCE, SUBSTRING_HIGH, SUBSTRING_LENGTH_ERROR, SUBSTRING_LOW,
+    SUBSTRING_OFFSET_ERROR, TEXT_RULE, URL_DECODE_ERROR, URL_DECODE_ERROR_END,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -89,6 +90,59 @@ pub(crate) fn string_function(
                 true,
             )
         }),
+        "levenshtein" | "editdist3" => strict((name, args), (2, DuckdbType::BIGINT), site, |a| {
+            (
+                format!(
+                    "EDIT_DISTANCE(CAST({} AS BYTES), CAST({} AS BYTES))",
+                    a[0].sql, a[1].sql
+                ),
+                true,
+            )
+        }),
+        "hamming" | "mismatches" => strict((name, args), (2, DuckdbType::BIGINT), site, |a| {
+            let (x, y) = (&a[0].sql, &a[1].sql);
+            let raise = |message| format!("ERROR({})", string_literal(message));
+            (
+                format!(
+                    "CASE WHEN BYTE_LENGTH({x}) <> BYTE_LENGTH({y}) THEN {} WHEN BYTE_LENGTH({x}) + BYTE_LENGTH({y}) = 0 THEN {} WHEN BYTE_LENGTH({x}) = BYTE_LENGTH({y}) THEN (SELECT COUNTIF(SUBSTR(CAST({x} AS BYTES), i, 1) <> SUBSTR(CAST({y} AS BYTES), i, 1)) FROM UNNEST(GENERATE_ARRAY(1, BYTE_LENGTH({x}))) AS i) END",
+                    raise(HAMMING_LENGTH_ERROR),
+                    raise(HAMMING_EMPTY_ERROR)
+                ),
+                true,
+            )
+        }),
+        "jaccard" => strict((name, args), (2, DuckdbType::Double), site, |a| {
+            let (x, y) = (&a[0].sql, &a[1].sql);
+            (
+                format!(
+                    "CASE SIGN(LEAST(BYTE_LENGTH({x}), BYTE_LENGTH({y}))) WHEN 0 THEN ERROR({}) WHEN 1 THEN (SELECT COUNT(DISTINCT b) FROM UNNEST(TO_CODE_POINTS(CAST({x} AS BYTES))) AS b WHERE b IN UNNEST(TO_CODE_POINTS(CAST({y} AS BYTES)))) / (SELECT COUNT(DISTINCT b) FROM UNNEST(TO_CODE_POINTS(CAST({x} || {y} AS BYTES))) AS b) END",
+                    string_literal(JACCARD_EMPTY_ERROR)
+                ),
+                true,
+            )
+        }),
+        "url_encode" => strict((name, args), (1, DuckdbType::Varchar), site, |a| {
+            let x = &a[0].sql;
+            (
+                format!(
+                    "IF({x} = '', {x}, (SELECT STRING_AGG(IF(b IN (45, 46, 95, 126) OR b BETWEEN 48 AND 57 OR b BETWEEN 65 AND 90 OR b BETWEEN 97 AND 122, CODE_POINTS_TO_STRING([b]), '%' || UPPER(TO_HEX(CODE_POINTS_TO_BYTES([b])))), '' ORDER BY o) FROM UNNEST(TO_CODE_POINTS(CAST({x} AS BYTES))) AS b WITH OFFSET AS o))"
+                ),
+                true,
+            )
+        }),
+        "url_decode" => strict((name, args), (1, DuckdbType::Varchar), site, |a| {
+            let x = &a[0].sql;
+            (
+                format!(
+                    r"WITH(b AS (SELECT STRING_AGG(IF(REGEXP_CONTAINS(t, r'\A%[0-9A-Fa-f]{{2}}\z'), FROM_HEX(SUBSTR(t, 2)), CAST(t AS BYTES)), b'' ORDER BY o) FROM UNNEST(REGEXP_EXTRACT_ALL({x}, r'%[0-9A-Fa-f]{{2}}|[^%]+|%')) AS t WITH OFFSET AS o), IF(b IS NOT NULL AND SAFE_CAST(b AS STRING) IS NULL, ERROR({} || {x} || {}), IF({x} = '', {x}, SAFE_CAST(b AS STRING))))",
+                    string_literal(URL_DECODE_ERROR),
+                    string_literal(URL_DECODE_ERROR_END)
+                ),
+                true,
+            )
+        }),
+        "overlay" => overlaid(name, args, site),
+        "parse_dirname" | "parse_dirpath" | "parse_filename" => path_part(name, args, site),
         "array_extract" => match args {
             [x, index] => subscripted(name, x.clone(), index.clone(), site),
             _ => Err(arity(name, args.len())),
@@ -702,7 +756,11 @@ pub(crate) fn subscripted(
     if is_null(&x) || is_null(&index) {
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
+    let outside = |low: i128, high: i128| low < SUBSTRING_LOW || high > SUBSTRING_HIGH;
     let sql = match known_integer(&index) {
+        Some(index) if outside(index, index) => {
+            format!("ERROR({})", string_literal(SUBSTRING_OFFSET_ERROR))
+        }
         Some(0) => format!("LEFT({}, 0)", x.sql),
         Some(index) if index > 0 => format!("SUBSTR({}, {index}, 1)", x.sql),
         Some(index) => format!(
@@ -710,10 +768,19 @@ pub(crate) fn subscripted(
             x.sql, -index
         ),
         None => {
-            return Err(outside_function(
-                name,
-                "no rule converts a text subscript known only when it runs".to_owned(),
-            ));
+            let i = index.operand();
+            let sql = format!(
+                "IF({i} = 0 OR {i} < -LENGTH({0}), LEFT({0}, 0), SUBSTR({0}, {1}, 1))",
+                x.sql, index.sql
+            );
+            match index.data_type.integer_range() {
+                Some((low, high)) if !outside(low, high) => sql,
+                _ => format!(
+                    "IF({i} NOT BETWEEN {SUBSTRING_LOW} AND {SUBSTRING_HIGH}{}, ERROR({}), {sql})",
+                    present_test(&x),
+                    string_literal(SUBSTRING_OFFSET_ERROR)
+                ),
+            }
         }
     };
     Ok(computed(sql, DuckdbType::Varchar, true))
@@ -844,4 +911,103 @@ fn known_bytes(x: &Emitted) -> Option<i128> {
         Some(Constant::Bytes(value)) => Some(value.len() as i128),
         _ => None,
     }
+}
+
+/// `overlay(x PLACING y FROM start [FOR count])` with a known start from 1 and a known count: the characters before `start`, then `y`, then those from `start + count`; a missing or negative count is `y`'s length, as DuckDB takes it.
+fn overlaid(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (x, y, start, count) = match args {
+        [x, y, start] => (x, y, start, None),
+        [x, y, start, count] => (x, y, start, Some(count)),
+        _ => return Err(arity(name, args.len())),
+    };
+    let _rule = site.log.rule(TEXT_RULE);
+    let (x, y) = (text(name, x, site)?, text(name, y, site)?);
+    let known = |n: Option<&Emitted>| n.map(|n| known_integer(n).ok_or(()));
+    let (Some(Ok(start)), Ok(count)) = (known(Some(start)), known(count).transpose()) else {
+        return Err(outside_function(
+            name,
+            "no rule converts overlay of a start or count known only when it runs".to_owned(),
+        ));
+    };
+    if start < 1 {
+        return Err(outside_function(
+            name,
+            "no rule converts overlay from a start below 1".to_owned(),
+        ));
+    }
+    if is_null(&x) || is_null(&y) {
+        return Ok(constant(Constant::Null, DuckdbType::Varchar));
+    }
+    let rest = match (count.filter(|count| *count >= 0), known_text(&y)) {
+        (Some(count), _) => (start + count).to_string(),
+        (None, Some(known)) => (start + known.chars().count() as i128).to_string(),
+        (None, None) => format!("{start} + LENGTH({})", y.sql),
+    };
+    Ok(computed(
+        format!(
+            "CONCAT(LEFT({0}, {1}), {2}, SUBSTR({0}, {rest}))",
+            x.sql,
+            start - 1,
+            y.sql
+        ),
+        DuckdbType::Varchar,
+        true,
+    ))
+}
+
+/// `parse_dirname`, `parse_dirpath` and `parse_filename` with known options: the path's first part, all before its last separator, or all after it, by DuckDB's rules for a path made of a separator alone or starting with one.
+fn path_part(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(TEXT_RULE);
+    let unknown = || {
+        outside_function(
+            name,
+            "no rule converts a path option known only when it runs, or the system separator, which depends on the machine DuckDB runs on"
+                .to_owned(),
+        )
+    };
+    let (path, options) = args.split_first().ok_or_else(|| arity(name, 0))?;
+    let mut trim = false;
+    let mut separators = r"/\\";
+    for (index, option) in options.iter().enumerate() {
+        match (&option.constant, index, name) {
+            (Some(Constant::Bool(value)), 0, "parse_filename") => trim = *value,
+            (Some(Constant::Null), 0, "parse_filename") if options.len() == 2 => {}
+            (Some(Constant::Null), _, _) => {}
+            (Some(Constant::Text(separator)), _, _) if index + 1 == options.len() => {
+                separators = match separator.to_ascii_lowercase().as_str() {
+                    "system" => return Err(unknown()),
+                    "forward_slash" => "/",
+                    "backslash" => r"\\",
+                    _ => r"/\\",
+                }
+            }
+            _ => return Err(unknown()),
+        }
+        if index > 1 || (index > 0 && name != "parse_filename") {
+            return Err(arity(name, args.len()));
+        }
+    }
+    let path = text(name, path, site)?;
+    if is_null(&path) {
+        return Ok(constant(Constant::Null, DuckdbType::Varchar));
+    }
+    let s = separators;
+    let sql = match name {
+        "parse_dirname" => format!(
+            r"REGEXP_REPLACE({}, r'\A(?s:([{s}]).*|([^{s}]+)[{s}].*|[^{s}]*)\z', r'\1\2')",
+            path.sql
+        ),
+        "parse_dirpath" => format!(
+            r"REGEXP_REPLACE({}, r'\A(?s:([{s}])|(.*)[{s}][^{s}]*|[^{s}]*)\z', r'\1\2')",
+            path.sql
+        ),
+        _ => {
+            let file = format!(r"REGEXP_REPLACE({}, r'\A(?s:.*[{s}])', '')", path.sql);
+            match trim {
+                true => format!(r"REGEXP_REPLACE({file}, r'\.[^.]*\z', '')"),
+                false => file,
+            }
+        }
+    };
+    Ok(computed(sql, DuckdbType::Varchar, true))
 }
