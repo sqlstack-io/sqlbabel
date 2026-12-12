@@ -12,7 +12,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::MAX_EFFECT_NAME_BYTES;
-use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, SearchPath};
 
 /// One column of a table the case defined.
 #[derive(Clone, Debug)]
@@ -177,6 +177,8 @@ pub(crate) struct Catalog {
     pub(crate) unreset: Vec<(String, &'static str)>,
     /// The query tags the session set, by key, in the order set.
     pub(crate) query_tags: Vec<(String, String)>,
+    /// The search path `SET PATH` last set, with the key of its SET, `None` while the session keeps the default path.
+    pub(crate) path: Option<(SearchPath, &'static str)>,
     /// The tables whose CREATE Databricks rejected, so a later INSERT naming one fails as of a missing table.
     pub(crate) rejected_tables: Vec<String>,
     /// Each materialized view the case created and a table or view its query reads.
