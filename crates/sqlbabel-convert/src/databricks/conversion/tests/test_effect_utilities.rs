@@ -429,7 +429,7 @@ fn given_session_settings_when_converted_then_later_statements_convert_under_the
             ],
             expected_statements: &[
                 "CHECKPOINT",
-                "INSERT INTO \"t\" SELECT (CAST(-2147483648 AS BIGINT) + CAST(1 AS BIGINT)) AS \"sqlbabel_column_0\", 'low' AS \"sqlbabel_column_1\"",
+                "INSERT INTO \"t\" SELECT (-2147483648 + 1) AS \"sqlbabel_column_0\", 'low' AS \"sqlbabel_column_1\"",
             ],
             expected_refusal: "",
         },
