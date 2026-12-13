@@ -230,8 +230,9 @@ fn deviation(
             false => x.to_owned(),
         };
         let pick = |offset: &str| {
-            let picked =
-                format!("ARRAY_AGG({x} IGNORE NULLS ORDER BY {order})[SAFE_OFFSET(DIV({offset}, 2))]");
+            let picked = format!(
+                "ARRAY_AGG({x} IGNORE NULLS ORDER BY {order})[SAFE_OFFSET(DIV({offset}, 2))]"
+            );
             match cast {
                 true => format!("CAST({picked} AS FLOAT64) * 0.5"),
                 false => format!("{picked} * 0.5"),
@@ -250,7 +251,10 @@ fn deviation(
     );
     let (distances, select) = match int64 {
         true => (
-            format!("SELECT ABS({e} - {median}) AS {d} FROM UNNEST({}) AS {e}", list.sql),
+            format!(
+                "SELECT ABS({e} - {median}) AS {d} FROM UNNEST({}) AS {e}",
+                list.sql
+            ),
             middle(&d, (false, false)),
         ),
         false => {

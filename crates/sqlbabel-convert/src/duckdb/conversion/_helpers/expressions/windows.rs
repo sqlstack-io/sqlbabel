@@ -15,7 +15,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, outside_function, refused, refused_function,
     understood,
 };
-use crate::duckdb::conversion::constants::WINDOW_RULE;
+use crate::duckdb::conversion::constants::{CURRENT_ROW_BOUND, WINDOW_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// The aggregates BigQuery computes over a window as DuckDB does.
@@ -203,15 +203,6 @@ fn framed(payload: &Value, keys: &[Emitted], site: Site<'_>) -> Result<Frame, Re
             "end_side_text",
         ],
     )?;
-    match field(frame, "exclude").as_str() {
-        None | Some("NoOthers") => {}
-        Some(_) => {
-            return Err(outside(
-                "frame",
-                "BigQuery's window frames have no EXCLUDE".to_owned(),
-            ));
-        }
-    }
     let rows = match field(frame, "kind").as_str() {
         Some("Rows") => true,
         Some("Range") => false,
@@ -222,10 +213,28 @@ fn framed(payload: &Value, keys: &[Emitted], site: Site<'_>) -> Result<Frame, Re
             ));
         }
     };
-    let start = bound(field(frame, "start"))?;
-    let end = match field(frame, "end") {
-        Value::Null => "CURRENT ROW".to_owned(),
-        end => bound(end)?,
+    let (start_bound, end_bound) = (field(frame, "start"), field(frame, "end"));
+    let end_current = end_bound.is_null() || end_bound.as_str() == Some(CURRENT_ROW_BOUND);
+    let (start, end) = match field(frame, "exclude").as_str() {
+        None | Some("NoOthers") => (bound(start_bound)?, end_sql(end_bound)?),
+        Some("CurrentRow")
+            if rows
+                && start_bound.as_str() == Some(CURRENT_ROW_BOUND)
+                && beyond(end_bound, ("UnboundedFollowing", "Following"))? =>
+        {
+            ("1 FOLLOWING".to_owned(), bound(end_bound)?)
+        }
+        Some("CurrentRow")
+            if rows && end_current && beyond(start_bound, ("UnboundedPreceding", "Preceding"))? =>
+        {
+            (bound(start_bound)?, "1 PRECEDING".to_owned())
+        }
+        Some(_) => {
+            return Err(outside(
+                "frame",
+                "BigQuery's window frames have no EXCLUDE; a ROWS frame that starts or ends at the current row and reaches past it excludes the current row by starting or ending one row away, and no rule converts another".to_owned(),
+            ));
+        }
     };
     let offset = |bound: &Value| bound.get("Preceding").or(bound.get("Following")).is_some();
     if !rows && (offset(field(frame, "start")) || offset(field(frame, "end"))) {
@@ -239,6 +248,26 @@ fn framed(payload: &Value, keys: &[Emitted], site: Site<'_>) -> Result<Frame, Re
         sql: format!("{kind} BETWEEN {start} AND {end}"),
         rows,
     })
+}
+
+/// A frame's end: the current row where it has none, else its bound.
+fn end_sql(payload: &Value) -> Result<String, Refusal> {
+    match payload {
+        Value::Null => Ok("CURRENT ROW".to_owned()),
+        end => bound(end),
+    }
+}
+
+/// Whether frame bound `payload` lies at least one row past the current row on one side: `unbounded` on that side, or a count of one or more rows `side` it.
+fn beyond(payload: &Value, (unbounded, side): (&str, &str)) -> Result<bool, Refusal> {
+    match payload {
+        Value::String(text) => Ok(text.as_str() == unbounded),
+        Value::Object(map) if map.len() == 1 => match map.get(side) {
+            Some(offset) => Ok(count(offset)? >= 1),
+            None => Ok(false),
+        },
+        _ => Ok(false),
+    }
 }
 
 /// A frame bound: unbounded, the current row, or a known count of rows or values before or after it.

@@ -187,6 +187,8 @@ pub const FUNCTION_KIND: &str = "function";
 pub const CASE_KIND: &str = "case";
 /// The node of `x IN (...)`.
 pub const IN_KIND: &str = "in";
+/// The frame bound at the current row, as the parse tree writes it.
+pub const CURRENT_ROW_BOUND: &str = "CurrentRow";
 /// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
 /// The node kind of a literal.

@@ -21,7 +21,8 @@ use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
     AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE,
     EXACT_HALF_LIMIT, EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE,
-    JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR, QUANTILE_ZERO_SIGN_ERROR, NUMERIC_RANGE_DIVERGENCE,
+    JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, MEDIAN_DIGITS, MEDIAN_HALF_ERROR,
+    MEDIAN_ZERO_SIGN_ERROR, NUMERIC_RANGE_DIVERGENCE, QUANTILE_ZERO_SIGN_ERROR,
     RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION,
     RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, SUM_ORDER_ERROR,
     WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
@@ -535,13 +536,17 @@ fn quantiled(
         ));
     }
     let value = filtered(x, modifiers);
-    let rank = |q: &Emitted| picked_rank(name, (&value, x.data_type), q, (modifiers.descending, site));
+    let rank =
+        |q: &Emitted| picked_rank(name, (&value, x.data_type), q, (modifiers.descending, site));
     if !matches!(q.data_type, DuckdbType::List(_)) {
         return Ok(computed(rank(q)?, x.data_type, true));
     }
     let items = match raw {
         [_, quantiles] => match node_kind(quantiles) {
-            Some(("array", payload)) => list(understood(payload, "array", &["expressions"])?, "expressions"),
+            Some(("array", payload)) => list(
+                understood(payload, "array", &["expressions"])?,
+                "expressions",
+            ),
             _ => &[],
         },
         _ => &[],
@@ -549,7 +554,8 @@ fn quantiled(
     if items.is_empty() {
         return Err(outside_function(
             name,
-            "no rule converts a list of quantiles other than a list literal of known numbers".to_owned(),
+            "no rule converts a list of quantiles other than a list literal of known numbers"
+                .to_owned(),
         ));
     }
     let picks: Vec<String> = items

@@ -31,6 +31,16 @@ fn given_duckdb_window_functions_when_converted_to_bigquery_then_they_read_the_s
             expected_sql: "SELECT LAST_VALUE(x IGNORE NULLS) OVER (PARTITION BY g ORDER BY ordinal ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS r FROM input",
         },
         ConvertTestCase {
+            description: "a ROWS frame from the current row excluding it starts one row after it",
+            query: "SELECT min(x) OVER (ORDER BY ordinal ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) AS r FROM input",
+            expected_sql: "SELECT MIN(x) OVER (ORDER BY ordinal ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a ROWS frame to the current row excluding it ends one row before it, as does a frame with no end",
+            query: "SELECT sum(x) OVER (ORDER BY ordinal ROWS BETWEEN 2 PRECEDING AND CURRENT ROW EXCLUDE CURRENT ROW) AS r, count(x) OVER (ORDER BY ordinal ROWS UNBOUNDED PRECEDING EXCLUDE CURRENT ROW) AS s FROM input",
+            expected_sql: "SELECT SUM(x) OVER (ORDER BY ordinal ROWS BETWEEN 2 PRECEDING AND 1 PRECEDING) AS r, COUNT(x) OVER (ORDER BY ordinal ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS s FROM input",
+        },
+        ConvertTestCase {
             description: "a sum over a frame of rows in an order without ties",
             query: "SELECT sum(x) OVER (ORDER BY ordinal ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM input",
             expected_sql: "SELECT SUM(x) OVER (ORDER BY ordinal ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM input",
@@ -80,8 +90,23 @@ fn given_a_window_whose_rows_could_differ_when_converted_then_it_is_refused() {
             expected_reason: "leaves ties",
         },
         RefuseTestCase {
-            description: "a frame excluding the current row, which BigQuery cannot write",
-            query: "SELECT min(x) OVER (ORDER BY ordinal ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) AS r FROM input",
+            description: "a ROWS frame excluding the current row from its middle, which no shifted bound writes",
+            query: "SELECT min(x) OVER (ORDER BY ordinal ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE CURRENT ROW) AS r FROM input",
+            expected_reason: "no EXCLUDE",
+        },
+        RefuseTestCase {
+            description: "a ROWS frame of only the current row and zero rows after it, excluding the current row",
+            query: "SELECT min(x) OVER (ORDER BY ordinal ROWS BETWEEN CURRENT ROW AND 0 FOLLOWING EXCLUDE CURRENT ROW) AS r FROM input",
+            expected_reason: "no EXCLUDE",
+        },
+        RefuseTestCase {
+            description: "a RANGE frame excluding the current row, whose peers it keeps",
+            query: "SELECT min(x) OVER (ORDER BY ordinal RANGE BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) AS r FROM input",
+            expected_reason: "no EXCLUDE",
+        },
+        RefuseTestCase {
+            description: "a frame excluding ties",
+            query: "SELECT min(x) OVER (ORDER BY ordinal ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE TIES) AS r FROM input",
             expected_reason: "no EXCLUDE",
         },
         RefuseTestCase {
