@@ -520,11 +520,11 @@ failure = "loud"
 reason = "Snowflake reads text compared with a NUMBER as a number; recordings show spellings exact at the NUMBER's scale, not how text with more fraction digits or an exponent is rounded. The converted SQL compares text exact at that scale and raises for other numeric text. The failure is loud, never a wrong value."
 
 [divergences.hash]
-constructs = ["fn:HASH"]
+constructs = ["fn:HASH", "fn:HASH_AGG"]
 replay = "refuse"
 default = "refuse"
 failure = "value"
-reason = "HASH converts to a DuckDB 64-bit hash, NUMBER(19,0) signed, that is deterministic and equal for equal inputs within one run, but never Snowflake's value. Joins, grouping, deduplication and change detection by hash keep working; anything that depends on the value itself does not: literal hash values in expected test output, hashes stored and compared with Snowflake-computed ones, HASH(x) % n bucketing or sampling, and ordering by a hash. A wrong hash looks like a right one, so HASH is refused by default; a project that needs only internal consistency opts in with hash = true under [allow] in its sqlbabel.toml."
+reason = "HASH converts to a DuckDB 64-bit hash, NUMBER(19,0) signed, that is deterministic and equal for equal inputs within one run, but never Snowflake's value. Joins, grouping, deduplication and change detection by hash keep working; anything that depends on the value itself does not: literal hash values in expected test output, hashes stored and compared with Snowflake-computed ones, HASH(x) % n bucketing or sampling, and ordering by a hash. HASH_AGG sums those hashes over the group, so the same holds for it. A wrong hash looks like a right one, so HASH and HASH_AGG are refused by default; a project that needs only internal consistency opts in with hash = true under [allow] in its sqlbabel.toml."
 
 [divergences.initcap_text]
 constructs = ["fn:INITCAP"]
@@ -534,11 +534,11 @@ failure = "loud"
 reason = "Snowflake's INITCAP capitalises after whitespace and many punctuation characters, but recordings show only letters, digits, space, underscore, hyphen and apostrophe. The converted SQL raises for text with any other character, and for a word starting with a character whose upper case is several characters. The failure is loud, never a wrong value."
 
 [divergences.current_time]
-constructs = ["fn:CURRENT_DATE", "fn:CURRENT_TIMESTAMP"]
+constructs = ["fn:CURRENT_DATE", "fn:CURRENT_TIMESTAMP", "fn:SYSDATE"]
 replay = "warn"
 default = "allow"
 failure = "value"
-reason = "CURRENT_DATE and CURRENT_TIMESTAMP read the clock, so their values differ between Snowflake and DuckDB and between runs. The converted SQL reads DuckDB's clock in the session's time zone with the recorded types; recordings prove only expressions whose result does not depend on the moment, such as comparisons with fixed past dates."
+reason = "CURRENT_DATE, CURRENT_TIMESTAMP and SYSDATE read the clock, so their values differ between Snowflake and DuckDB and between runs. The converted SQL reads DuckDB's clock in the session's time zone with the recorded types, and SYSDATE's in UTC; recordings prove only expressions whose result does not depend on the moment, such as comparisons with fixed past dates."
 
 [divergences.time_submicro]
 constructs = ["node:cast", "node:try_cast", "fn:TO_TIME", "fn:TRY_TO_TIME"]

@@ -13,7 +13,10 @@ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 
-use crate::snowflake::conversion::constants::{HASH_RESULT_PRECISION, HASH_RULE};
+use crate::snowflake::conversion::constants::{
+    HASH_MODULUS, HASH_RESULT_PRECISION, HASH_RULE, HASH_TYPE,
+};
+use sqlbabel_blocks::hashing::constants::HASH_OFFSET;
 use sqlbabel_policy::policy::constants::HASH_DIVERGENCE;
 
 /// HASH of one or more values, each held so that values Snowflake finds equal hash equally.
@@ -28,28 +31,66 @@ pub(crate) fn hash_call(
         return Err(refuse("HASH without arguments, or of *".to_owned()));
     }
     diverge(site.context, HASH_DIVERGENCE, construct)?;
-    let mut keys: Vec<String> = Vec::with_capacity(arguments.len());
-    for argument in arguments {
-        let operand = convert_expression(argument, site)?;
-        keys.push(match operand.data_type {
+    let operands = arguments
+        .iter()
+        .map(|argument| convert_expression(argument, site))
+        .collect::<Result<Vec<Emitted>, Refusal>>()?;
+    Ok(Emitted::new(
+        hash_value(
+            &hash_keys("HASH", &operands, construct, site)?,
+            site.context.log,
+        ),
+        HASH_TYPE,
+    ))
+}
+
+/// HASH_AGG of one or more values: a hash of the group's rows, NULLs included, that no order of the rows changes, and 0 for no rows, as Snowflake's; over a partition when `over` is an OVER clause.
+pub(crate) fn hash_agg(
+    operands: &[Emitted],
+    over: &str,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(HASH_RULE);
+    if operands.is_empty() {
+        return Err(outside_conditions(
+            construct.clone(),
+            "HASH_AGG without arguments, or of *".to_owned(),
+        ));
+    }
+    diverge(site.context, HASH_DIVERGENCE, construct)?;
+    let keys = hash_keys("HASH_AGG", operands, construct, site)?.join(", ");
+    Ok(Emitted::new(
+        format!(
+            "CAST(coalesce(sum(CAST(hash({keys}) AS HUGEINT)){over} % {HASH_MODULUS} - {HASH_OFFSET}, 0) \
+             AS DECIMAL({HASH_RESULT_PRECISION},0))"
+        ),
+        HASH_TYPE,
+    ))
+}
+
+/// Each operand held so that values Snowflake finds equal hash equally.
+fn hash_keys(
+    name: &str,
+    operands: &[Emitted],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Vec<String>, Refusal> {
+    operands
+        .iter()
+        .map(|operand| match operand.data_type {
             SnowflakeType::Varchar
             | SnowflakeType::Null
             | SnowflakeType::Boolean
-            | SnowflakeType::Date => operand.sql,
-            SnowflakeType::Number { scale: 0, .. } => format!("CAST({} AS HUGEINT)", operand.sql),
-            SnowflakeType::SemiStructured => json_hash_key(&operand.sql, site.context.log),
-            other => {
-                return Err(refuse(format!(
-                    "HASH of {other}, whose equal values no recording shows hashing alike"
-                )));
+            | SnowflakeType::Date => Ok(operand.sql.clone()),
+            SnowflakeType::Number { scale: 0, .. } => {
+                Ok(format!("CAST({} AS HUGEINT)", operand.sql))
             }
-        });
-    }
-    Ok(Emitted::new(
-        hash_value(&keys, site.context.log),
-        SnowflakeType::Number {
-            precision: HASH_RESULT_PRECISION,
-            scale: 0,
-        },
-    ))
+            SnowflakeType::SemiStructured => Ok(json_hash_key(&operand.sql, site.context.log)),
+            other => Err(outside_conditions(
+                construct.clone(),
+                format!("{name} of {other}, whose equal values no recording shows hashing alike"),
+            )),
+        })
+        .collect()
 }

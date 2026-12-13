@@ -5,10 +5,11 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use crate::aggregates::constants::{LIST_MEDIAN, PERCENTILE_INTERPOLATION};
 use crate::raises::main::raised::raised;
 
-/// MEDIAN of `value` as `result_type`; with `bound`, middles at or beyond it raise.
+/// MEDIAN of `value` as `result_type`, over the window `over` names when it is an OVER clause; with `bound`, middles at or beyond it raise.
 pub fn list_median(
     value: &str,
     (result_type, bound): (&str, Option<&str>),
+    over: &str,
     log: &ProvenanceLog,
 ) -> String {
     log.building_block(LIST_MEDIAN);
@@ -26,7 +27,7 @@ pub fn list_median(
         None => String::new(),
     };
     format!(
-        "list_transform([list_sort(list({value}) FILTER (WHERE {value} IS NOT NULL))], \
+        "list_transform([list_sort(list({value}) FILTER (WHERE {value} IS NOT NULL){over})], \
          lambda median_values: CASE WHEN coalesce(len(median_values), 0) = 0 THEN NULL {guard}\
          ELSE CAST({average} AS {result_type}) END)[1]"
     )
