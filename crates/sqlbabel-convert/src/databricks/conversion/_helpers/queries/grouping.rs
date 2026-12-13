@@ -311,9 +311,17 @@ fn grouping_sets(item: &Value, site: Site<'_>) -> Result<Option<Vec<Vec<String>>
 fn key(key: Emitted) -> Result<String, Refusal> {
     let key = not_positional(key, "group_by")?;
     let ungroupable = match key.data_type {
-        DatabricksType::Struct(_) | DatabricksType::Variant => {
-            Some("no rule groups by a struct or VARIANT as Databricks does")
+        DatabricksType::Struct(fields)
+            if !fields.iter().all(|field| {
+                matches!(
+                    field.data_type,
+                    DatabricksType::Timestamp | DatabricksType::TimestampNtz
+                )
+            }) =>
+        {
+            Some("no rule groups by a struct of other than timestamps as Databricks does")
         }
+        DatabricksType::Variant => Some("no rule groups by a VARIANT as Databricks does"),
         DatabricksType::StructArray(_) => {
             Some("no rule groups by an array of structs as Databricks does")
         }

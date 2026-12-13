@@ -69,6 +69,7 @@ fn rendered_field(data_type: DatabricksType) -> bool {
             | DatabricksType::Double
             | DatabricksType::Date
             | DatabricksType::Timestamp
+            | DatabricksType::TimestampNtz
     ) || matches!(data_type, DatabricksType::Array(element) if element.scalar().is_integral())
         || Element::of(data_type).is_some_and(|element| RENDERED_ELEMENTS.contains(&element))
 }
@@ -158,7 +159,7 @@ pub(crate) fn struct_call(name: &str, args: &[Value], site: Site<'_>) -> Result<
     ))
 }
 
-/// A struct as Databricks returns it: a JSON object of each field's text in order, a DOUBLE as `double_text`, a DATE as `date_text` and a TIMESTAMP as `zulu_timestamp_text` write it, an array field as a JSON list of each element's text, a NULL field as `null`.
+/// A struct as Databricks returns it: a JSON object of each field's text in order, a DOUBLE as `double_text`, a DATE as `date_text`, a TIMESTAMP as `zulu_timestamp_text` and a TIMESTAMP_NTZ as `local_timestamp_text` write it, an array field as a JSON list of each element's text, a NULL field as `null`.
 pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
     let member =
         |field: &StructField| format!("struct_extract({value}, {})", quoted_text(field.name));
@@ -179,6 +180,7 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
                     zulu_timestamp_text(&member(field), &raised(TIMESTAMP_TEXT_ERROR))
                 }
                 DatabricksType::Date => date_text(&member(field)),
+                DatabricksType::TimestampNtz => local_timestamp_text(&member(field)),
                 _ => format!("CAST({} AS VARCHAR)", member(field)),
             };
             format!(
@@ -246,6 +248,15 @@ pub(crate) fn zulu_timestamp_text(value: &str, unwritten: &str) -> String {
             "CASE WHEN timezone_hour({value}) <> 0 OR timezone_minute({value}) <> 0 THEN {unwritten} \
              ELSE strftime({value}, '{JAVA_ISO_MILLIS}') || 'Z' END"
         ),
+    )
+}
+
+/// A TIMESTAMP_NTZ as Spark's JSON writer writes it, to the millisecond without a zone, NULL for NULL; a year outside 1 to 9999 raises, as no rule shows Databricks writing it.
+fn local_timestamp_text(value: &str) -> String {
+    year_written(
+        value,
+        &format!("year({value})"),
+        &format!("strftime({value}, '{JAVA_ISO_MILLIS}')"),
     )
 }
 

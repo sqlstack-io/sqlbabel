@@ -15,6 +15,9 @@ use crate::databricks::conversion::_helpers::expressions::patterns::lower_cased;
 use crate::databricks::conversion::_helpers::expressions::windows::{
     inlined_windows, spelled, spelled_item,
 };
+use crate::databricks::conversion::_helpers::functions::buckets::{
+    WINDOW_COLUMN, window_calls, window_key,
+};
 use crate::databricks::conversion::_helpers::functions::geometries::geography_result;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
 use crate::databricks::conversion::_helpers::functions::numbers::java_digits_text;
@@ -194,6 +197,21 @@ fn select(
                 .to_owned(),
         ));
     }
+    let calls: Vec<&[Value]> = items
+        .iter()
+        .chain([field(select, "group_by")])
+        .flat_map(window_calls)
+        .collect();
+    let elsewhere = ["where_clause", "having", "order_by", "qualify"]
+        .iter()
+        .any(|clause| !window_calls(field(select, clause)).is_empty());
+    if elsewhere || calls.iter().any(|call| *call != calls[0]) {
+        return Err(refused(
+            "select",
+            "no rule converts WINDOW outside the SELECT list and GROUP BY, or two windows in one block"
+                .to_owned(),
+        ));
+    }
     let generator = select_generator(items)?;
     let (source, mut generated_columns, tie) =
         generator_source(select, generator, source, (&scope, log))?;
@@ -212,7 +230,18 @@ fn select(
             windows: false,
             order_free: false,
         };
+        let windowed = understood(group, "group_by", &["expressions", "all", "with_modifier"])
+            .map(|group| list(group, "expressions"))?
+            .iter()
+            .find(|item| window_key(item));
+        let window = match windowed.filter(|_| !scope.names_column(WINDOW_COLUMN)) {
+            Some(item) => Some(expression(item, keys)?),
+            None => None,
+        };
         scope.grouping = grouping_columns(group, keys)?;
+        if let Some(window) = window {
+            scope.visible.push((WINDOW_COLUMN.to_owned(), window));
+        }
     }
     let windows = [field(select, "group_by"), field(select, "having")]
         .iter()
@@ -281,8 +310,20 @@ fn select(
         order_free: false,
     };
     partitioning(select, row)?;
+    let mut filters: Vec<String> = Vec::new();
     if let Some(filter) = clause(select, "where_clause")? {
-        sql.push_str(&format!(" WHERE {}", condition(filter, row, "where")?));
+        filters.push(condition(filter, row, "where")?);
+    }
+    if let Some(time) = calls.first().and_then(|call| call.first()) {
+        filters.push(format!("({}) IS NOT NULL", expression(time, row)?.sql));
+    }
+    match filters.as_slice() {
+        [] => {}
+        [filter] => sql.push_str(&format!(" WHERE {filter}")),
+        filters => {
+            let filters: Vec<String> = filters.iter().map(|filter| format!("({filter})")).collect();
+            sql.push_str(&format!(" WHERE {}", filters.join(" AND ")));
+        }
     }
     if let Some(group) = select.get("group_by").filter(|group| !group.is_null()) {
         let keyed: Vec<(&Emitted, bool)> = outputs
