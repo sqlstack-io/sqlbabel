@@ -104,6 +104,17 @@ cases = ["cases/translation/query/from.join-by.toml#t001_types"]
 required = true
 
 [[obligation]]
+id = "dd.query.from.nearest-join.t001"
+form = "dd.query.from.nearest-join"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "A nearest join by distance. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.nearest-join.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.query.from.with-ordinality.t001"
 form = "dd.query.from.with-ordinality"
 kind = "type_combination"
@@ -181,6 +192,39 @@ cases = ["cases/translation/query/limit.fetch.toml#t002_types"]
 required = true
 
 [[obligation]]
+id = "dd.query.limit.percent.t001"
+form = "dd.query.limit.percent"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "LIMIT 50% of five rows keeps two. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/limit.percent.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.query.limit.percent.t002"
+form = "dd.query.limit.percent"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "LIMIT 29 PERCENT of 100 rows keeps 28, as 0.29 * 100 is just below 29 in floating point. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/limit.percent.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.query.limit.percent.t003"
+form = "dd.query.limit.percent"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "LIMIT 100% keeps every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/limit.percent.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "dd.query.limit.subscript-dot.t001"
 form = "dd.query.limit.subscript-dot"
 kind = "type_combination"
@@ -211,6 +255,50 @@ note = "SELECT x1 FROM input ORDER BY x1 NULLS FIRST"
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/limit.subscript-dot.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.pivot.from-pivot-for-in.t001"
+form = "dd.query.pivot.from-pivot-for-in"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "PIVOT of one aggregate over listed values. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/pivot.from-pivot-for-in.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.query.pivot.from-pivot-for-in.t002"
+form = "dd.query.pivot.from-pivot-for-in"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "PIVOT of two named aggregates. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/pivot.from-pivot-for-in.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.query.pivot.pivot-pivot-wider.t001"
+form = "dd.query.pivot.pivot-pivot-wider"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "Simplified PIVOT with listed values, USING and GROUP BY. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/pivot.pivot-pivot-wider.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.query.pivot.pivot-pivot-wider.t002"
+form = "dd.query.pivot.pivot-pivot-wider"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "PIVOT_WIDER with listed values. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/pivot.pivot-pivot-wider.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -354,6 +442,61 @@ note = "SELECT x1 FROM input EXCEPT ALL SELECT 3 ORDER BY ALL"
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/setops.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.unpivot.from-unpivot-for-in.t001"
+form = "dd.query.unpivot.from-unpivot-for-in"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "UNPIVOT of two columns, dropping NULLs. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/unpivot.from-unpivot-for-in.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.query.unpivot.from-unpivot-for-in.t002"
+form = "dd.query.unpivot.from-unpivot-for-in"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "UNPIVOT INCLUDE NULLS. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/unpivot.from-unpivot-for-in.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.query.unpivot.order-by-limit.t001"
+form = "dd.query.unpivot.order-by-limit"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "Simplified UNPIVOT with INTO, then ORDER BY and LIMIT. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/unpivot.order-by-limit.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.query.unpivot.unpivot-pivot-longer-on.t001"
+form = "dd.query.unpivot.unpivot-pivot-longer-on"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "PIVOT_LONGER of two columns. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/unpivot.unpivot-pivot-longer-on.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.query.unpivot.unpivot-pivot-longer-on.t002"
+form = "dd.query.unpivot.unpivot-pivot-longer-on"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "UNPIVOT ON of two columns. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/unpivot.unpivot-pivot-longer-on.hand.toml#h002"]
 required = true
 
 [[obligation]]

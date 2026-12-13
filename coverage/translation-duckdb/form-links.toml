@@ -1152,3 +1152,110 @@ reason = "Each names a statement whose documented forms are listed under the eff
 [[no_form]]
 constructs = ["node:merge_action", "node:when", "node:whens", "node:identifier"]
 reason = "A MERGE's WHEN clauses, their actions and the column names of USING (columns) are part of the MERGE forms' grammar, which node:merge's cited cases credit."
+
+# TRY is an expression form, not a function form, so its call links here.
+[[link]]
+constructs = ["fn:TRY"]
+forms = ["dd.expressions.try.try"]
+
+# COLUMNS(...) and UNPACK(COLUMNS(...)) share node:columns.
+[[cited_forms]]
+forms = ["dd.expressions.star.columns-columns-lambda", "dd.expressions.star.unpack"]
+reason = "COLUMNS and UNPACK of COLUMNS share node:columns."
+constructs = ["node:columns"]
+
+[[no_form]]
+constructs = ["node:columns"]
+reason = "COLUMNS names a star expression whose documented forms are listed under [[cited_forms]], which count only through their own cited cases."
+
+# PIVOT and UNPIVOT: each statement form shares its node with the other spellings of the same clause.
+[[cited_forms]]
+forms = ["dd.query.pivot.from-pivot-for-in", "dd.query.pivot.pivot-pivot-wider"]
+reason = "FROM ... PIVOT and the PIVOT statement share node:pivot."
+constructs = ["node:pivot"]
+
+[[cited_forms]]
+forms = ["dd.query.unpivot.from-unpivot-for-in"]
+reason = "A FROM ... UNPIVOT (... FOR ... IN ...)."
+constructs = ["node:unpivot"]
+
+[[cited_forms]]
+forms = ["dd.query.unpivot.order-by-limit", "dd.query.unpivot.unpivot-pivot-longer-on"]
+reason = "The UNPIVOT statement, with and without ORDER BY and LIMIT, shares node:unpivot_columns."
+constructs = ["node:unpivot_columns"]
+
+[[no_form]]
+constructs = ["node:pivot", "node:unpivot", "node:unpivot_columns"]
+reason = "Each names a PIVOT or UNPIVOT whose documented forms are listed under [[cited_forms]], which count only through their own cited cases."
+
+# Transactions: BEGIN, COMMIT and ROLLBACK each share a node with another documented spelling.
+[[cited_forms]]
+forms = ["dd.transaction_session.transactions.begin", "dd.transaction_session.indexes.begin"]
+reason = "BEGIN TRANSACTION, documented under transactions and under indexes, shares node:transaction."
+constructs = ["node:transaction"]
+
+[[cited_forms]]
+forms = ["dd.transaction_session.transactions.commit"]
+reason = "An effect case's COMMIT."
+constructs = ["node:commit"]
+
+[[cited_forms]]
+forms = ["dd.transaction_session.transactions.rollback", "dd.transaction_session.transactions.abort"]
+reason = "ROLLBACK and ABORT share node:rollback."
+constructs = ["node:rollback"]
+
+# SET and RESET of a variable.
+[[cited_forms]]
+forms = ["dd.transaction_session.set-variable.set-variable-to"]
+reason = "An effect case's SET VARIABLE; SET of a setting, which shares node:set_statement, converts to a refusal."
+constructs = ["node:set_statement"]
+
+[[cited_forms]]
+forms = ["dd.transaction_session.set-variable.reset-variable"]
+reason = "An effect case's RESET VARIABLE; RESET of a setting, which shares node:reset_statement, converts to a refusal."
+constructs = ["node:reset_statement"]
+
+[[no_form]]
+constructs = ["node:transaction", "node:commit", "node:rollback", "node:set_statement", "node:reset_statement"]
+reason = "Each names a statement whose documented forms are listed under [[cited_forms]], which count only through their own cited cases."
+
+# Prepared-statement parameters, told apart by their spelling: ?, $1 and $name.
+[[link]]
+constructs = ["node:parameter", "spelling:bind_variable"]
+forms = ["dd.expressions.prepared-statements.auto-parameter"]
+
+[[link]]
+constructs = ["node:parameter", "spelling:positional_column"]
+forms = ["dd.expressions.prepared-statements.positional-parameter"]
+
+[[link]]
+constructs = ["node:parameter", "spelling:session_variable"]
+forms = ["dd.expressions.prepared-statements.named-parameter"]
+
+# A prepared statement refuses as node:prepare, so the refusal counts against the prepared-parameter
+# forms rather than the INSERT or VALUES it prepares.
+[[link]]
+constructs = ["node:prepare"]
+forms = ["dd.expressions.prepared-statements.auto-parameter", "dd.expressions.prepared-statements.named-parameter", "dd.expressions.prepared-statements.positional-parameter"]
+
+[[no_form]]
+constructs = ["node:execute"]
+reason = "EXECUTE is part of the prepared-parameter forms' grammar, which PREPARE and the parameter spellings link."
+
+# Forms whose tree keeps no key of their own: the star modifiers EXCLUDE, REPLACE and RENAME read as
+# node:star, and LIMIT with a percentage as clause:limit.
+[[cited_forms]]
+forms = ["dd.expressions.star.subscript-dot"]
+reason = "A star with EXCLUDE, REPLACE or RENAME reads as node:star; the form's cases must write the modifier."
+constructs = ["node:star"]
+
+[[cited_forms]]
+forms = ["dd.query.limit.percent"]
+reason = "LIMIT with a percentage reads as clause:limit; the form's cases must write the percentage."
+constructs = ["clause:limit"]
+
+# A nearest join refuses as node:join, a key no tree node holds, so the refusal counts against the
+# nearest-join form rather than the inner join and the functions of its statement.
+[[link]]
+constructs = ["node:join"]
+forms = ["dd.query.from.nearest-join"]

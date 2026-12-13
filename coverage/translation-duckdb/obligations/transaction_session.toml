@@ -1,0 +1,93 @@
+# Translation obligations of family transaction_session: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_duckdb.py from the
+# published cases' tags; boundary cases are uncited, and an obligation citing only a
+# statement of a signed declared-refusal group is a declared refusal. See README.md.
+
+[[obligation]]
+id = "dd.transaction_session.indexes.begin.t001"
+form = "dd.transaction_session.indexes.begin"
+kind = "effect"
+target = "no input"
+note = "BEGIN, an UPDATE and COMMIT. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/indexes.begin.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.transaction_session.set-variable.reset-variable.t001"
+form = "dd.transaction_session.set-variable.reset-variable"
+kind = "effect"
+target = "no input"
+note = "RESET VARIABLE leaves getvariable NULL. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-variable.reset-variable.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.transaction_session.set-variable.set-variable-to.t001"
+form = "dd.transaction_session.set-variable.set-variable-to"
+kind = "effect"
+target = "no input"
+note = "SET VARIABLE with = read by getvariable. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-variable.set-variable-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.transaction_session.set-variable.set-variable-to.t002"
+form = "dd.transaction_session.set-variable.set-variable-to"
+kind = "effect"
+target = "no input"
+note = "SET VARIABLE with TO, set twice. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-variable.set-variable-to.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.transaction_session.transactions.abort.t001"
+form = "dd.transaction_session.transactions.abort"
+kind = "effect"
+target = "no input"
+note = "ABORT undoes an INSERT. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/transactions.abort.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.transaction_session.transactions.begin.t001"
+form = "dd.transaction_session.transactions.begin"
+kind = "effect"
+target = "no input"
+note = "BEGIN TRANSACTION, an INSERT and COMMIT. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/transactions.begin.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.transaction_session.transactions.commit.t001"
+form = "dd.transaction_session.transactions.commit"
+kind = "effect"
+target = "no input"
+note = "COMMIT after an UPDATE in a transaction. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/transactions.commit.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.transaction_session.transactions.rollback.t001"
+form = "dd.transaction_session.transactions.rollback"
+kind = "effect"
+target = "no input"
+note = "ROLLBACK undoes a DELETE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/transactions.rollback.hand.toml#h001"]
+required = true
