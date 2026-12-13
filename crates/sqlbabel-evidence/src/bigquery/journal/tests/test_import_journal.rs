@@ -2,8 +2,10 @@
 
 use serde_json::json;
 
+use crate::bigquery::journal::_helpers::outcomes::imported as import_answer;
 use crate::bigquery::journal::tests::helpers::{answered, imported};
 use crate::bigquery::journal::tests::test_types::{ImportCounts, ImportTestCase};
+use crate::results::models::ClockReadings;
 
 #[test]
 fn given_a_bigquery_journal_line_when_imported_then_only_unbilled_answers_to_the_sql_record() {
@@ -120,4 +122,40 @@ fn given_a_bigquery_journal_line_when_imported_then_only_unbilled_answers_to_the
             test_case.description
         );
     }
+}
+
+#[test]
+fn given_clock_readings_when_imported_then_only_ordered_bounds_on_clock_cases_record() {
+    let pending = |clock: bool| {
+        serde_json::from_value(json!({
+            "format": 1, "case_hash": "h", "case_reference": "now.toml#h001",
+            "source_dialect": "bigquery", "session_parameters": {},
+            "source_sql": "SELECT CURRENT_TIME() AS t, 1 AS i", "duckdb_version": "v2.0.0",
+            "clock": clock.then_some("statement"),
+        }))
+        .expect("pending case")
+    };
+    let answer = |bounds: Option<(i64, i64)>| {
+        serde_json::from_value(answered(json!({
+            "sql_sha256": "s", "state": "SUCCEEDED",
+            "columns": [{"name":"t", "type":"TIME"}, {"name":"i", "type":"INT64"}],
+            "rows": [["00:00:00.000011", "1"]], "row_count": 1,
+            "clock": bounds.map(|(a,b)| json!({"before_micros":a, "after_micros":b})),
+        })))
+        .expect("journal row")
+    };
+    let ordered = answer(Some((10, 12)));
+    let case = pending(true);
+    let result = import_answer((&case, &ordered), "BigQuery").expect("clock result");
+    assert_eq!(
+        result.metadata.clock,
+        Some(ClockReadings {
+            before_micros: 10,
+            after_micros: 12,
+            precisions: vec![Some(6), None],
+        })
+    );
+    assert!(import_answer((&case, &answer(None)), "BigQuery").is_err());
+    assert!(import_answer((&case, &answer(Some((12, 10)))), "BigQuery").is_err());
+    assert!(import_answer((&pending(false), &ordered), "BigQuery").is_err());
 }
