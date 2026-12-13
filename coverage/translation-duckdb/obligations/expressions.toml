@@ -8618,6 +8618,17 @@ cases = ["cases/translation/expressions/try.try.hand.toml#h003"]
 required = true
 
 [[obligation]]
+id = "dd.expressions.try.try.t004"
+form = "dd.expressions.try.try"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY of a cast of text to an integer over text DuckDB reads as a number past INTEGER, which TRY makes NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/try.try.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.window-functions.cume-dist.t001"
 form = "dd.expressions.window-functions.cume-dist"
 kind = "type_combination"

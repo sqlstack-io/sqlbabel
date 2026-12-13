@@ -19,6 +19,18 @@ pub(crate) fn holds_columns(node: &Value) -> bool {
     }
 }
 
+/// Whether `node` holds a `COLUMNS` expression inside a query of its own, which reads that query's columns rather than the select list's.
+fn nested_columns(node: &Value) -> bool {
+    match node {
+        Value::Object(map) => match node_kind(node) {
+            Some(("select", payload)) => holds_columns(payload),
+            _ => map.values().any(nested_columns),
+        },
+        Value::Array(items) => items.iter().any(nested_columns),
+        _ => false,
+    }
+}
+
 /// The select list with each item reading `COLUMNS(selector)` repeated once per column `names` the selector matches, in column order and named after the column unless the item has an alias; and each `UNPACK(COLUMNS(selector))` among a function's arguments spread into one argument per column.
 pub(crate) fn expanded(items: &[Value], names: &[String]) -> Result<Vec<Value>, Refusal> {
     let mut expanded: Vec<Value> = Vec::new();
@@ -26,6 +38,12 @@ pub(crate) fn expanded(items: &[Value], names: &[String]) -> Result<Vec<Value>, 
         if !holds_columns(item) {
             expanded.push(item.clone());
             continue;
+        }
+        if nested_columns(item) {
+            return Err(refused(
+                "columns",
+                "COLUMNS inside a subquery of a select-list item reads the subquery's columns, which no rule expands".to_owned(),
+            ));
         }
         let item = unpacked(item, names)?;
         let mut selectors: Vec<&Value> = Vec::new();
@@ -184,13 +202,19 @@ fn matched(selector: &Value, names: &[String]) -> Result<Vec<String>, Refusal> {
     }
 }
 
-/// The pattern of a lambda `c -> c LIKE 'pattern'`, without an escape character.
+/// The pattern of a lambda `lambda c: c LIKE 'pattern'`, without an escape character.
 fn like_pattern(lambda: &Value) -> Result<String, Refusal> {
     let lambda = understood(
         lambda,
         "lambda",
         &["body", "colon", "parameter_types", "parameters"],
     )?;
+    if field(lambda, "colon").as_bool() != Some(true) {
+        return Err(refused(
+            "columns",
+            "DuckDB rejects the arrow lambda `c -> ...` as deprecated; it reads only `lambda c: ...`".to_owned(),
+        ));
+    }
     let parameter = match list(lambda, "parameters") {
         [parameter] => identifier(parameter)?,
         _ => String::new(),
@@ -218,7 +242,7 @@ fn like_pattern(lambda: &Value) -> Result<String, Refusal> {
         Some(pattern) if !pattern.contains('\\') => Ok(pattern),
         _ => Err(refused(
             "columns",
-            "no rule matches columns by a lambda other than `c -> c LIKE 'pattern'`".to_owned(),
+            "no rule matches columns by a lambda other than `lambda c: c LIKE 'pattern'`".to_owned(),
         )),
     }
 }

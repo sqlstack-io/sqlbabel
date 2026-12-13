@@ -525,7 +525,7 @@ fn join(
 ) -> Result<Relations, Refusal> {
     if !node["nearest_by"].is_null() {
         return Err(refused(
-            "join",
+            "nearest_join",
             "a nearest join keeps any k right rows among those at equal distance, in an order DuckDB does not document, and BigQuery has no row identity to keep the same ones".to_owned(),
         ));
     }

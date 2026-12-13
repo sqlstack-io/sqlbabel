@@ -899,7 +899,7 @@ fn given_duckdb_star_options_when_converted_to_bigquery_then_star_lists_the_colu
         },
         ConvertTestCase {
             description: "COLUMNS of a LIKE lambda",
-            query: "SELECT COLUMNS(c -> c LIKE '%d%') FROM input",
+            query: "SELECT COLUMNS(lambda c: c LIKE '%d%') FROM input",
             expected_sql: "SELECT ordinal, d FROM input",
         },
         ConvertTestCase {
@@ -975,6 +975,16 @@ fn given_a_star_option_naming_no_one_column_when_converted_then_it_is_refused() 
             description: "an unaliased UNPACK, which DuckDB names by its text",
             query: "SELECT coalesce(UNPACK(COLUMNS('x'))) FROM input",
             expected_reason: "without an alias",
+        },
+        RefuseTestCase {
+            description: "COLUMNS in a select-list subquery, which reads the subquery's columns",
+            query: "SELECT (SELECT max(COLUMNS('x')) FROM input) AS m FROM input",
+            expected_reason: "inside a subquery",
+        },
+        RefuseTestCase {
+            description: "COLUMNS of an arrow lambda, which DuckDB rejects as deprecated",
+            query: "SELECT COLUMNS(c -> c LIKE '%d%') FROM input",
+            expected_reason: "arrow lambda",
         },
         RefuseTestCase {
             description: "a nearest join, which keeps any rows of equal distance",

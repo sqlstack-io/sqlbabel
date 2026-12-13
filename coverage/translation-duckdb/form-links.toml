@@ -1233,10 +1233,18 @@ constructs = ["node:parameter", "spelling:session_variable"]
 forms = ["dd.expressions.prepared-statements.named-parameter"]
 
 # A prepared statement refuses as node:prepare, so the refusal counts against the prepared-parameter
-# forms rather than the INSERT or VALUES it prepares.
+# form its parameter's spelling names rather than the INSERT or VALUES it prepares.
 [[link]]
-constructs = ["node:prepare"]
-forms = ["dd.expressions.prepared-statements.auto-parameter", "dd.expressions.prepared-statements.named-parameter", "dd.expressions.prepared-statements.positional-parameter"]
+constructs = ["node:prepare", "spelling:bind_variable"]
+forms = ["dd.expressions.prepared-statements.auto-parameter"]
+
+[[link]]
+constructs = ["node:prepare", "spelling:positional_column"]
+forms = ["dd.expressions.prepared-statements.positional-parameter"]
+
+[[link]]
+constructs = ["node:prepare", "spelling:session_variable"]
+forms = ["dd.expressions.prepared-statements.named-parameter"]
 
 [[no_form]]
 constructs = ["node:execute"]
@@ -1254,8 +1262,8 @@ forms = ["dd.query.limit.percent"]
 reason = "LIMIT with a percentage reads as clause:limit; the form's cases must write the percentage."
 constructs = ["clause:limit"]
 
-# A nearest join refuses as node:join, a key no tree node holds, so the refusal counts against the
-# nearest-join form rather than the inner join and the functions of its statement.
+# A nearest join refuses as node:nearest_join, a key no tree node holds, so the refusal counts against
+# the nearest-join form rather than the inner join and the functions of its statement.
 [[link]]
-constructs = ["node:join"]
+constructs = ["node:nearest_join"]
 forms = ["dd.query.from.nearest-join"]

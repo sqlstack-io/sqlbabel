@@ -573,6 +573,16 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "TRY converts a cast or an integer division",
         },
         RefuseTestCase {
+            description: "TRY of a cast to a list, whose bad element makes DuckDB's whole list NULL",
+            query: "SELECT TRY(CAST(l AS INTEGER[])) AS r FROM (SELECT ['a', '1'] AS l)",
+            expected_reason: "TRY converts a cast or an integer division",
+        },
+        RefuseTestCase {
+            description: "TRY of a cast to a struct, whose bad field makes DuckDB's whole struct NULL",
+            query: "SELECT TRY(CAST(s AS STRUCT(a INTEGER))) AS r FROM (SELECT {'a': 'x'} AS s)",
+            expected_reason: "TRY converts a cast or an integer division",
+        },
+        RefuseTestCase {
             description: "TRY of an expression whose own parts may raise",
             query: "SELECT TRY(CAST(i + 1 AS TINYINT)) AS r FROM input",
             expected_reason: "TRY converts a cast or an integer division",

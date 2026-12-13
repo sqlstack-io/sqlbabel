@@ -77,7 +77,7 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     converted(value, target, kind == TRY_CAST_KIND, site)
 }
 
-/// `TRY(expr)`, where the errors DuckDB turns into NULL are known to be the ones the BigQuery form turns into NULL: a cast of a column or literal to a type other than a date or time, converted as `TRY_CAST`; or an integer division of columns and literals, folded when both are known, else in BIGINT as `SAFE.DIV`, which returns NULL for a zero divisor and for the one quotient past BIGINT, the two DuckDB raises on.
+/// `TRY(expr)`, where the errors DuckDB turns into NULL are known to be the ones the BigQuery form turns into NULL: a cast of a column or literal to a scalar type other than a date or time, converted as `TRY_CAST` (a list, array or struct cast would turn each bad element into NULL, where TRY makes the whole value NULL); or an integer division of columns and literals, folded when both are known, else in BIGINT as `SAFE.DIV`, which returns NULL for a zero divisor and for the one quotient past BIGINT, the two DuckDB raises on.
 pub(crate) fn attempted(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let refusal = || {
         refused_function(
@@ -90,8 +90,13 @@ pub(crate) fn attempted(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
     };
     match node_kind(argument) {
         Some(("cast", payload)) if plain(&payload["this"]) => {
+            if payload["to"].get("data_type").and_then(Value::as_str) == Some(STRUCT_TYPE) {
+                return Err(refusal());
+            }
             let target = target_type(&payload["to"])?;
-            if target.is_temporal() {
+            if target.is_temporal()
+                || matches!(target, DuckdbType::List(_) | DuckdbType::Array { .. })
+            {
                 return Err(refusal());
             }
             cast(TRY_CAST_KIND, payload, site)
