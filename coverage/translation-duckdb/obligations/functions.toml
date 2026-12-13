@@ -7793,6 +7793,50 @@ cases = ["cases/translation/functions/list.flatten.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.list.generate-series.t001"
+form = "dd.functions.list.generate-series"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "generate_series of two BIGINT columns as a list, ending at its end, empty where the end lies before the start. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.generate-series.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.generate-series.t002"
+form = "dd.functions.list.generate-series"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "generate_series of a BIGINT column to a constant end by a constant step of 3. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.generate-series.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.generate-series.t003"
+form = "dd.functions.list.generate-series"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "generate_series of one BIGINT column, from 0 to it. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.generate-series.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.generate-series.t004"
+form = "dd.functions.list.generate-series"
+kind = "null_argument"
+target = "BIGINT"
+note = "The length of generate_series of a NULL argument, which is NULL. Hand-written."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.generate-series.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.generate-subscripts.t001"
 form = "dd.functions.list.generate-subscripts"
 kind = "type_combination"
@@ -11280,6 +11324,50 @@ cases = ["cases/translation/functions/list.list-zip.toml#t008_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.list.range.t001"
+form = "dd.functions.list.range"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "range of two BIGINT columns as a list, stopping before its end, empty where the end lies before the start. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.range.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.range.t002"
+form = "dd.functions.list.range"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "range from a constant down to a BIGINT column by a step of -2, stopping above it. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.range.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.range.t003"
+form = "dd.functions.list.range"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "range of one BIGINT column, from 0 to before it. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.range.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.range.t004"
+form = "dd.functions.list.range"
+kind = "null_argument"
+target = "BIGINT"
+note = "The length of range of a NULL argument, which is NULL. Hand-written."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.range.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.repeat.t001"
 form = "dd.functions.list.repeat"
 kind = "type_combination"
@@ -11321,6 +11409,39 @@ note = "repeat(x1, 2) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/list.repeat.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.unnest.t001"
+form = "dd.functions.list.unnest"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "unnest of an INTEGER[] column in the select list: a row for each element, a NULL element among them, and none for an empty or NULL list. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.unnest.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.unnest.t002"
+form = "dd.functions.list.unnest"
+kind = "type_combination"
+target = "VARCHAR[]"
+note = "unnest of a VARCHAR[] column in the select list. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.unnest.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.unnest.t003"
+form = "dd.functions.list.unnest"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "unnest of a NULL list, which returns no row. Hand-written."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.unnest.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -19266,6 +19387,28 @@ cases = ["cases/translation/functions/timestamp.epoch-us.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.timestamp.generate-series.t001"
+form = "dd.functions.timestamp.generate-series"
+kind = "type_combination"
+target = "BIGINT"
+note = "generate_series of two TIMESTAMP literals by a step of 1 day, ending at its end. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.generate-series.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.generate-series.t002"
+form = "dd.functions.timestamp.generate-series"
+kind = "type_combination"
+target = "BIGINT"
+note = "generate_series of TIMESTAMP literals by a step of 7 hours across a leap day, its last value before its end. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.generate-series.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "dd.functions.timestamp.greatest.t001"
 form = "dd.functions.timestamp.greatest"
 kind = "type_combination"
@@ -19582,6 +19725,28 @@ note = "monthname(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/timestamp.monthname.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.range.t001"
+form = "dd.functions.timestamp.range"
+kind = "type_combination"
+target = "BIGINT"
+note = "range of two TIMESTAMP literals by a step of 12 hours, stopping before its end. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.range.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.range.t002"
+form = "dd.functions.timestamp.range"
+kind = "type_combination"
+target = "BIGINT"
+note = "range of TIMESTAMP literals by a step of 250 milliseconds across 1970-01-01. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.range.hand.toml#h002"]
 required = true
 
 [[obligation]]
