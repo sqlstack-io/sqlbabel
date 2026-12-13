@@ -109,6 +109,31 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             query: "SELECT [1.5, 2] AS r FROM input",
             expected_sql: "SELECT [NUMERIC '1.5', NUMERIC '2.0'] AS r FROM input",
         },
+        ConvertTestCase {
+            description: "generate_series of constants folds its last value, as in FROM",
+            query: "SELECT generate_series(1, 6, 2) AS r FROM input",
+            expected_sql: "SELECT GENERATE_ARRAY(1, 5, 2) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "range of a column ends a step's sign before its end, from 0",
+            query: "SELECT range(e) AS r, range(5, e, -2) AS s FROM input",
+            expected_sql: "SELECT GENERATE_ARRAY(0, e - 1) AS r, GENERATE_ARRAY(5, e + 1, -2) AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "generate_series of a column ends at its end",
+            query: "SELECT generate_series(e, 4) AS r FROM input",
+            expected_sql: "SELECT GENERATE_ARRAY(e, 4) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a range whose constant end is INT64's least, before which no value lies, is empty",
+            query: "SELECT range(e, -9223372036854775808) AS r FROM input",
+            expected_sql: "SELECT ARRAY<INT64>[] AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a step of 0 returns an empty list, where BigQuery's GENERATE_ARRAY raises",
+            query: "SELECT generate_series(e, 5, 0) AS r FROM input",
+            expected_sql: "SELECT ARRAY<INT64>[] AS r FROM input",
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(
@@ -162,6 +187,16 @@ fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
             description: "list_reduce refuses, as BigQuery has no fold",
             query: "SELECT list_reduce(l, lambda a, b: a + b) AS r FROM input",
             expected_reason: "no fold",
+        },
+        RefuseTestCase {
+            description: "a series whose step is known only when the query runs refuses, as DuckDB returns an empty list for a step of 0",
+            query: "SELECT range(1, 5, e) AS r FROM input",
+            expected_reason: "a step known only when the query runs",
+        },
+        RefuseTestCase {
+            description: "a series of DOUBLEs refuses",
+            query: "SELECT range(1, d[1]) AS r FROM input",
+            expected_reason: "DOUBLE argument",
         },
     ];
     for test_case in test_cases {

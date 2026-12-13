@@ -5,7 +5,9 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
-use crate::duckdb::conversion::_helpers::expressions::temporal::{instant_literal, zoned_instant};
+use crate::duckdb::conversion::_helpers::expressions::temporal::{
+    instant_literal, naive_instant, zoned_instant,
+};
 use crate::duckdb::conversion::_helpers::support::scope::{Scope, Site, Source};
 use crate::duckdb::conversion::_helpers::support::text::{interval_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -196,7 +198,7 @@ fn named(call: Call<'_>, qualifier: String, rows: Rows) -> Result<(String, Sourc
     ))
 }
 
-/// `range` and `generate_series` of integers or of TIMESTAMPTZ values known when converting, as `UNNEST(GENERATE_ARRAY(...))`: `range` stops before its end, `generate_series` at it. The last value is folded, so BigQuery's arrays, which include their end, hold DuckDB's rows. A series longer than BigQuery builds refuses.
+/// `range` and `generate_series` of integers, or of TIMESTAMP or TIMESTAMPTZ values, known when converting, as `UNNEST(GENERATE_ARRAY(...))` or `UNNEST(GENERATE_TIMESTAMP_ARRAY(...))`: `range` stops before its end, `generate_series` at it. The last value is folded, so BigQuery's arrays, which include their end, hold DuckDB's rows. A TIMESTAMP series runs in UTC and is read as BigQuery's DATETIME. A series longer than BigQuery builds refuses.
 fn series(
     call: &Call<'_>,
     qualifier: &str,
@@ -208,24 +210,28 @@ fn series(
         .iter()
         .map(|arg| expression(arg, site))
         .collect::<Result<_, _>>()?;
-    let timestamps = args
-        .first()
-        .is_some_and(|first| first.data_type == DuckdbType::TimestampTz);
-    let (array, data_type) = match timestamps {
-        true => (
-            timestamp_series(call, &args, inclusive, site)?,
-            DuckdbType::TimestampTz,
-        ),
-        false => (
+    let (array, data_type) = match args.first().map(|first| first.data_type) {
+        Some(data_type @ (DuckdbType::TimestampTz | DuckdbType::Timestamp)) => {
+            (timestamp_series(call, &args, inclusive, site)?, data_type)
+        }
+        _ => (
             integer_series(&call.name, &args, inclusive)?,
             DuckdbType::BIGINT,
         ),
     };
-    Ok(unnest_rows(call, qualifier, (array, data_type), site))
+    let mut rows = unnest_rows(call, qualifier, (array, data_type), site);
+    if data_type == DuckdbType::Timestamp {
+        rows.columns[0].2 = format!("DATETIME({})", rows.columns[0].2);
+    }
+    Ok(rows)
 }
 
 /// An integer series as BigQuery's array: `GENERATE_ARRAY(first, last[, step])`, or an empty array.
-fn integer_series(name: &str, args: &[Emitted], inclusive: bool) -> Result<String, Refusal> {
+pub(crate) fn integer_series(
+    name: &str,
+    args: &[Emitted],
+    inclusive: bool,
+) -> Result<String, Refusal> {
     let values: Vec<i128> = args
         .iter()
         .map(|arg| match (&arg.constant, arg.data_type.integer_range()) {
@@ -260,7 +266,7 @@ fn integer_series(name: &str, args: &[Emitted], inclusive: bool) -> Result<Strin
     })
 }
 
-/// A TIMESTAMPTZ series as `GENERATE_TIMESTAMP_ARRAY(first, last, step)`: its ends written with their offsets, its step a whole number of days, which DuckDB adds in the session's zone, or of one smaller unit, and positive.
+/// A TIMESTAMPTZ or TIMESTAMP series as `GENERATE_TIMESTAMP_ARRAY(first, last, step)`: its ends TIMESTAMPTZ literals written with their offsets or TIMESTAMP literals read in UTC, its step a whole number of days, which DuckDB adds to a TIMESTAMPTZ in the session's zone, or of one smaller unit, and positive.
 fn timestamp_series(
     call: &Call<'_>,
     args: &[Emitted],
@@ -271,7 +277,7 @@ fn timestamp_series(
         outside(
             "function",
             format!(
-                "no rule converts {} in FROM other than over TIMESTAMPTZ literals with their offsets and a positive step of days or of one smaller unit",
+                "no rule converts {} in FROM other than over TIMESTAMP literals, or TIMESTAMPTZ literals with their offsets, and a positive step of days or of one smaller unit",
                 call.name
             ),
         )
@@ -279,11 +285,15 @@ fn timestamp_series(
     let [first, _, step] = args else {
         return Err(refusal());
     };
+    let zoned = first.data_type == DuckdbType::TimestampTz;
+    let read = match zoned {
+        true => zoned_instant,
+        false => naive_instant,
+    };
     let texts: Vec<Option<i64>> = list(call.function, "args")
         .iter()
         .take(2)
-        .map(timestamp_text)
-        .map(|text| text.and_then(zoned_instant))
+        .map(|arg| timestamp_text(arg, zoned).and_then(read))
         .collect();
     let (Some(Some(start)), Some(Some(stop)), Some(Constant::Interval(span))) =
         (texts.first(), texts.get(1), &step.constant)
@@ -301,7 +311,9 @@ fn timestamp_series(
             days,
             micros: 0,
         } => {
-            site.log.divergence(SESSION_ZONE_DIVERGENCE, &call.name);
+            if zoned {
+                site.log.divergence(SESSION_ZONE_DIVERGENCE, &call.name);
+            }
             days * MICROS_PER_DAY
         }
         _ => return Err(refusal()),
@@ -309,6 +321,10 @@ fn timestamp_series(
     if micros <= 0 {
         return Err(refusal());
     }
+    let opening = match zoned {
+        true => first.sql.clone(),
+        false => instant_literal(*start),
+    };
     let (start, stop, micros) = (i128::from(*start), i128::from(*stop), i128::from(micros));
     let count = series_length(&call.name, (start, stop, micros), inclusive)?;
     if count == 0 {
@@ -317,24 +333,31 @@ fn timestamp_series(
     let last = i64::try_from(start + (count - 1) * micros).map_err(|_| refusal())?;
     Ok(format!(
         "GENERATE_TIMESTAMP_ARRAY({}, {}, {})",
-        first.sql,
+        opening,
         instant_literal(last),
         interval_sql(*span)
     ))
 }
 
-/// The text of a TIMESTAMPTZ literal argument, `None` for any other argument.
-fn timestamp_text(arg: &Value) -> Option<&str> {
-    let Some(("cast", cast)) = node_kind(arg) else {
-        return None;
+/// The text of a TIMESTAMPTZ literal argument where `zoned`, else of a TIMESTAMP one; `None` for any other argument.
+fn timestamp_text(arg: &Value, zoned: bool) -> Option<&str> {
+    let cast = match node_kind(arg)? {
+        ("cast", cast) => cast,
+        ("literal", literal)
+            if !zoned
+                && literal.get("literal_type").and_then(Value::as_str) == Some("timestamp") =>
+        {
+            return literal.get("value").and_then(Value::as_str);
+        }
+        _ => return None,
     };
     let to = cast.get("to")?;
-    let zoned = to.get("data_type").and_then(Value::as_str) == Some("timestamp")
-        && to.get("timezone").and_then(Value::as_bool) == Some(true);
+    let typed = to.get("data_type").and_then(Value::as_str) == Some("timestamp")
+        && to.get("timezone").and_then(Value::as_bool).unwrap_or(false) == zoned;
     let Some(("literal", literal)) = node_kind(cast.get("this")?) else {
         return None;
     };
-    zoned
+    typed
         .then(|| literal.get("value").and_then(Value::as_str))
         .flatten()
 }

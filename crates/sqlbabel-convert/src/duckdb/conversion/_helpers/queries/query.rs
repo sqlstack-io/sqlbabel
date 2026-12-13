@@ -11,7 +11,10 @@ use crate::duckdb::conversion::_helpers::expressions::aggregates::{
 };
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
-use crate::duckdb::conversion::_helpers::queries::relations::{relations, values, with_clause};
+use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::queries::relations::{
+    holds_kind, relations, values, with_clause,
+};
 use crate::duckdb::conversion::_helpers::queries::set_operations::set_operation;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Grouping, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
@@ -98,28 +101,14 @@ fn select(
     let mut scope = grouped_scope(select, reading.scope);
     scope.windows = named_windows(select)?;
     scope.grouping = grouping(select, &scope);
-    let mut outputs: Vec<(String, Emitted)> = Vec::new();
-    let mut keyed: Vec<Option<bool>> = Vec::new();
-    for item in list(select, "expressions") {
-        if let Some(("star", star)) = node_kind(item) {
-            understood(star, "star", &[])?;
-            for (name, read) in every_column(&scope)? {
-                outputs.push((name, read));
-                keyed.push(Some(true));
-            }
-            continue;
-        }
-        let site = Site {
-            log,
-            scope: &scope,
-            outputs: false,
-            options,
-            aggregates: true,
-        };
-        let (name, value) = projected(item, site, outputs.len() < scope.names.len())?;
-        outputs.push((name, returned(value, site)));
-        keyed.push(all_key(item, &scope));
-    }
+    let site = Site {
+        log,
+        scope: &scope,
+        outputs: false,
+        options,
+        aggregates: true,
+    };
+    let (outputs, keyed, unnested) = projection(select, payload, site)?;
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
@@ -153,6 +142,7 @@ fn select(
     };
     let mut sql = format!("{prefix}SELECT {distinct}{}", items.join(", "));
     sql.push_str(&reading.sql);
+    sql.push_str(&unnest_from(unnested, &named, reading.sql.is_empty())?);
     let row = Site {
         log,
         scope: &scope,
@@ -360,6 +350,157 @@ fn row_limit(select: &Payload, ordered: Option<bool>, site: Site<'_>) -> Result<
     Ok(match offset.map(count).transpose()? {
         None | Some(0) => format!(" LIMIT {limit}"),
         Some(offset) => format!(" LIMIT {limit} OFFSET {offset}"),
+    })
+}
+
+/// A block's results, whether `GROUP BY ALL` keys each, and a select-list unnest's alias and `FROM` item.
+type Projection = (
+    Vec<(String, Emitted)>,
+    Vec<Option<bool>>,
+    Option<(String, String)>,
+);
+
+/// The select list's results with whether `GROUP BY ALL` keys each, `*` read as every column, and a select-list unnest's alias and `FROM` item.
+fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Projection, Refusal> {
+    let scope = site.scope;
+    let mut outputs: Vec<(String, Emitted)> = Vec::new();
+    let mut keyed: Vec<Option<bool>> = Vec::new();
+    let mut unnested: Option<(String, String)> = None;
+    unnest_block(select, payload)?;
+    for item in list(select, "expressions") {
+        if let Some(("star", star)) = node_kind(item) {
+            understood(star, "star", &[])?;
+            for (name, read) in every_column(scope)? {
+                outputs.push((name, read));
+                keyed.push(Some(true));
+            }
+            continue;
+        }
+        let listed = outputs.len() < scope.names.len();
+        let (name, value) = match unnest_item(item) {
+            Some(found) => {
+                let (name, value, from) = unnest_output(found, site, listed)?;
+                unnested = Some(from);
+                (name, value)
+            }
+            None => projected(item, site, listed)?,
+        };
+        outputs.push((name, returned(value, site)));
+        keyed.push(all_key(item, scope));
+    }
+    Ok((outputs, keyed, unnested))
+}
+
+/// A select-list `unnest(list)`, bare or under an alias: its one argument and the alias node, `None` for any other item.
+fn unnest_item(item: &Value) -> Option<(&Value, Option<&Value>)> {
+    let (call, alias) = match node_kind(item) {
+        Some(("alias", alias)) => (field(alias.as_object()?, "this"), Some(alias)),
+        _ => (item, None),
+    };
+    let Some(("function", function)) = node_kind(call) else {
+        return None;
+    };
+    let function = function.as_object()?;
+    let named = field(function, "name")
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case("unnest"));
+    match (named, list(function, "args")) {
+        (true, [arg]) => Some((arg, alias)),
+        _ => None,
+    }
+}
+
+/// Refuses a block whose select-list `unnest` BigQuery's `UNNEST` in `FROM` does not repeat each row for: more than one, which DuckDB zips, or one beside grouping, an aggregate, a window or a row limit, which DuckDB applies before or after its rows otherwise.
+fn unnest_block(select: &Payload, payload: &Value) -> Result<(), Refusal> {
+    let refusal = |reason: &str| {
+        Err(outside(
+            "select",
+            format!("no rule converts a select-list unnest {reason}"),
+        ))
+    };
+    let unnests = list(select, "expressions")
+        .iter()
+        .filter(|item| unnest_item(item).is_some())
+        .count();
+    if unnests == 0 {
+        return Ok(());
+    }
+    if unnests > 1 {
+        return refusal("beside another, which DuckDB zips row by row");
+    }
+    let clauses = ["group_by", "having", "qualify", "limit", "offset", "fetch"];
+    if clauses.iter().any(|name| !field(select, name).is_null()) {
+        return refusal("with grouping, QUALIFY or a row limit");
+    }
+    let items = field(select, "expressions");
+    if holds_aggregate(items) || holds_kind(payload, &["window_function"]) {
+        return refusal("beside an aggregate or a window");
+    }
+    Ok(())
+}
+
+/// A select-list `unnest(list)` as BigQuery's `UNNEST(list) AS alias` in `FROM`, each element a row as in DuckDB, a NULL or empty list leaving none: the result's name, its value read under the alias, and the alias with the `FROM` item.
+fn unnest_output(
+    (arg, alias): (&Value, Option<&Value>),
+    site: Site<'_>,
+    listed: bool,
+) -> Result<(String, Emitted, (String, String)), Refusal> {
+    let name = match alias {
+        Some(alias) => identifier(field(
+            understood(alias, "alias", &["this", "alias"])?,
+            "alias",
+        ))?,
+        None if site.scope.anonymous || listed => String::new(),
+        None => {
+            return Err(refused(
+                "select",
+                "no rule names a select-list unnest without an alias, which DuckDB names by its text".to_owned(),
+            ));
+        }
+    };
+    let value = expression(arg, site)?;
+    let element = match value.data_type {
+        DuckdbType::List(element) | DuckdbType::Array { element, .. } => element.get(),
+        _ => {
+            return Err(outside(
+                "function",
+                "no rule converts unnest of a value other than a list".to_owned(),
+            ));
+        }
+    };
+    if element == DuckdbType::Null {
+        return Err(outside(
+            "function",
+            "no rule converts unnest of a list of untyped NULLs".to_owned(),
+        ));
+    }
+    let alias = site.scope.fresh("unnested");
+    let from = format!("UNNEST({}) AS {}", value.sql, quoted(&alias));
+    let read = computed(quoted(&alias), element, true);
+    Ok((name, read, (alias, from)))
+}
+
+/// The `FROM` text a select-list unnest adds: `, UNNEST(...) AS alias` after the block's relations, or `FROM UNNEST(...)` without any (`alone`); refused where a result shares the alias, which BigQuery's `ORDER BY` would read as the result.
+fn unnest_from(
+    unnested: Option<(String, String)>,
+    named: &[(String, Emitted)],
+    alone: bool,
+) -> Result<String, Refusal> {
+    let Some((alias, from)) = unnested else {
+        return Ok(String::new());
+    };
+    if named
+        .iter()
+        .any(|(name, _)| name.eq_ignore_ascii_case(&alias))
+    {
+        return Err(outside(
+            "select",
+            format!("a result is named `{alias}`, the name unnest's rows are read under"),
+        ));
+    }
+    Ok(match alone {
+        true => format!(" FROM {from}"),
+        false => format!(", {from}"),
     })
 }
 

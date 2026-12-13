@@ -654,6 +654,21 @@ fn given_duckdb_table_functions_in_from_when_converted_then_bigquery_unnests_the
             expected_sql: "SELECT generate_series FROM UNNEST(GENERATE_TIMESTAMP_ARRAY(TIMESTAMP '2024-02-29 01:00:00+02:00', TIMESTAMP '2024-02-29 00:00:00+00:00', INTERVAL 1 HOUR)) AS generate_series",
         },
         ConvertTestCase {
+            description: "a TIMESTAMP series runs in UTC, read back as BigQuery's DATETIME",
+            query: "SELECT * FROM range(TIMESTAMP '2016-07-30 00:00:00', TIMESTAMP '2016-08-01 00:00:00', INTERVAL 1 DAY)",
+            expected_sql: "SELECT DATETIME(`range`) AS `range` FROM UNNEST(GENERATE_TIMESTAMP_ARRAY(TIMESTAMP '2016-07-30 00:00:00+00:00', TIMESTAMP '2016-07-31 00:00:00+00:00', INTERVAL 1 DAY)) AS `range`",
+        },
+        ConvertTestCase {
+            description: "a select-list unnest repeats each row for each element, read from BigQuery's UNNEST in FROM",
+            query: "SELECT g, unnest([x, 4]) AS r FROM input WHERE x > 0 ORDER BY r",
+            expected_sql: "SELECT g, unnested AS r FROM input, UNNEST([x, 4]) AS unnested WHERE x > 0 ORDER BY unnested NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a select-list unnest without FROM reads its list alone",
+            query: "SELECT unnest(generate_series(1, 3)) AS r",
+            expected_sql: "SELECT unnested AS r FROM UNNEST(GENERATE_ARRAY(1, 3)) AS unnested",
+        },
+        ConvertTestCase {
             description: "repeat_row returns its constants num_rows times, columns named column0, column1",
             query: "SELECT * FROM repeat_row(1, 'a', num_rows := 2)",
             expected_sql: "SELECT repeat_row.column0, repeat_row.column1 FROM (SELECT 1 AS column0, 'a' AS column1 FROM UNNEST(GENERATE_ARRAY(1, 2))) AS repeat_row",
@@ -706,6 +721,26 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             description: "an alias that also names a column of a relation before it",
             query: "SELECT * FROM input i, range(2) x",
             expected_reason: "names both a relation and a column",
+        },
+        RefuseTestCase {
+            description: "two select-list unnests, which DuckDB zips row by row",
+            query: "SELECT unnest([1, 2]) AS r, unnest([3]) AS s FROM input",
+            expected_reason: "beside another",
+        },
+        RefuseTestCase {
+            description: "a select-list unnest beside an aggregate",
+            query: "SELECT unnest([x]) AS r, count(*) AS n FROM input",
+            expected_reason: "beside an aggregate",
+        },
+        RefuseTestCase {
+            description: "a select-list unnest under a row limit, whose ties the elements make",
+            query: "SELECT unnest([x, 4]) AS r FROM input ORDER BY g LIMIT 1",
+            expected_reason: "row limit",
+        },
+        RefuseTestCase {
+            description: "a result named as unnest's rows are read",
+            query: "SELECT g AS unnested, unnest([x]) AS r FROM input",
+            expected_reason: "the name unnest's rows are read under",
         },
         RefuseTestCase {
             description: "a table function no rule reads",
