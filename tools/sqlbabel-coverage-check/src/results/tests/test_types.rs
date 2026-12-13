@@ -217,13 +217,16 @@ pub(crate) struct ConvertRefusalDiffTestCase {
 /// A statement's reference and outcome, refused with its code on its construct.
 pub(crate) type RefusedStatement = (&'static str, StatementOutcome, &'static str, &'static str);
 
-/// One side of a diff: its statements, the cases COUNT_IF's one obligation cites, and whether it is measured with the signed group.
-pub(crate) type MeasuredSide = (Vec<RefusedStatement>, &'static [&'static str], bool);
+/// One side of a diff: its statements, the cases COUNT_IF's one obligation cites, and the statements its one signed convert-refusal group lists, none for no group.
+pub(crate) type MeasuredSide = (
+    Vec<RefusedStatement>,
+    &'static [&'static str],
+    &'static [&'static str],
+);
 
-/// A base and a head measured with the same signed convert-refusal group, each with the cases COUNT_IF's one obligation cites, and whether the obligation's change regresses.
+/// A base and a head, each with its cases COUNT_IF's one obligation cites and its signed convert-refusal group, and whether the obligation's change regresses.
 pub(crate) struct DeclaredObligationDiffTestCase {
     pub(crate) description: &'static str,
-    /// The base, measured without the group where a statement it lists still matches, which is a measure problem.
     pub(crate) base: MeasuredSide,
     pub(crate) head: MeasuredSide,
     pub(crate) expected_regresses: bool,

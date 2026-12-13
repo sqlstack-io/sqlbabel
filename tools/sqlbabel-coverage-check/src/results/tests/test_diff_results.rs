@@ -13,9 +13,9 @@ use crate::results::tests::helpers::{
 use crate::results::tests::test_types::{
     BothRulesDiffTestCase, ConvertRefusalDiffTestCase, CorrectedFormDiffTestCase,
     DeclaredDiffTestCase, DeclaredFormTestCase, DeclaredListingTestCase,
-    DeclaredObligationDiffTestCase, DiffTestCase, FormStateDiffTestCase, MovedStatementTestCase,
-    NotTranslatableDiffTestCase, RetiredStatementDiffTestCase, RuleChangeDiffTestCase,
-    UnreachedListTestCase,
+    DeclaredObligationDiffTestCase, DiffTestCase, FormStateDiffTestCase, MeasuredSide,
+    MovedStatementTestCase, NotTranslatableDiffTestCase, RetiredStatementDiffTestCase,
+    RuleChangeDiffTestCase, UnreachedListTestCase,
 };
 
 #[test]
@@ -359,47 +359,63 @@ fn given_a_met_obligation_becoming_a_declared_refusal_when_diffing_then_only_one
     const CODE: &str = "SBL0003";
     const KEY: &str = "fn:COUNT_IF";
     const RECEIPT: &str = "translation/functions/count-if.toml#t070";
-    let files = (
-        convert_refused((CODE, KEY), &[RECEIPT], &[DIVERGED]),
-        convert_refused_signoff((CODE, KEY), &[RECEIPT], &[DIVERGED]),
-    );
-    let statements = |outcome, code, construct| {
+    const MOVED: &str = "translation/functions/count-if.toml#t071";
+    let statements = |diverged: StatementOutcome, moved: StatementOutcome| {
+        let refused = |outcome| match outcome {
+            Refused => (CODE, KEY),
+            _ => ("", ""),
+        };
         vec![
-            (DIVERGED, outcome, code, construct),
+            (DIVERGED, diverged, refused(diverged).0, refused(diverged).1),
+            (MOVED, moved, refused(moved).0, refused(moved).1),
             (RECEIPT, Matching, "", ""),
         ]
     };
     let test_cases = [
         DeclaredObligationDiffTestCase {
             description: "its cited case left matching for its signed group in this change",
-            base: (statements(Matching, "", ""), &[DIVERGED], false),
-            head: (statements(Refused, CODE, KEY), &[DIVERGED], true),
+            base: (statements(Matching, Matching), &[DIVERGED], &[]),
+            head: (statements(Refused, Matching), &[DIVERGED], &[DIVERGED]),
             expected_regresses: false,
         },
         DeclaredObligationDiffTestCase {
             description: "it was moved from a matching case to one its signed group already refused, and no statement changed",
-            base: (statements(Refused, CODE, KEY), &[COUNT_IF_CASE], true),
-            head: (statements(Refused, CODE, KEY), &[DIVERGED], true),
+            base: (statements(Refused, Matching), &[COUNT_IF_CASE], &[DIVERGED]),
+            head: (statements(Refused, Matching), &[DIVERGED], &[DIVERGED]),
             expected_regresses: true,
         },
         DeclaredObligationDiffTestCase {
-            description: "it cites a case that left matching beside one its signed group already refused",
-            base: (statements(Refused, CODE, KEY), &[COUNT_IF_CASE], true),
+            description: "it cites a case that left matching for its signed group beside one the group already refused",
+            base: (statements(Refused, Matching), &[MOVED], &[DIVERGED]),
             head: (
-                statements(Refused, CODE, KEY),
-                &[COUNT_IF_CASE, DIVERGED],
-                true,
+                statements(Refused, Refused),
+                &[MOVED, DIVERGED],
+                &[DIVERGED, MOVED],
             ),
             expected_regresses: true,
         },
+        DeclaredObligationDiffTestCase {
+            description: "both its cited cases left matching for their signed group in this change",
+            base: (statements(Matching, Matching), &[MOVED, DIVERGED], &[]),
+            head: (
+                statements(Refused, Refused),
+                &[MOVED, DIVERGED],
+                &[DIVERGED, MOVED],
+            ),
+            expected_regresses: false,
+        },
     ];
     for test_case in test_cases {
-        let measured = |(statements, cited, signed): &(Vec<_>, &[&str], bool)| {
-            let files = match signed {
-                true => (files.0.as_str(), files.1.as_str()),
-                false => ("", ""),
+        let measured = |(statements, cited, listed): &MeasuredSide| {
+            let files = match listed.is_empty() {
+                true => (String::new(), String::new()),
+                false => (
+                    convert_refused((CODE, KEY), &[RECEIPT], listed),
+                    convert_refused_signoff((CODE, KEY), &[RECEIPT], listed),
+                ),
             };
-            convert_refused_baseline(statements, cited, files).expect(test_case.description)
+            convert_refused_baseline(statements, cited, (&files.0, &files.1))
+                .expect(test_case.description)
         };
 
         let diff = diff_results(
