@@ -22,8 +22,8 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_construct, node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    BETWEEN, EXISTS, IN_LIST, IN_SUBQUERY, IS_NULL, NOT_IN_SUBQUERY, TUPLE_KIND, VARIANT_EQUALITY,
-    VARIANT_HELD_UNREAD,
+    BETWEEN, EXISTS, IN_LIST, IN_SUBQUERY, IS_NULL, NOT_IN_SUBQUERY, TUPLE_IN_MINIMUM_VALUES,
+    TUPLE_KIND, VARIANT_EQUALITY, VARIANT_HELD_UNREAD,
 };
 
 fn negated(payload: &serde_json::Map<String, Value>, keyword: &str) -> String {
@@ -169,7 +169,7 @@ pub(crate) fn in_predicate(payload: &Value, site: Site<'_>) -> Result<Emitted, R
 fn tuple_in(tuple: &Value, payload: &Payload, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct("in");
     let values = tuple_items(tuple, site)?;
-    if values.len() < 2 {
+    if values.len() < TUPLE_IN_MINIMUM_VALUES {
         return Err(missing(construct, "IN of a tuple of one value".to_owned()));
     }
     let negated = flag(payload, "not");

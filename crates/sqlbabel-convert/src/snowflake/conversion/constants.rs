@@ -159,6 +159,10 @@ pub const GENERATOR_RULE: &str = "rule.generator";
 pub(crate) const GENERATOR_NAME: &str = "GENERATOR";
 /// CHR, whose literal code point a SPLIT_TO_TABLE delimiter may give.
 pub(crate) const CHR_NAME: &str = "CHR";
+/// SYSDATE, which reads the clock in UTC whatever the session's time zone.
+pub(crate) const SYSDATE_NAME: &str = "SYSDATE";
+/// The fewest values a tuple IN compares; one value is a plain IN.
+pub(crate) const TUPLE_IN_MINIMUM_VALUES: usize = 2;
 /// The column a generator's rows carry their sequence number in, read only by SEQ4 and SEQ8.
 pub(crate) const GENERATOR_SEQUENCE_COLUMN: &str = "SQLBABEL$GENERATOR_SEQUENCE";
 /// The largest ROWCOUNT whose sequence numbers a recording shows gap-free.
