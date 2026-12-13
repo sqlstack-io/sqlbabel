@@ -431,7 +431,7 @@ fn given_duckdb_joins_ctes_and_values_when_converted_to_bigquery_then_they_read_
         ConvertTestCase {
             description: "VALUES rows of constants, columns named col0, col1 unless a list names them",
             query: "SELECT * FROM (VALUES (1, 'a'), (2, NULL)) v (n)",
-            expected_sql: "SELECT v.n, v.col1 FROM (SELECT 1 AS n, 'a' AS col1 UNION ALL SELECT 2, CAST(NULL AS STRING)) AS v",
+            expected_sql: "SELECT v.n, v.col1 FROM (SELECT * FROM UNNEST([STRUCT(1 AS n, 'a' AS col1), STRUCT(2, CAST(NULL AS STRING))])) AS v",
         },
     ];
     for test_case in test_cases {

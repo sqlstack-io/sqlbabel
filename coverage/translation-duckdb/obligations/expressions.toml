@@ -2106,6 +2106,72 @@ cases = ["cases/translation/expressions/data-types.decimal-prec-scale.toml#t005_
 required = true
 
 [[obligation]]
+id = "dd.expressions.data-types.double.t005"
+form = "dd.expressions.data-types.double"
+kind = "type_combination"
+target = "DOUBLE"
+note = "Input rows of -0.0 and 0.0, which BigQuery would merge into one zero were the rows constant UNION ALL branches. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.double.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.double.t006"
+form = "dd.expressions.data-types.double"
+kind = "type_combination"
+target = "DOUBLE"
+note = "x1 * 0 over input rows of 1.5 and -1.5, a zero of each sign computed from constant rows, which BigQuery would fold in each UNION ALL branch and merge. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.double.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.double.t007"
+form = "dd.expressions.data-types.double"
+kind = "type_combination"
+target = "DOUBLE"
+note = "A filter keeping input rows of -0.0 and 0.0 beside a dropped 2.0, which BigQuery would push into UNION ALL branches and then merge the zeros left. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.double.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.double.t008"
+form = "dd.expressions.data-types.double"
+kind = "type_combination"
+target = "STRUCT(a DOUBLE)"
+note = "Input rows of STRUCTs whose DOUBLE member holds -0.0 and 0.0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.double.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.double.t009"
+form = "dd.expressions.data-types.double"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "Input rows of the lists [-0.0] and [0.0]. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.double.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.double.t010"
+form = "dd.expressions.data-types.double"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "Input rows of the lists [-0.0, NaN] and [0.0, NaN]. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.double.hand.toml#h006"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.data-types.double.t001"
 form = "dd.expressions.data-types.double"
 kind = "type_combination"
