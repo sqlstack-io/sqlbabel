@@ -52,12 +52,13 @@ pub(crate) fn prepare(
             ),
         ));
     }
-    let (sql, parameters) = prepared_insert(insert, catalog, context)?;
+    let (sql, parameters, table) = prepared_insert(insert, catalog, context)?;
     scripted(catalog, "prepare")?;
     let mut next = catalog.clone();
     next.prepared.push(Prepared {
         name: name.clone(),
         parameters,
+        table: table.clone(),
     });
     Ok((
         format!(
@@ -97,6 +98,16 @@ pub(crate) fn execute(
             format!("no earlier statement of the script prepared `{name}`"),
         ));
     };
+    let table = &prepared.table;
+    if catalog.find((&table.dataset, &table.name)) != Some(table) {
+        return Err(refused(
+            "execute",
+            format!(
+                "a statement after PREPARE changed the table `{}` it inserts into, and DuckDB binds the statement to it again",
+                table.name
+            ),
+        ));
+    }
     let arguments = list(node, "arguments");
     if arguments.len() != prepared.parameters.len() {
         return Err(refused(
@@ -157,7 +168,7 @@ pub(crate) fn execute(
     Ok((sql, scripted(catalog, "execute")?))
 }
 
-/// The parameter `payload`, a whole value of a VALUES row filling `column`, as the BigQuery named parameter `@pN` for DuckDB's `?`, `?N` or `$N`, or `@name` for `$name`, with the parameter to add to `bound` when it is new, typed as the column; a refusal where one key fills columns of two types, or a bare `?` takes a number already bound.
+/// The parameter `payload`, a whole value of a VALUES row filling `column`, as the BigQuery named parameter `@pN` for DuckDB's `?`, `?N` or `$N`, or `@name` for `$name`, with the parameter to add to `bound` when it is new, typed as the column. A bare `?` takes the number after the highest bound so far, as DuckDB numbers it. A refusal where one key fills columns of two types; DuckDB's parser already rejects a statement mixing named and numbered parameters.
 pub(crate) fn bind(
     payload: &Value,
     (column, data_type): (&str, DuckdbType),
@@ -169,15 +180,11 @@ pub(crate) fn bind(
         payload["style"].as_str(),
     ) {
         (None, None, Some("Question")) => {
-            let next = (bound.len() + 1).to_string();
-            if bound.iter().any(|parameter| parameter.key == next) {
-                return Err(refused(
-                    "parameter",
-                    "a bare ? follows a numbered parameter, which DuckDB numbers otherwise"
-                        .to_owned(),
-                ));
-            }
-            next
+            let highest = bound
+                .iter()
+                .filter_map(|parameter| parameter.key.parse::<u64>().ok())
+                .max();
+            (highest.unwrap_or(0) + 1).to_string()
         }
         (None, Some(index), Some("Question" | "Dollar")) => index.to_string(),
         (Some(name), None, Some("Dollar")) if plain(name) && payload["quoted"] != true => {
@@ -190,7 +197,7 @@ pub(crate) fn bind(
             ));
         }
     };
-    let name = match key.parse::<u32>() {
+    let name = match key.parse::<u64>() {
         Ok(number) => format!("p{number}"),
         Err(_) => key.clone(),
     };

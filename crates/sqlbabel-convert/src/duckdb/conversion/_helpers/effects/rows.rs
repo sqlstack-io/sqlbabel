@@ -26,25 +26,25 @@ pub(crate) fn insert(
     catalog: &Catalog,
     context: Context<'_>,
 ) -> Result<String, Refusal> {
-    inserted(payload, catalog, context, false).map(|(sql, _)| sql)
+    inserted(payload, catalog, context, false).map(|(sql, _, _)| sql)
 }
 
-/// `insert` of the statement `PREPARE` holds, with each parameter that is a whole value of a VALUES row written as a BigQuery named parameter of the type of the column it fills, as DuckDB types it; those parameters in the order DuckDB numbers them. A parameter anywhere else is refused.
-pub(crate) fn prepared_insert(
+/// `insert` of the statement `PREPARE` holds, with each parameter that is a whole value of a VALUES row written as a BigQuery named parameter of the type of the column it fills, as DuckDB types it; those parameters in the order DuckDB numbers them, and the table it inserts into. A parameter anywhere else is refused.
+pub(crate) fn prepared_insert<'a>(
     payload: &Value,
-    catalog: &Catalog,
+    catalog: &'a Catalog,
     context: Context<'_>,
-) -> Result<(String, Vec<Parameter>), Refusal> {
+) -> Result<(String, Vec<Parameter>, &'a Table), Refusal> {
     inserted(payload, catalog, context, true)
 }
 
-/// `insert`, and where `prepared`, with each parameter that is a whole value of a VALUES row bound: the SQL and those parameters.
-fn inserted(
+/// `insert`, and where `prepared`, with each parameter that is a whole value of a VALUES row bound: the SQL, those parameters and the table it inserts into.
+fn inserted<'a>(
     payload: &Value,
-    catalog: &Catalog,
+    catalog: &'a Catalog,
     context: Context<'_>,
     prepared: bool,
-) -> Result<(String, Vec<Parameter>), Refusal> {
+) -> Result<(String, Vec<Parameter>, &'a Table), Refusal> {
     let node = understood(payload, "insert", &["table", "columns", "query", "by_name"])?;
     let name = qualified(field(node, "table"))?;
     let table = catalog.table((&name.0, &name.1))?;
@@ -102,6 +102,7 @@ fn inserted(
                 rows.join(", ")
             ),
             parameters,
+            table,
         ));
     }
     let by_name = flag(node, "by_name");
@@ -130,6 +131,7 @@ fn inserted(
     Ok((
         format!("INSERT INTO {target}{} {sql}", column_list(&names)),
         Vec::new(),
+        table,
     ))
 }
 

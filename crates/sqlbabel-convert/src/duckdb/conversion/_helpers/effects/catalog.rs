@@ -12,7 +12,7 @@ use crate::duckdb::conversion::constants::{DEFAULT_CATALOG, DEFAULT_DATASET};
 use crate::duckdb::conversion::models::DuckdbType;
 
 /// A table or view the case made: the BigQuery dataset holding it, its name and its columns.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Table {
     /// The dataset: `main` for DuckDB's default schema, else the schema the case created.
     pub(crate) dataset: String,
@@ -27,7 +27,7 @@ pub(crate) struct Table {
 }
 
 /// A column's `NOT NULL` and constant `DEFAULT`, as BigQuery SQL.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct ColumnOptions {
     pub(crate) not_null: bool,
     pub(crate) default: Option<String>,
@@ -66,11 +66,12 @@ pub(crate) struct Catalog {
     pub(crate) prepared: Vec<Prepared>,
 }
 
-/// A statement `PREPARE` named, lowercase, with its parameters in the order DuckDB numbers them.
+/// A statement `PREPARE` named, lowercase, with its parameters in the order DuckDB numbers them, and the table it inserts into as it was when prepared.
 #[derive(Clone, Debug)]
 pub(crate) struct Prepared {
     pub(crate) name: String,
     pub(crate) parameters: Vec<Parameter>,
+    pub(crate) table: Table,
 }
 
 /// A parameter of a prepared statement: DuckDB's key, its number or its name; the BigQuery parameter written for it; and the column it fills, whose type DuckDB gives it.

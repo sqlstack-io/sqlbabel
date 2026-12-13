@@ -514,12 +514,38 @@ fn given_a_transaction_or_variable_bigquery_runs_otherwise_when_converted_then_i
             expected_reason: "binds a query parameter",
         },
         EffectRefuseTestCase {
-            description: "a bare ? after a numbered parameter of its number",
+            description: "a bare ? DuckDB numbers after the highest numbered parameter, leaving a gap",
             statements: &[
                 "PREPARE p AS INSERT INTO t VALUES (?2, ?)",
                 "EXECUTE p(4, 'w')",
             ],
-            expected_reason: "a bare ? follows a numbered parameter",
+            expected_reason: "`1`, which the prepared statement has no parameter for",
+        },
+        EffectRefuseTestCase {
+            description: "named and numbered parameters in one statement",
+            statements: &[
+                "PREPARE p AS INSERT INTO t VALUES ($1, $b)",
+                "EXECUTE p(4, b := 'w')",
+            ],
+            expected_reason: "Mixing named and positional parameters",
+        },
+        EffectRefuseTestCase {
+            description: "EXECUTE after the table it inserts into was made again with other types",
+            statements: &[
+                "PREPARE p AS INSERT INTO t VALUES ($1, 'w')",
+                "DROP TABLE t",
+                "CREATE TABLE t (a VARCHAR, b VARCHAR)",
+                "EXECUTE p(4)",
+            ],
+            expected_reason: "changed the table `t` it inserts into",
+        },
+        EffectRefuseTestCase {
+            description: "a variable named as a prepared statement",
+            statements: &[
+                "PREPARE p AS INSERT INTO t VALUES ($1, 'w')",
+                "SET VARIABLE p = 1",
+            ],
+            expected_reason: "holds in a variable of that name",
         },
         EffectRefuseTestCase {
             description: "PREPARE after another statement",

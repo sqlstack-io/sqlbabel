@@ -107,6 +107,14 @@ pub(crate) fn set_variable(
                 format!("BigQuery declares no type for `{name}` from NULL alone"),
             ));
         }
+        None if catalog.prepared(&name).is_some() => {
+            return Err(refused(
+                "set_statement",
+                format!(
+                    "the script prepared a statement named `{name}`, which BigQuery holds in a variable of that name"
+                ),
+            ));
+        }
         None if catalog.begun => {
             return Err(refused(
                 "set_statement",
