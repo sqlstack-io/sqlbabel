@@ -613,7 +613,7 @@ fn on(
     }
 }
 
-/// `VALUES` rows of typed constants as BigQuery `SELECT`s joined by `UNION ALL`, their columns named `col0`, `col1`, ... as DuckDB names them unless a column list names them.
+/// `VALUES` rows of typed constants as [`constant_relation`] writes them, their columns named `col0`, `col1`, ... as DuckDB names them unless a column list names them.
 pub(crate) fn values(
     payload: &Value,
     (log, options): (&ProvenanceLog, DuckdbOptions),
@@ -660,8 +660,8 @@ pub(crate) fn values(
     if !constant {
         return Err(refusal);
     }
-    let (selects, scope) = constant_relation(&names, &rows, &refusal)?;
-    Ok((selects.join(" UNION ALL "), scope.columns))
+    let (sql, scope) = constant_relation(&names, &rows, &refusal)?;
+    Ok((sql, scope.columns))
 }
 
 /// The names a list of identifiers gives.

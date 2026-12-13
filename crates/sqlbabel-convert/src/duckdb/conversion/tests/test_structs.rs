@@ -5,7 +5,7 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 /// A STRUCT column NULL in the second row, a BIGINT and a VARCHAR NULL in the second row.
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST({'a': 1, 'b': 'x'} AS STRUCT(a INTEGER, b VARCHAR)) AS s, CAST(5 AS BIGINT) AS x, CAST('x' AS VARCHAR) AS y UNION ALL SELECT 2, CAST(NULL AS STRUCT(a INTEGER, b VARCHAR)), CAST(6 AS BIGINT), CAST(NULL AS VARCHAR)) ";
 /// The fixture as BigQuery SQL.
-const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, STRUCT(1 AS a, 'x' AS b) AS s, 5 AS x, 'x' AS y UNION ALL SELECT 2, CAST(NULL AS STRUCT<a INT64, b STRING>), 6, CAST(NULL AS STRING)) ";
+const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, STRUCT(1 AS a, 'x' AS b) AS s, 5 AS x, 'x' AS y), STRUCT(2, CAST(NULL AS STRUCT<a INT64, b STRING>), 6, CAST(NULL AS STRING))])) ";
 
 #[test]
 fn given_duckdb_structs_when_converted_then_they_read_and_build_as_duckdb_does() {
