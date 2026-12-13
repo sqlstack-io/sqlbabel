@@ -887,6 +887,31 @@ fn given_duckdb_star_options_when_converted_to_bigquery_then_star_lists_the_colu
             query: "SELECT a.* EXCLUDE (g) FROM input a JOIN input b ON a.x = b.x",
             expected_sql: "SELECT a.ordinal, a.x, a.d FROM input AS a JOIN input AS b ON a.x = b.x",
         },
+        ConvertTestCase {
+            description: "COLUMNS of a regular expression matched anywhere in each name",
+            query: "SELECT COLUMNS('[dx]') FROM input",
+            expected_sql: "SELECT ordinal, x, d FROM input",
+        },
+        ConvertTestCase {
+            description: "COLUMNS of an anchored regular expression in an expression, named after each column",
+            query: "SELECT COLUMNS('^[xd]$') + 1 FROM input WHERE x > 0",
+            expected_sql: "SELECT x + 1 AS x, d + 1.0 AS d FROM input WHERE x > 0",
+        },
+        ConvertTestCase {
+            description: "COLUMNS of a LIKE lambda",
+            query: "SELECT COLUMNS(c -> c LIKE '%d%') FROM input",
+            expected_sql: "SELECT ordinal, d FROM input",
+        },
+        ConvertTestCase {
+            description: "an aggregate of COLUMNS of a star without columns",
+            query: "SELECT min(COLUMNS(* EXCLUDE (g, d))) FROM input",
+            expected_sql: "SELECT MIN(ordinal) AS ordinal, MIN(x) AS x FROM input",
+        },
+        ConvertTestCase {
+            description: "UNPACK of COLUMNS spreads a function's arguments",
+            query: "SELECT coalesce(UNPACK(COLUMNS('^[ox]')), 0) AS r FROM input",
+            expected_sql: "SELECT COALESCE(ordinal, x, 0) AS r FROM input",
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(
@@ -930,6 +955,26 @@ fn given_a_star_option_naming_no_one_column_when_converted_then_it_is_refused() 
             description: "a percentage LIMIT beside DISTINCT ON, whose QUALIFY it would repeat",
             query: "SELECT DISTINCT ON (g) g, x FROM input ORDER BY g, ordinal LIMIT 50%",
             expected_reason: "beside grouping",
+        },
+        RefuseTestCase {
+            description: "COLUMNS of a regular expression with a repetition",
+            query: "SELECT COLUMNS('x+') FROM input",
+            expected_reason: "no rule matches the regular expression",
+        },
+        RefuseTestCase {
+            description: "COLUMNS matching no column, which DuckDB rejects",
+            query: "SELECT COLUMNS('X') FROM input",
+            expected_reason: "matches no column",
+        },
+        RefuseTestCase {
+            description: "two COLUMNS in one item, which DuckDB pairs",
+            query: "SELECT COLUMNS('x') + COLUMNS('d') FROM input",
+            expected_reason: "more than once",
+        },
+        RefuseTestCase {
+            description: "an unaliased UNPACK, which DuckDB names by its text",
+            query: "SELECT coalesce(UNPACK(COLUMNS('x'))) FROM input",
+            expected_reason: "without an alias",
         },
         RefuseTestCase {
             description: "a star qualified by a relation the block does not read",

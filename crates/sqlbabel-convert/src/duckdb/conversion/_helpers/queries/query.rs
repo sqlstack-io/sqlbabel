@@ -14,6 +14,7 @@ use crate::duckdb::conversion::_helpers::expressions::datetimes::clock_sql;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::relations::{
     holds_kind, relations, values, with_clause,
 };
@@ -547,7 +548,18 @@ fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Proje
     let mut keyed: Vec<Option<bool>> = Vec::new();
     let mut unnested: Option<(String, String)> = None;
     unnest_block(select, payload)?;
-    for item in list(select, "expressions") {
+    let items = list(select, "expressions");
+    let items = match items.iter().any(holds_columns) {
+        true => {
+            let names: Vec<String> = every_column(scope)?
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect();
+            expanded(items, &names)?
+        }
+        false => items.to_vec(),
+    };
+    for item in &items {
         if let Some(("star", star)) = node_kind(item) {
             for (name, read, key) in starred(star, site)? {
                 outputs.push((name, read));

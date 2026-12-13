@@ -24,7 +24,9 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{
 use crate::duckdb::conversion::_helpers::support::guards::{Bounds, Outside, bounded, doubled};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, node_kind, outside, refused, refused_function, understood,
+};
 use crate::duckdb::conversion::constants::{
     CAST_RULE, DOUBLE_TEXT_DIVERGENCE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT,
     INTEGER_OVERFLOW_ERROR, JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS,
@@ -73,6 +75,74 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let value = expression(field(node, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
     converted(value, target, kind == TRY_CAST_KIND, site)
+}
+
+/// `TRY(expr)`, where the errors DuckDB turns into NULL are known to be the ones the BigQuery form turns into NULL: a cast of a column or literal to a type other than a date or time, converted as `TRY_CAST`; or an integer division of columns and literals, folded when both are known, else in BIGINT as `SAFE.DIV`, which returns NULL for a zero divisor and for the one quotient past BIGINT, the two DuckDB raises on.
+pub(crate) fn attempted(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let refusal = || {
+        refused_function(
+            "try",
+            "no rule shows which errors of this expression TRY turns into NULL: TRY converts a cast or an integer division of columns and literals".to_owned(),
+        )
+    };
+    let [argument] = args else {
+        return Err(refusal());
+    };
+    match node_kind(argument) {
+        Some(("cast", payload)) if plain(&payload["this"]) => {
+            let target = target_type(&payload["to"])?;
+            if target.is_temporal() {
+                return Err(refusal());
+            }
+            cast(TRY_CAST_KIND, payload, site)
+        }
+        Some(("operator", payload))
+            if payload["operator"]["var"]["this"] == "//"
+                && plain(&payload["this"])
+                && plain(&payload["expression"]) =>
+        {
+            let left = expression(&payload["this"], site)?;
+            let right = expression(&payload["expression"], site)?;
+            let quotient = expression(argument, site)?;
+            match (
+                left.constant.is_some() && right.constant.is_some(),
+                left.data_type,
+                right.data_type,
+                quotient.data_type,
+            ) {
+                (_, left_type, right_type, _)
+                    if !left_type.is_integer() || !right_type.is_integer() =>
+                {
+                    Err(refusal())
+                }
+                (true, ..) if quotient.constant.is_some() => Ok(quotient),
+                (true, ..) => Ok(constant(Constant::Null, quotient.data_type)),
+                (
+                    false,
+                    DuckdbType::Signed { .. },
+                    DuckdbType::Signed { .. },
+                    DuckdbType::BIGINT,
+                ) => Ok(computed(
+                    format!("SAFE.DIV({}, {})", left.sql, right.sql),
+                    DuckdbType::BIGINT,
+                    true,
+                )),
+                _ => Err(refusal()),
+            }
+        }
+        _ => Err(refusal()),
+    }
+}
+
+/// Whether `node` is a column or a literal, which raises no error of its own.
+fn plain(node: &Value) -> bool {
+    match node_kind(node) {
+        Some(("column" | "literal" | "boolean" | "null", _)) => true,
+        Some(("neg", payload)) => {
+            matches!(node_kind(&payload["this"]), Some(("literal", _)))
+        }
+        _ => false,
+    }
 }
 
 /// The DuckDB type a cast's `to` names, among those BigQuery holds.

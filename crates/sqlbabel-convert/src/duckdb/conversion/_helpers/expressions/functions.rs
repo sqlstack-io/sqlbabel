@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{
     aggregate, is_aggregate, statistic,
 };
-use crate::duckdb::conversion::_helpers::expressions::casts::converted;
+use crate::duckdb::conversion::_helpers::expressions::casts::{attempted, converted};
 use crate::duckdb::conversion::_helpers::expressions::conditionals::zero_signs_both;
 use crate::duckdb::conversion::_helpers::expressions::date_functions::parsed;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_function;
@@ -17,6 +17,7 @@ use crate::duckdb::conversion::_helpers::expressions::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::expressions::list_functions::{
     distinct_within, equatable, list_function,
 };
+use crate::duckdb::conversion::_helpers::expressions::lists::equi_width_bins;
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, apply, bitwise_pair, compare, computed, integer_type,
 };
@@ -122,6 +123,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     if args.is_empty() && NAMED_ARGUMENT_FUNCTIONS.contains(&name.as_str()) {
         return named_call(&name, list(node, "args"), site);
+    }
+    if args.is_empty() && name == "try" {
+        return attempted(list(node, "args"), site);
     }
     if let ("strptime" | "try_strptime", [text, formats]) = (name.as_str(), list(node, "args"))
         && let Some(("array", array)) = node_kind(formats)
@@ -334,6 +338,7 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             bitwise_pair(name, "^", (x, y), site)
         }
         "bit_count" => bit_count(name, &args, site),
+        "equi_width_bins" => equi_width_bins(name, &args, site),
         "coalesce" | "ifnull" => coalesce(name, &args, site),
         "nullif" => nullif(name, &args, site),
         "if" => conditional(name, &args, site),

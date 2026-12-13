@@ -14,6 +14,31 @@ const BIGQUERY_FIXTURE: &str =
 fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
     let test_cases = [
         ConvertTestCase {
+            description: "equi_width_bins over known integers folds to DuckDB's boundaries, each integer",
+            query: "SELECT equi_width_bins(1, 100, 7, false) AS r FROM input",
+            expected_sql: "SELECT [15, 29, 43, 57, 71, 85, 100] AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "equi_width_bins with nice rounding takes a nice step and may end past max",
+            query: "SELECT equi_width_bins(0, 101, 5, true) AS r FROM input",
+            expected_sql: "SELECT [20, 40, 60, 80, 100, 120] AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "TRY of a cast reads as TRY_CAST",
+            query: "SELECT TRY(CAST(b AS INTEGER)) AS r FROM input",
+            expected_sql: "SELECT IF(b NOT BETWEEN -2147483648 AND 2147483647, NULL, b) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "TRY of a known integer division by zero is NULL",
+            query: "SELECT TRY(1 // 0) AS r FROM input",
+            expected_sql: "SELECT CAST(NULL AS INT64) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "TRY of a BIGINT division is SAFE.DIV, NULL for a zero divisor and the one overflowing quotient",
+            query: "SELECT TRY(b // b) AS r FROM input",
+            expected_sql: "SELECT SAFE.DIV(b, b) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "regexp_extract of the second of two groups makes the first non-capturing, as BigQuery's REGEXP_EXTRACT returns its one group",
             query: "SELECT regexp_extract(CAST(i AS VARCHAR), '(a)(b)', 2) AS r FROM input",
             expected_sql: "SELECT IFNULL(REGEXP_EXTRACT(CAST(i AS STRING), '(?:a)(b)'), LEFT(CAST(i AS STRING), 0)) AS r FROM input",
@@ -527,6 +552,31 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
 #[test]
 fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "equi_width_bins over DOUBLE bounds, whose boundaries floating point steps decide",
+            query: "SELECT equi_width_bins(0.1, 2.7, 4, false) AS r FROM input",
+            expected_reason: "but over integers",
+        },
+        RefuseTestCase {
+            description: "equi_width_bins over a column",
+            query: "SELECT equi_width_bins(0, i, 4, false) AS r FROM input",
+            expected_reason: "all known when converted",
+        },
+        RefuseTestCase {
+            description: "TRY of an INTEGER division, whose overflow BigQuery's INT64 DIV does not raise",
+            query: "SELECT TRY(i // i) AS r FROM input",
+            expected_reason: "TRY converts a cast or an integer division",
+        },
+        RefuseTestCase {
+            description: "TRY of a cast to a date",
+            query: "SELECT TRY(CAST('x' AS DATE)) AS r FROM input",
+            expected_reason: "TRY converts a cast or an integer division",
+        },
+        RefuseTestCase {
+            description: "TRY of an expression whose own parts may raise",
+            query: "SELECT TRY(CAST(i + 1 AS TINYINT)) AS r FROM input",
+            expected_reason: "TRY converts a cast or an integer division",
+        },
         RefuseTestCase {
             description: "a known factorial past INT64 refuses, as BigQuery holds no such integer",
             query: "SELECT factorial(21) AS r FROM input",
