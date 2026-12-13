@@ -41,6 +41,7 @@ def signed_group(*, root: Path, group: str) -> list[str]:
     )
     return ["--declared", str(declared), "--review", str(review)]
 
+
 ROWS_FILE: str = """
 construct = "functions.abs"
 
@@ -59,9 +60,14 @@ tags = ["type-combination"]
 ROWS: str = "cases/translation/functions/abs.rows.hand.toml"
 
 
-def add_rows_cases(*, root: Path, outcome: str, query: str) -> list[str]:
-    """Add the rows cases, the first running `query`, and label the integer case's `outcome`."""
+def add_rows_cases(*, root: Path, outcome: str, queries: tuple[str, str]) -> list[str]:
+    """Add the rows cases, the integer case and first rows case running `queries`; label `outcome`."""
+    own, query = queries
     cases: Path = root / "cases" / "translation" / "functions"
+    generated: Path = cases / "abs.toml"
+    generated.write_text(
+        generated.read_text().replace('id = "t001"', f'id = "t001"\nquery = "{own}"', 1)
+    )
     rows: str = ROWS_FILE.replace('id = "p001"', f'id = "p001"\nquery = "{query}"', 1)
     (cases / "abs.rows.hand.toml").write_text(rows)
     hashes: Path = root / "hashes.json"

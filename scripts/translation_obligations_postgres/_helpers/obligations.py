@@ -22,6 +22,7 @@ from scripts.translation_obligations_postgres.constants import (
     KINDS,
     LIVE_STATUS,
     NO_INPUT,
+    QUOTED_TOKEN,
     READING,
     READINGS,
     ROWS,
@@ -104,10 +105,17 @@ def _rows_case(*, reference: str) -> bool:
     return re.search(ROWS_FILE, reference) is not None
 
 
+def _spacing(*, text: str) -> str:
+    """`text` outside quotes with no space around punctuation and single spaces elsewhere."""
+    return re.sub(r" ?([(),]) ?", r"\1", re.sub(r"\s+", " ", text))
+
+
 def _query(*, case: Case) -> str:
-    """The case's query, with no space around punctuation and single spaces elsewhere."""
-    spaced: str = re.sub(r"\s+", " ", str(case.get("query", ""))).strip()
-    return re.sub(r" ?([(),]) ?", r"\1", spaced)
+    """The case's query, its spacing normalised outside quoted literals and identifiers."""
+    parts: list[str] = re.split(QUOTED_TOKEN, str(case.get("query", "")))
+    return "".join(
+        part if index % 2 else _spacing(text=part) for index, part in enumerate(parts)
+    ).strip()
 
 
 def _rows_joins(

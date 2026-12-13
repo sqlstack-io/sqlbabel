@@ -61,7 +61,7 @@ def test_given_a_signed_group_when_built_then_only_a_declared_divergence_drops_i
         RowsCitationTestCase(
             description="the integer case raised: its rows case cites beside it and no id moves",
             outcome="error",
-            query="",
+            queries=("", ""),
             expected_rows=(
                 ("functions.abs.t004", (f"{ROWS}#p002",)),
                 ("functions.abs.t001", (FIRST, f"{ROWS}#p001")),
@@ -72,7 +72,7 @@ def test_given_a_signed_group_when_built_then_only_a_declared_divergence_drops_i
         RowsCitationTestCase(
             description="the integer case returned rows: the rows case stands alone, then and after",
             outcome="rows",
-            query="",
+            queries=("", ""),
             expected_rows=(
                 ("functions.abs.t004", (f"{ROWS}#p001",)),
                 ("functions.abs.t005", (f"{ROWS}#p002",)),
@@ -84,11 +84,34 @@ def test_given_a_signed_group_when_built_then_only_a_declared_divergence_drops_i
         RowsCitationTestCase(
             description="the integer case raised, but the rows case runs another query: it stands alone",
             outcome="error",
-            query="SELECT abs ( x1 ) + 1 AS r FROM input",
+            queries=("", "SELECT abs ( x1 ) + 1 AS r FROM input"),
             expected_rows=(
                 ("functions.abs.t004", (f"{ROWS}#p001",)),
                 ("functions.abs.t005", (f"{ROWS}#p002",)),
                 ("functions.abs.t001", (FIRST,)),
+                ("functions.abs.t002", (NULL,)),
+                ("functions.abs.t003", (OTHER,)),
+            ),
+        ),
+        RowsCitationTestCase(
+            description="the queries differ only in spacing inside a literal: the rows case stands alone",
+            outcome="error",
+            queries=("SELECT x1 || 'a  b' AS r", "SELECT x1 || 'a b' AS r"),
+            expected_rows=(
+                ("functions.abs.t004", (f"{ROWS}#p001",)),
+                ("functions.abs.t005", (f"{ROWS}#p002",)),
+                ("functions.abs.t001", (FIRST,)),
+                ("functions.abs.t002", (NULL,)),
+                ("functions.abs.t003", (OTHER,)),
+            ),
+        ),
+        RowsCitationTestCase(
+            description="the queries differ only in spacing outside quotes: the rows case cites beside",
+            outcome="error",
+            queries=("SELECT abs ( x1 , 'a  b' ) AS r", "SELECT abs(x1,'a  b')  AS r"),
+            expected_rows=(
+                ("functions.abs.t004", (f"{ROWS}#p002",)),
+                ("functions.abs.t001", (FIRST, f"{ROWS}#p001")),
                 ("functions.abs.t002", (NULL,)),
                 ("functions.abs.t003", (OTHER,)),
             ),
@@ -101,7 +124,12 @@ def test_given_rows_cases_when_built_then_each_cites_beside_a_type_case_that_ret
 ) -> None:
     arguments, out = small_root(root=tmp_path, extra=())
     run_build(arguments)
-    run_build([*arguments, *add_rows_cases(root=tmp_path, outcome=test_case.outcome, query=test_case.query)])
+    run_build(
+        [
+            *arguments,
+            *add_rows_cases(root=tmp_path, outcome=test_case.outcome, queries=test_case.queries),
+        ]
+    )
 
     code: int = run_build(arguments)
 

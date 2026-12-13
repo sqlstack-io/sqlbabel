@@ -37,6 +37,7 @@ HAND_WRITTEN_TAG: str = "hand-written"
 ROWS: str = "rows"
 ROWS_FILE: str = r"\.rows(?:-[a-z])?\.hand\.toml#"
 TYPE_COMBINATION: str = "type_combination"
+QUOTED_TOKEN: str = r"('(?:[^']|'')*'|\"(?:[^\"]|\"\")*\")"
 ACCEPTED: tuple[str, str] = (
     "type_combination",
     "an error where PostgreSQL accepts the value, or the result typed otherwise",
