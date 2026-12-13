@@ -40,7 +40,7 @@ pub fn measure_results(
     let [unreached, cited_forms, setup_keys] = cited_cases(files, statements, &functions)?;
     let accepted = accepted_statements(files, statements)?;
     let set_aside: BTreeSet<&str> = accepted.union(&refused).copied().collect();
-    let states = obligation_states(files, statements, (&charged, &set_aside))?;
+    let (states, declared_cases) = obligation_states(files, statements, (&charged, &set_aside))?;
     let results = form_results(
         coverage,
         files,
@@ -54,6 +54,7 @@ pub fn measure_results(
         (results, states, accepted),
     );
     report.declared_convert_refusals = refused.into_iter().map(str::to_owned).collect();
+    report.declared_obligation_cases = declared_cases;
     report.credited_rejections = credited;
     report.cited_form_citations = cited_forms;
     report.setup_key_citations = setup_keys;

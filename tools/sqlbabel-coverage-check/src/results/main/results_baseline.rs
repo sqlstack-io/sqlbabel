@@ -8,7 +8,7 @@ use crate::results::constants::{
 };
 use crate::results::models::{ResultsBaseline, ResultsReport};
 
-/// Every statement's outcome and every form's state in `report`, the forms its signed not-translatable groups list, and its signed corrected forms.
+/// Every statement's outcome and every form's state in `report`, its statements set aside by signed declared groups, the forms its signed not-translatable groups list, and its signed corrected forms.
 pub fn results_baseline(report: &ResultsReport) -> ResultsBaseline {
     ResultsBaseline {
         format: BASELINE_FORMAT.to_owned(),
@@ -21,6 +21,8 @@ pub fn results_baseline(report: &ResultsReport) -> ResultsBaseline {
         obligations: report.obligation_states.clone(),
         retired: report.retired_obligations.clone(),
         declared_refusals: report.declared_refusals.clone(),
+        declared_convert_refusals: report.declared_convert_refusals.clone(),
+        declared_obligation_cases: report.declared_obligation_cases.clone(),
         unreached_citations: Some(report.unreached_citations.iter().cloned().collect()),
         unsigned_signoffs: Some(report.unsigned_signoffs.iter().cloned().collect()),
         not_translatable: signed_listings(report),

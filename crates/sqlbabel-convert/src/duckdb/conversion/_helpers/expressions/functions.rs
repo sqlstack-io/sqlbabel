@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{aggregate, is_aggregate};
 use crate::duckdb::conversion::_helpers::expressions::casts::converted;
+use crate::duckdb::conversion::_helpers::expressions::conditionals::zero_signs_both;
 use crate::duckdb::conversion::_helpers::expressions::date_functions::parsed;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_function;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
@@ -32,6 +33,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{
     CONDITIONAL_RULE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, MATH_RULE,
     NAN_SIGN_DIVERGENCE, NAN_SIGN_ERROR, POSITION_ARGUMENTS, POSITION_FUNCTION, POSITION_IN,
+    ZERO_SIGN_BRANCHES_REFUSAL,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -784,6 +786,12 @@ fn conditional(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, 
     let _rule = site.log.rule(CONDITIONAL_RULE);
     crate::duckdb::conversion::_helpers::expressions::operators::boolean(name, condition)?;
     let data_type = shared_type(name, &[then.clone(), otherwise.clone()])?;
+    if zero_signs_both(&[then.clone(), otherwise.clone()]) {
+        return Err(outside_function(
+            name,
+            ZERO_SIGN_BRANCHES_REFUSAL.to_owned(),
+        ));
+    }
     Ok(computed(
         format!("IF({}, {}, {})", condition.sql, then.sql, otherwise.sql),
         data_type,

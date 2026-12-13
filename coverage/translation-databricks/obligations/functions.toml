@@ -20040,10 +20040,10 @@ id = "db.functions.lpad.t008"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "INT"
-note = "The length of LPAD at the longest space-padded string Databricks returns, 2^31-8 bytes. Hand-written."
+note = "The length of LPAD at the longest space-padded string Databricks returns, 2^31-8 bytes. Hand-written. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t001_below_limit"]
+cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t002_above_limit"]
 required = true
 
 [[obligation]]

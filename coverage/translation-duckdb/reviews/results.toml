@@ -271,3 +271,15 @@ subject = "declared-refusal:pattern-quote-raise"
 sha256 = "09bd2ffbc5f5a557622c039bcf9c1020e1795a1c039a416ae743ca6b6e026c64"
 scope = "full"
 reviewed_utc = "2026-12-12T12:25:43Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:zero-sign-case-branches"
+sha256 = "c2257a6aefaceb5c6ad1dd25775880d26303e418a0d921836f2306ba26f1c278"
+scope = "full"
+reviewed_utc = "2026-12-13T03:06:22Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:zero-sign-if-branches"
+sha256 = "6c9a0f04f4e832fa9cf4e42c038959795f9172ca20b79b3fabc917f4a611441d"
+scope = "full"
+reviewed_utc = "2026-12-13T03:06:22Z"
