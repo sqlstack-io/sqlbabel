@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.77.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.77.0...v0.77.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **duckdb:** keep TRY_CAST and try_strptime from raising where DuckDB returns NULL ([#700](https://github.com/sqlstack-io/sqlbabel/issues/700)) ([329f187](https://github.com/sqlstack-io/sqlbabel/commit/329f18760d988b2b66c37b628f6a702541a4f997))
+
 ## [0.77.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.76.0...v0.77.0) (2026-12-13)
 
 
