@@ -1975,7 +1975,7 @@ pub const GEOGRAPHY_RANGE_ERROR: &str =
     "no recording shows how Databricks reads a GEOGRAPHY longitude past 180 or latitude past 90";
 /// What a shape no recording shows Databricks reading or writing raises, such as EWKT or EWKB, M coordinates, a MULTIPOLYGON, a line of fewer than two points, a ring that is open or has fewer than four points, or a coordinate NaN or infinite.
 pub const UNRECORDED_SHAPE_ERROR: &str = "no recording shows how Databricks reads this shape";
-/// What a written coordinate raises whose text no recording shows: one of exponent -9 to -3 or 3 to 7.
+/// What a written coordinate raises whose text no recording shows: one DuckDB writes in a form no coordinate rule rewrites.
 pub const COORDINATE_TEXT_ERROR: &str = "no recording shows how Databricks writes this coordinate";
 /// What text no WKT reading takes raises.
 pub const WKT_REJECTED: &str = "the text is no WKT shape";

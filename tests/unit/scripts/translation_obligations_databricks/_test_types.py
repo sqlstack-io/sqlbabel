@@ -29,6 +29,7 @@ class DeclaredTestCase:
     digest: str
     expected_cases: tuple[str, ...]
     expected_reason: bool
+    other_outcome: str | None = None
 
 
 @dataclass(frozen=True)

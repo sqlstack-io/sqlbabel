@@ -40,3 +40,39 @@ def signed_group(*, root: Path, group: str) -> list[str]:
         'reviewed_utc = "2026-12-04T00:00:00Z"\n'
     )
     return ["--declared", str(declared), "--review", str(review)]
+
+
+ROWS_FILE: str = """
+construct = "functions.abs"
+
+[[case]]
+id = "p001"
+description = "abs on values it accepts, for the integer type obligation"
+columns = [{ name = "x1", type = "integer" }]
+tags = ["type-combination"]
+
+[[case]]
+id = "p002"
+description = "abs on a type no generated case covers"
+columns = [{ name = "x1", type = "real" }]
+tags = ["type-combination"]
+"""
+ROWS: str = "cases/translation/functions/abs.rows.hand.toml"
+
+
+def add_rows_cases(*, root: Path, outcome: str, queries: tuple[str, str]) -> list[str]:
+    """Add the rows cases; the integer and first rows cases run `queries`; label `outcome`."""
+    own, query = queries
+    cases: Path = root / "cases" / "translation" / "functions"
+    generated: Path = cases / "abs.toml"
+    generated.write_text(
+        generated.read_text().replace('id = "t001"', f'id = "t001"\nquery = "{own}"', 1)
+    )
+    rows: str = ROWS_FILE.replace('id = "p001"', f'id = "p001"\nquery = "{query}"', 1)
+    (cases / "abs.rows.hand.toml").write_text(rows)
+    hashes: Path = root / "hashes.json"
+    reference: str = FIRST.removeprefix("cases/")
+    hashes.write_text(f'[{{"case_hash": "h1", "case_reference": "{reference}"}}]')
+    (root / "receipts").mkdir()
+    (root / "receipts" / "h1.json").write_text(f'{{"outcome": "{outcome}"}}')
+    return ["--hashes", str(hashes), "--receipts", str(root / "receipts")]

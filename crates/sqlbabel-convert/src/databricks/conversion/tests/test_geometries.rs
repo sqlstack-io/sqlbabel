@@ -12,12 +12,13 @@ const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES \
 fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_recorded_shapes() {
     let test_cases = [
         ConvertTestCase {
-            description: "ST_ASTEXT and ST_ASWKT write WKT as Databricks lays it out, each MULTIPOINT point in parentheses, coordinates of exponent 8 to 15 in scientific notation, raising for a shape or a coordinate's text no recording shows",
+            description: "ST_ASTEXT and ST_ASWKT write WKT as Databricks lays it out, each MULTIPOINT point in parentheses, coordinates of exponent 6 to 15 in scientific notation, raising for a shape or a coordinate's text no recording shows",
             query: "SELECT st_astext(g) AS a, st_aswkt(h) AS b FROM input",
             expected_sql: &[
                 "'(POINT|LINESTRING|POLYGON|MULTIPOINT|GEOMETRYCOLLECTION) \\(', '\\1(', 'g')",
-                "THEN 'MULTIPOINT((' || replace(substr(geo_text, 12, length(geo_text) - 12), ',', '),(') || '))'",
-                "WHEN regexp_full_match(geo_number, '-?[1-9][0-9]{8,15}(\\.[0-9]+)?')",
+                "THEN replace('MULTIPOINT((' || replace(substr(geo_text, 12, length(geo_text) - 12), ',', '),(') || '))', '(EMPTY)', 'EMPTY')",
+                "CASE WHEN regexp_full_match(geo_number, '-?0|-?[1-9][0-9]{0,5}(\\.[0-9]+)?|-?0\\.0{0,3}[1-9][0-9]*|",
+                "WHEN regexp_full_match(geo_number, '-?[1-9][0-9]{6,15}(\\.[0-9]+)?')",
                 "|| 'e+' || lpad(CAST(length(regexp_extract(geo_number, '[0-9]+')) - 1 AS VARCHAR), 2, '0'))[1]",
                 "ELSE CAST(error('no recording shows how Databricks writes this coordinate') AS VARCHAR) END",
                 "regexp_full_match(ST_AsText(geo_shape), 'POLYGON \\(\\(([^ (),]+ [^ (),]+, ){3,}[^ (),]+ [^ (),]+\\)(, \\(([^ (),]+ [^ (),]+, ){3,}[^ (),]+ [^ (),]+\\))*\\)')",
@@ -70,11 +71,12 @@ fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_reco
             ],
         },
         ConvertTestCase {
-            description: "ST_ASBINARY writes WKB, and ST_ASGEOJSON DuckDB's GeoJSON with each number written as ST_ASTEXT writes the coordinate",
+            description: "ST_ASBINARY writes WKB, and ST_ASGEOJSON DuckDB's GeoJSON, a MULTIPOINT's empty points as [], with each number written as ST_ASTEXT writes the coordinate",
             query: "SELECT st_asbinary(g) AS w, st_asgeojson(h) AS j FROM input",
             expected_sql: &[
                 "THEN ST_AsWKB(geo_shape)",
-                "lambda geo_numbers: array_to_string(list_transform(regexp_split_to_array(ST_AsGeoJSON(geo_shape), '-?[0-9][0-9.]*(e[-+]?[0-9]+)?'), \
+                "CASE WHEN geo_text = 'EMPTY' THEN '[]' ELSE '[' || replace(geo_text, ' ', ',') || ']' END), ',') || ']}' \
+                 ELSE CAST(ST_AsGeoJSON(geo_shape) AS VARCHAR) END), '-?[0-9][0-9.]*(e[-+]?[0-9]+)?'), \
                  lambda geo_part, geo_index: geo_part || coalesce(geo_numbers[geo_index], '')), ''))[1]",
                 "error('no recording shows how Databricks writes this coordinate')",
             ],
@@ -102,11 +104,23 @@ fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_reco
             ],
         },
         ConvertTestCase {
-            description: "ST_GEOMFROMGEOJSON reads GeoJSON whose type and coordinates match its shape's, in members in any order, beside no member whose reading no recording shows",
+            description: "ST_GEOMFROMGEOJSON reads GeoJSON whose type and coordinates match its shape's, in members in any order, past a Point's own bbox, the EPSG:4326 crs and empty properties, and rejects the Points Databricks was recorded rejecting",
             query: "SELECT st_astext(st_geomfromgeojson(s)) AS t FROM input",
             expected_sql: &[
-                "NOT list_has_any(json_keys((CASE WHEN json_valid(geo_source) THEN geo_source ELSE '{}' END)), ['bbox', 'crs', 'geometries', 'properties', 'geometry', 'features'])",
+                "NOT list_has_any(json_keys((CASE WHEN json_valid(geo_source) THEN geo_source ELSE '{}' END)), ['geometries', 'geometry', 'features'])",
+                "= '[#,#,#,#]' AND list_transform(regexp_extract_all(CAST(json_extract((CASE WHEN json_valid(geo_source) THEN geo_source ELSE '{}' END), '$.bbox') AS VARCHAR)",
+                "= '{\"type\":\"name\",\"properties\":{\"name\":\"EPSG:4326\"}}', TRUE)",
+                "json_extract_string((CASE WHEN json_valid(geo_source) THEN geo_source ELSE '{}' END), '$.type') = 'point' OR",
+                "json_type(geo_coordinate) IN ('ARRAY', 'VARCHAR') OR coalesce(isinf(TRY_CAST(CAST(geo_coordinate AS VARCHAR) AS DOUBLE)), FALSE)",
                 "json_extract_string((CASE WHEN json_valid(geo_source) THEN geo_source ELSE '{}' END), '$.type') = json_extract_string(ST_AsGeoJSON(",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "ST_GEOGFROMGEOJSON still reads past no bbox, crs or properties, as no recording shows it doing",
+            query: "SELECT st_astext(st_geogfromgeojson(s)) AS t FROM input",
+            expected_sql: &[
+                "NOT list_has_any(json_keys((CASE WHEN json_valid(geo_source) THEN geo_source ELSE '{}' END)), ['bbox', 'crs', 'geometries', 'properties', 'geometry', 'features'])",
             ],
             expected_types: &[DatabricksType::String],
         },
