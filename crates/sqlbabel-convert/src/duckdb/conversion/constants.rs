@@ -368,6 +368,8 @@ pub const GRAPHEME_ERROR: &str =
 pub const GRAPHEME_JOINER_PATTERN: &str = r"[^\p{L}\p{N}\p{P}\p{S}\p{Z}\p{Cc}\p{Co}]|[\x{1100}-\x{11FF}\x{A960}-\x{A97F}\x{D7B0}-\x{D7FF}\x{1F1E6}-\x{1F1FF}\x{1F3FB}-\x{1F3FF}\x{FF9E}\x{FF9F}\x{E33}\x{EB3}\x{D4E}\x{11000}-\x{11FFF}]";
 /// The most digits a DECIMAL may hold for median to average it exactly, as DuckDB does in doubles.
 pub const MEDIAN_DIGITS: u8 = 15;
+/// The most digits of a DECIMAL DuckDB holds in a BIGINT, whose median it interpolates in doubles over the unscaled integers.
+pub const MEDIAN_BIGINT_DIGITS: u8 = 18;
 /// DuckDB's quantile over a reservoir sample of its input.
 pub const RESERVOIR_FUNCTION: &str = "reservoir_quantile";
 /// How many values reservoir_quantile keeps when given no sample size.

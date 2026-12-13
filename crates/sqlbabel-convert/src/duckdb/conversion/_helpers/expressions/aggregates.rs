@@ -22,8 +22,8 @@ use crate::duckdb::conversion::constants::{
     AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE,
     DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT, EXACT_SUM_LIMIT,
     EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, JSON_GROUP_NULL_KEY_ERROR,
-    LAST_FUNCTION, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR,
-    NUMERIC_RANGE_DIVERGENCE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
+    LAST_FUNCTION, MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR,
+    NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
     RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE,
     ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTICS, SUM_ORDER_ERROR,
     WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
@@ -838,7 +838,7 @@ fn extreme(
     Ok(computed(sql, data_type, true))
 }
 
-/// `median(x)`: the mean of the two middle values, or the middle one. DuckDB averages integers as DOUBLEs, `lo / 2 + hi / 2` with both halves exact, and decimals by truncating `(lo + hi) / 2` to their scale, exact while they hold at most 15 digits.
+/// `median(x)`: the mean of the two middle values, or the middle one, of the distinct values with DISTINCT. DuckDB averages integers as DOUBLEs, `lo / 2 + hi / 2` with both halves exact, and a decimal of at most 18 digits, where the count is even, as `lo + (hi - lo) * 0.5` in doubles over the unscaled BIGINTs, truncated to an integer: exact as `TRUNC((lo + hi) / 2, scale)` while they hold at most 15 digits, and written in FLOAT64 steps past that.
 fn interpolated(
     name: &str,
     x: Option<&Emitted>,
@@ -859,29 +859,53 @@ fn interpolated(
         DuckdbType::Decimal { precision, scale }
             if precision <= MEDIAN_DIGITS && scale < MEDIAN_DIGITS - 6 =>
         {
-            Some(scale)
+            Some((scale, false))
+        }
+        DuckdbType::Decimal { precision, scale }
+            if precision <= MEDIAN_BIGINT_DIGITS && scale <= NUMERIC_SCALE =>
+        {
+            Some((scale, true))
         }
         _ => None,
     };
-    if modifiers.distinct || !(int64 || decimal.is_some()) {
+    if !(int64 || decimal.is_some()) {
         return Err(outside_function(
             name,
             format!(
-                "no rule converts {name} of DISTINCT or of {} values; it converts integers and decimals of at most 15 digits and 8 after the point",
+                "no rule converts {name} of {} values; it converts integers and decimals of at most 18 digits and 9 after the point",
                 x.data_type.name()
             ),
         ));
     }
     let value = filtered(x, modifiers);
+    let distinct = distinct(modifiers);
     let middle = |offset: &str| {
-        format!("ARRAY_AGG({value} IGNORE NULLS ORDER BY {value})[SAFE_OFFSET(DIV({offset}, 2))]")
+        format!(
+            "ARRAY_AGG({distinct}{value} IGNORE NULLS ORDER BY {value})[SAFE_OFFSET(DIV({offset}, 2))]"
+        )
     };
     let (low, high) = (
-        middle(&format!("COUNT({value}) - 1")),
-        middle(&format!("COUNT({value})")),
+        middle(&format!("COUNT({distinct}{value}) - 1")),
+        middle(&format!("COUNT({distinct}{value})")),
     );
     let (sql, data_type) = match decimal {
-        Some(scale) => (format!("TRUNC(({low} + {high}) / 2, {scale})"), x.data_type),
+        Some((scale, false)) => (format!("TRUNC(({low} + {high}) / 2, {scale})"), x.data_type),
+        Some((scale, true)) => {
+            let unscaled = |middle: &str| {
+                format!(
+                    "CAST(CAST({middle} * {} AS INT64) AS FLOAT64)",
+                    10_i64.pow(scale.into())
+                )
+            };
+            let (low_double, high_double) = (unscaled(&low), unscaled(&high));
+            (
+                format!(
+                    "IF(MOD(COUNT({distinct}{value}), 2) = 1, {low}, CAST(TRUNC({low_double} + ({high_double} - {low_double}) * 0.5) AS NUMERIC) / {})",
+                    10_i64.pow(scale.into())
+                ),
+                x.data_type,
+            )
+        }
         None => (
             format!("(CAST({low} AS FLOAT64) + CAST({high} AS FLOAT64)) / 2"),
             DuckdbType::Double,
