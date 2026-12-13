@@ -66,7 +66,7 @@ impl Window {
 pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, "window_function", &["this", "over"])?;
     if !site.aggregates {
-        return Err(outside(
+        return Err(refused(
             "window_function",
             "a window function computes only in a select list, QUALIFY or ORDER BY".to_owned(),
         ));
@@ -112,7 +112,7 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
             "lag" | "lead" | "first_value" | "last_value" | "nth_value"
         )
     {
-        return Err(outside_function(
+        return Err(refused_function(
             &name,
             "IGNORE NULLS and RESPECT NULLS apply only to navigation and value functions"
                 .to_owned(),
@@ -128,7 +128,7 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
         "row_number" | "ntile" => numbered(&name, &args, &window, site),
         "lag" | "lead" => shifted(&call, &window, site),
         "first_value" | "last_value" | "nth_value" => valued(&call, &window, site),
-        "fill" => Err(outside_function(
+        "fill" => Err(refused_function(
             &name,
             "no rule converts fill: DuckDB interpolates between two values as lo * (1 - d) + hi * d in floating point, truncating an integer, and whether it fuses the multiply and add depends on how it was built".to_owned(),
         )),
@@ -154,7 +154,7 @@ fn over(payload: &Value, site: Site<'_>) -> Result<Window, Refusal> {
                 && list(spec, "order_by").is_empty()
                 && field(spec, "frame").is_null())
             {
-                return Err(outside(
+                return Err(refused(
                     "over",
                     format!("no rule extends the window `{name}` with more clauses"),
                 ));
@@ -211,7 +211,7 @@ fn framed(payload: &Value, keys: &[Emitted], site: Site<'_>) -> Result<Frame, Re
         Some("Rows") => true,
         Some("Range") => false,
         _ => {
-            return Err(outside(
+            return Err(refused(
                 "frame",
                 "BigQuery's window frames count only ROWS or a RANGE of values".to_owned(),
             ));
@@ -234,7 +234,7 @@ fn framed(payload: &Value, keys: &[Emitted], site: Site<'_>) -> Result<Frame, Re
             (bound(start_bound)?, "1 PRECEDING".to_owned())
         }
         Some(_) => {
-            return Err(outside(
+            return Err(refused(
                 "frame",
                 "BigQuery's window frames have no EXCLUDE; a ROWS frame that starts or ends at the current row and reaches past it excludes the current row by starting or ending one row away, and no rule converts another".to_owned(),
             ));
@@ -315,7 +315,7 @@ fn count(offset: &Value) -> Result<u64, Refusal> {
     let literal = match node_kind(offset) {
         Some(("literal", literal)) => understood(literal, "literal", &["value", "literal_type"])?,
         _ => {
-            return Err(outside(
+            return Err(refused(
                 "frame",
                 "no rule converts a frame offset other than a whole number".to_owned(),
             ));
@@ -327,7 +327,7 @@ fn count(offset: &Value) -> Result<u64, Refusal> {
         value.parse::<u64>(),
     ) {
         (Some("number"), Ok(count)) => Ok(count),
-        _ => Err(outside(
+        _ => Err(refused(
             "frame",
             format!("no rule converts the frame offset {value}, which is not a whole number"),
         )),
@@ -337,7 +337,7 @@ fn count(offset: &Value) -> Result<u64, Refusal> {
 /// A `RANGE` frame with an offset orders by one integer key that is never NULL, as both engines measure the range on it and place NULLs apart.
 fn ranged(keys: &[Emitted], site: Site<'_>) -> Result<(), Refusal> {
     let [key] = keys else {
-        return Err(outside(
+        return Err(refused(
             "frame",
             "a RANGE frame with an offset orders by exactly one key".to_owned(),
         ));
@@ -372,7 +372,7 @@ fn distinct_column(key: &Emitted, site: Site<'_>) -> bool {
 
 /// A refusal of `name` where ties among the window's rows would change its result.
 fn tied(name: &str) -> Refusal {
-    outside_function(
+    refused_function(
         name,
         "the window's ORDER BY leaves ties whose order DuckDB takes from how rows arrive; order by a column of distinct values".to_owned(),
     )
@@ -384,7 +384,7 @@ fn ranked(name: &str, args: &[Emitted], window: &Window) -> Result<Emitted, Refu
         return Err(arity(name, args.len()));
     }
     if window.keys.is_empty() || window.frame.is_some() {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts a ranking without ORDER BY or with a frame".to_owned(),
         ));
@@ -405,7 +405,7 @@ fn numbered(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     if window.frame.is_some() {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "BigQuery takes no frame here".to_owned(),
         ));
@@ -420,7 +420,7 @@ fn numbered(
                 format!("NTILE({buckets})")
             }
             _ => {
-                return Err(outside_function(
+                return Err(refused_function(
                     name,
                     "no rule converts ntile of a count other than a known positive integer"
                         .to_owned(),
@@ -441,7 +441,7 @@ fn shifted(call: &Call<'_>, window: &Window, site: Site<'_>) -> Result<Emitted, 
     let (name, args) = (call.name, call.args);
     let ignore_nulls = call.ignore_nulls == Some(true);
     if window.frame.is_some() {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "BigQuery takes no frame here".to_owned(),
         ));
@@ -491,7 +491,7 @@ fn shifted(call: &Call<'_>, window: &Window, site: Site<'_>) -> Result<Emitted, 
             }
         }
         (true, _) => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "no rule converts IGNORE NULLS with an offset other than one".to_owned(),
             ));
@@ -508,7 +508,7 @@ fn shifted(call: &Call<'_>, window: &Window, site: Site<'_>) -> Result<Emitted, 
 fn step(name: &str, offset: &Emitted) -> Result<i128, Refusal> {
     match known_integer(offset) {
         Some(offset) if (0..=i128::from(i64::MAX)).contains(&offset) => Ok(offset),
-        _ => Err(outside_function(
+        _ => Err(refused_function(
             name,
             "no rule converts an offset other than a known count of rows".to_owned(),
         )),
@@ -545,7 +545,7 @@ fn valued(call: &Call<'_>, window: &Window, site: Site<'_>) -> Result<Emitted, R
         ("nth_value", [x, n]) => match known_integer(n) {
             Some(n) if n > 0 && n <= i128::from(i64::MAX) => (x, format!(", {n}")),
             _ => {
-                return Err(outside_function(
+                return Err(refused_function(
                     name,
                     "no rule converts nth_value of a position other than a known positive integer"
                         .to_owned(),
@@ -583,7 +583,7 @@ fn windowed_aggregate(
         .and_then(Value::as_array)
         .is_some_and(|keys| !keys.is_empty());
     if !WINDOWED_AGGREGATES.contains(&name) || modified {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!("no rule converts {name} with DISTINCT or ORDER BY over a window"),
         ));

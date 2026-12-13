@@ -45,7 +45,7 @@ impl Catalog {
     pub(crate) fn table(&self, name: (&str, &str)) -> Result<&Table, Refusal> {
         match self.find(name) {
             Some(table) if !table.view => Ok(table),
-            Some(_) => Err(outside(
+            Some(_) => Err(refused(
                 "table",
                 format!(
                     "{} is a view, which no statement writes rows to",
@@ -124,7 +124,7 @@ pub(crate) fn qualified(node: &Value) -> Result<(String, String), Refusal> {
         Value::Null => {}
         catalog if object_name(catalog)? == DEFAULT_CATALOG => {}
         _ => {
-            return Err(outside(
+            return Err(refused(
                 "table",
                 "the name reaches a catalog other than the case's own database".to_owned(),
             ));
@@ -142,7 +142,7 @@ pub(crate) fn object_name(node: &Value) -> Result<String, Refusal> {
     let name = identifier(node)?;
     match name == name.to_ascii_lowercase() {
         true => Ok(name),
-        false => Err(outside(
+        false => Err(refused(
             "identifier",
             format!(
                 "BigQuery matches the name `{name}` by case where DuckDB does not, so only lowercase names convert"

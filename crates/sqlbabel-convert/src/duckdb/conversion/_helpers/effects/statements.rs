@@ -142,7 +142,7 @@ pub(crate) fn condition(
 /// A relation a DML statement reads beside its target: a table or view the case made, by name.
 pub(crate) fn read_relation<'a>(node: &Value, catalog: &'a Catalog) -> Result<&'a Table, Refusal> {
     let Some(("table", table)) = node_kind(node) else {
-        return Err(outside(
+        return Err(refused(
             "from",
             "a DML statement reads only tables and views the case made".to_owned(),
         ));

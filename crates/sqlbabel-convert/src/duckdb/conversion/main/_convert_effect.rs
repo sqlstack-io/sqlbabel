@@ -7,7 +7,7 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::duckdb::conversion::_helpers::effects::catalog::{Catalog, object_name, path};
 use crate::duckdb::conversion::_helpers::effects::statements::effect_statement;
-use crate::duckdb::conversion::_helpers::support::tree::{outside, refused};
+use crate::duckdb::conversion::_helpers::support::tree::refused;
 use crate::duckdb::conversion::constants::{DEFAULT_CATALOG, DEFAULT_DATASET, MAX_TREE_DEPTH};
 use crate::duckdb::conversion::models::{ConvertedEffect, DuckdbOptions};
 
@@ -87,7 +87,7 @@ fn probe_sql(probe: &str, (before, after): (&Catalog, &Catalog)) -> Result<Strin
         [dataset, name] => (dataset.as_str(), name.as_str()),
         [owner, dataset, name] if owner == DEFAULT_CATALOG => (dataset.as_str(), name.as_str()),
         _ => {
-            return Err(outside(
+            return Err(refused(
                 "probe",
                 format!("the probe `{probe}` names no table of the case's own database"),
             ));

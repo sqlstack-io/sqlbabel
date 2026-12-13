@@ -14,7 +14,8 @@ use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::{quoted, string_literal, struct_type_sql};
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, outside, outside_function, understood,
+    field, identifier, list, node_kind, outside, outside_function, refused, refused_function,
+    understood,
 };
 use crate::duckdb::conversion::constants::STRUCT_RULE;
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, Field};
@@ -34,7 +35,7 @@ pub(crate) fn built(construct: &str, fields: Vec<(String, Emitted)>) -> Result<E
                 .iter()
                 .any(|(other, _)| other.eq_ignore_ascii_case(name))
         {
-            return Err(outside(
+            return Err(refused(
                 construct,
                 format!("DuckDB raises on the field `{name}` named twice"),
             ));
@@ -103,12 +104,12 @@ pub(crate) fn struct_literal(payload: &Value, site: Site<'_>) -> Result<Emitted,
         .map(|pair| match pair.as_array().map(Vec::as_slice) {
             Some([name, value]) => match name.as_str() {
                 Some(name) => Ok((name.to_owned(), expression(value, site)?)),
-                None => Err(outside(
+                None => Err(refused(
                     "struct",
                     "no rule converts a struct field named otherwise than by text".to_owned(),
                 )),
             },
-            _ => Err(outside(
+            _ => Err(refused(
                 "struct",
                 "a struct field is a name and a value".to_owned(),
             )),
@@ -146,7 +147,7 @@ pub(crate) fn named_call(name: &str, args: &[Value], site: Site<'_>) -> Result<E
                     expression(field(named, "value"), site)?,
                 ))
             }
-            _ => Err(outside_function(
+            _ => Err(refused_function(
                 name,
                 format!("no rule converts {name} of an argument other than name := value"),
             )),
@@ -164,7 +165,7 @@ pub(crate) fn named_call(name: &str, args: &[Value], site: Site<'_>) -> Result<E
             ("struct_insert", None) => fields.push((field_name, value)),
             ("struct_update", Some(index)) => fields[index] = (field_name, value),
             _ => {
-                return Err(outside_function(
+                return Err(refused_function(
                     name,
                     format!("DuckDB raises on {name} of the field `{field_name}` here"),
                 ));
@@ -214,7 +215,7 @@ fn readable_fields(name: &str, x: &Emitted) -> Result<Vec<(String, Emitted)>, Re
     struct_fields(name, x)?
         .iter()
         .map(|member| match member.sql.is_empty() {
-            true => Err(outside_function(
+            true => Err(refused_function(
                 name,
                 "no rule reads the fields of an unnamed STRUCT column".to_owned(),
             )),
@@ -266,7 +267,7 @@ pub(crate) fn member(
     };
     match found {
         Some(member) if !member.sql.is_empty() => Ok(read(member)),
-        _ => Err(outside_function(
+        _ => Err(refused_function(
             name,
             "no rule reads this field, which DuckDB's binder must find by a known name or position"
                 .to_owned(),
@@ -282,7 +283,7 @@ fn concatenated(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted,
         fields.extend(readable_fields(name, arg)?);
     }
     if fields.iter().any(|(field_name, _)| field_name.is_empty()) {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule concatenates unnamed STRUCTs".to_owned(),
         ));

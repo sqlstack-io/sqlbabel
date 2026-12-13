@@ -34,7 +34,7 @@ use crate::duckdb::conversion::_helpers::expressions::subqueries::{
 use crate::duckdb::conversion::_helpers::expressions::windows::window;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
+    field, flag, identifier, node_kind, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
     CASE_KIND, FUNCTION_KIND, IN_KIND, LITERAL_RULE, WITHIN_GROUP_KIND,
@@ -144,7 +144,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
                 _ => sliced("slice", this, (start, end), site),
             }
         }
-        "lambda" => Err(outside(
+        "lambda" => Err(refused(
             "lambda",
             "no rule converts a lambda outside the list function that applies it".to_owned(),
         )),
@@ -291,7 +291,7 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         && let Some(output) = site.scope.output(&name)
     {
         return match site.scope.outer_read(None, &name).is_some() || clock(&name, site).is_some() {
-            true => Err(outside(
+            true => Err(refused(
                 "column",
                 format!("`{name}` names both an earlier result and an outer column or a clock"),
             )),

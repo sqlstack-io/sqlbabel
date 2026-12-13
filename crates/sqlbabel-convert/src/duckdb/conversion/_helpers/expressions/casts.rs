@@ -231,7 +231,7 @@ pub(crate) fn converted(
         (DuckdbType::Varchar, DuckdbType::Interval) => match &value.constant {
             Some(Constant::Text(text)) => match interval_text(text) {
                 Some(span) => Ok(interval_constant(span, "cast", site)),
-                None => Err(outside(
+                None => Err(refused(
                     "cast",
                     format!("no rule reads `{text}` as an interval as DuckDB does"),
                 )),
@@ -240,7 +240,7 @@ pub(crate) fn converted(
         },
         (DuckdbType::Varchar, target) if target.is_temporal() => match &value.constant {
             Some(Constant::Text(text)) => temporal_text(text, target, site),
-            _ if target == DuckdbType::TimestampTz => Err(outside(
+            _ if target == DuckdbType::TimestampTz => Err(refused(
                 "cast",
                 "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
                     .to_owned(),
@@ -486,7 +486,7 @@ fn to_decimal(
         return match (unscaled.abs() < limit, try_cast) {
             (true, _) => decimal(unscaled, target),
             (false, true) => Ok(constant(Constant::Null, target)),
-            (false, false) => Err(outside(
+            (false, false) => Err(refused(
                 "cast",
                 format!(
                     "the value is outside {}, so DuckDB raises when converting",
@@ -822,7 +822,7 @@ fn to_uuid(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
         return match uuid_text(text) {
             Some(uuid) => Ok(constant(Constant::Text(uuid), DuckdbType::Uuid)),
             None if try_cast => Ok(constant(Constant::Null, DuckdbType::Uuid)),
-            None => Err(outside(
+            None => Err(refused(
                 "cast",
                 format!("DuckDB cannot read `{text}` as a UUID and raises"),
             )),

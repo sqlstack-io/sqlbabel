@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{integer, is_null
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::{quoted, string_literal};
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, outside, outside_function, understood,
+    field, outside, outside_function, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
     ARRAY_SIZE_ERROR, LIST_RULE, MAX_DECIMAL_PRECISION, NULL_ELEMENT_DIVERGENCE,
@@ -193,7 +193,7 @@ pub(crate) fn to_array(
     if let Some(Constant::List(items)) = &listed.constant {
         return match items.len() == size as usize {
             true => Ok(retyped(listed)),
-            false => Err(outside(
+            false => Err(refused(
                 "cast",
                 format!(
                     "DuckDB raises casting a list of {} elements to {}",
@@ -499,7 +499,7 @@ pub(crate) fn sliced_list(
         match (is_null(&bound), known_integer(&bound)) {
             (true, _) => Ok(None),
             (false, Some(value)) => Ok(Some(Some(value))),
-            (false, None) => Err(outside_function(
+            (false, None) => Err(refused_function(
                 name,
                 "no rule converts a list slice bound known only when it runs".to_owned(),
             )),
@@ -517,13 +517,13 @@ pub(crate) fn sliced_list(
     }
     let step = match step.unwrap_or(1) {
         0 => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "DuckDB raises on a slice step of 0".to_owned(),
             ));
         }
         step if step < 0 => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "no rule converts a negative slice step, which DuckDB reads backwards".to_owned(),
             ));
@@ -538,7 +538,7 @@ pub(crate) fn sliced_list(
     let end = match end {
         Some(0) => return Ok(emptied(&list, site)),
         Some(end) if end < -1 => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "BigQuery's ARRAY_SLICE keeps the first element where an end below -1 passes the list's start, where DuckDB's slice is empty"
                     .to_owned(),

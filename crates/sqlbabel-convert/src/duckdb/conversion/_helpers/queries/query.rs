@@ -3,6 +3,7 @@
 use std::num::FpCategory;
 
 use serde_json::Value;
+use sqlbabel_diagnostics::diagnostics::constants::REPEATED_RESULT_NAME;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -21,6 +22,7 @@ use crate::duckdb::conversion::_helpers::support::scope::{Columns, Grouping, Sco
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
+    unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
     FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE, QUERY_RULE,
@@ -49,7 +51,7 @@ pub(crate) fn query(
         Some((kind @ ("union" | "except" | "intersect"), _))
             if fixture.is_some_and(|fixture| !fixture.names.is_empty()) =>
         {
-            Err(outside(
+            Err(refused(
                 kind,
                 "no rule renames the columns of a set operation".to_owned(),
             ))
@@ -124,9 +126,9 @@ fn select(
                 .iter()
                 .any(|(other, _)| other.eq_ignore_ascii_case(name))
         {
-            return Err(outside(
+            return Err(unresolved_node(
                 "select",
-                format!("the query names two results `{name}`, which BigQuery rejects"),
+                format!("`{name}` {REPEATED_RESULT_NAME}, which BigQuery rejects"),
             ));
         }
     }
@@ -238,6 +240,7 @@ fn select(
         aggregates: true,
     };
     sql.push_str(&distinct_on(select, sorting, !filters.is_empty())?);
+    sql.push_str(&percent_limit(select, sorting, !filters.is_empty())?);
     sql.push_str(&order_and_limit(select, sorting)?);
     Ok((sql, columns))
 }
@@ -270,6 +273,58 @@ pub(crate) fn order_and_limit(select: &Payload, sorting: Site<'_>) -> Result<Str
     Ok(sql)
 }
 
+/// Whether a `LIMIT` node keeps a percentage of the rows, which `percent_limit` writes.
+fn is_percent(limit: &Value) -> bool {
+    limit.get("percent") == Some(&Value::Bool(true))
+}
+
+/// `LIMIT p%` of a constant integer `p` from 0 to 100 as BigQuery's `QUALIFY ROW_NUMBER() OVER (ORDER BY ...) <= FLOOR(p / 100 * COUNT(*) OVER ())`, after `WHERE TRUE` where nothing else filters, as `QUALIFY` needs: DuckDB keeps the first `p / 100 * count` rows in the query's order, computed in double precision and truncated, which BigQuery's FLOAT64 division and product repeat. The order must leave no tie between rows that differ. Empty where the limit is no percentage.
+fn percent_limit(select: &Payload, sorting: Site<'_>, filtered: bool) -> Result<String, Refusal> {
+    let limit = field(select, "limit");
+    if !is_percent(limit) {
+        return Ok(String::new());
+    }
+    let limit = understood(limit, "limit", &["this", "percent"])?;
+    let refusal = |reason: &str| {
+        Err(refused(
+            "limit",
+            format!("no rule converts a percentage LIMIT {reason}"),
+        ))
+    };
+    if ["group_by", "having", "qualify", "offset", "fetch"]
+        .iter()
+        .any(|name| !field(select, name).is_null())
+        || flag(select, "distinct")
+        || !list(select, "distinct_on").is_empty()
+    {
+        return refusal("beside grouping, QUALIFY, DISTINCT, DISTINCT ON or OFFSET");
+    }
+    let counting = Site {
+        outputs: false,
+        aggregates: false,
+        ..sorting
+    };
+    let percent = match expression(field(limit, "this"), counting)?.constant {
+        Some(Constant::Int(percent)) if (0..=100).contains(&percent) => percent,
+        _ => return refusal("other than a constant integer from 0 to 100"),
+    };
+    let order_by = match select.get("order_by").filter(|order| !order.is_null()) {
+        Some(order_by) => understood(order_by, "order_by", &["expressions"])?,
+        None => return refusal("without ORDER BY, as DuckDB keeps any of the rows"),
+    };
+    let (order, emitted) = ordering(list(order_by, "expressions"), sorting)?;
+    if !without_ties(&emitted, sorting.scope) {
+        return refusal("whose ORDER BY may tie rows that differ");
+    }
+    let opening = match filtered {
+        true => "",
+        false => " WHERE TRUE",
+    };
+    Ok(format!(
+        "{opening} QUALIFY ROW_NUMBER() OVER (ORDER BY {order}) <= FLOOR({percent} / 100 * COUNT(*) OVER ())"
+    ))
+}
+
 /// `DISTINCT ON (keys)` as BigQuery's `QUALIFY ROW_NUMBER() OVER (PARTITION BY keys ORDER BY ...) = 1`, after `WHERE TRUE` where nothing else filters, as `QUALIFY` needs: DuckDB keeps the first row of each group of keys in the query's order, which must leave no tie between rows that differ, since DuckDB keeps whichever tied row comes first. Keys compare as in DuckDB only where `distinct_columns` takes their types. Empty where the query has no `DISTINCT ON`.
 fn distinct_on(select: &Payload, sorting: Site<'_>, filtered: bool) -> Result<String, Refusal> {
     let keys = list(select, "distinct_on");
@@ -277,7 +332,7 @@ fn distinct_on(select: &Payload, sorting: Site<'_>, filtered: bool) -> Result<St
         return Ok(String::new());
     }
     let refusal = |reason: &str| {
-        Err(outside(
+        Err(refused(
             "select",
             format!("no rule converts DISTINCT ON {reason}"),
         ))
@@ -420,6 +475,7 @@ fn is_key(output: &Emitted, keys: &[Emitted]) -> bool {
 fn row_limit(select: &Payload, ordered: Option<bool>, site: Site<'_>) -> Result<String, Refusal> {
     let limit = match (field(select, "limit"), field(select, "fetch")) {
         (Value::Null, Value::Null) => None,
+        (limit, Value::Null) if is_percent(limit) => None,
         (limit, Value::Null) => Some(field(understood(limit, "limit", &["this"])?, "this")),
         (_, fetch) => {
             let fetch = understood(fetch, "fetch", &["count", "direction", "rows"])?;
@@ -437,7 +493,7 @@ fn row_limit(select: &Payload, ordered: Option<bool>, site: Site<'_>) -> Result<
         return Ok(String::new());
     }
     if ordered != Some(true) {
-        return Err(outside(
+        return Err(refused(
             "limit",
             "LIMIT and OFFSET keep whichever rows DuckDB meets first among those its ORDER BY leaves tied; order by a column of distinct values or by every output".to_owned(),
         ));
@@ -447,7 +503,7 @@ fn row_limit(select: &Payload, ordered: Option<bool>, site: Site<'_>) -> Result<
             Some(Constant::Int(count)) if (0..=i128::from(i64::MAX)).contains(&count) => {
                 Ok(count)
             }
-            _ => Err(outside(
+            _ => Err(refused(
                 "limit",
                 "no rule converts a LIMIT or OFFSET other than a constant integer from 0 to 2^63 - 1, the counts BigQuery takes".to_owned(),
             )),
@@ -486,10 +542,9 @@ fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Proje
     unnest_block(select, payload)?;
     for item in list(select, "expressions") {
         if let Some(("star", star)) = node_kind(item) {
-            understood(star, "star", &[])?;
-            for (name, read) in every_column(scope)? {
+            for (name, read, key) in starred(star, site)? {
                 outputs.push((name, read));
-                keyed.push(Some(true));
+                keyed.push(key);
             }
             continue;
         }
@@ -556,7 +611,7 @@ fn unnest_item(item: &Value) -> Option<Unnested<'_>> {
 /// Refuses a block whose select-list `unnest` BigQuery's `UNNEST` in `FROM` does not repeat each row for: more than one, which DuckDB zips, or one beside grouping, an aggregate, a window or a row limit, which DuckDB applies before or after its rows otherwise.
 fn unnest_block(select: &Payload, payload: &Value) -> Result<(), Refusal> {
     let refusal = |reason: &str| {
-        Err(outside(
+        Err(refused(
             "select",
             format!("no rule converts a select-list unnest {reason}"),
         ))
@@ -640,7 +695,7 @@ fn subscripts(
     site: Site<'_>,
 ) -> Result<(String, DuckdbType), Refusal> {
     if expression(dimension, site)?.constant != Some(Constant::Int(1)) {
-        return Err(outside(
+        return Err(refused(
             "function",
             "no rule converts generate_subscripts of a dimension other than the constant 1"
                 .to_owned(),
@@ -667,7 +722,7 @@ fn unnest_from(
         .iter()
         .any(|(name, _)| name.eq_ignore_ascii_case(&alias))
     {
-        return Err(outside(
+        return Err(refused(
             "select",
             format!("a result is named `{alias}`, the name unnest's rows are read under"),
         ));
@@ -707,7 +762,7 @@ fn renamed(
     names: &[String],
 ) -> Result<Vec<(String, Emitted)>, Refusal> {
     if names.len() > outputs.len() {
-        return Err(outside(
+        return Err(refused(
             "select",
             format!(
                 "the column alias list names {} columns of a query returning {}",
@@ -721,6 +776,103 @@ fn renamed(
         name.clone_from(alias);
     }
     Ok(named)
+}
+
+/// What a select list's `*` returns, each with whether `GROUP BY ALL` keys it: every column, or with a qualifier the columns of the relation it names, less those `EXCLUDE` lists, with `REPLACE`'s expressions in place of their columns and `RENAME`'s names. A name none of those columns has is refused, as DuckDB rejects it.
+fn starred(star: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted, Option<bool>)>, Refusal> {
+    let scope = site.scope;
+    let star = understood(star, "star", &["table", "except", "replace", "rename"])?;
+    let columns = match field(star, "table") {
+        Value::Null => every_column(scope)?,
+        table => relation_columns(&identifier(table)?, scope)?,
+    };
+    let once = |name: &str| {
+        columns
+            .iter()
+            .filter(|(column, _)| column.eq_ignore_ascii_case(name))
+            .count()
+            == 1
+    };
+    let excluded: Vec<String> = list(star, "except")
+        .iter()
+        .map(identifier)
+        .collect::<Result<_, _>>()?;
+    let mut replaced: Vec<(String, &Value)> = Vec::new();
+    for entry in list(star, "replace") {
+        let alias = understood(entry, "alias", &["this", "alias"])?;
+        replaced.push((identifier(field(alias, "alias"))?, field(alias, "this")));
+    }
+    let mut renamed: Vec<(String, String)> = Vec::new();
+    for pair in list(star, "rename") {
+        match pair.as_array().map(Vec::as_slice) {
+            Some([old, new]) => renamed.push((identifier(old)?, identifier(new)?)),
+            _ => return Err(refused("star", "a RENAME entry names no pair".to_owned())),
+        }
+    }
+    let named = excluded
+        .iter()
+        .chain(replaced.iter().map(|(name, _)| name))
+        .chain(renamed.iter().map(|(old, _)| old));
+    if let Some(name) = named.into_iter().find(|name| !once(name)) {
+        return Err(refused(
+            "star",
+            format!(
+                "`*` reads no one column `{name}`: DuckDB rejects a name it lacks, and no rule picks between two"
+            ),
+        ));
+    }
+    let mut starred = Vec::new();
+    for (name, read) in columns {
+        if excluded
+            .iter()
+            .any(|other| other.eq_ignore_ascii_case(&name))
+        {
+            continue;
+        }
+        let output = match replaced
+            .iter()
+            .find(|(other, _)| other.eq_ignore_ascii_case(&name))
+        {
+            Some((_, value)) => (
+                name,
+                returned(expression(value, site)?, site),
+                all_key(value, scope),
+            ),
+            None => {
+                let name = renamed
+                    .iter()
+                    .find(|(old, _)| old.eq_ignore_ascii_case(&name))
+                    .map_or(name, |(_, new)| new.clone());
+                (name, read, Some(true))
+            }
+        };
+        starred.push(output);
+    }
+    Ok(starred)
+}
+
+/// The columns of the relation `name` qualifies, in order: the block's one relation under its alias or name, or the joined relation of that name.
+fn relation_columns(name: &str, scope: &Scope) -> Result<Vec<(String, Emitted)>, Refusal> {
+    let matches =
+        |other: Option<&String>| other.is_some_and(|other| other.eq_ignore_ascii_case(name));
+    if scope.sources.is_empty() && matches(scope.alias.as_ref().or(scope.relation.as_ref())) {
+        return every_column(scope);
+    }
+    let mut sources = scope
+        .sources
+        .iter()
+        .filter(|source| matches(source.name.as_ref()));
+    match (sources.next(), sources.next()) {
+        (Some(source), None) => Ok(source
+            .columns
+            .iter()
+            .filter_map(|(column, _, _)| source.read(column).map(|read| (column.clone(), read)))
+            .collect()),
+        _ => Err(refused(
+            "star",
+            format!("`{name}.*` names no one relation the block reads"),
+        )),
+    }
 }
 
 /// What `*` reads: every column of the relation, or of each relation the block joins in order.
@@ -1069,7 +1221,7 @@ fn group_by(
     let keys = understood(keys, "group_by", &["expressions", "all"])?;
     if flag(keys, "all") {
         if keyed.contains(&None) {
-            return Err(outside(
+            return Err(refused(
                 "group_by",
                 "DuckDB's GROUP BY ALL keys an item only where it reads a column, which no rule decides through a lambda, comprehension or window".to_owned(),
             ));

@@ -156,9 +156,9 @@ fn given_a_row_limit_or_distinct_duckdb_could_answer_differently_when_converted_
             expected_reason: "constant integer",
         },
         RefuseTestCase {
-            description: "a LIMIT given as a percentage",
-            query: "SELECT x FROM input ORDER BY ordinal LIMIT 40 %",
-            expected_reason: "percent",
+            description: "a percentage LIMIT read from a column",
+            query: "SELECT x FROM input ORDER BY ordinal LIMIT x %",
+            expected_reason: "constant integer from 0 to 100",
         },
         RefuseTestCase {
             description: "DISTINCT over a DOUBLE, whose zeros and NaNs DuckDB keeps under whichever comes first",
@@ -836,6 +836,105 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             description: "a table function no rule reads",
             query: "SELECT * FROM read_csv('f.csv')",
             expected_reason: "no rule reads the table function read_csv",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .map(|converted| converted.sql)
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_star_options_when_converted_to_bigquery_then_star_lists_the_columns_it_keeps() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "EXCLUDE drops a column",
+            query: "SELECT * EXCLUDE (d) FROM input",
+            expected_sql: "SELECT ordinal, g, x FROM input",
+        },
+        ConvertTestCase {
+            description: "REPLACE computes a column in its place, under its name",
+            query: "SELECT * REPLACE (x * 2 AS x) FROM input",
+            expected_sql: "SELECT ordinal, g, x * 2 AS x, d FROM input",
+        },
+        ConvertTestCase {
+            description: "RENAME gives a column another name in its place",
+            query: "SELECT * RENAME (x AS y) FROM input",
+            expected_sql: "SELECT ordinal, g, x AS y, d FROM input",
+        },
+        ConvertTestCase {
+            description: "LIMIT p% keeps the first rows DuckDB's double product counts, truncated",
+            query: "SELECT x FROM input ORDER BY ordinal LIMIT 50%",
+            expected_sql: "SELECT x FROM input WHERE TRUE QUALIFY ROW_NUMBER() OVER (ORDER BY ordinal) <= FLOOR(50 / 100 * COUNT(*) OVER ()) ORDER BY ordinal",
+        },
+        ConvertTestCase {
+            description: "LIMIT p PERCENT after WHERE needs no WHERE TRUE",
+            query: "SELECT x FROM input WHERE x > 0 ORDER BY ordinal LIMIT 29 PERCENT",
+            expected_sql: "SELECT x FROM input WHERE x > 0 QUALIFY ROW_NUMBER() OVER (ORDER BY ordinal) <= FLOOR(29 / 100 * COUNT(*) OVER ()) ORDER BY ordinal",
+        },
+        ConvertTestCase {
+            description: "a qualified star reads only its relation's columns",
+            query: "SELECT a.* EXCLUDE (g) FROM input a JOIN input b ON a.x = b.x",
+            expected_sql: "SELECT a.ordinal, a.x, a.d FROM input AS a JOIN input AS b ON a.x = b.x",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_star_option_naming_no_one_column_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "EXCLUDE of a column the relation lacks, which DuckDB rejects",
+            query: "SELECT * EXCLUDE (z) FROM input",
+            expected_reason: "no one column `z`",
+        },
+        RefuseTestCase {
+            description: "EXCLUDE of a name two joined relations hold",
+            query: "SELECT * EXCLUDE (x) FROM input a JOIN input b ON a.x = b.x",
+            expected_reason: "no one column `x`",
+        },
+        RefuseTestCase {
+            description: "a percentage LIMIT whose order may tie rows",
+            query: "SELECT x FROM input ORDER BY x + 1 LIMIT 50%",
+            expected_reason: "may tie rows that differ",
+        },
+        RefuseTestCase {
+            description: "a percentage LIMIT past 100, which DuckDB rejects",
+            query: "SELECT x FROM input ORDER BY ordinal LIMIT 150%",
+            expected_reason: "constant integer from 0 to 100",
+        },
+        RefuseTestCase {
+            description: "a percentage LIMIT beside DISTINCT ON, whose QUALIFY it would repeat",
+            query: "SELECT DISTINCT ON (g) g, x FROM input ORDER BY g, ordinal LIMIT 50%",
+            expected_reason: "beside grouping",
+        },
+        RefuseTestCase {
+            description: "a star qualified by a relation the block does not read",
+            query: "SELECT c.* FROM input a",
+            expected_reason: "names no one relation",
         },
     ];
     for test_case in test_cases {

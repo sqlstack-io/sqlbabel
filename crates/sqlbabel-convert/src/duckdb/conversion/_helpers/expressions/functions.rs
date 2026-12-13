@@ -204,7 +204,7 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
         "sign" => sign(name, &args, site),
         "ceil" | "ceiling" | "floor" | "trunc" => rounding(name, &args, site),
         "round" => round(name, &args, site),
-        "cbrt" => Err(outside_function(
+        "cbrt" => Err(refused_function(
             name,
             "BigQuery's CBRT may differ from DuckDB's cbrt in the last place: C libraries' cube roots are off by up to 3.67 units".to_owned(),
         )),
@@ -516,7 +516,7 @@ fn round(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
         [x, digits] => match digits.constant {
             Some(Constant::Int(value)) if (-30..=30).contains(&value) => (x, value as i32),
             _ => {
-                return Err(outside_function(
+                return Err(refused_function(
                     name,
                     "round's digits must be a known integer".to_owned(),
                 ));
@@ -646,7 +646,7 @@ fn factorial(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
     }
     if let Some(Constant::Int(value)) = x.constant {
         if !(0..=DUCKDB_FACTORIAL_LIMIT).contains(&value) {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 format!("DuckDB raises for the factorial of {value}"),
             ));
@@ -931,7 +931,7 @@ fn three<'a>(name: &str, args: &'a [Emitted]) -> Result<[&'a Emitted; 3], Refusa
 }
 
 fn arity(name: &str, count: usize) -> Refusal {
-    outside_function(
+    refused_function(
         name,
         format!("no rule converts {name} with {count} arguments"),
     )

@@ -56,7 +56,7 @@ pub(crate) fn table_function(
         .iter()
         .any(|(column, _)| column.eq_ignore_ascii_case(&qualifier))
     {
-        return Err(outside(
+        return Err(refused(
             "from",
             format!("`{qualifier}` names both a relation and a column, which BigQuery reads apart"),
         ));
@@ -164,7 +164,7 @@ fn function_name(function: &Value) -> Result<String, Refusal> {
 /// The source the rows make: their columns renamed as the column list names them, else the value column of a function named after itself named after the alias, readable under its own name too.
 fn named(call: Call<'_>, qualifier: String, rows: Rows) -> Result<(String, Source), Refusal> {
     if call.columns.len() > rows.columns.len() {
-        return Err(outside(
+        return Err(refused(
             "alias",
             format!(
                 "the column alias list names {} columns of a table function returning {}",
@@ -251,7 +251,7 @@ pub(crate) fn integer_series(
         [start, stop] => (*start, *stop, 1),
         [start, stop, step] => (*start, *stop, *step),
         _ => {
-            return Err(outside(
+            return Err(refused(
                 "function",
                 format!("{name} takes one to three arguments"),
             ));
@@ -369,7 +369,7 @@ fn series_length(
     inclusive: bool,
 ) -> Result<i128, Refusal> {
     if step == 0 {
-        return Err(outside(
+        return Err(refused(
             "function",
             format!("DuckDB raises on {name} with a step of 0"),
         ));
@@ -381,7 +381,7 @@ fn series_length(
         (_, false) => (span + size - 1) / size,
     };
     if count > GENERATE_ARRAY_LIMIT {
-        return Err(outside(
+        return Err(refused(
             "function",
             format!(
                 "BigQuery builds no array of {count} values, where DuckDB's {name} returns them"
@@ -394,7 +394,7 @@ fn series_length(
 /// `UNNEST(list)` of a list the relations before it may read, each element a row, as BigQuery's `UNNEST` returns it; a NULL or empty list returns no row in both.
 fn unnested(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows, Refusal> {
     let [arg] = list(call.function, "args") else {
-        return Err(outside(
+        return Err(refused(
             "function",
             "no rule converts unnest in FROM other than of one list".to_owned(),
         ));
@@ -448,7 +448,7 @@ fn unnest_rows(
 fn repeated(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows, Refusal> {
     plain_call(call)?;
     let [value, count] = list(call.function, "args") else {
-        return Err(outside(
+        return Err(refused(
             "function",
             "repeat in FROM takes a value and a count".to_owned(),
         ));
@@ -478,7 +478,7 @@ fn repeated_row(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows
             Some(("named_argument", named)) => {
                 let named = understood(named, "named_argument", &["name", "value", "separator"])?;
                 if !identifier(field(named, "name"))?.eq_ignore_ascii_case("num_rows") {
-                    return Err(outside(
+                    return Err(refused(
                         "function",
                         "repeat_row takes no named argument other than num_rows".to_owned(),
                     ));
@@ -502,7 +502,7 @@ fn repeated_row(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows
         }
     }
     let Some(rows) = rows.filter(|_| !values.is_empty()) else {
-        return Err(outside(
+        return Err(refused(
             "function",
             "repeat_row takes values and num_rows".to_owned(),
         ));
@@ -514,7 +514,7 @@ fn repeated_row(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows
 fn row_count(count: Emitted, name: &str) -> Result<i128, Refusal> {
     match count.constant {
         Some(Constant::Int(rows)) if (0..=GENERATE_ARRAY_LIMIT).contains(&rows) => Ok(rows),
-        _ => Err(outside(
+        _ => Err(refused(
             "function",
             format!(
                 "no rule converts {name} in FROM other than for a count of rows known when converting"
@@ -554,7 +554,7 @@ fn plain_call(call: &Call<'_>) -> Result<(), Refusal> {
         None | Some("none")
     );
     if call.ordinality || quantified {
-        return Err(outside(
+        return Err(refused(
             "function",
             format!(
                 "no rule converts {} in FROM with WITH ORDINALITY or DISTINCT",
