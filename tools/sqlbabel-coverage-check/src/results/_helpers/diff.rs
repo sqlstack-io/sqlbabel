@@ -23,23 +23,31 @@ pub(crate) fn statement_regresses(
     (was_matching && !head.is_some_and(StatementOutcome::matches)) || lost_exactness || differs
 }
 
-/// The statements leaving matching for exactly their signed declared-refusal group's raise, as the head records it.
+/// The statements leaving matching for exactly their signed declared-refusal group's raise, or for exactly their signed declared convert-refusal group's refusal, as the head records it.
 pub(crate) fn declared_moves<'a>(
     base: &ResultsBaseline,
     head: &'a ResultsBaseline,
 ) -> BTreeSet<&'a str> {
-    head.declared_refusals
-        .iter()
-        .filter(|key| {
-            head.statements.get(*key) == Some(&StatementOutcome::DeclaredDivergence)
-                && base
-                    .statements
-                    .get(*key)
-                    .copied()
-                    .is_some_and(StatementOutcome::matches)
-        })
-        .map(String::as_str)
-        .collect()
+    let lands = |keys: &'a BTreeSet<String>, outcome: StatementOutcome| {
+        keys.iter()
+            .filter(move |key| head.statements.get(*key) == Some(&outcome))
+    };
+    lands(
+        &head.declared_refusals,
+        StatementOutcome::DeclaredDivergence,
+    )
+    .chain(lands(
+        &head.declared_convert_refusals,
+        StatementOutcome::Refused,
+    ))
+    .filter(|key| {
+        base.statements
+            .get(*key)
+            .copied()
+            .is_some_and(StatementOutcome::matches)
+    })
+    .map(String::as_str)
+    .collect()
 }
 
 /// The statement keys of each move `moved` lists that holds, old and new, and the diff of every entry whose old key the base records: a change for a move that holds, and a regression for one breaking a rule. A move holds when the head no longer records the old key, records the new key with the base's outcome of the old one, and the base did not record the new key. An entry whose old key the base does not record, such as against a baseline already re-recorded, does nothing.
@@ -133,7 +141,7 @@ pub(crate) fn statement_retirements<'a>(
     (dropped, diff)
 }
 
-/// The statements' diff: each listed move and signed retirement, then every other change, and a line for each statement leaving matching for its signed declared-refusal group's raise.
+/// The statements' diff: each listed move and signed retirement, then every other change, and a line for each statement leaving matching for its signed declared-refusal group's raise or its signed declared convert-refusal group's refusal.
 pub(crate) fn statement_diff(
     base: &ResultsBaseline,
     head: &ResultsBaseline,
@@ -161,8 +169,8 @@ pub(crate) fn statement_diff(
     let declared: Vec<String> = moves
         .iter()
         .map(|key| {
-            let before = base.statements.get(*key);
-            format!("statement {key}: {before:?} -> Some(DeclaredDivergence)")
+            let (before, after) = (base.statements.get(*key), head.statements.get(*key));
+            format!("statement {key}: {before:?} -> {after:?}")
         })
         .collect();
     let diff = ResultsDiff {
@@ -271,13 +279,13 @@ pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState
         || differs
 }
 
-/// Obligation changes: a met one stops being met, unless the head lists its citation as unreached, or any is dropped that `retired` does not list.
+/// Obligation changes: a met one stops being met, unless the head lists its citation as unreached or it becomes a declared refusal `declared` names, one whose every credited case left matching for its signed group in this change; or any is dropped that `retired` does not list.
 pub(crate) fn compare_obligations(
     (base, head): (
         &BTreeMap<String, ObligationState>,
         &BTreeMap<String, ObligationState>,
     ),
-    (retired, listed): (&BTreeSet<String>, &BTreeSet<&str>),
+    (retired, listed, declared): (&BTreeSet<String>, &BTreeSet<&str>, &BTreeSet<&str>),
 ) -> ResultsDiff {
     let mut diff = ResultsDiff::default();
     let keys: BTreeSet<&String> = base.keys().chain(head.keys()).collect();
@@ -290,8 +298,11 @@ pub(crate) fn compare_obligations(
         let regresses = match after {
             None => !retired.contains(key.as_str()),
             Some(after) => {
+                let declared_move =
+                    after == ObligationState::DeclaredRefusal && declared.contains(key.as_str());
                 before == Some(ObligationState::Met)
                     && after != ObligationState::Met
+                    && !declared_move
                     && !listed.contains(key.as_str())
             }
         };
@@ -337,12 +348,24 @@ pub(crate) fn obligation_diff(
     listed: &BTreeSet<&str>,
     forms: &mut ResultsDiff,
 ) -> (ResultsDiff, Vec<String>, Vec<String>) {
+    let moves = declared_moves(base, head);
+    let declared: BTreeSet<&str> = head
+        .declared_obligation_cases
+        .iter()
+        .filter(|(_, cases)| all_moved(cases, &moves))
+        .map(|(obligation, _)| obligation.as_str())
+        .collect();
     let mut obligations = compare_obligations(
         (&base.obligations, &head.obligations),
-        (&head.retired, listed),
+        (&head.retired, listed, &declared),
     );
     let (inert, broken) = apply_rule_change((base, head), [forms, &mut obligations]);
     (obligations, inert, broken)
+}
+
+/// Whether `cases` is not empty and each of them is in `moves`, the statements leaving matching for their signed group in this change.
+fn all_moved(cases: &BTreeSet<String>, moves: &BTreeSet<&str>) -> bool {
+    !cases.is_empty() && cases.iter().all(|case| moves.contains(case.as_str()))
 }
 
 /// Applies the head's signed rule change naming exactly `base` and `head`: every obligation and form regression in `moved` becomes a change. Returns a line for each entry naming other baselines, which excuses nothing, and a regression for each naming these whose move breaks a rule.
@@ -393,6 +416,8 @@ fn rule_change_breaks(
         obligations: BTreeMap::new(),
         corrected_forms: Vec::new(),
         rule_changes: Vec::new(),
+        declared_convert_refusals: BTreeSet::new(),
+        declared_obligation_cases: BTreeMap::new(),
         ..baseline.clone()
     };
     let obligations = allowed_moves((&base.obligations, &head.obligations), |before, after| {

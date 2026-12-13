@@ -21015,6 +21015,17 @@ cases = ["cases/translation/functions/utility.generate-series.toml#t002_types"]
 required = true
 
 [[obligation]]
+id = "dd.functions.utility.if.t007"
+form = "dd.functions.utility.if"
+kind = "type_combination"
+target = "DOUBLE"
+note = "if whose branches are the constants -0.0 and 0.0 over input rows of 1.5 and -1.5. DuckDB returns each branch's zero; BigQuery merges equal branch constants and returns the first branch's zero in both rows. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.if.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.utility.if.t001"
 form = "dd.functions.utility.if"
 kind = "type_combination"
