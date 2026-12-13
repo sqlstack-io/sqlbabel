@@ -9,6 +9,7 @@ use sqlbabel_policy::policy::constants::ESTIMATE;
 use crate::databricks::conversion::_helpers::expressions::dispatch::{
     collation, expression, operand,
 };
+use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::expressions::patterns::lower_cased;
 use crate::databricks::conversion::_helpers::expressions::windows::{
@@ -20,7 +21,9 @@ use crate::databricks::conversion::_helpers::functions::numbers::java_digits_tex
 use crate::databricks::conversion::_helpers::functions::structs::{
     rendered_fields, struct_array_text, struct_text,
 };
-use crate::databricks::conversion::_helpers::functions::variants::variant_text;
+use crate::databricks::conversion::_helpers::functions::variants::{
+    kept_read, text_kept, variant_text,
+};
 use crate::databricks::conversion::_helpers::queries::generators::{
     SelectGenerator, generated, select_generator, selected,
 };
@@ -57,6 +60,8 @@ struct Table {
     derived: bool,
     /// Whether it is a table an effect case stores, not a view, a common table or the fixture.
     stored: bool,
+    /// Its VARIANT columns whose JSON is held as the text PARSE_JSON read, as [`text_kept`] keeps it.
+    texts: Vec<String>,
 }
 
 /// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -82,6 +87,7 @@ pub(crate) fn defined_query(
             reads_values: true,
             derived: *view,
             stored: !*view,
+            texts: Vec::new(),
         })
         .collect();
     query(node, log, &outer, Output::Kept)
@@ -110,7 +116,8 @@ fn query(
         Some((VALUES_KIND, payload)) => {
             let values = understood(payload, VALUES_KIND, &["expressions"])?;
             let _rule = log.rule(FIXTURE_RULE);
-            let (columns, rows) = value_rows(list(values, "expressions"), &[], VALUES_KIND, log)?;
+            let (columns, rows, _) =
+                value_rows(list(values, "expressions"), &[], VALUES_KIND, log)?;
             let items: Vec<String> = columns
                 .iter()
                 .map(|(name, data_type)| {
@@ -648,6 +655,7 @@ fn common_tables(
                     reads_values: reads_rows(body, &visible),
                     derived: true,
                     stored: false,
+                    texts: Vec::new(),
                 }
             }
         };
@@ -752,7 +760,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
     if names.is_empty() {
         return Err(not_fixture());
     }
-    let (columns, rows) = value_rows(list(values, "expressions"), &names, name, log)?;
+    let (columns, rows, texts) = value_rows(list(values, "expressions"), &names, name, log)?;
     Ok(Table {
         name: name.to_owned(),
         sql: format!("{} AS (SELECT * FROM {rows})", quoted(name)),
@@ -760,16 +768,17 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         reads_values: true,
         derived: false,
         stored: false,
+        texts,
     })
 }
 
-/// `VALUES` rows as a DuckDB relation called `name`, each column typed as Databricks types an inline table: the rows' common type. Columns are named `names`, or `col1`, `col2` and so on.
+/// `VALUES` rows as a DuckDB relation called `name`, each column typed as Databricks types an inline table: the rows' common type. Columns are named `names`, or `col1`, `col2` and so on. Also the VARIANT columns whose every value is PARSE_JSON of valid JSON text or NULL, each held as that text by [`text_kept`].
 fn value_rows(
     tuples: &[Value],
     names: &[String],
     name: &str,
     log: &ProvenanceLog,
-) -> Result<(Columns, String), Refusal> {
+) -> Result<(Columns, String, Vec<String>), Refusal> {
     let cells = Scope {
         reads_values: true,
         ..Scope::default()
@@ -783,8 +792,10 @@ fn value_rows(
         order_free: false,
     };
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
+    let mut nodes: Vec<&[Value]> = Vec::new();
     for tuple in tuples {
         let cells = list(understood(tuple, "tuple", &["expressions"])?, "expressions");
+        nodes.push(cells);
         rows.push(
             cells
                 .iter()
@@ -824,6 +835,20 @@ fn value_rows(
             }
         }
     }
+    let mut texts: Vec<String> = Vec::new();
+    for (index, (column, data_type)) in columns.iter().enumerate() {
+        if *data_type != DatabricksType::Variant {
+            continue;
+        }
+        let kept: Option<Vec<String>> =
+            nodes.iter().map(|cells| text_kept(&cells[index])).collect();
+        if let Some(kept) = kept {
+            for (row, sql) in rows.iter_mut().zip(kept) {
+                row[index] = typed(sql, DatabricksType::Variant);
+            }
+            texts.push(column.clone());
+        }
+    }
     let rows_sql: Vec<String> = rows.iter().map(|row| typed_row(row, &columns)).collect();
     let quoted_names: Vec<String> = names.iter().map(|name| quoted(name)).collect();
     Ok((
@@ -834,6 +859,7 @@ fn value_rows(
             quoted(name),
             quoted_names.join(", ")
         ),
+        texts,
     ))
 }
 
@@ -915,7 +941,17 @@ fn from(
         )
         .any(|source| derived_source(source, tables));
     let folds_null = !rest.is_empty() || stored_source(first, tables);
-    let (scope, sql) = joined(
+    let texts: Vec<(String, String)> = match rest.is_empty() && views.is_empty() {
+        true => kept_texts(first, tables)
+            .into_iter()
+            .map(|held| {
+                let guarded = kept_read(&held, log);
+                (held, guarded)
+            })
+            .collect(),
+        false => Vec::new(),
+    };
+    let (mut scope, sql) = joined(
         source(first, tables, log)?,
         rest,
         &views,
@@ -929,6 +965,12 @@ fn from(
             },
         ),
     )?;
+    for (_, read) in &mut scope.visible {
+        if let Some((_, guarded)) = texts.iter().find(|(held, _)| *held == read.sql) {
+            read.sql.clone_from(guarded);
+        }
+    }
+    scope.texts = texts;
     Ok((scope, Some(sql)))
 }
 
@@ -960,6 +1002,29 @@ fn derived_source(node: &Value, tables: &[Table]) -> bool {
         },
         _ => false,
     }
+}
+
+/// The DuckDB SQL of the columns of the relation `node` held as the JSON text PARSE_JSON read: those of a fixture read by name, without column aliases.
+fn kept_texts(node: &Value, tables: &[Table]) -> Vec<String> {
+    let Some(("table", table)) = node_kind(node) else {
+        return Vec::new();
+    };
+    let aliased = table
+        .get("column_aliases")
+        .and_then(Value::as_array)
+        .is_some_and(|aliases| !aliases.is_empty());
+    if aliased {
+        return Vec::new();
+    }
+    let defined = table_name(table).ok().and_then(|name| {
+        tables
+            .iter()
+            .rev()
+            .find(|table| table.name.eq_ignore_ascii_case(&name))
+    });
+    defined.map_or_else(Vec::new, |defined| {
+        defined.texts.iter().map(|column| quoted(column)).collect()
+    })
 }
 
 /// Whether the relation `node` is a table an effect case stores, read by name.
@@ -1079,7 +1144,7 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
                 .map(identifier)
                 .collect::<Result<_, _>>()?;
             let _rule = log.rule(FIXTURE_RULE);
-            let (columns, sql) = value_rows(list(values, "expressions"), &names, &name, log)?;
+            let (columns, sql, _) = value_rows(list(values, "expressions"), &names, &name, log)?;
             Ok(Source { name, columns, sql })
         }
         Some(("pivot", pivot)) => {

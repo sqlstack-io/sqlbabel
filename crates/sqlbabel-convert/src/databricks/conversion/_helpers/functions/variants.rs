@@ -28,10 +28,10 @@ use crate::databricks::conversion::_helpers::support::typing::{
 };
 use crate::databricks::conversion::constants::{
     COLUMN_KIND, FUNCTION_KIND, IS_VARIANT_NULL_NAME, JSON_EXTRACT_KIND, LAMBDA_DOCUMENT,
-    LAMBDA_ELEMENT, LAMBDA_ENTRIES, LAMBDA_JSON, LAMBDA_MARKED, LAMBDA_TEXT, PARSE_JSON_NAME,
-    SCHEMA_OF_VARIANT_NAME, TO_VARIANT_OBJECT_NAME, TRY_PARSE_JSON_NAME, TRY_VARIANT_GET_NAME,
-    VARIANT_CAST_ERROR, VARIANT_ESCAPE_ERROR, VARIANT_EXPLODE_NAME, VARIANT_EXPLODE_OUTER_NAME,
-    VARIANT_GET_NAME, VARIANT_RULE,
+    LAMBDA_ELEMENT, LAMBDA_ENTRIES, LAMBDA_JSON, LAMBDA_MARKED, LAMBDA_TEXT, NULL_KIND,
+    PARSE_JSON_NAME, SCHEMA_OF_VARIANT_NAME, TO_VARIANT_OBJECT_NAME, TRY_PARSE_JSON_NAME,
+    TRY_VARIANT_GET_NAME, VARIANT_CAST_ERROR, VARIANT_ESCAPE_ERROR, VARIANT_EXPLODE_NAME,
+    VARIANT_EXPLODE_OUTER_NAME, VARIANT_GET_NAME, VARIANT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
@@ -39,6 +39,9 @@ use crate::databricks::text_formats::constants::{
     JSON_STARTABLE, JSON_STRICT_NUMBER, JSON_TOKEN, JSON_UNCLOSED_STRING, JSON_WHOLE_WORD,
     JSON_WORD_START, VARIANT_BIGINT_DIGITS, VARIANT_PLAIN_DECIMAL,
 };
+
+/// The name a cast of a VARIANT reads its value under, as VARIANT_GET reads it.
+const CAST_NAME: &str = "CAST";
 
 /// A conversion of the VARIANT function it is named for, of its arguments.
 type Conversion = fn(&str, &[Value], Site<'_>) -> Result<Emitted, Refusal>;
@@ -207,6 +210,31 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
         ),
         data_type,
     ))
+}
+
+/// `source`, a VARIANT a colon path found, cast to `target` as VARIANT_GET reads the value into an integer type, DOUBLE, BOOLEAN or a DECIMAL, by [`value_read`]; `None` for any other type.
+pub(crate) fn variant_read(
+    source: &Emitted,
+    target: DatabricksType,
+    log: &ProvenanceLog,
+) -> Option<Emitted> {
+    let readable = target.is_integral()
+        || matches!(
+            target,
+            DatabricksType::Double | DatabricksType::Boolean | DatabricksType::Decimal { .. }
+        );
+    let d = LAMBDA_DOCUMENT;
+    readable.then(|| {
+        let read = value_read(CAST_NAME, d, target, log);
+        typed(
+            format!(
+                "CAST({} AS {})",
+                bound(&source.sql, d, &read),
+                target.duckdb_name()
+            ),
+            target,
+        )
+    })
 }
 
 /// The JSON value `found` read as `data_type`, as [`variant_get`] reads it for `name`, TRY_VARIANT_GET reading NULL where VARIANT_GET raises the invalid-cast error: NULL for nothing or JSON null.
@@ -438,7 +466,7 @@ fn schema_of_variant(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitt
 fn text_schema(text: &str, log: &ProvenanceLog) -> String {
     let d = LAMBDA_DOCUMENT;
     let body = format!(
-        "CASE WHEN {d} IS NULL THEN NULL WHEN json_type({d}) = 'OBJECT' THEN {} ELSE {} END",
+        "CASE WHEN {d} IS NULL THEN NULL WHEN json_type({d}) = 'OBJECT' AND len(json_keys({d})) > 0 THEN {} ELSE {} END",
         object_schema(d, "OBJECT", marked_value_schema),
         marked_value_schema(d),
     );
@@ -542,7 +570,7 @@ fn number_string(number: &str) -> String {
     )
 }
 
-/// The type Databricks names the marked JSON `value` by: a number by [`number_type`], STRING, BOOLEAN, VOID for null, or an ARRAY of the type its elements widen to, an array of arrays by every inner element. An empty array, a nested object or deeper arrays raise, as no recording shows them.
+/// The type Databricks names the marked JSON `value` by: a number by [`number_type`], STRING, BOOLEAN, VOID for null, `OBJECT<>` for an empty object, `ARRAY<VOID>` for an empty array, or an ARRAY of the type its elements widen to, an array of arrays by every inner element. Any other object or deeper arrays raise, as no recording shows them.
 fn marked_value_schema(value: &str) -> String {
     let i = LAMBDA_ELEMENT;
     let elements = format!("json_extract({value}, '$[*]')");
@@ -554,17 +582,15 @@ fn marked_value_schema(value: &str) -> String {
     format!(
         "CASE {kind} WHEN 'N' THEN list_transform([{number}], lambda {m}: {named})[1] \
          WHEN 'S' THEN 'STRING' WHEN 'B' THEN 'BOOLEAN' WHEN 'Z' THEN 'VOID' \
-         WHEN 'A' THEN CASE WHEN json_array_length({value}) = 0 THEN {empty} \
+         WHEN 'A' THEN CASE WHEN json_array_length({value}) = 0 THEN 'ARRAY<VOID>' \
          WHEN len({inner}) > 0 AND list_bool_and(list_transform({inner}, lambda {i}: json_type({i}) = 'ARRAY')) \
          THEN 'ARRAY<ARRAY<' || {nested} || '>>' ELSE 'ARRAY<' || {flat} || '>' END \
+         WHEN 'O' THEN CASE WHEN len(json_keys({value})) = 0 THEN 'OBJECT<>' ELSE {other} END \
          ELSE {other} END",
         kind = marked_kind(value),
         named = number_name(m),
         nested = widened(&flattened),
         flat = widened(&elements),
-        empty = raised(&format!(
-            "{JSON_FIDELITY}: the schema of an empty array, which no recording shows Databricks naming"
-        )),
         other = raised(&format!(
             "{JSON_FIDELITY}: the schema of a value no recording shows Databricks naming"
         )),
@@ -654,7 +680,7 @@ fn widened(elements: &str) -> String {
     )
 }
 
-/// TO_VARIANT_OBJECT of a struct of DATE and DOUBLE fields as Databricks writes and names that VARIANT: its JSON text, the fields in byte order, a NULL field as null and each value as TO_JSON writes it, and its schema `OBJECT<name: type, ...>`, VOID for a NULL field. `None` for any other argument, a field name Databricks quotes in a schema, or two alike but for case.
+/// TO_VARIANT_OBJECT of a struct as Databricks writes and names that VARIANT, by [`object_written`]. `None` for any other argument.
 pub(crate) fn variant_object(
     argument: &Value,
     site: Site<'_>,
@@ -678,6 +704,15 @@ pub(crate) fn variant_object(
     let DatabricksType::Struct(fields) = value.data_type else {
         return Ok(None);
     };
+    let Some(written) = object_written(&value.sql, fields) else {
+        return Ok(None);
+    };
+    let _rule = site.log.rule(VARIANT_RULE);
+    Ok(Some(written))
+}
+
+/// The struct `value` of `fields` as a VARIANT object, its JSON text and its schema `OBJECT<name: type, ...>`: the fields in byte order at every depth, a NULL field as null and VOID. A DATE, DOUBLE, integer, BOOLEAN or STRING is written as TO_JSON writes it, an array of integers too, its NULL elements as null; a DECIMAL without its trailing zeros, named as Databricks names that number, and a whole one raises; a struct as its own object. The schema names DATE, DOUBLE, BIGINT, BOOLEAN, STRING and such DECIMALs; an array raises there, as no recording shows its name. `None` for another field type, a field name Databricks quotes in a schema, or two alike but for case.
+fn object_written(value: &str, fields: &[StructField]) -> Option<(String, String)> {
     let plain = |name: &str| {
         name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
             && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
@@ -686,47 +721,87 @@ pub(crate) fn variant_object(
         .iter()
         .map(|field| field.name.to_ascii_lowercase())
         .collect();
-    let written = fields.iter().all(|field| {
-        plain(field.name)
-            && matches!(
-                field.data_type,
-                DatabricksType::Date | DatabricksType::Double
-            )
-    });
-    if fields.is_empty() || lowered.len() != fields.len() || !written {
-        return Ok(None);
+    if fields.is_empty()
+        || lowered.len() != fields.len()
+        || !fields.iter().all(|field| plain(field.name))
+    {
+        return None;
     }
     let mut sorted: Vec<&StructField> = fields.iter().collect();
     sorted.sort_by_key(|field| field.name);
-    let x = &value.sql;
+    let unnamed = raised(&format!(
+        "{JSON_FIDELITY}: the schema of a VARIANT array, which no recording shows Databricks naming"
+    ));
     let (mut texts, mut types) = (Vec::new(), Vec::new());
     for field in sorted {
-        let member = format!("struct_extract({x}, {})", quoted_text(field.name));
-        let Some(text) = json_written(&member, field.data_type, 0) else {
-            return Ok(None);
+        let member = format!("struct_extract({value}, {})", quoted_text(field.name));
+        let (text, schema) = match field.data_type {
+            DatabricksType::Struct(inner) => object_written(&member, inner)?,
+            DatabricksType::Decimal { scale, .. } if scale > 0 => decimal_written(&member),
+            DatabricksType::Array(element) if element.scalar().is_integral() => {
+                (json_written(&member, field.data_type, 0)?, unnamed.clone())
+            }
+            data_type @ (DatabricksType::Date
+            | DatabricksType::Double
+            | DatabricksType::Boolean
+            | DatabricksType::String) => (
+                json_written(&member, data_type, 0)?,
+                format!("'{}'", data_type.name()),
+            ),
+            data_type if data_type.is_integral() => {
+                (json_written(&member, data_type, 0)?, "'BIGINT'".to_owned())
+            }
+            _ => return None,
         };
         texts.push(format!("'\"{}\":' || coalesce({text}, 'null')", field.name));
         types.push(format!(
-            "'{}: ' || CASE WHEN {member} IS NULL THEN 'VOID' ELSE '{}' END",
-            field.name,
-            field.data_type.name()
+            "'{}: ' || CASE WHEN {member} IS NULL THEN 'VOID' ELSE {schema} END",
+            field.name
         ));
     }
-    let _rule = site.log.rule(VARIANT_RULE);
-    Ok(Some((
+    Some((
         format!(
-            "(CASE WHEN {x} IS NULL THEN NULL ELSE '{{' || {} || '}}' END)",
+            "(CASE WHEN {value} IS NULL THEN NULL ELSE '{{' || {} || '}}' END)",
             texts.join(" || ',' || ")
         ),
         format!(
-            "(CASE WHEN {x} IS NULL THEN NULL ELSE 'OBJECT<' || {} || '>' END)",
+            "(CASE WHEN {value} IS NULL THEN NULL ELSE 'OBJECT<' || {} || '>' END)",
             types.join(" || ', ' || ")
         ),
-    )))
+    ))
 }
 
-/// The SQL of the text `argument` parses when it is PARSE_JSON or TRY_PARSE_JSON of a column or a string literal, which reads the same each time it is named; `None` for any other VARIANT.
+/// The DECIMAL `member` of a positive scale as a VARIANT holds it, its trailing zeros dropped, and the type Databricks names that number by, as [`number_type`] reads its text; a whole number raises, as no recording shows how Databricks holds it.
+fn decimal_written(member: &str) -> (String, String) {
+    let text = format!("CAST({member} AS VARCHAR)");
+    let whole = raised(&format!(
+        "{JSON_FIDELITY}: a whole DECIMAL in a VARIANT, which no recording shows Databricks holding"
+    ));
+    let m = LAMBDA_ELEMENT;
+    (
+        format!(
+            "CASE WHEN rtrim(split_part({text}, '.', 2), '0') = '' THEN {whole} ELSE rtrim({text}, '0') END"
+        ),
+        format!(
+            "CASE WHEN rtrim(split_part({text}, '.', 2), '0') = '' THEN {whole} ELSE list_transform([{}], lambda {m}: {})[1] END",
+            number_type(&text),
+            number_name(m)
+        ),
+    )
+}
+
+/// The SQL of the text `argument` parses when it is PARSE_JSON or TRY_PARSE_JSON of a column or a string literal, which reads the same each time it is named, or a column holding the text it parsed, as [`text_kept`] keeps it; `None` for any other VARIANT.
 fn parsed_text(argument: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    if node_kind(argument).is_some_and(|(kind, _)| kind == COLUMN_KIND) {
+        let column = expression(argument, site)?;
+        let held = site
+            .scope
+            .texts
+            .iter()
+            .find(|(_, guarded)| *guarded == column.sql)
+            .filter(|_| column.data_type == DatabricksType::Variant);
+        return Ok(held.map(|(held, _)| format!("CAST({held} AS VARCHAR)")));
+    }
     let Some((FUNCTION_KIND, call)) = node_kind(argument) else {
         return Ok(None);
     };
@@ -751,6 +826,51 @@ fn parsed_text(argument: &Value, site: Site<'_>) -> Result<Option<String>, Refus
         true => Ok(Some(expression(text, site)?.sql)),
         false => Ok(None),
     }
+}
+
+/// A fixture value of a VARIANT column held as the JSON text PARSE_JSON reads, as written, for [`parsed_text`] to read back: `CAST(PARSE_JSON('...') AS VARIANT)`, or PARSE_JSON or TRY_PARSE_JSON of a string literal, of text that is valid JSON, as that text cast to JSON; NULL as NULL. DuckDB's `json` spells numbers otherwise, where a cast keeps them as written; a read of the column goes through PARSE_JSON's guards by [`kept_read`]. `None` for any other value.
+pub(crate) fn text_kept(cell: &Value) -> Option<String> {
+    let value = match node_kind(cell) {
+        Some(("cast", cast)) => cast.get("this").unwrap_or(&Value::Null),
+        _ => cell,
+    };
+    if node_kind(value).is_some_and(|(kind, _)| kind == NULL_KIND) {
+        return Some("CAST(NULL AS JSON)".to_owned());
+    }
+    let Some((FUNCTION_KIND, call)) = node_kind(value) else {
+        return None;
+    };
+    let parses = call
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|name| {
+            name.eq_ignore_ascii_case(PARSE_JSON_NAME)
+                || name.eq_ignore_ascii_case(TRY_PARSE_JSON_NAME)
+        });
+    let Some([text]) = call
+        .get("args")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .filter(|_| parses)
+    else {
+        return None;
+    };
+    let text = string_literal(text)?;
+    serde_json::from_str::<Value>(text).ok()?;
+    Some(format!("CAST({} AS JSON)", quoted_text(text)))
+}
+
+/// The fixture column `column`, held as JSON text by [`text_kept`], read as PARSE_JSON reads that text: through the JSON guards, NULL for NULL.
+pub(crate) fn kept_read(column: &str, log: &ProvenanceLog) -> String {
+    format!(
+        "(CASE WHEN {column} IS NULL THEN CAST(NULL AS JSON) ELSE {} END)",
+        json_guarded(
+            &format!("CAST({column} AS VARCHAR)"),
+            false,
+            JsonCheck::Snowflake(None),
+            log
+        )
+    )
 }
 
 /// VARIANT_EXPLODE or VARIANT_EXPLODE_OUTER called as a scalar function, which Databricks resolves only as a table function.

@@ -338,7 +338,7 @@ pub(crate) fn field_pairs(fields: &[StructField]) -> Vec<(String, DatabricksType
         .collect()
 }
 
-/// `TO_JSON(value)` of a struct, array, map or VARIANT: JSON as Databricks writes it, a struct without its NULL fields, a VARIANT with its keys in byte order, TO_VARIANT_OBJECT of DATE and DOUBLE fields as [`variant_object`] writes it; a string holding a character in [`JSON_UNWRITTEN`] raises.
+/// `TO_JSON(value)` of a struct, array, map or VARIANT: JSON as Databricks writes it, a struct without its NULL fields, a VARIANT with its keys in byte order, TO_VARIANT_OBJECT of a struct as [`variant_object`] writes it; a string holding a character in [`JSON_UNWRITTEN`] raises.
 fn to_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = args else {
         return Err(refused_function(
@@ -697,7 +697,7 @@ fn unread_sql(json: &str, unread: &str, data_type: DatabricksType) -> String {
     )
 }
 
-/// `text:path` of JSON text, as Databricks reads it into a STRING: a string unquoted, a number or boolean as written, an object or array as its JSON, and NULL for a JSON null, a field or element the text lacks, or text that starts no JSON value. Text DuckDB might read differently raises, as PARSE_JSON's guards decide; so does a field written without brackets that the object holds only in another case, which Databricks reads without case or rejects as ambiguous, and `[*]` other than last or over other than an array of two or more values none an array or null, which Databricks flattens otherwise.
+/// `variant:path` of a VARIANT: the VARIANT the path finds, as [`walked`] walks it, NULL where it finds nothing. `text:path` of JSON text, as Databricks reads it into a STRING: a string unquoted, a number or boolean as written, an object or array as its JSON, and NULL for a JSON null, a field or element the text lacks, or text that starts no JSON value. Text DuckDB might read differently raises, as PARSE_JSON's guards decide; so does a field written without brackets that the object holds only in another case, which Databricks reads without case or rejects as ambiguous, and `[*]` other than last or over other than an array of two or more values none an array or null, which Databricks flattens otherwise.
 pub(crate) fn json_path(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let extract = understood(
         payload,
@@ -712,6 +712,12 @@ pub(crate) fn json_path(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
         ));
     }
     let text = expression(field(extract, "this"), site)?;
+    if text.data_type == DatabricksType::Variant {
+        site.log
+            .divergence(JSON_FIDELITY, &format!("node:{JSON_EXTRACT_KIND}"));
+        let found = walked(text.sql, field(extract, "expression"))?;
+        return Ok(typed(found, DatabricksType::Variant));
+    }
     if text.data_type != DatabricksType::String {
         return Err(refuse(&format!(
             "no rule reads a JSON path of {}",

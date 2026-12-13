@@ -36,6 +36,11 @@ fn given_databricks_json_text_no_variant_reads_when_running_then_duckdb_raises_a
             expected_mention: "no rule writes a DOUBLE",
         },
         RunErrorTestCase {
+            description: "TO_VARIANT_OBJECT raises for a whole DECIMAL, which no recording shows Databricks holding in a VARIANT",
+            sql: "SELECT to_json(to_variant_object(named_struct('n', n))) AS r FROM VALUES (CAST(2.00 AS DECIMAL(5,2))) AS t(n)",
+            expected_mention: "a whole DECIMAL in a VARIANT",
+        },
+        RunErrorTestCase {
             description: "FROM_JSON raises for a DATE field in year 0000",
             sql: "SELECT from_json(s, 'd DATE') AS r FROM VALUES ('{\"d\":\"0000-01-01\"}') AS t(s)",
             expected_mention: "FROM_JSON of a field holding JSON no recording shows",
@@ -152,6 +157,26 @@ fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_retur
             description: "SCHEMA_OF_VARIANT widens an array's numbers as Databricks does, a BIGINT to twenty whole digits beside a DECIMAL, the elements of an array of arrays together, strings beside numbers to VARIANT",
             sql: r#"SELECT schema_of_variant(parse_json(s)) AS r FROM VALUES (1, '[1, 2.5]'), (2, '[null, 1.25, 10.5]'), (3, '[[1],[2.5]]'), (4, '[1, "x", 2.5]'), (5, '{"b":[1,2.25],"a":"7"}') AS t(o, s) ORDER BY o"#,
             expected_value: r#"Text("ARRAY<DECIMAL(21,1)>"), Text("ARRAY<DECIMAL(4,2)>"), Text("ARRAY<ARRAY<DECIMAL(21,1)>>"), Text("ARRAY<VARIANT>"), Text("OBJECT<a: STRING, b: ARRAY<DECIMAL(22,2)>>")"#,
+        },
+        ChainValueTestCase {
+            description: "SCHEMA_OF_VARIANT of a VARIANT input column names each number from the text PARSE_JSON read, an empty object OBJECT<> and an empty array ARRAY<VOID>",
+            sql: r#"WITH input AS (SELECT * FROM VALUES (1, CAST(parse_json('1.50') AS VARIANT)), (2, CAST(parse_json('12345678901234567890') AS VARIANT)), (3, CAST(parse_json('1e5') AS VARIANT)), (4, CAST(NULL AS VARIANT)), (5, CAST(parse_json('{"a":[1,"x"],"b":{},"c":[1,2.5]}') AS VARIANT)), (6, CAST(parse_json('[]') AS VARIANT)) AS input(ordinal, x1)) SELECT schema_of_variant(x1) AS r FROM input ORDER BY ordinal"#,
+            expected_value: r#"Text("DECIMAL(2,1)"), Text("DECIMAL(20,0)"), Text("DOUBLE"), Null, Text("OBJECT<a: ARRAY<VARIANT>, b: OBJECT<>, c: ARRAY<DECIMAL(21,1)>>"), Text("ARRAY<VOID>")"#,
+        },
+        ChainValueTestCase {
+            description: "colon paths on a VARIANT input column: a bracketed key, a nested index, a string cast to INT, a decimal cast to STRING from its text, and NULL for a missing key, another shape or NULL",
+            sql: r#"WITH input AS (SELECT * FROM VALUES (1, CAST(parse_json('{"k k":1,"a":{"b":[true,"2"]},"n":1.50}') AS VARIANT)), (2, CAST(parse_json('[1]') AS VARIANT)), (3, CAST(NULL AS VARIANT)) AS input(ordinal, x1)) SELECT concat_ws('|', CAST(x1:['k k'] AS STRING), CAST(x1:a.b[1]::INT AS STRING), x1:n::STRING, CAST(x1:a.b[0] AS STRING), coalesce(CAST(x1:none AS STRING), '-')) AS r FROM input ORDER BY ordinal"#,
+            expected_value: r#"Text("1|2|1.5|true|-"), Text("-"), Text("-")"#,
+        },
+        ChainValueTestCase {
+            description: "a colon path on a VARIANT input column returns the VARIANT it finds, NULL for another shape or NULL",
+            sql: r#"WITH input AS (SELECT * FROM VALUES (1, CAST(parse_json('{"k k":{"b":1},"a":2}') AS VARIANT)), (2, CAST(parse_json('[1]') AS VARIANT)), (3, CAST(NULL AS VARIANT)) AS input(ordinal, x1)) SELECT x1:['k k'] AS r FROM input ORDER BY ordinal"#,
+            expected_value: r#"Text("{\"b\":1}"), Null, Null"#,
+        },
+        ChainValueTestCase {
+            description: "TO_JSON and SCHEMA_OF_VARIANT of TO_VARIANT_OBJECT of a struct of an INT, a nested struct, an array, a DECIMAL and a DATE: keys in byte order at every depth, a NULL field as null and VOID, a DECIMAL without its trailing zeros",
+            sql: "SELECT to_json(to_variant_object(named_struct('a', x1, 's', named_struct('d', x2), 'arr', array(x1, 2), 'n', x3, 'dt', x4))) || ' ' || schema_of_variant(to_variant_object(named_struct('n', x3, 'dt', x4))) AS r FROM VALUES (1, 1, 1.5D, CAST(1.50 AS DECIMAL(5,2)), DATE'2024-02-29'), (2, CAST(NULL AS INT), -0.0D, CAST(NULL AS DECIMAL(5,2)), CAST(NULL AS DATE)) AS t(o, x1, x2, x3, x4) ORDER BY o",
+            expected_value: r#"Text("{\"a\":1,\"arr\":[1,2],\"dt\":\"2024-02-29\",\"n\":1.5,\"s\":{\"d\":1.5}} OBJECT<dt: DATE, n: DECIMAL(2,1)>"), Text("{\"a\":null,\"arr\":[null,2],\"dt\":null,\"n\":null,\"s\":{\"d\":-0.0}} OBJECT<dt: VOID, n: VOID>")"#,
         },
     ];
     for test_case in test_cases {

@@ -12,12 +12,12 @@ use crate::databricks::conversion::_helpers::functions::dates::from_epoch;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::variants::{
-    variant_cast, variant_object, variant_path_text,
+    variant_cast, variant_object, variant_path_text, variant_read,
 };
 use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, flag, outside, refused, refused_syntax, understood,
+    digits_value, field, flag, node_kind, outside, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::{
     cast_key, coarse_time_digits, databricks_type, rejected_cast, same_cast,
@@ -26,8 +26,9 @@ use crate::databricks::conversion::constants::{
     BIGINT_WHOLE_DIGITS, BINARY_STRING_TYPE, BOUND_COLUMN, CAST_RULE, CLOCK_TEXT_LENGTH,
     DATE_TEXT_LENGTH, DECIMAL_PLAIN_SCALE, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS, EPOCH_DATE,
     FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH,
-    LAMBDA_ELEMENT, LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND,
-    SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING, TIME_PRECISION, UNFORMATTED_YEAR_ERROR,
+    JSON_EXTRACT_KIND, LAMBDA_ELEMENT, LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS,
+    MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING, TIME_PRECISION,
+    UNFORMATTED_YEAR_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -146,7 +147,12 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ),
         ));
     }
-    let value = cast_value(&source, target).ok_or_else(|| {
+    let path = node_kind(field(cast, "this")).is_some_and(|(kind, _)| kind == JSON_EXTRACT_KIND);
+    let value = match source.data_type {
+        DatabricksType::Variant if path => variant_read(&source, target, site.log),
+        _ => cast_value(&source, target),
+    };
+    let value = value.ok_or_else(|| {
         refused(
             "cast",
             format!(
