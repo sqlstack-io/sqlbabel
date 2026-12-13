@@ -7,10 +7,11 @@ use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use sqlbabel_diagnostics::provenance::main::merge_provenance::merge_provenance;
 
 use crate::audit::constants::EFFECT_RECEIPT_SUFFIX;
-use crate::bigquery::reverse::_helpers::reverse_judge::{ReverseJudged, reverse_judge};
+use crate::bigquery::reverse::_helpers::reverse_judge::reverse_judge;
 use crate::cases::models::CaseRole;
 use crate::errors::EvidenceError;
 use crate::results::main::recorded_hashes::recorded_hashes;
+use crate::verify::_helpers::judge::relied_float64_ulps;
 use crate::verify::main::claim_verdicts::claim_verdicts;
 use crate::verify::models::{CaseVerdict, Verdict, VerifyInputs, VerifyReport};
 
@@ -25,12 +26,12 @@ pub fn verify_reverse_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, Ev
         session_defaults,
         ..
     } = inputs;
-    let judged: Vec<(ReverseJudged, &str)> = cases
+    let judged: Vec<_> = cases
         .par_iter()
         .filter(|case| !matches!(case.role, CaseRole::EquivalenceCanonical { .. }))
         .map(|case| {
             let judged = reverse_judge(case, (results, session_defaults), policy, converter);
-            (judged, case.reference.as_str())
+            (judged, case)
         })
         .collect();
     let keys: BTreeSet<&str> = judged
@@ -47,14 +48,19 @@ pub fn verify_reverse_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, Ev
     let unproven_sessions = judged.iter().filter(|(judged, ..)| judged.unproven).count();
     let verdicts: Vec<CaseVerdict> = judged
         .into_iter()
-        .map(|(judged, reference)| CaseVerdict {
-            reference: reference.to_owned(),
+        .map(|(judged, case)| CaseVerdict {
+            reference: case.reference.clone(),
             hash: judged.key,
+            float64_ulps: match (&judged.verdict, &judged.provenance) {
+                (Verdict::Passed, Some(provenance)) => {
+                    Some(relied_float64_ulps(policy, provenance, case)).filter(|ulps| *ulps > 0)
+                }
+                _ => None,
+            },
             verdict: judged.verdict,
             provenance: judged.provenance,
             error_check: judged.error_check,
             snowflake_message: None,
-            float64_ulps: None,
             microsecond_receipt: None,
         })
         .collect();

@@ -24,6 +24,9 @@ impl CaseConverter for FixedConversion {
         let mut provenance = Provenance::default();
         for id in self.divergences {
             provenance
+                .column_divergences
+                .insert((*id).to_owned(), [0].into());
+            provenance
                 .divergences
                 .insert((*id).to_owned(), ["node:add".to_owned()].into());
         }

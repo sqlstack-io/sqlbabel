@@ -15,6 +15,32 @@ const PLAIN: FixedConversion = FixedConversion {
     divergences: &[],
     setup: &[],
 };
+
+#[test]
+fn given_gamma_rounding_when_verified_then_only_its_column_has_the_sixteen_ulp_bound() {
+    let gamma = FixedConversion {
+        divergences: &["gamma_rounding"],
+        ..PLAIN
+    };
+    let query = "SELECT 1.0::DOUBLE AS r, 1.0::DOUBLE AS c FROM input WHERE x1 IS NOT NULL";
+    for (converter, first, second, expected) in [
+        (&gamma, 16, 0, "passed"),
+        (&gamma, 17, 0, "failed"),
+        (&gamma, 0, 1, "failed"),
+        (&PLAIN, 1, 0, "failed"),
+    ] {
+        let shifted = |n: u64| f64::from_bits(1_f64.to_bits() + n).to_string();
+        let answer = serde_json::json!({
+            "state": "SUCCEEDED",
+            "columns": [{"name":"r", "type":"FLOAT64"}, {"name":"c", "type":"FLOAT64"}],
+            "rows": [[shifted(first), shifted(second)]], "row_count": 1,
+        });
+        let (result, _, _) = reverse_verdict((query, None), (converter, Some(answer)), converter);
+        assert_eq!(tag(&result.verdict), expected, "{:?}", result.verdict);
+        assert_eq!(result.float64_ulps, (expected == "passed").then_some(16));
+    }
+}
+
 const INT64_RAISE: FixedConversion = FixedConversion {
     sql: CONVERTED,
     divergences: &["int64_raise"],

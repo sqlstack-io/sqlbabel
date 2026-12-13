@@ -700,9 +700,11 @@ pub const TRY_WIDE_DECIMAL_REFUSAL: &str = "DuckDB's TRY_CAST holds a DECIMAL pa
 pub const NANOSECOND_YEARS: (u16, u16) = (1678, 2261);
 /// Why `TRY_CAST` to a nanosecond timestamp is refused for a value not known to lie in DuckDB's nanosecond range.
 pub const TRY_NANOSECOND_REFUSAL: &str = "DuckDB's TRY_CAST to TIMESTAMP_NS or TIMESTAMPTZ_NS returns NULL for an instant outside 1677-09-21 to 2262-04-11, which BigQuery's timestamps hold; only a value written in the query between 1678 and 2261 converts";
-/// The rule converting a DuckDB function no BigQuery SQL computes alike to a call of a temporary JavaScript function ported from DuckDB's C++.
+/// The rule converting a DuckDB function no BigQuery SQL computes alike to a call of a temporary JavaScript function.
 pub const JAVASCRIPT_RULE: &str = "duckdb.javascript";
-/// Each BigQuery temporary JavaScript function conversion may define, by name, with the statement defining it. Each is DuckDB 2.0.0's C++ ported line by line: 64-bit integers stay BigInt end to end, and text is compared as UTF-8 bytes, as DuckDB compares it. A failure throws DuckDB's own message, which BigQuery reports after `Error: `.
+/// The rounding difference between DuckDB's system math library and the gamma helper.
+pub const GAMMA_DIVERGENCE: &str = "gamma_rounding";
+/// Each BigQuery temporary JavaScript function conversion may define, by name, with the statement defining it. Integers stay BigInt end to end, and text is compared as UTF-8 bytes, as DuckDB 2.0.0 compares it. A failure throws DuckDB's own message, which BigQuery reports after `Error: `.
 pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
     ("sqlbabel_gcd", GCD_HELPER),
     ("sqlbabel_lcm", LCM_HELPER),
@@ -710,7 +712,85 @@ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
     ("sqlbabel_jaro_similarity", JARO_HELPER),
     ("sqlbabel_jaro_winkler_similarity", JARO_WINKLER_HELPER),
     ("sqlbabel_nextafter", NEXTAFTER_HELPER),
+    ("sqlbabel_gamma", GAMMA_HELPER),
 ];
+/// With z in [-1/2, 1/2], evaluate 1/Gamma(1+z) in fixed point and use the recurrence to reach x.
+/// The descending coefficients are round(2^160 c_n), c_0 = 1 and n c_n = sum(k g_k c_(n-k), k=1..n),
+/// where g_1 is Euler's constant and g_k = (-1)^(k+1) zeta(k)/k from the series for -log Gamma(1+z).
+const GAMMA_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_gamma(x FLOAT64, logarithm BOOL) RETURNS FLOAT64 LANGUAGE js AS r"""
+if (x === null || Number.isNaN(x) || x === Infinity) return x;
+if (x === -Infinity || (x < 0 && Number.isInteger(x))) return logarithm ? Infinity : NaN;
+const t = Math.abs(x);
+if (t < 1e-16) return logarithm ? -Math.log(t) : 1 / x;
+const n = Math.round(x), y = x - n;
+if (t > 190) {
+  if (!logarithm) return x > 0 ? Infinity : Math.floor(x) % 2 === 0 ? 0 : -0;
+  // Stirling for the positive argument and reflection for the negative one.
+  const lg = t * (Math.log(t) - 1) - 0.5 * Math.log(t) + 0.9189385332046727
+    + (1 / 12 - 1 / (360 * t * t)) / t;
+  return x > 0 ? lg : Math.log(Math.PI / Math.abs(Math.sin(Math.PI * y))) - Math.log(t) - lg;
+}
+const scale = 1n << 160n, z = BigInt(y * Number(scale));
+const coefficients = [
+  -10802617986643946n,
+  186646207447939887n,
+  -1643581867785172253n,
+  1725591292856044026n,
+  189671048128502557955n,
+  -3241750386535329856317n,
+  27256756229140296995203n,
+  -34500485694201871997597n,
+  -2531841782138963826818924n,
+  39987123958271416718943545n,
+  -300226569936706840059339297n,
+  195454174380384889583561794n,
+  25056076465472547088546428208n,
+  -335962058160964063282372645145n,
+  2064196640281797084821003328264n,
+  1734352673327364844542104002251n,
+  -172641240354319502047130870098024n,
+  1792938973812777198924090741329082n,
+  -7816289848013047171920195582560506n,
+  -30082468974483054497910161144544507n,
+  745419952610860461834635656411593362n,
+  -5402887464539665127047721510090297377n,
+  11373790759561686444890061008175307878n,
+  152496984757134337824518193910132103938n,
+  -1726434718904139031141483026399281282803n,
+  7310442362333462234826296487920572972041n,
+  8938683009271108971967906845038659469572n,
+  -300534196331920975702746448658671205478990n,
+  1655921154681749303592936438838941395127899n,
+  -1827598271623135375697806113912112680898810n,
+  -29427123229541969150206967964396664502177566n,
+  187145697370916287528130080033384325442063129n,
+  -314576059140845471028615649070196002940957805n,
+  -1702894343266928890986681926248297761053434572n,
+  10550497374796984155371861162282481415195987910n,
+  -14062527142343526453083937764032811766915066645n,
+  -61672058144582869089599781763445504584735250578n,
+  243396453214033957217893682928811652474412562255n,
+  -61386919874542532044566254416889523385531382455n,
+  -958566875416286093701524465095026443658309164474n,
+  843601639346636067534507714909991514974934977595n,
+  1461501637330902918203684832716283019655932542976n,
+];
+let v = 0n;
+for (const c of coefficients) v = c + ((v * z) >> 160n);
+let p = scale;
+for (let i = Math.min(n, 1); i < Math.max(n, 1); i++) {
+  p = p * (BigInt(i) * scale + z) / scale;
+}
+const num = n > 0 ? p : scale, den = n > 0 ? v : p * v / scale;
+const mag = den < 0n ? -den : den;
+// Subtract before rounding near a zero of log Gamma.
+const diff = num - mag;
+if (logarithm && diff * 2n > -mag && diff < mag) return Math.log1p(Number(diff) / Number(mag));
+// Scale large products before conversion to avoid intermediate overflow.
+const a = num >> 800n ? 512 : 0, b = mag >> 800n ? 512 : 0;
+const q = Number(num >> BigInt(a)) / Number(mag >> BigInt(b));
+return logarithm ? Math.log(q) + (a - b) * Math.LN2 : (den < 0n ? -q : q) * 2 ** (a - b);
+""""#;
 /// Why a conversion needing a temporary function is refused for a view.
 pub const JAVASCRIPT_VIEW_REFUSAL: &str = "BigQuery views cannot call temporary functions, and BigQuery computes this function only in a temporary JavaScript function";
 /// Why an effect statement needing a temporary function is refused.

@@ -159,6 +159,14 @@ snowflake = "JSON"
 duckdb = "VARCHAR"
 reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys sorted, numbers as BigQuery writes them and JSON null apart from SQL NULL, which the conversion writes."
 
+[divergences.gamma_rounding]
+constructs = ["fn:gamma", "fn:lgamma"]
+replay = "warn"
+default = "allow"
+failure = "value"
+float64_ulps = 16
+reason = "DuckDB uses its system math library for gamma and lgamma. The BigQuery helper uses a reciprocal gamma series and recurrence. Only direct results of those functions may differ by up to 16 units in the last place."
+
 # BigQuery raises in three places where DuckDB returns a value. The converted SQL is BigQuery's own
 # expression, which raises there; it never returns a different value. Here the raising engine is
 # BigQuery, so `native_errors` are the starts of BigQuery's messages, as recorded.

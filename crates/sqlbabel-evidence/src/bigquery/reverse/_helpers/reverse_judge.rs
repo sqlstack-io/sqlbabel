@@ -19,6 +19,7 @@ use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::results::main::load_result::load_result;
 use crate::results::models::{RecordedOutcome, SessionDefaults, StoredResult};
+use crate::verify::_helpers::judge::relied_comparator;
 use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::main::session_check::session_check;
 use crate::verify::models::SessionCheck;
@@ -187,7 +188,8 @@ fn recorded_verdict(
             (verdict, None)
         }
         (Some(recorded), Ok(rows)) => {
-            match compare_with_replay(recorded, &rows, case.order, &policy.comparator) {
+            let comparator = relied_comparator(policy, conversion.1, case.family.as_deref());
+            match compare_with_replay(recorded, &rows, case.order, &comparator) {
                 Ok(()) if case.expected_divergence.is_some() => {
                     let reason =
                         "the case expects a divergence, but BigQuery matched DuckDB".to_owned();

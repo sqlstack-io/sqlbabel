@@ -201,6 +201,13 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
         ));
     }
     match name {
+        "gamma" | "lgamma" => {
+            let [x] = one(name, &args)?;
+            let x = doubled(name, x)?;
+            let _rule = site.log.rule(crate::duckdb::conversion::constants::JAVASCRIPT_RULE);
+            let logarithm = if name == "lgamma" { "TRUE" } else { "FALSE" };
+            Ok(computed(format!("sqlbabel_gamma({}, {logarithm})", x.sql), DuckdbType::Double, true))
+        }
         "add" => arithmetic_call(name, args, Arithmetic::Add, site),
         "subtract" => arithmetic_call(name, args, Arithmetic::Subtract, site),
         "multiply" => arithmetic_call(name, args, Arithmetic::Multiply, site),

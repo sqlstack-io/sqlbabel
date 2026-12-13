@@ -6,7 +6,9 @@ use sqlbabel_parse::bigquery::parse_strict;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::duckdb::conversion::_helpers::queries::query::statement;
-use crate::duckdb::conversion::_helpers::support::javascript::{called_helpers, ported};
+use crate::duckdb::conversion::_helpers::support::javascript::{
+    called_helpers, gamma_columns, ported,
+};
 use crate::duckdb::conversion::_helpers::support::tree::{refused, refused_function};
 use crate::duckdb::conversion::constants::{JAVASCRIPT_VIEW_REFUSAL, MAX_TREE_DEPTH};
 use crate::duckdb::conversion::models::{Converted, DuckdbOptions};
@@ -52,6 +54,9 @@ pub(crate) fn convert_statement(
             ported(helper),
             JAVASCRIPT_VIEW_REFUSAL.to_owned(),
         ));
+    }
+    if called.iter().any(|(name, _)| *name == "sqlbabel_gamma") {
+        gamma_columns(&parsed.statements[0], &log)?;
     }
     Ok(Converted {
         sql,

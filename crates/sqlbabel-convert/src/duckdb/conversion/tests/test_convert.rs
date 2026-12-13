@@ -1216,6 +1216,30 @@ fn given_a_try_form_bigquery_can_match_when_converted_then_it_never_raises() {
 }
 
 #[test]
+fn given_gamma_when_converted_then_only_direct_result_columns_rely_on_rounding() {
+    let converted = analyze(
+        &format!("{FIXTURE}SELECT d, gamma(d) AS g, lgamma(d) AS l FROM input"),
+        DuckdbOptions::default(),
+    )
+    .expect("direct results");
+    assert_eq!(converted.setup.len(), 1);
+    assert_eq!(
+        converted.provenance.column_divergences["gamma_rounding"],
+        [1, 2].into()
+    );
+    for query in [
+        "SELECT gamma(d) + 1 AS g FROM input",
+        "SELECT DISTINCT lgamma(d) AS g FROM input",
+        "SELECT d FROM input WHERE gamma(d) > 0",
+    ] {
+        assert!(
+            analyze(&format!("{FIXTURE}{query}"), DuckdbOptions::default()).is_err(),
+            "{query}"
+        );
+    }
+}
+
+#[test]
 fn given_a_function_bigquery_computes_only_in_javascript_when_converted_then_setup_defines_each_helper_called_once()
  {
     let test_cases = [
