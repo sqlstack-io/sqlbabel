@@ -121,7 +121,7 @@ pub(crate) fn in_predicate(payload: &Value, site: Site<'_>) -> Result<Emitted, R
     }
     let value = convert_expression(this, site)?;
     if let Some(query) = payload.get("query").filter(|query| !query.is_null()) {
-        return in_subquery(vec![value], (query, flag(payload, "not")), site);
+        return in_subquery(value, (query, flag(payload, "not")), site);
     }
     let _rule = site.context.log.rule(IN_LIST);
     let items: Vec<Emitted> = list(payload, "expressions")
@@ -165,7 +165,7 @@ pub(crate) fn in_predicate(payload: &Value, site: Site<'_>) -> Result<Emitted, R
     ))
 }
 
-/// `(a, b, ...) [NOT] IN` a list of tuples, each compared element by element as SQL's row equality, or a subquery of as many columns.
+/// `(a, b, ...) [NOT] IN` a list of tuples, each compared element by element as SQL's row equality; against a subquery it refuses.
 fn tuple_in(tuple: &Value, payload: &Payload, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct("in");
     let values = tuple_items(tuple, site)?;
@@ -173,8 +173,12 @@ fn tuple_in(tuple: &Value, payload: &Payload, site: Site<'_>) -> Result<Emitted,
         return Err(missing(construct, "IN of a tuple of one value".to_owned()));
     }
     let negated = flag(payload, "not");
-    if let Some(query) = payload.get("query").filter(|query| !query.is_null()) {
-        return in_subquery(values, (query, negated), site);
+    if payload.get("query").is_some_and(|query| !query.is_null()) {
+        return Err(outside_conditions(
+            construct,
+            "IN of a tuple against a subquery, whose NULLs Snowflake compares as no recording shows"
+                .to_owned(),
+        ));
     }
     let _rule = site.context.log.rule(IN_LIST);
     let items = list(payload, "expressions");
@@ -227,7 +231,7 @@ fn tuple_items(tuple: &Value, site: Site<'_>) -> Result<Vec<Emitted>, Refusal> {
 }
 
 fn in_subquery(
-    values: Vec<Emitted>,
+    value: Emitted,
     (query, negated): (&Value, bool),
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
@@ -252,13 +256,13 @@ fn in_subquery(
         &site.context.projecting(false),
         false,
     )?;
-    if columns.len() != values.len() {
+    let [column] = columns.as_slice() else {
         return Err(outside_conditions(
             construct,
-            "IN needs a subquery of one column for each value".to_owned(),
+            "IN needs a one-column subquery".to_owned(),
         ));
-    }
-    if negated && !site.placement.filter && !columns.iter().all(|column| column.not_null) {
+    };
+    if negated && !site.placement.filter && !column.not_null {
         return Err(outside_conditions(
             construct,
             "NOT IN with a subquery outside a WHERE condition, which Snowflake rejects (error 2031) \
@@ -266,24 +270,18 @@ fn in_subquery(
                 .to_owned(),
         ));
     }
-    let mut compared: Vec<String> = Vec::new();
-    for (value, column) in values.into_iter().zip(&columns) {
-        if !column.holding.is_json() {
-            return Err(outside_conditions(
-                construct,
-                VARIANT_HELD_UNREAD.to_owned(),
-            ));
-        }
-        same_family(value.data_type, column.data_type, &construct)?;
-        let probe = Emitted::new(String::new(), column.data_type);
-        compared.push(comparable(value, probe, &construct, site.context)?.0.sql);
+    if !column.holding.is_json() {
+        return Err(outside_conditions(
+            construct,
+            VARIANT_HELD_UNREAD.to_owned(),
+        ));
     }
-    let value = match compared.as_slice() {
-        [one] => one.clone(),
-        many => format!("({})", many.join(", ")),
-    };
+    same_family(value.data_type, column.data_type, &construct)?;
+    let probe = Emitted::new(String::new(), column.data_type);
+    let (value, _) = comparable(value, probe, &construct, site.context)?;
     let sql = format!(
-        "({value} {} ({sql}))",
+        "({} {} ({sql}))",
+        value.sql,
         if negated { "NOT IN" } else { "IN" }
     );
     Ok(Emitted::new(sql, SnowflakeType::Boolean))
