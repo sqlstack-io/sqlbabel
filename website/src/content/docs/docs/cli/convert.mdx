@@ -219,13 +219,16 @@ With `--json`, `convert` prints one object:
   "warnings": [],
   "python_functions": [],
   "macros": [],
+  "setup": [],
   "overrides": []
 }
 ```
 
 `sql` is laid out as the text output prints it, or on one line with `--compact`. `macros` lists
 the statements to run first, in order: those creating the [helper macros](/docs/helper-macros/)
-the SQL calls, then your override macros. The text output prints them ahead of the SQL. A refusal in
+the SQL calls, then your override macros. `setup` lists the temporary functions BigQuery SQL from
+`--target bigquery` calls, each defined once, to run first in the same script. The text output prints
+both ahead of the SQL. A refusal in
 `refusals` carries the same [diagnostic fields](/docs/diagnostics/overview/#json-output).
 
 ## Exit status
