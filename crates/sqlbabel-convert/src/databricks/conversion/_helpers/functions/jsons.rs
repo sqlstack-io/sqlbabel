@@ -375,7 +375,7 @@ fn to_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     Ok(typed(written, DatabricksType::String))
 }
 
-/// `value` of `data_type` written as Databricks's JSON writer writes it: a DOUBLE as `double_text` writes it, NaN and Infinity quoted, a DECIMAL whose Java text is never scientific, a DATE, and a TIMESTAMP as `zulu_timestamp_text` writes it, quoted; an array of structs as a list of the structs' JSON; a map's integer keys as JSON strings of their digits; `None` for a type whose numbers, times or keys it may write otherwise; `depth` names nested lambda parameters apart.
+/// `value` of `data_type` written as Databricks's JSON writer writes it: a DOUBLE as `double_text` writes it, NaN and Infinity quoted, a DECIMAL whose Java text is never scientific, a DATE, and a TIMESTAMP as `zulu_timestamp_text` writes it, quoted; an array of structs as a list of the structs' JSON; `None` for a type whose numbers, times or keys it may write otherwise; `depth` names nested lambda parameters apart.
 fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<String> {
     let e = format!("{LAMBDA_ELEMENT}{depth}");
     let scalar = |element: Element, operand: &str| match element {
@@ -409,11 +409,8 @@ fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<
              lambda {e}: coalesce({}, 'null')), ',') || ']' END",
             scalar(element, &e)?
         )),
-        DatabricksType::Map(key, item) if key == Element::String || key.scalar().is_integral() => {
-            let key = match key {
-                Element::String => json_string(&format!("struct_extract({e}, 'key')")),
-                _ => format!("'\"' || CAST(struct_extract({e}, 'key') AS VARCHAR) || '\"'"),
-            };
+        DatabricksType::Map(Element::String, item) => {
+            let key = json_string(&format!("struct_extract({e}, 'key')"));
             let item = scalar(item, &format!("struct_extract({e}, 'value')"))?;
             Some(format!(
                 "CASE WHEN {value} IS NULL THEN NULL ELSE '{{' || array_to_string(list_transform(map_entries({value}), \
