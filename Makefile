@@ -448,7 +448,10 @@ verify-dialect: python-module gate-build
 	@grep -v '  matched  ' target/audit-$(DIALECT).txt || true
 ifneq ($(filter bigquery duckdb,$(DIALECT)),)
 # These cases already had a repeat. Check both recordings, but count the case only once.
-	(cd $(call convert_dir,$(DIALECT),.) && sha256sum --quiet --check $(abspath coverage/translation-$(DIALECT)/uncached-repeats.sha256))
+	@manifest=$(abspath coverage/translation-$(DIALECT)/uncached-repeats.sha256); \
+	  cd $(call convert_dir,$(DIALECT),.) && sha256sum --quiet --check "$$manifest" && \
+	  diff -u <(awk '$$2 ~ /^uncached\// {print $$2}' "$$manifest" | LC_ALL=C sort) \
+	          <(find uncached/repeats ! -type d -print | LC_ALL=C sort)
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel audit --compare \
 	  --evidence crates/sqlbabel-policy/policy-$(DIALECT).toml $(call convert_paths,$(DIALECT)) \
 	  --audit-results $(call convert_dir,$(DIALECT),uncached/repeats) > target/audit-uncached-$(DIALECT).txt \
