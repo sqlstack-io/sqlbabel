@@ -9,6 +9,11 @@ const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(5 AS INTEGER) AS
 /// The fixture as BigQuery SQL.
 const BIGQUERY_FIXTURE: &str =
     "WITH input AS (SELECT 1 AS ordinal, 5 AS i, 2.5 AS d, CAST(NULL AS INT64) AS b) ";
+/// A text, a JSON and a DECIMAL wider than INT64, for the TRY forms.
+const TRY_FIXTURE: &str = r#"WITH input AS (SELECT 1 AS ordinal, CAST('nope' AS VARCHAR) AS t, CAST('{"a": "x"}' AS JSON) AS j, CAST(1 AS DECIMAL(25, 0)) AS d) "#;
+/// The TRY fixture as BigQuery SQL.
+const BIGQUERY_TRY_FIXTURE: &str =
+    r#"WITH input AS (SELECT 1 AS ordinal, 'nope' AS t, '{"a": "x"}' AS j, NUMERIC '1' AS d) "#;
 
 #[test]
 fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
@@ -1013,64 +1018,199 @@ fn given_a_reading_of_duckdbs_session_zone_when_converted_then_it_records_the_ut
 }
 
 #[test]
-fn given_a_try_form_over_text_when_converted_then_it_refuses_or_never_raises() {
-    let fixture = "WITH input AS (SELECT 1 AS ordinal, CAST('nope' AS VARCHAR) AS t, \
-         CAST('{\"a\": \"x\"}' AS JSON) AS j, CAST(1 AS DECIMAL(25, 0)) AS d) ";
-    // None: refused; Some(sql): converted to SQL holding `sql`, which never raises.
-    let forms: [(&str, Option<&str>); 32] = [
-        ("TRY_CAST(t AS BOOLEAN)", None),
-        ("TRY_CAST(t AS TINYINT)", None),
-        ("TRY_CAST(t AS INTEGER)", None),
-        ("TRY_CAST(t AS HUGEINT)", None),
-        ("TRY_CAST(t AS UBIGINT)", None),
-        ("TRY_CAST(t AS DOUBLE)", None),
-        ("TRY_CAST(t AS DECIMAL(10, 2))", None),
-        ("TRY_CAST(t AS DATE)", None),
-        ("TRY_CAST(t AS TIME)", None),
-        ("TRY_CAST(t AS TIMESTAMP)", None),
-        ("TRY_CAST(t AS TIMESTAMP_NS)", None),
-        ("TRY_CAST(t AS JSON)", None),
-        ("TRY(CAST(t AS INTEGER))", None),
-        ("try_strptime(t, '%Y-%m-%d')", None),
-        ("try_strptime(t, ['%Y-%m-%d', '%d/%m/%Y'])", None),
-        ("try_strptime('2024-02-30', ['%Y-%m-%d', '%d/%m/%Y'])", None),
-        ("TRY_CAST('infinity' AS DATE)", None),
-        ("TRY_CAST('24:00:00' AS TIME)", None),
-        ("TRY_CAST('1e10' AS INTEGER)", None),
-        ("TRY_CAST('1_000' AS DECIMAL(10, 2))", None),
-        ("TRY_CAST(j->'a' AS DOUBLE)", None),
-        ("TRY_CAST(d AS HUGEINT)", None),
-        ("TRY_CAST('2024-02-30' AS DATE)", None),
-        ("TRY_CAST('1500-01-01 00:00:00' AS TIMESTAMP_NS)", None),
-        ("TRY_CAST(CAST(t AS TIMESTAMP) AS TIMESTAMP_NS)", None),
-        ("TRY_CAST(t AS UUID)", Some("REGEXP_CONTAINS")),
-        ("TRY_CAST(t AS BLOB)", Some("REGEXP_CONTAINS")),
-        (
-            "try_strptime('2024-02-30', '%Y-%m-%d')",
-            Some("CAST(NULL AS DATETIME)"),
-        ),
-        ("TRY_CAST('-0 ' AS UINTEGER)", Some("CAST(NULL AS INT64)")),
-        ("TRY_CAST('-0' AS UINTEGER)", Some("SELECT 0 AS r")),
-        (
-            "TRY_CAST('2024-01-01 00:00:00' AS TIMESTAMP_NS)",
-            Some("DATETIME '2024-01-01 00:00:00'"),
-        ),
-        ("TRY_CAST(d AS BIGINT)", Some("SAFE_CAST(d AS INT64)")),
+fn given_a_try_form_whose_null_bigquery_cannot_match_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "text cast to BOOLEAN",
+            query: "SELECT TRY_CAST(t AS BOOLEAN) AS r FROM input",
+            expected_reason: "no rule converts a VARCHAR to BOOLEAN",
+        },
+        RefuseTestCase {
+            description: "text cast to TINYINT",
+            query: "SELECT TRY_CAST(t AS TINYINT) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "text cast to INTEGER",
+            query: "SELECT TRY_CAST(t AS INTEGER) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "text cast to HUGEINT",
+            query: "SELECT TRY_CAST(t AS HUGEINT) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "text cast to UBIGINT",
+            query: "SELECT TRY_CAST(t AS UBIGINT) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "text cast to DOUBLE",
+            query: "SELECT TRY_CAST(t AS DOUBLE) AS r FROM input",
+            expected_reason: "reads text such as '1_000' as a DOUBLE",
+        },
+        RefuseTestCase {
+            description: "text cast to DECIMAL",
+            query: "SELECT TRY_CAST(t AS DECIMAL(10, 2)) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "text cast to DATE",
+            query: "SELECT TRY_CAST(t AS DATE) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "text cast to TIME",
+            query: "SELECT TRY_CAST(t AS TIME) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "text cast to TIMESTAMP",
+            query: "SELECT TRY_CAST(t AS TIMESTAMP) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "text cast to TIMESTAMP_NS",
+            query: "SELECT TRY_CAST(t AS TIMESTAMP_NS) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "text cast to JSON",
+            query: "SELECT TRY_CAST(t AS JSON) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "TRY of a text cast to INTEGER",
+            query: "SELECT TRY(CAST(t AS INTEGER)) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "try_strptime of text with one format",
+            query: "SELECT try_strptime(t, '%Y-%m-%d') AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "try_strptime of text with several formats",
+            query: "SELECT try_strptime(t, ['%Y-%m-%d', '%d/%m/%Y']) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "try_strptime of an impossible literal date with several formats",
+            query: "SELECT try_strptime('2024-02-30', ['%Y-%m-%d', '%d/%m/%Y']) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "a literal infinity cast to DATE",
+            query: "SELECT TRY_CAST('infinity' AS DATE) AS r FROM input",
+            expected_reason: "which BigQuery cannot hold",
+        },
+        RefuseTestCase {
+            description: "a literal 24:00:00 cast to TIME",
+            query: "SELECT TRY_CAST('24:00:00' AS TIME) AS r FROM input",
+            expected_reason: "which BigQuery cannot hold",
+        },
+        RefuseTestCase {
+            description: "a literal in exponent form cast to INTEGER",
+            query: "SELECT TRY_CAST('1e10' AS INTEGER) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "a literal with an underscore cast to DECIMAL",
+            query: "SELECT TRY_CAST('1_000' AS DECIMAL(10, 2)) AS r FROM input",
+            expected_reason: "read text by rules BigQuery cannot reproduce",
+        },
+        RefuseTestCase {
+            description: "a JSON read cast to DOUBLE",
+            query: "SELECT TRY_CAST(j->'a' AS DOUBLE) AS r FROM input",
+            expected_reason: "of a JSON value to a number returns NULL",
+        },
+        RefuseTestCase {
+            description: "a DECIMAL wider than INT64 cast to HUGEINT",
+            query: "SELECT TRY_CAST(d AS HUGEINT) AS r FROM input",
+            expected_reason: "past BIGINT's range",
+        },
+        RefuseTestCase {
+            description: "an impossible literal date cast to DATE",
+            query: "SELECT TRY_CAST('2024-02-30' AS DATE) AS r FROM input",
+            expected_reason: "no rule reads `2024-02-30` as a DATE",
+        },
+        RefuseTestCase {
+            description: "a literal timestamp before 1678 cast to TIMESTAMP_NS",
+            query: "SELECT TRY_CAST('1500-01-01 00:00:00' AS TIMESTAMP_NS) AS r FROM input",
+            expected_reason: "TIMESTAMP_NS or TIMESTAMPTZ_NS returns NULL for an instant outside",
+        },
+        RefuseTestCase {
+            description: "a run-time timestamp cast to TIMESTAMP_NS",
+            query: "SELECT TRY_CAST(CAST(t AS TIMESTAMP) AS TIMESTAMP_NS) AS r FROM input",
+            expected_reason: "TIMESTAMP_NS or TIMESTAMPTZ_NS returns NULL for an instant outside",
+        },
     ];
-    for (form, expected) in forms {
-        let converted = analyze(
-            &format!("{fixture}SELECT {form} AS r FROM input"),
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{TRY_FIXTURE}{}", test_case.query),
             DuckdbOptions::default(),
+        )
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
         );
-        match (converted, expected) {
-            (Err(_), None) => {}
-            (Ok(converted), Some(sql)) => assert!(
-                converted.sql.contains(sql) && !converted.sql.contains("ERROR("),
-                "{form} must convert to SQL holding {sql} that never raises: {}",
-                converted.sql
-            ),
-            (Ok(converted), None) => panic!("{form} must refuse, not convert to {}", converted.sql),
-            (Err(refusal), Some(_)) => panic!("{form} must convert: refused: {}", refusal.reason),
-        }
+    }
+}
+
+#[test]
+fn given_a_try_form_bigquery_can_match_when_converted_then_it_never_raises() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "text cast to UUID, read by a pattern that never raises",
+            query: "SELECT TRY_CAST(t AS UUID) AS r FROM input",
+            expected_sql: r#"SELECT WITH(h AS LOWER(REPLACE(REGEXP_REPLACE(t, r'\A\{(.*)\}\z', r'\1'), '-', '')), CASE WHEN REGEXP_CONTAINS(h, r'\A[0-9a-f]{32}\z') THEN CONCAT(SUBSTR(h, 1, 8), '-', SUBSTR(h, 9, 4), '-', SUBSTR(h, 13, 4), '-', SUBSTR(h, 17, 4), '-', SUBSTR(h, 21)) END) AS r FROM input"#,
+        },
+        ConvertTestCase {
+            description: "text cast to BLOB, read by a pattern that never raises",
+            query: "SELECT TRY_CAST(t AS BLOB) AS r FROM input",
+            expected_sql: r#"SELECT IF(REGEXP_CONTAINS(t, r'\A(?:[\x00-\x5b\x5d-\x7f]|\\x[0-9a-fA-F]{2})*\z'), IFNULL((SELECT STRING_AGG(IF(STARTS_WITH(t, '\\'), FROM_HEX(SUBSTR(t, 3)), CAST(t AS BYTES)), b'' ORDER BY o) FROM UNNEST(REGEXP_EXTRACT_ALL(t, r'\\x[0-9a-fA-F]{2}|[^\\]+')) AS t WITH OFFSET AS o), b''), NULL) AS r FROM input"#,
+        },
+        ConvertTestCase {
+            description: "try_strptime of an impossible literal date with one format folds to NULL",
+            query: "SELECT try_strptime('2024-02-30', '%Y-%m-%d') AS r FROM input",
+            expected_sql: "SELECT CAST(NULL AS DATETIME) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a literal minus zero followed by a space cast to UINTEGER folds to NULL",
+            query: "SELECT TRY_CAST('-0 ' AS UINTEGER) AS r FROM input",
+            expected_sql: "SELECT CAST(NULL AS INT64) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a literal minus zero cast to UINTEGER folds to 0",
+            query: "SELECT TRY_CAST('-0' AS UINTEGER) AS r FROM input",
+            expected_sql: "SELECT 0 AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a literal timestamp between 1678 and 2261 cast to TIMESTAMP_NS",
+            query: "SELECT TRY_CAST('2024-01-01 00:00:00' AS TIMESTAMP_NS) AS r FROM input",
+            expected_sql: "SELECT DATETIME '2024-01-01 00:00:00' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a DECIMAL cast to BIGINT becomes SAFE_CAST",
+            query: "SELECT TRY_CAST(d AS BIGINT) AS r FROM input",
+            expected_sql: "SELECT SAFE_CAST(d AS INT64) AS r FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{TRY_FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: refused: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_TRY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
     }
 }

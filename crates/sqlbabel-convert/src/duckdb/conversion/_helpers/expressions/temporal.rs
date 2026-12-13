@@ -185,11 +185,21 @@ pub(crate) fn unit_cast(
 /// Whether `text` starts with a year every instant of which DuckDB's nanosecond timestamps hold.
 fn nanosecond_year(text: &str) -> bool {
     let (first, last) = NANOSECOND_YEARS;
-    text.trim_ascii()
+    let Some(digits) = text
+        .trim_ascii()
         .get(..YEAR_DIGITS + 1)
         .and_then(|year| year.strip_suffix('-'))
-        .and_then(|year| year.parse::<u16>().ok())
-        .is_some_and(|year| (first..=last).contains(&year))
+    else {
+        return false;
+    };
+    let mut year: u16 = 0;
+    for digit in digits.bytes() {
+        if !digit.is_ascii_digit() {
+            return false;
+        }
+        year = year * 10 + u16::from(digit - b'0');
+    }
+    (first..=last).contains(&year)
 }
 
 /// `text` with the digits after its point cut to `keep`, and the digits cut.
