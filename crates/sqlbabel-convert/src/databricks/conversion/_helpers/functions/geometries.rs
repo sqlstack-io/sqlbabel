@@ -353,14 +353,15 @@ fn spaced(text: &str) -> String {
     format!("replace(replace({text}, ', ', ','), ' (', '(')")
 }
 
-/// The WKT `text` DuckDB writes laid out as Databricks writes it, its numbers as DuckDB writes them: without a space after a comma or between a shape's name and its parenthesis, which stays after Z, and each point of a MULTIPOINT in its own parentheses.
+/// The WKT `text` DuckDB writes laid out as Databricks writes it, its numbers as DuckDB writes them: without a space after a comma or between a shape's name and its parenthesis, which stays after Z, and each point of a MULTIPOINT in its own parentheses but an empty one.
 fn layout(text: &str) -> String {
     let t = TEXT_BOUND;
     format!(
         "list_transform([regexp_replace(replace({text}, ', ', ','), \
          '(POINT|LINESTRING|POLYGON|MULTIPOINT|GEOMETRYCOLLECTION) \\(', '\\1(', 'g')], lambda {t}: \
          CASE WHEN starts_with({t}, 'MULTIPOINT(') \
-         THEN 'MULTIPOINT((' || replace(substr({t}, 12, length({t}) - 12), ',', '),(') || '))' ELSE {t} END)[1]"
+         THEN replace('MULTIPOINT((' || replace(substr({t}, 12, length({t}) - 12), ',', '),(') || '))', '(EMPTY)', 'EMPTY') \
+         ELSE {t} END)[1]"
     )
 }
 
@@ -415,11 +416,23 @@ fn as_geojson(values: &[Emitted]) -> Option<Emitted> {
         let g = GEOMETRY_BOUND;
         written(
             shape,
-            &databricks_numbers(&format!("ST_AsGeoJSON({g})"), &format!("ST_AsText({g})")),
+            &databricks_numbers(&geojson_text(g), &format!("ST_AsText({g})")),
             &recorded_text(g),
             DatabricksType::String,
         )
     })
+}
+
+/// The GeoJSON DuckDB writes for `shape`, but for a MULTIPOINT holding an empty point, which DuckDB drops and Databricks writes as `[]`: that one built from its WKT, numbers as DuckDB's WKT writes them.
+fn geojson_text(shape: &str) -> String {
+    let (text, p) = (format!("ST_AsText({shape})"), TEXT_BOUND);
+    format!(
+        "(CASE WHEN regexp_matches({text}, '^MULTIPOINT \\(.*EMPTY') \
+         THEN '{{\"type\":\"MultiPoint\",\"coordinates\":[' || array_to_string(list_transform(\
+         string_split(substr({text}, 13, length({text}) - 13), ', '), lambda {p}: \
+         CASE WHEN {p} = 'EMPTY' THEN '[]' ELSE '[' || replace({p}, ' ', ',') || ']' END), ',') || ']}}' \
+         ELSE CAST(ST_AsGeoJSON({shape}) AS VARCHAR) END)"
+    )
 }
 
 /// `ST_SRID(g)`: the SRID its GEOMETRY(srid) or GEOGRAPHY type fixes, or a GEOMETRY(ANY)'s own where TO_GEOMETRY read it, NULL for NULL; any other GEOMETRY(ANY) keeps an SRID on each value, which DuckDB's GEOMETRY does not.
@@ -639,7 +652,7 @@ fn recorded_kinds(shape: &str, also: &str, unrecorded: &str) -> String {
     )
 }
 
-/// Whether `shape` is one whose WKT and GeoJSON the recordings show Databricks reading and writing: a recorded shape's kind, a POLYGON with holes, its every ring closed and of four or more points, a MULTIPOINT, a GEOMETRYCOLLECTION of POINTs and LINESTRINGs, an empty POINT, MULTIPOINT or GEOMETRYCOLLECTION, or a POINT or LINESTRING with Z coordinates, its coordinates finite.
+/// Whether `shape` is one whose WKT and GeoJSON the recordings show Databricks reading and writing: a recorded shape's kind, a POLYGON with holes, its every ring closed and of four or more points, a MULTIPOINT of at least one point, beside any empty ones, a GEOMETRYCOLLECTION of POINTs and LINESTRINGs, an empty POINT, MULTIPOINT or GEOMETRYCOLLECTION, or a POINT or LINESTRING with Z coordinates, its coordinates finite.
 fn recorded_text(shape: &str) -> String {
     let text = format!("ST_AsText({shape})");
     let point = "[^ (),]+ [^ (),]+";
@@ -650,7 +663,7 @@ fn recorded_text(shape: &str) -> String {
         "((regexp_full_match({text}, 'POINT (\\({point}\\)|Z \\({point} [^ (),]+\\)|EMPTY)') \
          OR regexp_full_match({text}, 'LINESTRING (\\({point}(, {point})+\\)|Z \\({point} [^ (),]+(, {point} [^ (),]+)+\\))') \
          OR regexp_full_match({text}, '(MULTIPOINT|GEOMETRYCOLLECTION) EMPTY') \
-         OR regexp_full_match({text}, 'MULTIPOINT \\({point}(, {point})*\\)') \
+         OR regexp_full_match({text}, 'MULTIPOINT \\((EMPTY, )*{point}(, ({point}|EMPTY))*\\)') \
          OR regexp_full_match({text}, 'GEOMETRYCOLLECTION \\({member}(, {member})*\\)') \
          OR (regexp_full_match({text}, 'POLYGON \\({ring}(, {ring})*\\)') \
          AND list_bool_and(list_transform(regexp_extract_all({text}, '\\(([^()]+)\\)', 1), lambda {r}: \

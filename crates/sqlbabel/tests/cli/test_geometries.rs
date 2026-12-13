@@ -56,11 +56,11 @@ fn given_recorded_shapes_and_srids_when_running_then_duckdb_returns_what_databri
             expected_value: r#"Text("{\"type\":\"Point\",\"coordinates\":[1e-05,123450]}"), Text("{\"type\":\"Point\",\"coordinates\":[1e+06,-0.001]}")"#,
         },
         ChainValueTestCase {
-            description: "ST_GEOMFROMTEXT reads a MULTIPOINT without inner parentheses, a LINESTRING Z and empty collections, written back as Databricks writes them",
+            description: "ST_GEOMFROMTEXT reads a MULTIPOINT without inner parentheses, a LINESTRING Z, empty collections and a MULTIPOINT holding an empty point, written back as Databricks writes them",
             sql: "SELECT concat_ws(' | ', st_astext(g), st_asgeojson(g), CAST(st_srid(g) AS STRING)) AS r FROM \
                   (SELECT st_geomfromtext(x1) AS g FROM VALUES ('MULTIPOINT(1 2, 3 4)'), ('LINESTRING Z (0 0 1,1 1 2)'), \
-                  ('GEOMETRYCOLLECTION EMPTY'), ('MULTIPOINT EMPTY') AS t(x1))",
-            expected_value: r#"Text("MULTIPOINT((1 2),(3 4)) | {\"type\":\"MultiPoint\",\"coordinates\":[[1,2],[3,4]]} | 0"), Text("LINESTRING Z (0 0 1,1 1 2) | {\"type\":\"LineString\",\"coordinates\":[[0,0,1],[1,1,2]]} | 0"), Text("GEOMETRYCOLLECTION EMPTY | {\"type\":\"GeometryCollection\",\"geometries\":[]} | 0"), Text("MULTIPOINT EMPTY | {\"type\":\"MultiPoint\",\"coordinates\":[]} | 0")"#,
+                  ('GEOMETRYCOLLECTION EMPTY'), ('MULTIPOINT EMPTY'), ('MULTIPOINT((1 2),EMPTY)') AS t(x1))",
+            expected_value: r#"Text("MULTIPOINT((1 2),(3 4)) | {\"type\":\"MultiPoint\",\"coordinates\":[[1,2],[3,4]]} | 0"), Text("LINESTRING Z (0 0 1,1 1 2) | {\"type\":\"LineString\",\"coordinates\":[[0,0,1],[1,1,2]]} | 0"), Text("GEOMETRYCOLLECTION EMPTY | {\"type\":\"GeometryCollection\",\"geometries\":[]} | 0"), Text("MULTIPOINT EMPTY | {\"type\":\"MultiPoint\",\"coordinates\":[]} | 0"), Text("MULTIPOINT((1 2),EMPTY) | {\"type\":\"MultiPoint\",\"coordinates\":[[1,2],[]]} | 0")"#,
         },
         ChainValueTestCase {
             description: "ST_GEOMFROMGEOJSON reads past a bbox, the EPSG:4326 crs and empty properties, and reads a MultiPoint, a Point with three coordinates and coordinates in exponent form",
@@ -114,11 +114,6 @@ fn given_a_shape_or_srid_no_recording_shows_when_running_then_duckdb_raises() {
         RunErrorTestCase {
             description: "big-endian EWKB of a point with SRID 4326, which DuckDB reads as the bare point, raises",
             sql: "SELECT st_astext(st_geomfromwkb(x1)) AS r FROM VALUES (X'0020000001000010E63FF00000000000004000000000000000') AS t(x1)",
-            expected_mention: "no recording shows how Databricks reads this shape",
-        },
-        RunErrorTestCase {
-            description: "a MULTIPOINT holding an empty point raises, as DuckDB drops the empty point that Databricks writes as [] in GeoJSON",
-            sql: "SELECT st_astext(st_geomfromtext(x1)) AS r FROM VALUES ('MULTIPOINT((1 2),EMPTY)') AS t(x1)",
             expected_mention: "no recording shows how Databricks reads this shape",
         },
         RunErrorTestCase {
