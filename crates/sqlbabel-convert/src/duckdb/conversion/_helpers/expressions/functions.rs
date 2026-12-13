@@ -35,9 +35,9 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    CONDITIONAL_RULE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, MATH_RULE,
-    NAN_SIGN_DIVERGENCE, NAN_SIGN_ERROR, POSITION_ARGUMENTS, POSITION_FUNCTION, POSITION_IN,
-    TRY_FUNCTION, ZERO_SIGN_BRANCHES_REFUSAL,
+    CONDITIONAL_RULE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR,
+    JAVASCRIPT_RULE, MATH_RULE, NAN_SIGN_DIVERGENCE, NAN_SIGN_ERROR, POSITION_ARGUMENTS,
+    POSITION_FUNCTION, POSITION_IN, TRY_FUNCTION, ZERO_SIGN_BRANCHES_REFUSAL,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -204,7 +204,7 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
         "gamma" | "lgamma" => {
             let [x] = one(name, &args)?;
             let x = doubled(name, x)?;
-            let _rule = site.log.rule(crate::duckdb::conversion::constants::JAVASCRIPT_RULE);
+            let _rule = site.log.rule(JAVASCRIPT_RULE);
             let logarithm = if name == "lgamma" { "TRUE" } else { "FALSE" };
             Ok(computed(format!("sqlbabel_gamma({}, {logarithm})", x.sql), DuckdbType::Double, true))
         }

@@ -355,6 +355,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 | Known difference | Name | Default | Fails with |
 |------------------|------|---------|------------|
+| [Gamma and log gamma can differ in the last bits](#gamma_rounding) | `gamma_rounding` | allowed | a different value |
 | [BigQuery raises where DuckDB returns an infinity or NaN](#float_raise) | `float_raise` | allowed | an error |
 | [DECIMAL sums raise past NUMERIC's 29 digits](#numeric_range_raise) | `numeric_range_raise` | allowed | an error |
 | [BigQuery reads less text as a number or a boolean](#text_raise) | `text_raise` | allowed | an error |
@@ -387,6 +388,15 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [arg_max and arg_min raise where tied rows hold several values](#arg_max_ties) | `arg_max_ties` | allowed | an error |
 | [json_group_array and json_group_object raise where a group's values differ](#row_order_raise) | `row_order_raise` | allowed | an error |
 | [reservoir_quantile raises past its sample size](#reservoir_raise) | `reservoir_raise` | allowed | an error |
+
+### `gamma_rounding`
+
+**Gamma and log gamma can differ in the last bits.** Allowed by default.
+
+- **What differs:** BigQuery uses a temporary function for gamma and lgamma that can round a DOUBLE differently from DuckDB.
+- **Fine when:** You only need rounded values well away from a rounding boundary.
+- **Wrong when:** You need an exact match: BigQuery can return a nearby value, with no error.
+- **Details:** Conversion accepts these functions only as direct result columns without DISTINCT. The recorded comparisons allow up to 16 units in the last place for those columns.
 
 ### `float_raise`
 

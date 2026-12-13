@@ -160,7 +160,7 @@ duckdb = "VARCHAR"
 reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys sorted, numbers as BigQuery writes them and JSON null apart from SQL NULL, which the conversion writes."
 
 [divergences.gamma_rounding]
-constructs = ["fn:gamma", "fn:lgamma"]
+constructs = ["fn:GAMMA", "fn:LGAMMA"]
 replay = "warn"
 default = "allow"
 failure = "value"
