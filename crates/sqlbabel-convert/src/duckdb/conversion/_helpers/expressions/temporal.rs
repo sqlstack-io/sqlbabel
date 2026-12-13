@@ -7,7 +7,7 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::outside;
+use crate::duckdb::conversion::_helpers::support::tree::{outside, refused};
 use crate::duckdb::conversion::constants::{
     CLOCK_FIELD_DIGITS, FEBRUARY, HOURS_PER_DAY, INFINITY_TEXT, MAX_FRACTION_DIGITS, MAX_YEAR,
     MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, MINUTES_PER_HOUR,
@@ -85,7 +85,7 @@ pub(crate) fn temporal_text(
                 target,
             ))
         }
-        Reading::Unread => Err(outside(
+        Reading::Unread => Err(refused(
             "cast",
             format!(
                 "no rule reads `{text}` as a {} as DuckDB does",
@@ -159,7 +159,7 @@ pub(crate) fn unit_cast(
                 true,
             ))
         }
-        (_, DuckdbType::Varchar) if nanoseconds => Err(outside(
+        (_, DuckdbType::Varchar) if nanoseconds => Err(refused(
             "cast",
             "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
                 .to_owned(),

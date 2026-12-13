@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::text::{arity, text};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::{
     JSON_MALFORMED_ERROR, JSON_NUMBER_RAISE_DIVERGENCE, JSON_NUMBER_TEXT_DIVERGENCE,
     JSON_ROOT_PATH, JSON_RULE, JSON_SURROGATE_ERROR, JSON_SURROGATE_PATTERN, JSON_SYNTAX_ERROR,
@@ -51,16 +51,16 @@ pub(crate) fn json_function(
         "json_exists" => exists(name, args, site),
         "json_array_length" => array_length(name, args, site),
         "json_valid" => valid(name, args, site),
-        "json_keys" => Err(outside_function(
+        "json_keys" => Err(refused_function(
             name,
             "DuckDB lists an object's keys in document order with every duplicate, where BigQuery's JSON type sorts them and keeps one of each".to_owned(),
         )),
         "json_strip_nulls" | "json_remove" | "json_set" | "json_insert" | "json_replace"
-        | "json_merge_patch" => Err(outside_function(
+        | "json_merge_patch" => Err(refused_function(
             name,
             "DuckDB writes the edited object's keys in its own order with every duplicate, where BigQuery's JSON type sorts them and keeps one of each".to_owned(),
         )),
-        "json_contains" => Err(outside_function(
+        "json_contains" => Err(refused_function(
             name,
             "DuckDB searches the document's nested values to any depth for the needle, which BigQuery SQL cannot walk".to_owned(),
         )),
@@ -197,7 +197,7 @@ fn index_path(name: &str, path: &Emitted) -> Result<Emitted, Refusal> {
             Constant::Text(format!("$[{index}]")),
             DuckdbType::Varchar,
         )),
-        Some(Constant::Int(_)) => Err(outside_function(
+        Some(Constant::Int(_)) => Err(refused_function(
             name,
             "BigQuery reads no JSON index counted back from the end".to_owned(),
         )),
@@ -218,11 +218,11 @@ pub(crate) fn parsed_json(value: Emitted, site: Site<'_>) -> Result<Emitted, Ref
                 data_type: DuckdbType::Json,
                 ..value
             }),
-            Spelling::Invalid => Err(outside_function(
+            Spelling::Invalid => Err(refused_function(
                 "cast",
                 "DuckDB raises on this text, which no JSON parser reads".to_owned(),
             )),
-            Spelling::TooDeep => Err(outside_function("cast", TOO_DEEP.to_owned())),
+            Spelling::TooDeep => Err(refused_function("cast", TOO_DEEP.to_owned())),
         };
     }
     site.log.divergence(JSON_SYNTAX_RAISE_DIVERGENCE, "cast");
@@ -323,7 +323,7 @@ fn valid(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
     let x = text(name, x, site)?;
     if let Some(Constant::Text(value)) = &x.constant {
         return match spelling(value) {
-            Spelling::TooDeep => Err(outside_function(name, TOO_DEEP.to_owned())),
+            Spelling::TooDeep => Err(refused_function(name, TOO_DEEP.to_owned())),
             read => Ok(constant(
                 Constant::Bool(read != Spelling::Invalid),
                 DuckdbType::Boolean,
@@ -373,7 +373,7 @@ fn document_at(
         Some(Some(Constant::Null)) => return Ok(Document::Null),
         Some(Some(Constant::Text(path))) => bigquery_path(name, path)?,
         Some(_) => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "no rule converts a JSON path known only when it runs".to_owned(),
             ));
@@ -385,7 +385,7 @@ fn document_at(
 /// The BigQuery JSONPath of DuckDB's `path`: `$` with keys and non-negative indexes, or a bare key.
 fn bigquery_path(name: &str, path: &str) -> Result<String, Refusal> {
     let unread = |why: &str| {
-        outside_function(
+        refused_function(
             name,
             format!("no rule converts the JSON path `{path}`: {why}"),
         )

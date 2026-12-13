@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::expressions::patterns::pattern_function
 use crate::duckdb::conversion::_helpers::expressions::strings::string_function;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+use crate::duckdb::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::duckdb::conversion::constants::{
     CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, LOWER_DIFFERS, LOWERCASE_ERROR,
     NORMALIZATION_ADDED, TEXT_RULE, UNICODE_NORMALIZATION_DIVERGENCE, UNICODE_NORMALIZATION_ERROR,
@@ -228,7 +228,7 @@ pub(crate) fn text(name: &str, x: &Emitted, site: Site<'_>) -> Result<Emitted, R
 }
 
 pub(crate) fn arity(name: &str, count: usize) -> Refusal {
-    outside_function(
+    refused_function(
         name,
         format!("no rule converts {name} with {count} arguments"),
     )

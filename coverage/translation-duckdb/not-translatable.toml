@@ -257,7 +257,6 @@ forms = [
   "dd.functions.utility.get-block-size",
   "dd.functions.utility.get-type",
   "dd.functions.utility.getenv",
-  "dd.functions.utility.getvariable",
   "dd.functions.utility.glob",
   "dd.functions.utility.hash",
   "dd.functions.utility.icu-sort-key",

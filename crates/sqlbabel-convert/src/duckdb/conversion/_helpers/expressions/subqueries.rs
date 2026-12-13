@@ -76,7 +76,7 @@ pub(crate) fn quantified(
         ("Lt", _) => ("lt", "<", !every),
         ("Lte", _) => ("lte", "<=", !every),
         _ => {
-            return Err(outside(
+            return Err(refused(
                 kind,
                 format!(
                     "no rule converts {op} {} over a subquery",
@@ -87,7 +87,7 @@ pub(crate) fn quantified(
     };
     let this = field(node, "this");
     if holds_aggregate(this) || holds_kind(this, &["window_function"]) {
-        return Err(outside(
+        return Err(refused(
             kind,
             "the comparison reads the subquery's extreme inside it, where an aggregate or window on the left would compute over the subquery's rows".to_owned(),
         ));
@@ -148,7 +148,7 @@ fn subquery_body(node: &Value) -> Result<&Value, Refusal> {
 /// A subquery converted in its own block, reading the relations the query defines and, through correlated references, the blocks around it.
 fn inner(body: &Value, site: Site<'_>) -> Result<(String, Columns), Refusal> {
     if !site.scope.bound.is_empty() {
-        return Err(outside(
+        return Err(refused(
             "subquery",
             "no rule converts a subquery inside a lambda".to_owned(),
         ));
@@ -166,7 +166,7 @@ fn inner(body: &Value, site: Site<'_>) -> Result<(String, Columns), Refusal> {
 fn one_column(kind: &str, columns: &Columns) -> Result<DuckdbType, Refusal> {
     match columns.as_slice() {
         [(_, data_type)] => Ok(*data_type),
-        _ => Err(outside(
+        _ => Err(refused(
             kind,
             "the subquery returns other than one column".to_owned(),
         )),
@@ -214,7 +214,7 @@ fn named_value(body: &Value, name: &str) -> Result<Value, Refusal> {
             _ => None,
         })
         .ok_or_else(|| {
-            outside(
+            refused(
                 "subquery",
                 "no rule compares with ANY or ALL over other than one select-list item".to_owned(),
             )
@@ -224,7 +224,7 @@ fn named_value(body: &Value, name: &str) -> Result<Value, Refusal> {
             field(understood(alias, "alias", &["this", "alias"])?, "this").clone()
         }
         Some(("star", _)) => {
-            return Err(outside(
+            return Err(refused(
                 "subquery",
                 "no rule compares with ANY or ALL over `*`".to_owned(),
             ));

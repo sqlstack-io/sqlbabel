@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::aggregates::holds_aggregate;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
+use crate::duckdb::conversion::_helpers::queries::pivots::pivoted;
 use crate::duckdb::conversion::_helpers::queries::query::{constant_relation, fixture_cte, query};
 use crate::duckdb::conversion::_helpers::queries::set_operations::zero_signs_kept;
 use crate::duckdb::conversion::_helpers::queries::table_functions::table_function;
@@ -52,7 +53,7 @@ pub(crate) fn with_clause(
     let with = understood(with, "with", &["ctes", "alias_first", "recursive"])?;
     let recursive = flag(with, "recursive");
     if recursive && inherited.is_some() {
-        return Err(outside(
+        return Err(refused(
             "with",
             "BigQuery takes WITH RECURSIVE only at the top of a query".to_owned(),
         ));
@@ -94,7 +95,7 @@ fn recursive_cte(
     let name = identifier(field(payload, "alias"))?;
     let body = field(payload, "this");
     if holds_kind(body, &["with"]) {
-        return Err(outside(
+        return Err(refused(
             "with",
             "BigQuery takes no WITH inside WITH RECURSIVE".to_owned(),
         ));
@@ -107,7 +108,7 @@ fn recursive_cte(
     };
     let union = understood(union, "union", &["left", "right", "all"])?;
     if !flag(union, "all") {
-        return Err(outside(
+        return Err(refused(
             "union",
             "BigQuery takes only UNION ALL in a recursive CTE, where DuckDB's UNION drops repeated rows each round".to_owned(),
         ));
@@ -117,13 +118,13 @@ fn recursive_cte(
         return Err(not_recursive_union(&name));
     }
     if !plain_select(first, ORDER_AND_LIMIT) || !plain_select(step, STEP_CLAUSES) {
-        return Err(outside(
+        return Err(refused(
             "cte",
             "no rule converts a recursive CTE whose terms group, order, limit or join, which BigQuery rejects in the step".to_owned(),
         ));
     }
     if holds_kind(step, STEP_NODES) || holds_aggregate(step) {
-        return Err(outside(
+        return Err(refused(
             "cte",
             "BigQuery rejects an aggregate, window, subquery, IN or EXISTS in a recursive CTE's step".to_owned(),
         ));
@@ -223,7 +224,7 @@ fn references(node: &Value, name: &str) -> usize {
 
 /// The refusal of a recursive CTE whose self-reference no rule places.
 fn not_recursive_union(name: &str) -> Refusal {
-    outside(
+    refused(
         "cte",
         format!(
             "no rule converts recursive CTE `{name}` other than a first term reading no self UNION ALL a step reading itself once"
@@ -364,7 +365,7 @@ fn holds_subquery(node: &Value) -> bool {
 }
 
 /// One relation `FROM` or a join reads, as BigQuery's text, with the source its columns are read from: a relation the query defines, or a subquery or `VALUES` in parentheses, each under its alias.
-fn source(
+pub(crate) fn source(
     node: &Value,
     block: &Scope,
     (log, options): (&ProvenanceLog, DuckdbOptions),
@@ -373,6 +374,7 @@ fn source(
         Some(("table", table)) => named_relation(table, block),
         Some(("subquery", subquery)) => derived(subquery, block, (log, options)),
         Some(("function" | "alias" | "lateral", _)) => table_function(node, block, (log, options)),
+        Some(("pivot" | "unpivot", _)) => pivoted(node, None, block, (log, options)),
         Some((kind, _)) => Err(refused(kind, format!("no rule reads a {kind} in FROM"))),
         None => Err(refused("from", "the relation is no single node".to_owned())),
     }
@@ -428,6 +430,11 @@ fn derived(
         Value::Null => None,
         alias => Some(identifier(alias)?),
     };
+    if matches!(node_kind(field(subquery, "this")), Some(("pivot", _)))
+        && list(subquery, "column_aliases").is_empty()
+    {
+        return pivoted(field(subquery, "this"), alias, block, (log, options));
+    }
     let context = Scope {
         catalog: block.catalog.clone(),
         names: identifiers(list(subquery, "column_aliases"))?,
@@ -468,7 +475,7 @@ pub(crate) fn sourced(
 /// `columns` with the first ones renamed as `names` lists; refused where it lists more than there are.
 fn aliased(columns: &Columns, names: &[String], kind: &str) -> Result<Columns, Refusal> {
     if names.len() > columns.len() {
-        return Err(outside(
+        return Err(refused(
             kind,
             format!(
                 "the column alias list names {} columns of a relation with {}",
@@ -494,7 +501,7 @@ pub(crate) fn add_source(mut block: Scope, source: Source) -> Result<Scope, Refu
                 .is_some_and(|other| other.eq_ignore_ascii_case(name))
         })
     {
-        return Err(outside(
+        return Err(refused(
             "from",
             format!("two relations the query joins are named `{name}`"),
         ));
@@ -516,6 +523,12 @@ fn join(
     later: &[Value],
     (log, options): (&ProvenanceLog, DuckdbOptions),
 ) -> Result<Relations, Refusal> {
+    if !node["nearest_by"].is_null() {
+        return Err(refused(
+            "nearest_join",
+            "a nearest join keeps any k right rows among those at equal distance, in an order DuckDB does not document, and BigQuery has no row identity to keep the same ones".to_owned(),
+        ));
+    }
     let join = understood(node, "join", &["kind", "on", "this", "by_type"])?;
     let kind = field(join, "kind").as_str().unwrap_or_default();
     if let Value::Object(by_type) = field(join, "by_type") {
@@ -524,7 +537,7 @@ fn join(
             .and_then(Value::as_str)
             .unwrap_or_default();
         if !written.eq_ignore_ascii_case(kind) {
-            return Err(outside(
+            return Err(refused(
                 "join",
                 format!("no rule converts JOIN BY (TYPE {written})"),
             ));
@@ -545,7 +558,7 @@ fn join(
                 )
             });
             if outer_after {
-                return Err(outside(
+                return Err(refused(
                     "join",
                     "no rule converts a semi or anti join a RIGHT or FULL join follows".to_owned(),
                 ));
@@ -563,7 +576,7 @@ fn join(
             return Ok(read);
         }
         _ => {
-            return Err(outside(
+            return Err(refused(
                 "join",
                 format!("no rule converts a {} join", kind.to_ascii_uppercase()),
             ));
@@ -573,7 +586,7 @@ fn join(
     match (kind, field(join, "on")) {
         ("Cross", Value::Null) => read.sql.push_str(&format!(" {keyword} {sql}")),
         ("Cross", _) | (_, Value::Null) => {
-            return Err(outside(
+            return Err(refused(
                 "join",
                 format!("no rule converts {keyword} with this condition"),
             ));
@@ -644,7 +657,7 @@ pub(crate) fn values(
         name.clone_from(alias);
     }
     if given.len() > width {
-        return Err(outside(
+        return Err(refused(
             "values",
             format!(
                 "the column alias list names {} columns of VALUES rows with {width}",
@@ -675,7 +688,7 @@ fn table_relation<'a>(table: &Payload, block: &'a Scope) -> Result<(&'a Scope, S
         Value::Null => {}
         catalog if identifier(catalog)?.eq_ignore_ascii_case(DEFAULT_CATALOG) => {}
         _ => {
-            return Err(outside(
+            return Err(refused(
                 "table",
                 "the name reaches a catalog other than the case's own database".to_owned(),
             ));

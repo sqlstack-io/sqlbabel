@@ -11,7 +11,7 @@ use crate::duckdb::conversion::_helpers::queries::relations::with_clause;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, flag, node_kind, outside, understood,
+    Payload, field, flag, node_kind, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{QUERY_RULE, ZERO_SIGN_MERGE_REFUSAL};
 use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType};
@@ -73,7 +73,7 @@ pub(crate) fn set_operation(
     for (name, _) in &columns {
         let read = scope
             .read(name)
-            .map_err(|reason| outside("order_by", reason))?;
+            .map_err(|reason| refused("order_by", reason))?;
         scope.outputs.push((name.clone(), read));
     }
     let sorting = Site {
@@ -125,7 +125,7 @@ fn operand(
         .and_then(|(_, payload)| payload.get("with"))
         .is_some_and(|with| !with.is_null())
     {
-        return Err(outside(
+        return Err(refused(
             "with",
             "no rule converts a WITH inside one side of a set operation".to_owned(),
         ));
@@ -166,7 +166,7 @@ fn by_name(
             .iter()
             .all(|(name, _)| column_named(right, name).is_some());
     if !same_names {
-        return Err(outside(
+        return Err(refused(
             "by_name",
             "BY NAME over sides naming different columns fills the missing ones with NULLs, which no rule writes".to_owned(),
         ));
@@ -199,7 +199,7 @@ fn column_named<'a>(columns: &'a Columns, name: &str) -> Option<&'a (String, Duc
 /// The result columns: the left side's names, each the type both sides share, a wider integer where both are signed integers, which BigQuery holds alike as INT64.
 fn common_columns(kind: &str, left: &Columns, right: &Columns) -> Result<Columns, Refusal> {
     if left.len() != right.len() {
-        return Err(outside(
+        return Err(refused(
             kind,
             "the two sides of a set operation return different numbers of columns".to_owned(),
         ));

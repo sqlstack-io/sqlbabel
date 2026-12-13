@@ -11,7 +11,7 @@ use crate::duckdb::conversion::_helpers::support::guards::{doubled, known_double
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, node_kind, outside, outside_function, understood,
+    field, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
     AGO_WORD, CLOCK_FIELD_DIGITS, DAYS_PER_MONTH, INTERVAL_DAYS_LIMIT, INTERVAL_MICROS_LIMIT,
@@ -213,14 +213,14 @@ pub(crate) fn interval_node(payload: &Value, site: Site<'_>) -> Result<Emitted, 
         return interval_text(&written)
             .map(|span| interval_constant(span, "interval", site))
             .ok_or_else(|| {
-                outside(
+                refused(
                     "interval",
                     format!("no rule reads `{written}` as an interval as DuckDB does"),
                 )
             });
     }
     let Some(word) = word else {
-        return Err(outside(
+        return Err(refused(
             "interval",
             "no rule reads an interval from text known only when the query runs".to_owned(),
         ));
@@ -239,7 +239,7 @@ fn unit_word(written: &Value) -> Result<String, Refusal> {
         .to_ascii_lowercase();
     match unit(&word) {
         Some(_) => Ok(word),
-        None => Err(outside(
+        None => Err(refused(
             "interval",
             format!("no rule converts an interval of the unit `{word}`"),
         )),
@@ -268,7 +268,7 @@ fn built(
             return interval_text(&format!("{value} {word}"))
                 .map(|span| interval_constant(span, construct, site))
                 .ok_or_else(|| {
-                    outside_function(
+                    refused_function(
                         construct,
                         format!("DuckDB raises building an interval of {value} {word}"),
                     )
@@ -277,7 +277,7 @@ fn built(
         _ => {}
     }
     let Some((bigquery, multiplier)) = bigquery_unit(word) else {
-        return Err(outside_function(
+        return Err(refused_function(
             construct,
             format!("no rule converts an interval of the unit `{word}`"),
         ));
@@ -346,7 +346,7 @@ fn fractional(name: &str, args: &[Emitted], per: i64, site: Site<'_>) -> Result<
                 name,
                 site,
             )),
-            false => Err(outside_function(
+            false => Err(refused_function(
                 name,
                 format!("DuckDB raises building an interval of {value} by {name}"),
             )),

@@ -6,6 +6,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::effects::catalog::{Catalog, Table, path, qualified};
 use crate::duckdb::conversion::_helpers::effects::rows::{delete, insert, merge, truncate, update};
+use crate::duckdb::conversion::_helpers::effects::session::{
+    begin, finish, reads_variable, reset_variable, set_variable, with_variables,
+};
 use crate::duckdb::conversion::_helpers::effects::tables::{
     alter_table, create_schema, create_table, create_view, drop_object,
 };
@@ -16,7 +19,7 @@ use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::EFFECT_RULE;
+use crate::duckdb::conversion::constants::{EFFECT_RULE, PARAMETER_REFUSAL};
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted};
 
 /// Where an effect statement is converted: the rules' record and what the caller allows.
@@ -32,6 +35,63 @@ pub(crate) fn effect_statement(
     context: Context<'_>,
 ) -> Result<(String, Catalog), Refusal> {
     let _rule = context.0.rule(EFFECT_RULE);
+    match node_kind(tree) {
+        Some(("transaction", payload)) => return begin(payload, catalog),
+        Some((kind @ ("commit" | "rollback"), payload)) => {
+            return finish((kind, payload), catalog);
+        }
+        Some(("set_statement", payload)) => return set_variable(payload, catalog, context),
+        Some(("reset_statement", payload)) => return reset_variable(payload, catalog),
+        Some(("alter_view", _)) => {
+            return Err(refused(
+                "alter_view",
+                "BigQuery renames a table, a clone or a snapshot but not a view, and no one statement makes the view again under the new name".to_owned(),
+            ));
+        }
+        Some((kind @ ("prepare" | "execute"), _)) => {
+            return Err(refused(kind, PARAMETER_REFUSAL.to_owned()));
+        }
+        Some((
+            kind @ ("create_table" | "create_view" | "create_schema" | "alter_table" | "drop_table"
+            | "drop_view"),
+            _,
+        )) if catalog.transaction => {
+            return Err(refused(
+                kind,
+                "BigQuery runs no DDL on a lasting table or dataset inside a transaction"
+                    .to_owned(),
+            ));
+        }
+        Some(("insert", payload)) if payload["by_name"] == true && reads_variable(tree) => {
+            return Err(refused(
+                "insert",
+                "BY NAME matches the name DuckDB gives a getvariable column, which the variable's literal does not have".to_owned(),
+            ));
+        }
+        _ => {}
+    }
+    let read = match node_kind(tree) {
+        Some(("insert" | "update" | "delete" | "merge", _)) if reads_variable(tree) => {
+            with_variables(tree, catalog)?
+        }
+        _ => tree.clone(),
+    };
+    let (sql, next) = statement(&read, catalog, context)?;
+    Ok((
+        sql,
+        Catalog {
+            begun: true,
+            ..next
+        },
+    ))
+}
+
+/// The BigQuery statement for a DDL or DML `tree`, and the catalog after it.
+fn statement(
+    tree: &Value,
+    catalog: &Catalog,
+    context: Context<'_>,
+) -> Result<(String, Catalog), Refusal> {
     match node_kind(tree) {
         Some(("create_table", payload)) => create_table(payload, catalog, context),
         Some(("create_view", payload)) => create_view(payload, catalog, context),
@@ -142,7 +202,7 @@ pub(crate) fn condition(
 /// A relation a DML statement reads beside its target: a table or view the case made, by name.
 pub(crate) fn read_relation<'a>(node: &Value, catalog: &'a Catalog) -> Result<&'a Table, Refusal> {
     let Some(("table", table)) = node_kind(node) else {
-        return Err(outside(
+        return Err(refused(
             "from",
             "a DML statement reads only tables and views the case made".to_owned(),
         ));

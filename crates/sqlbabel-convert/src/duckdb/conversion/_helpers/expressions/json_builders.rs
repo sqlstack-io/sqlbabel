@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+use crate::duckdb::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::duckdb::conversion::constants::{
     DOUBLE_TEXT_DIVERGENCE, JSON_CONTROL_LIMIT, JSON_NULL_KEY_ERROR, JSON_RULE,
 };
@@ -183,7 +183,7 @@ pub(crate) fn key_member(
     site: Site<'_>,
 ) -> Result<String, Refusal> {
     match &key.constant {
-        Some(Constant::Null) => Err(outside_function(
+        Some(Constant::Null) => Err(refused_function(
             name,
             "DuckDB rejects a NULL object key".to_owned(),
         )),

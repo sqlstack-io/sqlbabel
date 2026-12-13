@@ -592,6 +592,14 @@ pub(crate) struct DialectReportTestCase {
     pub(crate) expected_allowed_by: serde_json::Value,
 }
 
+/// DuckDB SQL converted to BigQuery and refused, with the code it is refused under and the help lines its diagnostic prints.
+pub(crate) struct RefusalHelpTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_code: &'static str,
+    pub(crate) expected_helps: &'static [&'static str],
+}
+
 pub(crate) struct CaseMappingTestCase {
     pub(crate) description: &'static str,
     pub(crate) arguments: &'static [&'static str],

@@ -16,7 +16,7 @@ use crate::duckdb::conversion::_helpers::expressions::text::{arity, text};
 use crate::duckdb::conversion::_helpers::support::guards::{doubled, known_double};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+use crate::duckdb::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::duckdb::conversion::constants::{
     BASE_DIGITS, BINARY_DIGIT_ERROR, BINARY_UNITS, DECIMAL_UNITS, DOUBLE_FORMAT_REASON,
     INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, MAX_FORMAT_WIDTH, TEXT_RULE,
@@ -112,7 +112,7 @@ fn written(
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
     let Some(pattern) = known_text(&pattern) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts a format string known only when it runs".to_owned(),
         ));
@@ -595,7 +595,7 @@ fn bar(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refusal
         None => Some(BAR_WIDTH),
     };
     let (Some(min), Some(max), Some(width)) = (known(min)?, known(max)?, width) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts bar of bounds or a width known only when it runs".to_owned(),
         ));
@@ -603,7 +603,7 @@ fn bar(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refusal
     let range = max - min;
     if !(1.0..=BAR_MAX_WIDTH).contains(&width) || !range.is_finite() || !(width * range).is_finite()
     {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts bar of a width outside 1 to 1000 or bounds whose span or scaled span overflows".to_owned(),
         ));

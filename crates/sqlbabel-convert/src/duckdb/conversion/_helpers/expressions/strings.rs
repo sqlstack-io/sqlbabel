@@ -8,7 +8,7 @@ use crate::duckdb::conversion::_helpers::expressions::patterns::regex_literal;
 use crate::duckdb::conversion::_helpers::expressions::text::{arity, text};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+use crate::duckdb::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::duckdb::conversion::constants::{
     BASE64_ERROR, BASE64_GROUP, BASE64_MAX_PADDING, BIGQUERY_OUTPUT_LIMIT, DUCKDB_STRING_LIMIT,
     GRAPHEME_ERROR, GRAPHEME_JOINER_PATTERN, GRAPHEME_RAISE_DIVERGENCE, HAMMING_EMPTY_ERROR,
@@ -54,6 +54,8 @@ pub(crate) fn string_function(
         | "reverse" => clustered(name, args, site),
         "md5_number_upper" | "md5_number_lower" => md5_half(name, args, site),
         "split_part" => split_part(name, args, site),
+        "hive_partition_component" => partition_component(name, args, site),
+        "path_join" => joined_path(name, args),
         "repeat" => repeated(name, args, site),
         "lpad" | "rpad" => padded(name, args, site),
         "md5" | "sha1" | "sha256" => hashed(name, args, site),
@@ -341,7 +343,7 @@ fn translated(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     }
     let (Some(Constant::Text(from)), Some(Constant::Text(to))) = (&from.constant, &to.constant)
     else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts translate of characters known only when it runs; BigQuery raises \
              on a character listed twice"
@@ -387,7 +389,7 @@ fn sided(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
     let left = name == LEFT_FUNCTION;
     let count = match known_integer(&n) {
         Some(count) if left && count > SUBSTRING_HIGH => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 format!("DuckDB's left raises for a count above {SUBSTRING_HIGH}"),
             ));
@@ -500,7 +502,7 @@ fn substring(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         Some(length) => match known_integer(length) {
             Some(length) if (SUBSTRING_LOW..=SUBSTRING_HIGH).contains(&length) => length,
             _ => {
-                return Err(outside_function(
+                return Err(refused_function(
                     name,
                     "no rule converts a substring length known only when it runs".to_owned(),
                 ));
@@ -509,7 +511,7 @@ fn substring(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
     };
     let sql = match known_integer(&start) {
         Some(start) if !(SUBSTRING_LOW..=SUBSTRING_HIGH).contains(&start) => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 format!(
                     "DuckDB's substring raises for a start outside {SUBSTRING_LOW} to {SUBSTRING_HIGH}"
@@ -517,14 +519,14 @@ fn substring(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
             ));
         }
         Some(start) if start < 0 && length < 0 => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "no rule converts a negative substring length from a negative start".to_owned(),
             ));
         }
         Some(start) => known_window(&x.sql, start, length, whole),
         None if length < 0 => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "no rule converts a negative substring length from a start known only when it runs"
                     .to_owned(),
@@ -565,6 +567,100 @@ fn known_window(x: &str, start: i128, length: i128, whole: bool) -> String {
     }
 }
 
+/// `text` percent-encoded as DuckDB's `hive_partition_component` writes a partition's name and value: each UTF-8 byte other than an ASCII letter, digit or one of `-._~` as `%` and two upper-case hex digits.
+fn partition_encoded(text: &str) -> String {
+    text.bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                char::from(byte).to_string()
+            }
+            byte => format!("%{byte:02X}"),
+        })
+        .collect()
+}
+
+/// `hive_partition_component(name, value)` with a name known when converting: `name=value`, both percent-encoded as DuckDB writes them, a NULL value as `__HIVE_DEFAULT_PARTITION__`. A known value is written out; a VARCHAR is encoded byte by byte, and an integer, whose text needs no encoding, is cast.
+fn partition_component(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [key, value] = args else {
+        return Err(arity(name, args.len()));
+    };
+    let _rule = site.log.rule(TEXT_RULE);
+    let Some(key) = known_text(key) else {
+        return Err(refused_function(
+            name,
+            "no rule converts hive_partition_component of a name other than known text".to_owned(),
+        ));
+    };
+    let prefix = format!("{}=", partition_encoded(key));
+    let fallback = string_literal(&format!("{prefix}__HIVE_DEFAULT_PARTITION__"));
+    if is_null(value) {
+        return Ok(constant(
+            Constant::Text(format!("{prefix}__HIVE_DEFAULT_PARTITION__")),
+            DuckdbType::Varchar,
+        ));
+    }
+    if let Some(known) = known_text(value) {
+        return Ok(constant(
+            Constant::Text(format!("{prefix}{}", partition_encoded(known))),
+            DuckdbType::Varchar,
+        ));
+    }
+    let x = value.operand();
+    let encoded = match value.data_type {
+        DuckdbType::Varchar => {
+            let (b, o) = (site.scope.fresh("b"), site.scope.fresh("o"));
+            format!(
+                "IFNULL((SELECT STRING_AGG(IF({b} BETWEEN 48 AND 57 OR {b} BETWEEN 65 AND 90 OR {b} BETWEEN 97 AND 122 OR {b} IN (45, 46, 95, 126), CODE_POINTS_TO_STRING([{b}]), FORMAT('%%%02X', {b})), '' ORDER BY {o}) FROM UNNEST(TO_CODE_POINTS(CAST({x} AS BYTES))) AS {b} WITH OFFSET AS {o}), '')"
+            )
+        }
+        data_type
+            if data_type.integer_range().is_some_and(|(low, high)| {
+                low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX)
+            }) =>
+        {
+            format!("CAST({x} AS STRING)")
+        }
+        other => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "no rule writes a {} partition value as DuckDB does",
+                    other.name()
+                ),
+            ));
+        }
+    };
+    let sql = format!(
+        "IF({x} IS NULL, {fallback}, CONCAT({}, {encoded}))",
+        string_literal(&prefix)
+    );
+    Ok(computed(sql, DuckdbType::Varchar, true))
+}
+
+/// `path_join(parts...)` of parts known when converting, each a plain name: joined by `/`, which is what DuckDB returns for them; NULL where a part is NULL. A part that is empty, `.` or `..`, or holds a separator, DuckDB normalises or rejects, so it is refused.
+fn joined_path(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
+    if args.is_empty() {
+        return Err(arity(name, 0));
+    }
+    if args.iter().any(is_null) {
+        return Ok(constant(Constant::Null, DuckdbType::Varchar));
+    }
+    let parts: Option<Vec<&str>> = args.iter().map(known_text).collect();
+    match parts {
+        Some(parts)
+            if parts.iter().all(|part| {
+                !part.is_empty() && !matches!(*part, "." | "..") && !part.contains(['/', '\\'])
+            }) =>
+        {
+            Ok(constant(Constant::Text(parts.join("/")), DuckdbType::Varchar))
+        }
+        _ => Err(refused_function(
+            name,
+            "no rule converts path_join of other than known names holding no separator, which DuckDB joins without normalising".to_owned(),
+        )),
+    }
+}
+
 /// `split_part` by a known separator: DuckDB gives `''` past the last part, where BigQuery's SAFE_ORDINAL gives NULL.
 fn split_part(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [x, separator, index] = args else {
@@ -578,7 +674,7 @@ fn split_part(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, R
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
     if !matches!(&separator.constant, Some(Constant::Text(known)) if !known.is_empty()) {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts split_part by a separator that is empty or known only when it runs"
                 .to_owned(),
@@ -662,14 +758,14 @@ fn padded(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refus
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
     let Some(Constant::Text(fill)) = &pad.constant else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts a pad known only when it runs; BigQuery raises on an empty one"
                 .to_owned(),
         ));
     };
     if fill.is_empty() {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts an empty pad, which BigQuery always rejects".to_owned(),
         ));
@@ -876,7 +972,7 @@ pub(crate) fn sliced(
         match (is_null(&bound), known_integer(&bound)) {
             (true, _) => Ok(None),
             (false, Some(value)) => Ok(Some(Some(value))),
-            (false, None) => Err(outside_function(
+            (false, None) => Err(refused_function(
                 name,
                 "no rule converts a text slice whose bounds are known only when it runs".to_owned(),
             )),
@@ -912,7 +1008,7 @@ pub(crate) fn sliced(
             last - start.unwrap_or_default() + 1
         ),
         (_, true, Some(_)) => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "no rule converts a text slice from a negative start to a positive end".to_owned(),
             ));
@@ -997,13 +1093,13 @@ fn overlaid(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     let (x, y) = (text(name, x, site)?, text(name, y, site)?);
     let known = |n: Option<&Emitted>| n.map(|n| known_integer(n).ok_or(()));
     let (Some(Ok(start)), Ok(count)) = (known(Some(start)), known(count).transpose()) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts overlay of a start or count known only when it runs".to_owned(),
         ));
     };
     if start < 1 {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts overlay from a start below 1".to_owned(),
         ));
@@ -1032,7 +1128,7 @@ fn overlaid(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
 fn path_part(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(TEXT_RULE);
     let unknown = || {
-        outside_function(
+        refused_function(
             name,
             "no rule converts a path option known only when it runs, or the system separator, which depends on the machine DuckDB runs on"
                 .to_owned(),

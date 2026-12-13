@@ -34,15 +34,15 @@ reviewed_utc = "2026-12-08T22:33:00Z"
 
 [[signoff]]
 subject = "not-translatable:engine-functions"
-sha256 = "bd97a9642a29c15fd05fc6486109b723a2e53aaafa3702fe6e9d77e34763dac9"
+sha256 = "04a8164e89e8169c5959fb1f8b3d0cb9b4710257ea40ee09d60d437355fa47b0"
 scope = "full"
-reviewed_utc = "2026-12-08T22:33:00Z"
+reviewed_utc = "2026-12-13T09:40:00Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "da8c5eb5b56f1bce3e8342ed1f3e40d93dc25c45988beeb6d23d750f89d583a9"
+sha256 = "bd2e5618c665babf4efab2ec9910d4b3c1fca5ffee4284ea76f1c9cbb0002586"
 scope = "full"
-reviewed_utc = "2026-12-10T21:58:00Z"
+reviewed_utc = "2026-12-13T09:50:00Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
