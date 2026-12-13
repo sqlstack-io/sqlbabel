@@ -74,10 +74,11 @@ pub(crate) struct Prepared {
     pub(crate) table: Table,
 }
 
-/// A parameter of a prepared statement: DuckDB's key, its number or its name; the BigQuery parameter written for it; and the column it fills, whose type DuckDB gives it.
+/// A parameter of a prepared statement: DuckDB's key, its number or its name, and the number where it has one; the BigQuery parameter written for it; and the column it fills, whose type DuckDB gives it.
 #[derive(Clone, Debug)]
 pub(crate) struct Parameter {
     pub(crate) key: String,
+    pub(crate) number: Option<u64>,
     pub(crate) name: String,
     pub(crate) column: (String, DuckdbType),
 }

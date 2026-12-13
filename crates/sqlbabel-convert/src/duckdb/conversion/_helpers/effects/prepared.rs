@@ -174,21 +174,19 @@ pub(crate) fn bind(
     (column, data_type): (&str, DuckdbType),
     bound: &[Parameter],
 ) -> Result<(String, Option<Parameter>), Refusal> {
-    let key = match (
+    let (key, number) = match (
         payload["name"].as_str(),
         payload["index"].as_u64(),
         payload["style"].as_str(),
     ) {
         (None, None, Some("Question")) => {
-            let highest = bound
-                .iter()
-                .filter_map(|parameter| parameter.key.parse::<u64>().ok())
-                .max();
-            (highest.unwrap_or(0) + 1).to_string()
+            let highest = bound.iter().filter_map(|parameter| parameter.number).max();
+            let number = highest.unwrap_or(0) + 1;
+            (number.to_string(), Some(number))
         }
-        (None, Some(index), Some("Question" | "Dollar")) => index.to_string(),
+        (None, Some(index), Some("Question" | "Dollar")) => (index.to_string(), Some(index)),
         (Some(name), None, Some("Dollar")) if plain(name) && payload["quoted"] != true => {
-            name.to_owned()
+            (name.to_owned(), None)
         }
         _ => {
             return Err(refused(
@@ -197,9 +195,9 @@ pub(crate) fn bind(
             ));
         }
     };
-    let name = match key.parse::<u64>() {
-        Ok(number) => format!("p{number}"),
-        Err(_) => key.clone(),
+    let name = match number {
+        Some(number) => format!("p{number}"),
+        None => key.clone(),
     };
     let new = match bound.iter().find(|parameter| parameter.key == key) {
         Some(parameter) if parameter.column.1 != data_type => {
@@ -213,6 +211,7 @@ pub(crate) fn bind(
         Some(_) => None,
         None => Some(Parameter {
             key,
+            number,
             name: name.clone(),
             column: (column.to_owned(), data_type),
         }),
