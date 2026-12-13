@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.77.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.76.0...v0.77.0) (2026-12-13)
+
+
+### Features
+
+* **duckdb:** convert transactions, variables, PIVOT, UNPIVOT and COLUMNS to BigQuery ([#698](https://github.com/sqlstack-io/sqlbabel/issues/698)) ([7180be9](https://github.com/sqlstack-io/sqlbabel/commit/7180be91eb2fb8ecb49a8ca2ae203c4eb2b52ab6))
+
 ## [0.76.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.75.1...v0.76.0) (2026-12-13)
 
 
