@@ -154,8 +154,8 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
-            description: "DATE_FORMAT with a column pattern, outside its rewrite and never recorded as a rejection, lacks a rule",
-            query: "SELECT date_format(DATE'2016-07-30', s) AS r FROM input",
+            description: "DATE_FORMAT of a TIME with a column pattern, outside its rewrite and never recorded as a rejection, lacks a rule",
+            query: "SELECT date_format(TIME'12:34:56', s) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
