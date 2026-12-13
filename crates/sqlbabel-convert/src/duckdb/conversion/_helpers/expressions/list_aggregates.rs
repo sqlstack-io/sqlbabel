@@ -122,15 +122,16 @@ fn aggregated(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let element = list_element(name, list)?;
-    if aggregate == "median" {
-        let _rule = site.log.rule(LIST_RULE);
-        let e = Rows::at(site).element;
-        let value = median(name, &computed(e.clone(), element, true), site)?;
-        let sql = format!("(SELECT {} FROM UNNEST({}) AS {e})", value.sql, list.sql);
-        return Ok(computed(sql, value.data_type, true));
-    }
-    if aggregate == "mad" {
-        return deviation(name, list, element, site);
+    match aggregate {
+        "median" => {
+            let _rule = site.log.rule(LIST_RULE);
+            let e = Rows::at(site).element;
+            let value = median(name, &computed(e.clone(), element, true), site)?;
+            let sql = format!("(SELECT {} FROM UNNEST({}) AS {e})", value.sql, list.sql);
+            return Ok(computed(sql, value.data_type, true));
+        }
+        "mad" => return deviation(name, list, element, site),
+        _ => {}
     }
     let (shape, data_type) = typed(name, aggregate, element)?;
     let _rule = site.log.rule(LIST_RULE);

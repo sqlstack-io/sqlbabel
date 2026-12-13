@@ -19,7 +19,7 @@ use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::results::main::load_result::load_result;
 use crate::results::models::{RecordedOutcome, SessionDefaults, StoredResult};
-use crate::verify::_helpers::judge::relied_comparator;
+use crate::verify::main::relied_case_comparator::relied_case_comparator;
 use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::main::session_check::session_check;
 use crate::verify::models::SessionCheck;
@@ -165,7 +165,7 @@ fn recorded_verdict(
         .as_ref()
         .and_then(|error| error.message.clone())
         .unwrap_or_default();
-    let comparator = relied_comparator(policy, conversion.1, case.family.as_deref());
+    let comparator = relied_case_comparator(policy, conversion.1, case);
     match (&stored.rows, replayed) {
         (Some(recorded), Ok(rows)) if relies_on_members(policy, conversion.1) => {
             let groups = source_members(&case.source_sql)

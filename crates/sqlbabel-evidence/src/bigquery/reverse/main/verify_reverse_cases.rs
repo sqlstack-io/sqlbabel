@@ -5,13 +5,14 @@ use std::collections::BTreeSet;
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 
 use sqlbabel_diagnostics::provenance::main::merge_provenance::merge_provenance;
+use sqlbabel_policy::policy::models::Policy;
 
 use crate::audit::constants::EFFECT_RECEIPT_SUFFIX;
 use crate::bigquery::reverse::_helpers::reverse_judge::{ReverseJudged, reverse_judge};
 use crate::cases::models::{CaseRole, LoadedCase};
 use crate::errors::EvidenceError;
 use crate::results::main::recorded_hashes::recorded_hashes;
-use crate::verify::_helpers::judge::relied_float64_ulps;
+use crate::verify::main::relied_case_ulps::relied_case_ulps;
 use crate::verify::main::claim_verdicts::claim_verdicts;
 use crate::verify::models::{CaseVerdict, Verdict, VerifyInputs, VerifyReport};
 
@@ -49,12 +50,7 @@ pub fn verify_reverse_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, Ev
     let verdicts: Vec<CaseVerdict> = judged
         .into_iter()
         .map(|(judged, case)| CaseVerdict {
-            float64_ulps: match (&judged.verdict, &judged.provenance) {
-                (Verdict::Passed, Some(provenance)) => {
-                    Some(relied_float64_ulps(policy, provenance, case)).filter(|ulps| *ulps > 0)
-                }
-                _ => None,
-            },
+            float64_ulps: passed_ulps(&judged, policy, case),
             reference: case.reference.clone(),
             hash: judged.key,
             verdict: judged.verdict,
@@ -78,4 +74,12 @@ pub fn verify_reverse_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, Ev
         unproven_sessions,
         unexercised_families: Vec::new(),
     })
+}
+
+/// The widest float limit a passed case relied on beyond the policy's, if any.
+fn passed_ulps(judged: &ReverseJudged, policy: &Policy, case: &LoadedCase) -> Option<u64> {
+    match (&judged.verdict, &judged.provenance) {
+        (Verdict::Passed, Some(provenance)) => relied_case_ulps(policy, provenance, case),
+        _ => None,
+    }
 }
