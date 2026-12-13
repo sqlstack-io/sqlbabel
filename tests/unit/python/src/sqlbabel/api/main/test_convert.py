@@ -165,6 +165,34 @@ DATED: str = "SELECT CURRENT_DATE() AS d"
             expected_converted=False,
         ),
         CommandLineTestCase(
+            description="a DuckDB query for BigQuery that needs no temporary function",
+            sql="SELECT abs(-7) AS r",
+            arguments=("--no-config", "--dialect", "duckdb", "--target", "bigquery"),
+            options=ConvertOptions(no_config=True, dialect="duckdb", target="bigquery"),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
+            description="a DuckDB query for BigQuery that calls a temporary function",
+            sql="SELECT gcd(12, 18) AS r",
+            arguments=("--no-config", "--dialect", "duckdb", "--target", "bigquery"),
+            options=ConvertOptions(no_config=True, dialect="duckdb", target="bigquery"),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
+            description="a view body that would call a temporary function",
+            sql="SELECT gcd(12, 18) AS r",
+            arguments=("--no-config", "--dialect", "duckdb", "--target", "bigquery", "--view"),
+            options=ConvertOptions(no_config=True, dialect="duckdb", target="bigquery", view=True),
+            expected_converted=False,
+        ),
+        CommandLineTestCase(
+            description="a view body that needs no temporary function",
+            sql="SELECT abs(-7) AS r",
+            arguments=("--no-config", "--dialect", "duckdb", "--target", "bigquery", "--view"),
+            options=ConvertOptions(no_config=True, dialect="duckdb", target="bigquery", view=True),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
             description="a Databricks query no Databricks rule proves",
             sql="SELECT uuid() AS r",
             arguments=("--no-config", "--dialect", "databricks"),
@@ -186,6 +214,33 @@ def test_given_the_same_options_when_converting_then_the_report_is_the_command_l
     assert conversion.converted is test_case.expected_converted
     assert len(conversion.diagnostics) == len(conversion.report["refusals"])
     assert conversion.divergence_failures == conversion.report["divergence_failures"]
+    assert conversion.setup == tuple(conversion.report["setup"])
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase(
+            description="two calls need one temporary function",
+            sql="SELECT gcd(12, 18) AS r, gcd(4, 6) AS s",
+            expected_converted=True,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_duckdb_call_bigquery_has_no_function_for_when_converted_then_setup_defines_it_apart(
+    test_case: BindCheckTestCase,
+) -> None:
+    conversion: Conversion = sqlbabel.convert(
+        sql=test_case.sql,
+        options=ConvertOptions(no_config=True, dialect="duckdb", target="bigquery"),
+    )
+    assert conversion.converted is test_case.expected_converted
+    assert len(conversion.setup) == 1
+    assert conversion.setup[0].startswith("CREATE TEMP FUNCTION sqlbabel_")
+    assert "LANGUAGE js" in conversion.setup[0]
+    assert conversion.macros == ()
+    assert "CREATE" not in conversion.sql
 
 
 @pytest.mark.parametrize(

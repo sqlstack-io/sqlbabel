@@ -55,6 +55,8 @@ pub const TARGET_ERROR: &str =
     "--dialect duckdb takes --target bigquery, and --target bigquery takes --dialect duckdb";
 /// Why `--bind` exits 2 with a dialect other than SQLite.
 pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite";
+/// Why `--view` exits 2 with another source dialect.
+pub const VIEW_DIALECT_ERROR: &str = "--view takes --dialect duckdb --target bigquery";
 /// Why `--dialect postgres` exits 2 with a Snowflake-only option.
 pub const POSTGRES_OPTIONS_ERROR: &str = "--dialect postgres takes no project, schema, override, verified-override or python-runtime option";
 /// Every construct family, to read a provenance key's prefix back.

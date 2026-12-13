@@ -59,6 +59,7 @@ class Conversion:
     notes: tuple[str, ...]
     rendered: str
     report: Mapping[str, Any]
+    setup: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -81,3 +82,5 @@ class ConvertOptions:
     max_call_depth: int | None = None
     bind_check: bool = True
     dialect: str = "snowflake"
+    target: str = "duckdb"
+    view: bool = False

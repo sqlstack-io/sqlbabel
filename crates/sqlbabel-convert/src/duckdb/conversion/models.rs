@@ -271,6 +271,8 @@ pub struct DuckdbOptions {
     pub case_mapping: bool,
     /// Read JSON numbers with the text they are stored as, where DuckDB re-prints them.
     pub json_number_text: bool,
+    /// The SQL defines a view, which cannot call the temporary functions some conversions define: refuse those.
+    pub view: bool,
 }
 
 /// BigQuery SQL for one DuckDB statement, and what the conversion relied on.
@@ -278,6 +280,8 @@ pub struct DuckdbOptions {
 pub struct Converted {
     /// The BigQuery SQL.
     pub sql: String,
+    /// The statements to run first: each temporary JavaScript function the SQL calls, defined once.
+    pub setup: Vec<String>,
     /// Each result column's name and DuckDB type.
     pub columns: Vec<(String, DuckdbType)>,
     /// The rules applied.

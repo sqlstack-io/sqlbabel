@@ -1,3 +1,4 @@
+pub(crate) mod case_comparator;
 pub(crate) mod claim_verdicts;
 pub(crate) mod divergence_error;
 pub mod judge_recording;
