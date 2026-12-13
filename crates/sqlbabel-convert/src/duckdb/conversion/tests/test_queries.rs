@@ -679,6 +679,11 @@ fn given_duckdb_table_functions_in_from_when_converted_then_bigquery_unnests_the
             expected_sql: "SELECT d AS x, x * 2 AS r FROM input",
         },
         ConvertTestCase {
+            description: "DISTINCT ON keeps each group's first row in the query's order, which a distinct key leaves without ties",
+            query: "SELECT DISTINCT ON (g) g, x FROM input ORDER BY g, ordinal",
+            expected_sql: "SELECT g, x FROM input WHERE TRUE QUALIFY ROW_NUMBER() OVER (PARTITION BY g ORDER BY g, ordinal) = 1 ORDER BY g, ordinal",
+        },
+        ConvertTestCase {
             description: "a select-list unnest without FROM reads its list alone",
             query: "SELECT unnest(generate_series(1, 3)) AS r",
             expected_sql: "SELECT unnested AS r FROM UNNEST(GENERATE_ARRAY(1, 3)) AS unnested",
@@ -766,6 +771,16 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             description: "an alias that is also a clock's name",
             query: "SELECT 2 AS current_date, current_date AS r FROM input",
             expected_reason: "both an earlier result and an outer column or a clock",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON whose order may tie rows that differ, of which DuckDB keeps any",
+            query: "SELECT DISTINCT ON (g) g, x FROM input ORDER BY x + 1",
+            expected_reason: "may tie rows that differ",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON a DOUBLE, whose zeros and NaNs DuckDB groups otherwise",
+            query: "SELECT DISTINCT ON (d) d, x FROM input ORDER BY ordinal",
+            expected_reason: "DOUBLE",
         },
         RefuseTestCase {
             description: "a result named as unnest's rows are read",

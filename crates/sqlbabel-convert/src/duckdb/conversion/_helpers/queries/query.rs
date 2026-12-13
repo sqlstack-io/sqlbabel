@@ -93,6 +93,7 @@ fn select(
             "offset",
             "fetch",
             "joins",
+            "distinct_on",
         ],
     )?;
     let _rule = log.rule(QUERY_RULE);
@@ -132,7 +133,7 @@ fn select(
         .iter()
         .map(|(name, emitted)| output(name, emitted))
         .collect();
-    let distinct = match flag(select, "distinct") {
+    let distinct = match flag(select, "distinct") && list(select, "distinct_on").is_empty() {
         true => {
             let types: Columns = outputs
                 .iter()
@@ -235,6 +236,7 @@ fn select(
         options,
         aggregates: true,
     };
+    sql.push_str(&distinct_on(select, sorting, !filters.is_empty())?);
     sql.push_str(&order_and_limit(select, sorting)?);
     Ok((sql, columns))
 }
@@ -265,6 +267,57 @@ pub(crate) fn order_and_limit(select: &Payload, sorting: Site<'_>) -> Result<Str
     };
     sql.push_str(&row_limit(select, ordered, counting)?);
     Ok(sql)
+}
+
+/// `DISTINCT ON (keys)` as BigQuery's `QUALIFY ROW_NUMBER() OVER (PARTITION BY keys ORDER BY ...) = 1`, after `WHERE TRUE` where nothing else filters, as `QUALIFY` needs: DuckDB keeps the first row of each group of keys in the query's order, which must leave no tie between rows that differ, since DuckDB keeps whichever tied row comes first. Keys compare as in DuckDB only where `distinct_columns` takes their types. Empty where the query has no `DISTINCT ON`.
+fn distinct_on(select: &Payload, sorting: Site<'_>, filtered: bool) -> Result<String, Refusal> {
+    let keys = list(select, "distinct_on");
+    if keys.is_empty() {
+        return Ok(String::new());
+    }
+    let refusal = |reason: &str| {
+        Err(outside(
+            "select",
+            format!("no rule converts DISTINCT ON {reason}"),
+        ))
+    };
+    if ["group_by", "having", "qualify"]
+        .iter()
+        .any(|name| !field(select, name).is_null())
+    {
+        return refusal("with grouping or QUALIFY");
+    }
+    let row = Site {
+        outputs: false,
+        aggregates: false,
+        ..sorting
+    };
+    let keys: Vec<Emitted> = keys
+        .iter()
+        .map(|key| expression(key, row))
+        .collect::<Result<_, _>>()?;
+    let types: Columns = keys
+        .iter()
+        .map(|key| (key.sql.clone(), key.data_type))
+        .collect();
+    distinct_columns(&types)?;
+    let order_by = match select.get("order_by").filter(|order| !order.is_null()) {
+        Some(order_by) => understood(order_by, "order_by", &["expressions"])?,
+        None => return refusal("without ORDER BY, as DuckDB keeps any row of each group"),
+    };
+    let (order, emitted) = ordering(list(order_by, "expressions"), sorting)?;
+    if !without_ties(&emitted, sorting.scope) {
+        return refusal("whose ORDER BY may tie rows that differ");
+    }
+    let partition: Vec<String> = keys.into_iter().map(|key| key.sql).collect();
+    let opening = match filtered {
+        true => "",
+        false => " WHERE TRUE",
+    };
+    Ok(format!(
+        "{opening} QUALIFY ROW_NUMBER() OVER (PARTITION BY {} ORDER BY {order}) = 1",
+        partition.join(", ")
+    ))
 }
 
 /// Refuses removing duplicates over a column BigQuery compares unlike DuckDB or cannot compare: a DOUBLE, whose zeros and NaNs DuckDB keeps under whichever comes first, a list, a STRUCT or JSON.
