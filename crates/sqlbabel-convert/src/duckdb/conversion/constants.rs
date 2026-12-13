@@ -666,3 +666,5 @@ pub const JSON_GROUP_NULL_KEY_ERROR: &str =
     "Invalid Input Error: json_group_object key cannot be NULL";
 /// A guard's message where an unordered JSON group holds values that differ, whose order DuckDB takes from the order rows arrive.
 pub const ROW_ORDER_ERROR: &str = "DuckDB writes a group's values in the order rows arrive, and these rows hold values that differ";
+/// Why a prepared statement or its parameters are refused.
+pub const PARAMETER_REFUSAL: &str = "BigQuery binds a query parameter through the request that runs the query, which a conversion of SQL text cannot carry";

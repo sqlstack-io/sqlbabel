@@ -456,6 +456,14 @@ fn given_a_transaction_or_variable_bigquery_runs_otherwise_when_converted_then_i
             expected_reason: "getvariable",
         },
         EffectRefuseTestCase {
+            description: "a prepared statement and its EXECUTE",
+            statements: &[
+                "PREPARE p AS INSERT INTO t VALUES ($1, 'w')",
+                "EXECUTE p(4)",
+            ],
+            expected_reason: "binds a query parameter",
+        },
+        EffectRefuseTestCase {
             description: "a setting",
             statements: &["SET threads = 1"],
             expected_reason: "a setting",

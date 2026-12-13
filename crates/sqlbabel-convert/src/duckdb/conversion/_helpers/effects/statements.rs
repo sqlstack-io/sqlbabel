@@ -19,7 +19,7 @@ use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::EFFECT_RULE;
+use crate::duckdb::conversion::constants::{EFFECT_RULE, PARAMETER_REFUSAL};
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted};
 
 /// Where an effect statement is converted: the rules' record and what the caller allows.
@@ -42,6 +42,9 @@ pub(crate) fn effect_statement(
         }
         Some(("set_statement", payload)) => return set_variable(payload, catalog, context),
         Some(("reset_statement", payload)) => return reset_variable(payload, catalog),
+        Some((kind @ ("prepare" | "execute"), _)) => {
+            return Err(refused(kind, PARAMETER_REFUSAL.to_owned()));
+        }
         Some((
             kind @ ("create_table" | "create_view" | "create_schema" | "alter_table" | "drop_table"
             | "drop_view"),

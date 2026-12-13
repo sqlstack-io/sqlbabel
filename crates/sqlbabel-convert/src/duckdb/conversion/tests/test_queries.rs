@@ -977,6 +977,11 @@ fn given_a_star_option_naming_no_one_column_when_converted_then_it_is_refused() 
             expected_reason: "without an alias",
         },
         RefuseTestCase {
+            description: "a nearest join, which keeps any rows of equal distance",
+            query: "SELECT a.x AS i FROM input AS a JOIN input AS b NEAREST 1 BY DISTANCE abs(a.x - b.x)",
+            expected_reason: "nearest join keeps any k right rows",
+        },
+        RefuseTestCase {
             description: "a star qualified by a relation the block does not read",
             query: "SELECT c.* FROM input a",
             expected_reason: "names no one relation",

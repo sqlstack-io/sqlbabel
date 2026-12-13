@@ -37,7 +37,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    CASE_KIND, FUNCTION_KIND, IN_KIND, LITERAL_RULE, WITHIN_GROUP_KIND,
+    CASE_KIND, FUNCTION_KIND, IN_KIND, LITERAL_RULE, PARAMETER_REFUSAL, WITHIN_GROUP_KIND,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
@@ -67,6 +67,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             }
             Ok(null())
         }
+        "parameter" => Err(refused("parameter", PARAMETER_REFUSAL.to_owned())),
         "array" => list_literal(payload, site),
         "struct" => struct_literal(payload, site),
         "tuple" => tuple(payload, site),

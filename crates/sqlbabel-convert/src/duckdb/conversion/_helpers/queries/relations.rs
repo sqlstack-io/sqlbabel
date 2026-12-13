@@ -523,6 +523,12 @@ fn join(
     later: &[Value],
     (log, options): (&ProvenanceLog, DuckdbOptions),
 ) -> Result<Relations, Refusal> {
+    if !node["nearest_by"].is_null() {
+        return Err(refused(
+            "join",
+            "a nearest join keeps any k right rows among those at equal distance, in an order DuckDB does not document, and BigQuery has no row identity to keep the same ones".to_owned(),
+        ));
+    }
     let join = understood(node, "join", &["kind", "on", "this", "by_type"])?;
     let kind = field(join, "kind").as_str().unwrap_or_default();
     if let Value::Object(by_type) = field(join, "by_type") {
