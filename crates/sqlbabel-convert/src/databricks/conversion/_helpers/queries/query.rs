@@ -40,7 +40,7 @@ use crate::databricks::conversion::constants::{
     SET_OPERATION_RULE, SHAPE_EQUALITY, SHAPE_RESULT_ERROR, SHAPE_TEXT_DIVERGENCE, UNION_KIND,
     VALUES_KIND, WINDOW_KIND,
 };
-use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
+use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Output};
 
 /// A common table expression: its name as written, its DuckDB definition and its columns.
 #[derive(Clone)]
@@ -61,7 +61,7 @@ pub(crate) fn statement(
     node: &Value,
     log: &ProvenanceLog,
 ) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
-    query(node, log, &[], true)
+    query(node, log, &[], Output::Written)
 }
 
 /// The DuckDB SQL of a query reading the tables and views an effect case defined, by name, columns and whether each is a view, and its columns; its values stay DuckDB values, for a statement to store.
@@ -81,7 +81,7 @@ pub(crate) fn defined_query(
             stored: !*view,
         })
         .collect();
-    query(node, log, &outer, false)
+    query(node, log, &outer, Output::Kept)
 }
 
 /// The DuckDB SQL and columns of a subquery in an expression, which reads no table or column of the query around it; its columns name no result column for a divergence.
@@ -89,20 +89,20 @@ pub(crate) fn subquery(
     node: &Value,
     log: &ProvenanceLog,
 ) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
-    log.without_column_divergences(|| query(node, log, &[], false))
+    log.without_column_divergences(|| query(node, log, &[], Output::Kept))
 }
 
-/// A query: one block or a set operation of blocks, reading the common tables `outer` defines; a `top` query's results are written as Databricks returns them, a nested one's kept as DuckDB values.
+/// A query: one block or a set operation of blocks, reading the common tables `outer` defines; its results written as Databricks returns them when `output` is the statement's, else kept as DuckDB values.
 fn query(
     node: &Value,
     log: &ProvenanceLog,
     outer: &[Table],
-    top: bool,
+    output: Output,
 ) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
     match node_kind(node) {
-        Some(("select", payload)) => select(payload, log, outer, top),
+        Some(("select", payload)) => select(payload, log, outer, output),
         Some((kind @ ("union" | "intersect" | "except"), payload)) => {
-            set_operation(kind, payload, log, (outer, top))
+            set_operation(kind, payload, log, (outer, output))
         }
         Some((VALUES_KIND, payload)) => {
             let values = understood(payload, VALUES_KIND, &["expressions"])?;
@@ -112,9 +112,9 @@ fn query(
                 .iter()
                 .map(|(name, data_type)| {
                     let value = column_read(None, name, *data_type);
-                    let value = match top {
-                        true => rendered(&value, log),
-                        false => value.sql,
+                    let value = match output {
+                        Output::Written => rendered(&value, log),
+                        Output::Read | Output::Kept => value.sql,
                     };
                     format!("{value} AS {}", quoted(name))
                 })
@@ -137,7 +137,7 @@ fn select(
     payload: &Value,
     log: &ProvenanceLog,
     outer: &[Table],
-    top: bool,
+    output: Output,
 ) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
     let select = understood(
         payload,
@@ -234,9 +234,7 @@ fn select(
     for column in 0..outputs.len() {
         log.column_divergences(sources.clone(), column);
     }
-    if outputs.is_empty() {
-        return Err(refused("select", "the query projects nothing".to_owned()));
-    }
+    written_outputs(&outputs, output, flag(select, "distinct"))?;
     if flag(select, "distinct")
         && let Some(reason) = outputs
             .iter()
@@ -252,9 +250,9 @@ fn select(
     let items: Vec<String> = outputs
         .iter()
         .map(|(name, emitted)| {
-            let value = match top {
-                true => rendered(emitted, log),
-                false => emitted.sql.clone(),
+            let value = match output {
+                Output::Written => rendered(emitted, log),
+                Output::Read | Output::Kept => emitted.sql.clone(),
             };
             format!("{value} AS {}", quoted(name))
         })
@@ -392,7 +390,7 @@ fn set_operation(
     kind: &str,
     payload: &Value,
     log: &ProvenanceLog,
-    (outer, top): (&[Table], bool),
+    (outer, output): (&[Table], Output),
 ) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
     let operation = understood(
         payload,
@@ -408,8 +406,12 @@ fn set_operation(
     };
     let tables: Vec<Table> = outer.iter().chain(&own).cloned().collect();
     let mark = log.divergence_mark();
-    let (left, columns) = query(field(operation, "left"), log, &tables, top)?;
-    let (right, right_columns) = query(field(operation, "right"), log, &tables, top)?;
+    let branches_output = match output {
+        Output::Read => Output::Kept,
+        output => output,
+    };
+    let (left, columns) = query(field(operation, "left"), log, &tables, branches_output)?;
+    let (right, right_columns) = query(field(operation, "right"), log, &tables, branches_output)?;
     let branches = mark..log.divergence_mark();
     let types = |columns: &[(String, DatabricksType)]| -> Vec<DatabricksType> {
         columns.iter().map(|(_, data_type)| *data_type).collect()
@@ -465,7 +467,8 @@ fn set_operation(
         ..Scope::reading(None, columns.clone())
     };
     if let Some(order_by) = operation.get("order_by").filter(|order| !order.is_null()) {
-        if top && columns.iter().any(|(_, data_type)| data_type.is_interval()) {
+        if output == Output::Written && columns.iter().any(|(_, data_type)| data_type.is_interval())
+        {
             return Err(refused(
                 "order_by",
                 "no rule orders a set operation returning an interval, which its result writes as text"
@@ -632,7 +635,7 @@ fn common_tables(
             true => fixture(&name, body, log)?,
             false => {
                 let visible: Vec<Table> = outer.iter().chain(&tables).cloned().collect();
-                let (sql, columns) = query(body, log, &visible, false)?;
+                let (sql, columns) = query(body, log, &visible, Output::Read)?;
                 Table {
                     sql: format!("{} AS ({sql})", quoted(&name)),
                     name,
@@ -1043,7 +1046,7 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
                 Value::Null => AUTO_SUBQUERY_NAME.to_owned(),
                 alias => identifier(alias)?,
             };
-            let (sql, columns) = query(field(subquery, "this"), log, tables, false)?;
+            let (sql, columns) = query(field(subquery, "this"), log, tables, Output::Read)?;
             let sql = format!("({sql}) AS {}", quoted(&relation));
             Ok(Source {
                 name: relation,
@@ -1077,7 +1080,7 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
         Some(("pivot", pivot)) => {
             let inner = source(pivot.get("this").unwrap_or(&Value::Null), tables, log)?;
             let (select, name, grouped) = pivoted(pivot, &inner, log)?;
-            let (sql, columns) = query(&select, log, tables, false)?;
+            let (sql, columns) = query(&select, log, tables, Output::Kept)?;
             let two_phase = columns[grouped..].iter().all(|(_, data_type)| {
                 data_type.is_numeric() || *data_type == DatabricksType::Boolean
             });
@@ -1247,7 +1250,41 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
             }
         },
     };
-    let untyped = named.iter().find(|(_, emitted)| match emitted.data_type {
+    Ok(named)
+}
+
+/// Refuses a block projecting nothing, and a column of `outputs` no rule writes as Databricks returns it, unless a query around reads it, which keeps it a DuckDB value, without DISTINCT comparing it.
+fn written_outputs(
+    outputs: &[(String, Emitted)],
+    output: Output,
+    distinct: bool,
+) -> Result<(), Refusal> {
+    if outputs.is_empty() {
+        return Err(refused("select", "the query projects nothing".to_owned()));
+    }
+    let Some((name, emitted)) = outputs
+        .iter()
+        .find(|(_, emitted)| unwritten(emitted.data_type))
+    else {
+        return Ok(());
+    };
+    let kind = emitted.data_type.name();
+    match (output, distinct) {
+        (Output::Read, false) => Ok(()),
+        (Output::Read, true) => Err(refused(
+            "select",
+            format!("no rule compares the {kind} column `{name}` for DISTINCT as Databricks does"),
+        )),
+        (Output::Written | Output::Kept, _) => Err(refused(
+            "select",
+            format!("no rule writes the {kind} result column `{name}` as Databricks returns it"),
+        )),
+    }
+}
+
+/// Whether no rule writes a column of `data_type` as Databricks returns it.
+fn unwritten(data_type: DatabricksType) -> bool {
+    match data_type {
         DatabricksType::Array(element) => {
             element != Element::Float && !RENDERED_ELEMENTS.contains(&element)
         }
@@ -1258,16 +1295,6 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
         DatabricksType::Struct(fields) => !rendered_fields(fields),
         DatabricksType::StructArray(_) => true,
         _ => false,
-    });
-    match untyped {
-        Some((name, emitted)) => Err(refused(
-            "select",
-            format!(
-                "no rule writes the {} result column `{name}` as Databricks returns it",
-                emitted.data_type.name()
-            ),
-        )),
-        None => Ok(named),
     }
 }
 

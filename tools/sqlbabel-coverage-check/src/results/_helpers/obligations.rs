@@ -338,7 +338,11 @@ pub(crate) fn obligation_states(
                 continue;
             }
             match outcomes.get(reference) {
-                Some(outcome) => met &= outcome.matches() && shows(obligation.expected(), *outcome),
+                Some(outcome) => {
+                    met &= (outcome.matches()
+                        || *outcome == StatementOutcome::MatchingWithinEstimate)
+                        && shows(obligation.expected(), *outcome);
+                }
                 None => problems.push(format!(
                     "obligation {}: no recorded statement is the case {case}",
                     obligation.id
@@ -361,7 +365,11 @@ pub(crate) fn obligation_states(
                 !neutral(reference)
                     && matches!(
                         outcome(reference),
-                        Some(StatementOutcome::Matching | StatementOutcome::MatchingWithinUlps)
+                        Some(
+                            StatementOutcome::Matching
+                                | StatementOutcome::MatchingWithinUlps
+                                | StatementOutcome::MatchingWithinEstimate
+                        )
                     )
             });
             met &= !errs || rows;
@@ -385,10 +393,15 @@ pub(crate) fn obligation_states(
 
 /// Whether a matching `outcome` is what `expects` asks of a cited case.
 fn shows(expects: Expects, outcome: StatementOutcome) -> bool {
-    use StatementOutcome::{Matching, MatchingError, MatchingRejection, MatchingWithinUlps};
+    use StatementOutcome::{
+        Matching, MatchingError, MatchingRejection, MatchingWithinEstimate, MatchingWithinUlps,
+    };
     match expects {
         Expects::Either => true,
-        Expects::Rows => matches!(outcome, Matching | MatchingWithinUlps),
+        Expects::Rows => matches!(
+            outcome,
+            Matching | MatchingWithinUlps | MatchingWithinEstimate
+        ),
         Expects::Rejection => matches!(outcome, MatchingError | MatchingRejection),
     }
 }

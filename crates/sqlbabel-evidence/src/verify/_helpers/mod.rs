@@ -1,5 +1,6 @@
 pub(crate) mod compile_errors;
 pub(crate) mod error_check;
+pub(crate) mod estimates;
 pub(crate) mod judge;
 pub(crate) mod layout_check;
 pub(crate) mod messages;

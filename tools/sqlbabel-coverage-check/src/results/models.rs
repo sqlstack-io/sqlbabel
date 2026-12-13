@@ -128,6 +128,8 @@ pub enum StatementOutcome {
     Matching,
     /// DuckDB returned the recorded rows, with floats within a declared last-place tolerance.
     MatchingWithinUlps,
+    /// DuckDB returned the exact value where the source recorded an estimate within its documented bound of it. Never counted as matching.
+    MatchingWithinEstimate,
     /// DuckDB raised the same kind of error Snowflake recorded.
     MatchingError,
     /// Only types were recorded, or only Snowflake ran: no DuckDB result was compared.
@@ -498,6 +500,8 @@ pub struct ResultsFiles {
     pub argument_types: BTreeMap<String, BTreeSet<String>>,
     /// The constructs of the policy's divergences that let a result differ within ULPs: a statement matching only within ULPs counts for the forms they reach and neither for nor against its other forms. Empty until a policy is read, which charges every linked form.
     pub tolerance: BTreeSet<String>,
+    /// The constructs of the policy's estimate divergences, a subset of `tolerance`: each form they reach reads at most as matching within its estimate.
+    pub estimates: BTreeSet<String>,
     /// SHA-256 of the policy file `tolerance` comes from; empty without one.
     pub policy_sha256: String,
     /// The citations `unreached-citations.toml` lists, as `<obligation> <case>`: each counts unmet.
@@ -719,6 +723,8 @@ pub enum ResultState {
     Matching,
     /// As `Matching`, but some statement returns the rows only within a declared float tolerance.
     MatchingWithinUlps,
+    /// As `Matching`, but the source estimates its value, and some statement shows a recorded estimate differing within the documented bound. Wins over within ULPs; never counted as matching.
+    MatchingWithinEstimate,
     /// As `Matching` once the statements of signed-off declared-refusal groups are set aside: DuckDB raises on those where the source returned rows. A form matching only within ULPs stays `MatchingWithinUlps`. Never counted as matching.
     MatchingWithDeclaredRefusals,
     /// None refused or differs, and none returns compared rows: only types or matching errors.
@@ -763,6 +769,7 @@ pub struct FormTally {
     pub translatable: usize,
     pub matching: usize,
     pub matching_within_ulps: usize,
+    pub matching_within_estimate: usize,
     pub matching_with_declared_refusals: usize,
     pub syntax_only: usize,
     pub refused: usize,
@@ -782,6 +789,8 @@ pub struct StatementTally {
     pub matching_rows: usize,
     /// DuckDB returned the recorded rows within a declared number of units in the last place.
     pub matching_within_ulps: usize,
+    /// DuckDB returned the exact value where the recorded estimate differs within its bound; not in `matching`.
+    pub matching_within_estimate: usize,
     /// Both sides raised the same kind of error.
     pub matching_errors: usize,
     pub by_outcome: BTreeMap<StatementOutcome, usize>,

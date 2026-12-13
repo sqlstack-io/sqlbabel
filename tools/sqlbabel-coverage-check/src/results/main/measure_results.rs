@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use crate::formats::models::SyntaxCoverage;
-use crate::results::_helpers::links::{charged_forms, checked_function_index};
+use crate::results::_helpers::links::{checked_function_index, tolerance_forms};
 use crate::results::_helpers::obligations::{cited_cases, obligation_states};
 use crate::results::_helpers::report::{
     accepted_statements, assemble, convert_refused_statements, credit_rejections, form_results,
@@ -35,13 +35,18 @@ pub fn measure_results(
     let statements = statements.as_slice();
     let functions =
         checked_function_index((coverage, &files.argument_types), statements, &files.links)?;
-    let charged = charged_forms(statements, &functions, (&files.links, &files.tolerance))?;
+    let (charged, estimated) = tolerance_forms(statements, &functions, files)?;
     let links = link_all(statements, (&functions, &charged), files)?;
     let [unreached, cited_forms, setup_keys] = cited_cases(files, statements, &functions)?;
     let accepted = accepted_statements(files, statements)?;
     let set_aside: BTreeSet<&str> = accepted.union(&refused).copied().collect();
     let states = obligation_states(files, statements, (&charged, &set_aside))?;
-    let results = form_results(coverage, files, (statements, &links, &set_aside), &states)?;
+    let results = form_results(
+        coverage,
+        files,
+        (statements, &links, &set_aside),
+        (&states, &estimated),
+    )?;
     let mut report = assemble(
         files,
         functions,

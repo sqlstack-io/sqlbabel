@@ -493,6 +493,17 @@ pub(crate) struct Emitted {
     pub(crate) srid: Option<String>,
 }
 
+/// Where a query's result columns go, which decides the column types a rule must write.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Output {
+    /// The statement's result, written as Databricks returns it.
+    Written,
+    /// A derived table or common table the query around it reads, kept as DuckDB values.
+    Read,
+    /// Any other nested query, kept as DuckDB values: a subquery in an expression, a set operation's branches below the result, a PIVOT's grouping, or rows a statement stores.
+    Kept,
+}
+
 /// A literal as written: a number, with its sign, or a string's value.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Literal {

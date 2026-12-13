@@ -1,3 +1,4 @@
+use sqlbabel_diagnostics::provenance::models::Estimate;
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::databricks::conversion::models::DatabricksType;
@@ -22,6 +23,14 @@ pub(crate) struct RefuseTestCase {
     pub(crate) description: &'static str,
     pub(crate) query: &'static str,
     pub(crate) expected_reason: &'static str,
+}
+
+/// A query over the fixture calling an approximate aggregate, text its conversion must hold, and the estimate it declares.
+pub(crate) struct EstimateTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_sql: &'static str,
+    pub(crate) expected_estimate: Estimate,
 }
 
 /// A query over the fixture and the divergences its conversion relies on.

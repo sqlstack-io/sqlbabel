@@ -288,6 +288,18 @@ fn divergence_problems(name: &str, divergence: &Divergence) -> Vec<String> {
             ));
         }
     }
+    if divergence.estimate && divergence.failure != DivergenceFailure::Value {
+        found.push(format!(
+            "divergence `{name}` is an estimate, whose failure is a different value"
+        ));
+    }
+    if divergence.estimate
+        && (divergence.float64_ulps > 0 || !divergence.float64_family_ulps.is_empty())
+    {
+        found.push(format!(
+            "divergence `{name}` is an estimate, judged by its recorded bound, so it sets no float limit"
+        ));
+    }
     if (divergence.float64_ulps > 0 || !divergence.float64_family_ulps.is_empty())
         && divergence.failure == DivergenceFailure::Loud
     {
