@@ -1052,9 +1052,16 @@ pub(crate) fn fixture_cte(
     };
     let mut names: Vec<String> = Vec::new();
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
-    if let Some((aliases, tuples)) = values_fixture(field(cte, "this")) {
-        names = aliases.iter().map(identifier).collect::<Result<_, _>>()?;
-        for tuple in tuples {
+    if let Some(subquery) = fixture_subquery(field(cte, "this"))? {
+        names = list(subquery, "column_aliases")
+            .iter()
+            .map(identifier)
+            .collect::<Result<_, _>>()?;
+        let Some(("values", values)) = node_kind(field(subquery, "this")) else {
+            return Err(not_fixture(&name));
+        };
+        let values = understood(values, "values", &["expressions"])?;
+        for tuple in list(values, "expressions") {
             let tuple = understood(tuple, "tuple", &["expressions"])?;
             let mut row: Vec<Emitted> = Vec::new();
             for cell in list(tuple, "expressions") {
@@ -1066,37 +1073,30 @@ pub(crate) fn fixture_cte(
             }
             rows.push(row);
         }
-        let (sql, scope) = constant_relation(&names, &rows, &not_fixture(&name))?;
-        return Ok((
-            format!("{} AS ({sql})", quoted(&name)),
-            Scope {
-                relation: Some(name),
-                ..scope
-            },
-        ));
-    }
-    let selects = union_rows(field(cte, "this"))?;
-    for (index, select) in selects.iter().enumerate() {
-        let select = understood(select, "select", &["expressions"])?;
-        let mut row: Vec<Emitted> = Vec::new();
-        for item in list(select, "expressions") {
-            let value = match node_kind(item) {
-                Some(("alias", alias)) => {
-                    let alias = understood(alias, "alias", &["this", "alias"])?;
-                    if index == 0 {
-                        names.push(identifier(field(alias, "alias"))?);
+    } else {
+        let selects = union_rows(field(cte, "this"))?;
+        for (index, select) in selects.iter().enumerate() {
+            let select = understood(select, "select", &["expressions"])?;
+            let mut row: Vec<Emitted> = Vec::new();
+            for item in list(select, "expressions") {
+                let value = match node_kind(item) {
+                    Some(("alias", alias)) => {
+                        let alias = understood(alias, "alias", &["this", "alias"])?;
+                        if index == 0 {
+                            names.push(identifier(field(alias, "alias"))?);
+                        }
+                        expression(field(alias, "this"), site)?
                     }
-                    expression(field(alias, "this"), site)?
+                    _ if index == 0 => return Err(not_fixture(&name)),
+                    _ => expression(item, site)?,
+                };
+                if value.constant.is_none() {
+                    return Err(not_fixture(&name));
                 }
-                _ if index == 0 => return Err(not_fixture(&name)),
-                _ => expression(item, site)?,
-            };
-            if value.constant.is_none() {
-                return Err(not_fixture(&name));
+                row.push(value);
             }
-            row.push(value);
+            rows.push(row);
         }
-        rows.push(row);
     }
     let (sql, scope) = constant_relation(&names, &rows, &not_fixture(&name))?;
     Ok((
@@ -1170,35 +1170,28 @@ pub(crate) fn constant_relation(
     Ok((sql, scope))
 }
 
-/// The column list and rows of an input fixture written `SELECT * FROM (VALUES (...), ...) AS t(c1, ...)`, as the PostgreSQL and Databricks conversions write one; `None` for a query of any other shape.
-fn values_fixture(node: &Value) -> Option<(&[Value], &[Value])> {
+/// The subquery in a `SELECT * FROM (...) AS t(c1, ...)` fixture, before checking its rows.
+fn fixture_subquery(node: &Value) -> Result<Option<&Payload>, Refusal> {
     let Some(("select", select)) = node_kind(node) else {
-        return None;
+        return Ok(None);
     };
-    let select = understood(select, "select", &["expressions", "from"]).ok()?;
+    let select = understood(select, "select", &["expressions", "from"])?;
     let [star] = list(select, "expressions") else {
-        return None;
+        return Ok(None);
     };
     let Some(("star", star)) = node_kind(star) else {
-        return None;
+        return Ok(None);
     };
-    understood(star, "star", &[]).ok()?;
-    let from = understood(field(select, "from"), "from", &["expressions"]).ok()?;
+    understood(star, "star", &[])?;
+    let from = understood(field(select, "from"), "from", &["expressions"])?;
     let [item] = list(from, "expressions") else {
-        return None;
+        return Ok(None);
     };
     let Some(("subquery", subquery)) = node_kind(item) else {
-        return None;
+        return Ok(None);
     };
-    let subquery = understood(subquery, "subquery", &["this", "alias", "column_aliases"]).ok()?;
-    let Some(("values", values)) = node_kind(field(subquery, "this")) else {
-        return None;
-    };
-    let values = understood(values, "values", &["expressions"]).ok()?;
-    Some((
-        list(subquery, "column_aliases"),
-        list(values, "expressions"),
-    ))
+    let subquery = understood(subquery, "subquery", &["this", "alias", "column_aliases"])?;
+    Ok(Some(subquery))
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.
