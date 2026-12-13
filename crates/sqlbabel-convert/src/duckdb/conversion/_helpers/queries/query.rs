@@ -9,16 +9,23 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{
     aggregate_calls, holds_aggregate,
 };
+use crate::duckdb::conversion::_helpers::expressions::datetimes::clock_sql;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
-use crate::duckdb::conversion::_helpers::queries::relations::{relations, values, with_clause};
+use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::queries::relations::{
+    holds_kind, relations, values, with_clause,
+};
 use crate::duckdb::conversion::_helpers::queries::set_operations::set_operation;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Grouping, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE};
+use crate::duckdb::conversion::constants::{
+    FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE, QUERY_RULE,
+    VOLATILE_FUNCTIONS, WINDOW_RULE,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
 /// The BigQuery SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -87,6 +94,7 @@ fn select(
             "offset",
             "fetch",
             "joins",
+            "distinct_on",
         ],
     )?;
     let _rule = log.rule(QUERY_RULE);
@@ -98,28 +106,14 @@ fn select(
     let mut scope = grouped_scope(select, reading.scope);
     scope.windows = named_windows(select)?;
     scope.grouping = grouping(select, &scope);
-    let mut outputs: Vec<(String, Emitted)> = Vec::new();
-    let mut keyed: Vec<Option<bool>> = Vec::new();
-    for item in list(select, "expressions") {
-        if let Some(("star", star)) = node_kind(item) {
-            understood(star, "star", &[])?;
-            for (name, read) in every_column(&scope)? {
-                outputs.push((name, read));
-                keyed.push(Some(true));
-            }
-            continue;
-        }
-        let site = Site {
-            log,
-            scope: &scope,
-            outputs: false,
-            options,
-            aggregates: true,
-        };
-        let (name, value) = projected(item, site, outputs.len() < scope.names.len())?;
-        outputs.push((name, returned(value, site)));
-        keyed.push(all_key(item, &scope));
-    }
+    let site = Site {
+        log,
+        scope: &scope,
+        outputs: false,
+        options,
+        aggregates: true,
+    };
+    let (outputs, keyed, unnested) = projection(select, payload, site)?;
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
@@ -140,7 +134,7 @@ fn select(
         .iter()
         .map(|(name, emitted)| output(name, emitted))
         .collect();
-    let distinct = match flag(select, "distinct") {
+    let distinct = match flag(select, "distinct") && list(select, "distinct_on").is_empty() {
         true => {
             let types: Columns = outputs
                 .iter()
@@ -153,6 +147,7 @@ fn select(
     };
     let mut sql = format!("{prefix}SELECT {distinct}{}", items.join(", "));
     sql.push_str(&reading.sql);
+    sql.push_str(&unnest_from(unnested, &named, reading.sql.is_empty())?);
     let row = Site {
         log,
         scope: &scope,
@@ -242,6 +237,7 @@ fn select(
         options,
         aggregates: true,
     };
+    sql.push_str(&distinct_on(select, sorting, !filters.is_empty())?);
     sql.push_str(&order_and_limit(select, sorting)?);
     Ok((sql, columns))
 }
@@ -272,6 +268,110 @@ pub(crate) fn order_and_limit(select: &Payload, sorting: Site<'_>) -> Result<Str
     };
     sql.push_str(&row_limit(select, ordered, counting)?);
     Ok(sql)
+}
+
+/// `DISTINCT ON (keys)` as BigQuery's `QUALIFY ROW_NUMBER() OVER (PARTITION BY keys ORDER BY ...) = 1`, after `WHERE TRUE` where nothing else filters, as `QUALIFY` needs: DuckDB keeps the first row of each group of keys in the query's order, which must leave no tie between rows that differ, since DuckDB keeps whichever tied row comes first. Keys compare as in DuckDB only where `distinct_columns` takes their types. Empty where the query has no `DISTINCT ON`.
+fn distinct_on(select: &Payload, sorting: Site<'_>, filtered: bool) -> Result<String, Refusal> {
+    let keys = list(select, "distinct_on");
+    if keys.is_empty() {
+        return Ok(String::new());
+    }
+    let refusal = |reason: &str| {
+        Err(outside(
+            "select",
+            format!("no rule converts DISTINCT ON {reason}"),
+        ))
+    };
+    if ["group_by", "having", "qualify"]
+        .iter()
+        .any(|name| !field(select, name).is_null())
+    {
+        return refusal("with grouping or QUALIFY");
+    }
+    let order_by = match select.get("order_by").filter(|order| !order.is_null()) {
+        Some(order_by) => understood(order_by, "order_by", &["expressions"])?,
+        None => return refusal("without ORDER BY, as DuckDB keeps any row of each group"),
+    };
+    let sort_keys = list(order_by, "expressions");
+    if keys
+        .iter()
+        .chain(sort_keys.iter().map(sort_key))
+        .any(is_literal)
+    {
+        return refusal("by a constant, which DuckDB reads as a select-list position");
+    }
+    if let Some(name) = hiding_alias(select, sorting.scope)? {
+        return refusal(&format!(
+            "beside the result `{name}`, which hides a column or clock DuckDB's keys would read it for"
+        ));
+    }
+    let row = Site {
+        outputs: false,
+        aggregates: false,
+        ..sorting
+    };
+    let keys: Vec<Emitted> = keys
+        .iter()
+        .map(|key| expression(key, row))
+        .collect::<Result<_, _>>()?;
+    let types: Columns = keys
+        .iter()
+        .map(|key| (key.sql.clone(), key.data_type))
+        .collect();
+    distinct_columns(&types)?;
+    let (order, emitted) = ordering(sort_keys, sorting)?;
+    if !without_ties(&emitted, sorting.scope) {
+        return refusal("whose ORDER BY may tie rows that differ");
+    }
+    let partition: Vec<String> = keys.into_iter().map(|key| key.sql).collect();
+    let opening = match filtered {
+        true => "",
+        false => " WHERE TRUE",
+    };
+    Ok(format!(
+        "{opening} QUALIFY ROW_NUMBER() OVER (PARTITION BY {} ORDER BY {order}) = 1",
+        partition.join(", ")
+    ))
+}
+
+/// The expression an `ORDER BY` item sorts by.
+fn sort_key(ordered: &Value) -> &Value {
+    ordered.get("this").unwrap_or(ordered)
+}
+
+/// Whether `node` is a constant, in parentheses or not, which DuckDB reads as a select-list position.
+fn is_literal(node: &Value) -> bool {
+    match node_kind(node) {
+        Some(("literal", _)) => true,
+        Some(("paren", paren)) => paren.get("this").is_some_and(is_literal),
+        _ => false,
+    }
+}
+
+/// The first select-list alias naming a column of the relation, an outer column or a clock, other than the column it reads, which DuckDB's `DISTINCT ON` and sort keys read before any of those.
+fn hiding_alias(select: &Payload, scope: &Scope) -> Result<Option<String>, Refusal> {
+    for item in list(select, "expressions") {
+        let Some(("alias", alias)) = node_kind(item) else {
+            continue;
+        };
+        let alias = understood(alias, "alias", &["this", "alias"])?;
+        let name = identifier(field(alias, "alias"))?;
+        let same = match node_kind(field(alias, "this")) {
+            Some(("column", column)) => identifier(field(
+                understood(column, "column", &["name", "table"])?,
+                "name",
+            ))?
+            .eq_ignore_ascii_case(&name),
+            _ => false,
+        };
+        let hidden = scope.names_column(&name)
+            || scope.outer_read(None, &name).is_some()
+            || clock_sql(&name).is_some();
+        if hidden && !same {
+            return Ok(Some(name));
+        }
+    }
+    Ok(None)
 }
 
 /// Refuses removing duplicates over a column BigQuery compares unlike DuckDB or cannot compare: a DOUBLE, whose zeros and NaNs DuckDB keeps under whichever comes first, a list, a STRUCT or JSON.
@@ -360,6 +460,221 @@ fn row_limit(select: &Payload, ordered: Option<bool>, site: Site<'_>) -> Result<
     Ok(match offset.map(count).transpose()? {
         None | Some(0) => format!(" LIMIT {limit}"),
         Some(offset) => format!(" LIMIT {limit} OFFSET {offset}"),
+    })
+}
+
+/// A select-list unnest's list, the dimension `generate_subscripts` takes, and its alias.
+type Unnested<'a> = (&'a Value, Option<&'a Value>, Option<&'a Value>);
+
+/// A block's results, whether `GROUP BY ALL` keys each, and a select-list unnest's alias and `FROM` item.
+type Projection = (
+    Vec<(String, Emitted)>,
+    Vec<Option<bool>>,
+    Option<(String, String)>,
+);
+
+/// The select list's results with whether `GROUP BY ALL` keys each, `*` read as every column, and a select-list unnest's alias and `FROM` item.
+fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Projection, Refusal> {
+    let scope = site.scope;
+    let mut lateral = Scope {
+        lateral: true,
+        ..scope.clone()
+    };
+    let mut outputs: Vec<(String, Emitted)> = Vec::new();
+    let mut keyed: Vec<Option<bool>> = Vec::new();
+    let mut unnested: Option<(String, String)> = None;
+    unnest_block(select, payload)?;
+    for item in list(select, "expressions") {
+        if let Some(("star", star)) = node_kind(item) {
+            understood(star, "star", &[])?;
+            for (name, read) in every_column(scope)? {
+                outputs.push((name, read));
+                keyed.push(Some(true));
+            }
+            continue;
+        }
+        let listed = outputs.len() < scope.names.len();
+        let site = Site {
+            scope: &lateral,
+            ..site
+        };
+        let (name, value) = match unnest_item(item) {
+            Some(found) => {
+                let (name, value, from) = unnest_output(found, site, listed)?;
+                unnested = Some(from);
+                (name, value)
+            }
+            None => projected(item, site, listed)?,
+        };
+        let output = returned(value.clone(), site);
+        if !holds_function(item, VOLATILE_FUNCTIONS) {
+            lateral.outputs.push((name.clone(), value));
+        }
+        outputs.push((name, output));
+        keyed.push(all_key(item, scope));
+    }
+    Ok((outputs, keyed, unnested))
+}
+
+/// Whether `node` calls one of `names`, which are in lower case, compared without case.
+fn holds_function(node: &Value, names: &[&str]) -> bool {
+    match node {
+        Value::Object(map) => map.iter().any(|(key, value)| {
+            key == FUNCTION_KIND && calls(value, names) || holds_function(value, names)
+        }),
+        Value::Array(items) => items.iter().any(|item| holds_function(item, names)),
+        _ => false,
+    }
+}
+
+/// Whether a function call's name is one of `names`, which are in lower case.
+fn calls(function: &Value, names: &[&str]) -> bool {
+    function
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|name| names.contains(&name.to_ascii_lowercase().as_str()))
+}
+
+/// A select-list `unnest(list)` or `generate_subscripts(list, dimension)`, bare or under an alias: its list, the dimension of `generate_subscripts`, and the alias node; `None` for any other item.
+fn unnest_item(item: &Value) -> Option<Unnested<'_>> {
+    let (call, alias) = match node_kind(item) {
+        Some(("alias", alias)) => (field(alias.as_object()?, "this"), Some(alias)),
+        _ => (item, None),
+    };
+    let Some(("function", function)) = node_kind(call) else {
+        return None;
+    };
+    let function = function.as_object()?;
+    let name = field(function, "name").as_str()?.to_ascii_lowercase();
+    match (name.as_str(), list(function, "args")) {
+        ("unnest", [arg]) => Some((arg, None, alias)),
+        ("generate_subscripts", [arg, dimension]) => Some((arg, Some(dimension), alias)),
+        _ => None,
+    }
+}
+
+/// Refuses a block whose select-list `unnest` BigQuery's `UNNEST` in `FROM` does not repeat each row for: more than one, which DuckDB zips, or one beside grouping, an aggregate, a window or a row limit, which DuckDB applies before or after its rows otherwise.
+fn unnest_block(select: &Payload, payload: &Value) -> Result<(), Refusal> {
+    let refusal = |reason: &str| {
+        Err(outside(
+            "select",
+            format!("no rule converts a select-list unnest {reason}"),
+        ))
+    };
+    let unnests = list(select, "expressions")
+        .iter()
+        .filter(|item| unnest_item(item).is_some())
+        .count();
+    if unnests == 0 {
+        return Ok(());
+    }
+    if unnests > 1 {
+        return refusal("beside another, which DuckDB zips row by row");
+    }
+    let clauses = ["group_by", "having", "qualify", "limit", "offset", "fetch"];
+    if clauses.iter().any(|name| !field(select, name).is_null())
+        || !list(select, "distinct_on").is_empty()
+    {
+        return refusal(
+            "with grouping, QUALIFY, DISTINCT ON or a row limit, which tie its elements",
+        );
+    }
+    if holds_aggregate(field(select, "expressions"))
+        || holds_aggregate(field(select, "order_by"))
+        || holds_kind(payload, &["window_function"])
+    {
+        return refusal("beside an aggregate or a window");
+    }
+    Ok(())
+}
+
+/// A select-list `unnest(list)` as BigQuery's `UNNEST(list) AS alias` in `FROM`, each element a row as in DuckDB, a NULL or empty list leaving none, and `generate_subscripts(list, 1)` as `UNNEST` of the positions 1 to its length: the result's name, its value read under the alias, and the alias with the `FROM` item.
+fn unnest_output(
+    (arg, dimension, alias): Unnested<'_>,
+    site: Site<'_>,
+    listed: bool,
+) -> Result<(String, Emitted, (String, String)), Refusal> {
+    let name = match alias {
+        Some(alias) => identifier(field(
+            understood(alias, "alias", &["this", "alias"])?,
+            "alias",
+        ))?,
+        None if site.scope.anonymous || listed => String::new(),
+        None => {
+            return Err(refused(
+                "select",
+                "no rule names a select-list unnest without an alias, which DuckDB names by its text".to_owned(),
+            ));
+        }
+    };
+    let value = expression(arg, site)?;
+    let element = match value.data_type {
+        DuckdbType::List(element) | DuckdbType::Array { element, .. } => element.get(),
+        _ => {
+            return Err(outside(
+                "function",
+                "no rule converts unnest of a value other than a list".to_owned(),
+            ));
+        }
+    };
+    if element == DuckdbType::Null {
+        return Err(outside(
+            "function",
+            "no rule converts unnest of a list of untyped NULLs".to_owned(),
+        ));
+    }
+    let (array, element) = match dimension {
+        None => (value.sql, element),
+        Some(dimension) => subscripts(&value, dimension, site)?,
+    };
+    let alias = site.scope.fresh("unnested");
+    let from = format!("UNNEST({array}) AS {}", quoted(&alias));
+    let read = computed(quoted(&alias), element, true);
+    Ok((name, read, (alias, from)))
+}
+
+/// `generate_subscripts(list, 1)`'s positions as BigQuery's array, `GENERATE_ARRAY(1, ARRAY_LENGTH(list))`, NULL for a NULL list, which leaves no row; DuckDB rejects every other dimension. BigQuery raises past 1,048,576 positions.
+fn subscripts(
+    list: &Emitted,
+    dimension: &Value,
+    site: Site<'_>,
+) -> Result<(String, DuckdbType), Refusal> {
+    if expression(dimension, site)?.constant != Some(Constant::Int(1)) {
+        return Err(outside(
+            "function",
+            "no rule converts generate_subscripts of a dimension other than the constant 1"
+                .to_owned(),
+        ));
+    }
+    site.log
+        .divergence(LIST_SIZE_DIVERGENCE, "generate_subscripts");
+    Ok((
+        format!("GENERATE_ARRAY(1, ARRAY_LENGTH({}))", list.sql),
+        DuckdbType::BIGINT,
+    ))
+}
+
+/// The `FROM` text a select-list unnest adds: `, UNNEST(...) AS alias` after the block's relations, or `FROM UNNEST(...)` without any (`alone`); refused where a result shares the alias, which BigQuery's `ORDER BY` would read as the result.
+fn unnest_from(
+    unnested: Option<(String, String)>,
+    named: &[(String, Emitted)],
+    alone: bool,
+) -> Result<String, Refusal> {
+    let Some((alias, from)) = unnested else {
+        return Ok(String::new());
+    };
+    if named
+        .iter()
+        .any(|(name, _)| name.eq_ignore_ascii_case(&alias))
+    {
+        return Err(outside(
+            "select",
+            format!("a result is named `{alias}`, the name unnest's rows are read under"),
+        ));
+    }
+    Ok(match alone {
+        true => format!(" FROM {from}"),
+        false => format!(", {from}"),
     })
 }
 

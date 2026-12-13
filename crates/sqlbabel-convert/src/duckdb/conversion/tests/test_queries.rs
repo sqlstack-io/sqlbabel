@@ -654,6 +654,41 @@ fn given_duckdb_table_functions_in_from_when_converted_then_bigquery_unnests_the
             expected_sql: "SELECT generate_series FROM UNNEST(GENERATE_TIMESTAMP_ARRAY(TIMESTAMP '2024-02-29 01:00:00+02:00', TIMESTAMP '2024-02-29 00:00:00+00:00', INTERVAL 1 HOUR)) AS generate_series",
         },
         ConvertTestCase {
+            description: "a TIMESTAMP series runs in UTC, read back as BigQuery's DATETIME",
+            query: "SELECT * FROM range(TIMESTAMP '2016-07-30 00:00:00', TIMESTAMP '2016-08-01 00:00:00', INTERVAL 1 DAY)",
+            expected_sql: "SELECT DATETIME(`range`) AS `range` FROM UNNEST(GENERATE_TIMESTAMP_ARRAY(TIMESTAMP '2016-07-30 00:00:00+00:00', TIMESTAMP '2016-07-31 00:00:00+00:00', INTERVAL 1 DAY)) AS `range`",
+        },
+        ConvertTestCase {
+            description: "a select-list unnest repeats each row for each element, read from BigQuery's UNNEST in FROM",
+            query: "SELECT g, unnest([x, 4]) AS r FROM input WHERE x > 0 ORDER BY r",
+            expected_sql: "SELECT g, unnested AS r FROM input, UNNEST([x, 4]) AS unnested WHERE x > 0 ORDER BY unnested NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "generate_subscripts of dimension 1 repeats each row for each position, from 1",
+            query: "SELECT g, generate_subscripts([x, 4], 1) AS r FROM input",
+            expected_sql: "SELECT g, unnested AS r FROM input, UNNEST(GENERATE_ARRAY(1, ARRAY_LENGTH([x, 4]))) AS unnested",
+        },
+        ConvertTestCase {
+            description: "a later item reads an earlier result's alias as its expression, no column having the name",
+            query: "SELECT x + 1 AS y, y * 2 AS r FROM input",
+            expected_sql: "SELECT x + 1 AS y, (x + 1) * 2 AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a column of the alias's name wins over the earlier result, as in DuckDB",
+            query: "SELECT d AS x, x * 2 AS r FROM input",
+            expected_sql: "SELECT d AS x, x * 2 AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "DISTINCT ON keeps each group's first row in the query's order, which a distinct key leaves without ties",
+            query: "SELECT DISTINCT ON (g) g, x FROM input ORDER BY g, ordinal",
+            expected_sql: "SELECT g, x FROM input WHERE TRUE QUALIFY ROW_NUMBER() OVER (PARTITION BY g ORDER BY g, ordinal) = 1 ORDER BY g, ordinal",
+        },
+        ConvertTestCase {
+            description: "a select-list unnest without FROM reads its list alone",
+            query: "SELECT unnest(generate_series(1, 3)) AS r",
+            expected_sql: "SELECT unnested AS r FROM UNNEST(GENERATE_ARRAY(1, 3)) AS unnested",
+        },
+        ConvertTestCase {
             description: "repeat_row returns its constants num_rows times, columns named column0, column1",
             query: "SELECT * FROM repeat_row(1, 'a', num_rows := 2)",
             expected_sql: "SELECT repeat_row.column0, repeat_row.column1 FROM (SELECT 1 AS column0, 'a' AS column1 FROM UNNEST(GENERATE_ARRAY(1, 2))) AS repeat_row",
@@ -706,6 +741,96 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             description: "an alias that also names a column of a relation before it",
             query: "SELECT * FROM input i, range(2) x",
             expected_reason: "names both a relation and a column",
+        },
+        RefuseTestCase {
+            description: "two select-list unnests, which DuckDB zips row by row",
+            query: "SELECT unnest([1, 2]) AS r, unnest([3]) AS s FROM input",
+            expected_reason: "beside another",
+        },
+        RefuseTestCase {
+            description: "a select-list unnest beside an aggregate",
+            query: "SELECT unnest([x]) AS r, count(*) AS n FROM input",
+            expected_reason: "beside an aggregate",
+        },
+        RefuseTestCase {
+            description: "a select-list unnest under a row limit, whose ties the elements make",
+            query: "SELECT unnest([x, 4]) AS r FROM input ORDER BY g LIMIT 1",
+            expected_reason: "row limit",
+        },
+        RefuseTestCase {
+            description: "generate_subscripts of a dimension other than 1, which DuckDB rejects",
+            query: "SELECT generate_subscripts([x], 2) AS r FROM input",
+            expected_reason: "dimension other than the constant 1",
+        },
+        RefuseTestCase {
+            description: "an alias of random(), which repeating would call again",
+            query: "SELECT random() AS y, y * 2 AS r FROM input",
+            expected_reason: "names no column",
+        },
+        RefuseTestCase {
+            description: "an alias that is also a clock's name",
+            query: "SELECT 2 AS current_date, current_date AS r FROM input",
+            expected_reason: "both an earlier result and an outer column or a clock",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON whose order may tie rows that differ, of which DuckDB keeps any",
+            query: "SELECT DISTINCT ON (g) g, x FROM input ORDER BY x + 1",
+            expected_reason: "may tie rows that differ",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON a DOUBLE, whose zeros and NaNs DuckDB groups otherwise",
+            query: "SELECT DISTINCT ON (d) d, x FROM input ORDER BY ordinal",
+            expected_reason: "DOUBLE",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON sorted by a select-list position, which a window reads as a constant",
+            query: "SELECT DISTINCT ON (g) x, g FROM input ORDER BY 1, ordinal",
+            expected_reason: "by a constant",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON a select-list position",
+            query: "SELECT DISTINCT ON (1) g, x FROM input ORDER BY ordinal",
+            expected_reason: "by a constant",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON a name a result hides a column under, which DuckDB reads as the result",
+            query: "SELECT DISTINCT ON (g) x AS g, ordinal FROM input ORDER BY ordinal",
+            expected_reason: "hides a column",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON sorted by a select-list position in parentheses",
+            query: "SELECT DISTINCT ON (g) x, g FROM input ORDER BY (1), ordinal",
+            expected_reason: "by a constant",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON a name a result hides an outer column under",
+            query: "SELECT y FROM (SELECT x AS y FROM input) c WHERE y IN (SELECT DISTINCT ON (y) x AS y FROM input ORDER BY ordinal)",
+            expected_reason: "hides a column",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON a name a result hides a clock under",
+            query: "SELECT DISTINCT ON (current_date) x AS current_date, g FROM input ORDER BY ordinal",
+            expected_reason: "hides a column",
+        },
+        RefuseTestCase {
+            description: "a select-list unnest under DISTINCT ON, whose elements tie in the order",
+            query: "SELECT DISTINCT ON (g) g, unnest([x, 4]) AS r FROM input ORDER BY ordinal",
+            expected_reason: "which tie its elements",
+        },
+        RefuseTestCase {
+            description: "a select-list unnest beside an aggregate only its ORDER BY holds",
+            query: "SELECT unnest([1, 2]) AS r FROM input ORDER BY count(*)",
+            expected_reason: "beside an aggregate",
+        },
+        RefuseTestCase {
+            description: "an earlier result named as a column two joined relations hold, which DuckDB finds ambiguous",
+            query: "SELECT a.x + 100 AS g, g AS r FROM input a, input b",
+            expected_reason: "several relations",
+        },
+        RefuseTestCase {
+            description: "a result named as unnest's rows are read",
+            query: "SELECT g AS unnested, unnest([x]) AS r FROM input",
+            expected_reason: "the name unnest's rows are read under",
         },
         RefuseTestCase {
             description: "a table function no rule reads",

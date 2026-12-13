@@ -148,9 +148,9 @@ reviewed_utc = "2026-12-10T00:21:43Z"
 
 [[signoff]]
 subject = "declared-refusal:null-list-raise"
-sha256 = "d1d4509acfa729e558368e1454025f8bddb29b03cefdaa7bc78e29ed255103c8"
+sha256 = "611724d545575428a9b4f76bea5e5bf8df3c5b726e72234ad74e46568cfa343a"
 scope = "full"
-reviewed_utc = "2026-12-10T12:50:42Z"
+reviewed_utc = "2026-12-13T04:48:29Z"
 
 [[signoff]]
 subject = "declared-refusal:null-element-raise"

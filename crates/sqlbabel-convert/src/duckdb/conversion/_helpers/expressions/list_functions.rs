@@ -17,14 +17,15 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{
 };
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::expressions::vectors::vector_function;
+use crate::duckdb::conversion::_helpers::queries::table_functions::integer_series;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list as items, node_kind, outside_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    FUNCTION_KIND, GENERATE_ARRAY_LIMIT, LIST_HASH_ORDER_REASON, LIST_RULE, LIST_SIZE_DIVERGENCE,
-    NULL_MASK_ERROR, REPEAT_FOLD_LIMIT, RESIZE_NEGATIVE_ERROR,
+    FUNCTION_KIND, GENERATE_ARRAY_LIMIT, INT64_RAISE_DIVERGENCE, LIST_HASH_ORDER_REASON, LIST_RULE,
+    LIST_SIZE_DIVERGENCE, NULL_MASK_ERROR, REPEAT_FOLD_LIMIT, RESIZE_NEGATIVE_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -250,6 +251,8 @@ pub(crate) fn list_function(
             resized(name, list, (size, rest.first()), site)
         }
         ("repeat", [list, count]) => repeated(name, list, count, site),
+        ("generate_series", [_, ..]) => series(name, args, true, site),
+        ("range", [_, ..]) => series(name, args, false, site),
         ("list_slice" | "array_slice", [list, start, end, rest @ ..]) if rest.len() <= 1 => {
             let bounds = Bounds {
                 start: Some(start.clone()),
@@ -286,6 +289,73 @@ fn length(name: &str, list: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal
         DuckdbType::BIGINT,
         true,
     ))
+}
+
+/// `generate_series` and `range` of integers as a list, `generate_series` ending at its end (`inclusive`) and `range` before it. A series of constants folds as the table functions fold theirs; any other is `GENERATE_ARRAY`, NULL where an argument is NULL as in DuckDB, which raises past 1,048,576 values where DuckDB builds longer lists. The step is absent or a constant, as DuckDB returns an empty list for a step of 0 where BigQuery raises. `range` ends one step's sign before a constant end when converting, and before a computed one when the query runs, which BigQuery raises on past INT64.
+fn series(
+    name: &str,
+    args: &[Emitted],
+    inclusive: bool,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let args: Vec<Emitted> = args
+        .iter()
+        .map(|arg| integer(name, arg, 64))
+        .collect::<Result<_, _>>()?;
+    let _rule = site.log.rule(LIST_RULE);
+    let data_type = list_type(name, DuckdbType::BIGINT)?;
+    if args.iter().any(is_null) {
+        return Ok(constant(Constant::Null, data_type));
+    }
+    let (start, stop, step) = match args.as_slice() {
+        [stop] => (None, stop, 1),
+        [start, stop] => (Some(start), stop, 1),
+        [start, stop, step] => (
+            Some(start),
+            stop,
+            known_integer(step).ok_or_else(|| {
+                outside_function(
+                    name,
+                    format!(
+                        "no rule converts {name} with a step known only when the query runs: DuckDB returns an empty list for a step of 0, where BigQuery raises"
+                    ),
+                )
+            })?,
+        ),
+        _ => return Err(arity(name, args.len())),
+    };
+    let operands: Vec<&Emitted> = args.iter().collect();
+    let empty = unless_null(
+        &operands,
+        never(computed("ARRAY<INT64>[]".to_owned(), data_type, true)),
+        site,
+    );
+    if step == 0 {
+        return Ok(empty);
+    }
+    if args.iter().all(|arg| arg.constant.is_some()) {
+        let sql = integer_series(name, &args, inclusive)?;
+        return Ok(never(computed(sql, data_type, true)));
+    }
+    let last = match (inclusive, known_integer(stop)) {
+        (true, _) => stop.sql.clone(),
+        (false, Some(end)) => match i64::try_from(end - step.signum()) {
+            Ok(last) => last.to_string(),
+            Err(_) => return Ok(empty),
+        },
+        (false, None) => {
+            site.log.divergence(INT64_RAISE_DIVERGENCE, name);
+            let sign = if step > 0 { '-' } else { '+' };
+            format!("{} {sign} 1", stop.operand())
+        }
+    };
+    site.log.divergence(LIST_SIZE_DIVERGENCE, name);
+    let start = start.map_or_else(|| "0".to_owned(), |start| start.sql.clone());
+    let sql = match step {
+        1 => format!("GENERATE_ARRAY({start}, {last})"),
+        _ => format!("GENERATE_ARRAY({start}, {last}, {step})"),
+    };
+    Ok(following(computed(sql, data_type, true), &operands, site))
 }
 
 /// `array_pop_back` and `array_pop_front`: the list without its last or first element, as ARRAY_SLICE of the offsets `range`.

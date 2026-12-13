@@ -187,8 +187,52 @@ pub const FUNCTION_KIND: &str = "function";
 pub const CASE_KIND: &str = "case";
 /// The node of `x IN (...)`.
 pub const IN_KIND: &str = "in";
+/// The frame bound at the current row, as the parse tree writes it.
+pub const CURRENT_ROW_BOUND: &str = "CurrentRow";
 /// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
+/// The statistics DuckDB accumulates in floating point in an order of its own, also as `list_` and `array_` functions of a list's elements; BigQuery publishes no order for its counterparts, so no rule converts them.
+pub const STATISTICS: &[&str] = &[
+    "corr",
+    "covar_pop",
+    "covar_samp",
+    "stddev",
+    "stddev_pop",
+    "stddev_samp",
+    "var_pop",
+    "var_samp",
+    "variance",
+    "entropy",
+    "favg",
+    "fsum",
+    "sumkahan",
+    "kahan_sum",
+    "geometric_mean",
+    "geomean",
+    "kurtosis",
+    "kurtosis_pop",
+    "product",
+    "regr_intercept",
+    "regr_r2",
+    "regr_slope",
+    "regr_sxx",
+    "regr_sxy",
+    "regr_syy",
+    "sem",
+    "skewness",
+];
+/// Why no rule converts a statistic.
+pub const ACCUMULATION_ORDER_REASON: &str = "not yet translated: unpublished accumulation order. DuckDB accumulates this statistic in floating point in an order of its own, and BigQuery publishes no order for its counterpart, so no rule shows their last bits agree";
+/// The functions DuckDB computes anew at each call, whose result a later select-list item cannot read by repeating the call.
+pub const VOLATILE_FUNCTIONS: &[&str] = &[
+    "random",
+    "gen_random_uuid",
+    "uuid",
+    "uuidv4",
+    "uuidv7",
+    "nextval",
+    "setseed",
+];
 /// The node kind of a literal.
 pub const LITERAL_KIND: &str = "literal";
 /// The key an `EXTRACT` part outside the standard ones is written under.
@@ -361,6 +405,16 @@ pub const PATTERN_QUOTE_DIVERGENCE: &str = "pattern_quote_raise";
 pub const ZERO_SIGN_DIVERGENCE: &str = "zero_sign_ties";
 /// The guard's message where `min` or `max` reaches a zero both signs of which are among the values.
 pub const ZERO_SIGN_ERROR: &str = "DuckDB returns either signed zero where min or max reaches a zero the values hold with both signs";
+/// The guard's message where a DOUBLE median's middle values are zeros and the values hold zeros of both signs.
+pub const MEDIAN_ZERO_SIGN_ERROR: &str = "DuckDB returns either signed zero where the median reaches a zero the values hold with both signs";
+/// The guard's message where a DOUBLE quantile picks a zero and the values hold zeros of both signs.
+pub const QUANTILE_ZERO_SIGN_ERROR: &str = "DuckDB returns either signed zero where a quantile picks a zero the values hold with both signs";
+/// The guard's message where a DOUBLE median reads a value whose half may round, which a fused multiply-add rounds otherwise.
+pub const MEDIAN_HALF_ERROR: &str = "float_sum_order: BigQuery takes the median of these DOUBLE values as DuckDB does only where none lies between zero and 2^-1021, whose halves may round";
+/// The guard's message where list_mad reads a DOUBLE or a distance whose half may round, which a fused multiply-add rounds otherwise.
+pub const MAD_HALF_ERROR: &str = "float_sum_order: BigQuery takes the median distance of these DOUBLE values as DuckDB does only where no value or distance lies between zero and 2^-1021, whose halves may round";
+/// 2^-1021, twice the least normal DOUBLE: half of any DOUBLE at least this far from zero is exact.
+pub const EXACT_HALF_LIMIT: &str = "4.450147717014403e-308";
 /// The guard's message where rows of several values tie on the value deciding arg_max or arg_min.
 pub const ARG_TIES_ERROR: &str = "DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values";
 /// The characters of one base64 group, and the most `=` that may pad the last.

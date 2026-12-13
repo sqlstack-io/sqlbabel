@@ -164,7 +164,7 @@ reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys 
 # BigQuery, so `native_errors` are the starts of BigQuery's messages, as recorded.
 
 [divergences.float_raise]
-constructs = ["node:add", "node:sub", "node:mul", "node:operator", "fn:sqrt", "fn:exp", "fn:ln", "fn:log", "fn:log10", "fn:sin", "fn:cos", "fn:tan", "fn:asin", "fn:acos", "fn:atan", "fn:sinh", "fn:cosh", "fn:tanh", "fn:asinh", "fn:acosh", "fn:atanh", "fn:pow", "fn:power", "fn:degrees", "fn:radians", "fn:round"]
+constructs = ["node:add", "node:sub", "node:mul", "node:operator", "fn:sqrt", "fn:exp", "fn:ln", "fn:log", "fn:log10", "fn:sin", "fn:cos", "fn:tan", "fn:asin", "fn:acos", "fn:atan", "fn:sinh", "fn:cosh", "fn:tanh", "fn:asinh", "fn:acosh", "fn:atanh", "fn:pow", "fn:power", "fn:degrees", "fn:radians", "fn:round", "fn:list_mad", "fn:array_mad"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -188,7 +188,7 @@ reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a ti
 native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Bad BIGNUMERIC value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
 
 [divergences.int64_raise]
-constructs = ["fn:factorial", "fn:!", "fn:parse_formatted_bytes", "fn:md5_number_upper", "fn:md5_number_lower", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg"]
+constructs = ["fn:factorial", "fn:!", "fn:parse_formatted_bytes", "fn:md5_number_upper", "fn:md5_number_lower", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg", "fn:range", "fn:generate_series"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -222,11 +222,11 @@ kept_under_strict = true
 native_errors = ["Array cannot have a null element*"]
 
 [divergences.list_size_raise]
-constructs = ["fn:list_resize", "fn:array_resize", "fn:repeat"]
+constructs = ["fn:list_resize", "fn:array_resize", "fn:repeat", "fn:range", "fn:generate_series", "fn:generate_subscripts"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "The converted list_resize and repeat of a list build their positions with BigQuery's GENERATE_ARRAY, which raises past 1,048,576 elements, where DuckDB builds longer lists. Every shorter list is the same, and a size known within that limit is never logged. The failure is loud, never a wrong value."
+reason = "The converted list_resize and repeat of a list build their positions, range and generate_series their lists, and generate_subscripts its positions, with BigQuery's GENERATE_ARRAY, which raises past 1,048,576 elements, where DuckDB builds longer lists. Every shorter list is the same, and a size known within that limit is never logged. The failure is loud, never a wrong value."
 native_errors = ["GENERATE_ARRAY(*) produced too many elements*"]
 
 [divergences.recursion_limit_raise]
@@ -254,11 +254,11 @@ reason = "BigQuery has no split by a regular expression, so the converted SQL re
 native_errors = ["BigQuery splits text by a regular expression here only where the text holds no NUL character*"]
 
 [divergences.float_sum_order]
-constructs = ["fn:list_sum", "fn:array_sum", "fn:list_avg", "fn:array_avg", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:list_inner_product", "fn:list_dot_product", "fn:array_inner_product", "fn:array_dot_product", "fn:list_negative_inner_product", "fn:list_negative_dot_product", "fn:array_negative_inner_product", "fn:array_negative_dot_product", "fn:list_distance", "fn:array_distance", "fn:list_cosine_similarity", "fn:array_cosine_similarity", "fn:list_cosine_distance", "fn:array_cosine_distance", "fn:array_cross_product", "node:operator", "fn:sum", "fn:avg", "fn:mean", "fn:regr_avgx", "fn:regr_avgy", "fn:weighted_avg", "fn:wavg"]
+constructs = ["fn:list_sum", "fn:array_sum", "fn:list_avg", "fn:array_avg", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:list_inner_product", "fn:list_dot_product", "fn:array_inner_product", "fn:array_dot_product", "fn:list_negative_inner_product", "fn:list_negative_dot_product", "fn:array_negative_inner_product", "fn:array_negative_dot_product", "fn:list_distance", "fn:array_distance", "fn:list_cosine_similarity", "fn:array_cosine_similarity", "fn:list_cosine_distance", "fn:array_cosine_distance", "fn:array_cross_product", "node:operator", "fn:sum", "fn:avg", "fn:mean", "fn:regr_avgx", "fn:regr_avgy", "fn:weighted_avg", "fn:wavg", "fn:median", "fn:quantile_cont", "fn:percentile_cont", "fn:list_median", "fn:array_median", "fn:list_mad", "fn:array_mad"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB adds a DOUBLE list's elements, and a vector function's products, in list order, and a group's values in the order it reads its rows, and a DuckDB built for a processor with fused multiply-add may fuse each product into the sum, so a value can round by order and platform, where BigQuery adds UNNEST rows and a group's rows in no fixed order. The converted SQL computes only where every value is a whole multiple of 2^-16 and each sum stays below 2^37, or 2^20 for sums of squares or products, where every product and sum is exact, and raises otherwise. The failure is loud, never a wrong value."
+reason = "DuckDB adds a DOUBLE list's elements, and a vector function's products, in list order, and a group's values in the order it reads its rows, and a DuckDB built for a processor with fused multiply-add may fuse each product into the sum, so a value can round by order and platform, where BigQuery adds UNNEST rows and a group's rows in no fixed order. The converted SQL computes only where every value is a whole multiple of 2^-16 and each sum stays below 2^37, or 2^20 for sums of squares or products, where every product and sum is exact, and raises otherwise. A DOUBLE median adds the halves of its two middle values, exact unless a value lies between zero and 2^-1021, where the converted SQL raises. The failure is loud, never a wrong value."
 native_errors = ["float_sum_order: *"]
 
 [divergences.average_rounding_raise]
@@ -395,12 +395,12 @@ reason = "DuckDB's regexp_full_match matches the whole text against a pattern. W
 native_errors = ["DuckDB matches this whole pattern, which quotes or escapes past its end*"]
 
 [divergences.zero_sign_ties]
-constructs = ["fn:min", "fn:max"]
+constructs = ["fn:min", "fn:max", "fn:median", "fn:quantile_cont", "fn:percentile_cont", "fn:list_median", "fn:array_median", "fn:quantile_disc", "fn:quantile", "fn:percentile_disc"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB's min and max of DOUBLE values order NaN after every number, which the converted SQL follows, and treat 0.0 and -0.0 as equal, returning the one the order DuckDB reads rows in reaches; BigQuery returns its own pick. The converted SQL returns the same value everywhere else and raises where the result is zero and the values hold zeros of both signs. The failure is loud, never a wrong value."
-native_errors = ["DuckDB returns either signed zero where min or max reaches a zero*"]
+reason = "DuckDB's min and max of DOUBLE values order NaN after every number, which the converted SQL follows, and treat 0.0 and -0.0 as equal, returning the one the order DuckDB reads rows in reaches; BigQuery returns its own pick. The converted SQL returns the same value everywhere else and raises where the result is zero and the values hold zeros of both signs. A DOUBLE median or quantile picks its values in the same order, and the converted SQL raises where it picks only zeros and the values hold both signs. The failure is loud, never a wrong value."
+native_errors = ["DuckDB returns either signed zero where min or max reaches a zero*", "DuckDB returns either signed zero where the median reaches a zero*", "DuckDB returns either signed zero where a quantile picks a zero*"]
 
 [divergences.arg_max_ties]
 constructs = ["fn:arg_max", "fn:arg_min", "fn:max_by", "fn:min_by", "fn:arg_max_null", "fn:arg_min_null", "fn:arg_max_nulls_last", "fn:arg_min_nulls_last"]
@@ -453,6 +453,8 @@ required = ["effect"]
 
 [expected_divergences]
 "translation/expressions/cast.double-colon.toml#t008_boundary" = "double_text_raise"
+"translation/functions/aggregates.quantile-disc.toml#t010_null" = "null_list_raise"
+"translation/functions/aggregates.quantile.toml#t010_null" = "null_list_raise"
 "translation/functions/numeric.signbit.toml#t003_boundary" = "nan_sign_raise"
 "translation/functions/text.md5-number-lower.toml#t001_types" = "int64_raise"
 "translation/functions/text.md5-number-lower.toml#t004_boundary" = "int64_raise"

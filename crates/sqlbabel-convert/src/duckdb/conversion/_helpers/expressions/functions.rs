@@ -3,7 +3,9 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::expressions::aggregates::{aggregate, is_aggregate};
+use crate::duckdb::conversion::_helpers::expressions::aggregates::{
+    aggregate, is_aggregate, statistic,
+};
 use crate::duckdb::conversion::_helpers::expressions::casts::converted;
 use crate::duckdb::conversion::_helpers::expressions::conditionals::zero_signs_both;
 use crate::duckdb::conversion::_helpers::expressions::date_functions::parsed;
@@ -165,6 +167,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 
 /// The function `name` applied to converted arguments.
 fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some(refusal) = statistic(name) {
+        return Err(refusal);
+    }
     if let Some(converted) =
         list_function(name, &args, site).or_else(|| struct_function(name, &args, site))
     {
