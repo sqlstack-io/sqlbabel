@@ -7,6 +7,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
+use crate::databricks::conversion::_helpers::effects::constants::{
+    RECOVER_PARTITIONS_PROPERTY, RENAME_PARTITION_PROPERTY, SET_LOCATION_ACTION,
+};
 use crate::databricks::conversion::_helpers::effects::masks::mask_action;
 use crate::databricks::conversion::_helpers::effects::objects::{
     column_definition, column_sql, foreign_key, key_columns,
@@ -20,8 +23,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
-    DDL_RULE, INERT_STATEMENT, LITERAL_KIND, RECOVER_PARTITIONS_PROPERTY,
-    RENAME_PARTITION_PROPERTY, SCRIPT_ONLY_METADATA, SET_LOCATION_ACTION,
+    DDL_RULE, INERT_STATEMENT, LITERAL_KIND, SCRIPT_ONLY_METADATA,
 };
 use crate::databricks::conversion::models::DatabricksType;
 use crate::databricks::statement_keys::constants::{

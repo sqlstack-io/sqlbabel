@@ -1931,12 +1931,6 @@ pub const COMMENT_OPTION: &str = "COMMENT";
 pub const UTILITY_NODE: &str = "utility_statement";
 /// The utility statements that return the rows a listing returns, which a recording compares as rows.
 pub const LISTING_UTILITIES: &[&str] = &["SHOW VOLUMES"];
-/// The ALTER TABLE action that moves a table's or a partition's files.
-pub const SET_LOCATION_ACTION: &str = "SetLocation";
-/// The property an ALTER TABLE writes for `RECOVER PARTITIONS`.
-pub const RECOVER_PARTITIONS_PROPERTY: &str = "RECOVER PARTITIONS";
-/// The property an ALTER TABLE of a partition writes for `RENAME TO PARTITION`, valued the new spec.
-pub const RENAME_PARTITION_PROPERTY: &str = "RENAME TO PARTITION";
 /// Why an INSERT writing files to a directory is refused: no rule writes the files yet.
 pub const FILE_OUTPUT_REASON: &str =
     "no rule converts an INSERT that writes files to a directory yet";

@@ -1,6 +1,7 @@
 pub(crate) mod alter;
 pub(crate) mod ansi;
 pub(crate) mod catalog;
+pub(crate) mod constants;
 pub(crate) mod functions;
 pub(crate) mod listings;
 pub(crate) mod maintenance;
