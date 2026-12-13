@@ -342,3 +342,27 @@ subject = "declared-convert-refusal:collect-set-double"
 sha256 = "6f369f5ee784f0cbef236c847f8553c9fc9e1c2beb121cf9ebdfe207c8412bf4"
 scope = "full"
 reviewed_utc = "2026-12-13T01:00:00Z"
+
+[[signoff]]
+subject = "declared-refusal:java-double-digits"
+sha256 = "ccc400a854a334e763c035b3ac7b1cece0d9ea51e70845134ba5f08a74c87d12"
+scope = "full"
+reviewed_utc = "2026-12-13T03:35:00Z"
+
+[[signoff]]
+subject = "declared-refusal:lpad-jvm-window"
+sha256 = "2c7313b6e06410a56e0778ad57f4888b62091539ca2ab7e46f08d2762b3c7a3a"
+scope = "full"
+reviewed_utc = "2026-12-13T03:35:00Z"
+
+[[signoff]]
+subject = "declared-refusal:unix-date-infinite-days"
+sha256 = "d26d11ab1469b8e7d17bdd62f0c3e5eb19f57be870671df75f7e27ddb676e496"
+scope = "full"
+reviewed_utc = "2026-12-13T03:35:00Z"
+
+[[signoff]]
+subject = "declared-refusal:vector-sum-order"
+sha256 = "bfbb63bd744657d85597873337e2b65bd9d43425719b5bc1ce71a20bdfe26e4e"
+scope = "full"
+reviewed_utc = "2026-12-13T03:35:00Z"

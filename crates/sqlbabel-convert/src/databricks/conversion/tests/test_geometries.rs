@@ -12,23 +12,27 @@ const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES \
 fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_recorded_shapes() {
     let test_cases = [
         ConvertTestCase {
-            description: "ST_ASTEXT and ST_ASWKT write WKT without a space before a parenthesis or after a comma, raising for a shape no recording shows or a coordinate that is not a whole number",
+            description: "ST_ASTEXT and ST_ASWKT write WKT as Databricks lays it out, each MULTIPOINT point in parentheses, coordinates of exponent 8 to 15 in scientific notation, raising for a shape or a coordinate's text no recording shows",
             query: "SELECT st_astext(g) AS a, st_aswkt(h) AS b FROM input",
             expected_sql: &[
-                "replace(replace(ST_AsText(geo_shape), ', ', ','), ' (', '(')",
-                "lambda geo_coordinate: regexp_full_match(geo_coordinate, '-?[0-9]+')",
-                "regexp_full_match(ST_AsText(geo_shape), 'POLYGON \\(\\(([^ (),]+ [^ (),]+, ){3,}[^ (),]+ [^ (),]+\\)\\)')",
+                "'(POINT|LINESTRING|POLYGON|MULTIPOINT|GEOMETRYCOLLECTION) \\(', '\\1(', 'g')",
+                "THEN 'MULTIPOINT((' || replace(substr(geo_text, 12, length(geo_text) - 12), ',', '),(') || '))'",
+                "WHEN regexp_full_match(geo_number, '-?[1-9][0-9]{8,15}(\\.[0-9]+)?')",
+                "|| 'e+' || lpad(CAST(length(regexp_extract(geo_number, '[0-9]+')) - 1 AS VARCHAR), 2, '0'))[1]",
+                "ELSE CAST(error('no recording shows how Databricks writes this coordinate') AS VARCHAR) END",
+                "regexp_full_match(ST_AsText(geo_shape), 'POLYGON \\(\\(([^ (),]+ [^ (),]+, ){3,}[^ (),]+ [^ (),]+\\)(, \\(([^ (),]+ [^ (),]+, ){3,}[^ (),]+ [^ (),]+\\))*\\)')",
                 "ELSE CAST(error('no recording shows how Databricks reads this shape') AS VARCHAR) END)[1]",
             ],
             expected_types: &[DatabricksType::String, DatabricksType::String],
         },
         ConvertTestCase {
-            description: "ST_GEOMFROMTEXT rejects text beginning with no WKT word, reads text written as its shape is, raises otherwise, and its result raises unless NULL",
+            description: "ST_GEOMFROMTEXT rejects text beginning with no WKT word, reads text laid out as its shape is with coordinates equal in value, raises otherwise, and its result raises unless NULL",
             query: "SELECT st_geomfromtext(s) AS g FROM input",
             expected_sql: &[
                 "WHEN (geo_source = '' OR (NOT regexp_matches(geo_source, '^\\s') AND NOT regexp_matches(upper(geo_source), '^(POINT|",
                 "THEN CAST(error('argument rejected: the text is no WKT shape') AS GEOMETRY)",
-                "upper(regexp_replace(regexp_replace(geo_source, ' +', ' ', 'g'), ' *([(),]) *', '\\1', 'g')) = replace(replace(ST_AsText(TRY_CAST(geo_source AS GEOMETRY)), ', ', ','), ' (', '(')",
+                "regexp_replace(upper(regexp_replace(regexp_replace(geo_source, ' +', ' ', 'g'), ' *([(),]) *', '\\1', 'g')), '-?([0-9]+\\.?[0-9]*|\\.[0-9]+)([eE][-+]?[0-9]+)?', '#', 'g')",
+                "lambda geo_number: TRY_CAST(geo_number AS DOUBLE))",
                 "error('no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value')",
             ],
             expected_types: &[DatabricksType::Geometry(Some(0))],
@@ -66,12 +70,13 @@ fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_reco
             ],
         },
         ConvertTestCase {
-            description: "ST_ASBINARY and ST_ASGEOJSON write WKB, and GeoJSON without DuckDB's .0, raising for coordinates that are not whole numbers",
+            description: "ST_ASBINARY writes WKB, and ST_ASGEOJSON DuckDB's GeoJSON with each number written as ST_ASTEXT writes the coordinate",
             query: "SELECT st_asbinary(g) AS w, st_asgeojson(h) AS j FROM input",
             expected_sql: &[
                 "THEN ST_AsWKB(geo_shape)",
-                "regexp_replace(ST_AsGeoJSON(geo_shape), '([0-9])\\.0([],])', '\\1\\2', 'g')",
-                "error('no recording shows how Databricks writes a GeoJSON coordinate that is not a whole number')",
+                "lambda geo_numbers: array_to_string(list_transform(regexp_split_to_array(ST_AsGeoJSON(geo_shape), '-?[0-9][0-9.]*(e[-+]?[0-9]+)?'), \
+                 lambda geo_part, geo_index: geo_part || coalesce(geo_numbers[geo_index], '')), ''))[1]",
+                "error('no recording shows how Databricks writes this coordinate')",
             ],
             expected_types: &[DatabricksType::Binary, DatabricksType::String],
         },
@@ -95,6 +100,15 @@ fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_reco
                 DatabricksType::String,
                 DatabricksType::Int,
             ],
+        },
+        ConvertTestCase {
+            description: "ST_GEOMFROMGEOJSON reads GeoJSON whose type and coordinates match its shape's, in members in any order, beside no member whose reading no recording shows",
+            query: "SELECT st_astext(st_geomfromgeojson(s)) AS t FROM input",
+            expected_sql: &[
+                "NOT list_has_any(json_keys((CASE WHEN json_valid(geo_source) THEN geo_source ELSE '{}' END)), ['bbox', 'crs', 'geometries', 'properties', 'geometry', 'features'])",
+                "json_extract_string((CASE WHEN json_valid(geo_source) THEN geo_source ELSE '{}' END), '$.type') = json_extract_string(ST_AsGeoJSON(",
+            ],
+            expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
             description: "TRY_TO_GEOMETRY gives NULL for text neither WKT nor GeoJSON reading takes, or whose parentheses do not balance, as a GEOMETRY(ANY)",
