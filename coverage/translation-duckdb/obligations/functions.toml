@@ -3965,6 +3965,17 @@ cases = ["cases/translation/functions/creating-json.json-object.hand.toml#h001"]
 required = true
 
 [[obligation]]
+id = "dd.functions.creating-json.json-object.t005"
+form = "dd.functions.creating-json.json-object"
+kind = "type_combination"
+target = "VARCHAR"
+note = "json_object with its key read from a VARCHAR column. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/creating-json.json-object.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "dd.functions.creating-json.json-object.t001"
 form = "dd.functions.creating-json.json-object"
 kind = "type_combination"
@@ -6635,6 +6646,17 @@ note = "json_group_object over a group whose only key is NULL: DuckDB raises tha
 catches = "a value returned where DuckDB rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json-functions.json-group-object.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.json-functions.json-group-object.t004"
+form = "dd.functions.json-functions.json-group-object"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "json_group_object over a group of one VARCHAR key and BIGINT value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json-functions.json-group-object.hand.toml#h003"]
 required = true
 
 [[obligation]]
