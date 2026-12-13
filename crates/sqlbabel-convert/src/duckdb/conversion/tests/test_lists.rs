@@ -194,6 +194,11 @@ fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
             expected_reason: "a step known only when the query runs",
         },
         RefuseTestCase {
+            description: "a statistic of a list's elements, and list_aggregate naming one, as their aggregates refuse",
+            query: "SELECT list_stddev_samp(d) AS r, list_aggregate(d, 'sem') AS s FROM input",
+            expected_reason: "unpublished accumulation order",
+        },
+        RefuseTestCase {
             description: "a series of DOUBLEs refuses",
             query: "SELECT range(1, d[1]) AS r FROM input",
             expected_reason: "DOUBLE argument",

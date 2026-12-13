@@ -152,6 +152,16 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "fuses the multiply and add",
         },
         RefuseTestCase {
+            description: "a variance, whose accumulation order BigQuery does not publish",
+            query: "SELECT var_pop(d) AS r FROM input",
+            expected_reason: "unpublished accumulation order",
+        },
+        RefuseTestCase {
+            description: "a kurtosis, refused alike",
+            query: "SELECT kurtosis(x) AS r FROM input",
+            expected_reason: "unpublished accumulation order",
+        },
+        RefuseTestCase {
             description: "median of a DECIMAL past 15 digits, which DuckDB averages in doubles that round",
             query: "SELECT median(CAST(x AS DECIMAL(18,3))) AS r FROM input",
             expected_reason: "at most 15 digits",

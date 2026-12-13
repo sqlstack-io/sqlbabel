@@ -18,13 +18,14 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
-    AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE,
-    EXACT_HALF_LIMIT, EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE,
-    JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, MEDIAN_DIGITS, MEDIAN_HALF_ERROR,
-    MEDIAN_ZERO_SIGN_ERROR, NUMERIC_RANGE_DIVERGENCE, QUANTILE_ZERO_SIGN_ERROR,
-    RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION,
-    RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, SUM_ORDER_ERROR,
+    ACCUMULATION_ORDER_REASON, AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR,
+    AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE,
+    DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT, EXACT_SUM_LIMIT,
+    EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, JSON_GROUP_NULL_KEY_ERROR,
+    LAST_FUNCTION, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR,
+    NUMERIC_RANGE_DIVERGENCE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
+    RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE,
+    ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTICS, SUM_ORDER_ERROR,
     WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
@@ -86,6 +87,18 @@ const HALF: (i128, i128) = (1, 2);
 
 /// The separator DuckDB's `string_agg` joins with when given none.
 const DEFAULT_SEPARATOR: &str = ",";
+
+/// The refusal of a statistic, or of a `list_` or `array_` function computing one over a list's elements; `None` for any other name.
+pub(crate) fn statistic(name: &str) -> Option<Refusal> {
+    let name = name.to_ascii_lowercase();
+    let base = name
+        .strip_prefix("list_")
+        .or_else(|| name.strip_prefix("array_"))
+        .unwrap_or(&name);
+    STATISTICS
+        .contains(&base)
+        .then(|| refused_function(&name, ACCUMULATION_ORDER_REASON.to_owned()))
+}
 
 /// Whether `name` is an aggregate this module converts.
 pub(crate) fn is_aggregate(name: &str) -> bool {
@@ -278,6 +291,9 @@ fn aggregated(
             &name,
             "no rule converts ORDER BY in this aggregate, whose result it cannot change".to_owned(),
         ));
+    }
+    if let Some(refusal) = statistic(&name) {
+        return Err(refusal);
     }
     match name.as_str() {
         "grouping" | "grouping_id" => grouping(&name, &args, &modifiers),

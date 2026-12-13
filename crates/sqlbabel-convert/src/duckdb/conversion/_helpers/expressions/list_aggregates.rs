@@ -2,7 +2,7 @@
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::expressions::aggregates::median;
+use crate::duckdb::conversion::_helpers::expressions::aggregates::{median, statistic};
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::expressions::list_texts::aggregated_text;
 use crate::duckdb::conversion::_helpers::expressions::lists::{Rows, list_element, unless_null};
@@ -96,6 +96,9 @@ fn string_aggregated(
 
 /// The aggregate `list_aggregate` names in known text.
 fn named(function: &Emitted, name: &str) -> Result<&'static str, Refusal> {
+    if let Some(refusal) = known_text(function).and_then(statistic) {
+        return Err(refusal);
+    }
     known_text(function)
         .and_then(|text| {
             AGGREGATES

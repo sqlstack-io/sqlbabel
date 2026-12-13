@@ -191,6 +191,38 @@ pub const IN_KIND: &str = "in";
 pub const CURRENT_ROW_BOUND: &str = "CurrentRow";
 /// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
+/// The statistics DuckDB accumulates in floating point in an order of its own, also as `list_` and `array_` functions of a list's elements; BigQuery publishes no order for its counterparts, so no rule converts them.
+pub const STATISTICS: &[&str] = &[
+    "corr",
+    "covar_pop",
+    "covar_samp",
+    "stddev",
+    "stddev_pop",
+    "stddev_samp",
+    "var_pop",
+    "var_samp",
+    "variance",
+    "entropy",
+    "favg",
+    "fsum",
+    "sumkahan",
+    "kahan_sum",
+    "geometric_mean",
+    "geomean",
+    "kurtosis",
+    "kurtosis_pop",
+    "product",
+    "regr_intercept",
+    "regr_r2",
+    "regr_slope",
+    "regr_sxx",
+    "regr_sxy",
+    "regr_syy",
+    "sem",
+    "skewness",
+];
+/// Why no rule converts a statistic.
+pub const ACCUMULATION_ORDER_REASON: &str = "not yet translated: unpublished accumulation order. DuckDB accumulates this statistic in floating point in an order of its own, and BigQuery publishes no order for its counterpart, so no rule shows their last bits agree";
 /// The functions DuckDB computes anew at each call, whose result a later select-list item cannot read by repeating the call.
 pub const VOLATILE_FUNCTIONS: &[&str] = &[
     "random",
