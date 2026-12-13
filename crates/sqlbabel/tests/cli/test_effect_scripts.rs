@@ -1,7 +1,7 @@
 //! BigQuery, Databricks and DuckDB DDL, DML and transaction scripts converted by `sqlbabel convert` with the effect rules.
 
 use crate::helpers::{convert_streams, script_rows};
-use crate::test_types::{ScriptTestCase, ZoneScriptTestCase};
+use crate::test_types::{RunErrorTestCase, ScriptTestCase, ZoneScriptTestCase};
 
 #[test]
 fn given_a_bigquery_script_of_ddl_dml_and_session_statements_when_converted_and_run_on_duckdb_then_the_tables_hold_what_bigquery_leaves()
@@ -169,23 +169,25 @@ fn given_a_databricks_script_a_sql_warehouse_rejects_when_run_on_duckdb_then_it_
  {
     let setup = "CREATE TABLE p (a INT, b INT) PARTITIONED BY (b); INSERT INTO p VALUES (1, 1)";
     let test_cases = [
-        (
-            "CACHE TABLE p",
-            "CACHE TABLE of `p` runs on no SQL warehouse",
-        ),
-        (
-            "ALTER TABLE p DROP PARTITION (b = 1)",
-            "ALTER TABLE DROP PARTITION of the Delta table `p`",
-        ),
+        RunErrorTestCase {
+            description: "CACHE TABLE raises, as a SQL warehouse rejects it",
+            sql: "CACHE TABLE p",
+            expected_mention: "statement unsupported: CACHE TABLE of `p` runs on no SQL warehouse",
+        },
+        RunErrorTestCase {
+            description: "DROP PARTITION raises, as Databricks rejects it for a Delta table",
+            sql: "ALTER TABLE p DROP PARTITION (b = 1)",
+            expected_mention: "statement unsupported: ALTER TABLE DROP PARTITION of the Delta table `p`",
+        },
     ];
-    for (statement, expected_mention) in test_cases {
-        let rows = script_rows("databricks", &format!("{setup}; {statement}"), "p");
+    for test_case in test_cases {
+        let rows = script_rows("databricks", &format!("{setup}; {}", test_case.sql), "p");
 
         assert!(
-            rows.as_ref().is_err_and(
-                |error| error.contains(&format!("statement unsupported: {expected_mention}"))
-            ),
-            "{statement}: {rows:?}"
+            rows.as_ref()
+                .is_err_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {rows:?}",
+            test_case.description
         );
     }
 }

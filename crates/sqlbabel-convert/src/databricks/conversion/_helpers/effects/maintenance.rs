@@ -40,10 +40,7 @@ pub(crate) fn table_maintenance(
         ("REFRESH TABLE", Some(table), []) if operands.len() == 1 => {
             Some((table, REFRESH_TABLE_KEY))
         }
-        ("REPAIR TABLE" | "MSCK REPAIR TABLE", Some(table), ["SYNC METADATA"])
-            if operands.len() == 2
-                && operands[1].pointer("/property/value") == Some(&Value::Null) =>
-        {
+        ("REPAIR TABLE" | "MSCK REPAIR TABLE", Some(table), ["SYNC METADATA"]) if matches!(operands, [_, option] if option.pointer("/property/value") == Some(&Value::Null)) => {
             Some((table, REPAIR_TABLE_KEY))
         }
         _ => None,

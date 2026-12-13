@@ -618,7 +618,7 @@ fn partition_insert(
     }
     let mut rows: Vec<Value> = Vec::new();
     for row in list(insert, "values") {
-        let mut cells = row.as_array().map(Vec::as_slice).unwrap_or_default().iter();
+        let cells = row.as_array().map(Vec::as_slice).unwrap_or_default();
         if cells.len() + spec.len() != relation.columns.len() {
             return Err(refused(
                 "values",
@@ -626,17 +626,7 @@ fn partition_insert(
                     .to_owned(),
             ));
         }
-        let whole: Vec<Value> = relation
-            .columns
-            .iter()
-            .filter_map(
-                |column| match spec.iter().find(|(named, _)| *named == column.name) {
-                    Some((_, value)) => Some(value.clone()),
-                    None => cells.next().cloned(),
-                },
-            )
-            .collect();
-        rows.push(Value::Array(whole));
+        rows.push(Value::Array(whole_row(&relation, &spec, cells)));
     }
     let mut whole = payload.clone();
     whole["partition"] = Value::Array(Vec::new());
@@ -646,14 +636,11 @@ fn partition_insert(
     if !overwrite {
         return Ok(written);
     }
-    let targets: Vec<(String, DatabricksType)> = spec
-        .iter()
-        .map(|(named, _)| {
-            relation
-                .column(named)
-                .map(|column| (column.name.clone(), column.data_type))
-        })
-        .collect::<Result<_, _>>()?;
+    let mut targets: Vec<(String, DatabricksType)> = Vec::new();
+    for (named, _) in &spec {
+        let column = relation.column(named)?;
+        targets.push((column.name.clone(), column.data_type));
+    }
     let values: Vec<Value> = spec.into_iter().map(|(_, value)| value).collect();
     let names: Vec<String> = targets.iter().map(|(name, _)| quoted(name)).collect();
     Ok(format!(
@@ -662,6 +649,19 @@ fn partition_insert(
         names.join(", "),
         value_rows(&[Value::Array(values)], &targets, (catalog, log))?
     ))
+}
+
+/// A row of an INSERT into a partition spec in `relation`'s column order: each partition column the spec's value for it, each other column the next of `cells`.
+fn whole_row(relation: &Relation, spec: &[(String, Value)], cells: &[Value]) -> Vec<Value> {
+    let mut cells = cells.iter();
+    let mut whole: Vec<Value> = Vec::with_capacity(relation.columns.len());
+    for column in &relation.columns {
+        match spec.iter().find(|(named, _)| *named == column.name) {
+            Some((_, value)) => whole.push(value.clone()),
+            None => whole.extend(cells.next().cloned()),
+        }
+    }
+    whole
 }
 
 /// `DEFAULT`, on a table whose columns may have defaults.
