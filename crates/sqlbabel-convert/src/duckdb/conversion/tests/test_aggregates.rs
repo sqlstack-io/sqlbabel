@@ -78,6 +78,21 @@ fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_ke
             expected_sql: "SELECT TRUNC((ARRAY_AGG(CAST(ordinal AS NUMERIC) IGNORE NULLS ORDER BY CAST(ordinal AS NUMERIC))[SAFE_OFFSET(DIV(COUNT(CAST(ordinal AS NUMERIC)) - 1, 2))] + ARRAY_AGG(CAST(ordinal AS NUMERIC) IGNORE NULLS ORDER BY CAST(ordinal AS NUMERIC))[SAFE_OFFSET(DIV(COUNT(CAST(ordinal AS NUMERIC)), 2))]) / 2, 3) AS r FROM input",
         },
         ConvertTestCase {
+            description: "median of DOUBLEs adds the halves of the two middle values with NaN sorted last, raising on zeros of both signs and on values whose halves round",
+            query: "SELECT median(d) AS r FROM input",
+            expected_sql: "SELECT CASE WHEN ARRAY_AGG(d IGNORE NULLS ORDER BY IS_NAN(d), d)[SAFE_OFFSET(DIV(COUNT(d) - 1, 2))] = 0 AND ARRAY_AGG(d IGNORE NULLS ORDER BY IS_NAN(d), d)[SAFE_OFFSET(DIV(COUNT(d), 2))] = 0 AND MIN(IF(d = 0, IEEE_DIVIDE(1, d), NULL)) <> MAX(IF(d = 0, IEEE_DIVIDE(1, d), NULL)) THEN ERROR('DuckDB returns either signed zero where the median reaches a zero the values hold with both signs') WHEN COUNTIF(d <> 0 AND ABS(d) < 4.450147717014403e-308) > 0 THEN ERROR('float_sum_order: BigQuery takes the median of these DOUBLE values as DuckDB does only where none lies between zero and 2^-1021, whose halves may round') ELSE ARRAY_AGG(d IGNORE NULLS ORDER BY IS_NAN(d), d)[SAFE_OFFSET(DIV(COUNT(d) - 1, 2))] * 0.5 + ARRAY_AGG(d IGNORE NULLS ORDER BY IS_NAN(d), d)[SAFE_OFFSET(DIV(COUNT(d), 2))] * 0.5 END AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "quantile_disc of DOUBLEs sorts NaN last and raises where it picks a zero the values hold with both signs",
+            query: "SELECT quantile_disc(d, 0.5) AS r FROM input",
+            expected_sql: "SELECT IF(ARRAY_AGG(d IGNORE NULLS ORDER BY IS_NAN(d), d)[ORDINAL(GREATEST(DIV(COUNT(d) + 1, 2), 1))] = 0 AND MIN(IF(d = 0, IEEE_DIVIDE(1, d), NULL)) <> MAX(IF(d = 0, IEEE_DIVIDE(1, d), NULL)), ERROR('DuckDB returns either signed zero where a quantile picks a zero the values hold with both signs'), ARRAY_AGG(d IGNORE NULLS ORDER BY IS_NAN(d), d)[ORDINAL(GREATEST(DIV(COUNT(d) + 1, 2), 1))]) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "quantile of a list of known quantiles is the list of their picks, NULL where no value is left",
+            query: "SELECT quantile(x, [0.25, 0.75]) AS r FROM input",
+            expected_sql: "SELECT IFNULL(IF(COUNT(x) = 0, NULL, [ARRAY_AGG(x IGNORE NULLS ORDER BY x)[ORDINAL(GREATEST(DIV(COUNT(x) + 3, 4), 1))], ARRAY_AGG(x IGNORE NULLS ORDER BY x)[ORDINAL(GREATEST(DIV(COUNT(x) * 3 + 3, 4), 1))]]), ERROR('BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned')) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "percentile_disc WITHIN GROUP ordered DESC counts from the largest value, and percentile_cont at 0.5 is the median",
             query: "SELECT percentile_disc(0.25) WITHIN GROUP (ORDER BY x DESC) AS a, percentile_cont(0.5) WITHIN GROUP (ORDER BY x) AS b FROM input",
             expected_sql: "SELECT ARRAY_AGG(x IGNORE NULLS ORDER BY x DESC)[ORDINAL(GREATEST(DIV(COUNT(x) + 3, 4), 1))] AS a, (CAST(ARRAY_AGG(x IGNORE NULLS ORDER BY x)[SAFE_OFFSET(DIV(COUNT(x) - 1, 2))] AS FLOAT64) + CAST(ARRAY_AGG(x IGNORE NULLS ORDER BY x)[SAFE_OFFSET(DIV(COUNT(x), 2))] AS FLOAT64)) / 2 AS b FROM input",
@@ -137,14 +152,24 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "fuses the multiply and add",
         },
         RefuseTestCase {
+            description: "a variance, whose accumulation order BigQuery does not publish",
+            query: "SELECT var_pop(d) AS r FROM input",
+            expected_reason: "unpublished accumulation order",
+        },
+        RefuseTestCase {
+            description: "a kurtosis, refused alike",
+            query: "SELECT kurtosis(x) AS r FROM input",
+            expected_reason: "unpublished accumulation order",
+        },
+        RefuseTestCase {
             description: "median of a DECIMAL past 15 digits, which DuckDB averages in doubles that round",
             query: "SELECT median(CAST(x AS DECIMAL(18,3))) AS r FROM input",
             expected_reason: "at most 15 digits",
         },
         RefuseTestCase {
-            description: "median of DOUBLEs, whose NaN DuckDB sorts last",
-            query: "SELECT median(d) AS r FROM input",
-            expected_reason: "of DOUBLE values",
+            description: "mode and mad as aggregates, which need a second query level BigQuery's UNNEST cannot replace",
+            query: "SELECT mode(x) AS a, mad(d) AS b FROM input",
+            expected_reason: "refuses an aggregate inside UNNEST",
         },
         RefuseTestCase {
             description: "mode WITHIN GROUP, which BigQuery has no exact aggregate for",
@@ -190,11 +215,6 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             description: "quantile_disc of a DOUBLE quantile, which DuckDB rounds in floating point",
             query: "SELECT quantile_disc(x, CAST(0.28 AS DOUBLE)) AS r FROM input",
             expected_reason: "written as a decimal",
-        },
-        RefuseTestCase {
-            description: "quantile_disc of DOUBLE values, whose NaN DuckDB sorts last",
-            query: "SELECT quantile_disc(d, 0.5) AS r FROM input",
-            expected_reason: "no rule orders DOUBLE values",
         },
         RefuseTestCase {
             description: "avg of a DECIMAL with 5 places, whose count would have to stay below 1",

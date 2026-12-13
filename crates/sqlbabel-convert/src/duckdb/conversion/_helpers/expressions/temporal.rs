@@ -374,6 +374,17 @@ pub(crate) fn zoned_instant(text: &str) -> Option<i64> {
     )
 }
 
+/// The microseconds since 1970-01-01 a TIMESTAMP text names, as DuckDB counts them without a zone, where BigQuery holds it; `None` for other text.
+pub(crate) fn naive_instant(text: &str) -> Option<i64> {
+    if !matches!(timestamp_reading(text, false), Reading::Literal(_)) {
+        return None;
+    }
+    let (date, clock) = text.split_once([' ', 'T']).unwrap_or((text, "00:00:00"));
+    let (year, month, day) = calendar_date(date)?;
+    let clock = clock_time(clock)?;
+    Some(i64::from(days_from_civil(year, month, day)) * MICROS_PER_DAY + clock.micros())
+}
+
 /// The BigQuery literal of the instant `micros` microseconds after 1970-01-01 UTC.
 pub(crate) fn instant_literal(micros: i64) -> String {
     let of_day = micros.rem_euclid(MICROS_PER_DAY);

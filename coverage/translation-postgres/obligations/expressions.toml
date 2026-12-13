@@ -1,6 +1,8 @@
 # Translation obligations of family expressions: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
-# one case. Written by scripts/build_translation_obligations_postgres.py from the
+# one case, or a type combination whose case returned no rows also by the form's rows cases
+# of its types that run its own query, spacing compared only outside quotes. Written by
+# scripts/build_translation_obligations_postgres.py from the
 # published cases' tags; boundary cases and the statements a signed declared-refusal group
 # sets aside are uncited. See README.md.
 
@@ -5281,7 +5283,7 @@ target = "interval, double precision"
 note = "op-slash with arguments of type interval, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datetime.op-slash.toml#t001_types_1"]
+cases = ["cases/translation/expressions/datetime.op-slash.toml#t001_types_1", "cases/translation/expressions/datetime.op-slash.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -7635,7 +7637,7 @@ target = "box, point"
 note = "op-slash with arguments of type box, point."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/geometry.op-slash.toml#t001_types_1"]
+cases = ["cases/translation/expressions/geometry.op-slash.toml#t001_types_1", "cases/translation/expressions/geometry.op-slash.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -7646,7 +7648,7 @@ target = "point, point"
 note = "op-slash with arguments of type point, point."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/geometry.op-slash.toml#t002_types_2"]
+cases = ["cases/translation/expressions/geometry.op-slash.toml#t002_types_2", "cases/translation/expressions/geometry.op-slash.rows.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -7657,7 +7659,7 @@ target = "circle, point"
 note = "op-slash with arguments of type circle, point."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/geometry.op-slash.toml#t003_types_3"]
+cases = ["cases/translation/expressions/geometry.op-slash.toml#t003_types_3", "cases/translation/expressions/geometry.op-slash.rows.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -8306,7 +8308,7 @@ target = "jsonb, text[]"
 note = "op-hash-minus with arguments of type jsonb, text[]."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/json.op-hash-minus.toml#t001_types_1"]
+cases = ["cases/translation/expressions/json.op-hash-minus.toml#t001_types_1", "cases/translation/expressions/json.op-hash-minus.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8449,7 +8451,7 @@ target = "jsonb, text"
 note = "op-minus with arguments of type jsonb, text."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/json.op-minus.toml#t001_types_1"]
+cases = ["cases/translation/expressions/json.op-minus.toml#t001_types_1", "cases/translation/expressions/json.op-minus.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9582,7 +9584,7 @@ target = "double precision"
 note = "op-bar-slash with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-bar-slash.toml#t001_types_1"]
+cases = ["cases/translation/expressions/math.op-bar-slash.toml#t001_types_1", "cases/translation/expressions/math.op-bar-slash.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9967,7 +9969,7 @@ target = "integer, integer"
 note = "op-percent with arguments of type integer, integer."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-percent.toml#t001_types_1"]
+cases = ["cases/translation/expressions/math.op-percent.toml#t001_types_1", "cases/translation/expressions/math.op-percent.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -10121,7 +10123,7 @@ target = "integer, integer"
 note = "op-slash with arguments of type integer, integer."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-slash.toml#t001_types_1"]
+cases = ["cases/translation/expressions/math.op-slash.toml#t001_types_1", "cases/translation/expressions/math.op-slash.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]

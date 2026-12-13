@@ -47,6 +47,8 @@ pub(crate) struct Scope {
     pub(crate) names: Vec<String>,
     /// The BigQuery dataset holding the relation, for a table or view an effect case made; `None` for the input fixture and a CTE, which the query defines.
     pub(crate) dataset: Option<String>,
+    /// Whether `outputs` holds the select list's earlier results, which a later item may name where no column, outer column or clock has the name, as DuckDB reads a lateral alias.
+    pub(crate) lateral: bool,
 }
 
 /// One relation a block joins: the name that qualifies its columns, and each column with the SQL that reads it.
@@ -166,6 +168,21 @@ impl Scope {
             (None, _) => Err(format!("`{name}` names no column the query reads")),
             (Some(_), Some(_)) => Err(format!("`{name}` names several columns the query reads")),
         }
+    }
+
+    /// Whether a lambda parameter or a column of any relation the block reads is named `name`, however many: a name that hides an earlier result.
+    pub(crate) fn names_column(&self, name: &str) -> bool {
+        self.bound
+            .iter()
+            .any(|(bound, _)| bound.eq_ignore_ascii_case(name))
+            || self
+                .sources
+                .iter()
+                .any(|source| source.read(name).is_some())
+            || self
+                .columns
+                .iter()
+                .any(|(column, _)| column.eq_ignore_ascii_case(name))
     }
 
     /// The fields of the STRUCT column `column`, each read as `column.field`; an unnamed one with no SQL.

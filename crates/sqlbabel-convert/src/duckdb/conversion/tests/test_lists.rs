@@ -109,6 +109,31 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             query: "SELECT [1.5, 2] AS r FROM input",
             expected_sql: "SELECT [NUMERIC '1.5', NUMERIC '2.0'] AS r FROM input",
         },
+        ConvertTestCase {
+            description: "generate_series of constants folds its last value, as in FROM",
+            query: "SELECT generate_series(1, 6, 2) AS r FROM input",
+            expected_sql: "SELECT GENERATE_ARRAY(1, 5, 2) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "range of a column ends a step's sign before its end, from 0",
+            query: "SELECT range(e) AS r, range(5, e, -2) AS s FROM input",
+            expected_sql: "SELECT GENERATE_ARRAY(0, e - 1) AS r, GENERATE_ARRAY(5, e + 1, -2) AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "generate_series of a column ends at its end",
+            query: "SELECT generate_series(e, 4) AS r FROM input",
+            expected_sql: "SELECT GENERATE_ARRAY(e, 4) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a range whose constant end is INT64's least, before which no value lies, is empty",
+            query: "SELECT range(e, -9223372036854775808) AS r FROM input",
+            expected_sql: "SELECT ARRAY<INT64>[] AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a step of 0 returns an empty list, where BigQuery's GENERATE_ARRAY raises",
+            query: "SELECT generate_series(e, 5, 0) AS r FROM input",
+            expected_sql: "SELECT ARRAY<INT64>[] AS r FROM input",
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(
@@ -162,6 +187,21 @@ fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
             description: "list_reduce refuses, as BigQuery has no fold",
             query: "SELECT list_reduce(l, lambda a, b: a + b) AS r FROM input",
             expected_reason: "no fold",
+        },
+        RefuseTestCase {
+            description: "a series whose step is known only when the query runs refuses, as DuckDB returns an empty list for a step of 0",
+            query: "SELECT range(1, 5, e) AS r FROM input",
+            expected_reason: "a step known only when the query runs",
+        },
+        RefuseTestCase {
+            description: "a statistic of a list's elements, and list_aggregate naming one, as their aggregates refuse",
+            query: "SELECT list_stddev_samp(d) AS r, list_aggregate(d, 'sem') AS s FROM input",
+            expected_reason: "unpublished accumulation order",
+        },
+        RefuseTestCase {
+            description: "a series of DOUBLEs refuses",
+            query: "SELECT range(1, d[1]) AS r FROM input",
+            expected_reason: "DOUBLE argument",
         },
     ];
     for test_case in test_cases {
@@ -241,6 +281,31 @@ fn given_duckdb_list_aggregates_when_converted_then_each_aggregates_the_unnested
             expected_sql: "SELECT (SELECT MAX(e1) FROM UNNEST(l) AS e1) AS r FROM input",
         },
         ConvertTestCase {
+            description: "list_mode keeps the most frequent element, the earliest first seen among ties, as DuckDB reads the list in order",
+            query: "SELECT list_mode(l) AS r FROM input",
+            expected_sql: "SELECT (SELECT ARRAY_AGG(e1 ORDER BY o LIMIT 1)[OFFSET(0)] FROM UNNEST(l) AS e1 WITH OFFSET AS o WHERE e1 IS NOT NULL GROUP BY e1 ORDER BY COUNT(*) DESC, MIN(o) LIMIT 1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_median of integers averages the two middle elements as DOUBLEs",
+            query: "SELECT list_median(l) AS r FROM input",
+            expected_sql: "SELECT (SELECT (CAST(ARRAY_AGG(e1 IGNORE NULLS ORDER BY e1)[SAFE_OFFSET(DIV(COUNT(e1) - 1, 2))] AS FLOAT64) + CAST(ARRAY_AGG(e1 IGNORE NULLS ORDER BY e1)[SAFE_OFFSET(DIV(COUNT(e1), 2))] AS FLOAT64)) / 2 FROM UNNEST(l) AS e1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_median of DOUBLEs adds the halves of the two middle elements with NaN sorted last",
+            query: "SELECT array_median(d) AS r FROM input",
+            expected_sql: "SELECT (SELECT CASE WHEN ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1) - 1, 2))] = 0 AND ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1), 2))] = 0 AND MIN(IF(e1 = 0, IEEE_DIVIDE(1, e1), NULL)) <> MAX(IF(e1 = 0, IEEE_DIVIDE(1, e1), NULL)) THEN ERROR('DuckDB returns either signed zero where the median reaches a zero the values hold with both signs') WHEN COUNTIF(e1 <> 0 AND ABS(e1) < 4.450147717014403e-308) > 0 THEN ERROR('float_sum_order: BigQuery takes the median of these DOUBLE values as DuckDB does only where none lies between zero and 2^-1021, whose halves may round') ELSE ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1) - 1, 2))] * 0.5 + ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1), 2))] * 0.5 END FROM UNNEST(d) AS e1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_mad of integers takes the median distance from the median in DOUBLEs, whose halves are exact",
+            query: "SELECT list_mad(l) AS r FROM input",
+            expected_sql: "SELECT (SELECT ARRAY_AGG(d1 IGNORE NULLS ORDER BY d1)[SAFE_OFFSET(DIV(COUNT(d1) - 1, 2))] * 0.5 + ARRAY_AGG(d1 IGNORE NULLS ORDER BY d1)[SAFE_OFFSET(DIV(COUNT(d1), 2))] * 0.5 FROM (SELECT ABS(e1 - (SELECT CAST(ARRAY_AGG(m IGNORE NULLS ORDER BY m)[SAFE_OFFSET(DIV(COUNT(m) - 1, 2))] AS FLOAT64) * 0.5 + CAST(ARRAY_AGG(m IGNORE NULLS ORDER BY m)[SAFE_OFFSET(DIV(COUNT(m), 2))] AS FLOAT64) * 0.5 FROM UNNEST(l) AS m)) AS d1 FROM UNNEST(l) AS e1)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_mad of DOUBLEs raises where a value or distance lies so near zero that its half may round",
+            query: "SELECT list_mad(d) AS r FROM input",
+            expected_sql: "SELECT (SELECT IF(COUNTIF(d1 <> 0 AND d1 < 4.450147717014403e-308 OR v <> 0 AND ABS(v) < 4.450147717014403e-308) > 0, ERROR('float_sum_order: BigQuery takes the median distance of these DOUBLE values as DuckDB does only where no value or distance lies between zero and 2^-1021, whose halves may round'), ARRAY_AGG(d1 IGNORE NULLS ORDER BY IS_NAN(d1), d1)[SAFE_OFFSET(DIV(COUNT(d1) - 1, 2))] * 0.5 + ARRAY_AGG(d1 IGNORE NULLS ORDER BY IS_NAN(d1), d1)[SAFE_OFFSET(DIV(COUNT(d1), 2))] * 0.5) FROM (SELECT ABS(e1 - (SELECT ARRAY_AGG(m IGNORE NULLS ORDER BY IS_NAN(m), m)[SAFE_OFFSET(DIV(COUNT(m) - 1, 2))] * 0.5 + ARRAY_AGG(m IGNORE NULLS ORDER BY IS_NAN(m), m)[SAFE_OFFSET(DIV(COUNT(m), 2))] * 0.5 FROM UNNEST(d) AS m)) AS d1, e1 AS v FROM UNNEST(d) AS e1)) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "array_bit_xor is BigQuery's BIT_XOR",
             query: "SELECT array_bit_xor(l) AS r FROM input",
             expected_sql: "SELECT (SELECT BIT_XOR(e1) FROM UNNEST(l) AS e1) AS r FROM input",
@@ -296,7 +361,7 @@ fn given_duckdb_list_aggregates_no_rule_proves_when_converted_then_they_are_refu
     let test_cases = [
         RefuseTestCase {
             description: "list_aggregate of an aggregate no rule converts",
-            query: "SELECT list_aggregate(l, 'median') AS r FROM input",
+            query: "SELECT list_aggregate(l, 'histogram') AS r FROM input",
             expected_reason: "named in known text",
         },
         RefuseTestCase {

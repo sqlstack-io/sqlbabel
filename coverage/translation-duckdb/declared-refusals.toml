@@ -288,6 +288,8 @@ statements = [
   "translation/expressions/list.open-slice.toml#t022_null",
   "translation/functions/aggregates.arg-max.toml#t006_null",
   "translation/functions/aggregates.arg-min.toml#t006_null",
+  "translation/functions/aggregates.quantile-disc.toml#t010_null",
+  "translation/functions/aggregates.quantile.toml#t010_null",
   "translation/functions/array.array-cross-product.toml#t002_null",
   "translation/functions/array.array-cross-product.toml#t003_null",
   "translation/functions/lambda.list-filter.toml#t003_null",
