@@ -49,6 +49,17 @@ cases = ["cases/translation/ddl/alter-table.add-primary-key.toml#e001"]
 required = true
 
 [[obligation]]
+id = "dd.ddl.alter-table.alter.t004"
+form = "dd.ddl.alter-table.alter"
+kind = "effect"
+target = "no input"
+note = "A column added with a default after another column's default was set, then a row inserted without either: the old rows hold the new default and the new row both. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.alter.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.ddl.alter-table.alter.t001"
 form = "dd.ddl.alter-table.alter"
 kind = "effect"
