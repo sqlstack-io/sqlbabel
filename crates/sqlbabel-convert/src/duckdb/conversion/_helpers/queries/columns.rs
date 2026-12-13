@@ -6,12 +6,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, refused, understood,
 };
+use crate::duckdb::conversion::constants::{COLUMNS_KIND, STRING_LITERAL_TYPE};
 
 /// Whether `node` holds a `COLUMNS` expression.
 pub(crate) fn holds_columns(node: &Value) -> bool {
     match node {
         Value::Object(map) => {
-            node_kind(node).is_some_and(|(kind, _)| kind == "columns")
+            node_kind(node).is_some_and(|(kind, _)| kind == COLUMNS_KIND)
                 || map.values().any(holds_columns)
         }
         Value::Array(items) => items.iter().any(holds_columns),
@@ -46,9 +47,8 @@ pub(crate) fn expanded(items: &[Value], names: &[String]) -> Result<Vec<Value>, 
             ));
         }
         let item = unpacked(item, names)?;
-        let mut selectors: Vec<&Value> = Vec::new();
-        collect_selectors(&item, &mut selectors);
-        let selector = match selectors.as_slice() {
+        let found = selectors(&item);
+        let selector = match found.as_slice() {
             [] => {
                 expanded.push(item);
                 continue;
@@ -111,24 +111,30 @@ fn unpacked(node: &Value, names: &[String]) -> Result<Value, Refusal> {
     })
 }
 
-/// Collects the `COLUMNS` nodes in `node`.
-fn collect_selectors<'a>(node: &'a Value, found: &mut Vec<&'a Value>) {
+/// The `COLUMNS` nodes in `node`.
+fn selectors(node: &Value) -> Vec<&Value> {
     match node {
         Value::Object(map) => match node_kind(node) {
-            Some(("columns", payload)) => found.push(payload),
-            _ => map
-                .values()
-                .for_each(|value| collect_selectors(value, found)),
+            Some(("columns", payload)) => vec![payload],
+            _ => map.values().flat_map(selectors).collect(),
         },
-        Value::Array(items) => items.iter().for_each(|item| collect_selectors(item, found)),
-        _ => {}
+        Value::Array(items) => items.iter().flat_map(selectors).collect(),
+        _ => Vec::new(),
     }
+}
+
+/// How many of `names` are `name`, ignoring case.
+fn occurrences(names: &[String], name: &str) -> usize {
+    names
+        .iter()
+        .filter(|other| other.eq_ignore_ascii_case(name))
+        .count()
 }
 
 /// `node` with its one `COLUMNS` node replaced by `column`.
 fn replaced(node: &Value, column: &Value) -> Value {
     match node {
-        Value::Object(_) if node_kind(node).is_some_and(|(kind, _)| kind == "columns") => {
+        Value::Object(_) if node_kind(node).is_some_and(|(kind, _)| kind == COLUMNS_KIND) => {
             column.clone()
         }
         Value::Object(map) => Value::Object(
@@ -153,7 +159,7 @@ fn matched(selector: &Value, names: &[String]) -> Result<Vec<String>, Refusal> {
         ));
     }
     let keep: Box<dyn Fn(&str) -> bool> = match node_kind(selector) {
-        Some(("literal", literal)) if literal["literal_type"] == "string" => {
+        Some(("literal", literal)) if literal["literal_type"] == STRING_LITERAL_TYPE => {
             let pattern = Pattern::parse(literal["value"].as_str().unwrap_or_default())?;
             Box::new(move |name| pattern.finds(name))
         }
@@ -167,13 +173,10 @@ fn matched(selector: &Value, names: &[String]) -> Result<Vec<String>, Refusal> {
                 .iter()
                 .map(identifier)
                 .collect::<Result<Vec<String>, Refusal>>()?;
-            if let Some(name) = excluded.iter().find(|excluded| {
-                names
-                    .iter()
-                    .filter(|name| name.eq_ignore_ascii_case(excluded))
-                    .count()
-                    != 1
-            }) {
+            if let Some(name) = excluded
+                .iter()
+                .find(|excluded| occurrences(names, excluded) != 1)
+            {
                 return Err(refused(
                     "columns",
                     format!("EXCLUDE names no one column `{name}`"),
@@ -229,7 +232,7 @@ fn like_pattern(lambda: &Value) -> Result<String, Refusal> {
                 (Some(("column", column)), Some(("literal", literal)))
                     if identifier(field(understood(column, "column", &["name"])?, "name"))?
                         .eq_ignore_ascii_case(&parameter)
-                        && literal["literal_type"] == "string" =>
+                        && literal["literal_type"] == STRING_LITERAL_TYPE =>
                 {
                     literal["value"].as_str().map(str::to_owned)
                 }
@@ -274,6 +277,19 @@ enum Atom {
     Literal(u8),
     /// A `[...]` class: its single characters and inclusive ranges.
     Class(Vec<(u8, u8)>),
+}
+
+impl Atom {
+    /// Whether the atom matches `byte`.
+    fn accepts(&self, byte: u8) -> bool {
+        match self {
+            Atom::Any => byte != b'\n',
+            Atom::Literal(wanted) => *wanted == byte,
+            Atom::Class(ranges) => ranges
+                .iter()
+                .any(|(low, high)| (*low..=*high).contains(&byte)),
+        }
+    }
 }
 
 impl Pattern {
@@ -351,20 +367,18 @@ impl Pattern {
             (false, true) => name.len().checked_sub(length).into_iter().collect(),
             (false, false) => (0..=name.len().saturating_sub(length)).collect(),
         };
-        starts.into_iter().any(|start| {
-            name.len() >= start + length
-                && (!self.end || name.len() == start + length)
-                && self
-                    .atoms
-                    .iter()
-                    .zip(&name[start..])
-                    .all(|(atom, &byte)| match atom {
-                        Atom::Any => byte != b'\n',
-                        Atom::Literal(wanted) => *wanted == byte,
-                        Atom::Class(ranges) => ranges
-                            .iter()
-                            .any(|(low, high)| (*low..=*high).contains(&byte)),
-                    })
-        })
+        starts.into_iter().any(|start| self.matches_at(name, start))
+    }
+
+    /// Whether the pattern matches `name` from byte `start`.
+    fn matches_at(&self, name: &[u8], start: usize) -> bool {
+        let length = self.atoms.len();
+        name.len() >= start + length
+            && (!self.end || name.len() == start + length)
+            && self
+                .atoms
+                .iter()
+                .zip(&name[start..])
+                .all(|(atom, &byte)| atom.accepts(byte))
     }
 }

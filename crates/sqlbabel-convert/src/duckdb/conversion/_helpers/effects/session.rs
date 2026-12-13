@@ -10,6 +10,9 @@ use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, refused, understood,
 };
+use crate::duckdb::conversion::constants::{
+    FUNCTION_KIND, GETVARIABLE_FUNCTION, STRING_LITERAL_TYPE,
+};
 use crate::duckdb::conversion::models::DuckdbType;
 
 /// `BEGIN [TRANSACTION]` or `START TRANSACTION`, with no mode, as `BEGIN TRANSACTION`.
@@ -174,12 +177,12 @@ pub(crate) fn with_variables(tree: &Value, catalog: &Catalog) -> Result<Value, R
     if let Some(("function", payload)) = node_kind(tree)
         && payload["name"]
             .as_str()
-            .is_some_and(|name| name.eq_ignore_ascii_case("getvariable"))
+            .is_some_and(|name| name.eq_ignore_ascii_case(GETVARIABLE_FUNCTION))
     {
         let node = understood(payload, "getvariable", &["name", "args", "set_quantifier"])?;
         let name = match (list(node, "args"), field(node, "set_quantifier").as_str()) {
             ([argument], Some("none")) => match node_kind(argument) {
-                Some(("literal", literal)) if literal["literal_type"] == "string" => {
+                Some(("literal", literal)) if literal["literal_type"] == STRING_LITERAL_TYPE => {
                     literal["value"].as_str().unwrap_or_default()
                 }
                 _ => "",
@@ -215,10 +218,10 @@ pub(crate) fn with_variables(tree: &Value, catalog: &Catalog) -> Result<Value, R
 pub(crate) fn reads_variable(tree: &Value) -> bool {
     match tree {
         Value::Object(object) => object.iter().any(|(key, child)| {
-            (key == "function"
+            (key == FUNCTION_KIND
                 && child["name"]
                     .as_str()
-                    .is_some_and(|name| name.eq_ignore_ascii_case("getvariable")))
+                    .is_some_and(|name| name.eq_ignore_ascii_case(GETVARIABLE_FUNCTION)))
                 || reads_variable(child)
         }),
         Value::Array(items) => items.iter().any(reads_variable),

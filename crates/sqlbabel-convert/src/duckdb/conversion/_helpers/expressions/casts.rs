@@ -29,9 +29,10 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     CAST_RULE, DOUBLE_TEXT_DIVERGENCE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT,
-    INTEGER_OVERFLOW_ERROR, JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS,
-    JSON_NUMBER_KIND_ERROR, JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION,
-    MAX_INTEGER_TEXT_DIGITS, STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND, UUID_HEX_DIGITS,
+    INTEGER_DIVISION_OPERATOR, INTEGER_OVERFLOW_ERROR, JSON_DECIMAL_MAX_SCALE,
+    JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS, JSON_NUMBER_KIND_ERROR,
+    JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
+    STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND, UUID_HEX_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -102,7 +103,7 @@ pub(crate) fn attempted(args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
             cast(TRY_CAST_KIND, payload, site)
         }
         Some(("operator", payload))
-            if payload["operator"]["var"]["this"] == "//"
+            if payload["operator"]["var"]["this"] == INTEGER_DIVISION_OPERATOR
                 && plain(&payload["this"])
                 && plain(&payload["expression"]) =>
         {

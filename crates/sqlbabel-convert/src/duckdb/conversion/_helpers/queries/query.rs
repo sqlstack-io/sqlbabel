@@ -19,7 +19,7 @@ use crate::duckdb::conversion::_helpers::queries::relations::{
     holds_kind, relations, values, with_clause,
 };
 use crate::duckdb::conversion::_helpers::queries::set_operations::set_operation;
-use crate::duckdb::conversion::_helpers::support::scope::{Columns, Grouping, Scope, Site};
+use crate::duckdb::conversion::_helpers::support::scope::{Columns, Grouping, Scope, Site, Source};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
@@ -840,7 +840,7 @@ fn starred(star: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted, Option<
             ),
         ));
     }
-    let mut starred = Vec::new();
+    let mut starred: Vec<(String, Emitted, Option<bool>)> = Vec::new();
     for (name, read) in columns {
         if excluded
             .iter()
@@ -885,13 +885,18 @@ fn relation_columns(name: &str, scope: &Scope) -> Result<Vec<(String, Emitted)>,
         (Some(source), None) => Ok(source
             .columns
             .iter()
-            .filter_map(|(column, _, _)| source.read(column).map(|read| (column.clone(), read)))
+            .filter_map(|(column, _, _)| read_column(source, column))
             .collect()),
         _ => Err(refused(
             "star",
             format!("`{name}.*` names no one relation the block reads"),
         )),
     }
+}
+
+/// The column `column` of `source` with its name, `None` where the relation has none.
+fn read_column(source: &Source, column: &str) -> Option<(String, Emitted)> {
+    Some((column.to_owned(), source.read(column)?))
 }
 
 /// What `*` reads: every column of the relation, or of each relation the block joins in order.

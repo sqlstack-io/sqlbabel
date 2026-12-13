@@ -670,3 +670,21 @@ pub const JSON_GROUP_NULL_KEY_ERROR: &str =
 pub const ROW_ORDER_ERROR: &str = "DuckDB writes a group's values in the order rows arrive, and these rows hold values that differ";
 /// Why a prepared statement or its parameters are refused.
 pub const PARAMETER_REFUSAL: &str = "BigQuery binds a query parameter through the request that runs the query, which a conversion of SQL text cannot carry";
+/// The `literal_type` of a quoted string literal in the parsed tree.
+pub const STRING_LITERAL_TYPE: &str = "string";
+/// DuckDB's integer division operator.
+pub const INTEGER_DIVISION_OPERATOR: &str = "//";
+/// The function `TRY(expr)`, which turns the errors of `expr` into NULL.
+pub const TRY_FUNCTION: &str = "try";
+/// The function reading a session variable set by `SET VARIABLE`.
+pub const GETVARIABLE_FUNCTION: &str = "getvariable";
+/// The tree node of `COLUMNS(...)`.
+pub const COLUMNS_KIND: &str = "columns";
+/// The tree node of a column reference.
+pub const COLUMN_KIND: &str = "column";
+/// The tree node of an `UNPIVOT` in FROM.
+pub const UNPIVOT_KIND: &str = "unpivot";
+/// The scale DuckDB computes integer bin boundaries at, so that truncation does not move them.
+pub const BIN_SCALE: i128 = 1000;
+/// The most bins `equi_width_bins` takes.
+pub const MAX_BINS: i128 = 1_000_000;

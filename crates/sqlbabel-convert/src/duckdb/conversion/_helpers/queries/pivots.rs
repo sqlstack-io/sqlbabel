@@ -11,6 +11,7 @@ use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, refused, understood,
 };
+use crate::duckdb::conversion::constants::{COLUMN_KIND, LITERAL_KIND, UNPIVOT_KIND};
 use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType};
 
 /// The aggregates a pivot converts, each NULL or 0 over no rows as DuckDB's pivot leaves an empty cell.
@@ -39,7 +40,7 @@ pub(crate) fn pivoted(
         (None, Value::Null) => None,
         (None, named) => Some(identifier(named)?),
     };
-    let unpivot = kind == "unpivot" || field(payload, "unpivot").as_bool() == Some(true);
+    let unpivot = kind == UNPIVOT_KIND || field(payload, "unpivot").as_bool() == Some(true);
     let (sql, columns) = match unpivot {
         true => unpivot_query(kind, payload, block, (log, options))?,
         false => {
@@ -139,16 +140,15 @@ fn pivot_select(
     {
         return refusal("without one aggregate, or with several of which one has no alias");
     }
-    let mut read: Vec<String> = vec![header_name.clone()];
-    measured
-        .iter()
-        .for_each(|(_, node)| column_names(node, &mut read));
+    let read: Vec<String> = std::iter::once(header_name.clone())
+        .chain(measured.iter().flat_map(|(_, node)| column_names(node)))
+        .collect();
     let grouped: Vec<String> = match field(payload, "group") {
         Value::Null => from
             .columns
             .iter()
             .map(|(name, _, _)| name.clone())
-            .filter(|name| !read.iter().any(|other| other.eq_ignore_ascii_case(name)))
+            .filter(|name| !named(&read, name))
             .collect(),
         group => list(
             understood(
@@ -299,7 +299,7 @@ fn unpivot_query(
     let kept: Vec<(String, DuckdbType)> = from
         .columns
         .iter()
-        .filter(|(column, _, _)| !unpivoted.iter().any(|(other, _, _)| other == column))
+        .filter(|(column, _, _)| !unpivots(&unpivoted, column))
         .map(|(column, data_type, _)| (column.clone(), *data_type))
         .collect();
     if kept.iter().any(|(column, _)| {
@@ -331,7 +331,7 @@ fn unpivot_query(
 
 /// The name a bare column node reads, `None` for any other node.
 fn column_name(node: &Value) -> Option<String> {
-    let (_, column) = node_kind(node).filter(|(kind, _)| *kind == "column")?;
+    let (_, column) = node_kind(node).filter(|(kind, _)| *kind == COLUMN_KIND)?;
     if !field(column.as_object()?, "table").is_null() {
         return None;
     }
@@ -342,23 +342,31 @@ fn column_name(node: &Value) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Every column name a node reads, appended to `names`.
-fn column_names(node: &Value, names: &mut Vec<String>) {
+/// Every column name a node reads.
+fn column_names(node: &Value) -> Vec<String> {
     match node {
-        Value::Object(map) => {
-            if let Some(name) = column_name(node) {
-                names.push(name);
-            }
-            map.values().for_each(|value| column_names(value, names));
-        }
-        Value::Array(items) => items.iter().for_each(|item| column_names(item, names)),
-        _ => {}
+        Value::Object(map) => column_name(node)
+            .into_iter()
+            .chain(map.values().flat_map(column_names))
+            .collect(),
+        Value::Array(items) => items.iter().flat_map(column_names).collect(),
+        _ => Vec::new(),
     }
+}
+
+/// Whether `unpivoted` holds the column `column`.
+fn unpivots(unpivoted: &[&(String, DuckdbType, String)], column: &str) -> bool {
+    unpivoted.iter().any(|(other, _, _)| other == column)
+}
+
+/// Whether `names` holds `name`, ignoring case.
+fn named(names: &[String], name: &str) -> bool {
+    names.iter().any(|other| other.eq_ignore_ascii_case(name))
 }
 
 /// The text DuckDB names a pivot column after for a literal compared with a header of `header_type`: a string's own text for a VARCHAR header, an integer's digits for an integer header; `None` for any other pairing.
 fn literal_text(node: &Value, header_type: DuckdbType) -> Option<String> {
-    let (_, literal) = node_kind(node).filter(|(kind, _)| *kind == "literal")?;
+    let (_, literal) = node_kind(node).filter(|(kind, _)| *kind == LITERAL_KIND)?;
     let value = literal.get("value")?.as_str()?;
     match literal.get("literal_type")?.as_str()? {
         "string" if header_type == DuckdbType::Varchar => Some(value.to_owned()),

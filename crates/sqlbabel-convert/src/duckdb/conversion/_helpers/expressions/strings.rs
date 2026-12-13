@@ -567,7 +567,6 @@ fn known_window(x: &str, start: i128, length: i128, whole: bool) -> String {
     }
 }
 
-/// `split_part` by a known separator: DuckDB gives `''` past the last part, where BigQuery's SAFE_ORDINAL gives NULL.
 /// `text` percent-encoded as DuckDB's `hive_partition_component` writes a partition's name and value: each UTF-8 byte other than an ASCII letter, digit or one of `-._~` as `%` and two upper-case hex digits.
 fn partition_encoded(text: &str) -> String {
     text.bytes()
@@ -662,6 +661,7 @@ fn joined_path(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
     }
 }
 
+/// `split_part` by a known separator: DuckDB gives `''` past the last part, where BigQuery's SAFE_ORDINAL gives NULL.
 fn split_part(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [x, separator, index] = args else {
         return Err(arity(name, args.len()));

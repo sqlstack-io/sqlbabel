@@ -36,7 +36,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{
     CONDITIONAL_RULE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, MATH_RULE,
     NAN_SIGN_DIVERGENCE, NAN_SIGN_ERROR, POSITION_ARGUMENTS, POSITION_FUNCTION, POSITION_IN,
-    ZERO_SIGN_BRANCHES_REFUSAL,
+    TRY_FUNCTION, ZERO_SIGN_BRANCHES_REFUSAL,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -124,7 +124,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     if args.is_empty() && NAMED_ARGUMENT_FUNCTIONS.contains(&name.as_str()) {
         return named_call(&name, list(node, "args"), site);
     }
-    if args.is_empty() && name == "try" {
+    if args.is_empty() && name == TRY_FUNCTION {
         return attempted(list(node, "args"), site);
     }
     if let ("strptime" | "try_strptime", [text, formats]) = (name.as_str(), list(node, "args"))

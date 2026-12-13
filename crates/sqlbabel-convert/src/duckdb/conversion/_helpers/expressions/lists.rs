@@ -14,8 +14,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, outside, outside_function, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    ARRAY_SIZE_ERROR, LIST_RULE, MAX_DECIMAL_PRECISION, NULL_ELEMENT_DIVERGENCE,
-    NULL_LIST_DIVERGENCE, NULL_LIST_ERROR,
+    ARRAY_SIZE_ERROR, BIN_SCALE, LIST_RULE, MAX_BINS, MAX_DECIMAL_PRECISION,
+    NULL_ELEMENT_DIVERGENCE, NULL_LIST_DIVERGENCE, NULL_LIST_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted, ListNull};
 
@@ -593,11 +593,6 @@ pub(crate) fn list_element(name: &str, list: &Emitted) -> Result<DuckdbType, Ref
         )
     })
 }
-
-/// The scale DuckDB computes integer bin boundaries at, so that truncation does not move them.
-const BIN_SCALE: i128 = 1000;
-/// The most bins `equi_width_bins` takes.
-const MAX_BINS: i128 = 1_000_000;
 
 /// `equi_width_bins(min, max, bin_count, nice)` over known integers, folded to the list DuckDB computes: its integer path, scaled by 1000, with nice rounding to multiples of 2 or 5 times a power of ten. A DOUBLE or timestamp range, and values known only when the query runs, are refused.
 pub(crate) fn equi_width_bins(
