@@ -56,6 +56,18 @@ fn given_recorded_shapes_and_srids_when_running_then_duckdb_returns_what_databri
             expected_value: r#"Text("{\"type\":\"Point\",\"coordinates\":[1e-05,123450]}"), Text("{\"type\":\"Point\",\"coordinates\":[1e+06,-0.001]}")"#,
         },
         ChainValueTestCase {
+            description: "ST_GEOMFROMTEXT reads a MULTIPOINT without inner parentheses, a LINESTRING Z and empty collections, written back as Databricks writes them",
+            sql: "SELECT concat_ws(' | ', st_astext(g), st_asgeojson(g), CAST(st_srid(g) AS STRING)) AS r FROM \
+                  (SELECT st_geomfromtext(x1) AS g FROM VALUES ('MULTIPOINT(1 2, 3 4)'), ('LINESTRING Z (0 0 1,1 1 2)'), \
+                  ('GEOMETRYCOLLECTION EMPTY'), ('MULTIPOINT EMPTY') AS t(x1))",
+            expected_value: r#"Text("MULTIPOINT((1 2),(3 4)) | {\"type\":\"MultiPoint\",\"coordinates\":[[1,2],[3,4]]} | 0"), Text("LINESTRING Z (0 0 1,1 1 2) | {\"type\":\"LineString\",\"coordinates\":[[0,0,1],[1,1,2]]} | 0"), Text("GEOMETRYCOLLECTION EMPTY | {\"type\":\"GeometryCollection\",\"geometries\":[]} | 0"), Text("MULTIPOINT EMPTY | {\"type\":\"MultiPoint\",\"coordinates\":[]} | 0")"#,
+        },
+        ChainValueTestCase {
+            description: "ST_GEOMFROMGEOJSON reads past a bbox, the EPSG:4326 crs and empty properties, and reads a MultiPoint, a Point with three coordinates and coordinates in exponent form",
+            sql: r#"SELECT st_astext(st_geomfromgeojson(x1)) AS r FROM VALUES ('{"type":"Point","coordinates":[1,2],"bbox":[1,2,1,2]}'), ('{"type":"Point","coordinates":[1,2],"crs":{"type":"name","properties":{"name":"EPSG:4326"}}}'), ('{"type":"Point","coordinates":[1,2],"properties":{}}'), ('{"type":"MultiPoint","coordinates":[[1,2],[3,4]]}'), ('{"type":"Point","coordinates":[1,2,3]}'), ('{"type":"Point","coordinates":[1e-7,1.5e7]}'), ('{"type":"Point","coordinates":[-2.5E-4,123456.5]}') AS t(x1)"#,
+            expected_value: r#"Text("POINT(1 2)"), Text("POINT(1 2)"), Text("POINT(1 2)"), Text("MULTIPOINT((1 2),(3 4))"), Text("POINT Z (1 2 3)"), Text("POINT(1e-07 1.5e+07)"), Text("POINT(-0.00025 123456.5)")"#,
+        },
+        ChainValueTestCase {
             description: "ST_GEOMFROMWKB reads a big-endian 2D point as its own little-endian WKB",
             sql: "SELECT hex(st_asbinary(st_geomfromwkb(x1))) AS r FROM VALUES (X'00000000013FF00000000000004000000000000000') AS t(x1)",
             expected_value: r#"Text("0101000000000000000000F03F0000000000000040")"#,
@@ -102,6 +114,41 @@ fn given_a_shape_or_srid_no_recording_shows_when_running_then_duckdb_raises() {
         RunErrorTestCase {
             description: "big-endian EWKB of a point with SRID 4326, which DuckDB reads as the bare point, raises",
             sql: "SELECT st_astext(st_geomfromwkb(x1)) AS r FROM VALUES (X'0020000001000010E63FF00000000000004000000000000000') AS t(x1)",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "a MULTIPOINT holding an empty point raises, as DuckDB drops the empty point that Databricks writes as [] in GeoJSON",
+            sql: "SELECT st_astext(st_geomfromtext(x1)) AS r FROM VALUES ('MULTIPOINT((1 2),EMPTY)') AS t(x1)",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "ST_GEOMFROMGEOJSON of a bbox other than the shape's own bounds raises",
+            sql: r#"SELECT st_astext(st_geomfromgeojson(x1)) AS r FROM VALUES ('{"type":"Point","coordinates":[1,2],"bbox":[0,0,5,5]}') AS t(x1)"#,
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "ST_GEOMFROMGEOJSON rejects a lower-case type name, as Databricks does",
+            sql: r#"SELECT st_astext(st_geomfromgeojson(x1)) AS r FROM VALUES ('{"type":"point","coordinates":[1,2]}') AS t(x1)"#,
+            expected_mention: "argument rejected: the text is no GeoJSON shape",
+        },
+        RunErrorTestCase {
+            description: "ST_GEOMFROMGEOJSON rejects a Point whose coordinates are nested one level too deep",
+            sql: r#"SELECT st_astext(st_geomfromgeojson(x1)) AS r FROM VALUES ('{"type":"Point","coordinates":[[1,2]]}') AS t(x1)"#,
+            expected_mention: "argument rejected: the text is no GeoJSON shape",
+        },
+        RunErrorTestCase {
+            description: "ST_GEOMFROMGEOJSON rejects a coordinate given as a string",
+            sql: r#"SELECT st_astext(st_geomfromgeojson(x1)) AS r FROM VALUES ('{"type":"Point","coordinates":["1",2]}') AS t(x1)"#,
+            expected_mention: "argument rejected: the text is no GeoJSON shape",
+        },
+        RunErrorTestCase {
+            description: "ST_GEOMFROMGEOJSON rejects a coordinate past the DOUBLE range",
+            sql: r#"SELECT st_astext(st_geomfromgeojson(x1)) AS r FROM VALUES ('{"type":"Point","coordinates":[1e400,2]}') AS t(x1)"#,
+            expected_mention: "argument rejected: the text is no GeoJSON shape",
+        },
+        RunErrorTestCase {
+            description: "ST_GEOGFROMGEOJSON of a MultiPoint, which only ST_GEOMFROMGEOJSON is recorded reading, raises",
+            sql: r#"SELECT st_astext(st_geogfromgeojson(x1)) AS r FROM VALUES ('{"type":"MultiPoint","coordinates":[[1,2],[3,4]]}') AS t(x1)"#,
             expected_mention: "no recording shows how Databricks reads this shape",
         },
         RunErrorTestCase {

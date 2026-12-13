@@ -38,6 +38,12 @@ const SAME_COORDINATE: &str = r"-?0|-?[1-9][0-9]{0,5}(\.[0-9]+)?|-?0\.0{0,3}[1-9
 const SCIENTIFIC_COORDINATE: &str = r"-?[1-9][0-9]{6,15}(\.[0-9]+)?";
 /// The GeoJSON members besides `type` and `coordinates` whose reading no recording shows.
 const UNREAD_MEMBERS: &str = "['bbox', 'crs', 'geometries', 'properties', 'geometry', 'features']";
+/// The GeoJSON members besides `type` and `coordinates` whose reading no recording shows for ST_GEOMFROMGEOJSON, which the recordings show reading past a `bbox`, a `crs` and `properties`.
+const GEOMETRY_UNREAD_MEMBERS: &str = "['geometries', 'geometry', 'features']";
+/// The GeoJSON `crs` member the recordings show Databricks reading past: EPSG:4326 by name.
+const GEOJSON_CRS: &str = r#"{"type":"name","properties":{"name":"EPSG:4326"}}"#;
+/// A coordinate DuckDB's WKT writes whose GeoJSON reading no recording shows: NaN, infinite or negative zero.
+const GEOJSON_UNRECORDED_COORDINATE: &str = "nan|inf|^-0$";
 /// The lambda parameter a coordinate rewrite binds DuckDB's text of one number to.
 const NUMBER_BOUND: &str = "geo_number";
 /// The lambda parameter a coordinate rewrite binds a number's significant digits to.
@@ -166,7 +172,7 @@ fn from_wkb(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitted> {
     ))
 }
 
-/// `ST_GEOMFROMGEOJSON(s)` or `ST_GEOGFROMGEOJSON(s)`: the shape the GeoJSON `s` writes, typed `shape_type`.
+/// `ST_GEOMFROMGEOJSON(s)` or `ST_GEOGFROMGEOJSON(s)`: the shape the GeoJSON `s` writes, typed `shape_type`; ST_GEOMFROMGEOJSON also rejects the Points the recordings show it rejecting.
 fn from_geojson(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitted> {
     let [text] = values else { return None };
     if text.data_type != DatabricksType::String {
@@ -174,12 +180,17 @@ fn from_geojson(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitte
     }
     let s = SOURCE_BOUND;
     let shape = format!("TRY(ST_GeomFromGeoJSON({s}))");
+    let widened = matches!(shape_type, DatabricksType::Geometry(_));
+    let rejected_when = match widened {
+        true => format!("({} OR {})", geojson_rejected(s), geojson_point_rejected(s)),
+        false => geojson_rejected(s),
+    };
     Some(read(
         &text.sql,
-        (&geojson_rejected(s), &rejected(GEOJSON_REJECTED)),
+        (&rejected_when, &rejected(GEOJSON_REJECTED)),
         &format!(
             "(CASE WHEN {} THEN {} ELSE {} END)",
-            geojson_read(s, &shape),
+            geojson_read(s, &shape, widened),
             in_range(&shape, &shape_type),
             raise(UNRECORDED_SHAPE_ERROR)
         ),
@@ -219,7 +230,7 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
                     "(CASE WHEN {} THEN {} WHEN {} THEN {} ELSE {} END)",
                     wkt_read(&text, &wkt, reading),
                     in_range(&wkt, &shape_type),
-                    geojson_read(s, &geojson),
+                    geojson_read(s, &geojson, false),
                     in_range(&geojson, &shape_type),
                     raise(UNRECORDED_SHAPE_ERROR)
                 ),
@@ -479,6 +490,17 @@ fn geojson_rejected(s: &str) -> String {
     format!("({s} = '' OR NOT regexp_matches({s}, '^[\\s{{]'))")
 }
 
+/// Whether the GeoJSON text `s` is a Point the recordings show ST_GEOMFROMGEOJSON rejecting: of type `point` in lower case, or with a coordinate that is an array, a string or a number past the DOUBLE range.
+fn geojson_point_rejected(s: &str) -> String {
+    let json = format!("(CASE WHEN json_valid({s}) THEN {s} ELSE '{{}}' END)");
+    let c = COORDINATE_BOUND;
+    format!(
+        "(json_extract_string({json}, '$.type') = 'point' OR (json_extract_string({json}, '$.type') = 'Point' \
+         AND list_bool_or(list_transform(json_extract({json}, '$.coordinates[*]'), lambda {c}: \
+         json_type({c}) IN ('ARRAY', 'VARCHAR') OR coalesce(isinf(TRY_CAST(CAST({c} AS VARCHAR) AS DOUBLE)), FALSE)))))"
+    )
+}
+
 /// Whether bytes `b` are no WKB to any reading: fewer than a byte order and a shape type, or a byte order other than 0 or 1.
 fn wkb_rejected(b: &str) -> String {
     format!("(octet_length({b}) < 5 OR left(hex({b}), 2) NOT IN ('00', '01'))")
@@ -495,12 +517,14 @@ fn wkt_read(s: &str, shape: &str, reading: Reading) -> String {
     let text = normalized(s);
     let (recorded, alike) = match reading {
         Reading::GeometryText => {
-            let own = normalized(&layout(&format!("ST_AsText({shape})")));
+            let own = normalized(&format!("ST_AsText({shape})"));
+            let laid_out = normalized(&layout(&format!("ST_AsText({shape})")));
             (
                 recorded_text(shape),
                 format!(
-                    "{} = {} AND {} = {}",
+                    "{} IN ({}, {}) AND {} = {}",
                     skeleton(&text),
+                    skeleton(&laid_out),
                     skeleton(&own),
                     coordinates(&text),
                     coordinates(&own)
@@ -550,40 +574,72 @@ fn big_endian(hex: &str) -> String {
     format!("array_to_string(list_reverse(regexp_extract_all({hex}, '..')), '')")
 }
 
-/// Whether the GeoJSON text `s` reads as `shape`, a recorded shape: `s` has its type and its coordinates, nested alike and equal in value, in members in any order, beside no member whose reading no recording shows, as the recordings show Databricks reading `{"coordinates":[1.5,-2.25],"type":"Point","extra":1}`. DuckDB evaluates every operand of AND, so text that is no JSON reaches the JSON functions as `{}`.
-fn geojson_read(s: &str, shape: &str) -> String {
+/// Whether the GeoJSON text `s` reads as `shape`, a shape whose GeoJSON reading the recordings show: `s` has its type and its coordinates, nested alike and equal in value, in members in any order, beside no member whose reading no recording shows, as the recordings show Databricks reading `{"coordinates":[1.5,-2.25],"type":"Point","extra":1}`. Where `widened`, as for ST_GEOMFROMGEOJSON, it also reads a MULTIPOINT and a POINT with a Z coordinate, and reads past a `bbox` of a two-dimensional Point that is its coordinates twice, the EPSG:4326 `crs` and empty `properties`, as the recordings show it doing. DuckDB evaluates every operand of AND, so text that is no JSON reaches the JSON functions as `{}`.
+fn geojson_read(s: &str, shape: &str, widened: bool) -> String {
     let own = format!("ST_AsGeoJSON({shape})");
     let json = format!("(CASE WHEN json_valid({s}) THEN {s} ELSE '{{}}' END)");
-    let nested = |json: &str| format!("CAST(json_extract({json}, '$.coordinates') AS VARCHAR)");
+    let member =
+        |json: &str, name: &str| format!("CAST(json_extract({json}, '$.{name}') AS VARCHAR)");
+    let bbox = member(&json, "bbox");
+    let own_coordinates = coordinates(&member(&own, "coordinates"));
+    let (recorded, unread) = match widened {
+        true => (geojson_recorded(shape), GEOMETRY_UNREAD_MEMBERS),
+        false => (recorded(shape), UNREAD_MEMBERS),
+    };
     format!(
-        "coalesce({shape} IS NOT NULL AND {} AND NOT list_has_any(json_keys({json}), {UNREAD_MEMBERS}) \
+        "coalesce({shape} IS NOT NULL AND {recorded} AND NOT list_has_any(json_keys({json}), {unread}) \
+         AND ({bbox} IS NULL OR (json_extract_string({own}, '$.type') = 'Point' AND {} = '[#,#,#,#]' \
+         AND {} = list_concat({own_coordinates}, {own_coordinates}))) \
+         AND coalesce({} = '{GEOJSON_CRS}', TRUE) AND coalesce({} = '{{}}', TRUE) \
          AND json_extract_string({json}, '$.type') = json_extract_string({own}, '$.type') \
          AND {} = {} AND {} = {}, FALSE)",
-        recorded(shape),
-        skeleton(&nested(&json)),
-        skeleton(&nested(&own)),
-        coordinates(&nested(&json)),
-        coordinates(&nested(&own))
+        skeleton(&bbox),
+        coordinates(&bbox),
+        member(&json, "crs"),
+        member(&json, "properties"),
+        skeleton(&member(&json, "coordinates")),
+        skeleton(&member(&own, "coordinates")),
+        coordinates(&member(&json, "coordinates")),
+        coordinates(&member(&own, "coordinates"))
+    )
+}
+
+/// Whether `shape` is one whose GeoJSON reading the recordings show: a recorded shape, a MULTIPOINT of two-dimensional points or a POINT with a Z coordinate, its coordinates finite and compared by value, as they show Databricks reading `[1e-7,1.5e7]`.
+fn geojson_recorded(shape: &str) -> String {
+    let point = "[^ (),]+ [^ (),]+";
+    recorded_kinds(
+        shape,
+        &format!("POINT Z \\({point} [^ (),]+\\)|MULTIPOINT \\({point}(, {point})*\\)"),
+        GEOJSON_UNRECORDED_COORDINATE,
     )
 }
 
 /// Whether `shape` is one whose reading and writing the recordings show: a two-dimensional POINT, a LINESTRING of two or more points, or a POLYGON of one closed ring of four or more points, its coordinates written as plain decimals of at most COORDINATE_DIGITS significant digits.
 fn recorded(shape: &str) -> String {
+    recorded_kinds(shape, "", UNRECORDED_COORDINATE)
+}
+
+/// Whether `shape` is a two-dimensional POINT, a LINESTRING of two or more points, a POLYGON of one closed ring of four or more points, or WKT fully matching `also` when it is not empty, with no coordinate matching `unrecorded` or of more than COORDINATE_DIGITS significant digits.
+fn recorded_kinds(shape: &str, also: &str, unrecorded: &str) -> String {
     let text = format!("ST_AsText({shape})");
     let point = "[^ (),]+ [^ (),]+";
     let c = COORDINATE_BOUND;
+    let also = match also {
+        "" => String::new(),
+        also => format!("OR regexp_full_match({text}, '{also}') "),
+    };
     format!(
         "((regexp_full_match({text}, 'POINT \\({point}\\)') \
-         OR regexp_full_match({text}, 'LINESTRING \\({point}(, {point})+\\)') \
+         OR regexp_full_match({text}, 'LINESTRING \\({point}(, {point})+\\)') {also}\
          OR (regexp_full_match({text}, 'POLYGON \\(\\(({point}, ){{3,}}{point}\\)\\)') \
          AND regexp_extract({text}, '\\(\\(([^,]+),', 1) = regexp_extract({text}, ', ([^,]+)\\)\\)$', 1))) \
          AND NOT list_bool_or(list_transform(regexp_extract_all({text}, '[^ (),A-Z]+'), lambda {c}: \
-         regexp_matches({c}, '{UNRECORDED_COORDINATE}') \
-         OR length(ltrim(regexp_replace({c}, '[^0-9]', '', 'g'), '0')) > {COORDINATE_DIGITS})))"
+         regexp_matches({c}, '{unrecorded}') \
+         OR length(ltrim(regexp_replace(regexp_replace({c}, 'e.*', ''), '[^0-9]', '', 'g'), '0')) > {COORDINATE_DIGITS})))"
     )
 }
 
-/// Whether `shape` is one whose WKT and GeoJSON the recordings show Databricks reading and writing: a recorded shape's kind, a POLYGON with holes, its every ring closed and of four or more points, a MULTIPOINT, a GEOMETRYCOLLECTION of POINTs and LINESTRINGs, an empty POINT or a POINT with a Z coordinate, its coordinates finite.
+/// Whether `shape` is one whose WKT and GeoJSON the recordings show Databricks reading and writing: a recorded shape's kind, a POLYGON with holes, its every ring closed and of four or more points, a MULTIPOINT, a GEOMETRYCOLLECTION of POINTs and LINESTRINGs, an empty POINT, MULTIPOINT or GEOMETRYCOLLECTION, or a POINT or LINESTRING with Z coordinates, its coordinates finite.
 fn recorded_text(shape: &str) -> String {
     let text = format!("ST_AsText({shape})");
     let point = "[^ (),]+ [^ (),]+";
@@ -592,7 +648,8 @@ fn recorded_text(shape: &str) -> String {
     let r = RING_BOUND;
     format!(
         "((regexp_full_match({text}, 'POINT (\\({point}\\)|Z \\({point} [^ (),]+\\)|EMPTY)') \
-         OR regexp_full_match({text}, 'LINESTRING \\({point}(, {point})+\\)') \
+         OR regexp_full_match({text}, 'LINESTRING (\\({point}(, {point})+\\)|Z \\({point} [^ (),]+(, {point} [^ (),]+)+\\))') \
+         OR regexp_full_match({text}, '(MULTIPOINT|GEOMETRYCOLLECTION) EMPTY') \
          OR regexp_full_match({text}, 'MULTIPOINT \\({point}(, {point})*\\)') \
          OR regexp_full_match({text}, 'GEOMETRYCOLLECTION \\({member}(, {member})*\\)') \
          OR (regexp_full_match({text}, 'POLYGON \\({ring}(, {ring})*\\)') \
