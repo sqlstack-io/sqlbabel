@@ -856,18 +856,24 @@ pub(crate) fn convert_refused_diff(
     cited: &[&str],
     files: (&str, &str),
 ) -> Result<ResultsDiff, String> {
-    let measured = |extra: &[(&str, StatementOutcome, &str, &str)], files: (&str, &str)| {
-        measure_declared_citing(convert_refusal_statements(extra), files, cited)
-            .map(|report| results_baseline(&report))
-            .map_err(|problems| problems.join("\n"))
-    };
     let matching: Vec<(&str, StatementOutcome, &str, &str)> = head
         .iter()
         .map(|(reference, _, _, _)| (*reference, StatementOutcome::Matching, "", ""))
         .collect();
-    let base = measured(&matching, ("", ""))?;
-    let head = measured(head, files)?;
+    let base = convert_refused_baseline(&matching, cited, ("", ""))?;
+    let head = convert_refused_baseline(head, cited, files)?;
     Ok(diff_results(&base, &head, &BTreeMap::new()))
+}
+
+/// The baseline measuring COUNT_IF's cited matching case and `statements`, each refused with its code on its construct, with the given declared-refusal and review files and COUNT_IF's one obligation citing `cited`, or the measure's problems joined by lines.
+pub(crate) fn convert_refused_baseline(
+    statements: &[(&str, StatementOutcome, &str, &str)],
+    cited: &[&str],
+    files: (&str, &str),
+) -> Result<ResultsBaseline, String> {
+    measure_declared_citing(convert_refusal_statements(statements), files, cited)
+        .map(|report| results_baseline(&report))
+        .map_err(|problems| problems.join("\n"))
 }
 
 /// COUNT_IF's cited matching case, then each of `extra`'s references, outcomes and codes.

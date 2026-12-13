@@ -535,6 +535,7 @@ pub(crate) fn assemble(
         ambiguous_calls: ambiguous,
         unfitted_calls: unfitted,
         obligation_states,
+        declared_obligation_cases: BTreeMap::new(),
         uncredited_cases: uncredited
             .into_iter()
             .map(|(case, reason)| (case.to_owned(), reason))

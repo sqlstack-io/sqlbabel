@@ -214,6 +214,21 @@ pub(crate) struct ConvertRefusalDiffTestCase {
     pub(crate) expected: Result<(usize, usize, usize), &'static str>,
 }
 
+/// A statement's reference and outcome, refused with its code on its construct.
+pub(crate) type RefusedStatement = (&'static str, StatementOutcome, &'static str, &'static str);
+
+/// One side of a diff: its statements, the cases COUNT_IF's one obligation cites, and whether it is measured with the signed group.
+pub(crate) type MeasuredSide = (Vec<RefusedStatement>, &'static [&'static str], bool);
+
+/// A base and a head measured with the same signed convert-refusal group, each with the cases COUNT_IF's one obligation cites, and whether the obligation's change regresses.
+pub(crate) struct DeclaredObligationDiffTestCase {
+    pub(crate) description: &'static str,
+    /// The base, measured without the group where a statement it lists still matches, which is a measure problem.
+    pub(crate) base: MeasuredSide,
+    pub(crate) head: MeasuredSide,
+    pub(crate) expected_regresses: bool,
+}
+
 /// A head listing the statement as declared, its outcome there after matching, and how the diff must file it.
 pub(crate) struct DeclaredListingTestCase {
     pub(crate) description: &'static str,
@@ -610,6 +625,8 @@ pub(crate) struct RuleChangeDiffTestCase {
     pub(crate) head_obligation: ObligationState,
     /// Whether the entry names the base's SHA-256, rather than another baseline's.
     pub(crate) names_base: bool,
+    /// Whether the measured head sets a statement and an obligation aside by signed convert-refusal groups, which no baseline records.
+    pub(crate) head_sets_aside: bool,
     /// The obligations, matching forms and forms matching with declared refusals the entry names as moving.
     pub(crate) counts: (usize, usize, usize),
     pub(crate) expected_counts: (usize, usize, usize),

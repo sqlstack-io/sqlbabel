@@ -6,14 +6,16 @@ use crate::results::models::{
     CorrectedForm, ObligationState, ResultState, ResultsBaseline, RuleChange, StatementOutcome,
 };
 use crate::results::tests::helpers::{
-    COUNT_IF_CASE, DIVERGED, DIVERGENCE, baseline, convert_refused, convert_refused_diff,
-    convert_refused_signoff, declared, declared_diff, declared_signoff, form_state_diff,
+    COUNT_IF_CASE, DIVERGED, DIVERGENCE, baseline, convert_refused, convert_refused_baseline,
+    convert_refused_diff, convert_refused_signoff, declared, declared_diff, declared_signoff,
+    form_state_diff,
 };
 use crate::results::tests::test_types::{
     BothRulesDiffTestCase, ConvertRefusalDiffTestCase, CorrectedFormDiffTestCase,
-    DeclaredDiffTestCase, DeclaredFormTestCase, DeclaredListingTestCase, DiffTestCase,
-    FormStateDiffTestCase, MovedStatementTestCase, NotTranslatableDiffTestCase,
-    RetiredStatementDiffTestCase, RuleChangeDiffTestCase, UnreachedListTestCase,
+    DeclaredDiffTestCase, DeclaredFormTestCase, DeclaredListingTestCase,
+    DeclaredObligationDiffTestCase, DiffTestCase, FormStateDiffTestCase, MovedStatementTestCase,
+    NotTranslatableDiffTestCase, RetiredStatementDiffTestCase, RuleChangeDiffTestCase,
+    UnreachedListTestCase,
 };
 
 #[test]
@@ -347,6 +349,74 @@ fn given_a_statement_leaving_matching_for_a_convert_refusal_when_diffing_then_on
                 test_case.description
             ),
         }
+    }
+}
+
+#[test]
+fn given_a_met_obligation_becoming_a_declared_refusal_when_diffing_then_only_one_whose_cases_left_matching_for_their_signed_group_in_the_change_is_excused()
+ {
+    use StatementOutcome::{Matching, Refused};
+    const CODE: &str = "SBL0003";
+    const KEY: &str = "fn:COUNT_IF";
+    const RECEIPT: &str = "translation/functions/count-if.toml#t070";
+    let files = (
+        convert_refused((CODE, KEY), &[RECEIPT], &[DIVERGED]),
+        convert_refused_signoff((CODE, KEY), &[RECEIPT], &[DIVERGED]),
+    );
+    let statements = |outcome, code, construct| {
+        vec![
+            (DIVERGED, outcome, code, construct),
+            (RECEIPT, Matching, "", ""),
+        ]
+    };
+    let test_cases = [
+        DeclaredObligationDiffTestCase {
+            description: "its cited case left matching for its signed group in this change",
+            base: (statements(Matching, "", ""), &[DIVERGED], false),
+            head: (statements(Refused, CODE, KEY), &[DIVERGED], true),
+            expected_regresses: false,
+        },
+        DeclaredObligationDiffTestCase {
+            description: "it was moved from a matching case to one its signed group already refused, and no statement changed",
+            base: (statements(Refused, CODE, KEY), &[COUNT_IF_CASE], true),
+            head: (statements(Refused, CODE, KEY), &[DIVERGED], true),
+            expected_regresses: true,
+        },
+        DeclaredObligationDiffTestCase {
+            description: "it cites a case that left matching beside one its signed group already refused",
+            base: (statements(Refused, CODE, KEY), &[COUNT_IF_CASE], true),
+            head: (
+                statements(Refused, CODE, KEY),
+                &[COUNT_IF_CASE, DIVERGED],
+                true,
+            ),
+            expected_regresses: true,
+        },
+    ];
+    for test_case in test_cases {
+        let measured = |(statements, cited, signed): &(Vec<_>, &[&str], bool)| {
+            let files = match signed {
+                true => (files.0.as_str(), files.1.as_str()),
+                false => ("", ""),
+            };
+            convert_refused_baseline(statements, cited, files).expect(test_case.description)
+        };
+
+        let diff = diff_results(
+            &measured(&test_case.base),
+            &measured(&test_case.head),
+            &BTreeMap::new(),
+        );
+
+        let obligation = diff
+            .regressions
+            .iter()
+            .any(|line| line.starts_with("obligation sf.functions.count-if.t001:"));
+        assert_eq!(
+            obligation, test_case.expected_regresses,
+            "{}: {diff:?}",
+            test_case.description
+        );
     }
 }
 
@@ -949,6 +1019,19 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_sets_aside: false,
+            counts: (1, 1, 0),
+            expected_counts: (0, 2, 0),
+        },
+        RuleChangeDiffTestCase {
+            description: "the named move, where the head sets statements aside by signed convert-refusal groups: still only changes",
+            base_obligation: Met,
+            base_form: Matching,
+            head_statement: MatchingError,
+            head_form: UnmetObligations,
+            head_obligation: Unmet,
+            names_base: true,
+            head_sets_aside: true,
             counts: (1, 1, 0),
             expected_counts: (0, 2, 0),
         },
@@ -960,6 +1043,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: false,
+            head_sets_aside: false,
             counts: (1, 1, 0),
             expected_counts: (2, 0, 1),
         },
@@ -971,6 +1055,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_sets_aside: false,
             counts: (1, 1, 0),
             expected_counts: (3, 1, 0),
         },
@@ -982,6 +1067,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_sets_aside: false,
             counts: (2, 1, 0),
             expected_counts: (3, 0, 0),
         },
@@ -993,6 +1079,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: Refused,
             head_obligation: Unmet,
             names_base: true,
+            head_sets_aside: false,
             counts: (1, 1, 0),
             expected_counts: (3, 0, 0),
         },
@@ -1004,6 +1091,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Met,
             names_base: true,
+            head_sets_aside: false,
             counts: (0, 1, 0),
             expected_counts: (2, 1, 0),
         },
@@ -1015,6 +1103,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_sets_aside: false,
             counts: (1, 1, 0),
             expected_counts: (3, 0, 0),
         },
@@ -1026,6 +1115,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_sets_aside: false,
             counts: (1, 0, 0),
             expected_counts: (3, 0, 0),
         },
@@ -1037,6 +1127,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_sets_aside: false,
             counts: (1, 0, 1),
             expected_counts: (0, 2, 0),
         },
@@ -1062,6 +1153,11 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             test_case.head_form,
             test_case.head_obligation,
         );
+        if test_case.head_sets_aside {
+            head.declared_convert_refusals = ["b.toml#t001".to_owned()].into();
+            head.declared_obligation_cases =
+                [("f.b.t001".to_owned(), ["b.toml#t001".to_owned()].into())].into();
+        }
         let (obligations, forms, declared_forms) = test_case.counts;
         let candidates = [recorded(&ResultsBaseline::default()), recorded(&base)];
         let named_base = candidates[usize::from(test_case.names_base)].clone();

@@ -279,13 +279,13 @@ pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState
         || differs
 }
 
-/// Obligation changes: a met one stops being met, unless the head lists its citation as unreached or it becomes a declared refusal, which every case it cites raising or being refused as a signed group declares makes it, or any is dropped that `retired` does not list.
+/// Obligation changes: a met one stops being met, unless the head lists its citation as unreached or it becomes a declared refusal `declared` names, one whose every credited case left matching for its signed group in this change; or any is dropped that `retired` does not list.
 pub(crate) fn compare_obligations(
     (base, head): (
         &BTreeMap<String, ObligationState>,
         &BTreeMap<String, ObligationState>,
     ),
-    (retired, listed): (&BTreeSet<String>, &BTreeSet<&str>),
+    (retired, listed, declared): (&BTreeSet<String>, &BTreeSet<&str>, &BTreeSet<&str>),
 ) -> ResultsDiff {
     let mut diff = ResultsDiff::default();
     let keys: BTreeSet<&String> = base.keys().chain(head.keys()).collect();
@@ -298,11 +298,11 @@ pub(crate) fn compare_obligations(
         let regresses = match after {
             None => !retired.contains(key.as_str()),
             Some(after) => {
+                let declared_move =
+                    after == ObligationState::DeclaredRefusal && declared.contains(key.as_str());
                 before == Some(ObligationState::Met)
-                    && !matches!(
-                        after,
-                        ObligationState::Met | ObligationState::DeclaredRefusal
-                    )
+                    && after != ObligationState::Met
+                    && !declared_move
                     && !listed.contains(key.as_str())
             }
         };
@@ -348,9 +348,18 @@ pub(crate) fn obligation_diff(
     listed: &BTreeSet<&str>,
     forms: &mut ResultsDiff,
 ) -> (ResultsDiff, Vec<String>, Vec<String>) {
+    let moves = declared_moves(base, head);
+    let declared: BTreeSet<&str> = head
+        .declared_obligation_cases
+        .iter()
+        .filter(|(_, cases)| {
+            !cases.is_empty() && cases.iter().all(|case| moves.contains(case.as_str()))
+        })
+        .map(|(obligation, _)| obligation.as_str())
+        .collect();
     let mut obligations = compare_obligations(
         (&base.obligations, &head.obligations),
-        (&head.retired, listed),
+        (&head.retired, listed, &declared),
     );
     let (inert, broken) = apply_rule_change((base, head), [forms, &mut obligations]);
     (obligations, inert, broken)
@@ -404,6 +413,8 @@ fn rule_change_breaks(
         obligations: BTreeMap::new(),
         corrected_forms: Vec::new(),
         rule_changes: Vec::new(),
+        declared_convert_refusals: BTreeSet::new(),
+        declared_obligation_cases: BTreeMap::new(),
         ..baseline.clone()
     };
     let obligations = allowed_moves((&base.obligations, &head.obligations), |before, after| {
