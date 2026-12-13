@@ -80,6 +80,11 @@ fn given_duckdb_window_functions_when_converted_to_bigquery_then_they_read_the_s
 fn given_a_window_whose_rows_could_differ_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
+            description: "fill, whose interpolation DuckDB's build may fuse",
+            query: "SELECT fill(x) OVER (ORDER BY ordinal) AS r FROM input",
+            expected_reason: "fuses the multiply and add",
+        },
+        RefuseTestCase {
             description: "row_number in an order with ties numbers tied rows in arrival order",
             query: "SELECT row_number() OVER (ORDER BY g) AS r FROM input",
             expected_reason: "leaves ties",

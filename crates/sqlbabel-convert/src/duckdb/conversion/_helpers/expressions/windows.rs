@@ -128,6 +128,10 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
         "row_number" | "ntile" => numbered(&name, &args, &window, site),
         "lag" | "lead" => shifted(&call, &window, site),
         "first_value" | "last_value" | "nth_value" => valued(&call, &window, site),
+        "fill" => Err(outside_function(
+            &name,
+            "no rule converts fill: DuckDB interpolates between two values as lo * (1 - d) + hi * d in floating point, truncating an integer, and whether it fuses the multiply and add depends on how it was built".to_owned(),
+        )),
         _ => Err(refused_function(
             &name,
             format!("no rule converts {name} over a window"),
