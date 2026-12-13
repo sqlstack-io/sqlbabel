@@ -56,8 +56,12 @@ file lists only what differs.
   `scripts/build_translation_obligations_postgres.py`; `make translation-files` fails when a
   committed file differs from its build. A generated error-parity case whose PostgreSQL receipt
   returned rows becomes a type-combination obligation, since PostgreSQL accepted its value; a
-  hand-written one keeps error parity. Boundary cases are not cited; the report lists them as
-  uncited. An obligation keeps the id its committed file gives it, matched by its one case; a new
+  hand-written one keeps error parity. A rows case, in a `<form>.rows.hand.toml` file, is a
+  type-combination case on values PostgreSQL accepts: a type obligation whose own case returned no
+  rows cites it beside that case, for the same form and argument types, and is then met when the
+  rows case returns rows. A rows case no such obligation takes, or one a committed file cites
+  alone, is its own obligation. Boundary cases are not cited; the report lists them as
+  uncited. An obligation keeps the id its committed file gives it, matched by its own case; a new
   one takes its form's next number after every committed and retired id, so adding a case never
   renumbers another (`scripts/obligation_ids`, shared with Databricks).
 - `retired-obligations.toml`: withdrawn obligation ids, each `[[retired]]` with `id`, `form`,
