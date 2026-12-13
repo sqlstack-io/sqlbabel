@@ -1,7 +1,8 @@
 //! How the BigQuery recording tool writes its journals.
 
 /// The client every BigQuery journal was recorded through.
-pub const BIGQUERY_CONNECTOR: &str = "BigQuery jobs.insert query jobs, query cache off, JSON cells, no dataset, maximumBytesBilled 0";
+pub const BIGQUERY_CONNECTOR: &str =
+    "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0";
 /// What names the importer in the results it writes.
 pub const IMPORTER: &str = "sqlbabel import-bigquery";
 /// The journal state of a statement that returned rows.
