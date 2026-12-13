@@ -691,6 +691,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "list_concat(list_filter(list(\"x1\") OVER (), lambda v: v IS NULL), list_sort(",
         },
         ConvertTestCase {
+            description: "an untyped NULL cast to JSON stays SQL NULL, not the JSON value null",
+            query: "SELECT CAST(NULL AS JSON) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(NULL AS JSON) AS \"r\"",
+        },
+        ConvertTestCase {
             description: "JSON_EXTRACT and JSON_QUERY of a JSON-formatted STRING are SQL NULL where the path selects a JSON null",
             query: "SELECT JSON_EXTRACT(CAST(x1 AS STRING), '$') AS r, JSON_QUERY('{\"a\": null}', '$.a') AS s FROM input ORDER BY ordinal",
             expected_select: "ELSE NULLIF(CAST(json_extract('{\"a\": null}', '$.a') AS VARCHAR), 'null') END) AS \"s\"",
@@ -956,6 +961,12 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT RANGE<TIMESTAMP> '[2020-01-01 10:00:00+00, 2020-01-01 11:00:00+05:00)' AS r FROM input ORDER BY ordinal",
             expected_construct: "cast:UNKNOWN",
             expected_reason: "not before its end",
+        },
+        RefuseTestCase {
+            description: "a NULL already typed as STRING cannot be cast to JSON",
+            query: "SELECT CAST(CAST(NULL AS STRING) AS JSON) AS r FROM input ORDER BY ordinal",
+            expected_construct: "cast:VARIANT",
+            expected_reason: "BigQuery casts no STRING to JSON",
         },
         RefuseTestCase {
             description: "a STRING cast to JSON, which BigQuery rejects, names the JSON type's cast key, so the refusal counts against JSON and not against CAST",
