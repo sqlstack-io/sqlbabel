@@ -332,7 +332,7 @@ fn given_duckdb_ddl_or_dml_bigquery_runs_otherwise_when_converted_then_it_is_ref
         RefuseTestCase {
             description: "renaming a view, which BigQuery cannot",
             query: "ALTER VIEW t RENAME TO t9",
-            expected_reason: "alter_view",
+            expected_reason: "not a view",
         },
         RefuseTestCase {
             description: "a table name BigQuery matches by case",

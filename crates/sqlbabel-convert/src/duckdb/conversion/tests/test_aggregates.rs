@@ -172,6 +172,11 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "unpublished accumulation order",
         },
         RefuseTestCase {
+            description: "lttb, whose each pick depends on the last",
+            query: "SELECT lttb(x, x, 3) AS r FROM input",
+            expected_reason: "depends on the last",
+        },
+        RefuseTestCase {
             description: "median of a DECIMAL past 18 digits, which DuckDB holds in a HUGEINT it interpolates otherwise",
             query: "SELECT median(CAST(x AS DECIMAL(19,3))) AS r FROM input",
             expected_reason: "at most 18 digits",

@@ -42,6 +42,12 @@ pub(crate) fn effect_statement(
         }
         Some(("set_statement", payload)) => return set_variable(payload, catalog, context),
         Some(("reset_statement", payload)) => return reset_variable(payload, catalog),
+        Some(("alter_view", _)) => {
+            return Err(refused(
+                "alter_view",
+                "BigQuery renames a table, a clone or a snapshot but not a view, and no one statement makes the view again under the new name".to_owned(),
+            ));
+        }
         Some((kind @ ("prepare" | "execute"), _)) => {
             return Err(refused(kind, PARAMETER_REFUSAL.to_owned()));
         }

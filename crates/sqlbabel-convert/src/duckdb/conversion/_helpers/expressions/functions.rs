@@ -339,6 +339,10 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
         }
         "bit_count" => bit_count(name, &args, site),
         "equi_width_bins" => equi_width_bins(name, &args, site),
+        "lttb" => Err(refused_function(
+            name,
+            "lttb keeps one point per bucket, the one making the largest triangle with the point kept before it, so each pick depends on the last, which BigQuery computes only in a recursive query no rule writes".to_owned(),
+        )),
         "coalesce" | "ifnull" => coalesce(name, &args, site),
         "nullif" => nullif(name, &args, site),
         "if" => conditional(name, &args, site),

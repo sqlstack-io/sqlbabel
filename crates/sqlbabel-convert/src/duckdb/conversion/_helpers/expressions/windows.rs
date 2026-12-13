@@ -39,10 +39,11 @@ struct Window {
     frame: Option<Frame>,
 }
 
-/// A window frame as BigQuery SQL, and whether it counts rows, which ties among the ORDER BY keys can change.
+/// A window frame as BigQuery SQL, whether it counts rows, which ties among the ORDER BY keys can change, and whether its order leaves where NULLs sort to BigQuery: a RANGE offset over a key that may be NULL, which BigQuery orders only with NULLs first ascending and last descending.
 struct Frame {
     sql: String,
     rows: bool,
+    nulls_anywhere: bool,
 }
 
 impl Window {
@@ -173,11 +174,17 @@ fn over(payload: &Value, site: Site<'_>) -> Result<Window, Refusal> {
         .iter()
         .map(|key| partitioned(key, site))
         .collect::<Result<_, _>>()?;
-    let (order, keys) = ordering(list(spec, "order_by"), site)?;
+    let (mut order, keys) = ordering(list(spec, "order_by"), site)?;
     let frame = match field(spec, "frame") {
         Value::Null => None,
         frame => Some(framed(frame, &keys, site)?),
     };
+    if frame.as_ref().is_some_and(|frame| frame.nulls_anywhere) {
+        order = order
+            .trim_end_matches(" NULLS LAST")
+            .trim_end_matches(" NULLS FIRST")
+            .to_owned();
+    }
     Ok(Window {
         partition,
         order,
@@ -241,9 +248,11 @@ fn framed(payload: &Value, keys: &[Emitted], site: Site<'_>) -> Result<Frame, Re
         }
     };
     let offset = |bound: &Value| bound.get("Preceding").or(bound.get("Following")).is_some();
-    if !rows && (offset(field(frame, "start")) || offset(field(frame, "end"))) {
-        ranged(keys, site)?;
-    }
+    let nulls_anywhere =
+        match !rows && (offset(field(frame, "start")) || offset(field(frame, "end"))) {
+            true => ranged(keys, (field(frame, "start"), field(frame, "end")), site)?,
+            false => false,
+        };
     let kind = match rows {
         true => "ROWS",
         false => "RANGE",
@@ -251,6 +260,7 @@ fn framed(payload: &Value, keys: &[Emitted], site: Site<'_>) -> Result<Frame, Re
     Ok(Frame {
         sql: format!("{kind} BETWEEN {start} AND {end}"),
         rows,
+        nulls_anywhere,
     })
 }
 
@@ -334,8 +344,12 @@ fn count(offset: &Value) -> Result<u64, Refusal> {
     }
 }
 
-/// A `RANGE` frame with an offset orders by one integer key that is never NULL, as both engines measure the range on it and place NULLs apart.
-fn ranged(keys: &[Emitted], site: Site<'_>) -> Result<(), Refusal> {
+/// A `RANGE` frame with an offset orders by one integer key, as both engines measure the range on it. A row's range never reaches a NULL key and a NULL row's frame is its NULL peers, so where NULLs sort changes no frame unless a bound is UNBOUNDED; a key that may be NULL is refused there, and otherwise its order is left to BigQuery, which returns whether it is.
+fn ranged(
+    keys: &[Emitted],
+    (start, end): (&Value, &Value),
+    site: Site<'_>,
+) -> Result<bool, Refusal> {
     let [key] = keys else {
         return Err(refused(
             "frame",
@@ -347,14 +361,24 @@ fn ranged(keys: &[Emitted], site: Site<'_>) -> Result<(), Refusal> {
         .never_null
         .iter()
         .any(|name| quoted(name) == key.sql);
-    if key.data_type.integer_range().is_none() || !never_null {
+    if key.data_type.integer_range().is_none() {
         return Err(outside(
             "frame",
-            "no rule converts a RANGE offset over a key other than an integer column never NULL"
-                .to_owned(),
+            "no rule converts a RANGE offset over a key other than an integer".to_owned(),
         ));
     }
-    Ok(())
+    let unbounded = |bound: &Value| {
+        bound
+            .as_str()
+            .is_some_and(|bound| bound.starts_with("Unbounded"))
+    };
+    if !never_null && (unbounded(start) || unbounded(end)) {
+        return Err(outside(
+            "frame",
+            "no rule converts a RANGE offset with an UNBOUNDED side over a key that may be NULL: BigQuery sorts NULLs first in such a frame, where DuckDB sorts them last".to_owned(),
+        ));
+    }
+    Ok(!never_null)
 }
 
 /// Whether the window orders its rows with no ties: one of its keys is a column whose values are distinct.
