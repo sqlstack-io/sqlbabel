@@ -35,6 +35,8 @@ READING: str = "the argument types the generator read from the function's page"
 ERROR_PARITY_TAG: str = "error-parity"
 HAND_WRITTEN_TAG: str = "hand-written"
 ROWS: str = "rows"
+ROWS_FILE: str = r"\.rows(?:-[a-z])?\.hand\.toml#"
+TYPE_COMBINATION: str = "type_combination"
 ACCEPTED: tuple[str, str] = (
     "type_combination",
     "an error where PostgreSQL accepts the value, or the result typed otherwise",
@@ -46,7 +48,8 @@ NO_INPUT: str = "no input"
 HEADER: str = (
     "# Translation obligations of family {family}: per form, the generated cases' type\n"
     "# combinations, NULL arguments and error parity, and the effect cases, each met by its\n"
-    "# one case. Written by scripts/build_translation_obligations_postgres.py from the\n"
+    "# one case, or a type combination whose case returned no rows also by the form's rows cases\n"
+    "# of its types. Written by scripts/build_translation_obligations_postgres.py from the\n"
     "# published cases' tags; boundary cases and the statements a signed declared-refusal group\n"
     "# sets aside are uncited. See README.md.\n"
 )

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import tomllib
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from scripts.obligation_ids._helpers.ids import case_ids
-from scripts.obligation_ids.types import History
+from scripts.obligation_ids._helpers.ids import stable_ids
+from scripts.obligation_ids.types import History, Key, Row
 from scripts.translation_obligations_postgres.constants import (
     ACCEPTED,
     CASES_PREFIX,
@@ -24,7 +25,9 @@ from scripts.translation_obligations_postgres.constants import (
     READING,
     READINGS,
     ROWS,
+    ROWS_FILE,
     TRANSLATION_DIR,
+    TYPE_COMBINATION,
 )
 from scripts.translation_obligations_postgres.types import Case, Entry
 
@@ -91,26 +94,87 @@ def family_entries(
     return families
 
 
-def family_text(*, family: str, entries: list[Entry], history: History = ([], set())) -> str:
+def _target(*, case: Case) -> str:
+    """The case's argument types, in order."""
+    return ", ".join(column["type"] for column in case.get("columns", [])) or NO_INPUT
+
+
+def _rows_case(*, reference: str) -> bool:
+    """Whether `reference` is a hand-written rows case."""
+    return re.search(ROWS_FILE, reference) is not None
+
+
+def _rows_joins(
+    *, entries: list[Entry], sources: dict[str, str], standing: set[str]
+) -> dict[str, list[str]]:
+    """Each type's own case returning no rows, with its form's rows cases of it but `standing`."""
+    joins: dict[str, list[str]] = defaultdict(list)
+    for form, reference, case, (kind, _) in entries:
+        if kind != TYPE_COMBINATION or not _rows_case(reference=reference) or reference in standing:
+            continue
+        for other_form, other, other_case, (other_kind, _) in entries:
+            if (
+                (other_form, other_kind) == (form, kind)
+                and not _rows_case(reference=other)
+                and sources.get(other) != ROWS
+                and _target(case=other_case) == _target(case=case)
+            ):
+                joins[other].append(reference)
+    return joins
+
+
+def _kept_ids(*, committed: list[Row]) -> dict[Key, str]:
+    """Each committed id by its form and its own case: the one it cites but its rows cases."""
+    kept: dict[Key, str] = {}
+    for row in committed:
+        cases: list[str] = [str(case) for case in row.get("cases", [])]
+        own: list[str] = [case for case in cases if not _rows_case(reference=case)] or cases
+        if len(own) == 1:
+            kept.setdefault((str(row["form"]), own[0]), str(row["id"]))
+    return kept
+
+
+def family_text(
+    *,
+    family: str,
+    entries: list[Entry],
+    sources: dict[str, str] | None = None,
+    history: History = ([], set()),
+) -> str:
     """The obligations file of one family in case order, each id kept from `history` or new."""
-    ordered: list[Entry] = sorted(entries, key=lambda e: (e[0], e[1]))
-    ids: dict[tuple[str, str], str] = case_ids(
-        keys=[(form, reference) for form, reference, _, _ in ordered], history=history
+    committed, retired = history
+    standing: set[str] = {
+        str(row["cases"][0])
+        for row in committed
+        if row.get("cases") and _rows_case(reference=str(row["cases"][0]))
+    }
+    joins: dict[str, list[str]] = _rows_joins(
+        entries=entries, sources=sources or {}, standing=standing
+    )
+    joined: set[str] = {reference for references in joins.values() for reference in references}
+    ordered: list[Entry] = sorted(
+        (entry for entry in entries if entry[1] not in joined), key=lambda e: (e[0], e[1])
+    )
+    ids: dict[Key, str] = stable_ids(
+        keys=[(form, reference) for form, reference, _, _ in ordered],
+        kept=_kept_ids(committed=committed),
+        reserved={str(row["id"]) for row in committed} | retired,
     )
     lines: list[str] = [HEADER.format(family=family).rstrip("\n")]
     for form, reference, case, (kind, catches) in ordered:
-        columns: list[dict[str, str]] = case.get("columns", [])
-        target: str = ", ".join(column["type"] for column in columns) or NO_INPUT
         fields: list[tuple[str, str]] = [
             ("id", ids[(form, reference)]),
             ("form", form),
             ("kind", kind),
-            ("target", target),
+            ("target", _target(case=case)),
             ("note", str(case["description"])),
             ("catches", catches),
             ("reading", READINGS.get(kind, READING)),
         ]
+        cited: str = ", ".join(
+            json.dumps(item, ensure_ascii=False) for item in [reference, *joins.get(reference, [])]
+        )
         lines += ["", "[[obligation]]"]
         lines += [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in fields]
-        lines += [f"cases = [{json.dumps(reference, ensure_ascii=False)}]", "required = true"]
+        lines += [f"cases = [{cited}]", "required = true"]
     return "\n".join(lines) + "\n"

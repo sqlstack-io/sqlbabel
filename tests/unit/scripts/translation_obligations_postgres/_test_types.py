@@ -10,3 +10,10 @@ class SignedGroupTestCase:
     description: str
     group: str
     expected_cases: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RowsCitationTestCase:
+    description: str
+    outcome: str
+    expected_rows: tuple[tuple[str, tuple[str, ...]], ...]
