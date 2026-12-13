@@ -41,6 +41,11 @@ fn given_databricks_subscripts_map_dots_collected_sets_and_collection_json_when_
                   FROM VALUES (4) AS input(x1)",
             expected_value: r#"Text("[{\"p\":4},{}]")"#,
         },
+        ChainValueTestCase {
+            description: "TO_JSON of a map with integer keys writes each key as a JSON string, as Databricks writes map(1, 'x')",
+            sql: "SELECT to_json(map(x1, 'x', 20, NULL)) AS r FROM VALUES (1) AS input(x1)",
+            expected_value: r#"Text("{\"1\":\"x\",\"20\":null}")"#,
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
