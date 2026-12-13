@@ -7340,7 +7340,7 @@
     "db.functions.collation": "matching",
     "db.functions.collations": "refused",
     "db.functions.collect-list": "matching_with_declared_refusals",
-    "db.functions.collect-set": "refused",
+    "db.functions.collect-set": "matching_with_declared_refusals",
     "db.functions.coloncolonsign": "matching",
     "db.functions.colonsign": "refused",
     "db.functions.concat": "matching",

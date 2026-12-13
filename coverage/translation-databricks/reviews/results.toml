@@ -336,3 +336,9 @@ subject = "declared-convert-refusal:current-timestamp-precision"
 sha256 = "40453e5fa35d68c3c74dd1eb4983c8d595711a6baf05150ba922806692b51902"
 scope = "full"
 reviewed_utc = "2026-12-13T00:00:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:collect-set-double"
+sha256 = "6f369f5ee784f0cbef236c847f8553c9fc9e1c2beb121cf9ebdfe207c8412bf4"
+scope = "full"
+reviewed_utc = "2026-12-13T01:00:00Z"
