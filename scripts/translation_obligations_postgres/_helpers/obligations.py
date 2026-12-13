@@ -166,7 +166,9 @@ def family_text(
     joins: dict[str, list[str]] = _rows_joins(
         entries=entries, sources=sources or {}, standing=standing
     )
-    joined: set[str] = {reference for references in joins.values() for reference in references}
+    joined: set[str] = set()
+    for references in joins.values():
+        joined.update(references)
     ordered: list[Entry] = sorted(
         (entry for entry in entries if entry[1] not in joined), key=lambda e: (e[0], e[1])
     )

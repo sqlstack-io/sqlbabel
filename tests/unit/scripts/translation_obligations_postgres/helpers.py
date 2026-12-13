@@ -61,7 +61,7 @@ ROWS: str = "cases/translation/functions/abs.rows.hand.toml"
 
 
 def add_rows_cases(*, root: Path, outcome: str, queries: tuple[str, str]) -> list[str]:
-    """Add the rows cases, the integer case and first rows case running `queries`; label `outcome`."""
+    """Add the rows cases; the integer and first rows cases run `queries`; label `outcome`."""
     own, query = queries
     cases: Path = root / "cases" / "translation" / "functions"
     generated: Path = cases / "abs.toml"
