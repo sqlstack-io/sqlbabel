@@ -352,9 +352,7 @@ pub(crate) fn obligation_diff(
     let declared: BTreeSet<&str> = head
         .declared_obligation_cases
         .iter()
-        .filter(|(_, cases)| {
-            !cases.is_empty() && cases.iter().all(|case| moves.contains(case.as_str()))
-        })
+        .filter(|(_, cases)| all_moved(cases, &moves))
         .map(|(obligation, _)| obligation.as_str())
         .collect();
     let mut obligations = compare_obligations(
@@ -363,6 +361,11 @@ pub(crate) fn obligation_diff(
     );
     let (inert, broken) = apply_rule_change((base, head), [forms, &mut obligations]);
     (obligations, inert, broken)
+}
+
+/// Whether `cases` is not empty and each of them is in `moves`, the statements leaving matching for their signed group in this change.
+fn all_moved(cases: &BTreeSet<String>, moves: &BTreeSet<&str>) -> bool {
+    !cases.is_empty() && cases.iter().all(|case| moves.contains(case.as_str()))
 }
 
 /// Applies the head's signed rule change naming exactly `base` and `head`: every obligation and form regression in `moved` becomes a change. Returns a line for each entry naming other baselines, which excuses nothing, and a regression for each naming these whose move breaks a rule.

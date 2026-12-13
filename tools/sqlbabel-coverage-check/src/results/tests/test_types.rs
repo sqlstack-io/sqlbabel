@@ -210,18 +210,20 @@ pub(crate) struct ConvertRefusalDiffTestCase {
     pub(crate) cited: &'static [&'static str],
     pub(crate) declared: String,
     pub(crate) review: String,
-    /// The statement's declared and regression line counts and the diff's regressions in all (the statement's, its obligation's and its form's), or a measure problem the head's measure reports.
-    pub(crate) expected: Result<(usize, usize, usize), &'static str>,
+    /// The statement's declared and regression line counts and the diff's regressions in all (the statement's, its obligation's and its form's), or none where the head's measure fails.
+    pub(crate) expected_counts: Option<(usize, usize, usize)>,
+    /// A problem the head's measure reports, empty where it measures.
+    pub(crate) expected_problem: &'static str,
 }
 
 /// A statement's reference and outcome, refused with its code on its construct.
 pub(crate) type RefusedStatement = (&'static str, StatementOutcome, &'static str, &'static str);
 
-/// One side of a diff: its statements, the cases COUNT_IF's one obligation cites, and the statements its one signed convert-refusal group lists, none for no group.
+/// One side of a diff: its statements, the cases COUNT_IF's one obligation cites, and its declared-refusal and review files.
 pub(crate) type MeasuredSide = (
     Vec<RefusedStatement>,
     &'static [&'static str],
-    &'static [&'static str],
+    (String, String),
 );
 
 /// A base and a head, each with its cases COUNT_IF's one obligation cites and its signed convert-refusal group, and whether the obligation's change regresses.
@@ -628,8 +630,8 @@ pub(crate) struct RuleChangeDiffTestCase {
     pub(crate) head_obligation: ObligationState,
     /// Whether the entry names the base's SHA-256, rather than another baseline's.
     pub(crate) names_base: bool,
-    /// Whether the measured head sets a statement and an obligation aside by signed convert-refusal groups, which no baseline records.
-    pub(crate) head_sets_aside: bool,
+    /// The statements the measured head sets aside by signed convert-refusal groups, each with an obligation citing it, which no baseline records.
+    pub(crate) head_set_aside: &'static [&'static str],
     /// The obligations, matching forms and forms matching with declared refusals the entry names as moving.
     pub(crate) counts: (usize, usize, usize),
     pub(crate) expected_counts: (usize, usize, usize),

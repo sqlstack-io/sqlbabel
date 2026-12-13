@@ -413,6 +413,8 @@ pub const TRY_CAST_KIND: &str = "try_cast";
 pub const MAX_DECIMAL_PRECISION: u8 = 38;
 /// Zero as a DOUBLE, which equals -0.
 pub const DOUBLE_ZERO: f64 = 0.0;
+/// The fewest CASE or IF branches that may be zero whose zeros BigQuery can merge.
+pub const MERGING_BRANCHES: usize = 2;
 /// Why CASE and IF refuse DOUBLE or STRUCT branches that may be zeros of both signs.
 pub const ZERO_SIGN_BRANCHES_REFUSAL: &str = "BigQuery may fold a CASE's or IF's branches to constants and returns the first branch's zero for every equal zero, merging 0.0 and -0.0; conversion refuses DOUBLE or STRUCT branches where two may be zero, unless both are constant zeros of one sign";
 /// Why a set operation with a DOUBLE column, a list of DOUBLEs, or a STRUCT that may hold one, is refused.

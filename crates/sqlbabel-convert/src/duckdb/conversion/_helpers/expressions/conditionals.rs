@@ -12,7 +12,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
-    CASE_KIND, CONDITIONAL_RULE, IN_KIND, ZERO_SIGN_BRANCHES_REFUSAL,
+    CASE_KIND, CONDITIONAL_RULE, DOUBLE_ZERO, IN_KIND, MERGING_BRANCHES, ZERO_SIGN_BRANCHES_REFUSAL,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -95,7 +95,7 @@ pub(crate) fn zero_signs_both(results: &[Emitted]) -> bool {
         .filter_map(|result| match &result.constant {
             Some(Constant::Null) => None,
             Some(Constant::Double(number)) => {
-                (*number == 0.0).then_some(Some(number.is_sign_negative()))
+                (*number == DOUBLE_ZERO).then_some(Some(number.is_sign_negative()))
             }
             _ => Some(None),
         })
@@ -103,7 +103,7 @@ pub(crate) fn zero_signs_both(results: &[Emitted]) -> bool {
     let one_sign = zeros
         .first()
         .is_some_and(|sign| sign.is_some() && zeros.iter().all(|other| other == sign));
-    holds && zeros.len() >= 2 && !one_sign
+    holds && zeros.len() >= MERGING_BRANCHES && !one_sign
 }
 
 /// `x [NOT] IN (a, b, ...)` or `x [NOT] IN (SELECT ...)`: BigQuery's `IN` where each comparison is plain `x = a`, else the `OR` of DuckDB's comparisons, which is NULL as `IN` is where none holds and one is NULL.
