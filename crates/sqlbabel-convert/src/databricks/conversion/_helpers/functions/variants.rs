@@ -943,7 +943,10 @@ pub(crate) fn text_kept(cell: &Value) -> Option<String> {
         return None;
     };
     let text = string_literal(text)?;
-    serde_json::from_str::<Value>(text).ok()?;
+    match serde_json::from_str::<Value>(text) {
+        Ok(_) => {}
+        Err(_) => return None,
+    }
     Some(format!("CAST({} AS JSON)", quoted_text(text)))
 }
 

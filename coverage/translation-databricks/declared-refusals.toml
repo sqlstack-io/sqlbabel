@@ -231,18 +231,6 @@ statements = [
 ]
 
 [[refused]]
-id = "time-window-function"
-refusal = "SBL0002"
-construct = "fn:WINDOW"
-reason = "WINDOW, the time-window function that groups a timestamp into a start and end struct. No rule converts it yet, so convert refuses the call; its conversion comes with the generator and aggregate functions still in progress."
-receipts = [
-  "translation/functions/window.literal.np.hand.toml#p001",
-]
-statements = [
-  "translation/functions/window.literal.np.hand.toml#p001",
-]
-
-[[refused]]
 id = "collect-set-double"
 refusal = "SBL0003"
 construct = "fn:COLLECT_SET"

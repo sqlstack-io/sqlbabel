@@ -94,7 +94,10 @@ fn window(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
 fn duration_micros(text: &str) -> Option<u64> {
     let lowered = text.trim().to_ascii_lowercase();
     let (count, unit) = lowered.split_once(' ')?;
-    let count: u64 = count.parse().ok().filter(|count| *count > 0)?;
+    let count: u64 = match count.parse() {
+        Ok(count) if count > 0 => count,
+        Ok(_) | Err(_) => return None,
+    };
     let unit = unit.trim();
     let unit = unit.strip_suffix('s').unwrap_or(unit);
     let (_, micros) = DURATION_UNITS.iter().find(|(name, _)| *name == unit)?;
@@ -114,10 +117,8 @@ fn window_time(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         return Err(refusal());
     };
     let named = match node_kind(argument) {
-        Some((COLUMN_KIND, column)) => column
-            .get("name")
-            .and_then(|name| identifier(name).ok())
-            .is_some_and(|name| name.eq_ignore_ascii_case(WINDOW_COLUMN)),
+        Some((COLUMN_KIND, column)) => identifier(column.get("name").unwrap_or(&Value::Null))?
+            .eq_ignore_ascii_case(WINDOW_COLUMN),
         _ => false,
     };
     let value = expression(argument, site)?;

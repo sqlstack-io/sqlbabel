@@ -197,21 +197,7 @@ fn select(
                 .to_owned(),
         ));
     }
-    let calls: Vec<&[Value]> = items
-        .iter()
-        .chain([field(select, "group_by")])
-        .flat_map(window_calls)
-        .collect();
-    let elsewhere = ["where_clause", "having", "order_by", "qualify"]
-        .iter()
-        .any(|clause| !window_calls(field(select, clause)).is_empty());
-    if elsewhere || calls.iter().any(|call| *call != calls[0]) {
-        return Err(refused(
-            "select",
-            "no rule converts WINDOW outside the SELECT list and GROUP BY, or two windows in one block"
-                .to_owned(),
-        ));
-    }
+    let calls = block_windows(select)?;
     let generator = select_generator(items)?;
     let (source, mut generated_columns, tie) =
         generator_source(select, generator, source, (&scope, log))?;
@@ -222,26 +208,7 @@ fn select(
         false => "SELECT ",
     });
     if let Some(group) = select.get("group_by").filter(|group| !group.is_null()) {
-        let keys = Site {
-            log,
-            scope: &scope,
-            aggregates: false,
-            outputs: false,
-            windows: false,
-            order_free: false,
-        };
-        let windowed = understood(group, "group_by", &["expressions", "all", "with_modifier"])
-            .map(|group| list(group, "expressions"))?
-            .iter()
-            .find(|item| window_key(item));
-        let window = match windowed.filter(|_| !scope.names_column(WINDOW_COLUMN)) {
-            Some(item) => Some(expression(item, keys)?),
-            None => None,
-        };
-        scope.grouping = grouping_columns(group, keys)?;
-        if let Some(window) = window {
-            scope.visible.push((WINDOW_COLUMN.to_owned(), window));
-        }
+        scope = grouped_scope(group, scope, log)?;
     }
     let windows = [field(select, "group_by"), field(select, "having")]
         .iter()
@@ -310,21 +277,7 @@ fn select(
         order_free: false,
     };
     partitioning(select, row)?;
-    let mut filters: Vec<String> = Vec::new();
-    if let Some(filter) = clause(select, "where_clause")? {
-        filters.push(condition(filter, row, "where")?);
-    }
-    if let Some(time) = calls.first().and_then(|call| call.first()) {
-        filters.push(format!("({}) IS NOT NULL", expression(time, row)?.sql));
-    }
-    match filters.as_slice() {
-        [] => {}
-        [filter] => sql.push_str(&format!(" WHERE {filter}")),
-        filters => {
-            let filters: Vec<String> = filters.iter().map(|filter| format!("({filter})")).collect();
-            sql.push_str(&format!(" WHERE {}", filters.join(" AND ")));
-        }
-    }
+    sql.push_str(&where_clause(select, &calls, row)?);
     if let Some(group) = select.get("group_by").filter(|group| !group.is_null()) {
         let keyed: Vec<(&Emitted, bool)> = outputs
             .iter()
@@ -396,6 +349,76 @@ fn select(
         sql.push_str(&format!(" OFFSET {}", row_count(offset, "offset")?));
     }
     Ok((sql, columns))
+}
+
+/// The arguments of the block's WINDOW calls, in its SELECT list and GROUP BY; refused for one elsewhere, or for two windows unalike, which Databricks rejects.
+fn block_windows(select: &Payload) -> Result<Vec<&[Value]>, Refusal> {
+    let calls: Vec<&[Value]> = list(select, "expressions")
+        .iter()
+        .chain([field(select, "group_by")])
+        .flat_map(window_calls)
+        .collect();
+    let elsewhere = ["where_clause", "having", "order_by", "qualify"]
+        .iter()
+        .any(|clause| !window_calls(field(select, clause)).is_empty());
+    match elsewhere || calls.iter().any(|call| *call != calls[0]) {
+        true => Err(refused(
+            "select",
+            "no rule converts WINDOW outside the SELECT list and GROUP BY, or two windows in one block"
+                .to_owned(),
+        )),
+        false => Ok(calls),
+    }
+}
+
+/// `scope` grouped by `group`, returned: the grouping columns GROUPING reads, and the window a `GROUP BY` of WINDOW names [`WINDOW_COLUMN`].
+fn grouped_scope(group: &Value, mut scope: Scope, log: &ProvenanceLog) -> Result<Scope, Refusal> {
+    let keys = Site {
+        log,
+        scope: &scope,
+        aggregates: false,
+        outputs: false,
+        windows: false,
+        order_free: false,
+    };
+    let window = grouped_window(group, keys)?;
+    let grouping = grouping_columns(group, keys)?;
+    scope.grouping = grouping;
+    if let Some(window) = window {
+        scope.visible.push((WINDOW_COLUMN.to_owned(), window));
+    }
+    Ok(scope)
+}
+
+/// The window a `GROUP BY` of a bare WINDOW call groups by, which the block reads as [`WINDOW_COLUMN`] unless a column has that name; `None` without one.
+fn grouped_window(group: &Value, keys: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    let group = understood(group, "group_by", &["expressions", "all", "with_modifier"])?;
+    match list(group, "expressions")
+        .iter()
+        .find(|item| window_key(item))
+    {
+        Some(item) if !keys.scope.names_column(WINDOW_COLUMN) => Ok(Some(expression(item, keys)?)),
+        _ => Ok(None),
+    }
+}
+
+/// The block's WHERE clause: its own condition, and a WINDOW's time not NULL, as Databricks drops the rows a window cannot place.
+fn where_clause(select: &Payload, calls: &[&[Value]], row: Site<'_>) -> Result<String, Refusal> {
+    let mut filters: Vec<String> = Vec::new();
+    if let Some(filter) = clause(select, "where_clause")? {
+        filters.push(condition(filter, row, "where")?);
+    }
+    if let Some(time) = calls.first().and_then(|call| call.first()) {
+        filters.push(format!("({}) IS NOT NULL", expression(time, row)?.sql));
+    }
+    Ok(match filters.as_slice() {
+        [] => String::new(),
+        [filter] => format!(" WHERE {filter}"),
+        filters => {
+            let filters: Vec<String> = filters.iter().map(|filter| format!("({filter})")).collect();
+            format!(" WHERE {}", filters.join(" AND "))
+        }
+    })
 }
 
 /// A block's FROM clause, its SELECT list generator's columns and its row-order key, as [`generator_source`] gives them.
@@ -983,16 +1006,14 @@ fn from(
         )
         .any(|source| derived_source(source, tables));
     let folds_null = !rest.is_empty() || stored_source(first, tables);
-    let held: Vec<(String, String)> = std::iter::once(first)
-        .chain(commas)
-        .chain(
-            joins
-                .iter()
-                .filter_map(Value::as_object)
-                .map(|join| field(join, "this")),
-        )
-        .flat_map(|node| kept_texts(node, tables))
-        .collect();
+    let mut held: Vec<(String, String)> = Vec::new();
+    let joined_nodes = joins
+        .iter()
+        .filter_map(Value::as_object)
+        .map(|join| field(join, "this"));
+    for node in std::iter::once(first).chain(commas).chain(joined_nodes) {
+        held.extend(kept_texts(node, tables)?);
+    }
     let (mut scope, sql) = joined(
         source(first, tables, log)?,
         rest,
@@ -1057,36 +1078,32 @@ fn derived_source(node: &Value, tables: &[Table]) -> bool {
 }
 
 /// The columns of the relation `node` held as the JSON text PARSE_JSON read, by the name the block calls the relation and the column: those of a fixture read by name.
-fn kept_texts(node: &Value, tables: &[Table]) -> Vec<(String, String)> {
+fn kept_texts(node: &Value, tables: &[Table]) -> Result<Vec<(String, String)>, Refusal> {
     let Some(("table", table)) = node_kind(node) else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
-    let Some(defined) = table_name(table).ok().and_then(|name| {
-        tables
-            .iter()
-            .rev()
-            .find(|table| table.name.eq_ignore_ascii_case(&name))
-    }) else {
-        return Vec::new();
+    let name = table_name(table)?;
+    let Some(defined) = tables
+        .iter()
+        .rev()
+        .find(|table| table.name.eq_ignore_ascii_case(&name))
+    else {
+        return Ok(Vec::new());
     };
     let relation = match table.get("alias").filter(|alias| !alias.is_null()) {
         None => last_part(&defined.name).to_owned(),
-        Some(alias) => match identifier(alias) {
-            Ok(alias) => alias,
-            Err(_) => return Vec::new(),
-        },
+        Some(alias) => identifier(alias)?,
     };
-    let renamed: Vec<String> = table
+    let mut renamed: Vec<String> = Vec::new();
+    for alias in table
         .get("column_aliases")
         .and_then(Value::as_array)
-        .map(|aliases| {
-            aliases
-                .iter()
-                .filter_map(|alias| identifier(alias).ok())
-                .collect()
-        })
-        .unwrap_or_default();
-    defined
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    {
+        renamed.push(identifier(alias)?);
+    }
+    Ok(defined
         .columns
         .iter()
         .enumerate()
@@ -1095,7 +1112,7 @@ fn kept_texts(node: &Value, tables: &[Table]) -> Vec<(String, String)> {
             let name = renamed.get(index).unwrap_or(column);
             (relation.clone(), name.clone())
         })
-        .collect()
+        .collect())
 }
 
 /// Whether the relation `node` is a table an effect case stores, read by name.
