@@ -60,6 +60,13 @@ pub(crate) fn query(
             set_operation(kind, payload, (log, options), fixture)
         }
         Some(("values", payload)) => values(payload, (log, options), fixture),
+        Some(("pivot", _)) => {
+            let wrapped = serde_json::json!({"select": {
+                "expressions": [{"star": {}}],
+                "from": {"expressions": [{"subquery": {"this": node}}]},
+            }});
+            query(&wrapped, log, options, fixture)
+        }
         Some((kind, _)) => Err(refused(
             kind,
             format!("no rule converts a {kind} statement"),

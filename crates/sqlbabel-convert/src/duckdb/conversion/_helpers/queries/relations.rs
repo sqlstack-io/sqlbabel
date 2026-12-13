@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::aggregates::holds_aggregate;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
+use crate::duckdb::conversion::_helpers::queries::pivots::pivoted;
 use crate::duckdb::conversion::_helpers::queries::query::{constant_relation, fixture_cte, query};
 use crate::duckdb::conversion::_helpers::queries::set_operations::zero_signs_kept;
 use crate::duckdb::conversion::_helpers::queries::table_functions::table_function;
@@ -364,7 +365,7 @@ fn holds_subquery(node: &Value) -> bool {
 }
 
 /// One relation `FROM` or a join reads, as BigQuery's text, with the source its columns are read from: a relation the query defines, or a subquery or `VALUES` in parentheses, each under its alias.
-fn source(
+pub(crate) fn source(
     node: &Value,
     block: &Scope,
     (log, options): (&ProvenanceLog, DuckdbOptions),
@@ -373,6 +374,7 @@ fn source(
         Some(("table", table)) => named_relation(table, block),
         Some(("subquery", subquery)) => derived(subquery, block, (log, options)),
         Some(("function" | "alias" | "lateral", _)) => table_function(node, block, (log, options)),
+        Some(("pivot" | "unpivot", _)) => pivoted(node, None, block, (log, options)),
         Some((kind, _)) => Err(refused(kind, format!("no rule reads a {kind} in FROM"))),
         None => Err(refused("from", "the relation is no single node".to_owned())),
     }
@@ -428,6 +430,11 @@ fn derived(
         Value::Null => None,
         alias => Some(identifier(alias)?),
     };
+    if matches!(node_kind(field(subquery, "this")), Some(("pivot", _)))
+        && list(subquery, "column_aliases").is_empty()
+    {
+        return pivoted(field(subquery, "this"), alias, block, (log, options));
+    }
     let context = Scope {
         catalog: block.catalog.clone(),
         names: identifiers(list(subquery, "column_aliases"))?,

@@ -952,3 +952,52 @@ fn given_a_star_option_naming_no_one_column_when_converted_then_it_is_refused() 
         );
     }
 }
+
+#[test]
+fn given_duckdb_pivot_unpivot_or_partition_paths_when_converted_to_bigquery_then_they_compute_as_duckdb() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "PIVOT groups by the columns it does not read, each value's aggregate filtered to its rows",
+            query: "SELECT * FROM (SELECT ordinal, g, x FROM input) PIVOT (max(x) FOR g IN ('a', 'b')) ORDER BY ordinal",
+            expected_sql: "SELECT ordinal, a, b FROM (SELECT ordinal, MAX(IF(g = 'a', x, NULL)) AS a, MAX(IF(g = 'b', x, NULL)) AS b FROM (SELECT ordinal, g, x FROM input) GROUP BY ordinal) ORDER BY ordinal NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a named aggregate names each column value_alias, an aliased value by its alias",
+            query: "SELECT * FROM (SELECT ordinal, g, x FROM input) PIVOT (count(*) AS n FOR g IN ('a' AS first, 'b')) ORDER BY ordinal",
+            expected_sql: "SELECT ordinal, x, first_n, b_n FROM (SELECT ordinal, x, COUNTIF(g = 'a') AS first_n, COUNTIF(g = 'b') AS b_n FROM (SELECT ordinal, g, x FROM input) GROUP BY ordinal, x) ORDER BY ordinal NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "the simplified PIVOT statement with USING and GROUP BY",
+            query: "PIVOT (SELECT ordinal, g, x FROM input) ON g IN ('a') USING min(x) GROUP BY ordinal ORDER BY ordinal",
+            expected_sql: "SELECT ordinal, a FROM (SELECT ordinal, MIN(IF(g = 'a', x, NULL)) AS a FROM (SELECT ordinal, g, x FROM input) GROUP BY ordinal) ORDER BY ordinal NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "UNPIVOT becomes BigQuery's UNPIVOT, the kept columns first",
+            query: "SELECT * FROM (SELECT ordinal, x, x + 1 AS y FROM input) UNPIVOT INCLUDE NULLS (v FOR name IN (x, y)) ORDER BY ordinal, name",
+            expected_sql: "SELECT ordinal, name, v FROM (SELECT ordinal, name, v FROM (SELECT ordinal, x, x + 1 AS y FROM input) UNPIVOT INCLUDE NULLS (v FOR name IN (x, y))) ORDER BY ordinal NULLS LAST, name NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "the simplified UNPIVOT names its columns name and value",
+            query: "UNPIVOT (SELECT ordinal, x, x + 1 AS y FROM input) ON x, y ORDER BY ordinal, name",
+            expected_sql: "SELECT ordinal, name, value FROM (SELECT ordinal, name, value FROM (SELECT ordinal, x, x + 1 AS y FROM input) UNPIVOT (value FOR name IN (x, y))) ORDER BY ordinal NULLS LAST, name NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "hive_partition_component encodes a column's bytes, a known name and value at convert time",
+            query: "SELECT hive_partition_component('a b', g) AS r, hive_partition_component('k', 'x/y') AS s, hive_partition_component('k', x) AS t, path_join('data', 'k=1') AS p FROM input",
+            expected_sql: "SELECT IF(g IS NULL, 'a%20b=__HIVE_DEFAULT_PARTITION__', CONCAT('a%20b=', IFNULL((SELECT STRING_AGG(IF(b BETWEEN 48 AND 57 OR b BETWEEN 65 AND 90 OR b BETWEEN 97 AND 122 OR b IN (45, 46, 95, 126), CODE_POINTS_TO_STRING([b]), FORMAT('%%%02X', b)), '' ORDER BY o) FROM UNNEST(TO_CODE_POINTS(CAST(g AS BYTES))) AS b WITH OFFSET AS o), ''))) AS r, 'k=x%2Fy' AS s, IF(x IS NULL, 'k=__HIVE_DEFAULT_PARTITION__', CONCAT('k=', CAST(x AS STRING))) AS t, 'data/k=1' AS p FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
