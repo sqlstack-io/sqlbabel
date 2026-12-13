@@ -620,9 +620,9 @@ fn normal_exponent(value: &str) -> bool {
     plain_decimal(mantissa)
         && !exponent.is_empty()
         && exponent.bytes().all(|byte| byte.is_ascii_digit())
-        && value.parse::<f64>().is_ok_and(|double| {
-            double == 0.0 || (double.is_finite() && double.abs() >= f64::MIN_POSITIVE)
-        })
+        && value
+            .parse::<f64>()
+            .is_ok_and(|double| double.is_finite() && !double.is_subnormal())
 }
 
 /// `YYYY-[M]M-[D]D`, the forms Databricks documents for a DATE literal, written `YYYY-MM-DD`.

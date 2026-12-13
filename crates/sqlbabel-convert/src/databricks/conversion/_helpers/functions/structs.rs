@@ -25,6 +25,9 @@ use crate::databricks::conversion::models::{
 };
 use crate::databricks::text_formats::constants::JAVA_ISO_MILLIS;
 
+/// The lambda parameter a struct's text binds each element of an array field to.
+const FIELD_ELEMENT: &str = "field_element";
+
 /// The rewrite of the struct function `name`, `None` when no rewrite handles it.
 pub(crate) fn struct_rewrite(name: &str) -> Option<Rewrite> {
     match name {
@@ -154,9 +157,6 @@ pub(crate) fn struct_call(name: &str, args: &[Value], site: Site<'_>) -> Result<
         struct_type(&fields),
     ))
 }
-
-/// The lambda parameter a struct's text binds each element of an array field to.
-const FIELD_ELEMENT: &str = "field_element";
 
 /// A struct as Databricks returns it: a JSON object of each field's text in order, a DOUBLE as `double_text`, a DATE as `date_text` and a TIMESTAMP as `zulu_timestamp_text` write it, an array field as a JSON list of each element's text, a NULL field as `null`.
 pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {

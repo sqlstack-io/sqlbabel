@@ -28,10 +28,10 @@ use crate::databricks::conversion::_helpers::support::typing::{
 };
 use crate::databricks::conversion::constants::{
     COLUMN_KIND, FUNCTION_KIND, IS_VARIANT_NULL_NAME, JSON_EXTRACT_KIND, LAMBDA_DOCUMENT,
-    LAMBDA_ELEMENT, LAMBDA_ENTRIES, LAMBDA_ENTRY, LAMBDA_INNER, LAMBDA_JSON, LAMBDA_MARKED,
-    LAMBDA_NUMBER, LAMBDA_TEXT, PARSE_JSON_NAME, SCHEMA_OF_VARIANT_NAME, TO_VARIANT_OBJECT_NAME,
-    TRY_PARSE_JSON_NAME, TRY_VARIANT_GET_NAME, VARIANT_CAST_ERROR, VARIANT_ESCAPE_ERROR,
-    VARIANT_EXPLODE_NAME, VARIANT_EXPLODE_OUTER_NAME, VARIANT_GET_NAME, VARIANT_RULE,
+    LAMBDA_ELEMENT, LAMBDA_ENTRIES, LAMBDA_JSON, LAMBDA_MARKED, LAMBDA_TEXT, PARSE_JSON_NAME,
+    SCHEMA_OF_VARIANT_NAME, TO_VARIANT_OBJECT_NAME, TRY_PARSE_JSON_NAME, TRY_VARIANT_GET_NAME,
+    VARIANT_CAST_ERROR, VARIANT_ESCAPE_ERROR, VARIANT_EXPLODE_NAME, VARIANT_EXPLODE_OUTER_NAME,
+    VARIANT_GET_NAME, VARIANT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
@@ -544,13 +544,13 @@ fn number_string(number: &str) -> String {
 
 /// The type Databricks names the marked JSON `value` by: a number by [`number_type`], STRING, BOOLEAN, VOID for null, or an ARRAY of the type its elements widen to, an array of arrays by every inner element. An empty array, a nested object or deeper arrays raise, as no recording shows them.
 fn marked_value_schema(value: &str) -> String {
-    let i = LAMBDA_INNER;
+    let i = LAMBDA_ELEMENT;
     let elements = format!("json_extract({value}, '$[*]')");
     let inner = format!("list_filter({elements}, lambda {i}: json_type({i}) <> 'NULL')");
     let flattened =
         format!("flatten(list_transform({inner}, lambda {i}: json_extract({i}, '$[*]')))");
     let number = number_type(&format!("substr(json_extract_string({value}, '$'), 2)"));
-    let m = LAMBDA_NUMBER;
+    let m = LAMBDA_ELEMENT;
     format!(
         "CASE {kind} WHEN 'N' THEN list_transform([{number}], lambda {m}: {named})[1] \
          WHEN 'S' THEN 'STRING' WHEN 'B' THEN 'BOOLEAN' WHEN 'Z' THEN 'VOID' \
@@ -608,7 +608,12 @@ fn number_name(number: &str) -> String {
 
 /// The type the marked JSON `elements` widen to, nulls aside: STRING, BOOLEAN, DOUBLE when a number is one, BIGINT, else a DECIMAL of the most whole digits and the largest scale, and VARIANT for strings beside BIGINT and DECIMAL numbers. Only nulls, an array or object, or any other mix raises, as no recording shows Databricks widening it.
 fn widened(elements: &str) -> String {
-    let (es, x, e, m) = (LAMBDA_ENTRIES, LAMBDA_ENTRY, LAMBDA_ELEMENT, LAMBDA_NUMBER);
+    let (es, x, e, m) = (
+        LAMBDA_ENTRIES,
+        LAMBDA_ELEMENT,
+        LAMBDA_ELEMENT,
+        LAMBDA_ELEMENT,
+    );
     let all =
         |condition: &str| format!("list_bool_and(list_transform({es}, lambda {x}: {condition}))");
     let any =

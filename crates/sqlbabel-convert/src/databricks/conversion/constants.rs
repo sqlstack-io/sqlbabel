@@ -394,14 +394,8 @@ pub const LAMBDA_TEXT: &str = "document_text";
 pub const LAMBDA_DOCUMENT: &str = "json_document";
 /// The lambda parameter binding the kinds and numbers of an array's elements.
 pub const LAMBDA_ENTRIES: &str = "variant_entries";
-/// The lambda parameter binding one array element's kind and number.
-pub const LAMBDA_ENTRY: &str = "variant_entry";
-/// The lambda parameter binding a number's kind, whole digits and scale.
-pub const LAMBDA_NUMBER: &str = "variant_number";
 /// The lambda parameter binding a JSON document whose numbers are marked as their text.
 pub const LAMBDA_MARKED: &str = "marked_document";
-/// The lambda parameter binding an element of an array of arrays.
-pub const LAMBDA_INNER: &str = "variant_inner";
 /// The lambda parameter binding a JSON object's key.
 pub const LAMBDA_KEY: &str = "json_key";
 /// How the Databricks parser names a type it does not know, which Databricks rejects unless it is one of [`SCHEMA_UNMAPPED_NAMES`].
