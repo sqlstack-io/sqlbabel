@@ -400,7 +400,7 @@ replay = "warn"
 default = "allow"
 failure = "loud"
 reason = "DuckDB's min and max of DOUBLE values order NaN after every number, which the converted SQL follows, and treat 0.0 and -0.0 as equal, returning the one the order DuckDB reads rows in reaches; BigQuery returns its own pick. The converted SQL returns the same value everywhere else and raises where the result is zero and the values hold zeros of both signs. A DOUBLE median or quantile picks its values in the same order, and the converted SQL raises where it picks only zeros and the values hold both signs. The failure is loud, never a wrong value."
-native_errors = ["DuckDB returns either signed zero where min or max reaches a zero*"]
+native_errors = ["DuckDB returns either signed zero where min or max reaches a zero*", "DuckDB returns either signed zero where the median reaches a zero*", "DuckDB returns either signed zero where a quantile picks a zero*"]
 
 [divergences.arg_max_ties]
 constructs = ["fn:arg_max", "fn:arg_min", "fn:max_by", "fn:min_by", "fn:arg_max_null", "fn:arg_min_null", "fn:arg_max_nulls_last", "fn:arg_min_nulls_last"]

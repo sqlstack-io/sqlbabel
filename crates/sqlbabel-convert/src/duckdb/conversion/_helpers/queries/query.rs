@@ -287,6 +287,23 @@ fn distinct_on(select: &Payload, sorting: Site<'_>, filtered: bool) -> Result<St
     {
         return refusal("with grouping or QUALIFY");
     }
+    let order_by = match select.get("order_by").filter(|order| !order.is_null()) {
+        Some(order_by) => understood(order_by, "order_by", &["expressions"])?,
+        None => return refusal("without ORDER BY, as DuckDB keeps any row of each group"),
+    };
+    let sort_keys = list(order_by, "expressions");
+    if keys
+        .iter()
+        .chain(sort_keys.iter().map(sort_key))
+        .any(is_literal)
+    {
+        return refusal("by a constant, which DuckDB reads as a select-list position");
+    }
+    if let Some(name) = hiding_alias(select, sorting.scope)? {
+        return refusal(&format!(
+            "beside the result `{name}`, which hides a column DuckDB's keys would read it for"
+        ));
+    }
     let row = Site {
         outputs: false,
         aggregates: false,
@@ -301,11 +318,7 @@ fn distinct_on(select: &Payload, sorting: Site<'_>, filtered: bool) -> Result<St
         .map(|key| (key.sql.clone(), key.data_type))
         .collect();
     distinct_columns(&types)?;
-    let order_by = match select.get("order_by").filter(|order| !order.is_null()) {
-        Some(order_by) => understood(order_by, "order_by", &["expressions"])?,
-        None => return refusal("without ORDER BY, as DuckDB keeps any row of each group"),
-    };
-    let (order, emitted) = ordering(list(order_by, "expressions"), sorting)?;
+    let (order, emitted) = ordering(sort_keys, sorting)?;
     if !without_ties(&emitted, sorting.scope) {
         return refusal("whose ORDER BY may tie rows that differ");
     }
@@ -318,6 +331,39 @@ fn distinct_on(select: &Payload, sorting: Site<'_>, filtered: bool) -> Result<St
         "{opening} QUALIFY ROW_NUMBER() OVER (PARTITION BY {} ORDER BY {order}) = 1",
         partition.join(", ")
     ))
+}
+
+/// The expression an `ORDER BY` item sorts by.
+fn sort_key(ordered: &Value) -> &Value {
+    ordered.get("this").unwrap_or(ordered)
+}
+
+/// Whether `node` is a constant.
+fn is_literal(node: &Value) -> bool {
+    matches!(node_kind(node), Some(("literal", _)))
+}
+
+/// The first select-list alias naming a column of the relation it does not read as that column, which DuckDB's `DISTINCT ON` and sort keys read before the column.
+fn hiding_alias(select: &Payload, scope: &Scope) -> Result<Option<String>, Refusal> {
+    for item in list(select, "expressions") {
+        let Some(("alias", alias)) = node_kind(item) else {
+            continue;
+        };
+        let alias = understood(alias, "alias", &["this", "alias"])?;
+        let name = identifier(field(alias, "alias"))?;
+        let same = match node_kind(field(alias, "this")) {
+            Some(("column", column)) => identifier(field(
+                understood(column, "column", &["name", "table"])?,
+                "name",
+            ))?
+            .eq_ignore_ascii_case(&name),
+            _ => false,
+        };
+        if scope.names_column(&name) && !same {
+            return Ok(Some(name));
+        }
+    }
+    Ok(None)
 }
 
 /// Refuses removing duplicates over a column BigQuery compares unlike DuckDB or cannot compare: a DOUBLE, whose zeros and NaNs DuckDB keeps under whichever comes first, a list, a STRUCT or JSON.
@@ -518,11 +564,17 @@ fn unnest_block(select: &Payload, payload: &Value) -> Result<(), Refusal> {
         return refusal("beside another, which DuckDB zips row by row");
     }
     let clauses = ["group_by", "having", "qualify", "limit", "offset", "fetch"];
-    if clauses.iter().any(|name| !field(select, name).is_null()) {
-        return refusal("with grouping, QUALIFY or a row limit");
+    if clauses.iter().any(|name| !field(select, name).is_null())
+        || !list(select, "distinct_on").is_empty()
+    {
+        return refusal(
+            "with grouping, QUALIFY, DISTINCT ON or a row limit, which tie its elements",
+        );
     }
-    let items = field(select, "expressions");
-    if holds_aggregate(items) || holds_kind(payload, &["window_function"]) {
+    if holds_aggregate(field(select, "expressions"))
+        || holds_aggregate(field(select, "order_by"))
+        || holds_kind(payload, &["window_function"])
+    {
         return refusal("beside an aggregate or a window");
     }
     Ok(())

@@ -783,6 +783,36 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             expected_reason: "DOUBLE",
         },
         RefuseTestCase {
+            description: "DISTINCT ON sorted by a select-list position, which a window reads as a constant",
+            query: "SELECT DISTINCT ON (g) x, g FROM input ORDER BY 1, ordinal",
+            expected_reason: "by a constant",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON a select-list position",
+            query: "SELECT DISTINCT ON (1) g, x FROM input ORDER BY ordinal",
+            expected_reason: "by a constant",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON a name a result hides a column under, which DuckDB reads as the result",
+            query: "SELECT DISTINCT ON (g) x AS g, ordinal FROM input ORDER BY ordinal",
+            expected_reason: "hides a column",
+        },
+        RefuseTestCase {
+            description: "a select-list unnest under DISTINCT ON, whose elements tie in the order",
+            query: "SELECT DISTINCT ON (g) g, unnest([x, 4]) AS r FROM input ORDER BY ordinal",
+            expected_reason: "which tie its elements",
+        },
+        RefuseTestCase {
+            description: "a select-list unnest beside an aggregate only its ORDER BY holds",
+            query: "SELECT unnest([1, 2]) AS r FROM input ORDER BY count(*)",
+            expected_reason: "beside an aggregate",
+        },
+        RefuseTestCase {
+            description: "an earlier result named as a column two joined relations hold, which DuckDB finds ambiguous",
+            query: "SELECT a.x + 100 AS g, g AS r FROM input a, input b",
+            expected_reason: "several relations",
+        },
+        RefuseTestCase {
             description: "a result named as unnest's rows are read",
             query: "SELECT g AS unnested, unnest([x]) AS r FROM input",
             expected_reason: "the name unnest's rows are read under",

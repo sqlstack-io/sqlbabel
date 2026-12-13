@@ -170,6 +170,21 @@ impl Scope {
         }
     }
 
+    /// Whether a lambda parameter or a column of any relation the block reads is named `name`, however many: a name that hides an earlier result.
+    pub(crate) fn names_column(&self, name: &str) -> bool {
+        self.bound
+            .iter()
+            .any(|(bound, _)| bound.eq_ignore_ascii_case(name))
+            || self
+                .sources
+                .iter()
+                .any(|source| source.read(name).is_some())
+            || self
+                .columns
+                .iter()
+                .any(|(column, _)| column.eq_ignore_ascii_case(name))
+    }
+
     /// The fields of the STRUCT column `column`, each read as `column.field`; an unnamed one with no SQL.
     fn struct_fields(&self, column: &str) -> Vec<Field> {
         let layout = self.structs.iter().find(|(name, _)| name == column);

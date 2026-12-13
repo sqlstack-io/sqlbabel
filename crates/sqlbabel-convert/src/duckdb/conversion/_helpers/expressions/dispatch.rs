@@ -287,6 +287,7 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let read = site.scope.read(&name);
     if read.is_err()
         && site.scope.lateral
+        && !site.scope.names_column(&name)
         && let Some(output) = site.scope.output(&name)
     {
         return match site.scope.outer_read(None, &name).is_some() || clock(&name, site).is_some() {
