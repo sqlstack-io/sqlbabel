@@ -86,6 +86,12 @@ fn given_databricks_text_types_when_matching_then_only_the_rendered_types_admit_
             expected_reason: Some("Databricks's text"),
         },
         TypeEqualityTestCase {
+            description: "an array of structs compares by its text, the structs' lower-case field names kept",
+            snowflake: "ARRAY<STRUCT<x1: INT, x2: STRING>>",
+            duckdb: "VARCHAR",
+            expected_reason: Some("Databricks's text"),
+        },
+        TypeEqualityTestCase {
             description: "a struct compares by its text, its lower-case field names kept",
             snowflake: "STRUCT<a: INT, b: STRING>",
             duckdb: "VARCHAR",

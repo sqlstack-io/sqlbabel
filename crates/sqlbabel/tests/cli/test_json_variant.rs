@@ -93,6 +93,11 @@ fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_retur
             sql: r#"SELECT variant_get(parse_json('[10,"x",null]'), '$', 'ARRAY<STRING>') AS r"#,
             expected_value: r#"Text("[\"10\",\"x\",null]")"#,
         },
+        ChainValueTestCase {
+            description: "VARIANT_GET into STRING writes an object or an array as its JSON, keys in byte order, as TO_JSON writes a VARIANT",
+            sql: r#"SELECT variant_get(parse_json(s), '$.z', 'STRING') AS r FROM VALUES (1, '{"z":{"b":[1,"x",null],"a":true}}'), (2, '{"z":[{"y":2,"x":1}]}') AS t(o, s) ORDER BY o"#,
+            expected_value: r#"Text("{\"a\":true,\"b\":[1,\"x\",null]}"), Text("[{\"x\":1,\"y\":2}]")"#,
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

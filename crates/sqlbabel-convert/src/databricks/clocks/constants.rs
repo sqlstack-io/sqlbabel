@@ -39,6 +39,10 @@ pub(crate) const CLOCK_IN_TRANSACTION_REASON: &str = "no rule converts a clock r
 pub(crate) const CLOCK_DEFAULT_REASON: &str = "no rule converts a column default that reads the clock, which Databricks reads per inserting statement and DuckDB once per transaction";
 /// The one precision a timestamp clock keeps as DuckDB reads it: microseconds, Databricks' default.
 pub(crate) const CLOCK_PRECISION: &str = "6";
+/// The seconds precision of a microsecond clock read; Databricks rejects any lower precision of a TIMESTAMP clock.
+pub(crate) const MICROSECOND_DIGITS: u32 = 6;
+/// Why a TIMESTAMP clock read below microseconds is rejected, as Databricks rejects it.
+pub(crate) const CLOCK_PRECISION_ERROR: &str = "Databricks rejects a TIMESTAMP clock read at a seconds precision below 6: it takes 6, or 7 to 9 for nanoseconds";
 /// The spellings of the time zone setting in `SET`.
 pub(crate) const TIME_ZONE_NAMES: &[&str] = &["TIME ZONE", "TIMEZONE"];
 /// ICU's placeholder for a zone it does not know: DuckDB sets it without an error and reads times in UTC there.

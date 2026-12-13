@@ -7,6 +7,21 @@ use crate::test_types::{
 fn given_databricks_arrays_of_structs_when_running_then_duckdb_returns_what_databricks_returned() {
     let test_cases = [
         ChainValueTestCase {
+            description: "an array of structs as a result column is a JSON list of objects, each value as its text and NULL as null",
+            sql: "SELECT array(named_struct('a', 1, 'b', 'x'), named_struct('a', NULL, 'b', NULL), NULL) AS r",
+            expected_value: r#"Text("[{\"a\":\"1\",\"b\":\"x\"},{\"a\":null,\"b\":null},null]")"#,
+        },
+        ChainValueTestCase {
+            description: "MAP_ENTRIES returns key and value structs in insertion order, NULL for a NULL map",
+            sql: "SELECT map_entries(m) AS r FROM VALUES (1, map('b', 1, 'a', NULL)), (2, CAST(NULL AS MAP<STRING, INT>)) AS input(ordinal, m) ORDER BY ordinal",
+            expected_value: r#"Text("[{\"key\":\"b\",\"value\":\"1\"},{\"key\":\"a\",\"value\":null}]"), Null"#,
+        },
+        ChainValueTestCase {
+            description: "ARRAYS_ZIP names each field by its column and pads the shorter array with NULLs, NULL if any array is NULL",
+            sql: "SELECT arrays_zip(x1, x2) AS r FROM VALUES (1, array(1, 2, 3), array('a', 'b')), (2, array(1), CAST(NULL AS ARRAY<STRING>)) AS input(ordinal, x1, x2) ORDER BY ordinal",
+            expected_value: r#"Text("[{\"x1\":\"1\",\"x2\":\"a\"},{\"x1\":\"2\",\"x2\":\"b\"},{\"x1\":\"3\",\"x2\":null}]"), Null"#,
+        },
+        ChainValueTestCase {
             description: "INLINE returns a row per element and none for an empty or NULL array",
             sql: "SELECT b FROM (SELECT ordinal, inline(x1) FROM VALUES (1, CAST(array(named_struct('a', 1, 'b', 'x'), named_struct('a', 2, 'b', NULL)) AS ARRAY<STRUCT<a: INT, b: STRING>>)), (2, CAST(array() AS ARRAY<STRUCT<a: INT, b: STRING>>)), (3, CAST(NULL AS ARRAY<STRUCT<a: INT, b: STRING>>)) AS input(ordinal, x1)) ORDER BY ordinal, a",
             expected_value: "Text(\"x\"), Null",
@@ -103,10 +118,24 @@ fn given_databricks_arrays_of_structs_outside_the_rules_when_converting_then_con
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
-            description: "an array of structs as a result column",
-            sql: "SELECT array(named_struct('a', 1)) AS r",
+            description: "an array of structs as a result column whose DECIMAL field no rule writes",
+            sql: "SELECT array(named_struct('n', CAST(1 AS DECIMAL(5,2)))) AS r",
             flags: &["--dialect", "databricks"],
-            mention: "no rule writes the ARRAY<STRUCT<a: INT>> result column",
+            mention: "no rule writes the ARRAY<STRUCT<n: DECIMAL(5,2)>> result column",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "ARRAYS_ZIP of an array that is no column, whose field Databricks names by its position",
+            sql: "SELECT arrays_zip(array(1, 2)) AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "no rule names the field ARRAYS_ZIP makes of an argument that is no column",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "ARRAYS_ZIP of a string, which Databricks rejects",
+            sql: "SELECT arrays_zip(x1) AS r FROM VALUES ('x') AS input(x1)",
+            flags: &["--dialect", "databricks"],
+            mention: "error[SBL0003]",
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {

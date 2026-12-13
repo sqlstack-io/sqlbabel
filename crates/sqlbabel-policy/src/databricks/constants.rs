@@ -152,16 +152,16 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "collect_list_order",
-        title: "COLLECT_LIST and ARRAY_AGG raise an error when the order of their values could show",
-        differs: "Databricks collects values in the order rows arrive, which it does not define, \
-                  and DuckDB may collect them in another order.",
+        title: "COLLECT_LIST, COLLECT_SET and ARRAY_AGG raise an error when the order of their values could show",
+        differs: "Databricks collects values in the order rows arrive, and COLLECT_SET in the order \
+                  of its hash set, neither of which it defines; DuckDB may collect them in another order.",
         details: Some(
             "Passed straight into SIZE, CARDINALITY, ARRAY_SIZE, ARRAY_MAX, ARRAY_MIN, \
              SORT_ARRAY or ARRAY_SORT without a comparator, the array converts \
              unchecked, as no order changes those results. Elsewhere the converted SQL returns \
              the array where it holds at most one distinct value, repeated or not. NULLs are \
-             skipped as Databricks skips them. COLLECT_LIST and ARRAY_AGG without DISTINCT are \
-             affected.",
+             skipped as Databricks skips them. COLLECT_LIST and ARRAY_AGG without DISTINCT, and \
+             COLLECT_SET, are affected.",
         ),
         fine_when: "Each group holds at most one distinct value, or the array goes straight \
                     into an order-free reader such as SIZE or ARRAY_SORT.",

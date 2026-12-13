@@ -318,3 +318,27 @@ subject = "declared-convert-refusal:top-k-result-column"
 sha256 = "f8550d35a6817cd404ff8fab398ba5da2e22b8f8022e63dd32336cd71a2f6441"
 scope = "full"
 reviewed_utc = "2026-12-12T20:15:42Z"
+
+[[signoff]]
+subject = "declared-refusal:collect-set-order"
+sha256 = "cae692fb303c84dbd8e0039c42729b9bc5478c066c64bb93a5d6c530950e7ddf"
+scope = "full"
+reviewed_utc = "2026-12-13T00:00:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:now-precision"
+sha256 = "02d2d3a98aa99d18d785835a28ac11875a9927396bff40dc1bdcb6508ad2d49d"
+scope = "full"
+reviewed_utc = "2026-12-13T00:00:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:current-timestamp-precision"
+sha256 = "40453e5fa35d68c3c74dd1eb4983c8d595711a6baf05150ba922806692b51902"
+scope = "full"
+reviewed_utc = "2026-12-13T00:00:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:collect-set-double"
+sha256 = "6f369f5ee784f0cbef236c847f8553c9fc9e1c2beb121cf9ebdfe207c8412bf4"
+scope = "full"
+reviewed_utc = "2026-12-13T01:00:00Z"

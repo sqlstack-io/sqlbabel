@@ -204,20 +204,20 @@ fn given_a_query_reading_several_relations_when_converted_then_duckdb_reads_them
 fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
-            description: "an ARRAY<STRUCT> result column, which no rule writes as Databricks returns it",
-            query: "SELECT array(named_struct('a', x1)) AS r FROM input",
-            expected_reason: "no rule writes the ARRAY<STRUCT<a: INT>> result column `r`",
+            description: "an ARRAY<STRUCT> result column with a DECIMAL field, which no rule writes as Databricks returns it",
+            query: "SELECT array(named_struct('a', CAST(x1 AS DECIMAL(5,2)))) AS r FROM input",
+            expected_reason: "no rule writes the ARRAY<STRUCT<a: DECIMAL(5,2)>> result column `r`",
         },
         RefuseTestCase {
             description: "an ARRAY<STRUCT> column of a derived table with DISTINCT, which compares it",
-            query: "SELECT 1 AS r FROM (SELECT DISTINCT array(named_struct('a', x1)) AS pairs FROM input) d",
-            expected_reason: "no rule compares the ARRAY<STRUCT<a: INT>> column `pairs` for DISTINCT",
+            query: "SELECT 1 AS r FROM (SELECT DISTINCT array(named_struct('a', CAST(x1 AS DECIMAL(5,2)))) AS pairs FROM input) d",
+            expected_reason: "no rule compares the ARRAY<STRUCT<a: DECIMAL(5,2)>> column `pairs` for DISTINCT",
         },
         RefuseTestCase {
             description: "an ARRAY<STRUCT> column of a set operation's branch in a derived table",
-            query: "SELECT 1 AS r FROM (SELECT array(named_struct('a', x1)) AS pairs FROM input \
-                    UNION ALL SELECT array(named_struct('a', x1)) AS pairs FROM input) d",
-            expected_reason: "no rule writes the ARRAY<STRUCT<a: INT>> result column `pairs`",
+            query: "SELECT 1 AS r FROM (SELECT array(named_struct('a', CAST(x1 AS DECIMAL(5,2)))) AS pairs FROM input \
+                    UNION ALL SELECT array(named_struct('a', CAST(x1 AS DECIMAL(5,2)))) AS pairs FROM input) d",
+            expected_reason: "no rule writes the ARRAY<STRUCT<a: DECIMAL(5,2)>> result column `pairs`",
         },
         RefuseTestCase {
             description: "an unqualified name both joined relations have",
@@ -340,9 +340,9 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "no string or integer literal of the column's type",
         },
         RefuseTestCase {
-            description: "a map subscript by a key of another type, which Databricks would cast",
-            query: ", t AS (SELECT map(s, x1) AS m FROM input) SELECT m[1] AS r FROM t",
-            expected_reason: "no rule converts a subscript of a MAP<STRING, INT> by a INT",
+            description: "a subscript of an INT-keyed map by a STRING, which Databricks would cast",
+            query: ", t AS (SELECT map(x1, s) AS m FROM input) SELECT m['1'] AS r FROM t",
+            expected_reason: "no rule converts a subscript of a MAP<INT, STRING> by a STRING",
         },
         RefuseTestCase {
             description: "SORT BY with LIMIT, whose rows a per-partition sort chooses",

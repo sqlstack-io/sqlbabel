@@ -1,4 +1,4 @@
-//! Parsing type patterns such as `NUMBER(p,s)`, `ARRAY<INT>`, `MAP<STRING, INT>` and `STRUCT<a: INT>`, whose field names may be lower-case, and `DATETIME64(p,'ASIA/KOLKATA')`, whose quoted argument, such as a time zone, matches only the same quoted text.
+//! Parsing type patterns such as `NUMBER(p,s)`, `ARRAY<INT>`, `MAP<STRING, INT>` and `STRUCT<a: INT>`, whose field names may be lower-case, also in a struct inside another type such as `ARRAY<STRUCT<a: INT>>`, and `DATETIME64(p,'ASIA/KOLKATA')`, whose quoted argument, such as a time zone, matches only the same quoted text.
 
 use std::collections::BTreeMap;
 
@@ -10,7 +10,7 @@ pub(crate) fn parse_type_pattern(text: &str) -> Result<TypePattern, String> {
         Some((base, rest)) => (base.trim(), Some(rest)),
         None => (text, None),
     };
-    let fields = base.starts_with("STRUCT<");
+    let fields = base.contains("STRUCT<");
     let word = |word: &str| {
         !word.is_empty()
             && word.chars().all(|character| {
