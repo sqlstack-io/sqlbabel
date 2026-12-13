@@ -1,10 +1,18 @@
 //! Arrays: the `array(...)` constructor and the array functions whose NULLs and bounds DuckDB matches.
 
-use crate::databricks::conversion::_helpers::expressions::literals::typed;
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::expressions::texts::beside_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::functions::structs::interned;
+use crate::databricks::conversion::_helpers::support::scope::Site;
+use crate::databricks::conversion::_helpers::support::tree::{
+    field, identifier, node_kind, outside_function, refused_function, understood,
+};
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
     ARRAY_LENGTH_ERROR, ARRAY_LENGTH_LIMIT, JOINED, LAMBDA_ELEMENT, LAMBDA_INDEX, LAMBDA_TOTAL,
@@ -39,6 +47,89 @@ pub(crate) fn array_rewrite(name: &str) -> Option<Rewrite> {
         _ => return None,
     };
     Some(rewrite)
+}
+
+/// `ARRAYS_ZIP(a, b, ...)` of columns: an array of structs, each field named after its column, as long as the longest array, a shorter array's missing elements NULL; NULL if any array is NULL.
+pub(crate) fn arrays_zip(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let mut fields: Vec<(String, DatabricksType)> = Vec::new();
+    let mut arrays: Vec<String> = Vec::new();
+    for argument in args {
+        let value = expression(argument, site)?;
+        let Some(element) = element(&value).and_then(known) else {
+            return Err(outside_function(
+                name,
+                format!(
+                    "Databricks rejects {name} of a {}: it zips only arrays",
+                    value.data_type.name()
+                ),
+            ));
+        };
+        let Some(column) = zipped_name(argument, site)? else {
+            return Err(refused_function(
+                name,
+                format!("no rule names the field {name} makes of an argument that is no column"),
+            ));
+        };
+        if captured(&value.sql)
+            || fields
+                .iter()
+                .any(|(field, _)| field.eq_ignore_ascii_case(&column))
+        {
+            return Err(refused_function(
+                name,
+                format!("no rule converts {name} of a column given twice or inside a lambda"),
+            ));
+        }
+        fields.push((column, element.scalar()));
+        arrays.push(value.sql);
+    }
+    let Some(data_type) =
+        DatabricksType::struct_array(interned(&fields)).filter(|_| !arrays.is_empty())
+    else {
+        return Err(refused_function(
+            name,
+            format!("only {name} of at least one array converts"),
+        ));
+    };
+    let i = LAMBDA_INDEX;
+    let members: Vec<String> = fields
+        .iter()
+        .zip(&arrays)
+        .map(|((column, _), array)| format!("{}: {array}[{i}]", quoted_text(column)))
+        .collect();
+    let lengths: Vec<String> = arrays.iter().map(|array| format!("len({array})")).collect();
+    let nulls: Vec<String> = arrays
+        .iter()
+        .map(|array| format!("{array} IS NULL"))
+        .collect();
+    Ok(typed(
+        format!(
+            "(CASE WHEN {} THEN NULL ELSE CAST(list_transform(range(1, greatest({}) + 1), \
+             lambda {i}: {{{}}}) AS {}) END)",
+            nulls.join(" OR "),
+            lengths.join(", "),
+            members.join(", "),
+            data_type.duckdb_name()
+        ),
+        data_type,
+    ))
+}
+
+/// The column `argument` names, as its column is spelled, for an argument that is a column read as spelled; `None` otherwise.
+fn zipped_name(argument: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    let Some(("column", payload)) = node_kind(argument) else {
+        return Ok(None);
+    };
+    let column = understood(payload, "column", &["name", "table"])?;
+    let written = identifier(field(column, "name"))?;
+    let qualifier = match field(column, "table") {
+        Value::Null => None,
+        table => Some(identifier(table)?),
+    };
+    Ok(match site.scope.read(qualifier.as_deref(), &written) {
+        Ok((defined, _)) if defined == written => Some(written),
+        _ => None,
+    })
 }
 
 /// `array(a, b, ...)`: a DuckDB list of the arguments' common type; `array()` holds VOID, and structs widen field by field.

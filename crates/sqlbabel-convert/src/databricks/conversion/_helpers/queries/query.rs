@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::ESTIMATE;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::{
     collation, expression, operand,
@@ -16,7 +17,9 @@ use crate::databricks::conversion::_helpers::expressions::windows::{
 use crate::databricks::conversion::_helpers::functions::geometries::geography_result;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
 use crate::databricks::conversion::_helpers::functions::numbers::java_digits_text;
-use crate::databricks::conversion::_helpers::functions::structs::{rendered_fields, struct_text};
+use crate::databricks::conversion::_helpers::functions::structs::{
+    rendered_fields, struct_array_text, struct_text,
+};
 use crate::databricks::conversion::_helpers::functions::variants::variant_text;
 use crate::databricks::conversion::_helpers::queries::generators::{
     SelectGenerator, generated, select_generator, selected,
@@ -235,6 +238,7 @@ fn select(
         log.column_divergences(sources.clone(), column);
     }
     written_outputs(&outputs, output, flag(select, "distinct"))?;
+    estimates_written(&outputs, output, log)?;
     if flag(select, "distinct")
         && let Some(reason) = outputs
             .iter()
@@ -491,7 +495,7 @@ fn set_operation(
     Ok((sql, columns))
 }
 
-/// A result column as Databricks returns it: an array as a JSON list of each element's text, a FLOAT's as Java writes it, an interval as its text, VOID as text NULLs.
+/// A result column as Databricks returns it: an array as a JSON list of each element's text, an array of structs as a JSON list of their objects, a FLOAT's as Java writes it, an interval as its text, VOID as text NULLs.
 fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
     if let Some(text) = interval_text(emitted) {
         return text;
@@ -514,6 +518,7 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
         ),
         DatabricksType::Map(key, value) => map_text(&emitted.sql, key, value),
         DatabricksType::Struct(fields) => struct_text(&emitted.sql, fields),
+        DatabricksType::StructArray(fields) => struct_array_text(&emitted.sql, fields),
         DatabricksType::Variant => variant_text(&emitted.sql, log),
         shape @ DatabricksType::Geography(_) => {
             log.divergence(SHAPE_TEXT_DIVERGENCE, &shape_key(shape));
@@ -1282,6 +1287,38 @@ fn written_outputs(
     }
 }
 
+/// Refuses an ARRAY<STRUCT> column of `outputs` holding an estimate, such as APPROX_TOP_K's, when it is written: its text would compare the exact values with Databricks's estimates exactly, where only a query reading its elements compares them within their bound.
+fn estimates_written(
+    outputs: &[(String, Emitted)],
+    output: Output,
+    log: &ProvenanceLog,
+) -> Result<(), Refusal> {
+    if output == Output::Read
+        || !outputs
+            .iter()
+            .any(|(_, emitted)| matches!(emitted.data_type, DatabricksType::StructArray(_)))
+    {
+        return Ok(());
+    }
+    let estimated = log
+        .snapshot()
+        .column_divergences
+        .remove(ESTIMATE)
+        .unwrap_or_default();
+    match outputs.iter().enumerate().find(|(column, (_, emitted))| {
+        matches!(emitted.data_type, DatabricksType::StructArray(_)) && estimated.contains(column)
+    }) {
+        Some((_, (name, emitted))) => Err(refused(
+            "select",
+            format!(
+                "no rule writes the {} result column `{name}` holding an estimate as Databricks returns it",
+                emitted.data_type.name()
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+
 /// Whether no rule writes a column of `data_type` as Databricks returns it.
 fn unwritten(data_type: DatabricksType) -> bool {
     match data_type {
@@ -1293,7 +1330,7 @@ fn unwritten(data_type: DatabricksType) -> bool {
             !RENDERED_ELEMENTS.contains(&key) || !RENDERED_ELEMENTS.contains(&value)
         }
         DatabricksType::Struct(fields) => !rendered_fields(fields),
-        DatabricksType::StructArray(_) => true,
+        DatabricksType::StructArray(fields) => !rendered_fields(fields),
         _ => false,
     }
 }

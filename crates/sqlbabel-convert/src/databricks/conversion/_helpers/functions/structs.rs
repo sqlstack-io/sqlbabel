@@ -17,7 +17,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_SHORT_DOUBLE,
-    JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, RENDERED_ELEMENTS, TIMESTAMP_TEXT_ERROR,
+    JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, LAMBDA_ELEMENT, RENDERED_ELEMENTS, TIMESTAMP_TEXT_ERROR,
     UNFORMATTED_YEAR_ERROR,
 };
 use crate::databricks::conversion::models::{
@@ -197,6 +197,16 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
             checks.join(" OR ")
         ),
     }
+}
+
+/// An array of structs as Databricks returns it: a JSON list of each struct as [`struct_text`] writes it, a NULL element as `null`.
+pub(crate) fn struct_array_text(array: &str, fields: &[StructField]) -> String {
+    format!(
+        "CASE WHEN {array} IS NULL THEN NULL ELSE '[' || array_to_string(list_transform({array}, \
+         lambda {e}: coalesce({}, 'null')), ',') || ']' END",
+        struct_text(LAMBDA_ELEMENT, fields),
+        e = LAMBDA_ELEMENT
+    )
 }
 
 /// `text`, the text of the DATE or TIMESTAMP `value`, for NULL or a `year`, counted astronomically, from 1 to 9999; any other year raises.

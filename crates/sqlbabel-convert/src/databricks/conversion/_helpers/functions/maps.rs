@@ -6,6 +6,7 @@ use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::functions::arrays::{captured, element, known};
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
+use crate::databricks::conversion::_helpers::functions::structs::interned;
 use crate::databricks::conversion::constants::{
     LAMBDA_ELEMENT, MAP_DUPLICATE_KEY_ERROR, MAP_LENGTH_ERROR, MAP_NULL_KEY_ERROR,
     STR_TO_MAP_ENTRY, STR_TO_MAP_KEY, STR_TO_MAP_METACHARACTERS,
@@ -20,6 +21,7 @@ pub(crate) fn map_rewrite(name: &str) -> Option<Rewrite> {
         "MAP" => construct,
         "MAP_KEYS" => |values| part(values, "map_keys", true),
         "MAP_VALUES" => |values| part(values, "map_values", false),
+        "MAP_ENTRIES" => entries,
         "MAP_CONCAT" => concat,
         "MAP_FROM_ARRAYS" => from_arrays,
         "MAP_FROM_ENTRIES" => from_entries,
@@ -90,6 +92,20 @@ fn part(values: &[Emitted], function: &str, keys: bool) -> Option<Emitted> {
     Some(typed(
         format!("{function}({})", map.sql),
         DatabricksType::Array(element),
+    ))
+}
+
+/// `MAP_ENTRIES(m)`: an array of `key` and `value` structs in insertion order, NULL for a NULL map.
+fn entries(values: &[Emitted]) -> Option<Emitted> {
+    let [map] = values else { return None };
+    let (key, entry) = entry_types(map)?;
+    let fields = interned(&[
+        ("key".to_owned(), key.scalar()),
+        ("value".to_owned(), entry.scalar()),
+    ]);
+    Some(typed(
+        format!("map_entries({})", map.sql),
+        DatabricksType::struct_array(fields)?,
     ))
 }
 
