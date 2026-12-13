@@ -90,17 +90,6 @@ statements = [
 ]
 
 [[declared]]
-id = "shape-text"
-divergence = "shape_text"
-reason = "ST_ASTEXT, ST_ASWKT and ST_ASGEOJSON of geometries read by ST_GEOMFROMTEXT, ST_GEOMFROMWKT and ST_GEOMFROMGEOJSON, over points, lines, polygons with holes, multi-points and collections, and coordinates such as -0, 1e20 and 1e-10. Databricks writes each shape's text with its own spatial library, as POINT(-0 1e+20), and the recordings show that text for some shapes only; the converted SQL raises for a shape whose text no recording shows rather than write it another way."
-statements = [
-  "translation/functions/st-astext.np.hand.toml#p001",
-  "translation/functions/st-geomfromgeojson.np.hand.toml#p001",
-  "translation/functions/st-geomfromtext.np.hand.toml#p001",
-  "translation/functions/st-geomfromwkt.np.hand.toml#p001",
-]
-
-[[declared]]
 id = "java-double-digits"
 divergence = "java_double_digits"
 reason = "CONV and FORMAT_NUMBER of DOUBLE values whose Java Double.toString digits are neither the shortest nor the exact value: Databricks returned CONV(9.999999999999999e22, 10, 36) as '9' and FORMAT_NUMBER(1e23, 0) as 99,999,999,999,999,990,000,000. The converted SQL raises where those digits decide the result rather than return other digits."
