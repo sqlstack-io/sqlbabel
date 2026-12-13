@@ -368,6 +368,8 @@ pub const GRAPHEME_ERROR: &str =
 pub const GRAPHEME_JOINER_PATTERN: &str = r"[^\p{L}\p{N}\p{P}\p{S}\p{Z}\p{Cc}\p{Co}]|[\x{1100}-\x{11FF}\x{A960}-\x{A97F}\x{D7B0}-\x{D7FF}\x{1F1E6}-\x{1F1FF}\x{1F3FB}-\x{1F3FF}\x{FF9E}\x{FF9F}\x{E33}\x{EB3}\x{D4E}\x{11000}-\x{11FFF}]";
 /// The most digits a DECIMAL may hold for median to average it exactly, as DuckDB does in doubles.
 pub const MEDIAN_DIGITS: u8 = 15;
+/// The most digits of a DECIMAL DuckDB holds in a BIGINT, whose median it interpolates in doubles over the unscaled integers.
+pub const MEDIAN_BIGINT_DIGITS: u8 = 18;
 /// DuckDB's quantile over a reservoir sample of its input.
 pub const RESERVOIR_FUNCTION: &str = "reservoir_quantile";
 /// How many values reservoir_quantile keeps when given no sample size.
@@ -666,3 +668,23 @@ pub const JSON_GROUP_NULL_KEY_ERROR: &str =
     "Invalid Input Error: json_group_object key cannot be NULL";
 /// A guard's message where an unordered JSON group holds values that differ, whose order DuckDB takes from the order rows arrive.
 pub const ROW_ORDER_ERROR: &str = "DuckDB writes a group's values in the order rows arrive, and these rows hold values that differ";
+/// Why a prepared statement or its parameters are refused.
+pub const PARAMETER_REFUSAL: &str = "BigQuery binds a query parameter through the request that runs the query, which a conversion of SQL text cannot carry";
+/// The `literal_type` of a quoted string literal in the parsed tree.
+pub const STRING_LITERAL_TYPE: &str = "string";
+/// DuckDB's integer division operator.
+pub const INTEGER_DIVISION_OPERATOR: &str = "//";
+/// The function `TRY(expr)`, which turns the errors of `expr` into NULL.
+pub const TRY_FUNCTION: &str = "try";
+/// The function reading a session variable set by `SET VARIABLE`.
+pub const GETVARIABLE_FUNCTION: &str = "getvariable";
+/// The tree node of `COLUMNS(...)`.
+pub const COLUMNS_KIND: &str = "columns";
+/// The tree node of a column reference.
+pub const COLUMN_KIND: &str = "column";
+/// The tree node of an `UNPIVOT` in FROM.
+pub const UNPIVOT_KIND: &str = "unpivot";
+/// The scale DuckDB computes integer bin boundaries at, so that truncation does not move them.
+pub const BIN_SCALE: i128 = 1000;
+/// The most bins `equi_width_bins` takes.
+pub const MAX_BINS: i128 = 1_000_000;

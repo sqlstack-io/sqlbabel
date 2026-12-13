@@ -34,7 +34,7 @@ pub(crate) fn create_table(
     let name = qualified(field(node, "name"))?;
     reachable(&name.0, catalog)?;
     if !list(node, "constraints").is_empty() {
-        return Err(outside("constraint", UNENFORCED.to_owned()));
+        return Err(refused("constraint", UNENFORCED.to_owned()));
     }
     let replace = replaced(flag(node, "or_replace"), catalog, (&name.0, &name.1), false)?;
     let target = path((&name.0, &name.1));
@@ -112,7 +112,7 @@ pub(crate) fn create_view(
             format!(" ({})", quoted_names.join(", "))
         }
         _ => {
-            return Err(outside(
+            return Err(refused(
                 "create_view",
                 "the column list names only some of the view's columns, which BigQuery rejects"
                     .to_owned(),
@@ -143,7 +143,7 @@ pub(crate) fn create_schema(
         [schema] => object_name(schema)?,
         [owner, schema] if object_name(owner)? == DEFAULT_CATALOG => object_name(schema)?,
         _ => {
-            return Err(outside(
+            return Err(refused(
                 "create_schema",
                 "the schema is in a catalog other than the case's own database".to_owned(),
             ));
@@ -178,7 +178,7 @@ pub(crate) fn alter_table(
     let name = qualified(field(node, "name"))?;
     let table = catalog.table((&name.0, &name.1))?;
     let [action] = list(node, "actions") else {
-        return Err(outside(
+        return Err(refused(
             "alter_table",
             "no rule converts several ALTER TABLE actions in one statement".to_owned(),
         ));
@@ -207,7 +207,7 @@ fn altered(
                 .get("default")
                 .is_some_and(|default| !default.is_null())
             {
-                return Err(outside(
+                return Err(refused(
                     "add_column",
                     "DuckDB fills the table's rows with the new column's default, which BigQuery adds no column with".to_owned(),
                 ));
@@ -217,7 +217,7 @@ fn altered(
                 .and_then(Value::as_array)
                 .is_some_and(|constraints| !constraints.is_empty())
             {
-                return Err(outside("constraint", UNENFORCED.to_owned()));
+                return Err(refused("constraint", UNENFORCED.to_owned()));
             }
             let (definition, defined) = column_definition(column, context)?;
             next.columns.push(defined);
@@ -279,9 +279,9 @@ fn altered(
             next.columns[index].1 = data_type;
             format!("ALTER COLUMN {} {clause}", quoted(&column))
         }
-        Some(("AddConstraint", _)) => return Err(outside("constraint", UNENFORCED.to_owned())),
+        Some(("AddConstraint", _)) => return Err(refused("constraint", UNENFORCED.to_owned())),
         Some((kind, _)) => {
-            return Err(outside(
+            return Err(refused(
                 "alter_table",
                 format!("no rule converts the ALTER TABLE action {kind}"),
             ));
@@ -331,7 +331,7 @@ fn column_change(
                 )),
             }
         }
-        _ => Err(outside(
+        _ => Err(refused(
             "alter_column",
             "no rule converts this ALTER COLUMN action".to_owned(),
         )),
@@ -350,7 +350,7 @@ pub(crate) fn drop_object(
         _ => match list(node, "names") {
             [named] => (named, false, "TABLE"),
             _ => {
-                return Err(outside(
+                return Err(refused(
                     kind,
                     "no rule drops several tables in one statement".to_owned(),
                 ));
@@ -415,11 +415,11 @@ fn column_definition(
     for constraint in list(column, "constraints") {
         match constraint.as_str() {
             Some("NotNull") => sql.push_str(" NOT NULL"),
-            _ => return Err(outside("constraint", UNENFORCED.to_owned())),
+            _ => return Err(refused("constraint", UNENFORCED.to_owned())),
         }
     }
     if flag(column, "primary_key") {
-        return Err(outside("constraint", UNENFORCED.to_owned()));
+        return Err(refused("constraint", UNENFORCED.to_owned()));
     }
     if !field(column, "default").is_null() {
         let default = constant_default(field(column, "default"), (&name, data_type), context)?;
@@ -436,7 +436,7 @@ fn constant_default(
 ) -> Result<String, Refusal> {
     let default = value(node, &Scope::default(), context)?;
     if default.constant.is_none() {
-        return Err(outside(
+        return Err(refused(
             "default",
             "no rule converts a default computed when each row is written".to_owned(),
         ));

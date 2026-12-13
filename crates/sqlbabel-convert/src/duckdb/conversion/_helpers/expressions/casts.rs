@@ -24,12 +24,15 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{
 use crate::duckdb::conversion::_helpers::support::guards::{Bounds, Outside, bounded, doubled};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, node_kind, outside, refused, refused_function, understood,
+};
 use crate::duckdb::conversion::constants::{
     CAST_RULE, DOUBLE_TEXT_DIVERGENCE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT,
-    INTEGER_OVERFLOW_ERROR, JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS,
-    JSON_NUMBER_KIND_ERROR, JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION,
-    MAX_INTEGER_TEXT_DIGITS, STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND, UUID_HEX_DIGITS,
+    INTEGER_DIVISION_OPERATOR, INTEGER_OVERFLOW_ERROR, JSON_DECIMAL_MAX_SCALE,
+    JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS, JSON_NUMBER_KIND_ERROR,
+    JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
+    STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND, UUID_HEX_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -73,6 +76,79 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let value = expression(field(node, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
     converted(value, target, kind == TRY_CAST_KIND, site)
+}
+
+/// `TRY(expr)`, where the errors DuckDB turns into NULL are known to be the ones the BigQuery form turns into NULL: a cast of a column or literal to a scalar type other than a date or time, converted as `TRY_CAST` (a list, array or struct cast would turn each bad element into NULL, where TRY makes the whole value NULL); or an integer division of columns and literals, folded when both are known, else in BIGINT as `SAFE.DIV`, which returns NULL for a zero divisor and for the one quotient past BIGINT, the two DuckDB raises on.
+pub(crate) fn attempted(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let refusal = || {
+        refused_function(
+            "try",
+            "no rule shows which errors of this expression TRY turns into NULL: TRY converts a cast or an integer division of columns and literals".to_owned(),
+        )
+    };
+    let [argument] = args else {
+        return Err(refusal());
+    };
+    match node_kind(argument) {
+        Some(("cast", payload)) if plain(&payload["this"]) => {
+            if payload["to"].get("data_type").and_then(Value::as_str) == Some(STRUCT_TYPE) {
+                return Err(refusal());
+            }
+            let target = target_type(&payload["to"])?;
+            if target.is_temporal()
+                || matches!(target, DuckdbType::List(_) | DuckdbType::Array { .. })
+            {
+                return Err(refusal());
+            }
+            cast(TRY_CAST_KIND, payload, site)
+        }
+        Some(("operator", payload))
+            if payload["operator"]["var"]["this"] == INTEGER_DIVISION_OPERATOR
+                && plain(&payload["this"])
+                && plain(&payload["expression"]) =>
+        {
+            let left = expression(&payload["this"], site)?;
+            let right = expression(&payload["expression"], site)?;
+            let quotient = expression(argument, site)?;
+            match (
+                left.constant.is_some() && right.constant.is_some(),
+                left.data_type,
+                right.data_type,
+                quotient.data_type,
+            ) {
+                (_, left_type, right_type, _)
+                    if !left_type.is_integer() || !right_type.is_integer() =>
+                {
+                    Err(refusal())
+                }
+                (true, ..) if quotient.constant.is_some() => Ok(quotient),
+                (true, ..) => Ok(constant(Constant::Null, quotient.data_type)),
+                (
+                    false,
+                    DuckdbType::Signed { .. },
+                    DuckdbType::Signed { .. },
+                    DuckdbType::BIGINT,
+                ) => Ok(computed(
+                    format!("SAFE.DIV({}, {})", left.sql, right.sql),
+                    DuckdbType::BIGINT,
+                    true,
+                )),
+                _ => Err(refusal()),
+            }
+        }
+        _ => Err(refusal()),
+    }
+}
+
+/// Whether `node` is a column or a literal, which raises no error of its own.
+fn plain(node: &Value) -> bool {
+    match node_kind(node) {
+        Some(("column" | "literal" | "boolean" | "null", _)) => true,
+        Some(("neg", payload)) => {
+            matches!(node_kind(&payload["this"]), Some(("literal", _)))
+        }
+        _ => false,
+    }
 }
 
 /// The DuckDB type a cast's `to` names, among those BigQuery holds.
@@ -231,7 +307,7 @@ pub(crate) fn converted(
         (DuckdbType::Varchar, DuckdbType::Interval) => match &value.constant {
             Some(Constant::Text(text)) => match interval_text(text) {
                 Some(span) => Ok(interval_constant(span, "cast", site)),
-                None => Err(outside(
+                None => Err(refused(
                     "cast",
                     format!("no rule reads `{text}` as an interval as DuckDB does"),
                 )),
@@ -240,7 +316,7 @@ pub(crate) fn converted(
         },
         (DuckdbType::Varchar, target) if target.is_temporal() => match &value.constant {
             Some(Constant::Text(text)) => temporal_text(text, target, site),
-            _ if target == DuckdbType::TimestampTz => Err(outside(
+            _ if target == DuckdbType::TimestampTz => Err(refused(
                 "cast",
                 "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
                     .to_owned(),
@@ -486,7 +562,7 @@ fn to_decimal(
         return match (unscaled.abs() < limit, try_cast) {
             (true, _) => decimal(unscaled, target),
             (false, true) => Ok(constant(Constant::Null, target)),
-            (false, false) => Err(outside(
+            (false, false) => Err(refused(
                 "cast",
                 format!(
                     "the value is outside {}, so DuckDB raises when converting",
@@ -822,7 +898,7 @@ fn to_uuid(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
         return match uuid_text(text) {
             Some(uuid) => Ok(constant(Constant::Text(uuid), DuckdbType::Uuid)),
             None if try_cast => Ok(constant(Constant::Null, DuckdbType::Uuid)),
-            None => Err(outside(
+            None => Err(refused(
                 "cast",
                 format!("DuckDB cannot read `{text}` as a UUID and raises"),
             )),

@@ -11,7 +11,7 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{is_null, known_t
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+use crate::duckdb::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::duckdb::conversion::constants::{
     AVERAGE_COUNT_LIMIT, AVERAGE_ROUNDING_DIVERGENCE, AVERAGE_ROUNDING_ERROR, EXACT_HALF_LIMIT,
     EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_RAISE_DIVERGENCE, INT64_RAISE_DIVERGENCE, LIST_RULE,
@@ -56,7 +56,7 @@ pub(crate) fn list_aggregate(
             [list, function] => {
                 named(function, name).and_then(|aggregate| aggregated(name, aggregate, list, site))
             }
-            [_, _, ..] => Err(outside_function(
+            [_, _, ..] => Err(refused_function(
                 name,
                 "no rule converts an aggregate given further arguments".to_owned(),
             )),
@@ -87,7 +87,7 @@ fn string_aggregated(
     };
     match separator {
         Some(separator) => aggregated_text(name, list, &separator, site),
-        None => Err(outside_function(
+        None => Err(refused_function(
             name,
             "no rule converts string_agg with a separator other than known text".to_owned(),
         )),
@@ -107,7 +107,7 @@ fn named(function: &Emitted, name: &str) -> Result<&'static str, Refusal> {
         })
         .copied()
         .ok_or_else(|| {
-            outside_function(
+            refused_function(
                 name,
                 format!(
                     "no rule converts an aggregate other than {} named in known text",
@@ -306,7 +306,7 @@ fn typed(name: &str, aggregate: &str, element: DuckdbType) -> Result<(Shape, Duc
         && element
             .integer_range()
             .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
-    let refused = |reason: &str| Err(outside_function(name, reason.to_owned()));
+    let untyped = |reason: &str| Err(outside_function(name, reason.to_owned()));
     let plain =
         |bigquery: &'static str, data_type: DuckdbType| Ok((Shape::Plain(bigquery), data_type));
     match (aggregate, element) {
@@ -318,7 +318,7 @@ fn typed(name: &str, aggregate: &str, element: DuckdbType) -> Result<(Shape, Duc
         ("min", DuckdbType::Double) => Ok((Shape::Last { descending: false }, element)),
         ("max", DuckdbType::Double) => Ok((Shape::Last { descending: true }, element)),
         ("min" | "max", DuckdbType::List(_) | DuckdbType::Json | DuckdbType::Null) => {
-            refused("no rule orders these elements as DuckDB orders them")
+            untyped("no rule orders these elements as DuckDB orders them")
         }
         ("min", _) => plain("MIN", element),
         ("max", _) => plain("MAX", element),
@@ -342,7 +342,7 @@ fn typed(name: &str, aggregate: &str, element: DuckdbType) -> Result<(Shape, Duc
             | DuckdbType::TimestampTz
             | DuckdbType::Time,
         ) => Ok((Shape::Mode, element)),
-        _ => refused(&format!(
+        _ => untyped(&format!(
             "no rule converts {aggregate} over {} elements",
             element.name()
         )),

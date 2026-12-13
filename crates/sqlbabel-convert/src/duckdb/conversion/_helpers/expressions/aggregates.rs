@@ -22,8 +22,8 @@ use crate::duckdb::conversion::constants::{
     AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE,
     DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT, EXACT_SUM_LIMIT,
     EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, JSON_GROUP_NULL_KEY_ERROR,
-    LAST_FUNCTION, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR,
-    NUMERIC_RANGE_DIVERGENCE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
+    LAST_FUNCTION, MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR,
+    NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
     RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE,
     ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTICS, SUM_ORDER_ERROR,
     WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
@@ -181,14 +181,14 @@ pub(crate) fn within_group(payload: &Value, site: Site<'_>) -> Result<Emitted, R
     };
     let name = field_name(call).unwrap_or_default().to_ascii_lowercase();
     let [key] = list(node, "order_by") else {
-        return Err(outside_function(
+        return Err(refused_function(
             &name,
             "no rule converts WITHIN GROUP ordered by other than one key".to_owned(),
         ));
     };
     let key = understood(key, "ordered", &["this", "desc", "nulls_first"])?;
     if !matches!(name.as_str(), "percentile_cont" | "percentile_disc") {
-        return Err(outside_function(
+        return Err(refused_function(
             &name,
             format!("no rule converts {name} WITHIN GROUP"),
         ));
@@ -217,7 +217,7 @@ fn aggregated(
         .unwrap_or_default()
         .to_ascii_lowercase();
     if !site.aggregates {
-        return Err(outside_function(
+        return Err(refused_function(
             &name,
             "an aggregate here computes over no group".to_owned(),
         ));
@@ -287,7 +287,7 @@ fn aggregated(
                 | "array_agg"
         )
     {
-        return Err(outside_function(
+        return Err(refused_function(
             &name,
             "no rule converts ORDER BY in this aggregate, whose result it cannot change".to_owned(),
         ));
@@ -325,7 +325,7 @@ fn aggregated(
         "regr_avgx" | "regr_avgy" => paired_average(&name, &args, &modifiers, site),
         "weighted_avg" | "wavg" => match raw {
             [value, weight] if no_modifiers(&modifiers) => weighted(value, weight, site),
-            [_, _] => Err(outside_function(
+            [_, _] => Err(refused_function(
                 &name,
                 "no rule converts weighted_avg with DISTINCT, FILTER or a window".to_owned(),
             )),
@@ -333,7 +333,7 @@ fn aggregated(
         },
         "quantile_cont" | "percentile_cont" => match args.as_slice() {
             [x, q] if fraction(q) == Some(HALF) => interpolated(&name, Some(x), &modifiers, site),
-            [_, _] => Err(outside_function(
+            [_, _] => Err(refused_function(
                 &name,
                 "no rule converts a quantile other than 0.5: DuckDB interpolates between two values in floating point, and whether it fuses the multiply and add depends on how it was built".to_owned(),
             )),
@@ -457,7 +457,7 @@ fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted
         [x, separator] => match known_text(separator) {
             Some(text) => (x, text.to_owned()),
             None => {
-                return Err(outside_function(
+                return Err(refused_function(
                     name,
                     "no rule converts a separator other than known text".to_owned(),
                 ));
@@ -472,7 +472,7 @@ fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted
         ));
     }
     let Some(order) = &modifiers.order else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "DuckDB joins the text in the order rows arrive, which no rule fixes; add ORDER BY"
                 .to_owned(),
@@ -498,7 +498,7 @@ fn json_grouped(
         || modifiers.order.is_some()
         || !modifiers.over.is_empty()
     {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "DuckDB's json_group_array and json_group_object are macros, which take no DISTINCT, FILTER, ORDER BY or OVER".to_owned(),
         ));
@@ -568,7 +568,7 @@ fn quantiled(
         _ => &[],
     };
     if items.is_empty() {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts a list of quantiles other than a list literal of known numbers"
                 .to_owned(),
@@ -590,7 +590,7 @@ fn picked_rank(
     (descending, site): (bool, Site<'_>),
 ) -> Result<String, Refusal> {
     let Some((numerator, denominator)) = fraction(q) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts a quantile other than one known number from 0 to 1, written as a decimal".to_owned(),
         ));
@@ -696,7 +696,7 @@ fn collected(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emit
         ));
     };
     let Some(order) = &modifiers.order else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "DuckDB lists the values in the order rows arrive, which no rule fixes; add ORDER BY"
                 .to_owned(),
@@ -747,7 +747,7 @@ fn extreme(
         [a, v, n] if !name.ends_with("_null") => match n.constant {
             Some(Constant::Int(n)) if n > 0 && n <= i128::from(i64::MAX) => (a, v, Some(n)),
             _ => {
-                return Err(outside_function(
+                return Err(refused_function(
                     name,
                     "no rule converts a count of top values other than a known positive integer"
                         .to_owned(),
@@ -838,7 +838,7 @@ fn extreme(
     Ok(computed(sql, data_type, true))
 }
 
-/// `median(x)`: the mean of the two middle values, or the middle one. DuckDB averages integers as DOUBLEs, `lo / 2 + hi / 2` with both halves exact, and decimals by truncating `(lo + hi) / 2` to their scale, exact while they hold at most 15 digits.
+/// `median(x)`: the mean of the two middle values, or the middle one, of the distinct values with DISTINCT. DuckDB averages integers as DOUBLEs, `lo / 2 + hi / 2` with both halves exact, and a decimal of at most 18 digits, where the count is even, as `lo + (hi - lo) * 0.5` in doubles over the unscaled BIGINTs, truncated to an integer: exact as `TRUNC((lo + hi) / 2, scale)` while they hold at most 15 digits, and written in FLOAT64 steps past that.
 fn interpolated(
     name: &str,
     x: Option<&Emitted>,
@@ -859,29 +859,53 @@ fn interpolated(
         DuckdbType::Decimal { precision, scale }
             if precision <= MEDIAN_DIGITS && scale < MEDIAN_DIGITS - 6 =>
         {
-            Some(scale)
+            Some((scale, false))
+        }
+        DuckdbType::Decimal { precision, scale }
+            if precision <= MEDIAN_BIGINT_DIGITS && scale <= NUMERIC_SCALE =>
+        {
+            Some((scale, true))
         }
         _ => None,
     };
-    if modifiers.distinct || !(int64 || decimal.is_some()) {
+    if !(int64 || decimal.is_some()) {
         return Err(outside_function(
             name,
             format!(
-                "no rule converts {name} of DISTINCT or of {} values; it converts integers and decimals of at most 15 digits and 8 after the point",
+                "no rule converts {name} of {} values; it converts integers and decimals of at most 18 digits and 9 after the point",
                 x.data_type.name()
             ),
         ));
     }
     let value = filtered(x, modifiers);
+    let distinct = distinct(modifiers);
     let middle = |offset: &str| {
-        format!("ARRAY_AGG({value} IGNORE NULLS ORDER BY {value})[SAFE_OFFSET(DIV({offset}, 2))]")
+        format!(
+            "ARRAY_AGG({distinct}{value} IGNORE NULLS ORDER BY {value})[SAFE_OFFSET(DIV({offset}, 2))]"
+        )
     };
     let (low, high) = (
-        middle(&format!("COUNT({value}) - 1")),
-        middle(&format!("COUNT({value})")),
+        middle(&format!("COUNT({distinct}{value}) - 1")),
+        middle(&format!("COUNT({distinct}{value})")),
     );
     let (sql, data_type) = match decimal {
-        Some(scale) => (format!("TRUNC(({low} + {high}) / 2, {scale})"), x.data_type),
+        Some((scale, false)) => (format!("TRUNC(({low} + {high}) / 2, {scale})"), x.data_type),
+        Some((scale, true)) => {
+            let unscaled = |middle: &str| {
+                format!(
+                    "CAST(CAST({middle} * {} AS INT64) AS FLOAT64)",
+                    10_i64.pow(scale.into())
+                )
+            };
+            let (low_double, high_double) = (unscaled(&low), unscaled(&high));
+            (
+                format!(
+                    "IF(MOD(COUNT({distinct}{value}), 2) = 1, {low}, CAST(TRUNC({low_double} + ({high_double} - {low_double}) * 0.5) AS NUMERIC) / {})",
+                    10_i64.pow(scale.into())
+                ),
+                x.data_type,
+            )
+        }
         None => (
             format!("(CAST({low} AS FLOAT64) + CAST({high} AS FLOAT64)) / 2"),
             DuckdbType::Double,
@@ -939,7 +963,7 @@ fn sampled(args: &[Emitted], modifiers: &Modifiers, site: Site<'_>) -> Result<Em
         .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
     let known = fraction(q).filter(|(_, denominator)| *denominator <= RESERVOIR_DENOMINATOR);
     let (Some((numerator, denominator)), Some(size)) = (known, size) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts a quantile or sample size other than a known number, the quantile of at most 15 decimal digits".to_owned(),
         ));
@@ -1249,7 +1273,7 @@ fn paired_average(
         _ => (y, x),
     };
     if modifiers.distinct {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!("no rule converts {name} of DISTINCT"),
         ));
@@ -1296,7 +1320,7 @@ fn sorted(
 ) -> Result<String, Refusal> {
     let (sql, emitted) = aggregate_ordering(keys, site, reversed)?;
     if !emitted.iter().any(|key| decides(key, aggregated, site)) {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "the ORDER BY leaves ties whose order DuckDB takes from how rows arrive; order by the aggregated value or a column of distinct values"
                 .to_owned(),

@@ -5,16 +5,17 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::converted;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
+use crate::duckdb::conversion::_helpers::expressions::literals::{fits, integer_value};
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::strings::{integer, is_null, known_integer};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::{quoted, string_literal};
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, outside, outside_function, understood,
+    field, outside, outside_function, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    ARRAY_SIZE_ERROR, LIST_RULE, MAX_DECIMAL_PRECISION, NULL_ELEMENT_DIVERGENCE,
-    NULL_LIST_DIVERGENCE, NULL_LIST_ERROR,
+    ARRAY_SIZE_ERROR, BIN_SCALE, LIST_RULE, MAX_BINS, MAX_DECIMAL_PRECISION,
+    NULL_ELEMENT_DIVERGENCE, NULL_LIST_DIVERGENCE, NULL_LIST_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted, ListNull};
 
@@ -193,7 +194,7 @@ pub(crate) fn to_array(
     if let Some(Constant::List(items)) = &listed.constant {
         return match items.len() == size as usize {
             true => Ok(retyped(listed)),
-            false => Err(outside(
+            false => Err(refused(
                 "cast",
                 format!(
                     "DuckDB raises casting a list of {} elements to {}",
@@ -499,7 +500,7 @@ pub(crate) fn sliced_list(
         match (is_null(&bound), known_integer(&bound)) {
             (true, _) => Ok(None),
             (false, Some(value)) => Ok(Some(Some(value))),
-            (false, None) => Err(outside_function(
+            (false, None) => Err(refused_function(
                 name,
                 "no rule converts a list slice bound known only when it runs".to_owned(),
             )),
@@ -517,13 +518,13 @@ pub(crate) fn sliced_list(
     }
     let step = match step.unwrap_or(1) {
         0 => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "DuckDB raises on a slice step of 0".to_owned(),
             ));
         }
         step if step < 0 => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "no rule converts a negative slice step, which DuckDB reads backwards".to_owned(),
             ));
@@ -538,7 +539,7 @@ pub(crate) fn sliced_list(
     let end = match end {
         Some(0) => return Ok(emptied(&list, site)),
         Some(end) if end < -1 => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "BigQuery's ARRAY_SLICE keeps the first element where an end below -1 passes the list's start, where DuckDB's slice is empty"
                     .to_owned(),
@@ -591,4 +592,129 @@ pub(crate) fn list_element(name: &str, list: &Emitted) -> Result<DuckdbType, Ref
             format!("no rule converts {name} of a {}", list.data_type.name()),
         )
     })
+}
+
+/// `equi_width_bins(min, max, bin_count, nice)` over known integers, folded to the list DuckDB computes: its integer path, scaled by 1000, with nice rounding to multiples of 2 or 5 times a power of ten. A DOUBLE or timestamp range, and values known only when the query runs, are refused.
+pub(crate) fn equi_width_bins(
+    name: &str,
+    args: &[Emitted],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let refusal = |reason: &str| refused_function(name, reason.to_owned());
+    let [low, high, count, nice] = args else {
+        return Err(refusal(
+            "equi_width_bins takes min, max, a bin count and whether to round",
+        ));
+    };
+    let (
+        Some(Constant::Int(low_value)),
+        Some(Constant::Int(high_value)),
+        Some(Constant::Int(bins)),
+        Some(Constant::Bool(nice)),
+    ) = (
+        &low.constant,
+        &high.constant,
+        &count.constant,
+        &nice.constant,
+    )
+    else {
+        return Err(refusal(
+            "no rule computes equi_width_bins but over integers, a bin count and a rounding all known when converted",
+        ));
+    };
+    if !matches!(low.data_type, DuckdbType::Signed { .. })
+        || !matches!(high.data_type, DuckdbType::Signed { .. })
+    {
+        return Err(refusal(
+            "no rule computes equi_width_bins over a range other than integers",
+        ));
+    }
+    if high_value < low_value || *bins <= 0 || *bins > MAX_BINS {
+        return Err(refusal(
+            "DuckDB rejects a max below the min, and a bin count outside 1 to 1000000",
+        ));
+    }
+    let boundaries = match high_value == low_value {
+        true => vec![*high_value],
+        false => integer_bins((*low_value, *high_value), *bins, *nice),
+    };
+    let elements = boundaries
+        .into_iter()
+        .map(|boundary| match fits(boundary, high.data_type) {
+            true => integer_value(boundary, high.data_type),
+            false => Err(refusal(&format!(
+                "the boundary {boundary} lies outside {}, which DuckDB rejects",
+                high.data_type.name()
+            ))),
+        })
+        .collect::<Result<Vec<Emitted>, Refusal>>()?;
+    listed(name, &elements, site)
+}
+
+/// The boundaries DuckDB's `EquiWidthBinsInteger` computes for `low < high`, in ascending order, the last raised to `high`.
+fn integer_bins((low, high): (i128, i128), bins: i128, nice: bool) -> Vec<i128> {
+    let (min, mut max) = (low * BIN_SCALE, high * BIN_SCALE);
+    let mut step = ((max - min) / bins).max(1);
+    let mut bins = bins;
+    if nice {
+        let nice_step = nice_number(step);
+        let nice_max = rounded_to(max, nice_step, false);
+        if nice_max != min && nice_step != 0 {
+            max = nice_max;
+            step = nice_step;
+        }
+        bins *= 2;
+    }
+    let mut boundaries: Vec<i128> = Vec::new();
+    let mut boundary = max;
+    while boundary > min {
+        let real = boundary / BIN_SCALE;
+        boundary -= step;
+        if let Some(&last) = boundaries.last() {
+            if real < low || i128::try_from(boundaries.len()).unwrap_or(i128::MAX) >= bins {
+                break;
+            }
+            if real == last {
+                continue;
+            }
+        }
+        boundaries.push(real);
+    }
+    if let Some(first) = boundaries.first_mut()
+        && *first < high
+    {
+        *first = high;
+    }
+    boundaries.reverse();
+    boundaries
+}
+
+/// DuckDB's `MakeNumberNice(step, step, ROUND)`: `step` rounded to the nearer multiple of 2 or 5 times the power of ten below it.
+fn nice_number(step: i128) -> i128 {
+    let mut power = 1;
+    while power < step {
+        power *= 10;
+    }
+    let power = power / 10;
+    let (mut two, mut five) = (power * 2, power);
+    if power * 3 <= step {
+        two *= 5;
+    }
+    if power * 2 <= step {
+        five *= 5;
+    }
+    let (by_two, by_five) = (rounded_to(step, two, true), rounded_to(step, five, true));
+    match (step - by_two).abs() < (step - by_five).abs() {
+        true => by_two,
+        false => by_five,
+    }
+}
+
+/// DuckDB's `RoundToNumber`: `input` rounded to a multiple of `number`, to the nearest when `nearest`, else up, with integer division truncating.
+fn rounded_to(input: i128, number: i128, nearest: bool) -> i128 {
+    match (number, nearest) {
+        (0, _) => input,
+        (_, true) => (input + number / 2) / number * number,
+        (_, false) => (input + (number - 1)) / number * number,
+    }
 }
