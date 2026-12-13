@@ -1171,6 +1171,28 @@ cases = ["cases/translation/functions/array.pb.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.array.t007"
+form = "db.functions.array"
+kind = "type_combination"
+target = "ARRAY<INT>, STRING"
+note = "an ARRAY of structs holding an ARRAY and a STRING returned as a result column, with NULL and empty arrays. Hand-written for the VARIANT and collection follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.s20.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.array.t008"
+form = "db.functions.array"
+kind = "type_combination"
+target = "ARRAY<INT>"
+note = "the size and elements of an ARRAY of structs holding an ARRAY. Hand-written for the VARIANT and collection follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.s20.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.array.t003"
 form = "db.functions.array"
 kind = "type_combination"
@@ -5909,6 +5931,17 @@ note = "JSON path extraction from a STRING: a member, a nested member, an index,
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/colonsign.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.colonsign.t004"
+form = "db.functions.colonsign"
+kind = "type_combination"
+target = "STRING"
+note = "a decimal read from a VARIANT path and cast to STRING, with trailing zeros, exponents, many digits and zero of both signs. Hand-written for the VARIANT and collection follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/colonsign.s20.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -28627,6 +28660,28 @@ cases = ["cases/translation/functions/schema-of-variant.more.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.schema-of-variant.t005"
+form = "db.functions.schema-of-variant"
+kind = "type_combination"
+target = "STRING"
+note = "schema_of_variant of decimals of each precision and scale, exponents, large integers and zeros. Hand-written for the VARIANT and collection follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-variant.s20.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.schema-of-variant.t006"
+form = "db.functions.schema-of-variant"
+kind = "type_combination"
+target = "STRING"
+note = "schema_of_variant of arrays and objects mixing integers, decimals of other scales, doubles and nulls. Hand-written for the VARIANT and collection follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-variant.s20.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.schema-of-variant.t001"
 form = "db.functions.schema-of-variant"
 kind = "type_combination"
@@ -40529,6 +40584,28 @@ cases = ["cases/translation/functions/to-json.more.np.hand.toml#p004"]
 required = true
 
 [[obligation]]
+id = "db.functions.to-json.t009"
+form = "db.functions.to-json"
+kind = "type_combination"
+target = "INT"
+note = "to_json of maps with INT, BIGINT, SMALLINT and TINYINT keys, negative and large, and NULL values. Hand-written for the VARIANT and collection follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-json.s20.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-json.t010"
+form = "db.functions.to-json"
+kind = "type_combination"
+target = "ARRAY<INT>, STRING"
+note = "to_json of arrays of structs holding arrays, with NULL and empty arrays and NULL fields. Hand-written for the VARIANT and collection follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-json.s20.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.to-json.t001"
 form = "db.functions.to-json"
 kind = "type_combination"
@@ -41263,6 +41340,28 @@ note = "to_variant_object of a struct with a NULL field, a nested struct, an arr
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/to-variant-object.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-variant-object.t008"
+form = "db.functions.to-variant-object"
+kind = "type_combination"
+target = "DATE, DOUBLE"
+note = "to_variant_object of DATE values at the ends of the range and of DOUBLE zeros of both signs, written as JSON and typed. Hand-written for the VARIANT and collection follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-variant-object.s20.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-variant-object.t009"
+form = "db.functions.to-variant-object"
+kind = "type_combination"
+target = "DOUBLE"
+note = "to_variant_object of a DOUBLE NaN and infinity, written as JSON. Hand-written for the VARIANT and collection follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-variant-object.s20.hand.toml#p002"]
 required = true
 
 [[obligation]]

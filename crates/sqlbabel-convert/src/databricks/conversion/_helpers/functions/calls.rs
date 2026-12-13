@@ -24,6 +24,7 @@ use crate::databricks::conversion::_helpers::expressions::texts::{
     as_number, narrowed_arguments, text_arguments,
 };
 use crate::databricks::conversion::_helpers::functions::arrays::arrays_zip;
+use crate::databricks::conversion::_helpers::functions::buckets::bucket_call;
 use crate::databricks::conversion::_helpers::functions::documents::document_call;
 use crate::databricks::conversion::_helpers::functions::estimates::{
     approx_percentile, approx_top_k,
@@ -137,6 +138,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         && let Some(converted) = variant_call(&name, args, site)
             .or_else(|| json_call(&name, args, site))
             .or_else(|| document_call(&name, args, site))
+            .or_else(|| bucket_call(&name, args, site))
     {
         return converted;
     }
