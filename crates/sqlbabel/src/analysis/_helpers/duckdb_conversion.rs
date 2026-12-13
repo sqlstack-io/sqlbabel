@@ -30,7 +30,7 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase) -> Conversion {
     match analyze(&case.source_sql, DuckdbOptions::default()) {
         Ok(converted) => Conversion::Converted {
             sql: converted.sql,
-            setup: Vec::new(),
+            setup: converted.setup,
             provenance: Box::new(converted.provenance),
             raises: BTreeMap::new(),
             python: None,

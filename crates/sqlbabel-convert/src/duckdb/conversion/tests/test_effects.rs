@@ -270,6 +270,16 @@ fn given_duckdb_ddl_and_dml_when_converted_then_each_statement_writes_the_same_r
 fn given_duckdb_ddl_or_dml_bigquery_runs_otherwise_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
+            description: "a view calling a function BigQuery computes only in a temporary function, which a view cannot call",
+            query: "CREATE VIEW g AS SELECT gcd(a, 6) AS r FROM t",
+            expected_reason: "BigQuery views cannot call temporary functions",
+        },
+        RefuseTestCase {
+            description: "a table made by calling a function BigQuery computes only in a temporary function",
+            query: "CREATE TABLE g AS SELECT gcd(a, 6) AS r FROM t",
+            expected_reason: "no rule defines the temporary JavaScript function",
+        },
+        RefuseTestCase {
             description: "a schema-qualified read of a schema no statement made",
             query: "INSERT INTO t SELECT a, b FROM s.t",
             expected_reason: "names no relation",

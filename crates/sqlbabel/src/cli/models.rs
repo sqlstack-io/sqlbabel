@@ -155,6 +155,9 @@ pub struct ConvertArguments {
     /// Skip DuckDB's parse and bind of the converted SQL, for callers that run it and handle its errors.
     #[arg(long)]
     pub no_bind_check: bool,
+    /// The SQL becomes a view's body: refuse what needs a temporary function, which a view cannot call; `--dialect duckdb --target bigquery` only.
+    #[arg(long)]
+    pub view: bool,
     /// Print a warning for each use of a known difference: where it is and what allows it.
     #[arg(long)]
     pub verbose: bool,
@@ -559,7 +562,8 @@ pub enum SourceDialect {
 }
 
 /// The dialect `convert` writes: DuckDB from every source, BigQuery from DuckDB.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum TargetDialect {
     /// DuckDB SQL.
     #[default]
@@ -654,6 +658,8 @@ pub struct ConvertReport {
     pub python_functions: Vec<PythonSignature>,
     /// The helper macros, then the override macros, the SQL calls: run them first, in order.
     pub macros: Vec<String>,
+    /// The temporary functions the SQL calls, each defined once: run them first, in the same script.
+    pub setup: Vec<String>,
     /// Every user override loaded: its name, the function it replaces and its body's hash.
     pub overrides: Vec<OverrideListing>,
 }

@@ -5,7 +5,7 @@ use pyo3::{PyResult, pyfunction};
 use sqlbabel::cli::main::convert_report::convert_report;
 use sqlbabel::cli::models::{
     ColorArguments, ConvertArguments, OutputArguments, OutputFormat, ParseArguments,
-    PolicyArguments, TargetDialect,
+    PolicyArguments,
 };
 use sqlbabel_diagnostics::diagnostics::main::render_diagnostics::render_diagnostics;
 use sqlbabel_diagnostics::diagnostics::models::Diagnostic;
@@ -35,7 +35,7 @@ pub(crate) fn convert_json(sql: &str, request: &str, path: &str) -> PyResult<Str
     let arguments = ConvertArguments {
         path: None,
         dialect: request.dialect,
-        target: TargetDialect::Duckdb,
+        target: request.target,
         schema,
         overrides: request.overrides,
         verified_overrides: pairs(request.verified_overrides),
@@ -43,6 +43,7 @@ pub(crate) fn convert_json(sql: &str, request: &str, path: &str) -> PyResult<Str
         bindings: pairs(request.bindings),
         compact: request.compact,
         no_bind_check: request.no_bind_check,
+        view: request.view,
         verbose: false,
         output: OutputArguments {
             format: OutputFormat::Json,

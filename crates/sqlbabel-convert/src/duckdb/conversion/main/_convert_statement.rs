@@ -6,8 +6,9 @@ use sqlbabel_parse::bigquery::parse_strict;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::duckdb::conversion::_helpers::queries::query::statement;
-use crate::duckdb::conversion::_helpers::support::tree::refused;
-use crate::duckdb::conversion::constants::MAX_TREE_DEPTH;
+use crate::duckdb::conversion::_helpers::support::javascript::{called_helpers, ported};
+use crate::duckdb::conversion::_helpers::support::tree::{refused, refused_function};
+use crate::duckdb::conversion::constants::{JAVASCRIPT_VIEW_REFUSAL, MAX_TREE_DEPTH};
 use crate::duckdb::conversion::models::{Converted, DuckdbOptions};
 
 /// Converts a statement that defines every relation it reads; BigQuery's parser must read the result whole as one statement.
@@ -43,8 +44,21 @@ pub(crate) fn convert_statement(
                 .to_owned(),
         ));
     }
+    let called = called_helpers(&parsed.statements[0]);
+    if options.view
+        && let Some((helper, _)) = called.first()
+    {
+        return Err(refused_function(
+            ported(helper),
+            JAVASCRIPT_VIEW_REFUSAL.to_owned(),
+        ));
+    }
     Ok(Converted {
         sql,
+        setup: called
+            .iter()
+            .map(|(_, definition)| (*definition).to_owned())
+            .collect(),
         columns,
         provenance: log.finish(),
     })

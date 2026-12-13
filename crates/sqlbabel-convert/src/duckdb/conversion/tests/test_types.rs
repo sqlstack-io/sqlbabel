@@ -5,6 +5,14 @@ pub(crate) struct ConvertTestCase {
     pub(crate) expected_sql: &'static str,
 }
 
+/// A query over the shared fixture, the BigQuery SQL it converts to after the fixture, and the temporary functions its setup defines, in order.
+pub(crate) struct JavascriptTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_sql: &'static str,
+    pub(crate) expected_helpers: &'static [&'static str],
+}
+
 /// A query over the shared fixture that conversion refuses, and a part of the reason it gives.
 pub(crate) struct RefuseTestCase {
     pub(crate) description: &'static str,

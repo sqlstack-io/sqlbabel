@@ -994,6 +994,34 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
+            description: "a view body calling a function BigQuery computes only in a temporary function is refused",
+            sql: "SELECT gcd(12, 18) AS r",
+            flags: &["--dialect", "duckdb", "--target", "bigquery", "--view"],
+            mention: "BigQuery views cannot call temporary functions",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a view body needing no temporary function converts",
+            sql: "SELECT abs(-7) AS r",
+            flags: &["--dialect", "duckdb", "--target", "bigquery", "--view"],
+            mention: "sqlbabel convert: done, converted\n",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "CREATE VIEW over a function BigQuery computes only in a temporary function is refused",
+            sql: "CREATE TABLE t AS SELECT 12 AS a; CREATE VIEW v AS SELECT gcd(a, 18) AS g FROM t",
+            flags: &["--dialect", "duckdb", "--target", "bigquery"],
+            mention: "BigQuery views cannot call temporary functions",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "--view takes only DuckDB to BigQuery",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "sqlite", "--view"],
+            mention: "--view takes --dialect duckdb --target bigquery",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
             description: "DuckDB converts only to BigQuery",
             sql: "SELECT 1 AS r",
             flags: &["--dialect", "duckdb"],
@@ -1942,4 +1970,36 @@ fn given_databricks_to_json_or_to_csv_of_a_date_or_timestamp_outside_years_1_to_
             test_case.description
         );
     }
+}
+
+#[test]
+fn given_duckdb_calling_a_function_bigquery_computes_only_in_a_temporary_function_when_converting_then_its_definition_prints_first_once()
+ {
+    let flags = ["--dialect", "duckdb", "--target", "bigquery", "--compact"];
+    let sql = "SELECT gcd(12, 18) AS r, gcd(4, 6) AS s";
+    let (stdout, stderr) = convert_streams(sql, &flags);
+    assert!(
+        stdout.starts_with("CREATE TEMP FUNCTION sqlbabel_gcd("),
+        "{stdout}{stderr}"
+    );
+    assert_eq!(
+        stdout.matches("CREATE TEMP FUNCTION").count(),
+        1,
+        "{stdout}"
+    );
+    assert!(
+        stdout.ends_with(";\nSELECT sqlbabel_gcd(12, 18) AS r, sqlbabel_gcd(4, 6) AS s\n"),
+        "{stdout}"
+    );
+    let (json, _) = convert_streams(sql, &[&flags[..], &["--json"][..]].concat());
+    let report: serde_json::Value = serde_json::from_str(&json).expect("a JSON report");
+    assert_eq!(report["setup"].as_array().map(Vec::len), Some(1), "{json}");
+    assert_eq!(report["macros"], serde_json::json!([]), "{json}");
+    assert!(
+        !report["sql"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("CREATE"),
+        "{json}"
+    );
 }

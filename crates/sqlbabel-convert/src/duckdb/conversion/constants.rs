@@ -700,3 +700,268 @@ pub const TRY_WIDE_DECIMAL_REFUSAL: &str = "DuckDB's TRY_CAST holds a DECIMAL pa
 pub const NANOSECOND_YEARS: (u16, u16) = (1678, 2261);
 /// Why `TRY_CAST` to a nanosecond timestamp is refused for a value not known to lie in DuckDB's nanosecond range.
 pub const TRY_NANOSECOND_REFUSAL: &str = "DuckDB's TRY_CAST to TIMESTAMP_NS or TIMESTAMPTZ_NS returns NULL for an instant outside 1677-09-21 to 2262-04-11, which BigQuery's timestamps hold; only a value written in the query between 1678 and 2261 converts";
+/// The rule converting a DuckDB function no BigQuery SQL computes alike to a call of a temporary JavaScript function ported from DuckDB's C++.
+pub const JAVASCRIPT_RULE: &str = "duckdb.javascript";
+/// Each BigQuery temporary JavaScript function conversion may define, by name, with the statement defining it. Each is DuckDB 2.0.0's C++ ported line by line: 64-bit integers stay BigInt end to end, and text is compared as UTF-8 bytes, as DuckDB compares it. A failure throws DuckDB's own message, which BigQuery reports after `Error: `.
+pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
+    ("sqlbabel_gcd", GCD_HELPER),
+    ("sqlbabel_lcm", LCM_HELPER),
+    ("sqlbabel_damerau_levenshtein", DAMERAU_LEVENSHTEIN_HELPER),
+    ("sqlbabel_jaro_similarity", JARO_HELPER),
+    ("sqlbabel_jaro_winkler_similarity", JARO_WINKLER_HELPER),
+    ("sqlbabel_nextafter", NEXTAFTER_HELPER),
+];
+/// Why a conversion needing a temporary function is refused for a view.
+pub const JAVASCRIPT_VIEW_REFUSAL: &str = "BigQuery views cannot call temporary functions, and BigQuery computes this function only in a temporary JavaScript function";
+/// Why an effect statement needing a temporary function is refused.
+pub const JAVASCRIPT_EFFECT_REFUSAL: &str =
+    "no rule defines the temporary JavaScript function this statement needs within a script";
+/// DuckDB's gcd over BIGINT: Euclid's algorithm with C's truncating remainder, and abs raising for the minimum.
+const GCD_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_gcd(x INT64, y INT64) RETURNS INT64 LANGUAGE js AS r"""
+if (x === null || y === null) return null;
+const MIN = -(2n ** 63n);
+const abs = (v) => {
+  if (v === MIN) throw new Error("Out of Range Error: Overflow on abs(-9223372036854775808)");
+  return v < 0n ? -v : v;
+};
+let a = BigInt(x), b = BigInt(y);
+if ((a === MIN && b === -1n) || (a === -1n && b === MIN)) return 1n;
+while (true) {
+  if (a === 0n) return abs(b);
+  b %= a;
+  if (b === 0n) return abs(a);
+  a %= b;
+}
+""""#;
+/// DuckDB's lcm over BIGINT: `x * (y / gcd(x, y))` checked against BIGINT's range, then abs.
+const LCM_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_lcm(x INT64, y INT64) RETURNS INT64 LANGUAGE js AS r"""
+if (x === null || y === null) return null;
+const MIN = -(2n ** 63n), MAX = 2n ** 63n - 1n;
+const abs = (v) => {
+  if (v === MIN) throw new Error("Out of Range Error: Overflow on abs(-9223372036854775808)");
+  return v < 0n ? -v : v;
+};
+const gcd = (a, b) => {
+  if ((a === MIN && b === -1n) || (a === -1n && b === MIN)) return 1n;
+  while (true) {
+    if (a === 0n) return abs(b);
+    b %= a;
+    if (b === 0n) return abs(a);
+    a %= b;
+  }
+};
+const a = BigInt(x), b = BigInt(y);
+if (a === 0n || b === 0n) return 0n;
+const product = a * (b / gcd(a, b));
+if (product < MIN || product > MAX) throw new Error("Out of Range Error: lcm value is out of range");
+return abs(product);
+""""#;
+/// DuckDB's damerau_levenshtein: the Lowrance-Wagner distance over UTF-8 bytes.
+const DAMERAU_LEVENSHTEIN_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_damerau_levenshtein(x STRING, y STRING) RETURNS INT64 LANGUAGE js AS r"""
+if (x === null || y === null) return null;
+function utf8(text) {
+  const bytes = [];
+  for (const character of text) {
+    const c = character.codePointAt(0);
+    if (c < 0x80) bytes.push(c);
+    else if (c < 0x800) bytes.push(0xc0 | c >> 6, 0x80 | c & 0x3f);
+    else if (c < 0x10000) bytes.push(0xe0 | c >> 12, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
+    else bytes.push(0xf0 | c >> 18, 0x80 | c >> 12 & 0x3f, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
+  }
+  return bytes;
+}
+const s = utf8(x), t = utf8(y), n = s.length, m = t.length;
+if (n === 0) return m;
+if (m === 0) return n;
+const inf = n + m + 1;
+const d = Array.from({ length: n + 2 }, () => new Array(m + 2).fill(inf));
+for (let i = 0; i <= n; i++) d[i + 1][1] = i;
+for (let j = 1; j <= m; j++) d[1][j + 1] = j;
+const lastRow = new Map();
+for (let i = 0; i < n; i++) {
+  let lastColumn = 0;
+  for (let j = 0; j < m; j++) {
+    const i1 = lastRow.get(t[j]) || 0, j1 = lastColumn;
+    let cost = 1;
+    if (s[i] === t[j]) {
+      cost = 0;
+      lastColumn = j + 1;
+    }
+    d[i + 2][j + 2] = Math.min(
+      d[i + 1][j + 1] + cost,
+      d[i + 2][j + 1] + 1,
+      d[i + 1][j + 2] + 1,
+      d[i1][j1] + (i - i1) + 1 + (j - j1),
+    );
+  }
+  lastRow.set(s[i], i + 1);
+}
+return d[n + 1][m + 1];
+""""#;
+/// DuckDB's jaro_similarity: rapidfuzz's Jaro similarity over UTF-8 bytes, its length and common-character filters against the cutoff included.
+const JARO_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_jaro_similarity(x STRING, y STRING, cutoff FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
+if (x === null || y === null || cutoff === null) return null;
+function utf8(text) {
+  const bytes = [];
+  for (const character of text) {
+    const c = character.codePointAt(0);
+    if (c < 0x80) bytes.push(c);
+    else if (c < 0x800) bytes.push(0xc0 | c >> 6, 0x80 | c & 0x3f);
+    else if (c < 0x10000) bytes.push(0xe0 | c >> 12, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
+    else bytes.push(0xf0 | c >> 18, 0x80 | c >> 12 & 0x3f, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
+  }
+  return bytes;
+}
+function jaro(P, T, cutoff) {
+  const pLength = P.length, tLength = T.length;
+  if (!pLength || !tLength) return 0;
+  const shorter = Math.min(pLength, tLength);
+  if (!((shorter / pLength + shorter / tLength + 1) / 3 >= cutoff)) return 0;
+  if (pLength === 1 && tLength === 1) return P[0] === T[0] ? 1 : 0;
+  let pEnd = pLength, tEnd = tLength, bound;
+  if (tLength > pLength) {
+    bound = Math.trunc(tLength / 2) - 1;
+    if (tLength > pLength + bound) tEnd = pLength + bound;
+  } else {
+    bound = Math.trunc(pLength / 2) - 1;
+    if (pLength > tLength + bound) pEnd = tLength + bound;
+  }
+  let prefix = 0;
+  while (prefix < Math.min(pEnd, tEnd) && P[prefix] === T[prefix]) prefix++;
+  let common = prefix, transpositions = 0;
+  const pView = pEnd - prefix, tView = tEnd - prefix;
+  if (pView && tView) {
+    const pFlag = new Array(pView).fill(false), tFlag = new Array(tView).fill(false);
+    for (let j = 0; j < tView; j++) {
+      for (let i = Math.max(0, j - bound); i <= Math.min(pView - 1, j + bound); i++) {
+        if (!pFlag[i] && P[prefix + i] === T[prefix + j]) {
+          pFlag[i] = tFlag[j] = true;
+          common++;
+          break;
+        }
+      }
+    }
+    if (!common || !((common / pLength + common / tLength + 1) / 3 >= cutoff)) return 0;
+    let i = 0;
+    for (let j = 0; j < tView; j++) {
+      if (!tFlag[j]) continue;
+      while (!pFlag[i]) i++;
+      if (P[prefix + i] !== T[prefix + j]) transpositions++;
+      i++;
+    }
+  }
+  transpositions = Math.trunc(transpositions / 2);
+  const similarity = (common / pLength + common / tLength + (common - transpositions) / common) / 3;
+  return similarity >= cutoff ? similarity : 0;
+}
+return jaro(utf8(x), utf8(y), cutoff);
+""""#;
+/// DuckDB's jaro_winkler_similarity: the Jaro similarity boosted by a common prefix of up to four bytes, weighted 0.1. DuckDB's build computes the boost as one fused multiply-add, which `fma` rounds exactly.
+const JARO_WINKLER_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_jaro_winkler_similarity(x STRING, y STRING, cutoff FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
+if (x === null || y === null || cutoff === null) return null;
+function utf8(text) {
+  const bytes = [];
+  for (const character of text) {
+    const c = character.codePointAt(0);
+    if (c < 0x80) bytes.push(c);
+    else if (c < 0x800) bytes.push(0xc0 | c >> 6, 0x80 | c & 0x3f);
+    else if (c < 0x10000) bytes.push(0xe0 | c >> 12, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
+    else bytes.push(0xf0 | c >> 18, 0x80 | c >> 12 & 0x3f, 0x80 | c >> 6 & 0x3f, 0x80 | c & 0x3f);
+  }
+  return bytes;
+}
+function jaro(P, T, cutoff) {
+  const pLength = P.length, tLength = T.length;
+  if (!pLength || !tLength) return 0;
+  const shorter = Math.min(pLength, tLength);
+  if (!((shorter / pLength + shorter / tLength + 1) / 3 >= cutoff)) return 0;
+  if (pLength === 1 && tLength === 1) return P[0] === T[0] ? 1 : 0;
+  let pEnd = pLength, tEnd = tLength, bound;
+  if (tLength > pLength) {
+    bound = Math.trunc(tLength / 2) - 1;
+    if (tLength > pLength + bound) tEnd = pLength + bound;
+  } else {
+    bound = Math.trunc(pLength / 2) - 1;
+    if (pLength > tLength + bound) pEnd = tLength + bound;
+  }
+  let prefix = 0;
+  while (prefix < Math.min(pEnd, tEnd) && P[prefix] === T[prefix]) prefix++;
+  let common = prefix, transpositions = 0;
+  const pView = pEnd - prefix, tView = tEnd - prefix;
+  if (pView && tView) {
+    const pFlag = new Array(pView).fill(false), tFlag = new Array(tView).fill(false);
+    for (let j = 0; j < tView; j++) {
+      for (let i = Math.max(0, j - bound); i <= Math.min(pView - 1, j + bound); i++) {
+        if (!pFlag[i] && P[prefix + i] === T[prefix + j]) {
+          pFlag[i] = tFlag[j] = true;
+          common++;
+          break;
+        }
+      }
+    }
+    if (!common || !((common / pLength + common / tLength + 1) / 3 >= cutoff)) return 0;
+    let i = 0;
+    for (let j = 0; j < tView; j++) {
+      if (!tFlag[j]) continue;
+      while (!pFlag[i]) i++;
+      if (P[prefix + i] !== T[prefix + j]) transpositions++;
+      i++;
+    }
+  }
+  transpositions = Math.trunc(transpositions / 2);
+  const similarity = (common / pLength + common / tLength + (common - transpositions) / common) / 3;
+  return similarity >= cutoff ? similarity : 0;
+}
+function fma(a, b, c) {
+  if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c)) return a * b + c;
+  const view = new DataView(new ArrayBuffer(8));
+  const parts = (v) => {
+    view.setFloat64(0, v);
+    const bits = view.getBigUint64(0);
+    const exponent = Number((bits >> 52n) & 2047n);
+    let mantissa = bits & ((1n << 52n) - 1n);
+    if (exponent) mantissa |= 1n << 52n;
+    return [bits >> 63n ? -mantissa : mantissa, exponent ? exponent - 1075 : -1074];
+  };
+  const [ma, ea] = parts(a), [mb, eb] = parts(b), [mc, ec] = parts(c);
+  const low = Math.min(ea + eb, ec);
+  let n = ((ma * mb) << BigInt(ea + eb - low)) + (mc << BigInt(ec - low));
+  if (n === 0n) return a * b + c;
+  const negative = n < 0n;
+  if (negative) n = -n;
+  const shift = Math.max(n.toString(2).length - 53, -1074 - low);
+  let q = n, exponent = low;
+  if (shift > 0) {
+    q = n >> BigInt(shift);
+    const rest = n - (q << BigInt(shift)), half = 1n << BigInt(shift - 1);
+    if (rest > half || (rest === half && (q & 1n))) q += 1n;
+    exponent += shift;
+  }
+  const value = Number(q) * 2 ** exponent;
+  return negative ? -value : value;
+}
+const P = utf8(x), T = utf8(y);
+let prefix = 0;
+while (prefix < Math.min(P.length, T.length, 4) && P[prefix] === T[prefix]) prefix++;
+let jaroCutoff = cutoff;
+if (jaroCutoff > 0.7) {
+  const weight = prefix * 0.1;
+  jaroCutoff = weight >= 1 ? 0.7 : Math.max(0.7, (weight - jaroCutoff) / (weight - 1));
+}
+let similarity = jaro(P, T, jaroCutoff);
+if (similarity > 0.7) similarity = fma(prefix * 0.1, 1 - similarity, similarity);
+return similarity >= cutoff ? similarity : 0;
+""""#;
+/// C's nextafter, as DuckDB computes it over DOUBLE: the next double from `x` toward `y`.
+const NEXTAFTER_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_nextafter(x FLOAT64, y FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
+if (x === null || y === null) return null;
+if (Number.isNaN(x)) return x;
+if (Number.isNaN(y)) return y;
+if (x === y) return y;
+if (x === 0) return y > 0 ? 5e-324 : -5e-324;
+const view = new DataView(new ArrayBuffer(8));
+view.setFloat64(0, x);
+const bits = view.getBigUint64(0);
+view.setBigUint64(0, (x < y) === (x > 0) ? bits + 1n : bits - 1n);
+return view.getFloat64(0);
+""""#;

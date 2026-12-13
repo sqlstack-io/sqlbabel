@@ -1010,6 +1010,7 @@ fn everyday_arguments(root: &std::path::Path, no_config: bool) -> ConvertArgumen
         bindings: Vec::new(),
         compact: true,
         no_bind_check: false,
+        view: false,
         verbose: false,
         output: OutputArguments {
             format: OutputFormat::Json,
