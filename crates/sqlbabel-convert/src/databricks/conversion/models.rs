@@ -452,10 +452,12 @@ impl DatabricksType {
         )
     }
 
-    /// `ARRAY<STRUCT<...>>` of `fields`, `None` when a field is itself nested.
+    /// `ARRAY<STRUCT<...>>` of `fields`, `None` when a field is itself nested other than as an array of scalars.
     pub fn struct_array(fields: &'static [StructField]) -> Option<Self> {
-        (!fields.iter().any(|field| field.data_type.is_nested()))
-            .then_some(Self::StructArray(fields))
+        (!fields
+            .iter()
+            .any(|field| field.data_type.is_nested() && !matches!(field.data_type, Self::Array(_))))
+        .then_some(Self::StructArray(fields))
     }
 
     /// Whether the type is a GEOMETRY or a GEOGRAPHY, which no rule compares, orders or groups.

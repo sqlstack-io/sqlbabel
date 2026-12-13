@@ -46,6 +46,21 @@ fn given_databricks_subscripts_map_dots_collected_sets_and_collection_json_when_
             sql: "SELECT to_json(map(x1, 'x', 20, NULL)) AS r FROM VALUES (1) AS input(x1)",
             expected_value: r#"Text("{\"1\":\"x\",\"20\":null}")"#,
         },
+        ChainValueTestCase {
+            description: "an ARRAY of structs holding an ARRAY is returned as Databricks returns it, each integer element quoted, NULL and empty arrays kept",
+            sql: "SELECT array(named_struct('p', x1, 'q', x2)) AS r FROM VALUES (array(1, NULL, 3), 'a'), (CAST(array() AS ARRAY<INT>), CAST(NULL AS STRING)), (CAST(NULL AS ARRAY<INT>), 'b') AS input(x1, x2)",
+            expected_value: r#"Text("[{\"p\":[\"1\",null,\"3\"],\"q\":\"a\"}]"), Text("[{\"p\":[],\"q\":null}]"), Text("[{\"p\":null,\"q\":\"b\"}]")"#,
+        },
+        ChainValueTestCase {
+            description: "TO_JSON of an ARRAY of structs holding an ARRAY writes each array as JSON, without the struct's NULL fields",
+            sql: "SELECT to_json(array(named_struct('p', x1, 'q', x2))) AS r FROM VALUES (array(1, NULL, 3), 'a'), (CAST(array() AS ARRAY<INT>), CAST(NULL AS STRING)), (CAST(NULL AS ARRAY<INT>), 'b') AS input(x1, x2)",
+            expected_value: r#"Text("[{\"p\":[1,null,3],\"q\":\"a\"}]"), Text("[{\"p\":[]}]"), Text("[{\"q\":\"b\"}]")"#,
+        },
+        ChainValueTestCase {
+            description: "the elements of an ARRAY of structs holding an ARRAY read back as that ARRAY",
+            sql: "SELECT size(array(named_struct('p', x1))[0].p) AS r FROM VALUES (array(1, 2)), (CAST(array() AS ARRAY<INT>)) AS input(x1)",
+            expected_value: "Int(2), Int(0)",
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
