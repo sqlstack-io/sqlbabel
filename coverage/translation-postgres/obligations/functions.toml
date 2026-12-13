@@ -1,6 +1,8 @@
 # Translation obligations of family functions: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
-# one case. Written by scripts/build_translation_obligations_postgres.py from the
+# one case, or a type combination whose case returned no rows also by the form's rows cases
+# of its types that run its own query, spacing compared only outside quotes. Written by
+# scripts/build_translation_obligations_postgres.py from the
 # published cases' tags; boundary cases and the statements a signed declared-refusal group
 # sets aside are uncited. See README.md.
 
@@ -4093,7 +4095,7 @@ target = "bytea, name, name"
 note = "convert with arguments of type bytea, @src_encoding, @dest_encoding."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.convert.toml#t001_types_1"]
+cases = ["cases/translation/functions/binarystring.convert.toml#t001_types_1", "cases/translation/functions/binarystring.convert.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -4148,7 +4150,7 @@ target = "bytea, name"
 note = "convert_from with arguments of type bytea, @src_encoding."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.convert-from.toml#t001_types_1"]
+cases = ["cases/translation/functions/binarystring.convert-from.toml#t001_types_1", "cases/translation/functions/binarystring.convert-from.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -4302,7 +4304,7 @@ target = "text, text"
 note = "decode with arguments of type text, @format."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.decode.toml#t001_types_1"]
+cases = ["cases/translation/functions/binarystring.decode.toml#t001_types_1", "cases/translation/functions/binarystring.decode.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -6216,7 +6218,7 @@ target = "interval, timestamp without time zone, timestamp without time zone"
 note = "date_bin with arguments of type interval, timestamp without time zone, timestamp without time zone."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/datetime.date-bin.toml#t001_types_1"]
+cases = ["cases/translation/functions/datetime.date-bin.toml#t001_types_1", "cases/translation/functions/datetime.date-bin.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -6315,7 +6317,7 @@ target = "text, interval"
 note = "date_part with arguments of type text, interval."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/datetime.date-part.toml#t001_types_1"]
+cases = ["cases/translation/functions/datetime.date-part.toml#t001_types_1", "cases/translation/functions/datetime.date-part.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -6326,7 +6328,7 @@ target = "text, timestamp without time zone"
 note = "date_part with arguments of type text, timestamp without time zone."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/datetime.date-part.toml#t002_types_2"]
+cases = ["cases/translation/functions/datetime.date-part.toml#t002_types_2", "cases/translation/functions/datetime.date-part.rows.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -6458,7 +6460,7 @@ target = "text, interval"
 note = "date_trunc with arguments of type text, interval."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/datetime.date-trunc.toml#t001_types_1"]
+cases = ["cases/translation/functions/datetime.date-trunc.toml#t001_types_1", "cases/translation/functions/datetime.date-trunc.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -6469,7 +6471,7 @@ target = "text, timestamp without time zone"
 note = "date_trunc with arguments of type text, timestamp without time zone."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/datetime.date-trunc.toml#t002_types_2"]
+cases = ["cases/translation/functions/datetime.date-trunc.toml#t002_types_2", "cases/translation/functions/datetime.date-trunc.rows.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -6887,7 +6889,7 @@ target = "integer, integer, integer"
 note = "make_date with arguments of type integer, integer, integer."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/datetime.make-date.toml#t001_types_1"]
+cases = ["cases/translation/functions/datetime.make-date.toml#t001_types_1", "cases/translation/functions/datetime.make-date.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -7041,7 +7043,7 @@ target = "integer, integer, double precision"
 note = "make_time with arguments of type integer, integer, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/datetime.make-time.toml#t001_types_1"]
+cases = ["cases/translation/functions/datetime.make-time.toml#t001_types_1", "cases/translation/functions/datetime.make-time.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -7140,7 +7142,7 @@ target = "integer, integer, integer, integer, integer, double precision"
 note = "make_timestamp with arguments of type integer, integer, integer, integer, integer, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/datetime.make-timestamp.toml#t001_types_1"]
+cases = ["cases/translation/functions/datetime.make-timestamp.toml#t001_types_1", "cases/translation/functions/datetime.make-timestamp.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -7239,7 +7241,7 @@ target = "integer, integer, integer, integer, integer, double precision"
 note = "make_timestamptz with arguments of type integer, integer, integer, integer, integer, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/datetime.make-timestamptz.toml#t001_types_1"]
+cases = ["cases/translation/functions/datetime.make-timestamptz.toml#t001_types_1", "cases/translation/functions/datetime.make-timestamptz.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -7833,7 +7835,7 @@ target = "text"
 note = "to_number of text held in a column by literal templates: a group separator, a decimal point, a sign under S and digits past the scale dropped. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-number.hand.toml#h002"]
+cases = ["cases/translation/functions/formatting.to-number.hand.toml#h002", "cases/translation/functions/formatting.to-number.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8559,7 +8561,7 @@ target = "point, point"
 note = "line with arguments of type point, point."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/geometry.line.toml#t001_types_1"]
+cases = ["cases/translation/functions/geometry.line.toml#t001_types_1", "cases/translation/functions/geometry.line.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9406,7 +9408,7 @@ target = "text"
 note = "json with arguments of type text."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.json.toml#t002_types_2"]
+cases = ["cases/translation/functions/json.json.toml#t002_types_2", "cases/translation/functions/json.json.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9472,7 +9474,7 @@ target = "json"
 note = "json_array_elements with arguments of type json."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.json-array-elements.toml#t001_types_1"]
+cases = ["cases/translation/functions/json.json-array-elements.toml#t001_types_1", "cases/translation/functions/json.json-array-elements.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9670,7 +9672,7 @@ target = "integer[]"
 note = "json_build_object with arguments of type integer[]."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.json-build-object.toml#t001_types_1"]
+cases = ["cases/translation/functions/json.json-build-object.toml#t001_types_1", "cases/translation/functions/json.json-build-object.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9681,7 +9683,7 @@ target = "text[]"
 note = "json_build_object with arguments of type text[]."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.json-build-object.toml#t002_types_2"]
+cases = ["cases/translation/functions/json.json-build-object.toml#t002_types_2", "cases/translation/functions/json.json-build-object.rows.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -9923,7 +9925,7 @@ target = "text[]"
 note = "json_object of an odd count of elements, which PostgreSQL rejects Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.json-object.hand.toml#h001"]
+cases = ["cases/translation/functions/json.json-object.hand.toml#h001", "cases/translation/functions/json.json-object.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9934,7 +9936,7 @@ target = "text[]"
 note = "json_object with arguments of type text[]."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.json-object.toml#t001_types_1"]
+cases = ["cases/translation/functions/json.json-object.toml#t001_types_1", "cases/translation/functions/json.json-object.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -10594,7 +10596,7 @@ target = "jsonb"
 note = "jsonb_array_elements_text with arguments of type jsonb."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.jsonb-array-elements-text.toml#t001_types_1"]
+cases = ["cases/translation/functions/json.jsonb-array-elements-text.toml#t001_types_1", "cases/translation/functions/json.jsonb-array-elements-text.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -10649,7 +10651,7 @@ target = "jsonb"
 note = "jsonb_array_length with arguments of type jsonb."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.jsonb-array-length.toml#t001_types_1"]
+cases = ["cases/translation/functions/json.jsonb-array-length.toml#t001_types_1", "cases/translation/functions/json.jsonb-array-length.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -10759,7 +10761,7 @@ target = "integer[]"
 note = "jsonb_build_object with arguments of type integer[]."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.jsonb-build-object.toml#t001_types_1"]
+cases = ["cases/translation/functions/json.jsonb-build-object.toml#t001_types_1", "cases/translation/functions/json.jsonb-build-object.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -11078,7 +11080,7 @@ target = "text[]"
 note = "jsonb_object with arguments of type text[]."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.jsonb-object.toml#t001_types_1"]
+cases = ["cases/translation/functions/json.jsonb-object.toml#t001_types_1", "cases/translation/functions/json.jsonb-object.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -11133,7 +11135,7 @@ target = "jsonb"
 note = "jsonb_object_keys with arguments of type jsonb."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.jsonb-object-keys.toml#t001_types_1"]
+cases = ["cases/translation/functions/json.jsonb-object-keys.toml#t001_types_1", "cases/translation/functions/json.jsonb-object-keys.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -11848,7 +11850,7 @@ target = "jsonb, text[], jsonb"
 note = "jsonb_set with arguments of type jsonb, @path, jsonb."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.jsonb-set.toml#t001_types_1"]
+cases = ["cases/translation/functions/json.jsonb-set.toml#t001_types_1", "cases/translation/functions/json.jsonb-set.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -11903,7 +11905,7 @@ target = "jsonb, text[], jsonb"
 note = "jsonb_set_lax with arguments of type jsonb, @path, jsonb."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.jsonb-set-lax.toml#t001_types_1"]
+cases = ["cases/translation/functions/json.jsonb-set-lax.toml#t001_types_1", "cases/translation/functions/json.jsonb-set-lax.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -12409,7 +12411,7 @@ target = "double precision"
 note = "acos with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.acos.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.acos.toml#t001_types_1", "cases/translation/functions/math.acos.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -12442,7 +12444,7 @@ target = "double precision"
 note = "acosd with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.acosd.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.acosd.toml#t001_types_1", "cases/translation/functions/math.acosd.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -12475,7 +12477,7 @@ target = "double precision"
 note = "acosh with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.acosh.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.acosh.toml#t001_types_1", "cases/translation/functions/math.acosh.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -12508,7 +12510,7 @@ target = "double precision"
 note = "asin with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.asin.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.asin.toml#t001_types_1", "cases/translation/functions/math.asin.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -12541,7 +12543,7 @@ target = "double precision"
 note = "asind with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.asind.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.asind.toml#t001_types_1", "cases/translation/functions/math.asind.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -12761,7 +12763,7 @@ target = "double precision"
 note = "atanh with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.atanh.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.atanh.toml#t001_types_1", "cases/translation/functions/math.atanh.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -13366,7 +13368,7 @@ target = "double precision"
 note = "gamma with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.gamma.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.gamma.toml#t001_types_1", "cases/translation/functions/math.gamma.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -13531,7 +13533,7 @@ target = "double precision"
 note = "lgamma with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.lgamma.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.lgamma.toml#t001_types_1", "cases/translation/functions/math.lgamma.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -13597,7 +13599,7 @@ target = "double precision"
 note = "ln with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.ln.toml#t002_types_2"]
+cases = ["cases/translation/functions/math.ln.toml#t002_types_2", "cases/translation/functions/math.ln.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -13663,7 +13665,7 @@ target = "double precision"
 note = "log with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.log.toml#t002_types_2"]
+cases = ["cases/translation/functions/math.log.toml#t002_types_2", "cases/translation/functions/math.log.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -13729,7 +13731,7 @@ target = "double precision"
 note = "log10 with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.log10.toml#t002_types_2"]
+cases = ["cases/translation/functions/math.log10.toml#t002_types_2", "cases/translation/functions/math.log10.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -13795,7 +13797,7 @@ target = "integer, integer"
 note = "mod with arguments of type integer, integer."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.mod.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.mod.toml#t001_types_1", "cases/translation/functions/math.mod.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -13916,7 +13918,7 @@ target = "double precision, double precision"
 note = "power with arguments of type double precision, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.power.toml#t002_types_2"]
+cases = ["cases/translation/functions/math.power.toml#t002_types_2", "cases/translation/functions/math.power.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -14268,7 +14270,7 @@ target = "numeric"
 note = "sqrt with arguments of type numeric."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.sqrt.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.sqrt.toml#t001_types_1", "cases/translation/functions/math.sqrt.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -14554,7 +14556,7 @@ target = "numeric, numeric, numeric, integer"
 note = "width_bucket with arguments of type numeric, numeric, numeric, @count."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.width-bucket.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.width-bucket.toml#t001_types_1", "cases/translation/functions/math.width-bucket.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -14565,7 +14567,7 @@ target = "double precision, double precision, double precision, integer"
 note = "width_bucket with arguments of type double precision, double precision, double precision, @count."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.width-bucket.toml#t002_types_2"]
+cases = ["cases/translation/functions/math.width-bucket.toml#t002_types_2", "cases/translation/functions/math.width-bucket.rows.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -18305,7 +18307,7 @@ target = "text[]"
 note = "array_to_tsvector with arguments of type text[]."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/textsearch.array-to-tsvector.toml#t001_types_1"]
+cases = ["cases/translation/functions/textsearch.array-to-tsvector.toml#t001_types_1", "cases/translation/functions/textsearch.array-to-tsvector.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -18459,7 +18461,7 @@ target = "tsvector, \"char\""
 note = "setweight with arguments of type tsvector, \"char\"."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/textsearch.setweight.toml#t001_types_1"]
+cases = ["cases/translation/functions/textsearch.setweight.toml#t001_types_1", "cases/translation/functions/textsearch.setweight.rows.hand.toml#p001"]
 required = true
 
 [[obligation]]

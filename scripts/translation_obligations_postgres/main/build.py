@@ -60,19 +60,21 @@ def run_build(argv: list[str] | None = None) -> int:
         "--check", action="store_true", help="write nothing; fail when a committed file differs"
     )
     arguments: argparse.Namespace = parser.parse_args(argv)
+    sources: dict[str, str] = source_outcomes(
+        hashes=arguments.hashes, receipts=arguments.receipts, prefix=CASES_PREFIX
+    )
     families: dict[str, list[Entry]] = family_entries(
         cases=arguments.cases,
         live=live_forms(catalogue=arguments.catalogue),
         set_aside=set_aside_statements(declared=arguments.declared, review=arguments.review),
-        sources=source_outcomes(
-            hashes=arguments.hashes, receipts=arguments.receipts, prefix=CASES_PREFIX
-        ),
+        sources=sources,
     )
     retired: set[str] = retired_ids(retired=arguments.retired)
     texts: dict[Path, str] = {
         arguments.out / f"{family}.toml": family_text(
             family=family,
             entries=entries,
+            sources=sources,
             history=(committed_rows(path=arguments.out / f"{family}.toml"), retired),
         )
         for family, entries in sorted(families.items())
