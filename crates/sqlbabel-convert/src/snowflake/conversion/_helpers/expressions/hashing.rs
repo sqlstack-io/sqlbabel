@@ -44,9 +44,10 @@ pub(crate) fn hash_call(
     ))
 }
 
-/// HASH_AGG of one or more values: a hash of the group's rows, NULLs included, that no order of the rows changes, and 0 for no rows, as Snowflake's.
+/// HASH_AGG of one or more values: a hash of the group's rows, NULLs included, that no order of the rows changes, and 0 for no rows, as Snowflake's; over a partition when `over` is an OVER clause.
 pub(crate) fn hash_agg(
     operands: &[Emitted],
+    over: &str,
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
@@ -61,7 +62,7 @@ pub(crate) fn hash_agg(
     let keys = hash_keys("HASH_AGG", operands, construct, site)?.join(", ");
     Ok(Emitted::new(
         format!(
-            "CAST(coalesce(sum(CAST(hash({keys}) AS HUGEINT)) % {HASH_MODULUS} - {HASH_OFFSET}, 0) \
+            "CAST(coalesce(sum(CAST(hash({keys}) AS HUGEINT)){over} % {HASH_MODULUS} - {HASH_OFFSET}, 0) \
              AS DECIMAL({HASH_RESULT_PRECISION},0))"
         ),
         HASH_TYPE,

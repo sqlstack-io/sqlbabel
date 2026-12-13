@@ -79,9 +79,16 @@ pub const VOLATILE_SUBQUERY_IN_LAMBDA: &str = "a subquery calling a function who
 /// The window aggregate that converts with DISTINCT, over whole partitions.
 pub const DISTINCT_WINDOW_AGGREGATE: &str = "count";
 /// The named aggregates that convert over a window.
-pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &["COUNT_IF", "BOOLOR_AGG", "BOOLAND_AGG", "MEDIAN"];
+pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
+    "COUNT_IF",
+    "BOOLOR_AGG",
+    "BOOLAND_AGG",
+    "MEDIAN",
+    "HASH_AGG",
+];
 /// Window aggregates Snowflake accepts only over an unordered window.
-pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &["BOOLOR_AGG", "BOOLAND_AGG", "MEDIAN"];
+pub const UNORDERED_WINDOW_AGGREGATES: &[&str] =
+    &["BOOLOR_AGG", "BOOLAND_AGG", "MEDIAN", "HASH_AGG"];
 /// Fractional digits DuckDB's TIMESTAMP and TIMESTAMPTZ hold.
 pub const MICROSECOND_DIGITS: u8 = 6;
 /// The first date every DuckDB nanosecond timestamp on it can hold (DuckDB's range starts 1677-09-21).

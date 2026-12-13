@@ -252,7 +252,7 @@ impl Ordered<'_> {
                 diverge(self.site.context, ARRAY_AGG_ORDER, &construct)?;
                 let sorted = format!(
                     "coalesce(CAST(to_json(list_sort(list({distinct}{element}) \
-                     FILTER (WHERE {present} IS NOT NULL){}))) AS JSON), CAST('[]' AS JSON))",
+                     FILTER (WHERE {present} IS NOT NULL){})) AS JSON), CAST('[]' AS JSON))",
                     self.over
                 );
                 return Ok(Emitted {

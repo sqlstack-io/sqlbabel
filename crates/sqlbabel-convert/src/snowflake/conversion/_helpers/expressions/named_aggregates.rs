@@ -220,7 +220,7 @@ pub(crate) fn named_aggregate(
             };
             Ok(Emitted::new(sql, value.data_type))
         }
-        ("HASH_AGG", operands) => hash_agg(operands, &construct, site),
+        ("HASH_AGG", operands) => hash_agg(operands, &over, &construct, site),
         (_, arguments) => Err(refuse(format!(
             "{name} of {}",
             arguments
