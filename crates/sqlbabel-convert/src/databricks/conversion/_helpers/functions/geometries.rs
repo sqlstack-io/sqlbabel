@@ -32,10 +32,10 @@ const RECORDED_SRIDS: [u32; 3] = [0, 3857, 4326];
 const DUCKDB_NUMBER: &str = r"-?[0-9][0-9.]*(e[-+]?[0-9]+)?";
 /// A number in WKT or GeoJSON text a reading takes, after letter case is folded.
 const READ_NUMBER: &str = r"-?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?";
-/// A coordinate DuckDB's WKT writes as Databricks does: zero, a decimal of exponent -2 to 2, or scientific notation of exponent 16 or more, or -10 or less.
-const SAME_COORDINATE: &str = r"-?0|-?[1-9][0-9]{0,2}(\.[0-9]+)?|-?0\.0?[1-9][0-9]*|-?[0-9](\.[0-9]+)?e(\+(1[6-9]|[2-9][0-9]|[1-9][0-9]{2})|-([1-9][0-9]|[1-9][0-9]{2}))";
-/// A coordinate of exponent 8 to 15, which DuckDB writes as a decimal and Databricks in scientific notation.
-const SCIENTIFIC_COORDINATE: &str = r"-?[1-9][0-9]{8,15}(\.[0-9]+)?";
+/// A coordinate DuckDB's WKT writes as Databricks does: zero, a decimal of exponent -4 to 5, or scientific notation of exponent 16 or more, or -5 or less.
+const SAME_COORDINATE: &str = r"-?0|-?[1-9][0-9]{0,5}(\.[0-9]+)?|-?0\.0{0,3}[1-9][0-9]*|-?[0-9](\.[0-9]+)?e(\+(1[6-9]|[2-9][0-9]|[1-9][0-9]{2})|-(0[5-9]|[1-9][0-9]|[1-9][0-9]{2}))";
+/// A coordinate of exponent 6 to 15, which DuckDB writes as a decimal and Databricks in scientific notation.
+const SCIENTIFIC_COORDINATE: &str = r"-?[1-9][0-9]{6,15}(\.[0-9]+)?";
 /// The GeoJSON members besides `type` and `coordinates` whose reading no recording shows.
 const UNREAD_MEMBERS: &str = "['bbox', 'crs', 'geometries', 'properties', 'geometry', 'features']";
 /// The lambda parameter a coordinate rewrite binds DuckDB's text of one number to.
@@ -365,7 +365,7 @@ fn databricks_numbers(text: &str, wkt: &str) -> String {
     )
 }
 
-/// Databricks's text of the coordinate DuckDB's WKT writes as `n`: the same where they agree, scientific notation with a two-digit exponent for an exponent of 8 to 15, and a raise for an exponent of -9 to -3 or 3 to 7, whose text no recording shows.
+/// Databricks's text of the coordinate DuckDB's WKT writes as `n`: the same where they agree, scientific notation with a two-digit exponent for an exponent of 6 to 15, and a raise for any other text, whose form no recording shows.
 fn databricks_number(n: &str) -> String {
     let d = DIGITS_BOUND;
     format!(

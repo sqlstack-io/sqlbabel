@@ -44,6 +44,18 @@ fn given_recorded_shapes_and_srids_when_running_then_duckdb_returns_what_databri
             expected_value: r#"Text("SRID=4326;POINT(1 2)"), Text("SRID=4326;POINT(1 2)")"#,
         },
         ChainValueTestCase {
+            description: "ST_ASTEXT writes a coordinate as a decimal for exponents -4 to 5 and in scientific notation outside them, as Databricks was recorded writing it",
+            sql: "SELECT st_astext(st_geomfromtext(x1)) AS r FROM VALUES ('POINT(1e-10 1.2345e-05)'), ('POINT(0.0001 0.0009999)'), \
+                  ('POINT(-0.00099999 99999.99)'), ('POINT(100000.5 999999.5)'), ('POINT(1000000 1234567.5)'), \
+                  ('POINT(9999999 -12345678.5)'), ('POINT(1.5e-07 100000000)') AS t(x1)",
+            expected_value: r#"Text("POINT(1e-10 1.2345e-05)"), Text("POINT(0.0001 0.0009999)"), Text("POINT(-0.00099999 99999.99)"), Text("POINT(100000.5 999999.5)"), Text("POINT(1e+06 1.2345675e+06)"), Text("POINT(9.999999e+06 -1.23456785e+07)"), Text("POINT(1.5e-07 1e+08)")"#,
+        },
+        ChainValueTestCase {
+            description: "ST_ASGEOJSON writes each coordinate as ST_ASTEXT does",
+            sql: "SELECT st_asgeojson(st_geomfromtext(x1)) AS r FROM VALUES ('POINT(1e-05 123450)'), ('POINT(1000000 -0.001)') AS t(x1)",
+            expected_value: r#"Text("{\"type\":\"Point\",\"coordinates\":[1e-05,123450]}"), Text("{\"type\":\"Point\",\"coordinates\":[1e+06,-0.001]}")"#,
+        },
+        ChainValueTestCase {
             description: "ST_GEOMFROMWKB reads a big-endian 2D point as its own little-endian WKB",
             sql: "SELECT hex(st_asbinary(st_geomfromwkb(x1))) AS r FROM VALUES (X'00000000013FF00000000000004000000000000000') AS t(x1)",
             expected_value: r#"Text("0101000000000000000000F03F0000000000000040")"#,

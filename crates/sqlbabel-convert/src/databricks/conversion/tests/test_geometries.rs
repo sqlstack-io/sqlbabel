@@ -12,12 +12,13 @@ const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES \
 fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_recorded_shapes() {
     let test_cases = [
         ConvertTestCase {
-            description: "ST_ASTEXT and ST_ASWKT write WKT as Databricks lays it out, each MULTIPOINT point in parentheses, coordinates of exponent 8 to 15 in scientific notation, raising for a shape or a coordinate's text no recording shows",
+            description: "ST_ASTEXT and ST_ASWKT write WKT as Databricks lays it out, each MULTIPOINT point in parentheses, coordinates of exponent 6 to 15 in scientific notation, raising for a shape or a coordinate's text no recording shows",
             query: "SELECT st_astext(g) AS a, st_aswkt(h) AS b FROM input",
             expected_sql: &[
                 "'(POINT|LINESTRING|POLYGON|MULTIPOINT|GEOMETRYCOLLECTION) \\(', '\\1(', 'g')",
                 "THEN 'MULTIPOINT((' || replace(substr(geo_text, 12, length(geo_text) - 12), ',', '),(') || '))'",
-                "WHEN regexp_full_match(geo_number, '-?[1-9][0-9]{8,15}(\\.[0-9]+)?')",
+                "CASE WHEN regexp_full_match(geo_number, '-?0|-?[1-9][0-9]{0,5}(\\.[0-9]+)?|-?0\\.0{0,3}[1-9][0-9]*|",
+                "WHEN regexp_full_match(geo_number, '-?[1-9][0-9]{6,15}(\\.[0-9]+)?')",
                 "|| 'e+' || lpad(CAST(length(regexp_extract(geo_number, '[0-9]+')) - 1 AS VARCHAR), 2, '0'))[1]",
                 "ELSE CAST(error('no recording shows how Databricks writes this coordinate') AS VARCHAR) END",
                 "regexp_full_match(ST_AsText(geo_shape), 'POLYGON \\(\\(([^ (),]+ [^ (),]+, ){3,}[^ (),]+ [^ (),]+\\)(, \\(([^ (),]+ [^ (),]+, ){3,}[^ (),]+ [^ (),]+\\))*\\)')",
