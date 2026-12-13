@@ -105,6 +105,13 @@ fn inserted<'a>(
             table,
         ));
     }
+    if prepared {
+        return Err(refused(
+            "prepare",
+            "no rule converts PREPARE of an INSERT from a query, whose tables DuckDB binds again at EXECUTE"
+                .to_owned(),
+        ));
+    }
     let by_name = flag(node, "by_name");
     let (sql, produced) = query(source, context.0, context.1, Some(&catalog.scope(!by_name)))?;
     let names = match by_name {

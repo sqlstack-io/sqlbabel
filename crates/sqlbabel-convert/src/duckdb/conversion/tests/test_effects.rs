@@ -540,6 +540,11 @@ fn given_a_transaction_or_variable_bigquery_runs_otherwise_when_converted_then_i
             expected_reason: "changed the table `t` it inserts into",
         },
         EffectRefuseTestCase {
+            description: "PREPARE of an INSERT from a query",
+            statements: &["PREPARE p AS INSERT INTO t SELECT a, b FROM t", "EXECUTE p"],
+            expected_reason: "INSERT from a query",
+        },
+        EffectRefuseTestCase {
             description: "a variable named as a prepared statement",
             statements: &[
                 "PREPARE p AS INSERT INTO t VALUES ($1, 'w')",
