@@ -36,6 +36,16 @@ fn given_databricks_json_text_no_variant_reads_when_running_then_duckdb_raises_a
             expected_mention: "no rule writes a DOUBLE",
         },
         RunErrorTestCase {
+            description: "SCHEMA_OF_VARIANT_AGG raises for two objects of different fields, whose merge no recording shows",
+            sql: r#"WITH input AS (SELECT * FROM VALUES (1, CAST(parse_json('{"a":1}') AS VARIANT)), (2, CAST(parse_json('{"b":1}') AS VARIANT)) AS input(ordinal, x1)) SELECT schema_of_variant_agg(x1) AS r FROM input"#,
+            expected_mention: "json_fidelity",
+        },
+        RunErrorTestCase {
+            description: "a VARIANT input column read through a join keeps PARSE_JSON's guards, raising for an exponent DuckDB spells otherwise",
+            sql: "WITH input AS (SELECT * FROM VALUES (1, CAST(parse_json('1e5') AS VARIANT)) AS input(ordinal, x1)) SELECT to_json(a.x1) AS r FROM input a JOIN input b ON a.ordinal = b.ordinal",
+            expected_mention: "json_fidelity",
+        },
+        RunErrorTestCase {
             description: "TO_VARIANT_OBJECT raises for a whole DECIMAL, which no recording shows Databricks holding in a VARIANT",
             sql: "SELECT to_json(to_variant_object(named_struct('n', n))) AS r FROM VALUES (CAST(2.00 AS DECIMAL(5,2))) AS t(n)",
             expected_mention: "a whole DECIMAL in a VARIANT",
@@ -167,6 +177,16 @@ fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_retur
             description: "colon paths on a VARIANT input column: a bracketed key, a nested index, a string cast to INT, a decimal cast to STRING from its text, and NULL for a missing key, another shape or NULL",
             sql: r#"WITH input AS (SELECT * FROM VALUES (1, CAST(parse_json('{"k k":1,"a":{"b":[true,"2"]},"n":1.50}') AS VARIANT)), (2, CAST(parse_json('[1]') AS VARIANT)), (3, CAST(NULL AS VARIANT)) AS input(ordinal, x1)) SELECT concat_ws('|', CAST(x1:['k k'] AS STRING), CAST(x1:a.b[1]::INT AS STRING), x1:n::STRING, CAST(x1:a.b[0] AS STRING), coalesce(CAST(x1:none AS STRING), '-')) AS r FROM input ORDER BY ordinal"#,
             expected_value: r#"Text("1|2|1.5|true|-"), Text("-"), Text("-")"#,
+        },
+        ChainValueTestCase {
+            description: "SCHEMA_OF_VARIANT_AGG merges an object, an array and a string to VARIANT, and only NULL and JSON null to VOID",
+            sql: r#"WITH input AS (SELECT * FROM VALUES (1, 1, CAST(parse_json('{"a":1}') AS VARIANT)), (2, 1, CAST(parse_json('[1,2]') AS VARIANT)), (3, 1, CAST(parse_json('"s"') AS VARIANT)), (4, 2, CAST(NULL AS VARIANT)), (5, 2, CAST(parse_json('null') AS VARIANT)), (6, 3, CAST(parse_json('[1,2]') AS VARIANT)), (7, 3, CAST(parse_json('[3]') AS VARIANT)) AS input(ordinal, g, x1)) SELECT schema_of_variant_agg(x1) AS r FROM input GROUP BY g ORDER BY g"#,
+            expected_value: r#"Text("VARIANT"), Text("VOID"), Text("ARRAY<BIGINT>")"#,
+        },
+        ChainValueTestCase {
+            description: "SCHEMA_OF_JSON_AGG keeps text that starts no JSON value as a corrupt record, and infers STRING from only NULL and empty text",
+            sql: "SELECT schema_of_json_agg(s) AS r FROM VALUES (1, 'Spark SQL'), (1, '2016-07-30'), (1, ''), (2, ''), (2, CAST(NULL AS STRING)) AS t(g, s) GROUP BY g ORDER BY g",
+            expected_value: r#"Text("STRUCT<_corrupt_record: STRING>"), Text("STRING")"#,
         },
         ChainValueTestCase {
             description: "a colon path on a VARIANT input column returns the VARIANT it finds, NULL for another shape or NULL",

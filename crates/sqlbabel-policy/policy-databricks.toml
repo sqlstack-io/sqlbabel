@@ -766,7 +766,7 @@ reason = "Every value of type TIMESTAMP, or holding one, converts as DuckDB read
 # last of repeated keys. The converted SQL reads only JSON both are shown to read alike and raises otherwise.
 
 [divergences.json_fidelity]
-constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:j_s_o_n_extract", "fn:FROM_JSON", "fn:TO_JSON", "fn:SCHEMA_OF_JSON", "fn:VARIANT_GET", "fn:TRY_VARIANT_GET", "fn:TO_VARIANT_OBJECT", "fn:SCHEMA_OF_VARIANT"]
+constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:j_s_o_n_extract", "fn:FROM_JSON", "fn:TO_JSON", "fn:SCHEMA_OF_JSON", "fn:VARIANT_GET", "fn:TRY_VARIANT_GET", "fn:TO_VARIANT_OBJECT", "fn:SCHEMA_OF_VARIANT", "fn:SCHEMA_OF_VARIANT_AGG", "fn:SCHEMA_OF_JSON_AGG"]
 replay = "warn"
 default = "allow"
 failure = "loud"

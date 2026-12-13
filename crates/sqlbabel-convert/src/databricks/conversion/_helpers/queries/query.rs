@@ -117,7 +117,7 @@ fn query(
             let values = understood(payload, VALUES_KIND, &["expressions"])?;
             let _rule = log.rule(FIXTURE_RULE);
             let (columns, rows, _) =
-                value_rows(list(values, "expressions"), &[], VALUES_KIND, log)?;
+                value_rows(list(values, "expressions"), (&[], false), VALUES_KIND, log)?;
             let items: Vec<String> = columns
                 .iter()
                 .map(|(name, data_type)| {
@@ -760,7 +760,8 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
     if names.is_empty() {
         return Err(not_fixture());
     }
-    let (columns, rows, texts) = value_rows(list(values, "expressions"), &names, name, log)?;
+    let (columns, rows, texts) =
+        value_rows(list(values, "expressions"), (&names, true), name, log)?;
     Ok(Table {
         name: name.to_owned(),
         sql: format!("{} AS (SELECT * FROM {rows})", quoted(name)),
@@ -772,10 +773,10 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
     })
 }
 
-/// `VALUES` rows as a DuckDB relation called `name`, each column typed as Databricks types an inline table: the rows' common type. Columns are named `names`, or `col1`, `col2` and so on. Also the VARIANT columns whose every value is PARSE_JSON of valid JSON text or NULL, each held as that text by [`text_kept`].
+/// `VALUES` rows as a DuckDB relation called `name`, each column typed as Databricks types an inline table: the rows' common type. Columns are named `names`, or `col1`, `col2` and so on. Where `keeps`, as for the fixture, also the VARIANT columns whose every value is PARSE_JSON of valid JSON text or NULL, each held as that text by [`text_kept`], which every read of the column guards.
 fn value_rows(
     tuples: &[Value],
-    names: &[String],
+    (names, keeps): (&[String], bool),
     name: &str,
     log: &ProvenanceLog,
 ) -> Result<(Columns, String, Vec<String>), Refusal> {
@@ -837,7 +838,7 @@ fn value_rows(
     }
     let mut texts: Vec<String> = Vec::new();
     for (index, (column, data_type)) in columns.iter().enumerate() {
-        if *data_type != DatabricksType::Variant {
+        if !keeps || *data_type != DatabricksType::Variant {
             continue;
         }
         let kept: Option<Vec<String>> =
@@ -941,16 +942,16 @@ fn from(
         )
         .any(|source| derived_source(source, tables));
     let folds_null = !rest.is_empty() || stored_source(first, tables);
-    let texts: Vec<(String, String)> = match rest.is_empty() && views.is_empty() {
-        true => kept_texts(first, tables)
-            .into_iter()
-            .map(|held| {
-                let guarded = kept_read(&held, log);
-                (held, guarded)
-            })
-            .collect(),
-        false => Vec::new(),
-    };
+    let held: Vec<(String, String)> = std::iter::once(first)
+        .chain(commas)
+        .chain(
+            joins
+                .iter()
+                .filter_map(Value::as_object)
+                .map(|join| field(join, "this")),
+        )
+        .flat_map(|node| kept_texts(node, tables))
+        .collect();
     let (mut scope, sql) = joined(
         source(first, tables, log)?,
         rest,
@@ -965,6 +966,16 @@ fn from(
             },
         ),
     )?;
+    let qualified = scope.qualified();
+    let texts: Vec<(String, String)> = held
+        .iter()
+        .map(|(relation, column)| {
+            let table = qualified.then_some(relation.as_str());
+            let read = column_read(table, column, DatabricksType::Variant).sql;
+            let guarded = kept_read(&read, log);
+            (read, guarded)
+        })
+        .collect();
     for (_, read) in &mut scope.visible {
         if let Some((_, guarded)) = texts.iter().find(|(held, _)| *held == read.sql) {
             read.sql.clone_from(guarded);
@@ -1004,27 +1015,46 @@ fn derived_source(node: &Value, tables: &[Table]) -> bool {
     }
 }
 
-/// The DuckDB SQL of the columns of the relation `node` held as the JSON text PARSE_JSON read: those of a fixture read by name, without column aliases.
-fn kept_texts(node: &Value, tables: &[Table]) -> Vec<String> {
+/// The columns of the relation `node` held as the JSON text PARSE_JSON read, by the name the block calls the relation and the column: those of a fixture read by name.
+fn kept_texts(node: &Value, tables: &[Table]) -> Vec<(String, String)> {
     let Some(("table", table)) = node_kind(node) else {
         return Vec::new();
     };
-    let aliased = table
-        .get("column_aliases")
-        .and_then(Value::as_array)
-        .is_some_and(|aliases| !aliases.is_empty());
-    if aliased {
-        return Vec::new();
-    }
-    let defined = table_name(table).ok().and_then(|name| {
+    let Some(defined) = table_name(table).ok().and_then(|name| {
         tables
             .iter()
             .rev()
             .find(|table| table.name.eq_ignore_ascii_case(&name))
-    });
-    defined.map_or_else(Vec::new, |defined| {
-        defined.texts.iter().map(|column| quoted(column)).collect()
-    })
+    }) else {
+        return Vec::new();
+    };
+    let relation = match table.get("alias").filter(|alias| !alias.is_null()) {
+        None => last_part(&defined.name).to_owned(),
+        Some(alias) => match identifier(alias) {
+            Ok(alias) => alias,
+            Err(_) => return Vec::new(),
+        },
+    };
+    let renamed: Vec<String> = table
+        .get("column_aliases")
+        .and_then(Value::as_array)
+        .map(|aliases| {
+            aliases
+                .iter()
+                .filter_map(|alias| identifier(alias).ok())
+                .collect()
+        })
+        .unwrap_or_default();
+    defined
+        .columns
+        .iter()
+        .enumerate()
+        .filter(|(_, (column, _))| defined.texts.contains(column))
+        .map(|(index, (column, _))| {
+            let name = renamed.get(index).unwrap_or(column);
+            (relation.clone(), name.clone())
+        })
+        .collect()
 }
 
 /// Whether the relation `node` is a table an effect case stores, read by name.
@@ -1144,7 +1174,8 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
                 .map(identifier)
                 .collect::<Result<_, _>>()?;
             let _rule = log.rule(FIXTURE_RULE);
-            let (columns, sql, _) = value_rows(list(values, "expressions"), &names, &name, log)?;
+            let (columns, sql, _) =
+                value_rows(list(values, "expressions"), (&names, false), &name, log)?;
             Ok(Source { name, columns, sql })
         }
         Some(("pivot", pivot)) => {

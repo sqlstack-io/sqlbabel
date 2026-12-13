@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::functions::variants::SCHEMA_AGGREGATES;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, flag, list, node_kind, outside, refused, understood,
@@ -169,6 +170,7 @@ fn aggregate_name(call: &Value) -> bool {
         || ORDERED_PICKS.contains(&name.as_str())
         || name == ANY_VALUE_NAME
         || OWN_AGGREGATES.contains(&name.as_str())
+        || SCHEMA_AGGREGATES.contains(&name.as_str())
         || ESTIMATED_AGGREGATES.contains(&name.as_str())
 }
 

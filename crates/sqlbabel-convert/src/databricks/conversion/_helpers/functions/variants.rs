@@ -42,6 +42,13 @@ use crate::databricks::text_formats::constants::{
 
 /// The name a cast of a VARIANT reads its value under, as VARIANT_GET reads it.
 const CAST_NAME: &str = "CAST";
+/// The aggregate naming the schema the VARIANT values of a group merge to.
+const SCHEMA_OF_VARIANT_AGG_NAME: &str = "SCHEMA_OF_VARIANT_AGG";
+/// The aggregate naming the schema Databricks infers from the JSON text of a group.
+const SCHEMA_OF_JSON_AGG_NAME: &str = "SCHEMA_OF_JSON_AGG";
+/// The schema aggregates a rule of this module converts.
+pub(crate) const SCHEMA_AGGREGATES: &[&str] =
+    &[SCHEMA_OF_VARIANT_AGG_NAME, SCHEMA_OF_JSON_AGG_NAME];
 
 /// A conversion of the VARIANT function it is named for, of its arguments.
 type Conversion = fn(&str, &[Value], Site<'_>) -> Result<Emitted, Refusal>;
@@ -56,6 +63,8 @@ pub(crate) fn variant_call(
         VARIANT_GET_NAME | TRY_VARIANT_GET_NAME => Some(variant_get),
         TO_VARIANT_OBJECT_NAME => Some(to_variant_object),
         SCHEMA_OF_VARIANT_NAME => Some(schema_of_variant),
+        SCHEMA_OF_VARIANT_AGG_NAME => Some(schema_of_variant_agg),
+        SCHEMA_OF_JSON_AGG_NAME => Some(schema_of_json_agg),
         VARIANT_EXPLODE_NAME | VARIANT_EXPLODE_OUTER_NAME => Some(table_only),
         _ => None,
     };
@@ -460,6 +469,84 @@ fn schema_of_variant(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitt
         None => schema,
     };
     Ok(typed(sql, DatabricksType::String))
+}
+
+/// `SCHEMA_OF_VARIANT_AGG(variant)`: the schema each value has, as [`schema_of_variant`] names it, merged over the group: VOID where every value is NULL or JSON null, the one schema the others share, and VARIANT for at most one object, one array and one scalar of distinct schemas, which Databricks merges to nothing narrower. Any other mix, or no rows, raises, as no recording shows how Databricks merges it.
+fn schema_of_variant_agg(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    if !site.aggregates {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} where an aggregate cannot appear"),
+        ));
+    }
+    let row = schema_of_variant(name, args, site.without_aggregates())?;
+    let (es, e) = (LAMBDA_ENTRIES, LAMBDA_ELEMENT);
+    let kind = format!(
+        "CASE WHEN starts_with({e}, 'OBJECT<') THEN 'O' WHEN starts_with({e}, 'ARRAY<') THEN 'A' ELSE 'S' END"
+    );
+    Ok(typed(
+        format!(
+            "list_transform([list_distinct(list_filter(list({}), lambda {e}: {e} <> 'VOID'))], lambda {es}: CASE \
+             WHEN len({es}) = 0 THEN 'VOID' WHEN len({es}) = 1 THEN {es}[1] \
+             WHEN len(list_distinct(list_transform({es}, lambda {e}: {kind}))) = len({es}) THEN 'VARIANT' ELSE {} END)[1]",
+            row.sql,
+            raised(&format!(
+                "{JSON_FIDELITY}: {name} of values whose schemas Databricks merges by rules no recording shows"
+            ))
+        ),
+        DatabricksType::String,
+    ))
+}
+
+/// `SCHEMA_OF_JSON_AGG(text)` of STRING: `STRING` where every value is NULL or empty, as Databricks infers nothing, and `STRUCT<_corrupt_record: STRING>` where every other value starts no JSON value, as [`unstarted`] decides, which Databricks keeps as a corrupt record. Text that holds only spaces, text that starts a JSON value, or no rows raises, as no recording shows the schema Databricks infers.
+fn schema_of_json_agg(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    if !site.aggregates {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} where an aggregate cannot appear"),
+        ));
+    }
+    let [argument] = args else {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} of other than one value"),
+        ));
+    };
+    let text = expression(argument, site.without_aggregates())?;
+    match text.data_type {
+        DatabricksType::String => {}
+        DatabricksType::Null => {
+            return Err(refused_function(
+                name,
+                format!("no rule types {name} of a bare NULL"),
+            ));
+        }
+        other => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "Databricks rejects {name} of {}: it reads only STRING",
+                    other.name()
+                ),
+            ));
+        }
+    }
+    site.log.divergence(JSON_FIDELITY, &format!("fn:{name}"));
+    let (es, e) = (LAMBDA_ENTRIES, LAMBDA_ELEMENT);
+    Ok(typed(
+        format!(
+            "list_transform([list_filter(list({}), lambda {e}: {e} <> '')], lambda {es}: CASE \
+             WHEN len({es}) = 0 THEN 'STRING' \
+             WHEN list_bool_and(list_transform({es}, lambda {e}: NOT regexp_full_match({e}, '\\s+') AND {})) \
+             THEN 'STRUCT<_corrupt_record: STRING>' ELSE {} END)[1]",
+            text.sql,
+            unstarted(e),
+            raised(&format!(
+                "{JSON_FIDELITY}: {name} of text holding JSON or only spaces, whose schema no recording shows Databricks inferring"
+            ))
+        ),
+        DatabricksType::String,
+    ))
 }
 
 /// SCHEMA_OF_VARIANT of the JSON text `text`, read through the JSON guards with each number held as a string of its text behind a mark, so a number is named from the text Databricks reads.
