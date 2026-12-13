@@ -30926,6 +30926,28 @@ cases = ["cases/translation/functions/st-asgeojson.toml#t004_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.st-astext.t006"
+form = "db.functions.st-astext"
+kind = "type_combination"
+target = "STRING"
+note = "st_astext and st_asgeojson of coordinates at every power of ten from 1e-10 to 1e8, each beside one with more digits in the same decade. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-astext.geo.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-astext.t007"
+form = "db.functions.st-astext"
+kind = "type_combination"
+target = "STRING"
+note = "st_astext and st_asgeojson of coordinates either side of the decades where the written form may switch between decimal and scientific. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-astext.geo.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.st-astext.t005"
 form = "db.functions.st-astext"
 kind = "type_combination"
@@ -32455,6 +32477,83 @@ cases = ["cases/translation/functions/st-geomfromgeohash.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.st-geomfromgeojson.t005"
+form = "db.functions.st-geomfromgeojson"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromgeojson of a point with a bbox, a crs, or empty properties. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromgeojson.geo.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geomfromgeojson.t006"
+form = "db.functions.st-geomfromgeojson"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromgeojson of a MultiPoint and a point with three coordinates. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromgeojson.geo.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geomfromgeojson.t007"
+form = "db.functions.st-geomfromgeojson"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromgeojson of coordinates in exponent form, small and large, read back as text. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromgeojson.geo.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geomfromgeojson.t008"
+form = "db.functions.st-geomfromgeojson"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromgeojson of a lower-case type name. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromgeojson.geo.hand.toml#p004", "cases/translation/functions/st-geomfromgeojson.rows.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geomfromgeojson.t009"
+form = "db.functions.st-geomfromgeojson"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromgeojson of a Point whose coordinates are nested one level too deep. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromgeojson.geo.hand.toml#p005", "cases/translation/functions/st-geomfromgeojson.rows.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geomfromgeojson.t010"
+form = "db.functions.st-geomfromgeojson"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromgeojson of a coordinate given as a JSON string. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromgeojson.geo.hand.toml#p006", "cases/translation/functions/st-geomfromgeojson.rows.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geomfromgeojson.t011"
+form = "db.functions.st-geomfromgeojson"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromgeojson of a coordinate outside the DOUBLE range. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromgeojson.geo.hand.toml#p007", "cases/translation/functions/st-geomfromgeojson.rows.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.st-geomfromgeojson.t004"
 form = "db.functions.st-geomfromgeojson"
 kind = "type_combination"
@@ -32496,6 +32595,39 @@ note = "st-geomfromgeojson with a ARRAY<INT> value where the page documents STRI
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/st-geomfromgeojson.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geomfromtext.t006"
+form = "db.functions.st-geomfromtext"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromtext of a MULTIPOINT without inner parentheses and a LINESTRING Z. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromtext.geo.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geomfromtext.t007"
+form = "db.functions.st-geomfromtext"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromtext of an empty GEOMETRYCOLLECTION and an empty MULTIPOINT. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromtext.geo.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geomfromtext.t008"
+form = "db.functions.st-geomfromtext"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromtext of a MULTIPOINT holding an empty point. Hand-written for the geometry follow-up recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromtext.geo.hand.toml#p003"]
 required = true
 
 [[obligation]]
