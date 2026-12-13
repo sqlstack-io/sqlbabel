@@ -669,6 +669,16 @@ fn given_duckdb_table_functions_in_from_when_converted_then_bigquery_unnests_the
             expected_sql: "SELECT g, unnested AS r FROM input, UNNEST(GENERATE_ARRAY(1, ARRAY_LENGTH([x, 4]))) AS unnested",
         },
         ConvertTestCase {
+            description: "a later item reads an earlier result's alias as its expression, no column having the name",
+            query: "SELECT x + 1 AS y, y * 2 AS r FROM input",
+            expected_sql: "SELECT x + 1 AS y, (x + 1) * 2 AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a column of the alias's name wins over the earlier result, as in DuckDB",
+            query: "SELECT d AS x, x * 2 AS r FROM input",
+            expected_sql: "SELECT d AS x, x * 2 AS r FROM input",
+        },
+        ConvertTestCase {
             description: "a select-list unnest without FROM reads its list alone",
             query: "SELECT unnest(generate_series(1, 3)) AS r",
             expected_sql: "SELECT unnested AS r FROM UNNEST(GENERATE_ARRAY(1, 3)) AS unnested",
@@ -746,6 +756,16 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             description: "generate_subscripts of a dimension other than 1, which DuckDB rejects",
             query: "SELECT generate_subscripts([x], 2) AS r FROM input",
             expected_reason: "dimension other than the constant 1",
+        },
+        RefuseTestCase {
+            description: "an alias of random(), which repeating would call again",
+            query: "SELECT random() AS y, y * 2 AS r FROM input",
+            expected_reason: "names no column",
+        },
+        RefuseTestCase {
+            description: "an alias that is also a clock's name",
+            query: "SELECT 2 AS current_date, current_date AS r FROM input",
+            expected_reason: "both an earlier result and an outer column or a clock",
         },
         RefuseTestCase {
             description: "a result named as unnest's rows are read",

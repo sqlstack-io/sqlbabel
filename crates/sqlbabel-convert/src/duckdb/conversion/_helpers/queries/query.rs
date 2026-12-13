@@ -22,7 +22,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
-    FIXTURE_RULE, GROUPING_RULE, LIST_SIZE_DIVERGENCE, QUERY_RULE, WINDOW_RULE,
+    FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE, QUERY_RULE,
+    VOLATILE_FUNCTIONS, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
@@ -368,6 +369,10 @@ type Projection = (
 /// The select list's results with whether `GROUP BY ALL` keys each, `*` read as every column, and a select-list unnest's alias and `FROM` item.
 fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Projection, Refusal> {
     let scope = site.scope;
+    let mut lateral = Scope {
+        lateral: true,
+        ..scope.clone()
+    };
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut keyed: Vec<Option<bool>> = Vec::new();
     let mut unnested: Option<(String, String)> = None;
@@ -382,6 +387,10 @@ fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Proje
             continue;
         }
         let listed = outputs.len() < scope.names.len();
+        let site = Site {
+            scope: &lateral,
+            ..site
+        };
         let (name, value) = match unnest_item(item) {
             Some(found) => {
                 let (name, value, from) = unnest_output(found, site, listed)?;
@@ -390,10 +399,33 @@ fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Proje
             }
             None => projected(item, site, listed)?,
         };
-        outputs.push((name, returned(value, site)));
+        let output = returned(value.clone(), site);
+        if !holds_function(item, VOLATILE_FUNCTIONS) {
+            lateral.outputs.push((name.clone(), value));
+        }
+        outputs.push((name, output));
         keyed.push(all_key(item, scope));
     }
     Ok((outputs, keyed, unnested))
+}
+
+/// Whether `node` calls one of `names`, which are in lower case, compared without case.
+fn holds_function(node: &Value, names: &[&str]) -> bool {
+    match node {
+        Value::Object(map) => map.iter().any(|(key, value)| {
+            key == FUNCTION_KIND && calls(value, names) || holds_function(value, names)
+        }),
+        Value::Array(items) => items.iter().any(|item| holds_function(item, names)),
+        _ => false,
+    }
+}
+
+/// Whether a function call's name is one of `names`, which are in lower case.
+fn calls(function: &Value, names: &[&str]) -> bool {
+    function
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|name| names.contains(&name.to_ascii_lowercase().as_str()))
 }
 
 /// A select-list `unnest(list)` or `generate_subscripts(list, dimension)`, bare or under an alias: its list, the dimension of `generate_subscripts`, and the alias node; `None` for any other item.

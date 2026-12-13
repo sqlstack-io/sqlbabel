@@ -47,6 +47,8 @@ pub(crate) struct Scope {
     pub(crate) names: Vec<String>,
     /// The BigQuery dataset holding the relation, for a table or view an effect case made; `None` for the input fixture and a CTE, which the query defines.
     pub(crate) dataset: Option<String>,
+    /// Whether `outputs` holds the select list's earlier results, which a later item may name where no column, outer column or clock has the name, as DuckDB reads a lateral alias.
+    pub(crate) lateral: bool,
 }
 
 /// One relation a block joins: the name that qualifies its columns, and each column with the SQL that reads it.

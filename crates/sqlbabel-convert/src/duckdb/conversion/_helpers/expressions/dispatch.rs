@@ -284,10 +284,21 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     {
         return Ok(output.clone());
     }
-    site.scope
-        .read(&name)
-        .or_else(|reason| match site.scope.outer_read(None, &name) {
-            Some(read) => read.map_err(|reason| unresolved_node("column", reason)),
-            None => clock(&name, site).ok_or_else(|| unresolved_node("column", reason)),
-        })
+    let read = site.scope.read(&name);
+    if read.is_err()
+        && site.scope.lateral
+        && let Some(output) = site.scope.output(&name)
+    {
+        return match site.scope.outer_read(None, &name).is_some() || clock(&name, site).is_some() {
+            true => Err(outside(
+                "column",
+                format!("`{name}` names both an earlier result and an outer column or a clock"),
+            )),
+            false => Ok(output.clone()),
+        };
+    }
+    read.or_else(|reason| match site.scope.outer_read(None, &name) {
+        Some(read) => read.map_err(|reason| unresolved_node("column", reason)),
+        None => clock(&name, site).ok_or_else(|| unresolved_node("column", reason)),
+    })
 }

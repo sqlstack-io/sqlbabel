@@ -191,6 +191,16 @@ pub const IN_KIND: &str = "in";
 pub const CURRENT_ROW_BOUND: &str = "CurrentRow";
 /// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
+/// The functions DuckDB computes anew at each call, whose result a later select-list item cannot read by repeating the call.
+pub const VOLATILE_FUNCTIONS: &[&str] = &[
+    "random",
+    "gen_random_uuid",
+    "uuid",
+    "uuidv4",
+    "uuidv7",
+    "nextval",
+    "setseed",
+];
 /// The node kind of a literal.
 pub const LITERAL_KIND: &str = "literal";
 /// The key an `EXTRACT` part outside the standard ones is written under.
