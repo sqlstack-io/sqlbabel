@@ -58,8 +58,9 @@ file lists only what differs.
   returned rows becomes a type-combination obligation, since PostgreSQL accepted its value; a
   hand-written one keeps error parity. A rows case, in a `<form>.rows.hand.toml` file, is a
   type-combination case on values PostgreSQL accepts: a type obligation whose own case returned no
-  rows cites it beside that case, for the same form and argument types, and is then met when the
-  rows case returns rows. A rows case no such obligation takes, or one a committed file cites
+  rows cites it beside that case, for the same form and argument types and the type case's own
+  query, its spacing compared only outside quoted literals and identifiers, and is then met when
+  the rows case returns rows. A rows case no such obligation takes, or one a committed file cites
   alone, is its own obligation. Boundary cases are not cited; the report lists them as
   uncited. An obligation keeps the id its committed file gives it, matched by its own case; a new
   one takes its form's next number after every committed and retired id, so adding a case never
