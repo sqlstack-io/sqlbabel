@@ -145,8 +145,11 @@ pub(crate) fn stored_value(
     value: &Emitted,
     (name, column): (&str, DuckdbType),
 ) -> Result<String, Refusal> {
-    if let (Some(Constant::Decimal(unscaled)), DuckdbType::Decimal { scale, .. }, DuckdbType::Double) =
-        (&value.constant, value.data_type, column)
+    if let (
+        Some(Constant::Decimal(unscaled)),
+        DuckdbType::Decimal { scale, .. },
+        DuckdbType::Double,
+    ) = (&value.constant, value.data_type, column)
         && let Some(exact) = exact_double(*unscaled, scale)
     {
         return Ok(constant_sql(&Constant::Double(exact), DuckdbType::Double));

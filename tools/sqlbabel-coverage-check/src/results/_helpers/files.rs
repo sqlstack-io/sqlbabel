@@ -145,6 +145,11 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
         {
             problems.push(format!("within {name}: {key} is not a type key"));
         }
+        if !within.other_argument_types.is_empty() && within.column_types.is_empty() {
+            problems.push(format!(
+                "within {name}: other argument types need column types"
+            ));
+        }
         for form in &within.forms {
             if !catalogued.contains(form.as_str()) {
                 problems.push(format!("within {name}: {form} is not a catalogued form"));

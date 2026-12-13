@@ -334,7 +334,12 @@ fn rebuilt(table: &Table, filled: &str) -> String {
         .iter()
         .zip(&table.options)
         .map(|((name, data_type), options)| {
-            format!("{} {}{}", quoted(name), data_type.bigquery_name(), options.suffix())
+            format!(
+                "{} {}{}",
+                quoted(name),
+                data_type.bigquery_name(),
+                options.suffix()
+            )
         })
         .collect();
     let kept: Vec<String> = table.columns[..table.columns.len() - 1]

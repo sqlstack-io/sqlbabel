@@ -20,7 +20,11 @@ pub(crate) fn prepare(
     catalog: &Catalog,
     context: Context<'_>,
 ) -> Result<(String, Catalog), Refusal> {
-    let node = understood(payload, "prepare", &["name", "parameter_types", "statement"])?;
+    let node = understood(
+        payload,
+        "prepare",
+        &["name", "parameter_types", "statement"],
+    )?;
     let name = identifier(field(node, "name"))?.to_ascii_lowercase();
     if !list(node, "parameter_types").is_empty() {
         return Err(refused(
@@ -124,10 +128,7 @@ pub(crate) fn execute(
             ));
         };
         if bound.contains(&parameter.key.as_str()) {
-            return Err(refused(
-                "execute",
-                format!("EXECUTE binds `{key}` twice"),
-            ));
+            return Err(refused("execute", format!("EXECUTE binds `{key}` twice")));
         }
         bound.push(&parameter.key);
         if !is_literal(literal) {
@@ -156,18 +157,28 @@ pub(crate) fn execute(
     Ok((sql, scripted(catalog, "execute")?))
 }
 
-/// The parameter `payload`, a whole value of a VALUES row filling `column`, as the BigQuery named parameter `@pN` for DuckDB's `?`, `?N` or `$N`, or `@name` for `$name`, bound in `bound` with the column's type; a refusal where one key fills columns of two types.
+/// The parameter `payload`, a whole value of a VALUES row filling `column`, as the BigQuery named parameter `@pN` for DuckDB's `?`, `?N` or `$N`, or `@name` for `$name`, with the parameter to add to `bound` when it is new, typed as the column; a refusal where one key fills columns of two types, or a bare `?` takes a number already bound.
 pub(crate) fn bind(
     payload: &Value,
     (column, data_type): (&str, DuckdbType),
-    bound: &mut Vec<Parameter>,
-) -> Result<String, Refusal> {
+    bound: &[Parameter],
+) -> Result<(String, Option<Parameter>), Refusal> {
     let key = match (
         payload["name"].as_str(),
         payload["index"].as_u64(),
         payload["style"].as_str(),
     ) {
-        (None, None, Some("Question")) => (bound.len() + 1).to_string(),
+        (None, None, Some("Question")) => {
+            let next = (bound.len() + 1).to_string();
+            if bound.iter().any(|parameter| parameter.key == next) {
+                return Err(refused(
+                    "parameter",
+                    "a bare ? follows a numbered parameter, which DuckDB numbers otherwise"
+                        .to_owned(),
+                ));
+            }
+            next
+        }
         (None, Some(index), Some("Question" | "Dollar")) => index.to_string(),
         (Some(name), None, Some("Dollar")) if plain(name) && payload["quoted"] != true => {
             name.to_owned()
@@ -183,21 +194,23 @@ pub(crate) fn bind(
         Ok(number) => format!("p{number}"),
         Err(_) => key.clone(),
     };
-    match bound.iter().find(|parameter| parameter.key == key) {
+    let new = match bound.iter().find(|parameter| parameter.key == key) {
         Some(parameter) if parameter.column.1 != data_type => {
             return Err(refused(
                 "parameter",
-                format!("the parameter `{key}` fills columns of two types, which DuckDB types it from one of"),
+                format!(
+                    "the parameter `{key}` fills columns of two types, which DuckDB types it from one of"
+                ),
             ));
         }
-        Some(_) => {}
-        None => bound.push(Parameter {
+        Some(_) => None,
+        None => Some(Parameter {
             key,
             name: name.clone(),
             column: (column.to_owned(), data_type),
         }),
-    }
-    Ok(format!("@{name}"))
+    };
+    Ok((format!("@{name}"), new))
 }
 
 /// Whether `name` is a lowercase identifier BigQuery writes as a parameter name unquoted.

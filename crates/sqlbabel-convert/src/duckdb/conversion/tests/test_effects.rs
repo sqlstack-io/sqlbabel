@@ -514,6 +514,14 @@ fn given_a_transaction_or_variable_bigquery_runs_otherwise_when_converted_then_i
             expected_reason: "binds a query parameter",
         },
         EffectRefuseTestCase {
+            description: "a bare ? after a numbered parameter of its number",
+            statements: &[
+                "PREPARE p AS INSERT INTO t VALUES (?2, ?)",
+                "EXECUTE p(4, 'w')",
+            ],
+            expected_reason: "a bare ? follows a numbered parameter",
+        },
+        EffectRefuseTestCase {
             description: "PREPARE after another statement",
             statements: &[
                 "INSERT INTO t VALUES (4, 'w')",
