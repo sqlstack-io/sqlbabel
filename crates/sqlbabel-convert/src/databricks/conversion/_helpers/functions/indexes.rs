@@ -173,11 +173,15 @@ fn elt(values: &[Emitted]) -> Option<Emitted> {
     Some(typed(sql, DatabricksType::String))
 }
 
-/// `a[i]` of an array by an integer up to INT, or by a BIGINT inside INT's range, counting from 0 and raising past either end as Databricks does, or `m[k]` of a map, NULL for a key it lacks, an integer key of a STRING-keyed map read as its decimal text; `None` outside those.
+/// `a[i]` of an array, or of an array of structs, by an integer up to INT, or by a BIGINT inside INT's range, counting from 0 and raising past either end as Databricks does, or `m[k]` of a map, NULL for a key it lacks, an integer key of a STRING-keyed map read as its decimal text; `None` outside those.
 pub(crate) fn subscripted(value: &Emitted, index: &Emitted) -> Option<Emitted> {
     match value.data_type {
-        DatabricksType::Array(element) => {
-            let element = known(element)?;
+        DatabricksType::Array(_) | DatabricksType::StructArray(_) => {
+            let element = match value.data_type {
+                DatabricksType::StructArray(fields) => DatabricksType::Struct(fields),
+                DatabricksType::Array(element) => known(element)?.scalar(),
+                _ => return None,
+            };
             let (a, i) = (&value.sql, &index.sql);
             let narrowed = match index.data_type {
                 DatabricksType::BigInt => format!(
@@ -194,7 +198,7 @@ pub(crate) fn subscripted(value: &Emitted, index: &Emitted) -> Option<Emitted> {
                      WHEN {i} < 0 OR {i} >= len({a}) THEN error('{ARGUMENT_REJECTED}: {INDEX_BOUNDS_ERROR}') \
                      ELSE list_extract({a}, {i} + 1) END"
                 ),
-                element.scalar(),
+                element,
             ))
         }
         DatabricksType::Map(key, entry) => {

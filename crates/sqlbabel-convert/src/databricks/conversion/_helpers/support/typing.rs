@@ -40,6 +40,13 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
         "array" => {
             let payload = understood(node, "data_type", &["data_type", "element_type"])?;
             let element = databricks_type(field(payload, "element_type"))?;
+            if let DatabricksType::Array(inner) = element {
+                return DatabricksType::nested_array(inner)
+                    .filter(|_| inner != Element::Null)
+                    .ok_or_else(|| {
+                        refusal("no rule maps arrays of arrays of this element type to DuckDB")
+                    });
+            }
             if let DatabricksType::Struct(fields) = element {
                 return DatabricksType::struct_array(fields).ok_or_else(|| {
                     cast_refusal(
@@ -296,8 +303,11 @@ pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
         (from, T::Boolean) if from.is_integral() => true,
         (T::Decimal { .. }, T::Decimal { .. }) | (T::Float, T::Double) => true,
         (T::Date, T::Timestamp | T::TimestampNtz) | (T::TimestampNtz, T::Timestamp) => true,
-        (T::Array(Element::Null), T::Array(_) | T::StructArray(_)) => true,
-        (T::Array(from), T::Array(to)) => same_cast(from.scalar(), to.scalar()),
+        (T::Array(Element::Null), T::Array(_) | T::StructArray(_) | T::NestedArray(_)) => true,
+        (T::NestedArray(Element::Null), T::NestedArray(_)) => true,
+        (T::Array(from), T::Array(to)) | (T::NestedArray(from), T::NestedArray(to)) => {
+            same_cast(from.scalar(), to.scalar())
+        }
         (T::Map(Element::Null, Element::Null), T::Map(..)) => true,
         (T::Map(from_key, from_value), T::Map(to_key, to_value)) => {
             from_key == to_key && same_cast(from_value.scalar(), to_value.scalar())

@@ -199,6 +199,21 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null, a DOUBLE as Java's Double.toString writes it, a TIMESTAMP to the millisecond with a Z."
 
 [[comparator.type_equality]]
+snowflake = "STRUCT<a: INT, b: ARRAY<INT>, c: MAP<STRING, INT>, d: STRUCT<e: STRING>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null, an array and a map of integers as JSON of their elements' text, and a nested struct as a JSON object of its own."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<start: TIMESTAMP, end: TIMESTAMP>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of the window's start and end, each TIMESTAMP to the millisecond with a Z."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<start: TIMESTAMP_NTZ, end: TIMESTAMP_NTZ>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of the window's start and end, each TIMESTAMP_NTZ to the millisecond without a zone."
+
+[[comparator.type_equality]]
 snowflake = "STRUCT<d: DATE, t: TIMESTAMP, b: BOOLEAN>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null, a TIMESTAMP to the millisecond with a Z."
@@ -212,6 +227,16 @@ reason = "Compared by Databricks's text: a JSON object of each field's text in d
 snowflake = "STRUCT<x1: INT>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "ARRAY<ARRAY<INT>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of each array as a JSON list with each element written as a string, a NULL array or element as null."
+
+[[comparator.type_equality]]
+snowflake = "ARRAY<ARRAY<STRING>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of each array as a JSON list of its strings, with quotes and backslashes escaped."
 
 [[comparator.type_equality]]
 snowflake = "ARRAY<STRUCT<key: STRING NOT NULL, value: INT>>"
@@ -232,6 +257,11 @@ reason = "Compared by Databricks's text: a JSON list of each struct as a JSON ob
 snowflake = "ARRAY<STRUCT<x1: INT, x2: STRING>>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON list of each struct as a JSON object of its fields' text in declared order, a NULL field or element as null."
+
+[[comparator.type_equality]]
+snowflake = "ARRAY<STRUCT<p: ARRAY<INT>, q: STRING>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of each struct as a JSON object of its fields' text in declared order, an array field as a JSON list of its elements' text quoted, a NULL field or element as null."
 
 [[comparator.type_equality]]
 snowflake = "STRUCT<x1: INT NOT NULL>"
@@ -761,7 +791,7 @@ reason = "Every value of type TIMESTAMP, or holding one, converts as DuckDB read
 # last of repeated keys. The converted SQL reads only JSON both are shown to read alike and raises otherwise.
 
 [divergences.json_fidelity]
-constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:j_s_o_n_extract", "fn:FROM_JSON", "fn:TO_JSON", "fn:SCHEMA_OF_JSON", "fn:VARIANT_GET", "fn:TRY_VARIANT_GET", "fn:TO_VARIANT_OBJECT", "fn:SCHEMA_OF_VARIANT"]
+constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:j_s_o_n_extract", "fn:FROM_JSON", "fn:TO_JSON", "fn:SCHEMA_OF_JSON", "fn:VARIANT_GET", "fn:TRY_VARIANT_GET", "fn:TO_VARIANT_OBJECT", "fn:SCHEMA_OF_VARIANT", "fn:SCHEMA_OF_VARIANT_AGG", "fn:SCHEMA_OF_JSON_AGG"]
 replay = "warn"
 default = "allow"
 failure = "loud"

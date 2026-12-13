@@ -35,6 +35,7 @@ pub(crate) fn array_rewrite(name: &str) -> Option<Rewrite> {
         "ARRAY_APPEND" => array_append,
         "ARRAY_PREPEND" => array_prepend,
         "ARRAY_COMPACT" => array_compact,
+        "FLATTEN" => flatten,
         "REVERSE" => array_reverse,
         "ARRAY_DISTINCT" => array_distinct,
         "ARRAY_UNION" => array_union,
@@ -132,8 +133,18 @@ fn zipped_name(argument: &Value, site: Site<'_>) -> Result<Option<String>, Refus
     })
 }
 
-/// `array(a, b, ...)`: a DuckDB list of the arguments' common type; `array()` holds VOID, and structs widen field by field.
+/// `array(a, b, ...)`: a DuckDB list of the arguments' common type; `array()` holds VOID, structs widen field by field, and arrays to their elements' common type.
 fn construct(values: &[Emitted]) -> Option<Emitted> {
+    if let Some(element) = common_array(values) {
+        let items: Vec<String> = values
+            .iter()
+            .map(|value| as_type(value, DatabricksType::Array(element)))
+            .collect();
+        return Some(typed(
+            format!("[{}]", items.join(", ")),
+            DatabricksType::nested_array(element)?,
+        ));
+    }
     if let Some(fields) = common_struct(values) {
         let items: Vec<String> = values
             .iter()
@@ -153,6 +164,24 @@ fn construct(values: &[Emitted]) -> Option<Emitted> {
         format!("[{}]", items.join(", ")),
         DatabricksType::Array(element),
     ))
+}
+
+/// The element type that arrays and NULLs widen to, as Databricks types an array of them, VOID when every array is `array()`; `None` without an array or with any other value.
+fn common_array(values: &[Emitted]) -> Option<Element> {
+    let mut elements: Vec<Emitted> = Vec::new();
+    for value in values {
+        match value.data_type {
+            DatabricksType::Array(element) => {
+                elements.push(typed(String::new(), element.scalar()));
+            }
+            DatabricksType::Null => {}
+            _ => return None,
+        }
+    }
+    match elements.is_empty() {
+        true => None,
+        false => Element::of(common_type(&elements)?),
+    }
 }
 
 /// The struct that structs of the same field names and NULLs widen to, each field to its values' common type, as Databricks types an array of them; `None` without a struct or with any other value.
@@ -191,7 +220,9 @@ fn size(values: &[Emitted]) -> Option<Emitted> {
             DatabricksType::Int,
         ));
     }
-    element(array)?;
+    if !matches!(array.data_type, DatabricksType::StructArray(_)) {
+        element(array)?;
+    }
     Some(typed(
         format!("CAST(len({}) AS INTEGER)", array.sql),
         DatabricksType::Int,
@@ -498,6 +529,21 @@ fn array_compact(values: &[Emitted]) -> Option<Emitted> {
             array.sql
         ),
         array.data_type,
+    ))
+}
+
+/// `FLATTEN(a)` of an array of arrays: their elements in order, NULL when the array or any array in it is NULL.
+fn flatten(values: &[Emitted]) -> Option<Emitted> {
+    let [array] = values else { return None };
+    let DatabricksType::NestedArray(element) = array.data_type else {
+        return None;
+    };
+    Some(typed(
+        format!(
+            "CASE WHEN list_bool_or(list_transform({a}, lambda {LAMBDA_ELEMENT}: {LAMBDA_ELEMENT} IS NULL)) THEN NULL ELSE flatten({a}) END",
+            a = array.sql
+        ),
+        DatabricksType::Array(element),
     ))
 }
 

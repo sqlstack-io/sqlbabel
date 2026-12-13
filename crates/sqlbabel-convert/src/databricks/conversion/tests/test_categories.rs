@@ -154,8 +154,8 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
-            description: "DATE_FORMAT with a column pattern, outside its rewrite and never recorded as a rejection, lacks a rule",
-            query: "SELECT date_format(DATE'2016-07-30', s) AS r FROM input",
+            description: "DATE_FORMAT of a TIME with a column pattern, outside its rewrite and never recorded as a rejection, lacks a rule",
+            query: "SELECT date_format(TIME'12:34:56', s) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
@@ -221,9 +221,9 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             expected_key: "fn:ARRAY_SORT",
         },
         RefusedConstructTestCase {
-            description: "a grouped window() the SELECT list reads as `window` is fn:WINDOW, not the column read",
+            description: "a grouped window() of a duration no rule reads, which the SELECT list reads as `window`, is fn:WINDOW, not the column read",
             query: "SELECT window_time(window) AS r, n FROM (SELECT window, count(*) AS n FROM input \
-                    GROUP BY window(CAST(s AS TIMESTAMP), '5 minutes'))",
+                    GROUP BY window(CAST(s AS TIMESTAMP), '1 month'))",
             expected_key: "fn:WINDOW",
         },
         RefusedConstructTestCase {
