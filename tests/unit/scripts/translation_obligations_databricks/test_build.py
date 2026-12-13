@@ -186,7 +186,6 @@ def test_given_a_declared_type_combination_when_building_then_only_loud_same_typ
     arguments: list[str] = declared_root(
         root=tmp_path, other=test_case.other, failure=test_case.failure, digest=test_case.digest
     )
-
     code: int = run_build(arguments)
 
     rows: list[dict[str, str | list[str]]] = tomllib.loads(
@@ -199,6 +198,57 @@ def test_given_a_declared_type_combination_when_building_then_only_loud_same_typ
         "db.functions.abs.t001",
         test_case.expected_cases,
         test_case.expected_reason,
+    ), test_case.description
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DeclaredTestCase(
+            description="a loud divergence whose same-typed case recorded rows: it stands in",
+            other=SAME,
+            failure="loud",
+            digest=DECLARED_SHA256,
+            expected_cases=("cases/translation/functions/abs.toml#t003",),
+            expected_reason=False,
+            other_outcome="rows",
+        ),
+        DeclaredTestCase(
+            description="a loud divergence whose stand-in recorded an error: its own case, same id",
+            other=SAME,
+            failure="loud",
+            digest=DECLARED_SHA256,
+            expected_cases=OWN,
+            expected_reason=False,
+            other_outcome="error",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_declared_type_combination_when_building_with_receipts_then_only_a_stand_in_that_recorded_rows_stands_in(
+    tmp_path: Path, test_case: DeclaredTestCase
+) -> None:
+    arguments: list[str] = declared_root(
+        root=tmp_path, other=test_case.other, failure=test_case.failure, digest=test_case.digest
+    )
+    run_build(arguments)
+    hashes: Path = tmp_path / "hashes.json"
+    hashes.write_text(f'[{{"case_hash": "h3", "case_reference": "{ABS_REFERENCE}#t003"}}]')
+    (tmp_path / "receipts").mkdir()
+    (tmp_path / "receipts" / "h3.json").write_text(f'{{"outcome": "{test_case.other_outcome}"}}')
+
+    code: int = run_build(
+        [*arguments, "--hashes", str(hashes), "--receipts", str(tmp_path / "receipts")]
+    )
+
+    rows: list[dict[str, str | list[str]]] = tomllib.loads(
+        (tmp_path / "out" / "functions.toml").read_text()
+    )["obligation"]
+    first: dict[str, str | list[str]] = rows[0]
+    assert (code, first["id"], tuple(first["cases"])) == (
+        0,
+        "db.functions.abs.t001",
+        test_case.expected_cases,
     ), test_case.description
 
 
