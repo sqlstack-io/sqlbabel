@@ -55,6 +55,7 @@ use crate::snowflake::conversion::_helpers::expressions::strings::{
     initcap, jaro_winkler, repeat, text_contains, text_md5, text_operand, text_sha2, trim_call,
     try_hex_decode,
 };
+use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
     add_months, convert_timezone, current_time, date_add, date_diff_call, date_from_parts_call,
     date_part, date_trunc, day_name, last_day, months_between, temporal_text,
@@ -82,7 +83,7 @@ use crate::snowflake::conversion::constants::{
     SUM_FLOAT, TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX,
     VARIANT_MAX,
 };
-use sqlbabel_policy::policy::constants::{NUMERIC_RANGE, SESSION_TIMEZONE_UTC};
+use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 
 /// The suffix of LEAST and GREATEST forms that skip NULL arguments.
 const IGNORE_NULLS_SUFFIX: &str = "_IGNORE_NULLS";
@@ -653,12 +654,18 @@ fn sum_type(
     }
 }
 
-/// TO_TIMESTAMP_LTZ: of text alone, read as a cast of it is; of a number, a TIMESTAMP_NTZ, a DATE or text with a format, the wall time TO_TIMESTAMP_NTZ reads, as an instant in the session's time zone, which the conversion holds as UTC.
+/// TO_TIMESTAMP_LTZ: of text alone, read as a cast of it is; of a DATE, cast as one is; of a number, a TIMESTAMP_NTZ or text with a format, the wall time TO_TIMESTAMP_NTZ reads, cast to TIMESTAMP_LTZ in the session's time zone, which the conversion holds as UTC.
 fn local_timestamp(
     parts: &[Value],
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    let local = |from: &Emitted, precision| {
+        let to = SnowflakeType::TimestampLtz { precision };
+        temporal_cast(&from.sql, (from.data_type, to), (site.context, construct))
+            .map(|sql| Emitted::new(sql, to))
+            .map_err(|reason| outside_conditions(construct.clone(), reason))
+    };
     if let [value] = parts {
         let operand = convert_expression(value, site)?;
         match operand.data_type {
@@ -671,9 +678,8 @@ fn local_timestamp(
                 )
                 .map_err(|reason| outside_conditions(construct.clone(), reason));
             }
-            SnowflakeType::Number { .. }
-            | SnowflakeType::TimestampNtz { .. }
-            | SnowflakeType::Date => {}
+            SnowflakeType::Date => return local(&operand, 9),
+            SnowflakeType::Number { .. } | SnowflakeType::TimestampNtz { .. } => {}
             other => {
                 return Err(outside_conditions(
                     construct.clone(),
@@ -689,11 +695,7 @@ fn local_timestamp(
             format!("TO_TIMESTAMP_LTZ read as {}", wall.data_type),
         ));
     };
-    diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
-    Ok(Emitted::new(
-        format!("({} AT TIME ZONE 'UTC')", wall.sql),
-        SnowflakeType::TimestampLtz { precision },
-    ))
+    local(&wall, precision)
 }
 
 /// TO_TIMESTAMP_TZ, TO_TIMESTAMP_LTZ and TRY_TO_TIMESTAMP_LTZ of text, read as a cast of it is.

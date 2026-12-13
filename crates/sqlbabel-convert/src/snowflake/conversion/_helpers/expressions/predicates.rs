@@ -11,7 +11,9 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::snowflake::conversion::_helpers::expressions::operators::{
     comparable, same_family, temporal_text_literal,
 };
-use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+use crate::snowflake::conversion::_helpers::expressions::scalar::{
+    calls_volatile, convert_expression,
+};
 use crate::snowflake::conversion::_helpers::queries::query::convert_query;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
@@ -175,8 +177,16 @@ fn tuple_in(tuple: &Value, payload: &Payload, site: Site<'_>) -> Result<Emitted,
         return in_subquery(values, (query, negated), site);
     }
     let _rule = site.context.log.rule(IN_LIST);
+    let items = list(payload, "expressions");
+    if items.len() > 1 && calls_volatile(tuple, site.context) {
+        return Err(outside_conditions(
+            construct,
+            "IN of a tuple calling a volatile function, which the converted SQL calls once per item"
+                .to_owned(),
+        ));
+    }
     let mut alternatives: Vec<String> = Vec::new();
-    for item in list(payload, "expressions") {
+    for item in items {
         let row = match node_kind(item) {
             Some((TUPLE_KIND, row)) => tuple_items(row, site)?,
             _ => Vec::new(),
