@@ -19,7 +19,7 @@ use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::results::main::load_result::load_result;
 use crate::results::models::{RecordedOutcome, SessionDefaults, StoredResult};
-use crate::verify::_helpers::judge::relied_comparator;
+use crate::verify::main::case_comparator::case_comparator;
 use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::main::session_check::session_check;
 use crate::verify::models::SessionCheck;
@@ -188,7 +188,7 @@ fn recorded_verdict(
             (verdict, None)
         }
         (Some(recorded), Ok(rows)) => {
-            let comparator = relied_comparator(policy, conversion.1, case.family.as_deref());
+            let comparator = case_comparator(policy, conversion.1, case);
             match compare_with_replay(recorded, &rows, case.order, &comparator) {
                 Ok(()) if case.expected_divergence.is_some() => {
                     let reason =

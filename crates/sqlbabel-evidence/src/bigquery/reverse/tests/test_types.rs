@@ -134,3 +134,20 @@ fn relied(divergences: &[&str]) -> Provenance {
     }
     provenance
 }
+
+/// Differences in the first column and its neighbor, in ULPs.
+pub(crate) struct RoundingTestCase {
+    pub description: &'static str,
+    pub converter: &'static FixedConversion,
+    pub first: u64,
+    pub second: u64,
+    pub expected_verdict: &'static str,
+    pub expected_limit: Option<u64>,
+}
+
+/// A query and the recording key's original SQL.
+pub(crate) struct ScriptTestCase {
+    pub description: &'static str,
+    pub query: &'static str,
+    pub expected_script: &'static str,
+}

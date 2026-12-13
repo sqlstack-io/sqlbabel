@@ -2,9 +2,13 @@
 
 use crate::bigquery::reverse::_helpers::reverse_result_key::{recorded_script, reverse_result_key};
 use crate::bigquery::reverse::constants::RECORDED_DIALECT;
-use crate::bigquery::reverse::tests::helpers::{picked, raised, reverse_verdict, rows, tag};
+use crate::bigquery::reverse::tests::helpers::{
+    picked, raised, reverse_verdict, rows, script, tag,
+};
 use crate::bigquery::reverse::tests::test_types::FixedConversion;
-use crate::bigquery::reverse::tests::test_types::{PickTestCase, ReverseTestCase};
+use crate::bigquery::reverse::tests::test_types::{
+    PickTestCase, ReverseTestCase, RoundingTestCase, ScriptTestCase,
+};
 use crate::verify::models::ErrorCheck;
 
 const ADD: &str = "SELECT x1 + 1 AS r FROM input ORDER BY ordinal";
@@ -15,31 +19,6 @@ const PLAIN: FixedConversion = FixedConversion {
     divergences: &[],
     setup: &[],
 };
-
-#[test]
-fn given_gamma_rounding_when_verified_then_only_its_column_has_the_sixteen_ulp_bound() {
-    let gamma = FixedConversion {
-        divergences: &["gamma_rounding"],
-        ..PLAIN
-    };
-    let query = "SELECT 1.0::DOUBLE AS r, 1.0::DOUBLE AS c FROM input WHERE x1 IS NOT NULL";
-    for (converter, first, second, expected) in [
-        (&gamma, 16, 0, "passed"),
-        (&gamma, 17, 0, "failed"),
-        (&gamma, 0, 1, "failed"),
-        (&PLAIN, 1, 0, "failed"),
-    ] {
-        let shifted = |n: u64| f64::from_bits(1_f64.to_bits() + n).to_string();
-        let answer = serde_json::json!({
-            "state": "SUCCEEDED",
-            "columns": [{"name":"r", "type":"FLOAT64"}, {"name":"c", "type":"FLOAT64"}],
-            "rows": [[shifted(first), shifted(second)]], "row_count": 1,
-        });
-        let (result, _, _) = reverse_verdict((query, None), (converter, Some(answer)), converter);
-        assert_eq!(tag(&result.verdict), expected, "{:?}", result.verdict);
-        assert_eq!(result.float64_ulps, (expected == "passed").then_some(16));
-    }
-}
 
 const INT64_RAISE: FixedConversion = FixedConversion {
     sql: CONVERTED,
@@ -469,23 +448,91 @@ fn given_a_conversion_picking_one_rows_value_when_verified_then_each_engines_pic
     }
 }
 
-/// The script BigQuery records for `conversion`.
-fn script(conversion: &FixedConversion) -> String {
-    let setup: Vec<String> = conversion
-        .setup
-        .iter()
-        .map(|sql| (*sql).to_owned())
-        .collect();
-    recorded_script(&setup, conversion.sql)
+#[test]
+fn given_a_conversion_with_no_setup_when_keyed_then_its_key_is_the_one_its_query_alone_had() {
+    let test_cases = [ScriptTestCase {
+        description: "no definitions",
+        query: CONVERTED,
+        expected_script: CONVERTED,
+    }];
+    for test_case in test_cases {
+        let key = reverse_result_key("form.toml#t001", &recorded_script(&[], test_case.query));
+        assert_eq!(
+            key,
+            crate::results::main::content_sha256::content_sha256(
+                format!(
+                    "sqlbabel-reverse/1\nform.toml#t001\n{}",
+                    test_case.expected_script
+                )
+                .as_bytes()
+            ),
+            "{}",
+            test_case.description
+        );
+    }
 }
 
 #[test]
-fn given_a_conversion_with_no_setup_when_keyed_then_its_key_is_the_one_its_query_alone_had() {
-    let key = reverse_result_key("form.toml#t001", &recorded_script(&[], CONVERTED));
-    assert_eq!(
-        key,
-        crate::results::main::content_sha256::content_sha256(
-            format!("sqlbabel-reverse/1\nform.toml#t001\n{CONVERTED}").as_bytes()
-        )
-    );
+fn given_gamma_rounding_when_verified_then_only_its_column_has_the_sixteen_ulp_bound() {
+    const GAMMA: FixedConversion = FixedConversion {
+        divergences: &["gamma_rounding"],
+        ..PLAIN
+    };
+    let query = "SELECT 1.0::DOUBLE AS r, 1.0::DOUBLE AS c FROM input WHERE x1 IS NOT NULL";
+    let test_cases = [
+        RoundingTestCase {
+            description: "at the limit",
+            converter: &GAMMA,
+            first: 16,
+            second: 0,
+            expected_verdict: "passed",
+            expected_limit: Some(16),
+        },
+        RoundingTestCase {
+            description: "above the limit",
+            converter: &GAMMA,
+            first: 17,
+            second: 0,
+            expected_verdict: "failed",
+            expected_limit: None,
+        },
+        RoundingTestCase {
+            description: "neighbor stays exact",
+            converter: &GAMMA,
+            first: 0,
+            second: 1,
+            expected_verdict: "failed",
+            expected_limit: None,
+        },
+        RoundingTestCase {
+            description: "unrelated call stays exact",
+            converter: &PLAIN,
+            first: 1,
+            second: 0,
+            expected_verdict: "failed",
+            expected_limit: None,
+        },
+    ];
+    for test_case in test_cases {
+        let converter = test_case.converter;
+        let shifted = |n: u64| f64::from_bits(1_f64.to_bits() + n).to_string();
+        let answer = serde_json::json!({
+            "state": "SUCCEEDED",
+            "columns": [{"name":"r", "type":"FLOAT64"}, {"name":"c", "type":"FLOAT64"}],
+            "rows": [[shifted(test_case.first), shifted(test_case.second)]], "row_count": 1,
+        });
+        let (result, _, _) = reverse_verdict((query, None), (converter, Some(answer)), converter);
+        assert_eq!(
+            tag(&result.verdict),
+            test_case.expected_verdict,
+            "{}: {:?}",
+            test_case.description,
+            result.verdict
+        );
+        assert_eq!(
+            result.float64_ulps, test_case.expected_limit,
+            "{}",
+            test_case.description
+        );
+    }
 }

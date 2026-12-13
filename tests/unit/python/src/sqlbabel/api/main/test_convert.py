@@ -217,14 +217,25 @@ def test_given_the_same_options_when_converting_then_the_report_is_the_command_l
     assert conversion.setup == tuple(conversion.report["setup"])
 
 
-def test_given_a_duckdb_call_bigquery_has_no_function_for_when_converted_then_setup_defines_it_apart() -> (
-    None
-):
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase(
+            description="two calls need one temporary function",
+            sql="SELECT gcd(12, 18) AS r, gcd(4, 6) AS s",
+            expected_converted=True,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_duckdb_call_bigquery_has_no_function_for_when_converted_then_setup_defines_it_apart(
+    test_case: BindCheckTestCase,
+) -> None:
     conversion: Conversion = sqlbabel.convert(
-        sql="SELECT gcd(12, 18) AS r, gcd(4, 6) AS s",
+        sql=test_case.sql,
         options=ConvertOptions(no_config=True, dialect="duckdb", target="bigquery"),
     )
-    assert conversion.converted
+    assert conversion.converted is test_case.expected_converted
     assert len(conversion.setup) == 1
     assert conversion.setup[0].startswith("CREATE TEMP FUNCTION sqlbabel_")
     assert "LANGUAGE js" in conversion.setup[0]

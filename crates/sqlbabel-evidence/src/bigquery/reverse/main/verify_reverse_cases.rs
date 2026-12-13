@@ -11,7 +11,7 @@ use crate::bigquery::reverse::_helpers::reverse_judge::reverse_judge;
 use crate::cases::models::CaseRole;
 use crate::errors::EvidenceError;
 use crate::results::main::recorded_hashes::recorded_hashes;
-use crate::verify::_helpers::judge::relied_float64_ulps;
+use crate::verify::main::case_comparator::case_comparator;
 use crate::verify::main::claim_verdicts::claim_verdicts;
 use crate::verify::models::{CaseVerdict, Verdict, VerifyInputs, VerifyReport};
 
@@ -52,9 +52,11 @@ pub fn verify_reverse_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, Ev
             reference: case.reference.clone(),
             hash: judged.key,
             float64_ulps: match (&judged.verdict, &judged.provenance) {
-                (Verdict::Passed, Some(provenance)) => {
-                    Some(relied_float64_ulps(policy, provenance, case)).filter(|ulps| *ulps > 0)
-                }
+                (Verdict::Passed, Some(provenance)) => case_comparator(policy, provenance, case)
+                    .float64_column_ulps
+                    .values()
+                    .copied()
+                    .max(),
                 _ => None,
             },
             verdict: judged.verdict,

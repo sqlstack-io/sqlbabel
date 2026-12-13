@@ -7,7 +7,7 @@ use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::support::guards::doubled;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
-use crate::duckdb::conversion::constants::JAVASCRIPT_RULE;
+use crate::duckdb::conversion::constants::{BIGINT_BITS, JAVASCRIPT_RULE, UINT_BITS};
 use crate::duckdb::conversion::models::{DuckdbType, Emitted};
 
 /// What a function's arguments must be for its JavaScript port to take them.
@@ -19,6 +19,8 @@ enum Arguments {
     Texts,
     /// Two texts and an optional cutoff DuckDB casts to DOUBLE, 0 when absent.
     TextsAndCutoff,
+    /// One DOUBLE and whether to return its log gamma.
+    Gamma(&'static str),
     /// Two DOUBLEs.
     Doubles,
 }
@@ -51,6 +53,16 @@ pub(crate) fn javascript_function(
             Arguments::TextsAndCutoff,
             DuckdbType::Double,
         ),
+        "gamma" => (
+            "sqlbabel_gamma",
+            Arguments::Gamma("FALSE"),
+            DuckdbType::Double,
+        ),
+        "lgamma" => (
+            "sqlbabel_gamma",
+            Arguments::Gamma("TRUE"),
+            DuckdbType::Double,
+        ),
         "nextafter" => ("sqlbabel_nextafter", Arguments::Doubles, DuckdbType::Double),
         _ => return None,
     };
@@ -75,6 +87,10 @@ fn called(
                 written.push(doubled(name, argument)?.sql);
                 continue;
             }
+            (Arguments::Gamma(_), 0) => {
+                written.push(doubled(name, argument)?.sql);
+                continue;
+            }
             (Arguments::Doubles, 0 | 1) => {
                 matches!(argument.data_type, DuckdbType::Double | DuckdbType::Null)
             }
@@ -92,6 +108,7 @@ fn called(
         written.push(argument.sql.clone());
     }
     match (arguments, args.len()) {
+        (Arguments::Gamma(logarithm), 1) => written.push(logarithm.to_owned()),
         (Arguments::TextsAndCutoff, 2) => written.push("0.0".to_owned()),
         (Arguments::TextsAndCutoff, 3) | (_, 2) => {}
         _ => return Err(arity(name, args.len())),
@@ -107,8 +124,8 @@ fn called(
 /// Whether DuckDB binds an integer of `data_type` to a function's BIGINT overload: one BIGINT holds, as UBIGINT and HUGEINT bind the HUGEINT overload.
 fn binds_bigint(data_type: DuckdbType) -> bool {
     match data_type {
-        DuckdbType::Signed { bits } => bits <= 64,
-        DuckdbType::Unsigned { bits } => bits <= 32,
+        DuckdbType::Signed { bits } => bits <= BIGINT_BITS,
+        DuckdbType::Unsigned { bits } => bits <= UINT_BITS,
         DuckdbType::Null => true,
         _ => false,
     }

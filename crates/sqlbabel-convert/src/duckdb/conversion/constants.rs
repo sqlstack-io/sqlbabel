@@ -712,11 +712,9 @@ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
     ("sqlbabel_jaro_similarity", JARO_HELPER),
     ("sqlbabel_jaro_winkler_similarity", JARO_WINKLER_HELPER),
     ("sqlbabel_nextafter", NEXTAFTER_HELPER),
-    ("sqlbabel_gamma", GAMMA_HELPER),
+    (GAMMA_NAME, GAMMA_HELPER),
 ];
-/// With z in [-1/2, 1/2], evaluate 1/Gamma(1+z) in fixed point and use the recurrence to reach x.
-/// The descending coefficients are round(2^160 c_n), c_0 = 1 and n c_n = sum(k g_k c_(n-k), k=1..n),
-/// where g_1 is Euler's constant and g_k = (-1)^(k+1) zeta(k)/k from the series for -log Gamma(1+z).
+/// With z in [-1/2, 1/2], evaluate 1/Gamma(1+z) in fixed point and use the recurrence to reach x. The descending coefficients are round(2^160 c_n), c_0 = 1 and n c_n = sum(k g_k c_(n-k), k=1..n), where g_1 is Euler's constant and g_k = (-1)^(k+1) zeta(k)/k from the series for -log Gamma(1+z).
 const GAMMA_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_gamma(x FLOAT64, logarithm BOOL) RETURNS FLOAT64 LANGUAGE js AS r"""
 if (x === null || Number.isNaN(x) || x === Infinity) return x;
 if (x === -Infinity || (x < 0 && Number.isInteger(x))) return logarithm ? Infinity : NaN;
@@ -1045,3 +1043,9 @@ const bits = view.getBigUint64(0);
 view.setBigUint64(0, (x < y) === (x > 0) ? bits + 1n : bits - 1n);
 return view.getFloat64(0);
 """"#;
+
+/// The helper shared by gamma and lgamma.
+pub const GAMMA_NAME: &str = "sqlbabel_gamma";
+/// Largest signed and unsigned widths whose whole domains fit BIGINT.
+pub const BIGINT_BITS: u8 = 64;
+pub const UINT_BITS: u8 = 32;

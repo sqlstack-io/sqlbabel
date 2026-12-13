@@ -57,3 +57,18 @@ pub(crate) struct EffectRefuseTestCase {
     pub(crate) statements: &'static [&'static str],
     pub(crate) expected_reason: &'static str,
 }
+
+/// A query with the rounding allowance on just its direct gamma results.
+pub(crate) struct GammaTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_columns: &'static [usize],
+}
+
+/// A helper call refused for its inputs or the view restriction.
+pub(crate) struct HelperRefusalTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) view: bool,
+    pub(crate) expected_reason: &'static str,
+}
