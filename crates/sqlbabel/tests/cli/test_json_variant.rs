@@ -51,6 +51,11 @@ fn given_databricks_json_text_no_variant_reads_when_running_then_duckdb_raises_a
             expected_mention: "a whole DECIMAL in a VARIANT",
         },
         RunErrorTestCase {
+            description: "FROM_JSON in FAILFAST mode raises Databricks's malformed-record error for a field its type cannot hold",
+            sql: r#"SELECT from_json(s, 'a INT', map('mode', 'FAILFAST')) AS r FROM VALUES ('{"a":"x"}') AS t(s)"#,
+            expected_mention: "Malformed JSON",
+        },
+        RunErrorTestCase {
             description: "FROM_JSON raises for a DATE field in year 0000",
             sql: "SELECT from_json(s, 'd DATE') AS r FROM VALUES ('{\"d\":\"0000-01-01\"}') AS t(s)",
             expected_mention: "FROM_JSON of a field holding JSON no recording shows",
@@ -177,6 +182,11 @@ fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_retur
             description: "colon paths on a VARIANT input column: a bracketed key, a nested index, a string cast to INT, a decimal cast to STRING from its text, and NULL for a missing key, another shape or NULL",
             sql: r#"WITH input AS (SELECT * FROM VALUES (1, CAST(parse_json('{"k k":1,"a":{"b":[true,"2"]},"n":1.50}') AS VARIANT)), (2, CAST(parse_json('[1]') AS VARIANT)), (3, CAST(NULL AS VARIANT)) AS input(ordinal, x1)) SELECT concat_ws('|', CAST(x1:['k k'] AS STRING), CAST(x1:a.b[1]::INT AS STRING), x1:n::STRING, CAST(x1:a.b[0] AS STRING), coalesce(CAST(x1:none AS STRING), '-')) AS r FROM input ORDER BY ordinal"#,
             expected_value: r#"Text("1|2|1.5|true|-"), Text("-"), Text("-")"#,
+        },
+        ChainValueTestCase {
+            description: "FROM_JSON reads nested ARRAY, MAP and STRUCT fields; a key in another case is absent, a failed INT field is NULL beside the fields that read, a top-level array is a struct of NULLs and empty text NULL",
+            sql: r#"SELECT concat_ws('|', CASE WHEN q.r IS NULL THEN 'null' ELSE 'row' END, coalesce(CAST(q.r.a AS STRING), '-'), coalesce(CAST(q.r.b[0] AS STRING), '-'), coalesce(CAST(q.r.c['k'] AS STRING), '-'), coalesce(q.r.d.e, '-')) AS v FROM (SELECT o, from_json(s, 'a INT, b ARRAY<INT>, c MAP<STRING, INT>, d STRUCT<e: STRING>') AS r FROM VALUES (1, '{"a":1,"b":[1,null,3],"c":{"k":2},"d":{"e":"x"}}'), (2, '{"A":2,"b":[4]}'), (3, '{"a":1.5,"c":{"k":5}}'), (4, '{"a":"2","d":{"e":"y"}}'), (5, '[1]'), (6, '') AS t(o, s)) AS q ORDER BY o"#,
+            expected_value: r#"Text("row|1|1|2|x"), Text("row|-|4|-|-"), Text("row|-|-|5|-"), Text("row|-|-|-|y"), Text("row|-|-|-|-"), Text("null|-|-|-|-")"#,
         },
         ChainValueTestCase {
             description: "SCHEMA_OF_VARIANT_AGG merges an object, an array and a string to VARIANT, and only NULL and JSON null to VOID",

@@ -199,6 +199,11 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null, a DOUBLE as Java's Double.toString writes it, a TIMESTAMP to the millisecond with a Z."
 
 [[comparator.type_equality]]
+snowflake = "STRUCT<a: INT, b: ARRAY<INT>, c: MAP<STRING, INT>, d: STRUCT<e: STRING>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null, an array and a map of integers as JSON of their elements' text, and a nested struct as a JSON object of its own."
+
+[[comparator.type_equality]]
 snowflake = "STRUCT<start: TIMESTAMP, end: TIMESTAMP>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of the window's start and end, each TIMESTAMP to the millisecond with a Z."

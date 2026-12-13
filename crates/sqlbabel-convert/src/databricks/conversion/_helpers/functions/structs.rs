@@ -61,7 +61,7 @@ pub(crate) fn interned(fields: &[(String, DatabricksType)]) -> &'static [StructF
     })
 }
 
-/// Whether DuckDB writes a field of `data_type` as Databricks writes it inside a struct: a scalar it renders, or an array of integers.
+/// Whether DuckDB writes a field of `data_type` as Databricks writes it inside a struct: a scalar it renders, an array of integers, a map from STRING to integers, or a struct of such fields.
 fn rendered_field(data_type: DatabricksType) -> bool {
     matches!(
         data_type,
@@ -71,6 +71,8 @@ fn rendered_field(data_type: DatabricksType) -> bool {
             | DatabricksType::Timestamp
             | DatabricksType::TimestampNtz
     ) || matches!(data_type, DatabricksType::Array(element) if element.scalar().is_integral())
+        || matches!(data_type, DatabricksType::Map(Element::String, item) if item.scalar().is_integral())
+        || matches!(data_type, DatabricksType::Struct(fields) if !fields.is_empty() && rendered_fields(fields))
         || Element::of(data_type).is_some_and(|element| RENDERED_ELEMENTS.contains(&element))
 }
 
@@ -159,7 +161,7 @@ pub(crate) fn struct_call(name: &str, args: &[Value], site: Site<'_>) -> Result<
     ))
 }
 
-/// A struct as Databricks returns it: a JSON object of each field's text in order, a DOUBLE as `double_text`, a DATE as `date_text`, a TIMESTAMP as `zulu_timestamp_text` and a TIMESTAMP_NTZ as `local_timestamp_text` write it, an array field as a JSON list of each element's text, a NULL field as `null`.
+/// A struct as Databricks returns it: a JSON object of each field's text in order, a DOUBLE as `double_text`, a DATE as `date_text`, a TIMESTAMP as `zulu_timestamp_text` and a TIMESTAMP_NTZ as `local_timestamp_text` write it, a map or struct field as `nested_text` writes it, an array field as a JSON list of each element's text, a NULL field as `null`.
 pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
     let member =
         |field: &StructField| format!("struct_extract({value}, {})", quoted_text(field.name));
@@ -167,6 +169,12 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
         .iter()
         .map(|field| {
             let name = serde_json::to_string(field.name).unwrap_or_default();
+            if let Some(text) = nested_text(&member(field), field.data_type) {
+                return format!(
+                    "{} || coalesce({text}, 'null')",
+                    quoted_text(&format!("{name}:"))
+                );
+            }
             if let DatabricksType::Array(_) = field.data_type {
                 return format!(
                     "{} || coalesce(CAST(to_json(list_transform({}, lambda {FIELD_ELEMENT}: CAST({FIELD_ELEMENT} AS VARCHAR))) AS VARCHAR), 'null')",
@@ -249,6 +257,18 @@ pub(crate) fn zulu_timestamp_text(value: &str, unwritten: &str) -> String {
              ELSE strftime({value}, '{JAVA_ISO_MILLIS}') || 'Z' END"
         ),
     )
+}
+
+/// A map from STRING to integers or a struct field as Databricks writes it inside a struct: a JSON object of each key and its value's text, raising for a key holding a control character as a STRING field does; a struct as [`struct_text`] writes it. `None` for any other type.
+fn nested_text(value: &str, data_type: DatabricksType) -> Option<String> {
+    match data_type {
+        DatabricksType::Map(Element::String, _) => Some(format!(
+            "CASE WHEN coalesce(list_bool_or(list_transform(map_keys({value}), lambda {FIELD_ELEMENT}: regexp_matches({FIELD_ELEMENT}, '{CONTROL_CHARACTERS}'))), FALSE) \
+             THEN error('{CONTROL_ERROR}') ELSE CAST(to_json(CAST({value} AS MAP(VARCHAR, VARCHAR))) AS VARCHAR) END"
+        )),
+        DatabricksType::Struct(fields) => Some(struct_text(value, fields)),
+        _ => None,
+    }
 }
 
 /// A TIMESTAMP_NTZ as Spark's JSON writer writes it, to the millisecond without a zone, NULL for NULL; a year outside 1 to 9999 raises, as no rule shows Databricks writing it.
