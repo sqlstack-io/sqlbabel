@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.75.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.75.0...v0.75.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **duckdb:** refuse BigQuery set operations that may merge 0.0 and -0.0 ([#687](https://github.com/sqlstack-io/sqlbabel/issues/687)) ([328d4d3](https://github.com/sqlstack-io/sqlbabel/commit/328d4d305ef79316f36c667d678063f8b2393bc5))
+
 ## [0.75.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.74.0...v0.75.0) (2026-12-12)
 
 
