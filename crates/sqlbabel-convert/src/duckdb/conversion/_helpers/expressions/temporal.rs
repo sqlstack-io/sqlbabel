@@ -7,13 +7,14 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::outside;
+use crate::duckdb::conversion::_helpers::support::tree::{outside, refused};
 use crate::duckdb::conversion::constants::{
     CLOCK_FIELD_DIGITS, FEBRUARY, HOURS_PER_DAY, INFINITY_TEXT, MAX_FRACTION_DIGITS, MAX_YEAR,
     MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, MINUTES_PER_HOUR,
-    NANOSECOND_DIGITS, NANOSECOND_ERROR, OFFSET_HOURS_LIMIT, SECONDS_PER_MINUTE,
+    NANOSECOND_DIGITS, NANOSECOND_ERROR, NANOSECOND_YEARS, OFFSET_HOURS_LIMIT, SECONDS_PER_MINUTE,
     SESSION_ZONE_DIVERGENCE, TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR,
-    TEXT_RAISE_DIVERGENCE, YEAR_DIGITS,
+    TEXT_RAISE_DIVERGENCE, TRY_NANOSECOND_REFUSAL, TRY_RANGE_REFUSAL, TRY_TEXT_REFUSAL,
+    YEAR_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -59,6 +60,7 @@ impl Clock {
 pub(crate) fn temporal_text(
     text: &str,
     target: DuckdbType,
+    try_cast: bool,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let reading = match target {
@@ -78,6 +80,7 @@ pub(crate) fn temporal_text(
             }
             Ok(constant(Constant::Temporal(sql), target))
         }
+        Reading::Outside if try_cast => Err(refused("try_cast", TRY_RANGE_REFUSAL.to_owned())),
         Reading::Outside => {
             site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "cast");
             Ok(constant(
@@ -85,7 +88,7 @@ pub(crate) fn temporal_text(
                 target,
             ))
         }
-        Reading::Unread => Err(outside(
+        Reading::Unread => Err(refused(
             "cast",
             format!(
                 "no rule reads `{text}` as a {} as DuckDB does",
@@ -123,6 +126,7 @@ pub(crate) fn unit_type(to: &Value) -> Option<(DuckdbType, usize)> {
 pub(crate) fn unit_cast(
     value: Emitted,
     (target, digits): (DuckdbType, usize),
+    try_cast: bool,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let unrounded = |source: DuckdbType| {
@@ -135,14 +139,19 @@ pub(crate) fn unit_cast(
         )
     };
     let nanoseconds = digits == NANOSECOND_DIGITS;
+    let ranged = try_cast && nanoseconds && target != DuckdbType::Time;
+    let out_of_range = || refused("try_cast", TRY_NANOSECOND_REFUSAL.to_owned());
     match (&value.constant, value.data_type) {
         (Some(Constant::Null), _) => Ok(constant(Constant::Null, target)),
+        (Some(Constant::Text(text)), DuckdbType::Varchar) if ranged && !nanosecond_year(text) => {
+            Err(out_of_range())
+        }
         (Some(Constant::Text(text)), DuckdbType::Varchar) => {
             let (kept, dropped) = split_fraction(text, MAX_FRACTION_DIGITS.min(digits));
             if dropped.bytes().all(|byte| byte == b'0') {
-                return temporal_text(&kept, target, site);
+                return temporal_text(&kept, target, try_cast, site);
             }
-            if !nanoseconds {
+            if !nanoseconds || try_cast {
                 return Err(unrounded(DuckdbType::Varchar));
             }
             site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "cast");
@@ -150,6 +159,9 @@ pub(crate) fn unit_cast(
                 Constant::Temporal(range_error(target, NANOSECOND_ERROR)),
                 target,
             ))
+        }
+        (_, DuckdbType::Varchar) if try_cast => {
+            Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned()))
         }
         (_, DuckdbType::Varchar) if nanoseconds && target != DuckdbType::TimestampTz => {
             site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
@@ -159,14 +171,35 @@ pub(crate) fn unit_cast(
                 true,
             ))
         }
-        (_, DuckdbType::Varchar) if nanoseconds => Err(outside(
+        (_, DuckdbType::Varchar) if nanoseconds => Err(refused(
             "cast",
             "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
                 .to_owned(),
         )),
+        (_, source) if source == target && ranged => Err(out_of_range()),
         (_, source) if source == target && nanoseconds => Ok(value),
         (_, source) => Err(unrounded(source)),
     }
+}
+
+/// Whether `text` starts with a year every instant of which DuckDB's nanosecond timestamps hold.
+fn nanosecond_year(text: &str) -> bool {
+    let (first, last) = NANOSECOND_YEARS;
+    let Some(digits) = text
+        .trim_ascii()
+        .get(..YEAR_DIGITS + 1)
+        .and_then(|year| year.strip_suffix('-'))
+    else {
+        return false;
+    };
+    let mut year: u16 = 0;
+    for digit in digits.bytes() {
+        if !digit.is_ascii_digit() {
+            return false;
+        }
+        year = year * 10 + u16::from(digit - b'0');
+    }
+    (first..=last).contains(&year)
 }
 
 /// `text` with the digits after its point cut to `keep`, and the digits cut.

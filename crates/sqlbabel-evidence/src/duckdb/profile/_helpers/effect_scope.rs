@@ -1,4 +1,4 @@
-//! The scope of a DuckDB effect case: each statement one the allow-list starts with, holding no word that reaches a file, another database, an extension or a setting, read with DuckDB's own scanner.
+//! The scope of a DuckDB effect case: each statement one the allow-list starts with, a transaction or prepared statement, or a `SET` or `RESET` of a variable, holding no word that reaches a file, another database, an extension or a setting, read with DuckDB's own scanner.
 
 use sqlbabel_syntax_duckdb::scan::main::scan::scan;
 use sqlbabel_syntax_duckdb::scan::models::{Token, TokenKind};
@@ -6,7 +6,8 @@ use sqlbabel_syntax_duckdb::scan::models::{Token, TokenKind};
 use crate::cases::models::CaseDefinition;
 use crate::duckdb::profile::constants::{
     EFFECT_STATEMENTS, OBJECT_KINDS, OBJECT_MODIFIERS, OBJECT_STATEMENTS, OUTSIDE_WORDS,
-    PATH_CHARACTERS, READER_PREFIX, RELATION_WORDS, SCAN_SUFFIX, SEPARATOR,
+    PATH_CHARACTERS, READER_PREFIX, RELATION_WORDS, SCAN_SUFFIX, SEPARATOR, SESSION_STATEMENTS,
+    VARIABLE_STATEMENTS, VARIABLE_WORD,
 };
 
 /// Why `case`'s setup or statements could reach outside the in-memory database it runs in.
@@ -46,7 +47,9 @@ fn statement_problem(tokens: &[Token]) -> Option<String> {
         Some(first) if !first.is_empty() => first.as_str(),
         _ => return Some("starts with no statement keyword".to_owned()),
     };
-    if !EFFECT_STATEMENTS.contains(&first) {
+    let variable = VARIABLE_STATEMENTS.contains(&first)
+        && words.get(1).map(String::as_str) == Some(VARIABLE_WORD);
+    if !EFFECT_STATEMENTS.contains(&first) && !SESSION_STATEMENTS.contains(&first) && !variable {
         return Some(format!(
             "is a {first} statement, which an effect case may not run"
         ));

@@ -34,15 +34,15 @@ reviewed_utc = "2026-12-08T22:33:00Z"
 
 [[signoff]]
 subject = "not-translatable:engine-functions"
-sha256 = "bd97a9642a29c15fd05fc6486109b723a2e53aaafa3702fe6e9d77e34763dac9"
+sha256 = "04a8164e89e8169c5959fb1f8b3d0cb9b4710257ea40ee09d60d437355fa47b0"
 scope = "full"
-reviewed_utc = "2026-12-08T22:33:00Z"
+reviewed_utc = "2026-12-13T09:40:00Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "da8c5eb5b56f1bce3e8342ed1f3e40d93dc25c45988beeb6d23d750f89d583a9"
+sha256 = "bd2e5618c665babf4efab2ec9910d4b3c1fca5ffee4284ea76f1c9cbb0002586"
 scope = "full"
-reviewed_utc = "2026-12-10T21:58:00Z"
+reviewed_utc = "2026-12-13T09:50:00Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
@@ -64,9 +64,9 @@ reviewed_utc = "2026-12-08T22:48:00Z"
 
 [[signoff]]
 subject = "declared-refusal:json-number-raise"
-sha256 = "0a6a6e5b365e71f58ed890d2c2d2916088decc3dbf0463d78796070ae5a9c14c"
+sha256 = "baea97e47b50ea875e9d2dabf87cc53bc966cd6e12e9d92d35f5ff9de6e7cbb6"
 scope = "full"
-reviewed_utc = "2026-12-09T10:20:25Z"
+reviewed_utc = "2026-12-13T12:00:38Z"
 
 [[signoff]]
 subject = "declared-refusal:json-surrogate-raise"
@@ -283,3 +283,21 @@ subject = "declared-convert-refusal:zero-sign-if-branches"
 sha256 = "6c9a0f04f4e832fa9cf4e42c038959795f9172ca20b79b3fabc917f4a611441d"
 scope = "full"
 reviewed_utc = "2026-12-13T03:06:22Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:try-cast-text"
+sha256 = "110dd8979dabf04abc57fefc71e42eb6933f6044d392d792f9ae23eb5303652a"
+scope = "full"
+reviewed_utc = "2026-12-13T12:00:39Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:try-json-number"
+sha256 = "a8a77541fe0dd57be5a72da07ede2e3ceea309011f2dfec2112538ff17974a35"
+scope = "full"
+reviewed_utc = "2026-12-13T12:00:39Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:try-strptime-text"
+sha256 = "2a1793e486d2f7a27d3ce493f0ac49de8aeb0208671e72c703622fc3274f9ab4"
+scope = "full"
+reviewed_utc = "2026-12-13T12:00:39Z"

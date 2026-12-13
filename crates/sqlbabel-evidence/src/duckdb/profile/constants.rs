@@ -4,6 +4,22 @@
 pub const EFFECT_STATEMENTS: [&str; 8] = [
     "CREATE", "INSERT", "UPDATE", "DELETE", "ALTER", "DROP", "TRUNCATE", "MERGE",
 ];
+/// The transaction and prepared-statement statements an effect case may run, each within the in-memory database.
+pub const SESSION_STATEMENTS: [&str; 9] = [
+    "BEGIN",
+    "START",
+    "COMMIT",
+    "END",
+    "ROLLBACK",
+    "ABORT",
+    "PREPARE",
+    "EXECUTE",
+    "DEALLOCATE",
+];
+/// The statements an effect case may run only on a variable, as `SET VARIABLE` and `RESET VARIABLE`; on a setting they reach outside the case.
+pub const VARIABLE_STATEMENTS: [&str; 2] = ["SET", "RESET"];
+/// The word that makes a `SET` or `RESET` act on a variable.
+pub const VARIABLE_WORD: &str = "VARIABLE";
 /// The statements that name the kind of object they act on, which must be one of `OBJECT_KINDS`.
 pub const OBJECT_STATEMENTS: [&str; 3] = ["CREATE", "ALTER", "DROP"];
 /// The words that may stand between such a statement's keyword and the kind of object it acts on.

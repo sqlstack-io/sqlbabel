@@ -156,9 +156,9 @@ fn given_a_row_limit_or_distinct_duckdb_could_answer_differently_when_converted_
             expected_reason: "constant integer",
         },
         RefuseTestCase {
-            description: "a LIMIT given as a percentage",
-            query: "SELECT x FROM input ORDER BY ordinal LIMIT 40 %",
-            expected_reason: "percent",
+            description: "a percentage LIMIT read from a column",
+            query: "SELECT x FROM input ORDER BY ordinal LIMIT x %",
+            expected_reason: "constant integer from 0 to 100",
         },
         RefuseTestCase {
             description: "DISTINCT over a DOUBLE, whose zeros and NaNs DuckDB keeps under whichever comes first",
@@ -850,6 +850,215 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             "{}: {}",
             test_case.description,
             refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_star_options_when_converted_to_bigquery_then_star_lists_the_columns_it_keeps() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "EXCLUDE drops a column",
+            query: "SELECT * EXCLUDE (d) FROM input",
+            expected_sql: "SELECT ordinal, g, x FROM input",
+        },
+        ConvertTestCase {
+            description: "REPLACE computes a column in its place, under its name",
+            query: "SELECT * REPLACE (x * 2 AS x) FROM input",
+            expected_sql: "SELECT ordinal, g, x * 2 AS x, d FROM input",
+        },
+        ConvertTestCase {
+            description: "RENAME gives a column another name in its place",
+            query: "SELECT * RENAME (x AS y) FROM input",
+            expected_sql: "SELECT ordinal, g, x AS y, d FROM input",
+        },
+        ConvertTestCase {
+            description: "LIMIT p% keeps the first rows DuckDB's double product counts, truncated",
+            query: "SELECT x FROM input ORDER BY ordinal LIMIT 50%",
+            expected_sql: "SELECT x FROM input WHERE TRUE QUALIFY ROW_NUMBER() OVER (ORDER BY ordinal) <= FLOOR(50 / 100 * COUNT(*) OVER ()) ORDER BY ordinal",
+        },
+        ConvertTestCase {
+            description: "LIMIT p PERCENT after WHERE needs no WHERE TRUE",
+            query: "SELECT x FROM input WHERE x > 0 ORDER BY ordinal LIMIT 29 PERCENT",
+            expected_sql: "SELECT x FROM input WHERE x > 0 QUALIFY ROW_NUMBER() OVER (ORDER BY ordinal) <= FLOOR(29 / 100 * COUNT(*) OVER ()) ORDER BY ordinal",
+        },
+        ConvertTestCase {
+            description: "a qualified star reads only its relation's columns",
+            query: "SELECT a.* EXCLUDE (g) FROM input a JOIN input b ON a.x = b.x",
+            expected_sql: "SELECT a.ordinal, a.x, a.d FROM input AS a JOIN input AS b ON a.x = b.x",
+        },
+        ConvertTestCase {
+            description: "COLUMNS of a regular expression matched anywhere in each name",
+            query: "SELECT COLUMNS('[dx]') FROM input",
+            expected_sql: "SELECT ordinal, x, d FROM input",
+        },
+        ConvertTestCase {
+            description: "COLUMNS of an anchored regular expression in an expression, named after each column",
+            query: "SELECT COLUMNS('^[xd]$') + 1 FROM input WHERE x > 0",
+            expected_sql: "SELECT x + 1 AS x, d + 1.0 AS d FROM input WHERE x > 0",
+        },
+        ConvertTestCase {
+            description: "COLUMNS of a LIKE lambda",
+            query: "SELECT COLUMNS(lambda c: c LIKE '%d%') FROM input",
+            expected_sql: "SELECT ordinal, d FROM input",
+        },
+        ConvertTestCase {
+            description: "an aggregate of COLUMNS of a star without columns",
+            query: "SELECT min(COLUMNS(* EXCLUDE (g, d))) FROM input",
+            expected_sql: "SELECT MIN(ordinal) AS ordinal, MIN(x) AS x FROM input",
+        },
+        ConvertTestCase {
+            description: "UNPACK of COLUMNS spreads a function's arguments",
+            query: "SELECT coalesce(UNPACK(COLUMNS('^[ox]')), 0) AS r FROM input",
+            expected_sql: "SELECT COALESCE(ordinal, x, 0) AS r FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_star_option_naming_no_one_column_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "EXCLUDE of a column the relation lacks, which DuckDB rejects",
+            query: "SELECT * EXCLUDE (z) FROM input",
+            expected_reason: "no one column `z`",
+        },
+        RefuseTestCase {
+            description: "EXCLUDE of a name two joined relations hold",
+            query: "SELECT * EXCLUDE (x) FROM input a JOIN input b ON a.x = b.x",
+            expected_reason: "no one column `x`",
+        },
+        RefuseTestCase {
+            description: "a percentage LIMIT whose order may tie rows",
+            query: "SELECT x FROM input ORDER BY x + 1 LIMIT 50%",
+            expected_reason: "may tie rows that differ",
+        },
+        RefuseTestCase {
+            description: "a percentage LIMIT past 100, which DuckDB rejects",
+            query: "SELECT x FROM input ORDER BY ordinal LIMIT 150%",
+            expected_reason: "constant integer from 0 to 100",
+        },
+        RefuseTestCase {
+            description: "a percentage LIMIT beside DISTINCT ON, whose QUALIFY it would repeat",
+            query: "SELECT DISTINCT ON (g) g, x FROM input ORDER BY g, ordinal LIMIT 50%",
+            expected_reason: "beside grouping",
+        },
+        RefuseTestCase {
+            description: "COLUMNS of a regular expression with a repetition",
+            query: "SELECT COLUMNS('x+') FROM input",
+            expected_reason: "no rule matches the regular expression",
+        },
+        RefuseTestCase {
+            description: "COLUMNS matching no column, which DuckDB rejects",
+            query: "SELECT COLUMNS('X') FROM input",
+            expected_reason: "matches no column",
+        },
+        RefuseTestCase {
+            description: "two COLUMNS in one item, which DuckDB pairs",
+            query: "SELECT COLUMNS('x') + COLUMNS('d') FROM input",
+            expected_reason: "more than once",
+        },
+        RefuseTestCase {
+            description: "an unaliased UNPACK, which DuckDB names by its text",
+            query: "SELECT coalesce(UNPACK(COLUMNS('x'))) FROM input",
+            expected_reason: "without an alias",
+        },
+        RefuseTestCase {
+            description: "COLUMNS in a select-list subquery, which reads the subquery's columns",
+            query: "SELECT (SELECT max(COLUMNS('x')) FROM input) AS m FROM input",
+            expected_reason: "inside a subquery",
+        },
+        RefuseTestCase {
+            description: "COLUMNS of an arrow lambda, which DuckDB rejects as deprecated",
+            query: "SELECT COLUMNS(c -> c LIKE '%d%') FROM input",
+            expected_reason: "arrow lambda",
+        },
+        RefuseTestCase {
+            description: "a nearest join, which keeps any rows of equal distance",
+            query: "SELECT a.x AS i FROM input AS a JOIN input AS b NEAREST 1 BY DISTANCE abs(a.x - b.x)",
+            expected_reason: "nearest join keeps any k right rows",
+        },
+        RefuseTestCase {
+            description: "a star qualified by a relation the block does not read",
+            query: "SELECT c.* FROM input a",
+            expected_reason: "names no one relation",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .map(|converted| converted.sql)
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_pivot_unpivot_or_partition_paths_when_converted_to_bigquery_then_they_compute_as_duckdb()
+ {
+    let test_cases = [
+        ConvertTestCase {
+            description: "PIVOT groups by the columns it does not read, each value's aggregate filtered to its rows",
+            query: "SELECT * FROM (SELECT ordinal, g, x FROM input) PIVOT (max(x) FOR g IN ('a', 'b')) ORDER BY ordinal",
+            expected_sql: "SELECT ordinal, a, b FROM (SELECT ordinal, MAX(IF(g = 'a', x, NULL)) AS a, MAX(IF(g = 'b', x, NULL)) AS b FROM (SELECT ordinal, g, x FROM input) GROUP BY ordinal) ORDER BY ordinal NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a named aggregate names each column value_alias, an aliased value by its alias",
+            query: "SELECT * FROM (SELECT ordinal, g, x FROM input) PIVOT (count(*) AS n FOR g IN ('a' AS first, 'b')) ORDER BY ordinal",
+            expected_sql: "SELECT ordinal, x, first_n, b_n FROM (SELECT ordinal, x, COUNTIF(g = 'a') AS first_n, COUNTIF(g = 'b') AS b_n FROM (SELECT ordinal, g, x FROM input) GROUP BY ordinal, x) ORDER BY ordinal NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "the simplified PIVOT statement with USING and GROUP BY",
+            query: "PIVOT (SELECT ordinal, g, x FROM input) ON g IN ('a') USING min(x) GROUP BY ordinal ORDER BY ordinal",
+            expected_sql: "SELECT ordinal, a FROM (SELECT ordinal, MIN(IF(g = 'a', x, NULL)) AS a FROM (SELECT ordinal, g, x FROM input) GROUP BY ordinal) ORDER BY ordinal NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "UNPIVOT becomes BigQuery's UNPIVOT, the kept columns first",
+            query: "SELECT * FROM (SELECT ordinal, x, x + 1 AS y FROM input) UNPIVOT INCLUDE NULLS (v FOR name IN (x, y)) ORDER BY ordinal, name",
+            expected_sql: "SELECT ordinal, name, v FROM (SELECT ordinal, name, v FROM (SELECT ordinal, x, x + 1 AS y FROM input) UNPIVOT INCLUDE NULLS (v FOR name IN (x, y))) ORDER BY ordinal NULLS LAST, name NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "the simplified UNPIVOT names its columns name and value",
+            query: "UNPIVOT (SELECT ordinal, x, x + 1 AS y FROM input) ON x, y ORDER BY ordinal, name",
+            expected_sql: "SELECT ordinal, name, value FROM (SELECT ordinal, name, value FROM (SELECT ordinal, x, x + 1 AS y FROM input) UNPIVOT (value FOR name IN (x, y))) ORDER BY ordinal NULLS LAST, name NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "hive_partition_component encodes a column's bytes, a known name and value at convert time",
+            query: "SELECT hive_partition_component('a b', g) AS r, hive_partition_component('k', 'x/y') AS s, hive_partition_component('k', x) AS t, path_join('data', 'k=1') AS p FROM input",
+            expected_sql: "SELECT IF(g IS NULL, 'a%20b=__HIVE_DEFAULT_PARTITION__', CONCAT('a%20b=', IFNULL((SELECT STRING_AGG(IF(b BETWEEN 48 AND 57 OR b BETWEEN 65 AND 90 OR b BETWEEN 97 AND 122 OR b IN (45, 46, 95, 126), CODE_POINTS_TO_STRING([b]), FORMAT('%%%02X', b)), '' ORDER BY o) FROM UNNEST(TO_CODE_POINTS(CAST(g AS BYTES))) AS b WITH OFFSET AS o), ''))) AS r, 'k=x%2Fy' AS s, IF(x IS NULL, 'k=__HIVE_DEFAULT_PARTITION__', CONCAT('k=', CAST(x AS STRING))) AS t, 'data/k=1' AS p FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
         );
     }
 }

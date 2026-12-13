@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.77.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.76.0...v0.77.0) (2026-12-13)
+
+
+### Features
+
+* **duckdb:** convert transactions, variables, PIVOT, UNPIVOT and COLUMNS to BigQuery ([#698](https://github.com/sqlstack-io/sqlbabel/issues/698)) ([7180be9](https://github.com/sqlstack-io/sqlbabel/commit/7180be91eb2fb8ecb49a8ca2ae203c4eb2b52ab6))
+
+## [0.76.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.75.1...v0.76.0) (2026-12-13)
+
+
+### Features
+
+* **databricks:** convert collection, map, VARIANT and clock forms ([#690](https://github.com/sqlstack-io/sqlbabel/issues/690)) ([08d1c23](https://github.com/sqlstack-io/sqlbabel/commit/08d1c23c6c812d741a94f0f36612c60f47e1e640))
+* **databricks:** write geometry text as Databricks does and declare four loud divergences ([#694](https://github.com/sqlstack-io/sqlbabel/issues/694)) ([068dd73](https://github.com/sqlstack-io/sqlbabel/commit/068dd736663052dc6dd3ac73445d3bb5bf42ad21))
+* **duckdb:** convert list builders, select-list unnest, DISTINCT ON and DOUBLE medians to BigQuery ([#695](https://github.com/sqlstack-io/sqlbabel/issues/695)) ([7b20260](https://github.com/sqlstack-io/sqlbabel/commit/7b202601165e593c1c170599f6cb8c60f721ca80))
+* **postgres:** meet type obligations with rows cases on values PostgreSQL accepts ([#696](https://github.com/sqlstack-io/sqlbabel/issues/696)) ([c509a7b](https://github.com/sqlstack-io/sqlbabel/commit/c509a7b4338378f2c1eabe9a71f27db8ed9104c7))
+
+
+### Bug Fixes
+
+* **databricks:** stop refusing recorded geometry text and shapes, and fix the obligation stand-ins ([#697](https://github.com/sqlstack-io/sqlbabel/issues/697)) ([b0930c3](https://github.com/sqlstack-io/sqlbabel/commit/b0930c3644e3db3c34a78beee704f48889a26746))
+* **duckdb:** refuse BigQuery CASE and IF branches that may merge 0.0 and -0.0 ([#692](https://github.com/sqlstack-io/sqlbabel/issues/692)) ([6500080](https://github.com/sqlstack-io/sqlbabel/commit/6500080ec622c0e4b545f1785c22f596747ed0e2))
+* **duckdb:** write constant rows for BigQuery as UNNEST of STRUCTs, keeping each zero's sign ([#689](https://github.com/sqlstack-io/sqlbabel/issues/689)) ([5f0d9d4](https://github.com/sqlstack-io/sqlbabel/commit/5f0d9d476964548dcef583ed11273c2288a8a77e))
+
 ## [0.75.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.75.0...v0.75.1) (2026-12-13)
 
 

@@ -1633,6 +1633,39 @@ cases = ["cases/translation/functions/aggregates.max.toml#t005_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.aggregates.median.t007"
+form = "dd.functions.aggregates.median"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "median of DISTINCT values, an odd and an even count of them. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.median.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.median.t008"
+form = "dd.functions.aggregates.median"
+kind = "type_combination"
+target = "DECIMAL(18,3)"
+note = "median of 18-digit decimals, averaged in doubles over the unscaled integers. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.median.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.median.t009"
+form = "dd.functions.aggregates.median"
+kind = "type_combination"
+target = "DECIMAL(18,3)"
+note = "median of an odd count of 18-digit decimals, the middle value itself. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.median.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "dd.functions.aggregates.median.t001"
 form = "dd.functions.aggregates.median"
 kind = "type_combination"
@@ -13711,6 +13744,50 @@ cases = ["cases/translation/functions/numeric.xor.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.partitioned-writes.hive-partition-component.t001"
+form = "dd.functions.partitioned-writes.hive-partition-component"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "A BIGINT value, NULL as the default partition. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/partitioned-writes.hive-partition-component.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.partitioned-writes.hive-partition-component.t002"
+form = "dd.functions.partitioned-writes.hive-partition-component"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Text percent-encoded outside letters, digits and -._~, empty text kept. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/partitioned-writes.hive-partition-component.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.partitioned-writes.path-join.t001"
+form = "dd.functions.partitioned-writes.path-join"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "path_join of known names. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/partitioned-writes.path-join.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.partitioned-writes.path-join.t002"
+form = "dd.functions.partitioned-writes.path-join"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "path_join with a NULL part. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/partitioned-writes.path-join.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "dd.functions.regular-expressions.regexp-extract.t009"
 form = "dd.functions.regular-expressions.regexp-extract"
 kind = "type_combination"
@@ -19937,6 +20014,39 @@ cases = ["cases/translation/functions/timestamp.time-bucket.toml#t011_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.timestamp.try-strptime.t005"
+form = "dd.functions.timestamp.try-strptime"
+kind = "type_combination"
+target = "VARCHAR"
+note = "try_strptime of text with one-digit fields and surrounding spaces: DuckDB reads each as 2024-01-02 00:00:00, by loose rules of its own that no rule reproduces on BigQuery. Receipt of the declared refusal of try_strptime over text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.try-strptime.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.try-strptime.t006"
+form = "dd.functions.timestamp.try-strptime"
+kind = "type_combination"
+target = "VARCHAR"
+note = "try_strptime with two formats over 30 February: DuckDB returns NULL and reads the other rows by the format they fit. Receipt of the declared refusal of try_strptime over text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.try-strptime.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.try-strptime.t007"
+form = "dd.functions.timestamp.try-strptime"
+kind = "type_combination"
+target = "VARCHAR"
+note = "try_strptime of text written in the query: a timestamp DuckDB reads by the format, and 30 February, which it returns as NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.try-strptime.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "dd.functions.timestamp.try-strptime.t001"
 form = "dd.functions.timestamp.try-strptime"
 kind = "type_combination"
@@ -21133,6 +21243,28 @@ note = "SELECT count_if(x1) AS r FROM input over BOOLEAN."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/utility.count-if.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.equi-width-bins.t001"
+form = "dd.functions.utility.equi-width-bins"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "Bins over integers, each boundary an integer. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.equi-width-bins.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.equi-width-bins.t002"
+form = "dd.functions.utility.equi-width-bins"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "Nice bins over integers, which may end past max. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.equi-width-bins.hand.toml#h002"]
 required = true
 
 [[obligation]]

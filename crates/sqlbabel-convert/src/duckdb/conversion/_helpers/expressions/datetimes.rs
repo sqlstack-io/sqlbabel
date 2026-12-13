@@ -13,7 +13,7 @@ use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::interval_sql;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, outside, outside_function, understood,
+    field, outside, outside_function, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
     CUSTOM_FIELD, EPOCH_PART, MICROS_PER_DAY, SESSION_ZONE_DIVERGENCE, TEMPORAL_RANGE_DIVERGENCE,
@@ -109,11 +109,12 @@ pub(crate) fn temporal_function(
     {
         return Some(built);
     }
-    let refused = |reason: String| outside_function(name, reason);
+    let untyped = |reason: String| outside_function(name, reason);
     match (name, args) {
         ("date_part" | "datepart", [part, source]) => Some(match &part.constant {
-            Some(Constant::Text(word)) => part_of(word, source, site).map_err(refused),
-            _ => Err(refused(
+            Some(Constant::Text(word)) => part_of(word, source, site).map_err(untyped),
+            _ => Err(refused_function(
+                name,
                 "no rule reads a part named by text known only when the query runs".to_owned(),
             )),
         }),
@@ -126,7 +127,7 @@ pub(crate) fn temporal_function(
             )))
         }
         (name, [source]) if PART_FUNCTIONS.contains(&name) => {
-            Some(part_of(name, source, site).map_err(refused))
+            Some(part_of(name, source, site).map_err(untyped))
         }
         ("date_part" | "datepart" | "now", _) => Some(Err(arity(name, args.len()))),
         _ => None,

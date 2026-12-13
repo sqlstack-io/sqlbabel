@@ -78,6 +78,16 @@ fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_ke
             expected_sql: "SELECT TRUNC((ARRAY_AGG(CAST(ordinal AS NUMERIC) IGNORE NULLS ORDER BY CAST(ordinal AS NUMERIC))[SAFE_OFFSET(DIV(COUNT(CAST(ordinal AS NUMERIC)) - 1, 2))] + ARRAY_AGG(CAST(ordinal AS NUMERIC) IGNORE NULLS ORDER BY CAST(ordinal AS NUMERIC))[SAFE_OFFSET(DIV(COUNT(CAST(ordinal AS NUMERIC)), 2))]) / 2, 3) AS r FROM input",
         },
         ConvertTestCase {
+            description: "median of a DECIMAL of 16 to 18 digits takes an odd count's middle value, else DuckDB's mean in doubles over the unscaled integers, truncated",
+            query: "SELECT median(v) AS r FROM (SELECT CAST(x AS DECIMAL(18,3)) AS v FROM input)",
+            expected_sql: "SELECT IF(MOD(COUNT(v), 2) = 1, ARRAY_AGG(v IGNORE NULLS ORDER BY v)[SAFE_OFFSET(DIV(COUNT(v) - 1, 2))], CAST(TRUNC(CAST(CAST(ARRAY_AGG(v IGNORE NULLS ORDER BY v)[SAFE_OFFSET(DIV(COUNT(v) - 1, 2))] * 1000 AS INT64) AS FLOAT64) + (CAST(CAST(ARRAY_AGG(v IGNORE NULLS ORDER BY v)[SAFE_OFFSET(DIV(COUNT(v), 2))] * 1000 AS INT64) AS FLOAT64) - CAST(CAST(ARRAY_AGG(v IGNORE NULLS ORDER BY v)[SAFE_OFFSET(DIV(COUNT(v) - 1, 2))] * 1000 AS INT64) AS FLOAT64)) * 0.5) AS NUMERIC) / 1000) AS r FROM (SELECT WITH(v AS CAST(x AS NUMERIC), IF(v NOT BETWEEN -999999999999999 AND 999999999999999, ERROR('numeric overflow casting to DECIMAL(18,3)'), v)) AS v FROM input)",
+        },
+        ConvertTestCase {
+            description: "median of DISTINCT integers averages the distinct middle values",
+            query: "SELECT median(DISTINCT x) AS r FROM input",
+            expected_sql: "SELECT (CAST(ARRAY_AGG(DISTINCT x IGNORE NULLS ORDER BY x)[SAFE_OFFSET(DIV(COUNT(DISTINCT x) - 1, 2))] AS FLOAT64) + CAST(ARRAY_AGG(DISTINCT x IGNORE NULLS ORDER BY x)[SAFE_OFFSET(DIV(COUNT(DISTINCT x), 2))] AS FLOAT64)) / 2 AS r FROM input",
+        },
+        ConvertTestCase {
             description: "median of DOUBLEs adds the halves of the two middle values with NaN sorted last, raising on zeros of both signs and on values whose halves round",
             query: "SELECT median(d) AS r FROM input",
             expected_sql: "SELECT CASE WHEN ARRAY_AGG(d IGNORE NULLS ORDER BY IS_NAN(d), d)[SAFE_OFFSET(DIV(COUNT(d) - 1, 2))] = 0 AND ARRAY_AGG(d IGNORE NULLS ORDER BY IS_NAN(d), d)[SAFE_OFFSET(DIV(COUNT(d), 2))] = 0 AND MIN(IF(d = 0, IEEE_DIVIDE(1, d), NULL)) <> MAX(IF(d = 0, IEEE_DIVIDE(1, d), NULL)) THEN ERROR('DuckDB returns either signed zero where the median reaches a zero the values hold with both signs') WHEN COUNTIF(d <> 0 AND ABS(d) < 4.450147717014403e-308) > 0 THEN ERROR('float_sum_order: BigQuery takes the median of these DOUBLE values as DuckDB does only where none lies between zero and 2^-1021, whose halves may round') ELSE ARRAY_AGG(d IGNORE NULLS ORDER BY IS_NAN(d), d)[SAFE_OFFSET(DIV(COUNT(d) - 1, 2))] * 0.5 + ARRAY_AGG(d IGNORE NULLS ORDER BY IS_NAN(d), d)[SAFE_OFFSET(DIV(COUNT(d), 2))] * 0.5 END AS r FROM input",
@@ -162,9 +172,14 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "unpublished accumulation order",
         },
         RefuseTestCase {
-            description: "median of a DECIMAL past 15 digits, which DuckDB averages in doubles that round",
-            query: "SELECT median(CAST(x AS DECIMAL(18,3))) AS r FROM input",
-            expected_reason: "at most 15 digits",
+            description: "lttb, whose each pick depends on the last",
+            query: "SELECT lttb(x, x, 3) AS r FROM input",
+            expected_reason: "depends on the last",
+        },
+        RefuseTestCase {
+            description: "median of a DECIMAL past 18 digits, which DuckDB holds in a HUGEINT it interpolates otherwise",
+            query: "SELECT median(CAST(x AS DECIMAL(19,3))) AS r FROM input",
+            expected_reason: "at most 18 digits",
         },
         RefuseTestCase {
             description: "mode and mad as aggregates, which need a second query level BigQuery's UNNEST cannot replace",

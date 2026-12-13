@@ -196,6 +196,53 @@ fn given_duckdb_ddl_and_dml_when_converted_then_each_statement_writes_the_same_r
             ],
             expected_divergences: &[],
         },
+        EffectTestCase {
+            description: "a committed transaction",
+            statements: &[
+                "BEGIN TRANSACTION",
+                "INSERT INTO t VALUES (4, 'w')",
+                "COMMIT",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "BEGIN TRANSACTION",
+                "INSERT INTO main.t VALUES (4, 'w')",
+                "COMMIT TRANSACTION",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "a transaction ABORT undoes",
+            statements: &["BEGIN", "DELETE FROM t WHERE a > 1", "ABORT"],
+            probes: &["t"],
+            expected_statements: &[
+                "BEGIN TRANSACTION",
+                "DELETE FROM main.t WHERE a > 1",
+                "ROLLBACK TRANSACTION",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "variables declared, set, reset and read as the literal each holds",
+            statements: &[
+                "SET VARIABLE v TO 'p'",
+                "SET VARIABLE w = -4",
+                "SET VARIABLE v = 'q'",
+                "INSERT INTO t VALUES (getvariable('w'), getvariable('V'))",
+                "RESET VARIABLE v",
+                "UPDATE t SET b = getvariable('v') WHERE a = getvariable('w')",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "DECLARE v DEFAULT 'p'",
+                "DECLARE w DEFAULT -4",
+                "SET v = 'q'",
+                "INSERT INTO main.t VALUES (-4, 'q')",
+                "SET v = NULL",
+                "UPDATE main.t SET b = NULL WHERE a = (-4)",
+            ],
+            expected_divergences: &[],
+        },
     ];
     for test_case in test_cases {
         let effect = converted(test_case.statements, test_case.probes)
@@ -285,7 +332,7 @@ fn given_duckdb_ddl_or_dml_bigquery_runs_otherwise_when_converted_then_it_is_ref
         RefuseTestCase {
             description: "renaming a view, which BigQuery cannot",
             query: "ALTER VIEW t RENAME TO t9",
-            expected_reason: "alter_view",
+            expected_reason: "not a view",
         },
         RefuseTestCase {
             description: "a table name BigQuery matches by case",
@@ -345,6 +392,81 @@ fn given_a_view_over_a_table_a_later_statement_changes_when_converted_then_readi
                 "MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED THEN INSERT VALUES (t.a, u.c)",
             ],
             expected_reason: "`t` names no relation",
+        },
+    ];
+    for test_case in test_cases {
+        let reason = converted(test_case.statements, &["t"]).expect_err(test_case.description);
+        assert!(
+            reason.contains(test_case.expected_reason),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_transaction_or_variable_bigquery_runs_otherwise_when_converted_then_it_is_refused() {
+    let test_cases = [
+        EffectRefuseTestCase {
+            description: "a transaction the statements leave open",
+            statements: &["BEGIN", "INSERT INTO t VALUES (4, 'w')"],
+            expected_reason: "leave a transaction open",
+        },
+        EffectRefuseTestCase {
+            description: "DDL inside a transaction",
+            statements: &["BEGIN", "CREATE TABLE z (a INTEGER)", "COMMIT"],
+            expected_reason: "no DDL",
+        },
+        EffectRefuseTestCase {
+            description: "COMMIT with no transaction open",
+            statements: &["COMMIT"],
+            expected_reason: "no transaction is open",
+        },
+        EffectRefuseTestCase {
+            description: "a variable first set after another statement",
+            statements: &["INSERT INTO t VALUES (4, 'w')", "SET VARIABLE v = 4"],
+            expected_reason: "only at the start of the script",
+        },
+        EffectRefuseTestCase {
+            description: "a variable whose value changes type",
+            statements: &["SET VARIABLE v = 4", "SET VARIABLE v = 'p'"],
+            expected_reason: "changes type",
+        },
+        EffectRefuseTestCase {
+            description: "a variable set to an expression",
+            statements: &["SET VARIABLE v = 1 + 1"],
+            expected_reason: "other than one literal",
+        },
+        EffectRefuseTestCase {
+            description: "a variable first set to NULL",
+            statements: &["SET VARIABLE v = NULL"],
+            expected_reason: "from NULL alone",
+        },
+        EffectRefuseTestCase {
+            description: "getvariable of a variable no statement set",
+            statements: &["INSERT INTO t VALUES (getvariable('v'), 'w')"],
+            expected_reason: "reads no variable",
+        },
+        EffectRefuseTestCase {
+            description: "getvariable in a view, which DuckDB reads again each time",
+            statements: &[
+                "SET VARIABLE v = 4",
+                "CREATE VIEW x AS SELECT getvariable('v') AS a",
+            ],
+            expected_reason: "getvariable",
+        },
+        EffectRefuseTestCase {
+            description: "a prepared statement and its EXECUTE",
+            statements: &[
+                "PREPARE p AS INSERT INTO t VALUES ($1, 'w')",
+                "EXECUTE p(4)",
+            ],
+            expected_reason: "binds a query parameter",
+        },
+        EffectRefuseTestCase {
+            description: "a setting",
+            statements: &["SET threads = 1"],
+            expected_reason: "a setting",
         },
     ];
     for test_case in test_cases {

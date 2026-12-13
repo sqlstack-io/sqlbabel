@@ -21,7 +21,7 @@ use crate::duckdb::conversion::_helpers::queries::table_functions::integer_serie
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, list as items, node_kind, outside_function, understood,
+    field, list as items, node_kind, outside_function, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
     FUNCTION_KIND, GENERATE_ARRAY_LIMIT, INT64_RAISE_DIVERGENCE, LIST_HASH_ORDER_REASON, LIST_RULE,
@@ -88,7 +88,7 @@ pub(crate) fn distinct_within(
     let converted = || -> Result<Emitted, Refusal> {
         let inner = understood(inner, FUNCTION_KIND, &["name", "args", "set_quantifier"])?;
         if !matches!(field(inner, "set_quantifier").as_str(), None | Some("none")) {
-            return Err(outside_function(
+            return Err(refused_function(
                 &inner_name,
                 "no rule converts DISTINCT in a call".to_owned(),
             ));
@@ -110,7 +110,7 @@ pub(crate) fn distinct_within(
             args.push(expression(arg, site)?);
         }
         list_function(name, &args, site).unwrap_or_else(|| {
-            Err(outside_function(
+            Err(refused_function(
                 name,
                 format!("no rule converts {name} of a list"),
             ))
@@ -243,7 +243,7 @@ pub(crate) fn list_function(
         ("list_unique" | "array_unique", [list]) => unique(name, list, site),
         ("list_distinct" | "array_distinct", [_])
         | ("list_intersect" | "array_intersect", [_, _]) => {
-            Err(outside_function(name, LIST_HASH_ORDER_REASON.to_owned()))
+            Err(refused_function(name, LIST_HASH_ORDER_REASON.to_owned()))
         }
         ("list_select" | "array_select", [list, indexes]) => selected(name, list, indexes, site),
         ("list_where" | "array_where", [list, mask]) => masked(name, list, mask, site),
@@ -314,7 +314,7 @@ fn series(
             Some(start),
             stop,
             known_integer(step).ok_or_else(|| {
-                outside_function(
+                refused_function(
                     name,
                     format!(
                         "no rule converts {name} with a step known only when the query runs: DuckDB returns an empty list for a step of 0, where BigQuery raises"
@@ -559,7 +559,7 @@ fn sort_order(
     let mut words = Vec::with_capacity(args.len());
     for arg in args {
         let Some(text) = known_text(arg) else {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 format!("no rule converts {name} with an order known only when it runs"),
             ));
@@ -587,7 +587,7 @@ fn sort_order(
 }
 
 fn order_word(name: &str, word: &str) -> Refusal {
-    outside_function(name, format!("DuckDB's {name} takes no order '{word}'"))
+    refused_function(name, format!("DuckDB's {name} takes no order '{word}'"))
 }
 
 /// The `ORDER BY` keys sorting elements `e` of `element` as DuckDB sorts them: NaN above every other DOUBLE.
@@ -768,7 +768,7 @@ fn resized(
     }
     let n = match known_integer(&size) {
         Some(n) if n < 0 => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "DuckDB raises on a negative size".to_owned(),
             ));

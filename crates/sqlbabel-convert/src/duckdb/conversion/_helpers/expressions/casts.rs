@@ -24,12 +24,16 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{
 use crate::duckdb::conversion::_helpers::support::guards::{Bounds, Outside, bounded, doubled};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, node_kind, outside, refused, refused_function, understood,
+};
 use crate::duckdb::conversion::constants::{
     CAST_RULE, DOUBLE_TEXT_DIVERGENCE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT,
-    INTEGER_OVERFLOW_ERROR, JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS,
-    JSON_NUMBER_KIND_ERROR, JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION,
-    MAX_INTEGER_TEXT_DIGITS, STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND, UUID_HEX_DIGITS,
+    INTEGER_DIVISION_OPERATOR, INTEGER_OVERFLOW_ERROR, JSON_DECIMAL_MAX_SCALE,
+    JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS, JSON_NUMBER_KIND_ERROR,
+    JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
+    STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND, TRY_JSON_NUMBER_REFUSAL, TRY_TEXT_REFUSAL,
+    TRY_WIDE_DECIMAL_REFUSAL, UUID_HEX_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -39,8 +43,6 @@ const DEFAULT_DECIMAL: (u8, u8) = (18, 3);
 const INTEGER_TEXT_ERROR: &str = "Bad int64 value";
 /// A guard's message where DuckDB raises on text it cannot read as a BLOB, worded as DuckDB's own error.
 const BLOB_TEXT_ERROR: &str = "Conversion Error: Invalid hex escape code encountered in string -> blob conversion: the text holds a non-ASCII character or a backslash starting no \\xHH escape";
-/// Why a guard raises on number text DuckDB may read and BigQuery cannot read alike.
-const UNREAD_TEXT: &str = "DuckDB reads this number text, with an underscore, a 0b prefix, 30 digits in a row or an exponent past 9, where BigQuery cannot read it alike";
 /// Why a guard raises on DECIMAL text DuckDB may read and BigQuery cannot read alike.
 const UNREAD_DECIMAL_TEXT: &str = "DuckDB reads this DECIMAL text, with an underscore, 30 digits in a row or a number with an exponent, where BigQuery cannot read it alike";
 /// The most digits after the point a NUMERIC holds.
@@ -62,7 +64,7 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     if let Some(unit) = unit_type(field(node, "to")) {
         let value = expression(field(node, "this"), site)?;
         let _rule = site.log.rule(CAST_RULE);
-        return unit_cast(value, unit, site);
+        return unit_cast(value, unit, kind == TRY_CAST_KIND, site);
     }
     if field(node, "to").get("data_type").and_then(Value::as_str) == Some(STRUCT_TYPE) {
         let value = expression(field(node, "this"), site)?;
@@ -73,6 +75,79 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let value = expression(field(node, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
     converted(value, target, kind == TRY_CAST_KIND, site)
+}
+
+/// `TRY(expr)`, where the errors DuckDB turns into NULL are known to be the ones the BigQuery form turns into NULL: a cast of a column or literal to a scalar type other than a date or time, converted as `TRY_CAST` (a list, array or struct cast would turn each bad element into NULL, where TRY makes the whole value NULL); or an integer division of columns and literals, folded when both are known, else in BIGINT as `SAFE.DIV`, which returns NULL for a zero divisor and for the one quotient past BIGINT, the two DuckDB raises on.
+pub(crate) fn attempted(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let refusal = || {
+        refused_function(
+            "try",
+            "no rule shows which errors of this expression TRY turns into NULL: TRY converts a cast or an integer division of columns and literals".to_owned(),
+        )
+    };
+    let [argument] = args else {
+        return Err(refusal());
+    };
+    match node_kind(argument) {
+        Some(("cast", payload)) if plain(&payload["this"]) => {
+            if payload["to"].get("data_type").and_then(Value::as_str) == Some(STRUCT_TYPE) {
+                return Err(refusal());
+            }
+            let target = target_type(&payload["to"])?;
+            if target.is_temporal()
+                || matches!(target, DuckdbType::List(_) | DuckdbType::Array { .. })
+            {
+                return Err(refusal());
+            }
+            cast(TRY_CAST_KIND, payload, site)
+        }
+        Some(("operator", payload))
+            if payload["operator"]["var"]["this"] == INTEGER_DIVISION_OPERATOR
+                && plain(&payload["this"])
+                && plain(&payload["expression"]) =>
+        {
+            let left = expression(&payload["this"], site)?;
+            let right = expression(&payload["expression"], site)?;
+            let quotient = expression(argument, site)?;
+            match (
+                left.constant.is_some() && right.constant.is_some(),
+                left.data_type,
+                right.data_type,
+                quotient.data_type,
+            ) {
+                (_, left_type, right_type, _)
+                    if !left_type.is_integer() || !right_type.is_integer() =>
+                {
+                    Err(refusal())
+                }
+                (true, ..) if quotient.constant.is_some() => Ok(quotient),
+                (true, ..) => Ok(constant(Constant::Null, quotient.data_type)),
+                (
+                    false,
+                    DuckdbType::Signed { .. },
+                    DuckdbType::Signed { .. },
+                    DuckdbType::BIGINT,
+                ) => Ok(computed(
+                    format!("SAFE.DIV({}, {})", left.sql, right.sql),
+                    DuckdbType::BIGINT,
+                    true,
+                )),
+                _ => Err(refusal()),
+            }
+        }
+        _ => Err(refusal()),
+    }
+}
+
+/// Whether `node` is a column or a literal, which raises no error of its own.
+fn plain(node: &Value) -> bool {
+    match node_kind(node) {
+        Some(("column" | "literal" | "boolean" | "null", _)) => true,
+        Some(("neg", payload)) => {
+            matches!(node_kind(&payload["this"]), Some(("literal", _)))
+        }
+        _ => false,
+    }
 }
 
 /// The DuckDB type a cast's `to` names, among those BigQuery holds.
@@ -225,13 +300,16 @@ pub(crate) fn converted(
             ..value
         }),
         (_, DuckdbType::Varchar) => to_text(value, site),
+        (DuckdbType::Varchar, DuckdbType::Json) if try_cast && value.constant.is_none() => {
+            Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned()))
+        }
         (DuckdbType::Varchar, DuckdbType::Json) => parsed_json(value, site),
         (_, DuckdbType::Boolean) => to_boolean(value, try_cast, site),
         (DuckdbType::Varchar | DuckdbType::Blob, DuckdbType::Blob) => to_blob(value, try_cast),
         (DuckdbType::Varchar, DuckdbType::Interval) => match &value.constant {
             Some(Constant::Text(text)) => match interval_text(text) {
                 Some(span) => Ok(interval_constant(span, "cast", site)),
-                None => Err(outside(
+                None => Err(refused(
                     "cast",
                     format!("no rule reads `{text}` as an interval as DuckDB does"),
                 )),
@@ -239,8 +317,9 @@ pub(crate) fn converted(
             _ => Err(unconverted(source, target)),
         },
         (DuckdbType::Varchar, target) if target.is_temporal() => match &value.constant {
-            Some(Constant::Text(text)) => temporal_text(text, target, site),
-            _ if target == DuckdbType::TimestampTz => Err(outside(
+            Some(Constant::Text(text)) => temporal_text(text, target, try_cast, site),
+            _ if try_cast => Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned())),
+            _ if target == DuckdbType::TimestampTz => Err(refused(
                 "cast",
                 "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
                     .to_owned(),
@@ -268,6 +347,9 @@ fn json_number(
     try_cast: bool,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    if try_cast {
+        return Err(refused("try_cast", TRY_JSON_NUMBER_REFUSAL.to_owned()));
+    }
     site.log.divergence(JSON_NUMBER_RAISE_DIVERGENCE, "cast");
     let number = |value: &str| {
         format!(
@@ -346,12 +428,13 @@ fn to_integer(
         {
             Some(number.round_ties_even() as i128)
         }
-        (Some(Constant::Text(text)), _) => integer_text(text).filter(|number| {
-            *number != i128::from(u8::MIN)
-                || low < i128::from(u8::MIN)
-                || !text.trim_ascii_start().starts_with('-')
-                || text.trim_ascii_end() == text
-        }),
+        (Some(Constant::Text(text)), _) if spaced_negative_zero(text, low) => {
+            if try_cast {
+                return Ok(constant(Constant::Null, target));
+            }
+            None
+        }
+        (Some(Constant::Text(text)), _) => integer_text(text),
         _ => None,
     };
     if let Some(number) = known.filter(|number| fits(*number, target)) {
@@ -371,7 +454,11 @@ fn to_integer(
         DuckdbType::Boolean => Ok(computed(format!("CAST({} AS INT64)", value.sql), target, true)),
         DuckdbType::Decimal { precision, scale } => {
             let whole = 10i128.pow(u32::from(precision - scale));
-            let sql = format!("CAST({} AS INT64)", value.sql);
+            if try_cast && whole > i128::from(i64::MAX) && high > i128::from(i64::MAX) {
+                return Err(refused("try_cast", TRY_WIDE_DECIMAL_REFUSAL.to_owned()));
+            }
+            let cast = if try_cast { "SAFE_CAST" } else { "CAST" };
+            let sql = format!("{cast}({} AS INT64)", value.sql);
             match -whole >= low && whole <= high {
                 true => Ok(computed(sql, target, true)),
                 false => Ok(bounded(sql, target, Bounds { low, high, outside: outcome }, site)),
@@ -387,36 +474,7 @@ fn to_integer(
             };
             Ok(bounded(format!("CAST({} AS INT64)", value.sql), target, bounds, site))
         }
-        DuckdbType::Varchar => {
-            site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
-            let x = &value.sql;
-            let wide = low < i128::from(i64::MIN) || high > i128::from(i64::MAX);
-            let overflowed = format!("ERROR({})", string_literal(&overflow));
-            let hex = format!(r"SAFE_CAST(LTRIM({x}, ' \t\n\v\f\r') AS INT64)");
-            let read = format!("ROUND(SAFE_CAST({x} AS BIGNUMERIC))");
-            let (hex, number) = match wide {
-                true => (
-                    format!("IFNULL({hex}, {overflowed})"),
-                    format!(
-                        "WITH(n AS {read}, IF(n NOT BETWEEN {} AND {}, {overflowed}, CAST(n AS INT64)))",
-                        i64::MIN,
-                        i64::MAX
-                    ),
-                ),
-                false => (hex, format!("SAFE_CAST({read} AS INT64)")),
-            };
-            let mut sql = format!(
-                r"IF(REGEXP_CONTAINS({x}, r'\A[ \t\n\v\f\r]*0[xX][0-9a-fA-F]+\z'), {hex}, IF(REGEXP_CONTAINS({x}, {}), ERROR({}), {number}))",
-                unread_text_pattern(true),
-                string_literal(&format!("{INTEGER_TEXT_ERROR}: {UNREAD_TEXT}"))
-            );
-            if low == 0 {
-                sql = format!(
-                    r"IF(REGEXP_CONTAINS({x}, r'\A[ \t\n\v\f\r]*-') AND NOT REGEXP_CONTAINS({x}, r'\A[ \t\n\v\f\r]*-0+\z'), NULL, {sql})"
-                );
-            }
-            Ok(bounded(sql, target, Bounds { low, high, outside: outcome }, site))
-        }
+        DuckdbType::Varchar => Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned())),
         DuckdbType::Double => Err(outside(
             "cast",
             "DuckDB rounds a DOUBLE half to even when casting it to an integer and BigQuery half away from zero, and they raise different errors for NaN and infinities".to_owned(),
@@ -486,7 +544,7 @@ fn to_decimal(
         return match (unscaled.abs() < limit, try_cast) {
             (true, _) => decimal(unscaled, target),
             (false, true) => Ok(constant(Constant::Null, target)),
-            (false, false) => Err(outside(
+            (false, false) => Err(refused(
                 "cast",
                 format!(
                     "the value is outside {}, so DuckDB raises when converting",
@@ -532,17 +590,14 @@ fn to_decimal(
                 false => Ok(limited(sql, target, whole, outcome)),
             }
         }
+        DuckdbType::Varchar if try_cast => Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned())),
         DuckdbType::Varchar
             if scale <= NUMERIC_SCALE && precision - scale <= NUMERIC_WHOLE_DIGITS =>
         {
             site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
             let x = &value.sql;
-            let cast = match try_cast {
-                true => "SAFE_CAST",
-                false => "CAST",
-            };
             let sql = format!(
-                "IF(REGEXP_CONTAINS({x}, {}), ERROR({}), ROUND({cast}({x} AS BIGNUMERIC), {scale}))",
+                "IF(REGEXP_CONTAINS({x}, {}), ERROR({}), ROUND(CAST({x} AS BIGNUMERIC), {scale}))",
                 unread_text_pattern(false),
                 string_literal(&format!("Bad BIGNUMERIC value: {UNREAD_DECIMAL_TEXT}"))
             );
@@ -745,6 +800,14 @@ fn rescaled(unscaled: i128, from: u8, to: u8) -> Option<i128> {
     }
 }
 
+/// Whether `text` is a minus zero followed by a space, which DuckDB reads as no value of an unsigned type whose `low` is 0, though it reads `-0` alone as 0.
+fn spaced_negative_zero(text: &str, low: i128) -> bool {
+    low == 0
+        && integer_text(text) == Some(0)
+        && text.trim_ascii_start().starts_with('-')
+        && text.trim_ascii_end() != text
+}
+
 /// Text both engines read alike as an integer: optional spaces, an optional sign and decimal digits.
 fn integer_text(text: &str) -> Option<i128> {
     let trimmed = text.trim_ascii();
@@ -822,7 +885,7 @@ fn to_uuid(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
         return match uuid_text(text) {
             Some(uuid) => Ok(constant(Constant::Text(uuid), DuckdbType::Uuid)),
             None if try_cast => Ok(constant(Constant::Null, DuckdbType::Uuid)),
-            None => Err(outside(
+            None => Err(refused(
                 "cast",
                 format!("DuckDB cannot read `{text}` as a UUID and raises"),
             )),

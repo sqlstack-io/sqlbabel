@@ -11,7 +11,7 @@ use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::strings::is_null;
 use crate::duckdb::conversion::_helpers::support::scope::{Scope, Site};
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, outside, outside_function, understood,
+    field, identifier, list, node_kind, outside, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{LAMBDA_RULE, LIST_REDUCE_REASON};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
@@ -40,23 +40,23 @@ pub(crate) fn lambda_call(
         }
         "list_filter" | "array_filter" | "filter" => Apply::Filter,
         "list_reduce" | "array_reduce" | "reduce" => {
-            return Some(Err(outside_function(name, LIST_REDUCE_REASON.to_owned())));
+            return Some(Err(refused_function(name, LIST_REDUCE_REASON.to_owned())));
         }
         _ => {
-            return Some(Err(outside_function(
+            return Some(Err(refused_function(
                 name,
                 format!("no rule converts {name} with a lambda"),
             )));
         }
     };
     let [list, function] = args else {
-        return Some(Err(outside_function(
+        return Some(Err(refused_function(
             name,
             format!("no rule converts {name} with {} arguments", args.len()),
         )));
     };
     if lambda != 1 {
-        return Some(Err(outside_function(
+        return Some(Err(refused_function(
             name,
             format!("{name} takes its lambda second"),
         )));
@@ -73,7 +73,7 @@ fn applied(
 ) -> Result<Emitted, Refusal> {
     let items = expression(items, site)?;
     let Some(("lambda", lambda)) = node_kind(function) else {
-        return Err(outside_function(name, format!("{name} takes a lambda")));
+        return Err(refused_function(name, format!("{name} takes a lambda")));
     };
     let lambda = understood(
         lambda,
@@ -84,7 +84,7 @@ fn applied(
         .iter()
         .any(|typed| !typed.is_null())
     {
-        return Err(outside(
+        return Err(refused(
             "lambda",
             "no rule converts typed lambda parameters".to_owned(),
         ));
@@ -111,7 +111,7 @@ pub(crate) fn comprehension(payload: &Value, site: Site<'_>) -> Result<Emitted, 
         Some(("column", column)) => {
             identifier(field(understood(column, "column", &["name"])?, "name"))
         }
-        _ => Err(outside(
+        _ => Err(refused(
             "comprehension",
             "a comprehension names its variables".to_owned(),
         )),
@@ -142,7 +142,7 @@ fn mapped(
 ) -> Result<Emitted, Refusal> {
     let element = list_element(name, list)?;
     if !matches!(names, [_] | [_, _]) {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!(
                 "a lambda over a list takes 1 or 2 parameters, not {}",

@@ -14,7 +14,7 @@ use crate::duckdb::conversion::_helpers::expressions::text::{arity, case_mapped,
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, outside_function, understood,
+    field, flag, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{ILIKE_KIND, PATTERN_QUOTE_DIVERGENCE, TEXT_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
@@ -93,13 +93,13 @@ pub(crate) fn glob_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
         return Ok(constant(Constant::Null, DuckdbType::Boolean));
     }
     let Some(Constant::Text(pattern)) = &pattern.constant else {
-        return Err(outside_function(
+        return Err(refused_function(
             "glob",
             "no rule converts a GLOB pattern known only when it runs".to_owned(),
         ));
     };
     let regex = glob_regex(pattern).ok_or_else(|| {
-        outside_function(
+        refused_function(
             "glob",
             "no rule converts this GLOB pattern: a class holding a non-ASCII character or a \
              backslash, an unclosed class or a trailing backslash"
@@ -147,7 +147,7 @@ fn liked(
             ..
         }) if known.chars().count() == 1 => known.chars().next(),
         Some(_) => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "no rule converts an ESCAPE other than one known character".to_owned(),
             ));
@@ -156,7 +156,7 @@ fn liked(
     let pattern = match (&pattern.constant, escape) {
         (Some(Constant::Text(known)), escape) => {
             let written = like_pattern(known, escape).ok_or_else(|| {
-                outside_function(
+                refused_function(
                     name,
                     "no rule converts a pattern ending in its escape character".to_owned(),
                 )
@@ -169,7 +169,7 @@ fn liked(
             true,
         ),
         (_, Some(_)) => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "no rule converts ESCAPE with a pattern known only when it runs".to_owned(),
             ));
@@ -282,7 +282,7 @@ fn replaced(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     }
     let (Some(pattern), Some(replacement)) = (known_text(&pattern), known_text(&replacement))
     else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts regexp_replace of a pattern or replacement known only when it runs"
                 .to_owned(),
@@ -291,7 +291,7 @@ fn replaced(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     let groups = regex_groups(pattern).ok_or_else(|| unshaped(name))?;
     let shift = if global { 0 } else { 2 };
     if !global && groups > FIRST_MATCH_GROUPS {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!(
                 "no rule converts a first-match replace of more than {FIRST_MATCH_GROUPS} capture groups"
@@ -299,7 +299,7 @@ fn replaced(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
         ));
     }
     let rewrite = shifted_rewrite(replacement, groups, shift).ok_or_else(|| {
-        outside_function(
+        refused_function(
             name,
             "no rule converts a replacement naming a missing group or escaping another character"
                 .to_owned(),
@@ -340,7 +340,7 @@ fn extracted(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
     let Some(pattern) = known_text(&pattern) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts regexp_extract of a pattern known only when it runs".to_owned(),
         ));
@@ -348,7 +348,7 @@ fn extracted(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
     let groups = regex_groups(pattern).ok_or_else(|| unshaped(name))?;
     let extract = |keep: usize| -> Result<String, Refusal> {
         let kept = capturing_only(pattern, keep).ok_or_else(|| {
-            outside_function(
+            refused_function(
                 name,
                 "no rule converts regexp_extract of a group nested in another or after an alternation at the top"
                     .to_owned(),
@@ -371,7 +371,7 @@ fn extracted(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
                 .collect::<Option<Vec<String>>>()
                 .filter(|names| !names.is_empty() && names.len() <= groups)
                 .ok_or_else(|| {
-                    outside_function(
+                    refused_function(
                         name,
                         "no rule converts regexp_extract of names other than texts, one for each of the first groups"
                             .to_owned(),
@@ -388,7 +388,7 @@ fn extracted(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         }
         None => Ok(computed(extract(0)?, DuckdbType::Varchar, true)),
         Some(Some(Constant::Int(group))) if *group > i128::from(DUCKDB_MAX_GROUP) => {
-            Err(outside_function(
+            Err(refused_function(
                 name,
                 format!("DuckDB raises for a group number past {DUCKDB_MAX_GROUP}"),
             ))
@@ -401,7 +401,7 @@ fn extracted(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
             DuckdbType::Varchar,
             true,
         )),
-        _ => Err(outside_function(
+        _ => Err(refused_function(
             name,
             "no rule converts regexp_extract of a group other than a known number from 0 or a list of names"
                 .to_owned(),
@@ -421,7 +421,7 @@ pub(crate) fn options_of(
     };
     let options = text(name, options, site)?;
     let Some(known) = known_text(&options) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts regular-expression options known only when they run".to_owned(),
         ));
@@ -430,7 +430,7 @@ pub(crate) fn options_of(
         .chars()
         .all(|option| matches!(option, 'c' | 'i') || (global && option == 'g'))
     {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!("no rule converts the regular-expression options '{known}'"),
         ));
@@ -602,7 +602,7 @@ fn negated_when(x: Emitted, negated: bool) -> Emitted {
 }
 
 fn unshaped(name: &str) -> Refusal {
-    outside_function(
+    refused_function(
         name,
         "no rule converts a pattern whose parentheses or classes do not balance, or that names its groups"
             .to_owned(),

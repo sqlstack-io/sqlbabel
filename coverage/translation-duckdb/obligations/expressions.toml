@@ -511,6 +511,17 @@ cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h012"]
 required = true
 
 [[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t023"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST of text to DATE: DuckDB returns NULL for text that is no date and for 30 February, where a plain CAST raises. Receipt of the declared refusal of TRY_CAST over text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h013"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.cast.cast-try-cast-as.t001"
 form = "dd.expressions.cast.cast-try-cast-as"
 kind = "type_combination"
@@ -6847,6 +6858,149 @@ cases = ["cases/translation/expressions/pattern-matching.similar-to.toml#t006_nu
 required = true
 
 [[obligation]]
+id = "dd.expressions.prepared-statements.auto-parameter.t001"
+form = "dd.expressions.prepared-statements.auto-parameter"
+kind = "effect"
+target = "no input"
+note = "An auto-numbered parameter, bound by EXECUTE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/prepared-statements.auto-parameter.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.prepared-statements.named-parameter.t001"
+form = "dd.expressions.prepared-statements.named-parameter"
+kind = "effect"
+target = "no input"
+note = "A named parameter, bound by EXECUTE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/prepared-statements.named-parameter.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.prepared-statements.positional-parameter.t001"
+form = "dd.expressions.prepared-statements.positional-parameter"
+kind = "effect"
+target = "no input"
+note = "A positional parameter, bound by EXECUTE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/prepared-statements.positional-parameter.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.star.columns-columns-lambda.t001"
+form = "dd.expressions.star.columns-columns-lambda"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "COLUMNS of a regular expression matching part of each name. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/star.columns-columns-lambda.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.star.columns-columns-lambda.t002"
+form = "dd.expressions.star.columns-columns-lambda"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "COLUMNS of an anchored regular expression. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/star.columns-columns-lambda.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.star.columns-columns-lambda.t003"
+form = "dd.expressions.star.columns-columns-lambda"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "COLUMNS of a lambda over the names. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/star.columns-columns-lambda.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.star.columns-columns-lambda.t004"
+form = "dd.expressions.star.columns-columns-lambda"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "An aggregate of COLUMNS of `*` without one column. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/star.columns-columns-lambda.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.star.subscript-dot.t001"
+form = "dd.expressions.star.subscript-dot"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "`*` without one column, EXCLUDE. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/star.subscript-dot.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.star.subscript-dot.t002"
+form = "dd.expressions.star.subscript-dot"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "`*` with one column replaced, REPLACE. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/star.subscript-dot.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.star.subscript-dot.t003"
+form = "dd.expressions.star.subscript-dot"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "`*` with one column renamed, RENAME. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/star.subscript-dot.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.star.subscript-dot.t004"
+form = "dd.expressions.star.subscript-dot"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "A qualified `*` without two columns. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/star.subscript-dot.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.star.unpack.t001"
+form = "dd.expressions.star.unpack"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "UNPACK of COLUMNS as a function's arguments. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/star.unpack.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.star.unpack.t002"
+form = "dd.expressions.star.unpack"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "UNPACK of COLUMNS of a lambda. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/star.unpack.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.struct.op-dot.t001"
 form = "dd.expressions.struct.op-dot"
 kind = "type_combination"
@@ -8439,6 +8593,50 @@ note = "x1 + x2 with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/timestamptz.op-plus.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.try.try.t001"
+form = "dd.expressions.try.try"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY of a cast of text to an integer, NULL where the text reads as no number. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/try.try.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.try.try.t002"
+form = "dd.expressions.try.try"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "TRY of an integer division by zero is NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/try.try.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.try.try.t003"
+form = "dd.expressions.try.try"
+kind = "type_combination"
+target = "BIGINT, VARCHAR, BIGINT, BIGINT"
+note = "TRY of a BIGINT division, NULL for a zero divisor and for the one quotient past BIGINT. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/try.try.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.try.try.t004"
+form = "dd.expressions.try.try"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY of a cast of text to an integer over text DuckDB reads as a number past INTEGER, which TRY makes NULL and the conversion raises on. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/try.try.hand.toml#h004"]
 required = true
 
 [[obligation]]

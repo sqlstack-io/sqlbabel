@@ -16,7 +16,7 @@ use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::support::guards::doubled;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+use crate::duckdb::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::duckdb::conversion::constants::{
     BUCKET_DAYS_ERROR, BUCKET_MONTHS_ERROR, BUCKET_PERIOD_ERROR, FEBRUARY, HOURS_PER_DAY,
     LAST_LOOKAHEAD, MARCH_TO_DECEMBER, MAX_YEAR, MICROS_PER_DAY, MICROS_PER_HOUR,
@@ -24,8 +24,8 @@ use crate::duckdb::conversion::constants::{
     NON_FINITE_INTERVAL_DIVERGENCE, PARSE_LOOSE_ERROR, PARSE_RANGE_ERROR, PARSE_REJECTED_ERROR,
     REPEAT_LOOKAHEAD_HOURS, SECONDS_PER_MINUTE, SECONDS_RANGE_ERROR, SESSION_ZONE_DIVERGENCE,
     TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR, TEMPORAL_RULE, TEXT_RAISE_DIVERGENCE,
-    TIME_RANGE_ERROR, TRY_STRPTIME_FUNCTION, UNKNOWN_ZONE, UTC_ZONE, ZONE_NAME_DIVERGENCE,
-    ZONE_NAME_ERROR, ZONE_NAME_TEXT,
+    TIME_RANGE_ERROR, TRY_STRPTIME_FUNCTION, TRY_TEXT_REFUSAL, UNKNOWN_ZONE, UTC_ZONE,
+    ZONE_NAME_DIVERGENCE, ZONE_NAME_ERROR, ZONE_NAME_TEXT,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -98,7 +98,8 @@ pub(crate) fn date_function(
     if let Some(result) = built(name, args, site) {
         return Some(result);
     }
-    let refused = |reason: &str| Some(Err(outside_function(name, reason.to_owned())));
+    let refused = |reason: &str| Some(Err(refused_function(name, reason.to_owned())));
+    let untyped = |reason: &str| Some(Err(outside_function(name, reason.to_owned())));
     let result = match (name, args) {
         ("date_diff" | "datediff" | "date_sub" | "datesub", [part, a, b]) => {
             difference(name, part, (a, b), site)
@@ -113,7 +114,7 @@ pub(crate) fn date_function(
         ("strftime", [x, format]) => formatted(name, x, format, site),
         ("strptime" | "try_strptime", [text, format]) => match &format.constant {
             Some(Constant::Text(format)) => parsed(name, text, std::slice::from_ref(format), site),
-            _ => Err(outside_function(
+            _ => Err(refused_function(
                 name,
                 "no rule reads a format known only when the query runs".to_owned(),
             )),
@@ -139,7 +140,7 @@ pub(crate) fn date_function(
         }
         ("make_time", [h, mi, s]) if integers(&[h, mi]) => made_time(name, [h, mi, s], site),
         ("make_time", [_, _, _]) => {
-            return refused(
+            return untyped(
                 "DuckDB casts a non-integer hour or minute first, which no rule writes",
             );
         }
@@ -166,7 +167,7 @@ fn clocked(word: &str, site: Site<'_>) -> Emitted {
 /// The unit a part names, from a text constant; DuckDB reads the part's other spellings alike.
 fn unit(name: &str, part: &Emitted) -> Result<&'static str, Refusal> {
     let Some(Constant::Text(word)) = &part.constant else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule reads a part named by text known only when the query runs".to_owned(),
         ));
@@ -186,7 +187,7 @@ fn unit(name: &str, part: &Emitted) -> Result<&'static str, Refusal> {
         "millisecond" | "milliseconds" | "ms" | "msec" | "msecs" => "millisecond",
         "microsecond" | "microseconds" | "us" | "usec" | "usecs" => "microsecond",
         _ => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 format!("no rule counts or truncates by the part `{word}`"),
             ));
@@ -383,7 +384,7 @@ fn truncated(name: &str, part: &Emitted, x: &Emitted, site: Site<'_>) -> Result<
             &clock.to_ascii_uppercase()
         }
         _ => {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 format!("no rule truncates to the {unit} as DuckDB does"),
             ));
@@ -511,7 +512,7 @@ fn zone(name: &str, z: &Emitted, site: Site<'_>) -> Result<Zone, Refusal> {
         Some(Constant::Text(text)) if zone_name(text) && text != UNKNOWN_ZONE => {
             Ok(Zone::Named(string_literal(text)))
         }
-        Some(Constant::Text(text)) => Err(outside_function(
+        Some(Constant::Text(text)) => Err(refused_function(
             name,
             format!("no rule shows BigQuery reads the time zone `{text}` as DuckDB does"),
         )),
@@ -623,7 +624,7 @@ fn second_micros(name: &str, seconds: &Emitted) -> Result<String, Refusal> {
     };
     if let Some(value) = known {
         if !(0.0..=60.0).contains(&value) {
-            return Err(outside_function(
+            return Err(refused_function(
                 name,
                 "DuckDB raises on seconds outside 0 to 60".to_owned(),
             ));
@@ -798,7 +799,7 @@ fn built(name: &str, args: &[Emitted], site: Site<'_>) -> Option<Result<Emitted,
         return Some(Ok(constant(Constant::Null, data_type)));
     }
     site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, name);
-    let refused = |reason: &str| Some(Err(outside_function(name, reason.to_owned())));
+    let untyped = |reason: &str| Some(Err(outside_function(name, reason.to_owned())));
     let sql = match (name, args) {
         ("make_date", [y, m, d]) if integers(&[y, m, d]) => {
             format!("DATE({}, {}, {})", y.sql, m.sql, d.sql)
@@ -869,7 +870,7 @@ fn built(name: &str, args: &[Emitted], site: Site<'_>) -> Option<Result<Emitted,
             | "make_timestamp_ns" | "to_timestamp",
             _,
         ) => {
-            return refused("no rule builds this value from these arguments as DuckDB does");
+            return untyped("no rule builds this value from these arguments as DuckDB does");
         }
         _ => return None,
     };
@@ -885,7 +886,7 @@ fn formatted(
 ) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(TEMPORAL_RULE);
     let Some(Constant::Text(text)) = &format.constant else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule reads a format known only when the query runs".to_owned(),
         ));
@@ -941,7 +942,7 @@ fn formatted(
             {
                 Some((_, bigquery)) => current.push_str(bigquery),
                 None => {
-                    return Err(outside_function(
+                    return Err(refused_function(
                         name,
                         format!("no rule writes the specifier `%{specifier}` as DuckDB does"),
                     ));
@@ -1019,7 +1020,7 @@ fn pattern(format: &str) -> Option<Pattern> {
     })
 }
 
-/// `strptime(text, formats)` and `try_strptime(text, formats)`: text of a format's strict shape parsed by BigQuery, which reads it as DuckDB does; text DuckDB may read only loosely raises; text neither reads raises for `strptime` and is NULL for `try_strptime`.
+/// `strptime(text, formats)` and `try_strptime(text, formats)`: text of a format's strict shape parsed by BigQuery, which reads it as DuckDB does; text DuckDB may read only loosely raises, and so does text neither reads. `try_strptime` converts only known text, since DuckDB returns NULL for text it cannot read, where the strict and loose shapes cannot tell which.
 pub(crate) fn parsed(
     name: &str,
     text: &Emitted,
@@ -1032,14 +1033,14 @@ pub(crate) fn parsed(
         .map(|format| pattern(format))
         .collect::<Option<Vec<Pattern>>>()
         .ok_or_else(|| {
-            outside_function(
+            refused_function(
                 name,
                 "no rule shows BigQuery parses this format as DuckDB does".to_owned(),
             )
         })?;
     let zoned = patterns.first().is_some_and(|pattern| pattern.zoned);
     if patterns.is_empty() || patterns.iter().any(|pattern| pattern.zoned != zoned) {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule parses formats that differ in reading an offset".to_owned(),
         ));
@@ -1059,27 +1060,33 @@ pub(crate) fn parsed(
         }
     }
     if let (Some(Constant::Text(value)), [first, ..]) = (&text.constant, formats)
-        && let Some(sql) = literal_parse(value, first)
+        && let Some(parsed) = literal_parse(value, first)
     {
-        return Ok(computed(sql, data_type, true));
+        match (parsed, name == TRY_STRPTIME_FUNCTION) {
+            (Some(sql), _) => return Ok(computed(sql, data_type, true)),
+            (None, false) => {
+                return Ok(computed(
+                    range_error(data_type, PARSE_RANGE_ERROR),
+                    data_type,
+                    true,
+                ));
+            }
+            (None, true) if formats.len() == 1 => return Ok(constant(Constant::Null, data_type)),
+            (None, true) => {}
+        }
+    }
+    if name == TRY_STRPTIME_FUNCTION {
+        return Err(refused_function(name, TRY_TEXT_REFUSAL.to_owned()));
     }
     site.log.divergence(TEXT_RAISE_DIVERGENCE, name);
-    let trying = name == TRY_STRPTIME_FUNCTION;
     let raise = |message: &str| range_error(data_type, message);
-    let mut chain = match trying {
-        true => format!("CAST(NULL AS {})", data_type.bigquery_name()),
-        false => raise(PARSE_REJECTED_ERROR),
-    };
-    let single = patterns.len() == 1;
+    let mut chain = raise(PARSE_REJECTED_ERROR);
     for (index, pattern) in patterns.iter().enumerate().rev() {
         let parsed = format!("{parse}({}, s)", string_literal(&pattern.bigquery));
-        let hit = match trying && single {
-            true => parsed,
-            false => format!(
-                "WITH(p{index} AS {parsed}, IF(p{index} IS NULL, {}, p{index}))",
-                raise(PARSE_RANGE_ERROR)
-            ),
-        };
+        let hit = format!(
+            "WITH(p{index} AS {parsed}, IF(p{index} IS NULL, {}, p{index}))",
+            raise(PARSE_RANGE_ERROR)
+        );
         chain = format!(
             "IF(REGEXP_CONTAINS(s, r'{}'), {hit}, IF(REGEXP_CONTAINS(s, r'{}'), {}, {chain}))",
             pattern.strict,
@@ -1131,7 +1138,7 @@ fn civil(micros: i64) -> (String, String) {
 /// `time_bucket(width, x[, offset or origin])` with a width known when the query converts: BigQuery's DATE_BUCKET, DATETIME_BUCKET or TIMESTAMP_BUCKET from DuckDB's origin, moved by the offset.
 fn bucketed(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(TEMPORAL_RULE);
-    let refused = |reason: &str| Err(outside_function(name, reason.to_owned()));
+    let refused = |reason: &str| Err(refused_function(name, reason.to_owned()));
     let (width, x, third) = match args {
         [width, x] => (width, x, None),
         [width, x, third] => (width, x, Some(third)),
@@ -1336,8 +1343,8 @@ fn runtime_bucket(
     Ok(computed(sql, x.data_type, true))
 }
 
-/// The literal `text` parses to under a format naming a full date: a DATETIME or TIMESTAMP literal, or the range guard's raise where its fields fit no calendar day; `None` for text of any other shape or another format, which the query parses when it runs.
-fn literal_parse(text: &str, format: &str) -> Option<String> {
+/// The literal `text` parses to under a format naming a full date: a DATETIME or TIMESTAMP literal, or `Some(None)` where its fields fit the format but no calendar day; `None` for text of any other shape or another format.
+fn literal_parse(text: &str, format: &str) -> Option<Option<String>> {
     if !["%Y", "%m", "%d"]
         .iter()
         .all(|field| format.contains(field))
@@ -1400,20 +1407,16 @@ fn literal_parse(text: &str, format: &str) -> Option<String> {
     if offset.is_some() && edge_year {
         return None;
     }
-    let target = match offset {
-        Some(_) => DuckdbType::TimestampTz,
-        None => DuckdbType::Timestamp,
-    };
     let month_days = match (i32::try_from(year), u32::try_from(month)) {
         (Ok(year), Ok(month)) => i64::from(days_in_month(year, month)),
         (Err(_), _) | (_, Err(_)) => return None,
     };
     if day > month_days {
-        return Some(range_error(target, PARSE_RANGE_ERROR));
+        return Some(None);
     }
     let stamp = format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}");
-    Some(match offset {
+    Some(Some(match offset {
         Some(offset) => format!("TIMESTAMP '{stamp}{offset}'"),
         None => format!("DATETIME '{stamp}'"),
-    })
+    }))
 }

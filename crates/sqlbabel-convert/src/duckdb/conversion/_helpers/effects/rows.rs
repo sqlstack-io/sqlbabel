@@ -36,7 +36,7 @@ pub(crate) fn insert(
     let source = field(node, "query");
     if let Some(("values", values)) = node_kind(source) {
         if flag(node, "by_name") {
-            return Err(outside(
+            return Err(refused(
                 "insert",
                 "BY NAME reads names VALUES has none of".to_owned(),
             ));
@@ -128,7 +128,7 @@ pub(crate) fn update(
             (scope, items[0].clone(), format!(" FROM {}", items[1]))
         }
         _ => {
-            return Err(outside(
+            return Err(refused(
                 "update",
                 "no rule converts an UPDATE reading several relations besides its target"
                     .to_owned(),
@@ -166,7 +166,7 @@ pub(crate) fn delete(
                 items[0], items[1]
             ))
         }
-        _ => Err(outside(
+        _ => Err(refused(
             "delete",
             "no rule converts a DELETE reading several relations besides its target".to_owned(),
         )),
@@ -177,7 +177,7 @@ pub(crate) fn delete(
 pub(crate) fn truncate(payload: &Value, catalog: &Catalog) -> Result<String, Refusal> {
     let node = understood(payload, "truncate", &["table", "target"])?;
     if field(node, "target").as_str() != Some("Table") {
-        return Err(outside(
+        return Err(refused(
             "truncate",
             "no rule truncates anything but a table".to_owned(),
         ));
@@ -309,7 +309,7 @@ fn when_clause(
             )
         }
         (kind, _) => {
-            return Err(outside(
+            return Err(refused(
                 "merge",
                 format!(
                     "no rule converts {} in a WHEN {}MATCHED clause",
@@ -392,7 +392,7 @@ fn column_list(names: &[String]) -> String {
 /// `source`, where it is not the statement's target, which both would then read under one name.
 fn distinct_source<'a>(target: &Table, source: &'a Table) -> Result<&'a Table, Refusal> {
     match source.name == target.name {
-        true => Err(outside(
+        true => Err(refused(
             "from",
             format!(
                 "the statement reads its target `{}` again under the same name",
@@ -421,13 +421,13 @@ fn test_of(node: &Value, scope: &Scope, context: Context<'_>) -> Result<String, 
 /// `USING (a, b)` as the tree of `target.a = source.a AND target.b = source.b`, which the comparison rules then convert.
 fn shared_columns(using: &Value, (target, source): (&Table, &Table)) -> Result<Value, Refusal> {
     let Some(("tuple", tuple)) = node_kind(using) else {
-        return Err(outside("merge", "USING names no column list".to_owned()));
+        return Err(refused("merge", "USING names no column list".to_owned()));
     };
     let read = |table: &str, column: &str| json!({"column": {"name": {"name": column}, "table": {"name": table}}});
     let mut test: Option<Value> = None;
     for column in list(understood(tuple, "tuple", &["expressions"])?, "expressions") {
         let Some(("column", column)) = node_kind(column) else {
-            return Err(outside(
+            return Err(refused(
                 "merge",
                 "USING lists something other than a column".to_owned(),
             ));
@@ -440,5 +440,5 @@ fn shared_columns(using: &Value, (target, source): (&Table, &Table)) -> Result<V
             Some(before) => json!({"and": {"left": before, "right": equal}}),
         });
     }
-    test.ok_or_else(|| outside("merge", "USING lists no column".to_owned()))
+    test.ok_or_else(|| refused("merge", "USING lists no column".to_owned()))
 }

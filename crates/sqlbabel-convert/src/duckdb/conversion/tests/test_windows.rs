@@ -11,6 +11,11 @@ const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS
 fn given_duckdb_window_functions_when_converted_to_bigquery_then_they_read_the_same_rows() {
     let test_cases = [
         ConvertTestCase {
+            description: "a RANGE offset over a key that may be NULL leaves NULLs where BigQuery sorts them, as no bounded frame reaches them",
+            query: "SELECT max(x) OVER (ORDER BY x RANGE BETWEEN 5 PRECEDING AND 5 FOLLOWING) AS r FROM input",
+            expected_sql: "SELECT MAX(x) OVER (ORDER BY x RANGE BETWEEN 5 PRECEDING AND 5 FOLLOWING) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "row_number in an order without ties",
             query: "SELECT row_number() OVER (PARTITION BY g ORDER BY ordinal DESC) AS r FROM input",
             expected_sql: "SELECT ROW_NUMBER() OVER (PARTITION BY g ORDER BY ordinal DESC) AS r FROM input",
@@ -115,9 +120,9 @@ fn given_a_window_whose_rows_could_differ_when_converted_then_it_is_refused() {
             expected_reason: "no EXCLUDE",
         },
         RefuseTestCase {
-            description: "a RANGE offset over a key that may be NULL",
-            query: "SELECT max(x) OVER (ORDER BY x RANGE BETWEEN 5 PRECEDING AND 5 FOLLOWING) AS r FROM input",
-            expected_reason: "never NULL",
+            description: "a RANGE offset with an UNBOUNDED side over a key that may be NULL, whose NULLs BigQuery sorts first",
+            query: "SELECT count(*) OVER (ORDER BY x RANGE BETWEEN UNBOUNDED PRECEDING AND 3 FOLLOWING) AS r FROM input",
+            expected_reason: "UNBOUNDED side over a key that may be NULL",
         },
         RefuseTestCase {
             description: "a DOUBLE partition key, whose zeros DuckDB partitions together",

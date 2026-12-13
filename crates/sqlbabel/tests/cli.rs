@@ -34,6 +34,8 @@ mod test_dialect;
 mod test_divergence;
 #[path = "cli/test_division.rs"]
 mod test_division;
+#[path = "cli/test_duckdb_bigquery_refusals.rs"]
+mod test_duckdb_bigquery_refusals;
 #[path = "cli/test_duckdb_macros.rs"]
 mod test_duckdb_macros;
 #[path = "cli/test_effect_scripts.rs"]

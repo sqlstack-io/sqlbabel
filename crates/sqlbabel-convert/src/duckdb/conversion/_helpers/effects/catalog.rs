@@ -31,9 +31,44 @@ pub(crate) struct Catalog {
     pub(crate) tables: Vec<Table>,
     /// The datasets the case created besides `main`.
     pub(crate) datasets: Vec<String>,
+    /// The variables the script declared, in the order it declared them.
+    pub(crate) variables: Vec<Variable>,
+    /// Whether the statements run as one BigQuery script, as the statements under test do and the setup does not.
+    pub(crate) scripted: bool,
+    /// Whether the script ran a statement other than `DECLARE`, after which BigQuery declares no variable.
+    pub(crate) begun: bool,
+    /// Whether a transaction is open.
+    pub(crate) transaction: bool,
+}
+
+/// A variable `SET VARIABLE` gave a literal: its name, lowercase, the literal it holds now, and the type it was declared with.
+#[derive(Clone, Debug)]
+pub(crate) struct Variable {
+    pub(crate) name: String,
+    /// The parse tree of the literal, which `getvariable` stands for.
+    pub(crate) value: Value,
+    pub(crate) data_type: DuckdbType,
 }
 
 impl Catalog {
+    /// The variable `name` names, matched without case as DuckDB and BigQuery both match it.
+    pub(crate) fn variable(&self, name: &str) -> Option<&Variable> {
+        self.variables
+            .iter()
+            .find(|variable| variable.name.eq_ignore_ascii_case(name))
+    }
+
+    /// Gives the declared variable `name` the literal `value`.
+    pub(crate) fn set(&mut self, name: &str, value: Value) {
+        if let Some(variable) = self
+            .variables
+            .iter_mut()
+            .find(|variable| variable.name.eq_ignore_ascii_case(name))
+        {
+            variable.value = value;
+        }
+    }
+
     /// The table or view `name` names, if the case made one.
     pub(crate) fn find(&self, (dataset, name): (&str, &str)) -> Option<&Table> {
         self.tables
@@ -45,7 +80,7 @@ impl Catalog {
     pub(crate) fn table(&self, name: (&str, &str)) -> Result<&Table, Refusal> {
         match self.find(name) {
             Some(table) if !table.view => Ok(table),
-            Some(_) => Err(outside(
+            Some(_) => Err(refused(
                 "table",
                 format!(
                     "{} is a view, which no statement writes rows to",
@@ -68,7 +103,7 @@ impl Catalog {
                 .filter(|table| !(table.dataset == dataset && table.name == name))
                 .cloned()
                 .collect(),
-            datasets: self.datasets.clone(),
+            ..self.clone()
         }
     }
 
@@ -81,7 +116,7 @@ impl Catalog {
                 .filter(|table| !table.view)
                 .cloned()
                 .collect(),
-            datasets: self.datasets.clone(),
+            ..self.clone()
         }
     }
 
@@ -124,7 +159,7 @@ pub(crate) fn qualified(node: &Value) -> Result<(String, String), Refusal> {
         Value::Null => {}
         catalog if object_name(catalog)? == DEFAULT_CATALOG => {}
         _ => {
-            return Err(outside(
+            return Err(refused(
                 "table",
                 "the name reaches a catalog other than the case's own database".to_owned(),
             ));
@@ -142,7 +177,7 @@ pub(crate) fn object_name(node: &Value) -> Result<String, Refusal> {
     let name = identifier(node)?;
     match name == name.to_ascii_lowercase() {
         true => Ok(name),
-        false => Err(outside(
+        false => Err(refused(
             "identifier",
             format!(
                 "BigQuery matches the name `{name}` by case where DuckDB does not, so only lowercase names convert"

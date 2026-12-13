@@ -17,7 +17,7 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{
 use crate::duckdb::conversion::_helpers::expressions::text::{arity, text};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
-use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::{LIST_RULE, NUL_TEXT_DIVERGENCE, NUL_TEXT_ERROR};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -84,7 +84,7 @@ fn joined_text(
 ) -> Result<Emitted, Refusal> {
     list_element(name, list)?;
     let Some(separator) = known_text(separator) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!("no rule converts {name} with a separator other than known text"),
         ));
@@ -141,7 +141,7 @@ fn split(name: &str, x: &Emitted, separator: &Emitted, site: Site<'_>) -> Result
     let x = text(name, x, site)?;
     let separator = text(name, separator, site)?;
     let Some(known) = known_text(&separator) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!("no rule converts {name} with a separator other than known text"),
         ));
@@ -177,19 +177,19 @@ fn split_regex(
     let x = text(name, x, site)?;
     let insensitive = options_of(name, options, site, false)?;
     let Some(known) = known_text(pattern) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!("no rule converts {name} of a pattern known only when it runs"),
         ));
     };
     if regex_groups(known).is_none() {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!("no rule reads the pattern '{known}' as DuckDB and BigQuery both read it"),
         ));
     }
     if matches_empty(known) {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "the pattern may match empty text, which BigQuery's REGEXP_REPLACE and DuckDB's split treat differently"
                 .to_owned(),
@@ -238,13 +238,13 @@ fn extracted_all(
     let insensitive = options_of(name, options, site, false)?;
     let data_type = DuckdbType::list_of(DuckdbType::Varchar);
     let Some(known) = known_text(pattern) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!("no rule converts {name} of a pattern known only when it runs"),
         ));
     };
     let unknown = || {
-        outside_function(
+        refused_function(
             name,
             format!("no rule converts {name} of a group other than a known number"),
         )
@@ -255,26 +255,26 @@ fn extracted_all(
         Some(None) => return Err(unknown()),
     };
     let groups = regex_groups(known).ok_or_else(|| {
-        outside_function(
+        refused_function(
             name,
             format!("no rule reads the pattern '{known}' as DuckDB and BigQuery both read it"),
         )
     })?;
     if group > groups {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!("DuckDB raises on group {group} of a pattern with {groups}"),
         ));
     }
     if matches_empty(known) {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "the pattern may match empty text, after which DuckDB finds one more empty match than BigQuery"
                 .to_owned(),
         ));
     }
     let Some(kept) = capturing_only(known, group) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             "no rule converts a group that may take no part in a match, where DuckDB gives NULL and BigQuery ''"
                 .to_owned(),
@@ -317,14 +317,14 @@ fn parsed_path(
         Some(separator) => known_text(separator)
             .map(str::to_ascii_lowercase)
             .ok_or_else(|| {
-                outside_function(
+                refused_function(
                     name,
                     format!("no rule converts {name} with a separator other than a known name"),
                 )
             })?,
     };
     let Some((_, class)) = PATH_SEPARATORS.iter().find(|(known, _)| *known == named) else {
-        return Err(outside_function(
+        return Err(refused_function(
             name,
             format!("no rule converts {name} with the separator '{named}'"),
         ));

@@ -15,7 +15,7 @@ use crate::duckdb::conversion::_helpers::support::guards::{
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, node_kind, outside, understood,
+    field, flag, node_kind, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DECIMAL_PRODUCT_OVERFLOW_ERROR, DOUBLE_ZERO,
@@ -412,7 +412,7 @@ fn nocase(operand: &Value) -> Result<Option<&Value>, Refusal> {
     )?;
     match field(node, "collation").as_str() {
         Some(name) if name.eq_ignore_ascii_case("nocase") => Ok(Some(field(node, "this"))),
-        _ => Err(outside(
+        _ => Err(refused(
             "collation",
             "no rule converts a collation other than NOCASE".to_owned(),
         )),
@@ -745,7 +745,7 @@ pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitt
         let (x, s) = (*x, *s);
         let value = match symbol {
             "<<" if s < 0 || x < 0 || (x != 0 && (s >= i128::from(bits) || x > high >> s)) => {
-                return Err(outside(kind, format!("DuckDB raises for {x} << {s}")));
+                return Err(refused(kind, format!("DuckDB raises for {x} << {s}")));
             }
             "<<" if x == 0 => 0,
             "<<" => x << s,
@@ -770,7 +770,7 @@ pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitt
                 raise("Overflow in left shift"),
             ),
             "<<" => {
-                return Err(outside(
+                return Err(refused(
                     kind,
                     format!("DuckDB raises for a left shift by {s} of any value but 0"),
                 ));

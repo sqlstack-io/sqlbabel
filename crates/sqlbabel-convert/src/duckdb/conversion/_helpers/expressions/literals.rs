@@ -33,9 +33,9 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             )),
         },
         "hex_string" => hex_blob(value),
-        "date" => temporal_text(value, DuckdbType::Date, site),
-        "timestamp" => temporal_text(value, DuckdbType::Timestamp, site),
-        "time" => temporal_text(value, DuckdbType::Time, site),
+        "date" => temporal_text(value, DuckdbType::Date, false, site),
+        "timestamp" => temporal_text(value, DuckdbType::Timestamp, false, site),
+        "time" => temporal_text(value, DuckdbType::Time, false, site),
         "bit_string" => Err(outside(
             "literal",
             "a bit string is a BIT, which BigQuery has no type for".to_owned(),
@@ -74,7 +74,7 @@ pub(crate) fn number(text: &str, negative: bool) -> Result<Emitted, Refusal> {
     }
     let precision = whole.len() + fraction.len();
     if precision > usize::from(MAX_DECIMAL_PRECISION) {
-        return Err(outside(
+        return Err(refused(
             "literal",
             format!(
                 "`{text}` has more digits than a DECIMAL holds, so DuckDB reads it as a DOUBLE no rule writes"
@@ -108,7 +108,7 @@ fn integer(text: &str, digits: &str, negative: bool) -> Result<Emitted, Refusal>
 /// A known integer of `data_type`, refused beyond INT64, which BigQuery cannot hold.
 pub(crate) fn integer_value(value: i128, data_type: DuckdbType) -> Result<Emitted, Refusal> {
     if i64::try_from(value).is_err() {
-        return Err(outside(
+        return Err(refused(
             "literal",
             format!("{value} is outside INT64, the one integer type BigQuery has"),
         ));
