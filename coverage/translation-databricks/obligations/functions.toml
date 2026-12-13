@@ -20040,10 +20040,10 @@ id = "db.functions.lpad.t008"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "INT"
-note = "The length of LPAD at the longest space-padded string Databricks returns, 2^31-8 bytes. Hand-written. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
+note = "The length of LPAD at the longest space-padded string Databricks returns, 2^31-8 bytes. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t002_above_limit"]
+cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t001_below_limit"]
 required = true
 
 [[obligation]]
@@ -39854,7 +39854,7 @@ target = "STRING"
 note = "to_binary of a non-ASCII character after an invalid one, a lone non-ASCII character and odd-length hex. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-binary.pc.hand.toml#p001", "cases/translation/functions/to-binary.pc.hand.toml#p002", "cases/translation/functions/to-binary.pc.hand.toml#p004", "cases/translation/functions/to-binary.toml#t001_types_1"]
+cases = ["cases/translation/functions/to-binary.pc.hand.toml#p004"]
 required = true
 
 [[obligation]]
@@ -45530,7 +45530,7 @@ target = "STRING"
 note = "url_decode of an invalid escape, a non-UTF-8 byte and a plus. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/url-decode.pb.hand.toml#p001", "cases/translation/functions/url-decode.pb.hand.toml#p003", "cases/translation/functions/url-decode.toml#t001_types_1"]
+cases = ["cases/translation/functions/url-decode.pb.hand.toml#p003", "cases/translation/functions/url-decode.toml#t001_types_1"]
 required = true
 
 [[obligation]]

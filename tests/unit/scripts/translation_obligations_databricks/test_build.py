@@ -162,6 +162,24 @@ SAME: tuple[str, str] = ("STRING", "SELECT RLIKE ( x1 , x1 ) AS r FROM input")
             expected_reason=False,
         ),
         DeclaredTestCase(
+            description="a loud divergence whose same-typed case recorded rows: it stands in",
+            other=SAME,
+            failure="loud",
+            digest=DECLARED_SHA256,
+            expected_cases=("cases/translation/functions/abs.toml#t003",),
+            expected_reason=False,
+            other_outcome="rows",
+        ),
+        DeclaredTestCase(
+            description="a loud divergence whose stand-in recorded an error: its own case, same id",
+            other=SAME,
+            failure="loud",
+            digest=DECLARED_SHA256,
+            expected_cases=OWN,
+            expected_reason=False,
+            other_outcome="error",
+        ),
+        DeclaredTestCase(
             description="a silent divergence: the own case stays, its reason names the met one",
             other=SAME,
             failure="value",
@@ -186,6 +204,13 @@ def test_given_a_declared_type_combination_when_building_then_only_loud_same_typ
     arguments: list[str] = declared_root(
         root=tmp_path, other=test_case.other, failure=test_case.failure, digest=test_case.digest
     )
+    if test_case.other_outcome is not None:
+        run_build(arguments)
+        hashes: Path = tmp_path / "hashes.json"
+        hashes.write_text(f'[{{"case_hash": "h3", "case_reference": "{ABS_REFERENCE}#t003"}}]')
+        (tmp_path / "receipts").mkdir()
+        (tmp_path / "receipts" / "h3.json").write_text(f'{{"outcome": "{test_case.other_outcome}"}}')
+        arguments += ["--hashes", str(hashes), "--receipts", str(tmp_path / "receipts")]
 
     code: int = run_build(arguments)
 

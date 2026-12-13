@@ -16,6 +16,7 @@ from scripts.translation_obligations_databricks.constants import (
     ACCEPTED,
     CASES_PREFIX,
     DECLARED_SUBJECT,
+    ERROR,
     ERROR_PARITY_TAG,
     GRAMMAR_FIELDS,
     GRAMMAR_IDENTITY,
@@ -116,8 +117,11 @@ def _target(*, case: Case) -> str:
     return ", ".join(column["type"] for column in case.get("columns", [])) or NO_INPUT
 
 
-def _stand_ins(*, entry: Entry, entries: list[Entry], declared: dict[str, str]) -> list[str]:
-    """The form's cases standing in for a set-aside type combination: same query and types."""
+def _stand_ins(
+    *, entry: Entry, entries: list[Entry], labels: tuple[dict[str, str], dict[str, str]]
+) -> list[str]:
+    """A set-aside type combination's stand-ins: same query and types, and no source error."""
+    declared, sources = labels
     form, reference, case, (kind, _) = entry
     if kind != TYPE_COMBINATION or reference not in declared:
         return []
@@ -126,6 +130,7 @@ def _stand_ins(*, entry: Entry, entries: list[Entry], declared: dict[str, str]) 
         for other_form, other, other_case, (other_kind, _) in entries
         if (other_form, other_kind) == (form, kind)
         and other not in declared
+        and sources.get(other) != ERROR
         and _target(case=other_case) == _target(case=case)
         and other_case.get("query") == case.get("query")
     ]
@@ -156,15 +161,19 @@ def _rows_joins(
 
 
 def _citation(
-    *, entry: Entry, entries: list[Entry], declared: dict[str, str], numbers: dict[str, str]
+    *,
+    entry: Entry,
+    entries: list[Entry],
+    labels: tuple[dict[str, str], dict[str, str]],
+    numbers: dict[str, str],
 ) -> tuple[list[str], str]:
     """The cases an obligation cites and its note: a set-aside type combination's loud stand-ins."""
     _, reference, case, _ = entry
     note: str = str(case["description"])
-    others: list[str] = _stand_ins(entry=entry, entries=entries, declared=declared)
+    others: list[str] = _stand_ins(entry=entry, entries=entries, labels=labels)
     if not others:
         return [reference], note
-    if declared[reference] == LOUD:
+    if labels[0][reference] == LOUD:
         return others, f"{note} {LOUD_NOTE}"
     met_by: str = ", ".join(numbers[other] for other in others)
     return [reference], f"{note} {SILENT_REASON.format(ids=met_by)}"
@@ -225,11 +234,8 @@ def _kept_ids(
         for obligation in grammar
     }
     loud: dict[tuple[str, str, str, str], list[str]] = defaultdict(list)
-    for entry in entries:
-        form, reference, case, (kind, _) = entry
-        if declared.get(reference) == LOUD and _stand_ins(
-            entry=entry, entries=entries, declared=declared
-        ):
+    for form, reference, case, (kind, _) in entries:
+        if declared.get(reference) == LOUD:
             note: str = f"{case['description']} {LOUD_NOTE}"
             loud[(form, kind, note, _target(case=case))].append(reference)
     kept: dict[tuple[str, str], str] = {}
@@ -269,7 +275,7 @@ def family_text(
     history: History = ([], set()),
 ) -> str:
     """One family's file in case order, then its grammar ones; `labels`: declared, source."""
-    declared, sources = labels
+    sources: dict[str, str] = labels[1]
     standing: set[str] = set()
     for row in history[0]:
         first: str = str((row.get("cases") or [""])[0])
@@ -291,7 +297,9 @@ def family_text(
     ]
     ids: dict[tuple[str, str], str] = stable_ids(
         keys=keys,
-        kept=_kept_ids(committed=committed, entries=ordered, grammar=grammar, declared=declared),
+        kept=_kept_ids(
+            committed=committed, entries=ordered, grammar=grammar, declared=labels[0]
+        ),
         reserved={str(row["id"]) for row in committed} | retired,
     )
     numbers: dict[str, str] = {
@@ -301,7 +309,7 @@ def family_text(
     for entry in ordered:
         form, reference, case, (kind, catches) = entry
         citation: tuple[list[str], str] = _citation(
-            entry=entry, entries=ordered, declared=declared, numbers=numbers
+            entry=entry, entries=ordered, labels=labels, numbers=numbers
         )
         cited: list[str] = citation[0] + [
             rows for rows in joins.get(reference, []) if rows not in citation[0]
