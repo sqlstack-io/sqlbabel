@@ -1900,8 +1900,8 @@ pub const EXECUTE_IMMEDIATE: &str = "EXECUTE IMMEDIATE";
 pub const POSITIONAL_COLUMN: &str = "sqlbabel_column_";
 /// Why a read of a UTF8_LCASE column is refused anywhere but as a comparison's side, a NULL test's subject or a projected value.
 pub const LOWER_CASE_READ: &str = "no rule converts this read of a UTF8_LCASE column, which Databricks groups, orders, joins, deduplicates and passes to functions by its lower case";
-/// Why CACHE TABLE, UNCACHE TABLE and REFRESH FUNCTION are refused: each runs only on classic compute, which no case records.
-pub const WAREHOUSE_REJECTED: &str = "no rule converts a statement that runs only on classic compute, which a Databricks SQL warehouse rejects";
+/// The node kind of `UNCACHE TABLE`, which raises as `CACHE TABLE` does.
+pub const UNCACHE_KIND: &str = "uncache";
 /// The statements Databricks answers with an empty one-column `Result`, as a case recording what each statement returns shows.
 pub const RETURNED_STATEMENTS: &[&str] = &[
     "create_schema",
@@ -1924,6 +1924,10 @@ pub const UTILITY_NODE: &str = "utility_statement";
 pub const LISTING_UTILITIES: &[&str] = &["SHOW VOLUMES"];
 /// The ALTER TABLE action that moves a table's or a partition's files.
 pub const SET_LOCATION_ACTION: &str = "SetLocation";
+/// The property an ALTER TABLE writes for `RECOVER PARTITIONS`.
+pub const RECOVER_PARTITIONS_PROPERTY: &str = "RECOVER PARTITIONS";
+/// The property an ALTER TABLE of a partition writes for `RENAME TO PARTITION`, valued the new spec.
+pub const RENAME_PARTITION_PROPERTY: &str = "RENAME TO PARTITION";
 /// Why an INSERT writing files to a directory is refused: no rule writes the files yet.
 pub const FILE_OUTPUT_REASON: &str =
     "no rule converts an INSERT that writes files to a directory yet";

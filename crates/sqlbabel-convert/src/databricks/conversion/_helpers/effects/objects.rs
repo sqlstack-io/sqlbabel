@@ -228,6 +228,7 @@ pub(crate) fn create_table(
         catalog_managed: features.catalog_managed,
         column_mapping: features.column_mapping,
         primary_key,
+        partitioned: !features.partitioned.is_empty(),
         layout,
         shallow_clone: shallow,
         temporary,

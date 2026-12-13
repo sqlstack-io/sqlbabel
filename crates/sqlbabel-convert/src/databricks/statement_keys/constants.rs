@@ -40,6 +40,8 @@ pub const REFRESH_FUNCTION_KEY: &str = "stmt_refresh_function";
 pub const ANALYZE_TABLE_KEY: &str = "stmt_analyze_table";
 /// The statement key of REFRESH TABLE, as `ANALYZE_TABLE_KEY`.
 pub const REFRESH_TABLE_KEY: &str = "stmt_refresh_table";
+/// The statement key of REPAIR TABLE, as `ANALYZE_TABLE_KEY`.
+pub const REPAIR_TABLE_KEY: &str = "stmt_repair_table";
 /// The key of a `PARTITION (...)` spec on an INSERT, which a refusal of it names.
 pub const PARTITION_SPEC_KEY: &str = "stmt_partition_spec";
 /// The `CREATE TABLE` properties that are forms of their own, by the parser's node, and their keys.
@@ -82,8 +84,8 @@ pub const UTILITY_KEYS: &[(&str, &str)] = &[
     ("ANALYZE TABLES COMPUTE STATISTICS", "stmt_analyze_tables"),
     ("CACHE SELECT", "stmt_cache_select"),
     ("CLEAR CACHE", "stmt_clear_cache"),
-    ("REPAIR TABLE", "stmt_repair_table"),
-    ("MSCK REPAIR TABLE", "stmt_repair_table"),
+    ("REPAIR TABLE", REPAIR_TABLE_KEY),
+    ("MSCK REPAIR TABLE", REPAIR_TABLE_KEY),
     ("DROP BLOOMFILTER INDEX ON", "stmt_drop_bloomfilter_index"),
     ("DROP TEMPORARY TABLE", DROP_TEMPORARY_TABLE_KEY),
     ("DROP TEMP TABLE", DROP_TEMPORARY_TABLE_KEY),
@@ -257,7 +259,7 @@ pub const SET_VARIABLE_QUERY_KEY: &str = "stmt_set_variable_query";
 /// The key of `SET VAR name = value`.
 pub const SET_VARIABLE_KEY: &str = "stmt_set_variable";
 /// Every key above that is no table's: the statement keys one constant names.
-pub const OWN_KEYS: [&str; 47] = [
+pub const OWN_KEYS: [&str; 48] = [
     CREATE_CATALOG_KEY,
     CREATE_TABLE_KEY,
     ADD_COLUMN_KEY,
@@ -267,6 +269,7 @@ pub const OWN_KEYS: [&str; 47] = [
     REFRESH_FUNCTION_KEY,
     ANALYZE_TABLE_KEY,
     REFRESH_TABLE_KEY,
+    REPAIR_TABLE_KEY,
     PARTITION_SPEC_KEY,
     MATERIALIZED_VIEW_KEY,
     MATERIALIZED_VIEW_POLICY_KEY,

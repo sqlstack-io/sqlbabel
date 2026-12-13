@@ -150,6 +150,7 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("NOT_SUPPORTED_WITH_DB_SQL", ErrorKind::Unsupported),
     ("TRANSACTION_NOT_SUPPORTED", ErrorKind::Unsupported),
     ("DELTA_OPERATION_NOT_ALLOWED_DETAIL", ErrorKind::Unsupported),
+    ("UC_COMMAND_NOT_SUPPORTED", ErrorKind::Unsupported),
     ("UNSUPPORTED_MANAGED_TABLE_CREATION", ErrorKind::Unsupported),
     ("INVALID_TEMP_OBJ_REFERENCE", ErrorKind::Unsupported),
     (
