@@ -36,6 +36,8 @@ pub(crate) struct Scope {
     pub(crate) derived: bool,
     /// Whether the block reads a join, or a table an effect case stores, by name: Databricks folds a NULL literal operand of `+` away there before it evaluates the other operand.
     pub(crate) folds_null: bool,
+    /// Each VARIANT column held as the JSON text PARSE_JSON read, a fixture column of PARSE_JSON of valid JSON literals read by name from the block's only relation: the DuckDB SQL of the column, and of its read through PARSE_JSON's guards, which is how an expression reads it.
+    pub(crate) texts: Vec<(String, String)>,
 }
 
 impl Scope {
@@ -54,6 +56,7 @@ impl Scope {
             reads_values: false,
             derived: false,
             folds_null: false,
+            texts: Vec::new(),
         }
     }
 
@@ -93,7 +96,11 @@ impl Scope {
         match (found.next(), found.next()) {
             (Some((column, data_type)), None) => {
                 let table = self.qualified().then_some(qualifier);
-                Ok((column.clone(), column_read(table, column, *data_type)))
+                let mut read = column_read(table, column, *data_type);
+                if let Some((_, guarded)) = self.texts.iter().find(|(held, _)| *held == read.sql) {
+                    read.sql.clone_from(guarded);
+                }
+                Ok((column.clone(), read))
             }
             _ => Err(format!(
                 "`{qualifier}.{name}` names no column the query reads"

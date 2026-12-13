@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use crate::databricks::conversion::_helpers::expressions::literals::{
     cast_value, quoted_text, typed,
 };
+use crate::databricks::conversion::_helpers::functions::arrays::captured;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
     DATE_PATTERN_LETTERS, DEFAULT_DECIMAL, DOUBLE_SURE_DIGITS, FORMAT_NUMBER_DOUBLE_ERROR,
@@ -18,6 +19,22 @@ use crate::databricks::conversion::constants::{
 use crate::databricks::conversion::models::{
     DatabricksType, DigitRun, Emitted, Literal, NumberFormat,
 };
+
+/// A token of a pattern known only when the query runs that DATE_FORMAT writes: a four-digit year, two-digit month, day, hour, minute or second, or a space or one of `- / : . ,`.
+const RUNTIME_PATTERN_TOKEN: &str = "yyyy|MM|dd|HH|mm|ss|[-/:., ]";
+/// Runs of a token's letter longer than the token, which Java reads as one wider field.
+const RUNTIME_PATTERN_RUNS: &str = "y{5}|M{3}|d{3}|H{3}|m{3}|s{3}";
+/// The letters Spark rejects in a datetime pattern outside quotes.
+const REJECTED_PATTERN_LETTERS: &str = "[AcnNp]";
+/// Each token of [`RUNTIME_PATTERN_TOKEN`] that is a field, and the `strftime` format writing it.
+const RUNTIME_PATTERN_FIELDS: [(&str, &str); 6] = [
+    ("yyyy", "%Y"),
+    ("MM", "%m"),
+    ("dd", "%d"),
+    ("HH", "%H"),
+    ("mm", "%M"),
+    ("ss", "%S"),
+];
 
 /// The rewrite of the formatting function `name`, `None` when none handles it.
 pub(crate) fn format_rewrite(name: &str) -> Option<Rewrite> {
@@ -358,9 +375,6 @@ fn date_format(values: &[Emitted], text: bool) -> Option<Emitted> {
     let [value, pattern] = values else {
         return None;
     };
-    let Some(Literal::Text(pattern)) = &pattern.literal else {
-        return None;
-    };
     let time = value.data_type == DatabricksType::Time;
     let value = match value.data_type {
         DatabricksType::Date | DatabricksType::Timestamp | DatabricksType::TimestampNtz => {
@@ -373,6 +387,11 @@ fn date_format(values: &[Emitted], text: bool) -> Option<Emitted> {
         ),
         _ => return None,
     };
+    let Some(Literal::Text(pattern)) = &pattern.literal else {
+        let runs = pattern.data_type == DatabricksType::String && !time;
+        return (runs && !captured(&value.sql) && !captured(&pattern.sql))
+            .then(|| runtime_date_format(&value.sql, &pattern.sql));
+    };
     let format = strftime_format(pattern, time)?;
     Some(typed(
         format!(
@@ -384,6 +403,39 @@ fn date_format(values: &[Emitted], text: bool) -> Option<Emitted> {
         ),
         DatabricksType::String,
     ))
+}
+
+/// DATE_FORMAT of the date or timestamp `x` under `pattern`, a STRING known only when the query runs: NULL where either is NULL, `x` first, so text that is no timestamp raises as Databricks's cast does; Databricks's rejection of a letter it refuses outside quotes; and `x` written field by field for a pattern of [`RUNTIME_PATTERN_TOKEN`]s, raising past year 9999. Any other pattern raises, as no rule writes it.
+fn runtime_date_format(x: &str, pattern: &str) -> Emitted {
+    let e = LAMBDA_ELEMENT;
+    let fields: String = RUNTIME_PATTERN_FIELDS
+        .iter()
+        .map(|(token, written)| format!("WHEN '{token}' THEN strftime({x}, '{written}') "))
+        .collect();
+    let written = format!(
+        "array_to_string(list_transform(regexp_extract_all({pattern}, '{RUNTIME_PATTERN_TOKEN}'), \
+         lambda {e}: CASE {e} {fields}ELSE {e} END), '')"
+    );
+    let rejected = format!(
+        "{ARGUMENT_REJECTED}: Databricks rejects a datetime pattern holding A, c, n, N or p outside quotes"
+    );
+    typed(
+        format!(
+            "(CASE WHEN {x} IS NULL OR {pattern} IS NULL THEN NULL \
+             WHEN NOT contains({pattern}, '''') AND regexp_matches({pattern}, '{REJECTED_PATTERN_LETTERS}') \
+             THEN CAST(error({}) AS VARCHAR) \
+             WHEN NOT regexp_full_match({pattern}, '({RUNTIME_PATTERN_TOKEN})+') OR regexp_matches({pattern}, '{RUNTIME_PATTERN_RUNS}') \
+             THEN CAST({} AS VARCHAR) \
+             WHEN year({x}) BETWEEN 1 AND 9999 THEN {written} \
+             ELSE CAST(error({}) AS VARCHAR) END)",
+            quoted_text(&rejected),
+            raised(
+                "DATE_FORMAT under a pattern known only when the query runs holding other than yyyy, MM, dd, HH, mm, ss, spaces and - / : . , which no rule writes"
+            ),
+            quoted_text(UNFORMATTED_YEAR_ERROR),
+        ),
+        DatabricksType::String,
+    )
 }
 
 /// The Java pattern `pattern` as a `strftime` format, `None` for a letter, count or symbol outside those it writes alike, or with `time` for a letter outside the time of day.

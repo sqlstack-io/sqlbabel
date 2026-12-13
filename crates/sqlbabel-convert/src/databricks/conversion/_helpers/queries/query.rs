@@ -9,10 +9,14 @@ use sqlbabel_policy::policy::constants::ESTIMATE;
 use crate::databricks::conversion::_helpers::expressions::dispatch::{
     collation, expression, operand,
 };
+use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::expressions::patterns::lower_cased;
 use crate::databricks::conversion::_helpers::expressions::windows::{
     inlined_windows, spelled, spelled_item,
+};
+use crate::databricks::conversion::_helpers::functions::buckets::{
+    WINDOW_COLUMN, window_calls, window_key,
 };
 use crate::databricks::conversion::_helpers::functions::geometries::geography_result;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
@@ -20,7 +24,9 @@ use crate::databricks::conversion::_helpers::functions::numbers::java_digits_tex
 use crate::databricks::conversion::_helpers::functions::structs::{
     rendered_fields, struct_array_text, struct_text,
 };
-use crate::databricks::conversion::_helpers::functions::variants::variant_text;
+use crate::databricks::conversion::_helpers::functions::variants::{
+    kept_read, text_kept, variant_text,
+};
 use crate::databricks::conversion::_helpers::queries::generators::{
     SelectGenerator, generated, select_generator, selected,
 };
@@ -57,6 +63,8 @@ struct Table {
     derived: bool,
     /// Whether it is a table an effect case stores, not a view, a common table or the fixture.
     stored: bool,
+    /// Its VARIANT columns whose JSON is held as the text PARSE_JSON read, as [`text_kept`] keeps it.
+    texts: Vec<String>,
 }
 
 /// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -82,6 +90,7 @@ pub(crate) fn defined_query(
             reads_values: true,
             derived: *view,
             stored: !*view,
+            texts: Vec::new(),
         })
         .collect();
     query(node, log, &outer, Output::Kept)
@@ -110,7 +119,8 @@ fn query(
         Some((VALUES_KIND, payload)) => {
             let values = understood(payload, VALUES_KIND, &["expressions"])?;
             let _rule = log.rule(FIXTURE_RULE);
-            let (columns, rows) = value_rows(list(values, "expressions"), &[], VALUES_KIND, log)?;
+            let (columns, rows, _) =
+                value_rows(list(values, "expressions"), (&[], false), VALUES_KIND, log)?;
             let items: Vec<String> = columns
                 .iter()
                 .map(|(name, data_type)| {
@@ -187,6 +197,7 @@ fn select(
                 .to_owned(),
         ));
     }
+    let calls = block_windows(select)?;
     let generator = select_generator(items)?;
     let (source, mut generated_columns, tie) =
         generator_source(select, generator, source, (&scope, log))?;
@@ -197,15 +208,7 @@ fn select(
         false => "SELECT ",
     });
     if let Some(group) = select.get("group_by").filter(|group| !group.is_null()) {
-        let keys = Site {
-            log,
-            scope: &scope,
-            aggregates: false,
-            outputs: false,
-            windows: false,
-            order_free: false,
-        };
-        scope.grouping = grouping_columns(group, keys)?;
+        scope = grouped_scope(group, scope, log)?;
     }
     let windows = [field(select, "group_by"), field(select, "having")]
         .iter()
@@ -274,9 +277,7 @@ fn select(
         order_free: false,
     };
     partitioning(select, row)?;
-    if let Some(filter) = clause(select, "where_clause")? {
-        sql.push_str(&format!(" WHERE {}", condition(filter, row, "where")?));
-    }
+    sql.push_str(&where_clause(select, &calls, row)?);
     if let Some(group) = select.get("group_by").filter(|group| !group.is_null()) {
         let keyed: Vec<(&Emitted, bool)> = outputs
             .iter()
@@ -348,6 +349,76 @@ fn select(
         sql.push_str(&format!(" OFFSET {}", row_count(offset, "offset")?));
     }
     Ok((sql, columns))
+}
+
+/// The arguments of the block's WINDOW calls, in its SELECT list and GROUP BY; refused for one elsewhere, or for two windows unalike, which Databricks rejects.
+fn block_windows(select: &Payload) -> Result<Vec<&[Value]>, Refusal> {
+    let calls: Vec<&[Value]> = list(select, "expressions")
+        .iter()
+        .chain([field(select, "group_by")])
+        .flat_map(window_calls)
+        .collect();
+    let elsewhere = ["where_clause", "having", "order_by", "qualify"]
+        .iter()
+        .any(|clause| !window_calls(field(select, clause)).is_empty());
+    match elsewhere || calls.iter().any(|call| *call != calls[0]) {
+        true => Err(refused(
+            "select",
+            "no rule converts WINDOW outside the SELECT list and GROUP BY, or two windows in one block"
+                .to_owned(),
+        )),
+        false => Ok(calls),
+    }
+}
+
+/// `scope` grouped by `group`, returned: the grouping columns GROUPING reads, and the window a `GROUP BY` of WINDOW names [`WINDOW_COLUMN`].
+fn grouped_scope(group: &Value, mut scope: Scope, log: &ProvenanceLog) -> Result<Scope, Refusal> {
+    let keys = Site {
+        log,
+        scope: &scope,
+        aggregates: false,
+        outputs: false,
+        windows: false,
+        order_free: false,
+    };
+    let window = grouped_window(group, keys)?;
+    let grouping = grouping_columns(group, keys)?;
+    scope.grouping = grouping;
+    if let Some(window) = window {
+        scope.visible.push((WINDOW_COLUMN.to_owned(), window));
+    }
+    Ok(scope)
+}
+
+/// The window a `GROUP BY` of a bare WINDOW call groups by, which the block reads as [`WINDOW_COLUMN`] unless a column has that name; `None` without one.
+fn grouped_window(group: &Value, keys: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    let group = understood(group, "group_by", &["expressions", "all", "with_modifier"])?;
+    match list(group, "expressions")
+        .iter()
+        .find(|item| window_key(item))
+    {
+        Some(item) if !keys.scope.names_column(WINDOW_COLUMN) => Ok(Some(expression(item, keys)?)),
+        _ => Ok(None),
+    }
+}
+
+/// The block's WHERE clause: its own condition, and a WINDOW's time not NULL, as Databricks drops the rows a window cannot place.
+fn where_clause(select: &Payload, calls: &[&[Value]], row: Site<'_>) -> Result<String, Refusal> {
+    let mut filters: Vec<String> = Vec::new();
+    if let Some(filter) = clause(select, "where_clause")? {
+        filters.push(condition(filter, row, "where")?);
+    }
+    if let Some(time) = calls.first().and_then(|call| call.first()) {
+        filters.push(format!("({}) IS NOT NULL", expression(time, row)?.sql));
+    }
+    Ok(match filters.as_slice() {
+        [] => String::new(),
+        [filter] => format!(" WHERE {filter}"),
+        filters => {
+            let filters: Vec<String> = filters.iter().map(|filter| format!("({filter})")).collect();
+            format!(" WHERE {}", filters.join(" AND "))
+        }
+    })
 }
 
 /// A block's FROM clause, its SELECT list generator's columns and its row-order key, as [`generator_source`] gives them.
@@ -507,6 +578,17 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
              ELSE CAST(to_json({x}) AS VARCHAR) END",
             x = emitted.sql
         ),
+        DatabricksType::NestedArray(Element::String) => format!(
+            "CASE WHEN list_bool_or(list_transform(flatten({x}), lambda {LAMBDA_ELEMENT}: \
+             regexp_matches({LAMBDA_ELEMENT}, '{CONTROL_CHARACTERS}'))) THEN error('{CONTROL_ERROR}') \
+             ELSE CAST(to_json({x}) AS VARCHAR) END",
+            x = emitted.sql
+        ),
+        DatabricksType::NestedArray(_) => format!(
+            "CAST(to_json(list_transform({}, lambda {LAMBDA_ELEMENT}_list: list_transform({LAMBDA_ELEMENT}_list, \
+             lambda {LAMBDA_ELEMENT}: CAST({LAMBDA_ELEMENT} AS VARCHAR)))) AS VARCHAR)",
+            emitted.sql
+        ),
         DatabricksType::Array(Element::Float) => format!(
             "CAST(to_json(list_transform({}, lambda {LAMBDA_ELEMENT}: {})) AS VARCHAR)",
             emitted.sql,
@@ -648,6 +730,7 @@ fn common_tables(
                     reads_values: reads_rows(body, &visible),
                     derived: true,
                     stored: false,
+                    texts: Vec::new(),
                 }
             }
         };
@@ -752,7 +835,8 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
     if names.is_empty() {
         return Err(not_fixture());
     }
-    let (columns, rows) = value_rows(list(values, "expressions"), &names, name, log)?;
+    let (columns, rows, texts) =
+        value_rows(list(values, "expressions"), (&names, true), name, log)?;
     Ok(Table {
         name: name.to_owned(),
         sql: format!("{} AS (SELECT * FROM {rows})", quoted(name)),
@@ -760,16 +844,17 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         reads_values: true,
         derived: false,
         stored: false,
+        texts,
     })
 }
 
-/// `VALUES` rows as a DuckDB relation called `name`, each column typed as Databricks types an inline table: the rows' common type. Columns are named `names`, or `col1`, `col2` and so on.
+/// `VALUES` rows as a DuckDB relation called `name`, each column typed as Databricks types an inline table: the rows' common type. Columns are named `names`, or `col1`, `col2` and so on. Where `keeps`, as for the fixture, also the VARIANT columns whose every value is PARSE_JSON of valid JSON text or NULL, each held as that text by [`text_kept`], which every read of the column guards.
 fn value_rows(
     tuples: &[Value],
-    names: &[String],
+    (names, keeps): (&[String], bool),
     name: &str,
     log: &ProvenanceLog,
-) -> Result<(Columns, String), Refusal> {
+) -> Result<(Columns, String, Vec<String>), Refusal> {
     let cells = Scope {
         reads_values: true,
         ..Scope::default()
@@ -783,8 +868,10 @@ fn value_rows(
         order_free: false,
     };
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
+    let mut nodes: Vec<&[Value]> = Vec::new();
     for tuple in tuples {
         let cells = list(understood(tuple, "tuple", &["expressions"])?, "expressions");
+        nodes.push(cells);
         rows.push(
             cells
                 .iter()
@@ -824,6 +911,20 @@ fn value_rows(
             }
         }
     }
+    let mut texts: Vec<String> = Vec::new();
+    for (index, (column, data_type)) in columns.iter().enumerate() {
+        if !keeps || *data_type != DatabricksType::Variant {
+            continue;
+        }
+        let kept: Option<Vec<String>> =
+            nodes.iter().map(|cells| text_kept(&cells[index])).collect();
+        if let Some(kept) = kept {
+            for (row, sql) in rows.iter_mut().zip(kept) {
+                row[index] = typed(sql, DatabricksType::Variant);
+            }
+            texts.push(column.clone());
+        }
+    }
     let rows_sql: Vec<String> = rows.iter().map(|row| typed_row(row, &columns)).collect();
     let quoted_names: Vec<String> = names.iter().map(|name| quoted(name)).collect();
     Ok((
@@ -834,6 +935,7 @@ fn value_rows(
             quoted(name),
             quoted_names.join(", ")
         ),
+        texts,
     ))
 }
 
@@ -915,7 +1017,15 @@ fn from(
         )
         .any(|source| derived_source(source, tables));
     let folds_null = !rest.is_empty() || stored_source(first, tables);
-    let (scope, sql) = joined(
+    let mut held: Vec<(String, String)> = Vec::new();
+    let joined_nodes = joins
+        .iter()
+        .filter_map(Value::as_object)
+        .map(|join| field(join, "this"));
+    for node in std::iter::once(first).chain(commas).chain(joined_nodes) {
+        held.extend(kept_texts(node, tables)?);
+    }
+    let (mut scope, sql) = joined(
         source(first, tables, log)?,
         rest,
         &views,
@@ -929,6 +1039,22 @@ fn from(
             },
         ),
     )?;
+    let qualified = scope.qualified();
+    let texts: Vec<(String, String)> = held
+        .iter()
+        .map(|(relation, column)| {
+            let table = qualified.then_some(relation.as_str());
+            let read = column_read(table, column, DatabricksType::Variant).sql;
+            let guarded = kept_read(&read, log);
+            (read, guarded)
+        })
+        .collect();
+    for (_, read) in &mut scope.visible {
+        if let Some((_, guarded)) = texts.iter().find(|(held, _)| *held == read.sql) {
+            read.sql.clone_from(guarded);
+        }
+    }
+    scope.texts = texts;
     Ok((scope, Some(sql)))
 }
 
@@ -960,6 +1086,44 @@ fn derived_source(node: &Value, tables: &[Table]) -> bool {
         },
         _ => false,
     }
+}
+
+/// The columns of the relation `node` held as the JSON text PARSE_JSON read, by the name the block calls the relation and the column: those of a fixture read by name.
+fn kept_texts(node: &Value, tables: &[Table]) -> Result<Vec<(String, String)>, Refusal> {
+    let Some(("table", table)) = node_kind(node) else {
+        return Ok(Vec::new());
+    };
+    let name = table_name(table)?;
+    let Some(defined) = tables
+        .iter()
+        .rev()
+        .find(|table| table.name.eq_ignore_ascii_case(&name))
+    else {
+        return Ok(Vec::new());
+    };
+    let relation = match table.get("alias").filter(|alias| !alias.is_null()) {
+        None => last_part(&defined.name).to_owned(),
+        Some(alias) => identifier(alias)?,
+    };
+    let mut renamed: Vec<String> = Vec::new();
+    for alias in table
+        .get("column_aliases")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    {
+        renamed.push(identifier(alias)?);
+    }
+    Ok(defined
+        .columns
+        .iter()
+        .enumerate()
+        .filter(|(_, (column, _))| defined.texts.contains(column))
+        .map(|(index, (column, _))| {
+            let name = renamed.get(index).unwrap_or(column);
+            (relation.clone(), name.clone())
+        })
+        .collect())
 }
 
 /// Whether the relation `node` is a table an effect case stores, read by name.
@@ -1079,7 +1243,8 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
                 .map(identifier)
                 .collect::<Result<_, _>>()?;
             let _rule = log.rule(FIXTURE_RULE);
-            let (columns, sql) = value_rows(list(values, "expressions"), &names, &name, log)?;
+            let (columns, sql, _) =
+                value_rows(list(values, "expressions"), (&names, false), &name, log)?;
             Ok(Source { name, columns, sql })
         }
         Some(("pivot", pivot)) => {

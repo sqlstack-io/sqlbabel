@@ -102,6 +102,7 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("DATETIME_FIELD_OUT_OF_BOUNDS", ErrorKind::InvalidArgument),
+    ("INVALID_DATETIME_PATTERN", ErrorKind::InvalidArgument),
     ("INVALID_ARRAY_INDEX", ErrorKind::InvalidArgument),
     ("INVALID_BITMAP_POSITION", ErrorKind::InvalidArgument),
     (

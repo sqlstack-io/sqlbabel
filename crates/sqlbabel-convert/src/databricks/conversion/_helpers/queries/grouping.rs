@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::functions::variants::SCHEMA_AGGREGATES;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, flag, list, node_kind, outside, refused, understood,
@@ -169,6 +170,7 @@ fn aggregate_name(call: &Value) -> bool {
         || ORDERED_PICKS.contains(&name.as_str())
         || name == ANY_VALUE_NAME
         || OWN_AGGREGATES.contains(&name.as_str())
+        || SCHEMA_AGGREGATES.contains(&name.as_str())
         || ESTIMATED_AGGREGATES.contains(&name.as_str())
 }
 
@@ -309,9 +311,17 @@ fn grouping_sets(item: &Value, site: Site<'_>) -> Result<Option<Vec<Vec<String>>
 fn key(key: Emitted) -> Result<String, Refusal> {
     let key = not_positional(key, "group_by")?;
     let ungroupable = match key.data_type {
-        DatabricksType::Struct(_) | DatabricksType::Variant => {
-            Some("no rule groups by a struct or VARIANT as Databricks does")
+        DatabricksType::Struct(fields)
+            if !fields.iter().all(|field| {
+                matches!(
+                    field.data_type,
+                    DatabricksType::Timestamp | DatabricksType::TimestampNtz
+                )
+            }) =>
+        {
+            Some("no rule groups by a struct of other than timestamps as Databricks does")
         }
+        DatabricksType::Variant => Some("no rule groups by a VARIANT as Databricks does"),
         DatabricksType::StructArray(_) => {
             Some("no rule groups by an array of structs as Databricks does")
         }

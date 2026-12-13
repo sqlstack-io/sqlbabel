@@ -9,19 +9,23 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{bound, quoted_text, typed};
+use crate::databricks::conversion::_helpers::functions::maps::checked_keys;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::functions::structs::{
     date_text, double_text, struct_type, zulu_timestamp_text,
 };
-use crate::databricks::conversion::_helpers::functions::variants::{unstarted, variant_text};
+use crate::databricks::conversion::_helpers::functions::variants::{
+    unstarted, variant_object, variant_text,
+};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, outside_function, refused, refused_function, understood,
+    field, identifier, list, node_kind, outside_function, refused, refused_function,
+    string_literal, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::{Folded, folded_text, schema_type};
 use crate::databricks::conversion::constants::{
-    JSON_EXTRACT_KIND, JSON_RECORDING_ERROR, LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_JSON,
-    LAMBDA_KEY, LAMBDA_TEXT, VARIANT_RULE,
+    FUNCTION_KIND, JSON_EXTRACT_KIND, JSON_RECORDING_ERROR, LAMBDA_DOCUMENT, LAMBDA_ELEMENT,
+    LAMBDA_JSON, LAMBDA_KEY, LAMBDA_TEXT, VARIANT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
@@ -31,6 +35,9 @@ use crate::databricks::text_formats::constants::{
     TEXT_LOCAL_TIMESTAMP, TO_JSON_NAME, VARIANT_PLAIN_DECIMAL,
 };
 use crate::databricks::text_formats::main::_json_text_schema::json_text_schema;
+
+/// What FROM_JSON in FAILFAST mode raises through `error()` for a field its type cannot hold, which Databricks reports as a malformed record; the message starts as DuckDB's JSON parse errors do, so it counts as the same kind of error.
+const MALFORMED_RECORD_ERROR: &str = "Malformed JSON record in FROM_JSON's FAILFAST mode: a field holds a value its type cannot hold";
 
 /// The rewrite of the JSON function `name`, `None` when none handles it.
 pub(crate) fn json_rewrite(name: &str) -> Option<Rewrite> {
@@ -67,13 +74,17 @@ pub(crate) fn json_call(
     Some(convert(args, site))
 }
 
-/// `FROM_JSON(text, schema)` with a literal schema of fields [`json_readable`] admits: a JSON object's fields by exact name, NULL where absent, null or failed as [`json_field`] says, beside the fields that read; text that starts no JSON value gives a struct of NULLs, as Databricks's permissive reading does. Blank text, JSON other than an object, a field present in another case, and any other value a field's type cannot hold raise, as no recording shows how Databricks reads them.
+/// `FROM_JSON(text, schema [, options])` with a literal schema of fields [`json_readable`] admits: a JSON object's fields by exact name, NULL where absent, held only in another case, null or failed as [`json_field`] says, beside the fields that read; text that starts no JSON value, and a top-level array holding no object, give a struct of NULLs, as Databricks's permissive reading does, and empty text NULL. With the option `mode` FAILFAST, a field that fails raises Databricks's malformed-record error instead. Text of only spaces, other JSON than an object, any other value a field's type cannot hold, and FAILFAST of text a permissive reading gives NULLs for raise, as no recording shows how Databricks reads them.
 fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
-    let [text, schema] = args else {
-        return Err(refused_function(
-            FROM_JSON_NAME,
-            "no rule converts FROM_JSON with options or without a schema".to_owned(),
-        ));
+    let (text, schema, failfast) = match args {
+        [text, schema] => (text, schema, false),
+        [text, schema, options] => (text, schema, fails_fast(options)?),
+        _ => {
+            return Err(refused_function(
+                FROM_JSON_NAME,
+                "no rule converts FROM_JSON without a schema".to_owned(),
+            ));
+        }
     };
     let data_type = schema_type(FROM_JSON_NAME, schema, json_readable, true)?;
     let text = expression(text, site)?;
@@ -129,24 +140,25 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             .collect::<Vec<_>>()
             .join(" OR ")
     };
-    let names: Vec<String> = fields.iter().map(|field| quoted_text(field.name)).collect();
     let nulls = struct_value(fields, &vec!["NULL".to_owned(); fields.len()]);
     let values: Vec<String> = readings.iter().map(|(value, _, _)| value.clone()).collect();
+    let unread_nulls = match failfast {
+        true => raised(&format!(
+            "{JSON_FIDELITY}: FROM_JSON in FAILFAST mode of a record a permissive reading gives NULLs for, which no recording shows Databricks reading"
+        )),
+        false => nulls.clone(),
+    };
+    let failed = match failfast {
+        true => any(|reading| &reading.1),
+        false => "false".to_owned(),
+    };
+    let malformed = format!("error({})", quoted_text(MALFORMED_RECORD_ERROR));
     let object = format!(
-        "CASE WHEN json_type({d}) <> 'OBJECT' THEN {other} \
-         WHEN len(list_filter(json_keys({d}), lambda k: list_contains([{lowered}], lower(k)) AND NOT list_contains([{names}], k))) > 0 THEN {cased} \
-         WHEN {unsure} THEN {unsure_raise} ELSE {read} END",
+        "CASE WHEN json_type({d}) = 'ARRAY' AND json_array_length({d}) > 0 AND NOT list_contains(json_type({d}, '$[*]'), 'OBJECT') THEN {unread_nulls} \
+         WHEN json_type({d}) <> 'OBJECT' THEN {other} \
+         WHEN {unsure} THEN {unsure_raise} WHEN {failed} THEN {malformed} ELSE {read} END",
         other = raised(&format!(
             "{JSON_FIDELITY}: FROM_JSON of JSON other than an object, which no recording shows Databricks reading"
-        )),
-        lowered = fields
-            .iter()
-            .map(|field| quoted_text(&field.name.to_lowercase()))
-            .collect::<Vec<_>>()
-            .join(", "),
-        names = names.join(", "),
-        cased = raised(&format!(
-            "{JSON_FIDELITY}: FROM_JSON of an object holding a field in another case, which Databricks may read without case"
         )),
         unsure = any(|reading| &reading.2),
         unsure_raise = raised(&format!(
@@ -155,12 +167,12 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         read = struct_value(fields, &values),
     );
     let body = format!(
-        "CASE WHEN {t} IS NULL THEN NULL \
+        "CASE WHEN {t} IS NULL OR {t} = '' THEN NULL \
          WHEN regexp_full_match({t}, '{JSON_BLANK}') THEN {blank} \
          WHEN json_valid({t}) THEN {object} \
-         WHEN {unstarted} THEN {nulls} ELSE {prefix} END",
+         WHEN {unstarted} THEN {unread_nulls} ELSE {prefix} END",
         blank = raised(&format!(
-            "{JSON_FIDELITY}: FROM_JSON of blank text, which no recording shows Databricks reading"
+            "{JSON_FIDELITY}: FROM_JSON of text of only spaces, which no recording shows Databricks reading"
         )),
         object = bound(
             &json_guarded(
@@ -185,6 +197,42 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         ),
         data_type,
     ))
+}
+
+/// Whether FROM_JSON's `options`, `map('mode', mode)` of a constant mode, ask for FAILFAST rather than PERMISSIVE; any other options are refused.
+fn fails_fast(options: &Value) -> Result<bool, Refusal> {
+    let refusal = || {
+        refused_function(
+            FROM_JSON_NAME,
+            "no rule converts FROM_JSON options other than map('mode', 'PERMISSIVE' or 'FAILFAST')"
+                .to_owned(),
+        )
+    };
+    let Some((FUNCTION_KIND, call)) = node_kind(options) else {
+        return Err(refusal());
+    };
+    let mapped = call
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|name| name.eq_ignore_ascii_case("MAP"));
+    let Some([key, mode]) = call
+        .get("args")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .filter(|_| mapped)
+    else {
+        return Err(refusal());
+    };
+    match (string_literal(key), string_literal(mode)) {
+        (Some(key), Some(mode)) if key.eq_ignore_ascii_case("mode") => {
+            match mode.to_ascii_uppercase().as_str() {
+                "FAILFAST" => Ok(true),
+                "PERMISSIVE" => Ok(false),
+                _ => Err(refusal()),
+            }
+        }
+        _ => Err(refusal()),
+    }
 }
 
 /// FROM_JSON of `text` into a top-level ARRAY or a MAP from STRING, `data_type`, of `item` elements or values: NULL for NULL text, JSON null, or JSON of the other shape, as the recordings show; an object repeating a top-level key reads as NULL into an ARRAY, as recorded, and raises into a MAP, which Databricks reads with every entry and a DuckDB MAP cannot hold; each element or value read as [`json_field`] reads a field, raising where it reads none; any other text raises, as no recording shows how Databricks reads it.
@@ -244,8 +292,20 @@ fn collection_read(
     )
 }
 
-/// Whether FROM_JSON reads a field of `data_type`: an integer, a boolean, a string, a DOUBLE, a DATE or a TIMESTAMP.
+/// Whether FROM_JSON reads a field of `data_type`: a scalar [`scalar_readable`] admits, an ARRAY of integers, a MAP from STRING to integers, or a STRUCT of such scalars.
 fn json_readable(data_type: DatabricksType) -> bool {
+    match data_type {
+        DatabricksType::Array(element) => element.scalar().is_integral(),
+        DatabricksType::Map(Element::String, item) => item.scalar().is_integral(),
+        DatabricksType::Struct(fields) => {
+            fields.iter().all(|field| scalar_readable(field.data_type))
+        }
+        data_type => scalar_readable(data_type),
+    }
+}
+
+/// Whether FROM_JSON reads a scalar field of `data_type`: an integer, a boolean, a string, a DOUBLE, a DATE or a TIMESTAMP.
+fn scalar_readable(data_type: DatabricksType) -> bool {
     data_type.is_integral()
         || matches!(
             data_type,
@@ -257,13 +317,16 @@ fn json_readable(data_type: DatabricksType) -> bool {
         )
 }
 
-/// A JSON field of `data_type`, given SQL for its JSON type, its JSON value and whether the text holds an exponent: its value, NULL where absent, null or unread; whether Databricks fails the field, keeping the object's other fields, as it does for a string without digits in an integer field or a string or number in a BOOLEAN field; and whether no recording shows how Databricks reads the field, as for any other value its type cannot hold. A DOUBLE reads a number or the text NaN, a DATE text of `yyyy-M-d`, and a TIMESTAMP text without a zone in the session's. A STRING field holding a decimal reads only from text without an exponent, as DuckDB writes the number without it; a STRING field holding other JSON reads as Jackson writes it back, compact: a whole number, a boolean, a plain decimal, or an object or array holding no fraction, exponent or escape.
+/// A JSON field of `data_type`, given SQL for its JSON type, its JSON value and whether the text holds an exponent: its value, NULL where absent, null or unread; whether Databricks fails the field, keeping the object's other fields, as it does for a string or a fraction in an integer field or a string or number in a BOOLEAN field; and whether no recording shows how Databricks reads the field, as for any other value its type cannot hold. A DOUBLE reads a number or the text NaN, a DATE text of `yyyy-M-d`, and a TIMESTAMP text without a zone in the session's. A STRING field holding a decimal reads only from text without an exponent, as DuckDB writes the number without it; a STRING field holding other JSON reads as Jackson writes it back, compact: a whole number, a boolean, a plain decimal, or an object or array holding no fraction, exponent or escape.
 fn json_field(
     kind: &str,
     value: &str,
     data_type: DatabricksType,
     exponents: &str,
 ) -> (String, String, String) {
+    if let Some(nested) = nested_field(kind, value, data_type, exponents) {
+        return nested;
+    }
     let name = data_type.duckdb_name();
     let text = format!("json_extract_string({value}, '$')");
     let present = format!("({kind} IS NOT NULL AND {kind} <> 'NULL')");
@@ -304,11 +367,74 @@ fn json_field(
             format!(
                 "CASE WHEN {kind} IN ('BIGINT', 'UBIGINT') AND regexp_full_match({text}, '{JSON_WHOLE_NUMBER}') THEN TRY_CAST({text} AS {name}) END"
             ),
-            format!("({kind} = 'VARCHAR' AND NOT regexp_matches({text}, '[0-9]'))"),
+            format!("{kind} IN ('VARCHAR', 'DOUBLE')"),
         ),
     };
     let unsure = format!("{present} AND ({read}) IS NULL AND NOT {bad}");
     (read, bad, unsure)
+}
+
+/// A JSON field of an ARRAY or MAP of integers or a STRUCT of scalars, as [`json_field`] gives a field: an array read element by element, a map from an object's keys in order, a struct by its fields' exact names, NULL where absent or null. No recording shows Databricks failing a nested value, so a value of the other shape, an element, value or field that does not read, and an object repeating a key raise. `None` for any other type.
+fn nested_field(
+    kind: &str,
+    value: &str,
+    data_type: DatabricksType,
+    exponents: &str,
+) -> Option<(String, String, String)> {
+    let e = format!("{LAMBDA_ELEMENT}_nested");
+    let repeated = format!("len(json_keys({value})) <> len(list_distinct(json_keys({value})))");
+    let unread = |items: &str, item: &str| {
+        format!(
+            "coalesce(list_bool_or(list_transform({items}, lambda {e}: json_type({e}) <> 'NULL' AND ({item}) IS NULL)), false)"
+        )
+    };
+    let (shape, read, failed) = match data_type {
+        DatabricksType::Array(element) => {
+            let (item, _, _) =
+                json_field(&format!("json_type({e})"), &e, element.scalar(), exponents);
+            let items = format!("json_extract({value}, '$[*]')");
+            (
+                "ARRAY",
+                format!("list_transform({items}, lambda {e}: {item})"),
+                unread(&items, &item),
+            )
+        }
+        DatabricksType::Map(Element::String, item) => {
+            let (item, _, _) = json_field(&format!("json_type({e})"), &e, item.scalar(), exponents);
+            let items = format!("json_extract({value}, '$.*')");
+            (
+                "OBJECT",
+                format!("map(json_keys({value}), list_transform({items}, lambda {e}: {item}))"),
+                format!("{repeated} OR {}", unread(&items, &item)),
+            )
+        }
+        DatabricksType::Struct(fields) => {
+            let mut reads: Vec<String> = Vec::new();
+            let mut failures: Vec<String> = vec![repeated];
+            for field in fields {
+                let path = format!("'$.\"{}\"'", field.name);
+                let (read, bad, unsure) = json_field(
+                    &format!("json_type({value}, {path})"),
+                    &format!("json_extract({value}, {path})"),
+                    field.data_type,
+                    exponents,
+                );
+                reads.push(read);
+                failures.push(format!("({bad}) OR ({unsure})"));
+            }
+            (
+                "OBJECT",
+                struct_value(fields, &reads),
+                failures.join(" OR "),
+            )
+        }
+        _ => return None,
+    };
+    Some((
+        format!("CASE WHEN {kind} = '{shape}' THEN {read} END"),
+        "false".to_owned(),
+        format!("({kind} IS NOT NULL AND {kind} <> 'NULL') AND ({kind} <> '{shape}' OR {failed})"),
+    ))
 }
 
 /// The DuckDB struct of `values` named as `fields`, each cast to its field's type.
@@ -335,7 +461,7 @@ pub(crate) fn field_pairs(fields: &[StructField]) -> Vec<(String, DatabricksType
         .collect()
 }
 
-/// `TO_JSON(value)` of a struct, array, map or VARIANT: JSON as Databricks writes it, a struct without its NULL fields, a VARIANT with its keys in byte order; a string holding a character in [`JSON_UNWRITTEN`] raises.
+/// `TO_JSON(value)` of a struct, array, map or VARIANT: JSON as Databricks writes it, a struct without its NULL fields, a VARIANT with its keys in byte order, TO_VARIANT_OBJECT of a struct as [`variant_object`] writes it; a string holding a character in [`JSON_UNWRITTEN`] raises.
 fn to_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = args else {
         return Err(refused_function(
@@ -343,6 +469,14 @@ fn to_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             "no rule converts TO_JSON with options".to_owned(),
         ));
     };
+    if let Some((text, _)) = variant_object(value, site)? {
+        return Ok(typed(text, DatabricksType::String));
+    }
+    if let Some(text) = map_of_arrays(value, site)? {
+        site.log
+            .divergence(JSON_FIDELITY, &format!("fn:{TO_JSON_NAME}"));
+        return Ok(typed(text, DatabricksType::String));
+    }
     let value = expression(value, site)?;
     let written = match value.data_type {
         DatabricksType::Variant => Some(variant_text(&value.sql, site.log)),
@@ -375,8 +509,59 @@ fn to_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     Ok(typed(written, DatabricksType::String))
 }
 
-/// `value` of `data_type` written as Databricks's JSON writer writes it: a DOUBLE as `double_text` writes it, NaN and Infinity quoted, a DECIMAL whose Java text is never scientific, a DATE, and a TIMESTAMP as `zulu_timestamp_text` writes it, quoted; an array of structs as a list of the structs' JSON; `None` for a type whose numbers, times or keys it may write otherwise; `depth` names nested lambda parameters apart.
-fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<String> {
+/// TO_JSON of `node` when it is MAP of string or integer keys and arrays of one scalar type, which no MAP type holds: the JSON object of each key and its array in insertion order, an integer key as a JSON string of its digits, a NULL array as null; a NULL or repeated key raises as MAP raises. `None` for any other node.
+fn map_of_arrays(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    let Some((FUNCTION_KIND, call)) = node_kind(node) else {
+        return Ok(None);
+    };
+    let args: &[Value] = call
+        .get("args")
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice);
+    let named = call
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|name| name.eq_ignore_ascii_case("MAP"));
+    if !named || args.is_empty() || !args.len().is_multiple_of(2) {
+        return Ok(None);
+    }
+    let values = args
+        .iter()
+        .map(|arg| expression(arg, site))
+        .collect::<Result<Vec<Emitted>, Refusal>>()?;
+    let keys: Vec<&Emitted> = values.iter().step_by(2).collect();
+    let arrays: Vec<&Emitted> = values.iter().skip(1).step_by(2).collect();
+    let key_type = keys[0].data_type;
+    let array_type = arrays[0].data_type;
+    let keyed = (key_type == DatabricksType::String || key_type.is_integral())
+        && keys.iter().all(|key| key.data_type == key_type);
+    let scalar_array = matches!(array_type, DatabricksType::Array(element)
+        if element.scalar().is_integral() || matches!(element, Element::Boolean | Element::String))
+        && arrays.iter().all(|array| array.data_type == array_type);
+    if !keyed || !scalar_array {
+        return Ok(None);
+    }
+    let mut parts: Vec<String> = Vec::new();
+    for (key, array) in keys.iter().zip(&arrays) {
+        let Some(written) = json_written(&array.sql, array_type, 0) else {
+            return Ok(None);
+        };
+        let key = match key_type {
+            DatabricksType::String => json_string(&key.sql),
+            _ => format!("'\"' || CAST({} AS VARCHAR) || '\"'", key.sql),
+        };
+        parts.push(format!("{key} || ':' || coalesce({written}, 'null')"));
+    }
+    let key_list: Vec<String> = keys.iter().map(|key| key.sql.clone()).collect();
+    Ok(Some(checked_keys(
+        &format!("[{}]", key_list.join(", ")),
+        &format!("('{{' || {} || '}}')", parts.join(" || ',' || ")),
+        DatabricksType::String,
+    )))
+}
+
+/// `value` of `data_type` written as Databricks's JSON writer writes it: a DOUBLE as `double_text` writes it, NaN and Infinity quoted, a DECIMAL whose Java text is never scientific, a DATE, and a TIMESTAMP as `zulu_timestamp_text` writes it, quoted; an array of structs as a list of the structs' JSON; a map's integer keys as JSON strings of their digits; `None` for a type whose numbers, times or keys it may write otherwise; `depth` names nested lambda parameters apart.
+pub(crate) fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<String> {
     let e = format!("{LAMBDA_ELEMENT}{depth}");
     let scalar = |element: Element, operand: &str| match element {
         Element::String => Some(json_string(operand)),
@@ -409,8 +594,11 @@ fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<
              lambda {e}: coalesce({}, 'null')), ',') || ']' END",
             scalar(element, &e)?
         )),
-        DatabricksType::Map(Element::String, item) => {
-            let key = json_string(&format!("struct_extract({e}, 'key')"));
+        DatabricksType::Map(key, item) if key == Element::String || key.scalar().is_integral() => {
+            let key = match key {
+                Element::String => json_string(&format!("struct_extract({e}, 'key')")),
+                _ => format!("'\"' || CAST(struct_extract({e}, 'key') AS VARCHAR) || '\"'"),
+            };
             let item = scalar(item, &format!("struct_extract({e}, 'value')"))?;
             Some(format!(
                 "CASE WHEN {value} IS NULL THEN NULL ELSE '{{' || array_to_string(list_transform(map_entries({value}), \
@@ -632,7 +820,7 @@ fn unread_sql(json: &str, unread: &str, data_type: DatabricksType) -> String {
     )
 }
 
-/// `text:path` of JSON text, as Databricks reads it into a STRING: a string unquoted, a number or boolean as written, an object or array as its JSON, and NULL for a JSON null, a field or element the text lacks, or text that starts no JSON value. Text DuckDB might read differently raises, as PARSE_JSON's guards decide; so does a field written without brackets that the object holds only in another case, which Databricks reads without case or rejects as ambiguous, and `[*]` other than last or over other than an array of two or more values none an array or null, which Databricks flattens otherwise.
+/// `variant:path` of a VARIANT: the VARIANT the path finds, as [`walked`] walks it, NULL where it finds nothing. `text:path` of JSON text, as Databricks reads it into a STRING: a string unquoted, a number or boolean as written, an object or array as its JSON, and NULL for a JSON null, a field or element the text lacks, or text that starts no JSON value. Text DuckDB might read differently raises, as PARSE_JSON's guards decide; so does a field written without brackets that the object holds only in another case, which Databricks reads without case or rejects as ambiguous, and `[*]` other than last or over other than an array of two or more values none an array or null, which Databricks flattens otherwise.
 pub(crate) fn json_path(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let extract = understood(
         payload,
@@ -647,25 +835,21 @@ pub(crate) fn json_path(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
         ));
     }
     let text = expression(field(extract, "this"), site)?;
+    if text.data_type == DatabricksType::Variant {
+        site.log
+            .divergence(JSON_FIDELITY, &format!("node:{JSON_EXTRACT_KIND}"));
+        let found = walked(text.sql, field(extract, "expression"))?;
+        return Ok(typed(found, DatabricksType::Variant));
+    }
     if text.data_type != DatabricksType::String {
         return Err(refuse(&format!(
             "no rule reads a JSON path of {}",
             text.data_type.name()
         )));
     }
-    let Some(("j_s_o_n_path", path)) = node_kind(field(extract, "expression")) else {
-        return Err(refuse("the JSON path is no path"));
-    };
-    let steps = list(
-        understood(path, "j_s_o_n_path", &["expressions"])?,
-        "expressions",
-    );
-    if steps.is_empty() {
-        return Err(refuse("the JSON path has no step"));
-    }
     site.log
         .divergence(JSON_FIDELITY, &format!("node:{JSON_EXTRACT_KIND}"));
-    let mut value = format!(
+    let start = format!(
         "(CASE WHEN {t} IS NULL THEN CAST(NULL AS JSON) WHEN json_valid({t}) THEN {guarded} \
          WHEN {unstarted} THEN CAST(NULL AS JSON) ELSE {raise} END)",
         t = text.sql,
@@ -675,6 +859,31 @@ pub(crate) fn json_path(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
             "{JSON_FIDELITY}: text DuckDB does not read as JSON, of which Databricks may read a leading value"
         )),
     );
+    let value = walked(start, field(extract, "expression"))?;
+    Ok(typed(
+        format!(
+            "list_transform([{value}], lambda {v}: CASE WHEN {v} IS NULL OR json_type({v}) = 'NULL' THEN CAST(NULL AS VARCHAR) \
+             WHEN json_type({v}) = 'VARCHAR' THEN json_extract_string({v}, '$') ELSE CAST({v} AS VARCHAR) END)[1]",
+            v = LAMBDA_JSON,
+        ),
+        DatabricksType::String,
+    ))
+}
+
+/// The JSON `start` walked by the `text:path` path `expression`, as [`json_path`] reads its steps.
+pub(crate) fn walked(start: String, expression: &Value) -> Result<String, Refusal> {
+    let refuse = |reason: &str| refused(JSON_EXTRACT_KIND, reason.to_owned());
+    let Some(("j_s_o_n_path", path)) = node_kind(expression) else {
+        return Err(refuse("the JSON path is no path"));
+    };
+    let steps = list(
+        understood(path, "j_s_o_n_path", &["expressions"])?,
+        "expressions",
+    );
+    if steps.is_empty() {
+        return Err(refuse("the JSON path has no step"));
+    }
+    let mut value = start;
     for (at, step) in steps.iter().enumerate() {
         let last = at + 1 == steps.len();
         value = match node_kind(step) {
@@ -716,14 +925,7 @@ pub(crate) fn json_path(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
             _ => return Err(refuse("no rule reads this JSON path step")),
         };
     }
-    Ok(typed(
-        format!(
-            "list_transform([{value}], lambda {v}: CASE WHEN {v} IS NULL OR json_type({v}) = 'NULL' THEN CAST(NULL AS VARCHAR) \
-             WHEN json_type({v}) = 'VARCHAR' THEN json_extract_string({v}, '$') ELSE CAST({v} AS VARCHAR) END)[1]",
-            v = LAMBDA_JSON,
-        ),
-        DatabricksType::String,
-    ))
+    Ok(value)
 }
 
 /// A JSON path field DuckDB's path quotes as written: none holding a quote or backslash.
