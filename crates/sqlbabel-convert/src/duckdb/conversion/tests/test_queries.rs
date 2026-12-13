@@ -833,6 +833,11 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             expected_reason: "the name unnest's rows are read under",
         },
         RefuseTestCase {
+            description: "a quoted window expression is not a valid BigQuery result name",
+            query: r#"SELECT cume_dist() OVER (ORDER BY x) AS "cume_dist() OVER (ORDER BY x)" FROM input"#,
+            expected_reason: "parentheses in the result column name",
+        },
+        RefuseTestCase {
             description: "a table function no rule reads",
             query: "SELECT * FROM read_csv('f.csv')",
             expected_reason: "no rule reads the table function read_csv",

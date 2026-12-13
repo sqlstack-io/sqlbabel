@@ -37,7 +37,14 @@ pub(crate) fn statement(
     log: &ProvenanceLog,
     options: DuckdbOptions,
 ) -> Result<(String, Columns), Refusal> {
-    query(node, log, options, None)
+    let (sql, columns) = query(node, log, options, None)?;
+    if let Some((name, _)) = columns.iter().find(|(name, _)| name.contains(['(', ')'])) {
+        return Err(outside(
+            "alias",
+            format!("BigQuery does not allow parentheses in the result column name {name:?}"),
+        ));
+    }
+    Ok((sql, columns))
 }
 
 /// A query as BigQuery SQL with its result columns: one block, or a set operation over two queries, reading the input fixture its own `WITH` defines or else `fixture`.
@@ -1180,7 +1187,10 @@ fn values_fixture(node: &Value) -> Option<(&[Value], &[Value])> {
         return None;
     };
     let values = understood(values, "values", &["expressions"]).ok()?;
-    Some((list(subquery, "column_aliases"), list(values, "expressions")))
+    Some((
+        list(subquery, "column_aliases"),
+        list(values, "expressions"),
+    ))
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.

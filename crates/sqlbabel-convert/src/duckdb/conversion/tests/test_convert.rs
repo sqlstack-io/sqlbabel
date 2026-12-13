@@ -893,7 +893,11 @@ fn given_rows_of_literals_when_converted_then_they_read_as_unnest_of_structs_whi
     ] {
         let refusal = analyze(query, DuckdbOptions::default())
             .expect_err("a VALUES fixture of a computed cell or a short column list refuses");
-        assert!(refusal.reason.contains("is no input fixture"), "{query}: {}", refusal.reason);
+        assert!(
+            refusal.reason.contains("is no input fixture"),
+            "{query}: {}",
+            refusal.reason
+        );
     }
 }
 
