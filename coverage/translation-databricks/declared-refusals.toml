@@ -89,6 +89,50 @@ statements = [
   "translation/functions/timestamp-seconds.pb.hand.toml#p001",
 ]
 
+[[declared]]
+id = "shape-text"
+divergence = "shape_text"
+reason = "ST_ASTEXT, ST_ASWKT and ST_ASGEOJSON of geometries read by ST_GEOMFROMTEXT, ST_GEOMFROMWKT and ST_GEOMFROMGEOJSON, over points, lines, polygons with holes, multi-points and collections, and coordinates such as -0, 1e20 and 1e-10. Databricks writes each shape's text with its own spatial library, as POINT(-0 1e+20), and the recordings show that text for some shapes only; the converted SQL raises for a shape whose text no recording shows rather than write it another way."
+statements = [
+  "translation/functions/st-astext.np.hand.toml#p001",
+  "translation/functions/st-geomfromgeojson.np.hand.toml#p001",
+  "translation/functions/st-geomfromtext.np.hand.toml#p001",
+  "translation/functions/st-geomfromwkt.np.hand.toml#p001",
+]
+
+[[declared]]
+id = "java-double-digits"
+divergence = "java_double_digits"
+reason = "CONV and FORMAT_NUMBER of DOUBLE values whose Java Double.toString digits are neither the shortest nor the exact value: Databricks returned CONV(9.999999999999999e22, 10, 36) as '9' and FORMAT_NUMBER(1e23, 0) as 99,999,999,999,999,990,000,000. The converted SQL raises where those digits decide the result rather than return other digits."
+statements = [
+  "translation/functions/conv.double.pa.hand.toml#p001",
+  "translation/functions/format-number.double-digits.pa.hand.toml#p001",
+]
+
+[[declared]]
+id = "lpad-jvm-window"
+divergence = "lpad_jvm_window"
+reason = "LENGTH(LPAD('Spark SQL', 2147483640)), a result between 2^31-17 bytes and the JVM limit. Databricks returned 2147483640 here, but fails without a message for other texts and pads of that length; the converted SQL raises for any LPAD result longer than 2^31-17 bytes rather than guess which succeed."
+statements = [
+  "translation/functions/lpad.jvm-limit.hand.toml#t001_below_limit",
+]
+
+[[declared]]
+id = "unix-date-infinite-days"
+divergence = "epoch_count_range"
+reason = "DATE_FROM_UNIX_DATE(2147483647), which Databricks returned as +5881580-07-11. DuckDB keeps day 2^31-1 for its infinite date, so the converted SQL raises for that count rather than return infinity."
+statements = [
+  "translation/functions/date-from-unix-date.toml#t005_boundary_1",
+]
+
+[[declared]]
+id = "vector-sum-order"
+divergence = "float_sum_order"
+reason = "VECTOR_SUM of [0.1, 1e8], [0.2, 1] and [0.3, -1e8] as FLOAT, which Databricks returned as [0.6, 0.0], the 1 lost beside 1e8 in its order of addition. The converted SQL raises where the order of FLOAT additions could change an element rather than return another sum."
+statements = [
+  "translation/functions/vector-sum.precision.pa.hand.toml#p001",
+]
+
 [[refused]]
 id = "session-zone-repeated-midnight"
 refusal = "SBL0002"
