@@ -436,21 +436,21 @@ reason = "x / y reads as one node whatever the types of x and y; the form's case
 constructs = ["node:div"]
 
 # CURRENT_DATE, CURRENT_DATETIME, CURRENT_TIME and CURRENT_TIMESTAMP written without parentheses, which
-# only a refusal of the bare call names.
+# the function name and the bare-call marker distinguish from the parenthesized forms.
 [[link]]
-constructs = ["node:function", "call_bare:CURRENT_DATE"]
+constructs = ["fn:CURRENT_DATE", "call_bare:CURRENT_DATE"]
 forms = ["bq.expressions.date.current-date"]
 
 [[link]]
-constructs = ["node:function", "call_bare:CURRENT_DATETIME"]
+constructs = ["fn:CURRENT_DATETIME", "call_bare:CURRENT_DATETIME"]
 forms = ["bq.expressions.datetime.current-datetime"]
 
 [[link]]
-constructs = ["node:function", "call_bare:CURRENT_TIME"]
+constructs = ["fn:CURRENT_TIME", "call_bare:CURRENT_TIME"]
 forms = ["bq.expressions.time.current-time"]
 
 [[link]]
-constructs = ["node:function", "call_bare:CURRENT_TIMESTAMP"]
+constructs = ["fn:CURRENT_TIMESTAMP", "call_bare:CURRENT_TIMESTAMP"]
 forms = ["bq.expressions.timestamp.current-timestamp"]
 
 # A CAST between a date or time type and STRING with a FORMAT clause reads as the plain cast, since the
