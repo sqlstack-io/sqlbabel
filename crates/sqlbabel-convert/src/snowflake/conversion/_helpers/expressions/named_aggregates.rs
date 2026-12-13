@@ -21,6 +21,7 @@ use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::main::count::count;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::snowflake::conversion::_helpers::expressions::hashing::hash_agg;
 use crate::snowflake::conversion::_helpers::expressions::held::{built, read_json};
 use crate::snowflake::conversion::_helpers::expressions::scalar::{
     convert_expression, convert_held,
@@ -219,6 +220,7 @@ pub(crate) fn named_aggregate(
             };
             Ok(Emitted::new(sql, value.data_type))
         }
+        ("HASH_AGG", operands) => hash_agg(operands, &construct, site),
         (_, arguments) => Err(refuse(format!(
             "{name} of {}",
             arguments

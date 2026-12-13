@@ -2273,3 +2273,13 @@ reason = "The page is marked Obsoleted and Snowflake reports the function as unk
 forms = [
   "sf.functions.md5-number",
 ]
+
+[[group]]
+id = "xml-documents"
+reason = "CHECK_XML and PARSE_XML parse XML text, which neither DuckDB nor any extension SQLBabel ships can parse: CHECK_XML returns Snowflake's own description of the first error in text that is not well-formed XML, and PARSE_XML returns Snowflake's OBJECT of an element's name, attributes and content under the keys $, @ and @attribute. No DuckDB expression reads XML, so none reproduces either."
+forms = [
+  "sf.functions.check-xml.check-xml",
+  "sf.functions.check-xml.check-xml-str",
+  "sf.functions.parse-xml.parse-xml",
+  "sf.functions.parse-xml.parse-xml-str",
+]

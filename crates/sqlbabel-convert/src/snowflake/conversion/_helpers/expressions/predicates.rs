@@ -17,10 +17,10 @@ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    field, flag, list, node_construct, node_kind, payload_object, require_understood,
+    Payload, field, flag, list, node_construct, node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    BETWEEN, EXISTS, IN_LIST, IN_SUBQUERY, IS_NULL, NOT_IN_SUBQUERY, VARIANT_EQUALITY,
+    BETWEEN, EXISTS, IN_LIST, IN_SUBQUERY, IS_NULL, NOT_IN_SUBQUERY, TUPLE_KIND, VARIANT_EQUALITY,
     VARIANT_HELD_UNREAD,
 };
 
@@ -113,9 +113,13 @@ pub(crate) fn in_predicate(payload: &Value, site: Site<'_>) -> Result<Emitted, R
         &["this", "expressions", "query", "not"],
         &construct,
     )?;
-    let value = convert_expression(field(payload, "this", &construct)?, site)?;
+    let this = field(payload, "this", &construct)?;
+    if let Some((TUPLE_KIND, tuple)) = node_kind(this) {
+        return tuple_in(tuple, payload, site);
+    }
+    let value = convert_expression(this, site)?;
     if let Some(query) = payload.get("query").filter(|query| !query.is_null()) {
-        return in_subquery(value, (query, flag(payload, "not")), site);
+        return in_subquery(vec![value], (query, flag(payload, "not")), site);
     }
     let _rule = site.context.log.rule(IN_LIST);
     let items: Vec<Emitted> = list(payload, "expressions")
@@ -159,8 +163,61 @@ pub(crate) fn in_predicate(payload: &Value, site: Site<'_>) -> Result<Emitted, R
     ))
 }
 
+/// `(a, b, ...) [NOT] IN` a list of tuples, each compared element by element as SQL's row equality, or a subquery of as many columns.
+fn tuple_in(tuple: &Value, payload: &Payload, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let construct = node_construct("in");
+    let values = tuple_items(tuple, site)?;
+    if values.len() < 2 {
+        return Err(missing(construct, "IN of a tuple of one value".to_owned()));
+    }
+    let negated = flag(payload, "not");
+    if let Some(query) = payload.get("query").filter(|query| !query.is_null()) {
+        return in_subquery(values, (query, negated), site);
+    }
+    let _rule = site.context.log.rule(IN_LIST);
+    let mut alternatives: Vec<String> = Vec::new();
+    for item in list(payload, "expressions") {
+        let row = match node_kind(item) {
+            Some((TUPLE_KIND, row)) => tuple_items(row, site)?,
+            _ => Vec::new(),
+        };
+        if row.len() != values.len() {
+            return Err(outside_conditions(
+                construct,
+                "IN of a tuple against an item that is no tuple of as many values".to_owned(),
+            ));
+        }
+        let mut pairs: Vec<String> = Vec::new();
+        for (value, item) in values.iter().zip(row) {
+            let item = temporal_text_literal(item, value.data_type, &construct, site.context)?;
+            same_family(value.data_type, item.data_type, &construct)?;
+            pairs.push(format!("{} = {}", value.sql, item.sql));
+        }
+        alternatives.push(format!("({})", pairs.join(" AND ")));
+    }
+    if alternatives.is_empty() {
+        return Err(missing(construct, "IN with no items".to_owned()));
+    }
+    let not = if negated { "NOT " } else { "" };
+    Ok(Emitted::new(
+        format!("({not}({}))", alternatives.join(" OR ")),
+        SnowflakeType::Boolean,
+    ))
+}
+
+/// The values of a tuple node, each converted.
+fn tuple_items(tuple: &Value, site: Site<'_>) -> Result<Vec<Emitted>, Refusal> {
+    tuple
+        .get("expressions")
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice)
+        .iter()
+        .map(|item| convert_expression(item, site))
+        .collect()
+}
+
 fn in_subquery(
-    value: Emitted,
+    values: Vec<Emitted>,
     (query, negated): (&Value, bool),
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
@@ -185,13 +242,13 @@ fn in_subquery(
         &site.context.projecting(false),
         false,
     )?;
-    let [column] = columns.as_slice() else {
+    if columns.len() != values.len() {
         return Err(outside_conditions(
             construct,
-            "IN needs a one-column subquery".to_owned(),
+            "IN needs a subquery of one column for each value".to_owned(),
         ));
-    };
-    if negated && !site.placement.filter && !column.not_null {
+    }
+    if negated && !site.placement.filter && !columns.iter().all(|column| column.not_null) {
         return Err(outside_conditions(
             construct,
             "NOT IN with a subquery outside a WHERE condition, which Snowflake rejects (error 2031) \
@@ -199,18 +256,24 @@ fn in_subquery(
                 .to_owned(),
         ));
     }
-    if !column.holding.is_json() {
-        return Err(outside_conditions(
-            construct,
-            VARIANT_HELD_UNREAD.to_owned(),
-        ));
+    let mut compared: Vec<String> = Vec::new();
+    for (value, column) in values.into_iter().zip(&columns) {
+        if !column.holding.is_json() {
+            return Err(outside_conditions(
+                construct,
+                VARIANT_HELD_UNREAD.to_owned(),
+            ));
+        }
+        same_family(value.data_type, column.data_type, &construct)?;
+        let probe = Emitted::new(String::new(), column.data_type);
+        compared.push(comparable(value, probe, &construct, site.context)?.0.sql);
     }
-    same_family(value.data_type, column.data_type, &construct)?;
-    let probe = Emitted::new(String::new(), column.data_type);
-    let (value, _) = comparable(value, probe, &construct, site.context)?;
+    let value = match compared.as_slice() {
+        [one] => one.clone(),
+        many => format!("({})", many.join(", ")),
+    };
     let sql = format!(
-        "({} {} ({sql}))",
-        value.sql,
+        "({value} {} ({sql}))",
         if negated { "NOT IN" } else { "IN" }
     );
     Ok(Emitted::new(sql, SnowflakeType::Boolean))

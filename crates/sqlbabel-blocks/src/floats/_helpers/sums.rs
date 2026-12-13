@@ -82,9 +82,9 @@ pub(crate) fn values_sum(values: &str, distinct: bool, raise: &str) -> String {
 fn dominant(top: &str, count: &str) -> String {
     format!(
         "list_transform([{{'top': {top}, 'count': {count}}}], lambda float_sum_top: \
-         len(float_sum_top.top) = 2 AND isfinite(float_sum_top.top[1]) \
-         AND float_sum_top.top[1] > float_sum_top.top[2] \
-         AND (float_sum_top.count - 1) * float_sum_top.top[2] * {DOMINANCE_MARGIN} \
-         < (float_sum_top.top[1] - nextafter(float_sum_top.top[1], 0)) / 2)[1]"
+         len(float_sum_top['top']) = 2 AND isfinite(float_sum_top['top'][1]) \
+         AND float_sum_top['top'][1] > float_sum_top['top'][2] \
+         AND (float_sum_top['count'] - 1) * float_sum_top['top'][2] * {DOMINANCE_MARGIN} \
+         < (float_sum_top['top'][1] - nextafter(float_sum_top['top'][1], 0)) / 2)[1]"
     )
 }

@@ -8,6 +8,13 @@ use crate::snowflake::conversion::models::{CallShape, SpellingPair, SpellingRule
 pub const HASH_RULE: &str = "rule.hash";
 /// The digits of HASH's result, NUMBER(19,0), a signed 64-bit integer.
 pub const HASH_RESULT_PRECISION: u8 = 19;
+/// The type of HASH and HASH_AGG.
+pub(crate) const HASH_TYPE: SnowflakeType = SnowflakeType::Number {
+    precision: HASH_RESULT_PRECISION,
+    scale: 0,
+};
+/// 2^64: HASH_AGG adds its rows' hashes modulo it.
+pub(crate) const HASH_MODULUS: &str = "18446744073709551616";
 /// MODE, the most frequent value.
 pub const MODE_RULE: &str = "rule.mode";
 /// ANY_VALUE, any one of its group's values; DISTINCT changes nothing.
@@ -23,6 +30,7 @@ pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
     "MIN_BY",
     "MODE",
     "MEDIAN",
+    "HASH_AGG",
     MULTI_COUNT,
 ];
 /// COUNT of several values, which the parser keeps as a named call.
@@ -363,6 +371,8 @@ pub const DATE_FORMAT_RULE: &str = "rule.date_format";
 pub const TIMESTAMP_FORMAT_RULE: &str = "rule.timestamp_format";
 /// The function DATE(x) converts as.
 pub const TO_DATE_NAME: &str = "TO_DATE";
+/// TO_TIMESTAMP_NTZ, whose reading of a wall time TO_TIMESTAMP_LTZ shares.
+pub const TO_TIMESTAMP_NTZ_NAME: &str = "TO_TIMESTAMP_NTZ";
 /// TRY_PARSE_JSON, whose text no JSON reader can finish is NULL.
 pub const TRY_PARSE_JSON_NAME: &str = "TRY_PARSE_JSON";
 /// The type name of a cast to VARIANT.
@@ -1289,6 +1299,8 @@ pub const VALUES_ROWS: &str = "rule.values_rows";
 pub(crate) const VALUES_COLUMN_PREFIX: &str = "COLUMN";
 /// NTILE, which the parser keeps as a generic call.
 pub(crate) const NTILE_NAME: &str = "NTILE";
+/// The node kind of a parenthesised list.
+pub(crate) const TUPLE_KIND: &str = "tuple";
 /// ARRAY_AGG, which converts as a window function over a partition alone.
 pub(crate) const ARRAY_AGG_NAME: &str = "ARRAY_AGG";
 /// RATIO_TO_REPORT, which the parser keeps as a generic call.
