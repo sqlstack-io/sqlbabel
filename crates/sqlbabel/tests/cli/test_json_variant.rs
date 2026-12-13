@@ -26,6 +26,11 @@ fn given_databricks_json_text_no_variant_reads_when_running_then_duckdb_raises_a
             expected_mention: "json_fidelity",
         },
         RunErrorTestCase {
+            description: "a VARIANT path holding an object cast to STRING raises, as no recording shows the numbers Databricks writes in it",
+            sql: r#"SELECT parse_json(s):n::STRING AS r FROM VALUES ('{"n":{"a":1.50}}') AS t(s)"#,
+            expected_mention: "json_fidelity",
+        },
+        RunErrorTestCase {
             description: "TO_JSON raises for a DOUBLE field from 10^21 below 10^26, which JDK 17 writes with more than its shortest digits",
             sql: "SELECT to_json(named_struct('z', z)) AS r FROM VALUES (CAST('1e23' AS DOUBLE)) AS t(z)",
             expected_mention: "no rule writes a DOUBLE",
@@ -122,6 +127,16 @@ fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_retur
             description: "SCHEMA_OF_VARIANT of TO_VARIANT_OBJECT names each field's type in byte order, VOID for a NULL field, and the VARIANT cast to STRING is its JSON",
             sql: "SELECT schema_of_variant(to_variant_object(named_struct('z', z, 'd', d))) || ' ' || to_variant_object(named_struct('z', z))::STRING AS r FROM VALUES (1, DATE'2024-02-29', CAST('-2.5e-7' AS DOUBLE)), (2, CAST(NULL AS DATE), CAST('1.5' AS DOUBLE)) AS t(o, d, z) ORDER BY o",
             expected_value: r#"Text("OBJECT<d: DATE, z: DOUBLE> {\"z\":-2.5E-7}"), Text("OBJECT<d: VOID, z: DOUBLE> {\"z\":1.5}")"#,
+        },
+        ChainValueTestCase {
+            description: "a VARIANT path cast to STRING writes a number as Databricks does: a decimal without trailing zeros, a zero without its sign, an exponent as Java writes the DOUBLE, a long whole number as written; a string as it is and a missing field as NULL",
+            sql: r#"SELECT parse_json(s):n::STRING AS r FROM VALUES (1, '{"n":1.50}'), (2, '{"n":-0.0}'), (3, '{"n":1.5E3}'), (4, '{"n":99999999999999999999999999999999999999}'), (5, '{"n":"x"}'), (6, '{"m":1}'), (7, '{"n":12345678901234567890.5}') AS t(o, s) ORDER BY o"#,
+            expected_value: r#"Text("1.5"), Text("0"), Text("1500.0"), Text("99999999999999999999999999999999999999"), Text("x"), Null, Text("12345678901234567890.5")"#,
+        },
+        ChainValueTestCase {
+            description: "VARIANT_GET into STRING and CAST of a VARIANT path to STRING write a number from its text alike",
+            sql: r#"SELECT variant_get(parse_json(s), '$.n', 'STRING') || ' ' || CAST(parse_json(s):n AS STRING) AS r FROM VALUES (1, '{"n":1.0}'), (2, '{"n":100}'), (3, '{"n":1e2}'), (4, '{"n":0.10}') AS t(o, s) ORDER BY o"#,
+            expected_value: r#"Text("1 1"), Text("100 100"), Text("100.0 100.0"), Text("0.1 0.1")"#,
         },
         ChainValueTestCase {
             description: "text with an exponent casts to the DOUBLE it rounds to, as Databricks reads it",

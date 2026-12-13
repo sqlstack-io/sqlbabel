@@ -11,7 +11,9 @@ use crate::databricks::conversion::_helpers::functions::arrays::captured;
 use crate::databricks::conversion::_helpers::functions::dates::from_epoch;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
-use crate::databricks::conversion::_helpers::functions::variants::{variant_cast, variant_object};
+use crate::databricks::conversion::_helpers::functions::variants::{
+    variant_cast, variant_object, variant_path_text,
+};
 use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -112,11 +114,15 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         (None, true) => DatabricksType::String,
         (None, false) => databricks_type(to)?,
     };
-    if (digits, binary, target) == (None, false, DatabricksType::String)
-        && let Some((text, _)) = variant_object(field(cast, "this"), site)?
-    {
-        let _rule = site.log.rule(CAST_RULE);
-        return Ok(typed(text, DatabricksType::String));
+    if (digits, binary, target) == (None, false, DatabricksType::String) {
+        if let Some((text, _)) = variant_object(field(cast, "this"), site)? {
+            let _rule = site.log.rule(CAST_RULE);
+            return Ok(typed(text, DatabricksType::String));
+        }
+        if let Some(text) = variant_path_text(field(cast, "this"), site)? {
+            let _rule = site.log.rule(CAST_RULE);
+            return Ok(text);
+        }
     }
     let source = expression(field(cast, "this"), site)?;
     if flag(cast, BOUND_COLUMN) && source.data_type != target {

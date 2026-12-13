@@ -67,6 +67,11 @@ fn given_databricks_subscripts_map_dots_collected_sets_and_collection_json_when_
             expected_value: "Int(2), Int(2)",
         },
         ChainValueTestCase {
+            description: "TO_JSON of a MAP of arrays writes each key's array in insertion order, an integer key as a JSON string",
+            sql: "SELECT to_json(map(CAST(x1 % 100 AS TINYINT), array(x1), CAST(-1 AS TINYINT), CAST(NULL AS ARRAY<INT>))) AS r FROM VALUES (2147483646), (-5) AS input(x1)",
+            expected_value: r#"Text("{\"46\":[2147483646],\"-1\":null}"), Text("{\"-5\":[-5],\"-1\":null}")"#,
+        },
+        ChainValueTestCase {
             description: "MAP keeps a NULL value beside a key that can raise, as Databricks evaluates both",
             sql: "SELECT to_json(map(x1, 'x', x1 + 1, NULL)) AS r FROM VALUES (-5), (2147483646) AS input(x1)",
             expected_value: r#"Text("{\"-5\":\"x\",\"-4\":null}"), Text("{\"2147483646\":\"x\",\"2147483647\":null}")"#,

@@ -16,8 +16,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{bound, quoted_text, typed};
 use crate::databricks::conversion::_helpers::functions::jsons::{
-    json_schema, json_written, object_schema,
+    json_schema, json_written, object_schema, walked,
 };
+use crate::databricks::conversion::_helpers::functions::structs::double_text;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     node_kind, outside_function, refused_function, string_literal,
@@ -26,11 +27,11 @@ use crate::databricks::conversion::_helpers::support::typing::{
     Folded, Schema, folded_text, schema,
 };
 use crate::databricks::conversion::constants::{
-    COLUMN_KIND, FUNCTION_KIND, IS_VARIANT_NULL_NAME, LAMBDA_DOCUMENT, LAMBDA_ELEMENT,
-    LAMBDA_ENTRIES, LAMBDA_ENTRY, LAMBDA_INNER, LAMBDA_NUMBER, PARSE_JSON_NAME,
-    SCHEMA_OF_VARIANT_NAME, TO_VARIANT_OBJECT_NAME, TRY_PARSE_JSON_NAME, TRY_VARIANT_GET_NAME,
-    VARIANT_CAST_ERROR, VARIANT_ESCAPE_ERROR, VARIANT_EXPLODE_NAME, VARIANT_EXPLODE_OUTER_NAME,
-    VARIANT_GET_NAME, VARIANT_RULE,
+    COLUMN_KIND, FUNCTION_KIND, IS_VARIANT_NULL_NAME, JSON_EXTRACT_KIND, LAMBDA_DOCUMENT,
+    LAMBDA_ELEMENT, LAMBDA_ENTRIES, LAMBDA_ENTRY, LAMBDA_INNER, LAMBDA_JSON, LAMBDA_MARKED,
+    LAMBDA_NUMBER, LAMBDA_TEXT, PARSE_JSON_NAME, SCHEMA_OF_VARIANT_NAME, TO_VARIANT_OBJECT_NAME,
+    TRY_PARSE_JSON_NAME, TRY_VARIANT_GET_NAME, VARIANT_CAST_ERROR, VARIANT_ESCAPE_ERROR,
+    VARIANT_EXPLODE_NAME, VARIANT_EXPLODE_OUTER_NAME, VARIANT_GET_NAME, VARIANT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
@@ -156,6 +157,10 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
             "no rule reads a path other than a literal of plain fields and indexes".to_owned(),
         )
     })?;
+    let text = match data_type {
+        DatabricksType::String => parsed_text(value, site)?,
+        _ => None,
+    };
     let value = expression(value, site)?;
     variant_operand(name, &value)?;
     site.log.divergence(JSON_FIDELITY, &format!("fn:{name}"));
@@ -181,11 +186,24 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
         DatabricksType::Variant => found,
         _ => value_read(name, &found, data_type, site.log),
     };
+    let sql = format!(
+        "CAST({} AS {})",
+        bound(&value.sql, d, &body),
+        data_type.duckdb_name()
+    );
+    let Some(text) = text else {
+        return Ok(typed(sql, data_type));
+    };
+    let marked = LAMBDA_MARKED;
+    let found = match steps.as_str() {
+        "$" => marked.to_owned(),
+        steps => format!("json_extract({marked}, '{steps}')"),
+    };
     Ok(typed(
-        format!(
-            "CAST({} AS {})",
-            bound(&value.sql, d, &body),
-            data_type.duckdb_name()
+        bound(
+            &marked_document(&text, &value.sql, site),
+            marked,
+            &marked_string(&found, &sql),
         ),
         data_type,
     ))
@@ -418,10 +436,6 @@ fn schema_of_variant(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitt
 
 /// SCHEMA_OF_VARIANT of the JSON text `text`, read through the JSON guards with each number held as a string of its text behind a mark, so a number is named from the text Databricks reads.
 fn text_schema(text: &str, log: &ProvenanceLog) -> String {
-    let marked = format!(
-        "replace(replace(replace(replace(regexp_replace({text}, '{JSON_TOKEN}', chr(1) || '\\1' || chr(2) || '\\2' || chr(3), 'g'), \
-         chr(1) || chr(2), '\"\\u0001'), chr(2) || chr(3), '\"'), chr(1), '\"'), chr(3), '\"')"
-    );
     let d = LAMBDA_DOCUMENT;
     let body = format!(
         "CASE WHEN {d} IS NULL THEN NULL WHEN json_type({d}) = 'OBJECT' THEN {} ELSE {} END",
@@ -429,9 +443,102 @@ fn text_schema(text: &str, log: &ProvenanceLog) -> String {
         marked_value_schema(d),
     );
     bound(
-        &json_guarded(&marked, false, JsonCheck::Snowflake(None), log),
+        &json_guarded(&marked(text), false, JsonCheck::Snowflake(None), log),
         d,
         &body,
+    )
+}
+
+/// The JSON text `text` with each number held as a JSON string of its text behind the character U+0001, so DuckDB reads it as written.
+fn marked(text: &str) -> String {
+    format!(
+        "replace(replace(replace(replace(regexp_replace({text}, '{JSON_TOKEN}', chr(1) || '\\1' || chr(2) || '\\2' || chr(3), 'g'), \
+         chr(1) || chr(2), '\"\\u0001'), chr(2) || chr(3), '\"'), chr(1), '\"'), chr(3), '\"')"
+    )
+}
+
+/// `text:path` cast to STRING when `node` is that path of PARSE_JSON of a column or literal, as [`marked_path`] reads it; `None` for any other node.
+pub(crate) fn variant_path_text(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    let Some((JSON_EXTRACT_KIND, extract)) = node_kind(node) else {
+        return Ok(None);
+    };
+    let colon = extract
+        .get("variant_extract")
+        .and_then(|flag| flag.pointer("/boolean/value"))
+        == Some(&Value::Bool(true));
+    let Some(text) = extract
+        .get("this")
+        .filter(|_| colon)
+        .map(|this| parsed_text(this, site))
+        .transpose()?
+        .flatten()
+    else {
+        return Ok(None);
+    };
+    let Some(path) = extract.get("expression") else {
+        return Ok(None);
+    };
+    let _rule = site.log.rule(VARIANT_RULE);
+    site.log
+        .divergence(JSON_FIDELITY, &format!("node:{JSON_EXTRACT_KIND}"));
+    let variant = expression(&extract["this"], site)?;
+    let found = walked(marked_document(&text, &variant.sql, site), path)?;
+    let unwritten = raised(&format!(
+        "{JSON_FIDELITY}: a VARIANT object or array cast to STRING, whose numbers no recording shows Databricks writing"
+    ));
+    Ok(Some(typed(
+        marked_string(&found, &unwritten),
+        DatabricksType::String,
+    )))
+}
+
+/// The VARIANT `variant`, PARSE_JSON or TRY_PARSE_JSON of the text `text`, with its numbers marked as [`marked`] holds them: NULL for NULL, raising for text holding the mark, and `variant` itself, NULL or raising, for text that is no JSON.
+fn marked_document(text: &str, variant: &str, site: Site<'_>) -> String {
+    format!(
+        "(CASE WHEN {text} IS NULL THEN CAST(NULL AS JSON) \
+         WHEN json_valid({text}) AND regexp_matches({text}, '{JSON_NUMBER_MARK}') THEN {} \
+         WHEN json_valid({text}) THEN {} ELSE {} END)",
+        raised(&format!(
+            "{JSON_FIDELITY}: JSON holding the character U+0001, which the conversion marks numbers with"
+        )),
+        json_guarded(&marked(text), false, JsonCheck::Snowflake(None), site.log),
+        variant,
+    )
+}
+
+/// The marked JSON `found` cast to STRING as Databricks casts a VARIANT: NULL for nothing or JSON null, a string as it is, a boolean as `true` or `false`, a number as [`number_string`] writes it, and an object or an array as `other`.
+fn marked_string(found: &str, other: &str) -> String {
+    let v = LAMBDA_JSON;
+    let text = format!("json_extract_string({v}, '$')");
+    format!(
+        "list_transform([{found}], lambda {v}: CASE WHEN {v} IS NULL OR json_type({v}) = 'NULL' THEN CAST(NULL AS VARCHAR) \
+         WHEN json_type({v}) = 'VARCHAR' AND starts_with({text}, chr(1)) THEN {number} \
+         WHEN json_type({v}) IN ('VARCHAR', 'BOOLEAN') THEN {text} ELSE {other} END)[1]",
+        number = number_string(&format!("substr({text}, 2)")),
+    )
+}
+
+/// The JSON number text `number` as Databricks casts a VARIANT holding it to STRING: an exponent as Java writes the DOUBLE, a whole number in BIGINT as that BIGINT, a longer one of up to 38 digits as written, and a decimal without its trailing zeros, its point when none follow, or the sign of a zero. Text strict JSON does not write, or a number of more digits, raises, as no recording shows it.
+fn number_string(number: &str) -> String {
+    let t = LAMBDA_TEXT;
+    let unwritten = raised(&format!(
+        "{JSON_FIDELITY}: a VARIANT number no recording shows Databricks casting to STRING"
+    ));
+    let decimal = bound(
+        &format!("rtrim(rtrim({number}, '0'), '.')"),
+        t,
+        &format!(
+            "CASE WHEN length(replace(replace({t}, '-', ''), '.', '')) > {JSON_DECIMAL_DIGITS} THEN {unwritten} \
+             WHEN {t} = '-0' THEN '0' ELSE {t} END"
+        ),
+    );
+    format!(
+        "CASE WHEN NOT regexp_full_match({number}, '{JSON_STRICT_NUMBER}') THEN {unwritten} \
+         WHEN regexp_matches({number}, '[eE]') THEN {} \
+         WHEN contains({number}, '.') THEN {decimal} \
+         WHEN TRY_CAST({number} AS BIGINT) IS NOT NULL THEN CAST(CAST({number} AS BIGINT) AS VARCHAR) \
+         WHEN length(ltrim({number}, '-')) <= {JSON_DECIMAL_DIGITS} THEN {number} ELSE {unwritten} END",
+        double_text(&format!("CAST({number} AS DOUBLE)")),
     )
 }
 
