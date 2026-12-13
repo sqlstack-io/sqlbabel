@@ -9,6 +9,7 @@ use sqlbabel_compare::comparison::main::compare_with_members::compare_with_membe
 use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
 use sqlbabel_diagnostics::failures::main::raise_id::raise_id;
 use sqlbabel_diagnostics::provenance::models::Provenance;
+use sqlbabel_policy::policy::constants::ESTIMATE;
 use sqlbabel_policy::policy::models::{ComparatorPolicy, DivergenceFailure, Policy};
 use sqlbabel_syntax::tokens::models::SourceLocation;
 
@@ -35,6 +36,7 @@ use crate::results::models::{
 use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
 use crate::verify::_helpers::error_check::error_check;
+use crate::verify::_helpers::estimates::estimate_verdict;
 use crate::verify::_helpers::layout_check::{layout_failure, reads_clock};
 use crate::verify::_helpers::microsecond_evidence::{
     differs_below_microseconds, with_microseconds,
@@ -393,6 +395,9 @@ fn judge_converted(
                 Some(reason) => Verdict::Failed { reason },
                 None => Verdict::Passed,
             },
+            (Some(recorded), Ok(rows), None) if provenance.divergences.contains_key(ESTIMATE) => {
+                estimate_verdict((recorded, rows), (case.order, &comparator), &provenance)
+            }
             _ if !members => replayed_verdict(case, (stored, replayed), &comparator, &raises),
             _ => {
                 let groups = members_query(&duckdb_sql)

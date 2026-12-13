@@ -195,6 +195,7 @@ fn outcome(case: &LoadedCase, verdict: &CaseVerdict, converter: &dyn CaseConvert
             ),
         },
         Verdict::Passed => return passed(case, verdict),
+        Verdict::WithinEstimate => (Outcome::MatchingWithinEstimate, (Vec::new(), Vec::new())),
     };
     (outcome, codes, refused)
 }

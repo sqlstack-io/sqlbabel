@@ -128,6 +128,8 @@ pub enum StatementOutcome {
     Matching,
     /// DuckDB returned the recorded rows, with floats within a declared last-place tolerance.
     MatchingWithinUlps,
+    /// DuckDB returned the exact value where the source recorded an estimate within its documented bound of it. Never counted as matching.
+    MatchingWithinEstimate,
     /// DuckDB raised the same kind of error Snowflake recorded.
     MatchingError,
     /// Only types were recorded, or only Snowflake ran: no DuckDB result was compared.
@@ -498,6 +500,8 @@ pub struct ResultsFiles {
     pub argument_types: BTreeMap<String, BTreeSet<String>>,
     /// The constructs of the policy's divergences that let a result differ within ULPs: a statement matching only within ULPs counts for the forms they reach and neither for nor against its other forms. Empty until a policy is read, which charges every linked form.
     pub tolerance: BTreeSet<String>,
+    /// The constructs of the policy's estimate divergences, a subset of `tolerance`: each form they reach reads at most as matching within its estimate.
+    pub estimates: BTreeSet<String>,
     /// SHA-256 of the policy file `tolerance` comes from; empty without one.
     pub policy_sha256: String,
     /// The citations `unreached-citations.toml` lists, as `<obligation> <case>`: each counts unmet.
@@ -719,6 +723,8 @@ pub enum ResultState {
     Matching,
     /// As `Matching`, but some statement returns the rows only within a declared float tolerance.
     MatchingWithinUlps,
+    /// As `Matching`, but the source estimates its value, and some statement shows a recorded estimate differing within the documented bound. Wins over within ULPs; never counted as matching.
+    MatchingWithinEstimate,
     /// As `Matching` once the statements of signed-off declared-refusal groups are set aside: DuckDB raises on those where the source returned rows. A form matching only within ULPs stays `MatchingWithinUlps`. Never counted as matching.
     MatchingWithDeclaredRefusals,
     /// None refused or differs, and none returns compared rows: only types or matching errors.
@@ -763,6 +769,7 @@ pub struct FormTally {
     pub translatable: usize,
     pub matching: usize,
     pub matching_within_ulps: usize,
+    pub matching_within_estimate: usize,
     pub matching_with_declared_refusals: usize,
     pub syntax_only: usize,
     pub refused: usize,
@@ -782,6 +789,8 @@ pub struct StatementTally {
     pub matching_rows: usize,
     /// DuckDB returned the recorded rows within a declared number of units in the last place.
     pub matching_within_ulps: usize,
+    /// DuckDB returned the exact value where the recorded estimate differs within its bound; not in `matching`.
+    pub matching_within_estimate: usize,
     /// Both sides raised the same kind of error.
     pub matching_errors: usize,
     pub by_outcome: BTreeMap<StatementOutcome, usize>,
@@ -832,6 +841,9 @@ pub struct ResultsReport {
     pub obligations: ObligationTally,
     /// Each obligation's state, by id.
     pub obligation_states: BTreeMap<String, ObligationState>,
+    /// Each obligation that is a declared refusal, with the credited cases it cites. Never written: the diff reads it to excuse only an obligation whose every such case left matching for its signed group in the same change.
+    #[serde(skip)]
+    pub declared_obligation_cases: BTreeMap<String, BTreeSet<String>>,
     /// Each held obligation's reason, and each unmeasured one's.
     pub held: BTreeMap<String, String>,
     pub unmeasured: BTreeMap<String, String>,
@@ -897,6 +909,12 @@ pub struct ResultsBaseline {
     /// The statements raising their signed declared-refusal group's divergence; leaving matching for that raise is declared, not a regression.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub declared_refusals: BTreeSet<String>,
+    /// The statements convert refused with exactly their signed declared convert-refusal group's code and construct, beside its recorded receipts; leaving matching for that refusal is declared, not a regression. Never written, so no baseline changes for it: the diff reads only the measured head's.
+    #[serde(skip)]
+    pub declared_convert_refusals: BTreeSet<String>,
+    /// Each obligation that is a declared refusal, with the credited cases it cites; leaving met for that is no regression only where every one of them left matching for its signed group in the same change. Never written: the diff reads only the measured head's.
+    #[serde(skip)]
+    pub declared_obligation_cases: BTreeMap<String, BTreeSet<String>>,
     /// The listed unreached citations; a later baseline may only drop entries. Absent before they were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unreached_citations: Option<BTreeSet<String>>,
@@ -922,7 +940,7 @@ pub struct ResultsBaseline {
 pub struct ResultsDiff {
     /// Drops out of matching, or from refused to differs; these fail the gate.
     pub regressions: Vec<String>,
-    /// Statements leaving matching for exactly their signed declared-refusal group's raise.
+    /// Statements leaving matching for exactly their signed declared-refusal group's raise, or their signed declared convert-refusal group's refusal.
     pub declared: Vec<String>,
     /// Every other change; the baseline must be re-recorded to hold them.
     pub changes: Vec<String>,

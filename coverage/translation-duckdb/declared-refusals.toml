@@ -572,3 +572,29 @@ statements = [
   "translation/functions/regular-expressions.regexp-full-match.hand.toml#h003",
   "translation/functions/regular-expressions.regexp-full-match.hand.toml#h004",
 ]
+
+[[refused]]
+id = "zero-sign-case-branches"
+refusal = "SBL0003"
+construct = "node:case"
+reason = "BigQuery may fold a CASE's branches to constants and returns the first branch's zero for every equal zero, so 0.0 and -0.0 branches merge: over input rows of 1.5 and -1.5, CASE WHEN x1 > 0 THEN 0.0 ELSE -0.0 END is 0.0, -0.0 in DuckDB and 0.0, 0.0 in BigQuery. A column may fold to a constant too, so convert refuses DOUBLE or STRUCT branches where two may be zero, unless both are constant zeros of one sign."
+receipts = [
+  "translation/expressions/case.hand.toml#h001",
+]
+statements = [
+  "translation/expressions/case.hand.toml#h001",
+  "translation/expressions/case.toml#t003_types",
+]
+
+[[refused]]
+id = "zero-sign-if-branches"
+refusal = "SBL0003"
+construct = "fn:IF"
+reason = "BigQuery may fold an IF's branches to constants and returns the first branch's zero for every equal zero, so 0.0 and -0.0 branches merge: over input rows of 1.5 and -1.5, if(x1 > 0, -0.0, 0.0) is -0.0, 0.0 in DuckDB and -0.0, -0.0 in BigQuery. A column may fold to a constant too, so convert refuses DOUBLE or STRUCT branches where two may be zero, unless both are constant zeros of one sign."
+receipts = [
+  "translation/functions/utility.if.hand.toml#h001",
+]
+statements = [
+  "translation/functions/utility.if.hand.toml#h001",
+  "translation/functions/utility.if.toml#t003_types",
+]

@@ -186,7 +186,10 @@ pub(crate) fn verify_command(
          {} pending, {} unproven, {failed} failed; {} of {} equivalences and rules verified",
         if blocked { "FAILED" } else { "done" },
         report.cases.len(),
-        count(&report, |verdict| *verdict == Verdict::Passed),
+        count(&report, |verdict| matches!(
+            verdict,
+            Verdict::Passed | Verdict::WithinEstimate
+        )),
         count(&report, |verdict| matches!(
             verdict,
             Verdict::Diverged { .. }
@@ -585,6 +588,7 @@ fn render(report: &VerifyReport, dialect: &str) -> String {
         let detail = match &case.verdict {
             Verdict::Pending => "pending: no recorded result yet".to_owned(),
             Verdict::Passed => "passed".to_owned(),
+            Verdict::WithinEstimate => "passed within the estimate's bound".to_owned(),
             Verdict::Refused { reasons, .. } => format!(
                 "refused: {} reasons, first: {}",
                 reasons.len(),

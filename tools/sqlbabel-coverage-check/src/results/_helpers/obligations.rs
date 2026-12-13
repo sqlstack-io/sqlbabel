@@ -19,6 +19,7 @@ use crate::results::models::{
     ObligationsFile, RecordedCall, RecordedStatement, ResultsFiles, RetiredFile, StatementOutcome,
     TranslationObligation, UncreditedReason,
 };
+use crate::results::types::ObligationStates;
 
 /// Every obligation under `directory/obligations`, its cited cases under `cases`, and retired ids.
 pub(crate) fn load_obligations(
@@ -299,12 +300,12 @@ fn obligation_problems(
     problems
 }
 
-/// Each obligation's state, judged on its credited cases, uncredited when it has none; a cited case no statement records is a problem. A type obligation citing a case that matches only an error (the source and DuckDB raised the same kind of error, taken as raising on the case's values) is met only when a cited case that counts for it also returns rows, unless its form is in `raising`, documented to raise and signed off; cases the source refused to compile meet it without rows when none of its cases matches only an error. A case matching only within ULPs that `charged` charges to other forms counts neither for nor against the obligation, which is met only by the cases that count. An obligation whose every credited case is in `refused`, a statement of a signed-off declared convert-refusal or declared divergence group, is a declared refusal, never met; one citing other cases too judges each, so a refused case leaves it unmet.
+/// Each obligation's state, judged on its credited cases, uncredited when it has none; a cited case no statement records is a problem. A type obligation citing a case that matches only an error (the source and DuckDB raised the same kind of error, taken as raising on the case's values) is met only when a cited case that counts for it also returns rows, unless its form is in `raising`, documented to raise and signed off; cases the source refused to compile meet it without rows when none of its cases matches only an error. A case matching only within ULPs that `charged` charges to other forms counts neither for nor against the obligation, which is met only by the cases that count. An obligation whose every credited case is in `refused`, a statement of a signed-off declared convert-refusal or declared divergence group, is a declared refusal, never met; one citing other cases too judges each, so a refused case leaves it unmet. Beside the states, each declared refusal's credited cases.
 pub(crate) fn obligation_states(
     files: &ResultsFiles,
     statements: &[RecordedStatement],
     (charged, refused): (&BTreeMap<&str, BTreeSet<String>>, &BTreeSet<&str>),
-) -> Result<BTreeMap<String, ObligationState>, Vec<String>> {
+) -> Result<ObligationStates, Vec<String>> {
     let (obligations, links, unreached) = (&files.obligations, &files.links, &files.unreached);
     let raising = &signed_raising(files);
     let outcomes: BTreeMap<&str, _> = statements
@@ -313,6 +314,7 @@ pub(crate) fn obligation_states(
         .collect();
     let mut problems: Vec<String> = Vec::new();
     let mut states: BTreeMap<String, ObligationState> = BTreeMap::new();
+    let mut declared_cases: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let uncredited = uncredited_cases(links);
     for obligation in obligations {
         let references: Vec<&str> = obligation
@@ -338,7 +340,11 @@ pub(crate) fn obligation_states(
                 continue;
             }
             match outcomes.get(reference) {
-                Some(outcome) => met &= outcome.matches() && shows(obligation.expected(), *outcome),
+                Some(outcome) => {
+                    met &= (outcome.matches()
+                        || *outcome == StatementOutcome::MatchingWithinEstimate)
+                        && shows(obligation.expected(), *outcome);
+                }
                 None => problems.push(format!(
                     "obligation {}: no recorded statement is the case {case}",
                     obligation.id
@@ -361,7 +367,11 @@ pub(crate) fn obligation_states(
                 !neutral(reference)
                     && matches!(
                         outcome(reference),
-                        Some(StatementOutcome::Matching | StatementOutcome::MatchingWithinUlps)
+                        Some(
+                            StatementOutcome::Matching
+                                | StatementOutcome::MatchingWithinUlps
+                                | StatementOutcome::MatchingWithinEstimate
+                        )
                     )
             });
             met &= !errs || rows;
@@ -375,20 +385,34 @@ pub(crate) fn obligation_states(
             (true, false, true) => ObligationState::Met,
             (true, false, false) => ObligationState::Unmet,
         };
+        if state == ObligationState::DeclaredRefusal {
+            declared_cases.insert(
+                obligation.id.clone(),
+                credited
+                    .iter()
+                    .map(|reference| (*reference).to_owned())
+                    .collect(),
+            );
+        }
         states.insert(obligation.id.clone(), state);
     }
     match problems.is_empty() {
-        true => Ok(states),
+        true => Ok((states, declared_cases)),
         false => Err(problems),
     }
 }
 
 /// Whether a matching `outcome` is what `expects` asks of a cited case.
 fn shows(expects: Expects, outcome: StatementOutcome) -> bool {
-    use StatementOutcome::{Matching, MatchingError, MatchingRejection, MatchingWithinUlps};
+    use StatementOutcome::{
+        Matching, MatchingError, MatchingRejection, MatchingWithinEstimate, MatchingWithinUlps,
+    };
     match expects {
         Expects::Either => true,
-        Expects::Rows => matches!(outcome, Matching | MatchingWithinUlps),
+        Expects::Rows => matches!(
+            outcome,
+            Matching | MatchingWithinUlps | MatchingWithinEstimate
+        ),
         Expects::Rejection => matches!(outcome, MatchingError | MatchingRejection),
     }
 }

@@ -15,7 +15,8 @@ use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::_helpers::worklist::worklist;
 use crate::results::constants::{
     DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DISTINCT_ARGUMENTS_SUFFIX,
-    DIVERGENCE_CODE_PREFIX, NOT_TRANSLATABLE_SUBJECT, OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
+    DIVERGENCE_CODE_PREFIX, ESTIMATE_DIFFERS_SUFFIX, NOT_TRANSLATABLE_SUBJECT,
+    OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
 };
 use crate::results::models::{
     FormResult, ObligationKind, ObligationState, ObligationTally, RecordedStatement, ResultState,
@@ -313,7 +314,7 @@ pub(crate) fn form_results(
     coverage: &SyntaxCoverage,
     files: &ResultsFiles,
     (statements, links, accepted): (&[RecordedStatement], &Links, &BTreeSet<&str>),
-    states: &BTreeMap<String, ObligationState>,
+    (states, estimated): (&BTreeMap<String, ObligationState>, &BTreeSet<String>),
 ) -> Result<Vec<FormResult>, Vec<String>> {
     let mut unmet: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     let mut declared: BTreeSet<&str> = BTreeSet::new();
@@ -355,6 +356,19 @@ pub(crate) fn form_results(
         let forms = links.get(statement.reference.as_str());
         for form in forms.into_iter().flatten() {
             linked.entry(form).or_default().push(statement);
+        }
+    }
+    for form in estimated {
+        let shown = linked
+            .get(form.as_str())
+            .into_iter()
+            .flatten()
+            .any(|statement| statement.outcome == StatementOutcome::MatchingWithinEstimate);
+        if !shown {
+            unmet
+                .entry(form.as_str())
+                .or_default()
+                .push(format!("{form}{ESTIMATE_DIFFERS_SUFFIX}"));
         }
     }
     let listed = listed_forms(files);
@@ -521,6 +535,7 @@ pub(crate) fn assemble(
         ambiguous_calls: ambiguous,
         unfitted_calls: unfitted,
         obligation_states,
+        declared_obligation_cases: BTreeMap::new(),
         uncredited_cases: uncredited
             .into_iter()
             .map(|(case, reason)| (case.to_owned(), reason))

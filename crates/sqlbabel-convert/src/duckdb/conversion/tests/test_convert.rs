@@ -484,6 +484,26 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT DATE_BUCKET(DATE '2016-07-30', INTERVAL 1 MONTH, DATE '2000-01-04') AS r FROM input",
         },
         ConvertTestCase {
+            description: "CASE with a column beside a known non-zero DOUBLE and a NULL converts, as only one branch may be zero",
+            query: "SELECT CASE WHEN d > 1 THEN d WHEN d > 0 THEN CAST('1.5' AS DOUBLE) ELSE NULL END AS r FROM input",
+            expected_sql: "SELECT CASE WHEN 1.0 < d OR IS_NAN(d) THEN d WHEN 0.0 < d OR IS_NAN(d) THEN 1.5 ELSE NULL END AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "CASE whose zeros are both the constant 0.0 converts, as merging them keeps their one sign",
+            query: "SELECT CASE WHEN d > 0 THEN CAST('0.0' AS DOUBLE) ELSE CAST('0' AS DOUBLE) END AS r FROM input",
+            expected_sql: "SELECT CASE WHEN 0.0 < d OR IS_NAN(d) THEN 0.0 ELSE 0.0 END AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "IF of a constant 1.0 beside a column converts, as a known non-zero DOUBLE is no zero",
+            query: "SELECT if(d > 0, CAST('1' AS DOUBLE), d) AS r FROM input",
+            expected_sql: "SELECT IF(0.0 < d OR IS_NAN(d), 1.0, d) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "CASE of lists of DOUBLEs holding 0.0 and -0.0 converts, as BigQuery keeps each list's zero sign across branches",
+            query: "SELECT CASE WHEN d > 0 THEN [CAST('0.0' AS DOUBLE)] ELSE [CAST('-0.0' AS DOUBLE)] END AS r FROM input",
+            expected_sql: "SELECT IFNULL(CASE WHEN 0.0 < d OR IS_NAN(d) THEN [0.0] ELSE [CAST('-0' AS FLOAT64)] END, ERROR('BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned')) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "a -0.0 computed when the query runs converts, as only a constant's sign is lost when BigQuery plans the query",
             query: "SELECT -(d * 0) AS r FROM input",
             expected_sql: "SELECT -(d * 0.0) AS r FROM input",
@@ -656,6 +676,46 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "a part named by a column refuses",
             query: "SELECT date_part(CAST(i AS VARCHAR), DATE '2016-07-30') AS r FROM input",
             expected_reason: "a part named by text known only when the query runs",
+        },
+        RefuseTestCase {
+            description: "CASE whose branches are the constants 0.0 and -0.0, which BigQuery merges over two or more rows",
+            query: "SELECT CASE WHEN d > 0 THEN CAST('0.0' AS DOUBLE) ELSE CAST('-0.0' AS DOUBLE) END AS r FROM input",
+            expected_reason: "merging 0.0 and -0.0",
+        },
+        RefuseTestCase {
+            description: "IF whose branches are the constants -0.0 and 0.0",
+            query: "SELECT if(d > 0, CAST('-0.0' AS DOUBLE), CAST('0.0' AS DOUBLE)) AS r FROM input",
+            expected_reason: "merging 0.0 and -0.0",
+        },
+        RefuseTestCase {
+            description: "CASE of a column beside a constant -0.0, as BigQuery may fold the column to a constant zero",
+            query: "SELECT CASE WHEN d > 0 THEN d ELSE CAST('-0.0' AS DOUBLE) END AS r FROM input",
+            expected_reason: "merging 0.0 and -0.0",
+        },
+        RefuseTestCase {
+            description: "CASE of ceil(-0.5) beside a constant 0.0, a -0.0 BigQuery computes when it plans the query",
+            query: "SELECT CASE WHEN d > 0 THEN ceil(CAST('-0.5' AS DOUBLE)) ELSE CAST('0.0' AS DOUBLE) END AS r FROM input",
+            expected_reason: "merging 0.0 and -0.0",
+        },
+        RefuseTestCase {
+            description: "CASE of a cast of text ' -0' beside a constant 0.0",
+            query: "SELECT CASE WHEN d > 0 THEN CAST(' -0' AS DOUBLE) ELSE CAST('0.0' AS DOUBLE) END AS r FROM input",
+            expected_reason: "merging 0.0 and -0.0",
+        },
+        RefuseTestCase {
+            description: "CASE of a nested CASE that may be 0.0 beside a constant -0.0",
+            query: "SELECT CASE WHEN d > 0 THEN CASE WHEN d > 1 THEN CAST('0.0' AS DOUBLE) ELSE CAST('1.5' AS DOUBLE) END ELSE CAST('-0.0' AS DOUBLE) END AS r FROM input",
+            expected_reason: "merging 0.0 and -0.0",
+        },
+        RefuseTestCase {
+            description: "CASE of a one-row subquery's 0.0 beside a constant -0.0",
+            query: "SELECT CASE WHEN d > 0 THEN (SELECT CAST('0.0' AS DOUBLE)) ELSE CAST('-0.0' AS DOUBLE) END AS r FROM input",
+            expected_reason: "merging 0.0 and -0.0",
+        },
+        RefuseTestCase {
+            description: "CASE of STRUCTs whose DOUBLE members are 0.0 and -0.0",
+            query: "SELECT CASE WHEN d > 0 THEN {'a': CAST('0.0' AS DOUBLE)} ELSE {'a': CAST('-0.0' AS DOUBLE)} END AS r FROM input",
+            expected_reason: "merging 0.0 and -0.0",
         },
         RefuseTestCase {
             description: "a set operation of a -0.0 literal and a 0.0 literal refuses, as BigQuery merges equal constants across UNION ALL branches",

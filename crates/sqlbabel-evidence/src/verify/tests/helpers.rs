@@ -13,7 +13,7 @@ use arrow::ipc::writer::FileWriter;
 use sqlbabel_compare::comparison::models::{RecordedColumn, RecordedResult};
 use sqlbabel_compare::values::models::ResultSet;
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
-use sqlbabel_diagnostics::provenance::models::Provenance;
+use sqlbabel_diagnostics::provenance::models::{Estimate, Provenance};
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy, SessionValue};
@@ -35,9 +35,10 @@ use crate::results::models::{
 };
 use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
+use crate::verify::_helpers::estimates::estimate_verdict;
 use crate::verify::_helpers::judge::relied_comparator;
 use crate::verify::main::verify_cases::verify_cases;
-use crate::verify::models::{EffectConversion, VerifyInputs, VerifyReport};
+use crate::verify::models::{EffectConversion, Verdict, VerifyInputs, VerifyReport};
 use crate::verify::tests::test_types::{
     ClockBoundTestCase, ClockTestCase, FloatToleranceTestCase, MembersForTests, ReceiptTampering,
     RoundTrip, Tampering, UnchangedEffectsForTests, UnchangedSqlForTests,
@@ -1570,4 +1571,117 @@ pub(crate) fn replayed_facts(
         }
     }
     values
+}
+
+/// Rows of `est` and `exact` BIGINT columns.
+pub(crate) fn estimate_rows(values: &[(i64, i64)]) -> ResultSet {
+    let schema = Arc::new(Schema::new(vec![
+        Field::new("est", DataType::Int64, true),
+        Field::new("exact", DataType::Int64, true),
+    ]));
+    let column = |pick: fn(&(i64, i64)) -> i64| -> ArrayRef {
+        Arc::new(Int64Array::from(
+            values.iter().map(pick).collect::<Vec<i64>>(),
+        ))
+    };
+    let batch = RecordBatch::try_new(
+        schema.clone(),
+        vec![column(|row| row.0), column(|row| row.1)],
+    )
+    .expect("batch");
+    ResultSet {
+        schema,
+        batches: vec![batch],
+    }
+}
+
+/// The verdict on `recorded` against `replayed` for a case whose `est` column relies on an estimate at relativeSD 0.05.
+pub(crate) fn judged_estimate(
+    recorded: &[(i64, i64)],
+    replayed: &[(i64, i64)],
+    order: RowOrder,
+) -> Verdict {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-databricks.toml");
+    let policy = load_policy(&path).expect("the Databricks policy loads");
+    let column = |name: &str| RecordedColumn {
+        name: name.to_owned(),
+        snowflake_type: "BIGINT".to_owned(),
+        sub_microsecond_checked: false,
+    };
+    let recorded = RecordedResult {
+        columns: vec![column("est"), column("exact")],
+        rows: estimate_rows(recorded),
+    };
+    let provenance = Provenance {
+        divergences: BTreeMap::from([("estimate".to_owned(), BTreeSet::new())]),
+        column_divergences: BTreeMap::from([("estimate".to_owned(), BTreeSet::from([0]))]),
+        estimates: BTreeSet::from([Estimate::CountDistinct {
+            relative_sd: "0.05".to_owned(),
+        }]),
+        ..Provenance::default()
+    };
+    estimate_verdict(
+        (&recorded, &estimate_rows(replayed)),
+        (order, &policy.comparator),
+        &provenance,
+    )
+}
+
+/// Rows of BIGINT columns named `names`, NULL where a value is `None`.
+pub(crate) fn named_rows(names: &[&str], rows: &[&[Option<i64>]]) -> ResultSet {
+    let schema = Arc::new(Schema::new(
+        names
+            .iter()
+            .map(|name| Field::new(*name, DataType::Int64, true))
+            .collect::<Vec<Field>>(),
+    ));
+    let columns: Vec<ArrayRef> = (0..names.len())
+        .map(|column| -> ArrayRef {
+            Arc::new(Int64Array::from(
+                rows.iter()
+                    .map(|row| row[column])
+                    .collect::<Vec<Option<i64>>>(),
+            ))
+        })
+        .collect();
+    let batch = RecordBatch::try_new(schema.clone(), columns).expect("batch");
+    ResultSet {
+        schema,
+        batches: vec![batch],
+    }
+}
+
+/// The verdict on `recorded` against `replayed` rows for a receipt of the columns `names`, every one relying on `estimate`.
+pub(crate) fn judged_receipt(
+    names: &[&str],
+    recorded: &[&[Option<i64>]],
+    replayed: &[&[Option<i64>]],
+    estimate: Estimate,
+) -> Verdict {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-databricks.toml");
+    let policy = load_policy(&path).expect("the Databricks policy loads");
+    let recorded = RecordedResult {
+        columns: names
+            .iter()
+            .map(|name| RecordedColumn {
+                name: (*name).to_owned(),
+                snowflake_type: "BIGINT".to_owned(),
+                sub_microsecond_checked: false,
+            })
+            .collect(),
+        rows: named_rows(names, recorded),
+    };
+    let provenance = Provenance {
+        divergences: BTreeMap::from([("estimate".to_owned(), BTreeSet::new())]),
+        column_divergences: BTreeMap::from([("estimate".to_owned(), (0..names.len()).collect())]),
+        estimates: BTreeSet::from([estimate]),
+        ..Provenance::default()
+    };
+    estimate_verdict(
+        (&recorded, &named_rows(names, replayed)),
+        (RowOrder::Ordered, &policy.comparator),
+        &provenance,
+    )
 }

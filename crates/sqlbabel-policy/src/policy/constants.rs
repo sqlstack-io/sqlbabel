@@ -77,6 +77,10 @@ pub const DATE_TEXT_SPELLING: &str = "date_text_spelling";
 pub const CURRENT_TIME: &str = "current_time";
 /// The divergence of a timestamp's text where truncating and rounding to milliseconds differ.
 pub const TIMESTAMP_TEXT_ROUNDING: &str = "timestamp_text_rounding";
+/// The divergence of a function whose source result is an estimate within a documented bound, converted to the exact value.
+pub const ESTIMATE: &str = "estimate";
+/// The divergence of APPROX_TOP_K over rows where its sketch may return fewer than k items, which the converted SQL raises on.
+pub const TOP_K_CUTOFF: &str = "top_k_cutoff";
 /// The divergence of ANY_VALUE, whose choice among a group's values differs between engines.
 pub const ANY_VALUE_CHOICE: &str = "any_value_choice";
 /// ANY_VALUE of a FLOAT group holding a zero, where Snowflake may return a zero whose sign no row holds: raised.

@@ -150,6 +150,8 @@ pub const TOLERANCE_KEYS: [&str; 2] = ["float64_ulps", "float64_family_ulps"];
 pub const DISTINCT_EXEMPTIONS_FILE: &str = "distinct-argument-exemptions.toml";
 /// The sign-off subject prefix of a distinct-argument exemption group.
 pub const DISTINCT_EXEMPTION_SUBJECT: &str = "distinct-arguments:";
+/// The suffix of the unmet requirement a form an estimate reaches carries until a recorded estimate differs within its bound.
+pub const ESTIMATE_DIFFERS_SUFFIX: &str = ".estimate-differs";
 /// The suffix of the unmet requirement a form without a distinct-argument case carries.
 pub const DISTINCT_ARGUMENTS_SUFFIX: &str = ".distinct-arguments";
 /// A case needs this many input columns before its rows can pass two different arguments.

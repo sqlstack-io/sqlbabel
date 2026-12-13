@@ -32,6 +32,34 @@ pub struct Provenance {
     /// For each rule, the shapes it accepted: the construct, its arguments and its facets.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub shapes: BTreeMap<String, BTreeSet<Shape>>,
+    /// The estimates the source returns where the conversion computes exact values, each with its documented bound.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub estimates: BTreeSet<Estimate>,
+}
+
+/// An estimate the source returns, with the literal arguments its documented bound depends on, as written.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Estimate {
+    /// A distinct count within `relative_sd` of the exact count, relative to it.
+    CountDistinct {
+        /// The relative standard deviation, a decimal.
+        relative_sd: String,
+    },
+    /// A value whose rank among the values lies within `n / accuracy` of each fraction's, `n` the values counted.
+    Percentile {
+        /// The fractions, decimals from 0 to 1, in the order the call gives them.
+        fractions: Vec<String>,
+        /// The accuracy, a positive integer.
+        accuracy: String,
+    },
+    /// The `k` most frequent items, each count within `2 * rows / max_items` of the item's exact count.
+    TopK {
+        /// How many items, a positive integer.
+        k: String,
+        /// How many items the sketch tracks, a positive integer.
+        max_items: String,
+    },
 }
 
 /// One accepted application of a rule: the construct converted, its arguments and its facets.
@@ -162,6 +190,11 @@ impl ProvenanceLog {
             construct: construct.to_owned(),
             location: None,
         });
+    }
+
+    /// Records an estimate the source returns, with its bound.
+    pub fn estimate(&self, estimate: Estimate) {
+        self.recorded.borrow_mut().estimates.insert(estimate);
     }
 
     /// Attributes the divergence uses recorded in `uses`, a range of marks, to the result column at `column`.

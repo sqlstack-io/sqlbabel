@@ -6,13 +6,16 @@ use crate::results::models::{
     CorrectedForm, ObligationState, ResultState, ResultsBaseline, RuleChange, StatementOutcome,
 };
 use crate::results::tests::helpers::{
-    DIVERGED, DIVERGENCE, baseline, declared, declared_diff, declared_signoff, form_state_diff,
+    COUNT_IF_CASE, DIVERGED, DIVERGENCE, baseline, convert_refused, convert_refused_baseline,
+    convert_refused_diff, convert_refused_signoff, declared, declared_diff, declared_signoff,
+    form_state_diff,
 };
 use crate::results::tests::test_types::{
-    BothRulesDiffTestCase, CorrectedFormDiffTestCase, DeclaredDiffTestCase, DeclaredFormTestCase,
-    DeclaredListingTestCase, DiffTestCase, FormStateDiffTestCase, MovedStatementTestCase,
-    NotTranslatableDiffTestCase, RetiredStatementDiffTestCase, RuleChangeDiffTestCase,
-    UnreachedListTestCase,
+    BothRulesDiffTestCase, ConvertRefusalDiffTestCase, CorrectedFormDiffTestCase,
+    DeclaredDiffTestCase, DeclaredFormTestCase, DeclaredListingTestCase,
+    DeclaredObligationDiffTestCase, DiffTestCase, FormStateDiffTestCase, MeasuredSide,
+    MovedStatementTestCase, NotTranslatableDiffTestCase, RetiredStatementDiffTestCase,
+    RuleChangeDiffTestCase, UnreachedListTestCase,
 };
 
 #[test]
@@ -209,6 +212,253 @@ fn given_a_statement_leaving_matching_when_diffing_then_only_its_signed_groups_e
                 true => (1, 0),
                 false => (0, 1),
             },
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_statement_leaving_matching_for_a_convert_refusal_when_diffing_then_only_its_signed_groups_exact_refusal_with_a_recorded_receipt_is_declared_with_its_obligation()
+ {
+    use StatementOutcome::{Differs, Matching, Refused};
+    const CODE: &str = "SBL0003";
+    const KEY: &str = "fn:COUNT_IF";
+    const RECEIPT: &str = "translation/functions/count-if.toml#t070";
+    const OTHER: &str = "translation/functions/count-if.toml#t071";
+    let declared = convert_refused((CODE, KEY), &[RECEIPT], &[DIVERGED]);
+    let review = convert_refused_signoff((CODE, KEY), &[RECEIPT], &[DIVERGED]);
+    let refused = |code: &'static str, construct: &'static str| {
+        vec![
+            (DIVERGED, Refused, code, construct),
+            (RECEIPT, Matching, "", ""),
+        ]
+    };
+    let test_cases = [
+        ConvertRefusalDiffTestCase {
+            description: "a signed group lists it and convert refused it with exactly the group's code and construct",
+            cited: &[DIVERGED],
+            head: refused(CODE, KEY),
+            declared: declared.clone(),
+            review: review.clone(),
+            expected_counts: Some((1, 0, 0)),
+            expected_problem: "",
+        },
+        ConvertRefusalDiffTestCase {
+            description: "the group lists it but no reviewer signed",
+            cited: &[DIVERGED],
+            head: refused(CODE, KEY),
+            declared: declared.clone(),
+            review: String::new(),
+            expected_counts: Some((0, 1, 3)),
+            expected_problem: "",
+        },
+        ConvertRefusalDiffTestCase {
+            description: "no group lists the refusal",
+            cited: &[DIVERGED],
+            head: refused(CODE, KEY),
+            declared: String::new(),
+            review: String::new(),
+            expected_counts: Some((0, 1, 3)),
+            expected_problem: "",
+        },
+        ConvertRefusalDiffTestCase {
+            description: "the sign-off is of other group content, so it no longer verifies",
+            cited: &[DIVERGED],
+            head: refused(CODE, KEY),
+            declared: declared.clone(),
+            review: convert_refused_signoff(("SBL0002", KEY), &[RECEIPT], &[DIVERGED]),
+            expected_counts: Some((0, 1, 3)),
+            expected_problem: "",
+        },
+        ConvertRefusalDiffTestCase {
+            description: "convert refused it with another code than the signed group's",
+            cited: &[DIVERGED],
+            head: refused("SBL0002", KEY),
+            declared: declared.clone(),
+            review: review.clone(),
+            expected_counts: None,
+            expected_problem: "convert refused with SBL0003 on fn:COUNT_IF alone",
+        },
+        ConvertRefusalDiffTestCase {
+            description: "convert refused it on another construct than the signed group's",
+            cited: &[DIVERGED],
+            head: refused(CODE, "fn:IFF"),
+            declared: declared.clone(),
+            review: review.clone(),
+            expected_counts: None,
+            expected_problem: "convert refused with SBL0003 on fn:COUNT_IF alone",
+        },
+        ConvertRefusalDiffTestCase {
+            description: "a listed statement that matched now differs",
+            cited: &[DIVERGED],
+            head: vec![(DIVERGED, Differs, "", ""), (RECEIPT, Matching, "", "")],
+            declared: declared.clone(),
+            review: review.clone(),
+            expected_counts: None,
+            expected_problem: "convert refused with SBL0003 on fn:COUNT_IF alone",
+        },
+        ConvertRefusalDiffTestCase {
+            description: "an unlisted statement that matched now differs, beside a signed group",
+            cited: &[DIVERGED],
+            head: vec![(DIVERGED, Differs, "", ""), (RECEIPT, Refused, CODE, KEY)],
+            declared: convert_refused((CODE, KEY), &[COUNT_IF_CASE], &[RECEIPT]),
+            review: convert_refused_signoff((CODE, KEY), &[COUNT_IF_CASE], &[RECEIPT]),
+            expected_counts: Some((0, 1, 3)),
+            expected_problem: "",
+        },
+        ConvertRefusalDiffTestCase {
+            description: "the obligation also cites a refused case outside any signed group, so it lands unmet and regresses",
+            cited: &[DIVERGED, OTHER],
+            head: vec![
+                (DIVERGED, Refused, CODE, KEY),
+                (OTHER, Refused, CODE, KEY),
+                (RECEIPT, Matching, "", ""),
+            ],
+            declared: declared.clone(),
+            review: review.clone(),
+            expected_counts: Some((1, 0, 3)),
+            expected_problem: "",
+        },
+        ConvertRefusalDiffTestCase {
+            description: "the group's receipt is not recorded",
+            cited: &[DIVERGED],
+            head: vec![(DIVERGED, Refused, CODE, KEY)],
+            declared: declared.clone(),
+            review: review.clone(),
+            expected_counts: None,
+            expected_problem: "is no statement with a recorded source result",
+        },
+    ];
+    for test_case in test_cases {
+        let diff = convert_refused_diff(
+            &test_case.head,
+            test_case.cited,
+            (&test_case.declared, &test_case.review),
+        );
+        let statement = |lines: &[String]| {
+            lines
+                .iter()
+                .filter(|line| line.starts_with(&format!("statement {DIVERGED}:")))
+                .count()
+        };
+
+        let filed = diff.as_ref().map(|diff| {
+            (
+                statement(&diff.declared),
+                statement(&diff.regressions),
+                diff.regressions.len(),
+            )
+        });
+        assert_eq!(
+            filed.as_ref().ok().copied(),
+            test_case.expected_counts,
+            "{}: {diff:?}",
+            test_case.description
+        );
+        assert!(
+            diff.err()
+                .unwrap_or_default()
+                .contains(test_case.expected_problem),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_met_obligation_becoming_a_declared_refusal_when_diffing_then_only_one_whose_cases_left_matching_for_their_signed_group_in_the_change_is_excused()
+ {
+    use StatementOutcome::{Matching, Refused};
+    const CODE: &str = "SBL0003";
+    const KEY: &str = "fn:COUNT_IF";
+    const RECEIPT: &str = "translation/functions/count-if.toml#t070";
+    const MOVED: &str = "translation/functions/count-if.toml#t071";
+    let refused = (Refused, CODE, KEY);
+    let matching = (Matching, "", "");
+    let statements = |diverged: (StatementOutcome, &'static str, &'static str),
+                      moved: (StatementOutcome, &'static str, &'static str)| {
+        vec![
+            (DIVERGED, diverged.0, diverged.1, diverged.2),
+            (MOVED, moved.0, moved.1, moved.2),
+            (RECEIPT, Matching, "", ""),
+        ]
+    };
+    let signed = |listed: &[&str]| {
+        (
+            convert_refused((CODE, KEY), &[RECEIPT], listed),
+            convert_refused_signoff((CODE, KEY), &[RECEIPT], listed),
+        )
+    };
+    let unsigned = || (String::new(), String::new());
+    let test_cases = [
+        DeclaredObligationDiffTestCase {
+            description: "its cited case left matching for its signed group in this change",
+            base: (statements(matching, matching), &[DIVERGED], unsigned()),
+            head: (
+                statements(refused, matching),
+                &[DIVERGED],
+                signed(&[DIVERGED]),
+            ),
+            expected_regresses: false,
+        },
+        DeclaredObligationDiffTestCase {
+            description: "it was moved from a matching case to one its signed group already refused, and no statement changed",
+            base: (
+                statements(refused, matching),
+                &[COUNT_IF_CASE],
+                signed(&[DIVERGED]),
+            ),
+            head: (
+                statements(refused, matching),
+                &[DIVERGED],
+                signed(&[DIVERGED]),
+            ),
+            expected_regresses: true,
+        },
+        DeclaredObligationDiffTestCase {
+            description: "it cites a case that left matching for its signed group beside one the group already refused",
+            base: (statements(refused, matching), &[MOVED], signed(&[DIVERGED])),
+            head: (
+                statements(refused, refused),
+                &[MOVED, DIVERGED],
+                signed(&[DIVERGED, MOVED]),
+            ),
+            expected_regresses: true,
+        },
+        DeclaredObligationDiffTestCase {
+            description: "both its cited cases left matching for their signed group in this change",
+            base: (
+                statements(matching, matching),
+                &[MOVED, DIVERGED],
+                unsigned(),
+            ),
+            head: (
+                statements(refused, refused),
+                &[MOVED, DIVERGED],
+                signed(&[DIVERGED, MOVED]),
+            ),
+            expected_regresses: false,
+        },
+    ];
+    for test_case in test_cases {
+        let measured = |(statements, cited, files): &MeasuredSide| {
+            convert_refused_baseline(statements, cited, (&files.0, &files.1))
+                .expect(test_case.description)
+        };
+
+        let diff = diff_results(
+            &measured(&test_case.base),
+            &measured(&test_case.head),
+            &BTreeMap::new(),
+        );
+
+        let obligation = diff
+            .regressions
+            .iter()
+            .any(|line| line.starts_with("obligation sf.functions.count-if.t001:"));
+        assert_eq!(
+            obligation, test_case.expected_regresses,
             "{}: {diff:?}",
             test_case.description
         );
@@ -814,6 +1064,19 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_set_aside: &[],
+            counts: (1, 1, 0),
+            expected_counts: (0, 2, 0),
+        },
+        RuleChangeDiffTestCase {
+            description: "the named move, where the head sets statements aside by signed convert-refusal groups: still only changes",
+            base_obligation: Met,
+            base_form: Matching,
+            head_statement: MatchingError,
+            head_form: UnmetObligations,
+            head_obligation: Unmet,
+            names_base: true,
+            head_set_aside: &["b.toml#t001"],
             counts: (1, 1, 0),
             expected_counts: (0, 2, 0),
         },
@@ -825,6 +1088,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: false,
+            head_set_aside: &[],
             counts: (1, 1, 0),
             expected_counts: (2, 0, 1),
         },
@@ -836,6 +1100,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_set_aside: &[],
             counts: (1, 1, 0),
             expected_counts: (3, 1, 0),
         },
@@ -847,6 +1112,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_set_aside: &[],
             counts: (2, 1, 0),
             expected_counts: (3, 0, 0),
         },
@@ -858,6 +1124,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: Refused,
             head_obligation: Unmet,
             names_base: true,
+            head_set_aside: &[],
             counts: (1, 1, 0),
             expected_counts: (3, 0, 0),
         },
@@ -869,6 +1136,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Met,
             names_base: true,
+            head_set_aside: &[],
             counts: (0, 1, 0),
             expected_counts: (2, 1, 0),
         },
@@ -880,6 +1148,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_set_aside: &[],
             counts: (1, 1, 0),
             expected_counts: (3, 0, 0),
         },
@@ -891,6 +1160,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_set_aside: &[],
             counts: (1, 0, 0),
             expected_counts: (3, 0, 0),
         },
@@ -902,6 +1172,7 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             head_form: UnmetObligations,
             head_obligation: Unmet,
             names_base: true,
+            head_set_aside: &[],
             counts: (1, 0, 1),
             expected_counts: (0, 2, 0),
         },
@@ -927,6 +1198,16 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             test_case.head_form,
             test_case.head_obligation,
         );
+        head.declared_convert_refusals = test_case
+            .head_set_aside
+            .iter()
+            .map(|key| (*key).to_owned())
+            .collect();
+        head.declared_obligation_cases = test_case
+            .head_set_aside
+            .iter()
+            .map(|key| (format!("f.{key}"), [(*key).to_owned()].into()))
+            .collect();
         let (obligations, forms, declared_forms) = test_case.counts;
         let candidates = [recorded(&ResultsBaseline::default()), recorded(&base)];
         let named_base = candidates[usize::from(test_case.names_base)].clone();

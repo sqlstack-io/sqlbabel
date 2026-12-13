@@ -3,6 +3,7 @@
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 
 use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField, Signature};
+use crate::databricks::estimates::constants::APPROX_COUNT_DISTINCT_NAME;
 use crate::databricks::zones::constants::{UNREAD_ZONE_ERROR, ZONE_HISTORY_ERROR};
 
 /// A query block: its source, filter, grouping, ordering and limit.
@@ -1568,6 +1569,7 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("COLLECT_LIST", "list"),
     ("ARRAY_AGG", "list"),
     ("COUNT", "count"),
+    (APPROX_COUNT_DISTINCT_NAME, "count"),
     ("MIN", "min"),
     ("MAX", "max"),
     ("SUM", "sum"),

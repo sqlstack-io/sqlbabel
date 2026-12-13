@@ -8,6 +8,8 @@ mod test_compile_errors;
 mod test_divergence_error;
 #[path = "tests/test_effect_replay.rs"]
 mod test_effect_replay;
+#[path = "tests/test_estimates.rs"]
+mod test_estimates;
 #[path = "tests/test_float_tolerance.rs"]
 mod test_float_tolerance;
 #[path = "tests/test_members_query.rs"]

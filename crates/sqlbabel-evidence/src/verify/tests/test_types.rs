@@ -2,12 +2,14 @@ use std::path::Path;
 
 use arrow::datatypes::DataType;
 
+use sqlbabel_compare::comparison::models::RowOrder;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
 use crate::cases::models::LoadedCase;
 use crate::results::models::SessionDefaults;
 use crate::verify::models::Conversion;
 use crate::verify::models::SessionCheck;
+use crate::verify::models::Verdict;
 use crate::verify::types::CaseConverter;
 
 /// Test-only converter: replays the source SQL unchanged, valid only for SQL both dialects share.
@@ -337,4 +339,25 @@ pub(crate) struct ReturnedFactsTestCase {
     pub(crate) created: &'static str,
     pub(crate) facts: bool,
     pub(crate) expected_equal: bool,
+}
+
+/// A case relying on an APPROX_COUNT_DISTINCT estimate at relativeSD 0.05: the source's and DuckDB's `est` and `exact` rows, and the kind of verdict judging them gives.
+pub(crate) struct EstimateTestCase {
+    pub(crate) description: &'static str,
+    /// The source's estimated count, then its exact count, row by row.
+    pub(crate) recorded: &'static [(i64, i64)],
+    /// DuckDB's exact count in both columns, row by row.
+    pub(crate) replayed: &'static [(i64, i64)],
+    pub(crate) order: RowOrder,
+    /// Compared by kind only; any reason stands for every reason.
+    pub(crate) expected_verdict: Verdict,
+}
+
+/// A receipt's rows from the source and from DuckDB, NULL as `None`, and the kind of verdict judging them gives.
+pub(crate) struct ReceiptTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) recorded: &'static [&'static [Option<i64>]],
+    pub(crate) replayed: &'static [&'static [Option<i64>]],
+    /// Compared by kind only; any reason stands for every reason.
+    pub(crate) expected_verdict: Verdict,
 }
