@@ -25,3 +25,15 @@ from = 3659
 to = 3661
 reason = "the recorded negative zero row is the text '-0.0' cast to FLOAT, as a -0.0 literal is a NUMBER whose sign Snowflake drops"
 ruling = "independent review of the typed VARIANT set operation evidence, which accepted the quoted negative zero rows"
+
+[[total]]
+from = 9102359
+bytes = 10920
+reason = "each exact FLOAT sum passes its value count to the lambda inside a struct with its top values, 91 bytes more per sum, so DuckDB 2.0 no longer raises an internal error on an aggregate inside a lambda body (duckdb/duckdb#27720)"
+ruling = "the review of the DuckDB 2.0 internal-error workaround, which accepted the longer float sums over the raised error"
+
+[[total]]
+from = 3840314
+bytes = 1456
+reason = "PostgreSQL's exact FLOAT sums take the same struct as Snowflake's, 91 bytes more per sum, so DuckDB 2.0 no longer raises an internal error on an aggregate inside a lambda body (duckdb/duckdb#27720)"
+ruling = "the review of the DuckDB 2.0 internal-error workaround, which accepted the longer float sums over the raised error"
