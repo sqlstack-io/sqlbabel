@@ -176,6 +176,45 @@ fn given_databricks_time_windows_when_running_then_duckdb_returns_what_databrick
 }
 
 #[test]
+fn given_databricks_session_windows_when_running_then_duckdb_returns_what_databricks_returned() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "SESSION_WINDOW of a literal gap is the struct of the time and the time plus the gap, and drops a row whose time is NULL",
+            sql: "SELECT session_window(t, '1 day 2 hours') AS r FROM VALUES (1, TIMESTAMP_NTZ'2024-02-28 23:30:00'), (2, CAST(NULL AS TIMESTAMP_NTZ)) AS v(o, t) ORDER BY o",
+            expected_value: r#"Text("{\"start\":\"2024-02-28T23:30:00.000\",\"end\":\"2024-03-01T01:30:00.000\"}")"#,
+        },
+        ChainValueTestCase {
+            description: "a gap column keeps each spelling Spark reads as an interval above zero, months by the calendar, and drops text it rejects and gaps of zero or below",
+            sql: "SELECT session_window(t, g) AS r FROM VALUES (1, TIMESTAMP_NTZ'2016-07-30 12:00:00', 'INTERVAL 5 MINUTES'), (2, TIMESTAMP_NTZ'2016-07-30 12:00:00', '- 5 minutes'), (3, TIMESTAMP_NTZ'2016-07-30 12:00:00', '1.5 seconds'), (4, TIMESTAMP_NTZ'2016-07-30 12:00:00', '1.5 minutes'), (5, TIMESTAMP_NTZ'2016-07-30 12:00:00', '1 day -2 hours'), (6, TIMESTAMP_NTZ'2016-07-30 12:00:00', '5minutes'), (7, TIMESTAMP_NTZ'2016-01-31 12:00:00', '1 month'), (8, TIMESTAMP_NTZ'2016-07-30 12:00:00', '10 mins'), (9, TIMESTAMP_NTZ'2016-07-30 12:00:00', '  2 days  '), (10, TIMESTAMP_NTZ'2016-07-30 12:00:00', '0 seconds'), (11, TIMESTAMP_NTZ'2016-07-30 12:00:00', '9223372036854775808 seconds'), (12, TIMESTAMP_NTZ'2016-07-30 12:00:00', '1 day 1 day'), (13, TIMESTAMP_NTZ'2016-07-30 12:00:00', CAST(NULL AS STRING)) AS v(o, t, g) ORDER BY o",
+            expected_value: r#"Text("{\"start\":\"2016-07-30T12:00:00.000\",\"end\":\"2016-07-30T12:05:00.000\"}"), Text("{\"start\":\"2016-07-30T12:00:00.000\",\"end\":\"2016-07-30T12:00:01.500\"}"), Text("{\"start\":\"2016-07-30T12:00:00.000\",\"end\":\"2016-07-31T10:00:00.000\"}"), Text("{\"start\":\"2016-01-31T12:00:00.000\",\"end\":\"2016-02-29T12:00:00.000\"}"), Text("{\"start\":\"2016-07-30T12:00:00.000\",\"end\":\"2016-08-01T12:00:00.000\"}"), Text("{\"start\":\"2016-07-30T12:00:00.000\",\"end\":\"2016-08-01T12:00:00.000\"}")"#,
+        },
+        ChainValueTestCase {
+            description: "a literal gap keeps the spellings a gap column keeps and drops the ones it drops",
+            sql: "SELECT r FROM (SELECT 1 AS o, session_window(t, 'INTERVAL 5 MINUTES') AS r FROM VALUES (TIMESTAMP_NTZ'2016-07-30 12:00:00') AS v(t) UNION ALL SELECT 2, session_window(t, '- 5 minutes') AS r FROM VALUES (TIMESTAMP_NTZ'2016-07-30 12:00:00') AS v(t) UNION ALL SELECT 3, session_window(t, '1.5 minutes') AS r FROM VALUES (TIMESTAMP_NTZ'2016-07-30 12:00:00') AS v(t) UNION ALL SELECT 4, session_window(t, '1 day -2 hours') AS r FROM VALUES (TIMESTAMP_NTZ'2016-07-30 12:00:00') AS v(t) UNION ALL SELECT 5, session_window(t, '5minutes') AS r FROM VALUES (TIMESTAMP_NTZ'2016-07-30 12:00:00') AS v(t) UNION ALL SELECT 6, session_window(t, '  2 HOURS 1.5 SECONDS ') AS r FROM VALUES (TIMESTAMP_NTZ'2016-07-30 12:00:00') AS v(t) UNION ALL SELECT 7, session_window(t, '9223372036854775808 seconds') AS r FROM VALUES (TIMESTAMP_NTZ'2016-07-30 12:00:00') AS v(t) UNION ALL SELECT 8, session_window(t, '1 year') AS r FROM VALUES (TIMESTAMP_NTZ'2016-02-29 12:00:00') AS v(t)) ORDER BY o",
+            expected_value: r#"Text("{\"start\":\"2016-07-30T12:00:00.000\",\"end\":\"2016-07-30T12:05:00.000\"}"), Text("{\"start\":\"2016-07-30T12:00:00.000\",\"end\":\"2016-07-31T10:00:00.000\"}"), Text("{\"start\":\"2016-07-30T12:00:00.000\",\"end\":\"2016-07-30T14:00:01.500\"}"), Text("{\"start\":\"2016-02-29T12:00:00.000\",\"end\":\"2017-02-28T12:00:00.000\"}")"#,
+        },
+        ChainValueTestCase {
+            description: "a literal gap of zero drops every row",
+            sql: "SELECT count(*) AS r FROM (SELECT session_window(t, '0 seconds') AS w FROM VALUES (TIMESTAMP_NTZ'2016-07-30 12:34:56') AS v(t))",
+            expected_value: "BigInt(0)",
+        },
+        ChainValueTestCase {
+            description: "a GROUP BY of SESSION_WINDOW merges rows within each key while each starts no later than the latest end so far, a row at that end joining, and leaves out rows without a time or a gap",
+            sql: "SELECT concat_ws(' ', k, CAST(unix_micros(session_window.start) AS STRING), CAST(unix_micros(session_window.end) AS STRING), CAST(count(*) AS STRING), CAST(sum(x) AS STRING)) AS r FROM VALUES ('a', TIMESTAMP'2016-07-30 12:00:00', '30 minutes', 1), ('a', TIMESTAMP'2016-07-30 12:10:00', '1 minute', 2), ('a', TIMESTAMP'2016-07-30 12:29:59', '5 minutes', 3), ('a', TIMESTAMP'2016-07-30 12:40:00', 'not a gap', 4), ('a', TIMESTAMP'2016-07-30 12:40:00', '10 minutes', 5), ('a', TIMESTAMP'2016-07-30 12:50:00', '10 minutes', 6), ('a', CAST(NULL AS TIMESTAMP), '10 minutes', 7), ('b', TIMESTAMP'2016-07-30 12:10:00', '10 minutes', 8), ('b', TIMESTAMP'2016-07-30 12:10:00', '20 minutes', 9) AS v(k, t, g, x) GROUP BY k, session_window(t, g) ORDER BY r",
+            expected_value: r#"Text("a 1469880000000000 1469882099000000 3 6"), Text("a 1469882400000000 1469883600000000 2 11"), Text("b 1469880600000000 1469881800000000 2 17")"#,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_databricks_date_format_of_a_pattern_column_when_running_then_duckdb_returns_what_databricks_returned()
  {
     assert_eq!(

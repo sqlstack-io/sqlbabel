@@ -137,3 +137,9 @@ pub(crate) struct ConstructDivergenceTestCase {
     pub(crate) query: &'static str,
     pub(crate) expected_divergences: &'static [(&'static str, &'static [&'static str])],
 }
+
+pub(crate) struct GapTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) text: &'static str,
+    pub(crate) expected: Option<(i32, i32, i64)>,
+}
