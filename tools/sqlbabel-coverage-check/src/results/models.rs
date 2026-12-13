@@ -841,6 +841,9 @@ pub struct ResultsReport {
     pub obligations: ObligationTally,
     /// Each obligation's state, by id.
     pub obligation_states: BTreeMap<String, ObligationState>,
+    /// Each obligation that is a declared refusal, with the credited cases it cites. Never written: the diff reads it to excuse only an obligation whose every such case left matching for its signed group in the same change.
+    #[serde(skip)]
+    pub declared_obligation_cases: BTreeMap<String, BTreeSet<String>>,
     /// Each held obligation's reason, and each unmeasured one's.
     pub held: BTreeMap<String, String>,
     pub unmeasured: BTreeMap<String, String>,
@@ -906,6 +909,12 @@ pub struct ResultsBaseline {
     /// The statements raising their signed declared-refusal group's divergence; leaving matching for that raise is declared, not a regression.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub declared_refusals: BTreeSet<String>,
+    /// The statements convert refused with exactly their signed declared convert-refusal group's code and construct, beside its recorded receipts; leaving matching for that refusal is declared, not a regression. Never written, so no baseline changes for it: the diff reads only the measured head's.
+    #[serde(skip)]
+    pub declared_convert_refusals: BTreeSet<String>,
+    /// Each obligation that is a declared refusal, with the credited cases it cites; leaving met for that is no regression only where every one of them left matching for its signed group in the same change. Never written: the diff reads only the measured head's.
+    #[serde(skip)]
+    pub declared_obligation_cases: BTreeMap<String, BTreeSet<String>>,
     /// The listed unreached citations; a later baseline may only drop entries. Absent before they were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unreached_citations: Option<BTreeSet<String>>,
@@ -931,7 +940,7 @@ pub struct ResultsBaseline {
 pub struct ResultsDiff {
     /// Drops out of matching, or from refused to differs; these fail the gate.
     pub regressions: Vec<String>,
-    /// Statements leaving matching for exactly their signed declared-refusal group's raise.
+    /// Statements leaving matching for exactly their signed declared-refusal group's raise, or their signed declared convert-refusal group's refusal.
     pub declared: Vec<String>,
     /// Every other change; the baseline must be re-recorded to hold them.
     pub changes: Vec<String>,
