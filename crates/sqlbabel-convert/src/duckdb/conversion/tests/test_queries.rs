@@ -664,6 +664,11 @@ fn given_duckdb_table_functions_in_from_when_converted_then_bigquery_unnests_the
             expected_sql: "SELECT g, unnested AS r FROM input, UNNEST([x, 4]) AS unnested WHERE x > 0 ORDER BY unnested NULLS LAST",
         },
         ConvertTestCase {
+            description: "generate_subscripts of dimension 1 repeats each row for each position, from 1",
+            query: "SELECT g, generate_subscripts([x, 4], 1) AS r FROM input",
+            expected_sql: "SELECT g, unnested AS r FROM input, UNNEST(GENERATE_ARRAY(1, ARRAY_LENGTH([x, 4]))) AS unnested",
+        },
+        ConvertTestCase {
             description: "a select-list unnest without FROM reads its list alone",
             query: "SELECT unnest(generate_series(1, 3)) AS r",
             expected_sql: "SELECT unnested AS r FROM UNNEST(GENERATE_ARRAY(1, 3)) AS unnested",
@@ -736,6 +741,11 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             description: "a select-list unnest under a row limit, whose ties the elements make",
             query: "SELECT unnest([x, 4]) AS r FROM input ORDER BY g LIMIT 1",
             expected_reason: "row limit",
+        },
+        RefuseTestCase {
+            description: "generate_subscripts of a dimension other than 1, which DuckDB rejects",
+            query: "SELECT generate_subscripts([x], 2) AS r FROM input",
+            expected_reason: "dimension other than the constant 1",
         },
         RefuseTestCase {
             description: "a result named as unnest's rows are read",

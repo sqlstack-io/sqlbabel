@@ -222,11 +222,11 @@ kept_under_strict = true
 native_errors = ["Array cannot have a null element*"]
 
 [divergences.list_size_raise]
-constructs = ["fn:list_resize", "fn:array_resize", "fn:repeat", "fn:range", "fn:generate_series"]
+constructs = ["fn:list_resize", "fn:array_resize", "fn:repeat", "fn:range", "fn:generate_series", "fn:generate_subscripts"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "The converted list_resize and repeat of a list build their positions, and range and generate_series their lists, with BigQuery's GENERATE_ARRAY, which raises past 1,048,576 elements, where DuckDB builds longer lists. Every shorter list is the same, and a size known within that limit is never logged. The failure is loud, never a wrong value."
+reason = "The converted list_resize and repeat of a list build their positions, range and generate_series their lists, and generate_subscripts its positions, with BigQuery's GENERATE_ARRAY, which raises past 1,048,576 elements, where DuckDB builds longer lists. Every shorter list is the same, and a size known within that limit is never logged. The failure is loud, never a wrong value."
 native_errors = ["GENERATE_ARRAY(*) produced too many elements*"]
 
 [divergences.recursion_limit_raise]

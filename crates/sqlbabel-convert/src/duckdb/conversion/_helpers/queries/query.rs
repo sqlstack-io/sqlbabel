@@ -21,7 +21,9 @@ use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE};
+use crate::duckdb::conversion::constants::{
+    FIXTURE_RULE, GROUPING_RULE, LIST_SIZE_DIVERGENCE, QUERY_RULE, WINDOW_RULE,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
 /// The BigQuery SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -353,6 +355,9 @@ fn row_limit(select: &Payload, ordered: Option<bool>, site: Site<'_>) -> Result<
     })
 }
 
+/// A select-list unnest's list, the dimension `generate_subscripts` takes, and its alias.
+type Unnested<'a> = (&'a Value, Option<&'a Value>, Option<&'a Value>);
+
 /// A block's results, whether `GROUP BY ALL` keys each, and a select-list unnest's alias and `FROM` item.
 type Projection = (
     Vec<(String, Emitted)>,
@@ -391,8 +396,8 @@ fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Proje
     Ok((outputs, keyed, unnested))
 }
 
-/// A select-list `unnest(list)`, bare or under an alias: its one argument and the alias node, `None` for any other item.
-fn unnest_item(item: &Value) -> Option<(&Value, Option<&Value>)> {
+/// A select-list `unnest(list)` or `generate_subscripts(list, dimension)`, bare or under an alias: its list, the dimension of `generate_subscripts`, and the alias node; `None` for any other item.
+fn unnest_item(item: &Value) -> Option<Unnested<'_>> {
     let (call, alias) = match node_kind(item) {
         Some(("alias", alias)) => (field(alias.as_object()?, "this"), Some(alias)),
         _ => (item, None),
@@ -401,11 +406,10 @@ fn unnest_item(item: &Value) -> Option<(&Value, Option<&Value>)> {
         return None;
     };
     let function = function.as_object()?;
-    let named = field(function, "name")
-        .as_str()
-        .is_some_and(|name| name.eq_ignore_ascii_case("unnest"));
-    match (named, list(function, "args")) {
-        (true, [arg]) => Some((arg, alias)),
+    let name = field(function, "name").as_str()?.to_ascii_lowercase();
+    match (name.as_str(), list(function, "args")) {
+        ("unnest", [arg]) => Some((arg, None, alias)),
+        ("generate_subscripts", [arg, dimension]) => Some((arg, Some(dimension), alias)),
         _ => None,
     }
 }
@@ -439,9 +443,9 @@ fn unnest_block(select: &Payload, payload: &Value) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// A select-list `unnest(list)` as BigQuery's `UNNEST(list) AS alias` in `FROM`, each element a row as in DuckDB, a NULL or empty list leaving none: the result's name, its value read under the alias, and the alias with the `FROM` item.
+/// A select-list `unnest(list)` as BigQuery's `UNNEST(list) AS alias` in `FROM`, each element a row as in DuckDB, a NULL or empty list leaving none, and `generate_subscripts(list, 1)` as `UNNEST` of the positions 1 to its length: the result's name, its value read under the alias, and the alias with the `FROM` item.
 fn unnest_output(
-    (arg, alias): (&Value, Option<&Value>),
+    (arg, dimension, alias): Unnested<'_>,
     site: Site<'_>,
     listed: bool,
 ) -> Result<(String, Emitted, (String, String)), Refusal> {
@@ -474,10 +478,35 @@ fn unnest_output(
             "no rule converts unnest of a list of untyped NULLs".to_owned(),
         ));
     }
+    let (array, element) = match dimension {
+        None => (value.sql, element),
+        Some(dimension) => subscripts(&value, dimension, site)?,
+    };
     let alias = site.scope.fresh("unnested");
-    let from = format!("UNNEST({}) AS {}", value.sql, quoted(&alias));
+    let from = format!("UNNEST({array}) AS {}", quoted(&alias));
     let read = computed(quoted(&alias), element, true);
     Ok((name, read, (alias, from)))
+}
+
+/// `generate_subscripts(list, 1)`'s positions as BigQuery's array, `GENERATE_ARRAY(1, ARRAY_LENGTH(list))`, NULL for a NULL list, which leaves no row; DuckDB rejects every other dimension. BigQuery raises past 1,048,576 positions.
+fn subscripts(
+    list: &Emitted,
+    dimension: &Value,
+    site: Site<'_>,
+) -> Result<(String, DuckdbType), Refusal> {
+    if expression(dimension, site)?.constant != Some(Constant::Int(1)) {
+        return Err(outside(
+            "function",
+            "no rule converts generate_subscripts of a dimension other than the constant 1"
+                .to_owned(),
+        ));
+    }
+    site.log
+        .divergence(LIST_SIZE_DIVERGENCE, "generate_subscripts");
+    Ok((
+        format!("GENERATE_ARRAY(1, ARRAY_LENGTH({}))", list.sql),
+        DuckdbType::BIGINT,
+    ))
 }
 
 /// The `FROM` text a select-list unnest adds: `, UNNEST(...) AS alias` after the block's relations, or `FROM UNNEST(...)` without any (`alone`); refused where a result shares the alias, which BigQuery's `ORDER BY` would read as the result.

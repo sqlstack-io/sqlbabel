@@ -48,6 +48,7 @@ forms = [
   "dd.expressions.union.union-type",
   "dd.functions.aggregates.bitstring-agg",
   "dd.functions.bitstring.bit-and",
+  "dd.functions.bitstring.bit-count",
   "dd.functions.bitstring.bit-length",
   "dd.functions.bitstring.bit-or",
   "dd.functions.bitstring.bit-position",
