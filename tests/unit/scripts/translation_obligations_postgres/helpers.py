@@ -59,10 +59,11 @@ tags = ["type-combination"]
 ROWS: str = "cases/translation/functions/abs.rows.hand.toml"
 
 
-def add_rows_cases(*, root: Path, outcome: str) -> list[str]:
-    """Add the rows cases, and build arguments labelling the integer case's source `outcome`."""
+def add_rows_cases(*, root: Path, outcome: str, query: str) -> list[str]:
+    """Add the rows cases, the first running `query`, and label the integer case's `outcome`."""
     cases: Path = root / "cases" / "translation" / "functions"
-    (cases / "abs.rows.hand.toml").write_text(ROWS_FILE)
+    rows: str = ROWS_FILE.replace('id = "p001"', f'id = "p001"\nquery = "{query}"', 1)
+    (cases / "abs.rows.hand.toml").write_text(rows)
     hashes: Path = root / "hashes.json"
     reference: str = FIRST.removeprefix("cases/")
     hashes.write_text(f'[{{"case_hash": "h1", "case_reference": "{reference}"}}]')

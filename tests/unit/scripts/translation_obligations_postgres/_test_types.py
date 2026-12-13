@@ -16,4 +16,5 @@ class SignedGroupTestCase:
 class RowsCitationTestCase:
     description: str
     outcome: str
+    query: str
     expected_rows: tuple[tuple[str, tuple[str, ...]], ...]

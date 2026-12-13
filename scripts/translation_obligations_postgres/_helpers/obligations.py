@@ -104,10 +104,16 @@ def _rows_case(*, reference: str) -> bool:
     return re.search(ROWS_FILE, reference) is not None
 
 
+def _query(*, case: Case) -> str:
+    """The case's query, with no space around punctuation and single spaces elsewhere."""
+    spaced: str = re.sub(r"\s+", " ", str(case.get("query", ""))).strip()
+    return re.sub(r" ?([(),]) ?", r"\1", spaced)
+
+
 def _rows_joins(
     *, entries: list[Entry], sources: dict[str, str], standing: set[str]
 ) -> dict[str, list[str]]:
-    """Each type's own case returning no rows, with its form's rows cases of it but `standing`."""
+    """Each type's own case returning no rows, with its form's rows cases of its types and query."""
     joins: dict[str, list[str]] = defaultdict(list)
     for form, reference, case, (kind, _) in entries:
         if kind != TYPE_COMBINATION or not _rows_case(reference=reference) or reference in standing:
@@ -118,6 +124,7 @@ def _rows_joins(
                 and not _rows_case(reference=other)
                 and sources.get(other) != ROWS
                 and _target(case=other_case) == _target(case=case)
+                and _query(case=other_case) == _query(case=case)
             ):
                 joins[other].append(reference)
     return joins
