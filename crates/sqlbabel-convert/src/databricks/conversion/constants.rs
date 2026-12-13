@@ -1909,8 +1909,8 @@ pub const EXECUTE_IMMEDIATE: &str = "EXECUTE IMMEDIATE";
 pub const POSITIONAL_COLUMN: &str = "sqlbabel_column_";
 /// Why a read of a UTF8_LCASE column is refused anywhere but as a comparison's side, a NULL test's subject or a projected value.
 pub const LOWER_CASE_READ: &str = "no rule converts this read of a UTF8_LCASE column, which Databricks groups, orders, joins, deduplicates and passes to functions by its lower case";
-/// Why CACHE TABLE, UNCACHE TABLE and REFRESH FUNCTION are refused: each runs only on classic compute, which no case records.
-pub const WAREHOUSE_REJECTED: &str = "no rule converts a statement that runs only on classic compute, which a Databricks SQL warehouse rejects";
+/// The node kind of `UNCACHE TABLE`, which raises as `CACHE TABLE` does.
+pub const UNCACHE_KIND: &str = "uncache";
 /// The statements Databricks answers with an empty one-column `Result`, as a case recording what each statement returns shows.
 pub const RETURNED_STATEMENTS: &[&str] = &[
     "create_schema",
@@ -1931,8 +1931,6 @@ pub const COMMENT_OPTION: &str = "COMMENT";
 pub const UTILITY_NODE: &str = "utility_statement";
 /// The utility statements that return the rows a listing returns, which a recording compares as rows.
 pub const LISTING_UTILITIES: &[&str] = &["SHOW VOLUMES"];
-/// The ALTER TABLE action that moves a table's or a partition's files.
-pub const SET_LOCATION_ACTION: &str = "SetLocation";
 /// Why an INSERT writing files to a directory is refused: no rule writes the files yet.
 pub const FILE_OUTPUT_REASON: &str =
     "no rule converts an INSERT that writes files to a directory yet";

@@ -508,11 +508,11 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "no rule converts the setting `MAX_PARTITION_BYTES`",
         },
         EffectTestCase {
-            description: "CACHE TABLE and REFRESH FUNCTION are refused, as a SQL warehouse rejects them",
+            description: "CACHE TABLE of a query is refused, as no recording shows how a SQL warehouse rejects it",
             setup: &["CREATE TABLE t (a INT)"],
-            statements: &["CACHE TABLE t"],
+            statements: &["CACHE TABLE c AS SELECT a FROM t"],
             expected_statements: &[],
-            expected_refusal: "runs only on classic compute",
+            expected_refusal: "with OPTIONS or a query",
         },
         EffectTestCase {
             description: "a byte size in an unknown unit is refused",
@@ -1872,9 +1872,9 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             expected_key: "syntax:stmt_create_database",
         },
         EffectConstructTestCase {
-            description: "ALTER TABLE ... RECOVER PARTITIONS names its own key",
+            description: "ALTER TABLE ... RECOVER PARTITIONS inside a transaction names its own key",
             setup: &["CREATE TABLE p (a INT, b INT) PARTITIONED BY (b)"],
-            statements: &["ALTER TABLE p RECOVER PARTITIONS"],
+            statements: &["BEGIN TRANSACTION", "ALTER TABLE p RECOVER PARTITIONS"],
             expected_key: "syntax:stmt_alter_table_recover_partitions",
         },
         EffectConstructTestCase {
@@ -1916,9 +1916,9 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             expected_key: "syntax:stmt_create_table_hive_format",
         },
         EffectConstructTestCase {
-            description: "an INSERT into a partition spec names the partition spec, not the INSERT",
+            description: "an INSERT into a partition spec without a value names the partition spec, not the INSERT",
             setup: &["CREATE TABLE p (a INT, b INT) PARTITIONED BY (b)"],
-            statements: &["INSERT INTO p PARTITION (b = 3) VALUES (7)"],
+            statements: &["INSERT INTO p PARTITION (b) VALUES (7, 3)"],
             expected_key: "syntax:stmt_partition_spec",
         },
         EffectConstructTestCase {
@@ -1934,8 +1934,14 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             expected_key: "syntax:stmt_refresh_table",
         },
         EffectConstructTestCase {
-            description: "REFRESH FUNCTION names its own key",
-            setup: &["CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1"],
+            description: "a refused CREATE OR REPLACE FUNCTION AS a class names the class form",
+            setup: &[],
+            statements: &["CREATE OR REPLACE FUNCTION f1 AS 'org.example.udf.Abs'"],
+            expected_key: "syntax:stmt_create_function_class",
+        },
+        EffectConstructTestCase {
+            description: "REFRESH FUNCTION of a function the case did not create names its own key",
+            setup: &[],
             statements: &["REFRESH FUNCTION f"],
             expected_key: "syntax:stmt_refresh_function",
         },

@@ -213,6 +213,9 @@ pub struct WithinLink {
     /// Type keys, such as `cast:DATE`: a statement one of whose referenced columns has one of them links the function's name only to the forms entries like this one name for its columns' types, and to forms no such entry names. A statement whose columns meet no such entry of the name's forms, or that records no column types, links the name as without them.
     #[serde(default)]
     pub column_types: Vec<String>,
+    /// Argument types every form of the function takes besides the one `column_types` tells apart, such as the INTERVAL width of `time_bucket`: a call's argument of one of them leaves the narrowing standing.
+    #[serde(default)]
+    pub other_argument_types: Vec<String>,
 }
 
 /// Recorded cases that count neither for nor against any form, for a reason the checker knows.

@@ -288,6 +288,8 @@ pub(crate) struct WithinTypesLoadTestCase {
 /// The type of a GREATEST statement's one column, the argument types of each GREATEST call it records, and the problem measuring it gives, if any.
 pub(crate) struct CallTypesTestCase {
     pub(crate) description: &'static str,
+    /// The `[[within]]` entries beside `LINKS`.
+    pub(crate) withins: &'static [&'static str],
     pub(crate) column_type: &'static str,
     pub(crate) calls: &'static [&'static [&'static str]],
     pub(crate) expected_problem: Option<&'static str>,

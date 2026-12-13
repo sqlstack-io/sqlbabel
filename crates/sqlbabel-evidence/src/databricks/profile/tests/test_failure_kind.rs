@@ -82,6 +82,13 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             expected_kind: Some(ErrorKind::Unsupported),
         },
         FailureKindTestCase {
+            description: "a command Unity Catalog does not run is unsupported, read by its class",
+            message: Some(
+                "[UC_COMMAND_NOT_SUPPORTED.WITHOUT_RECOMMENDATION] The command(s): ALTER TABLE (rename partition) are not supported in Unity Catalog.  SQLSTATE: 0AKUC",
+            ),
+            expected_kind: Some(ErrorKind::Unsupported),
+        },
+        FailureKindTestCase {
             description: "a lasting view over a temporary table is unsupported",
             message: Some(
                 "[INVALID_TEMP_OBJ_REFERENCE] Cannot create the persistent object `<home_catalog>`.`<case_schema>`.`v` of the type VIEW because it references to the temporary object `u` of the type TABLE. SQLSTATE: 42K0F",
