@@ -29,7 +29,14 @@ use crate::databricks::conversion::constants::{
     SUBSTRING_INDEX_COUNT_ERROR, SUBSTRING_LENGTH, SUBSTRING_MODE, UNTITLED_CHARACTERS,
     UPPERED_CHARACTERS, UTF16_SUPPLEMENTARY,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
+
+/// The text SENTENCES reads as one sentence of words, as recorded: Latin-1 letters, ASCII digits, spaces, commas, hyphens and pictographs, with no sentence end, line break or other script.
+const SENTENCE_TEXT: &str = r"[ ,A-Za-z0-9À-ÖØ-öø-ÿ\x{1F300}-\x{1FAFF}-]*";
+/// Where a comma meets a digit, a hyphen a letter or a letter a digit, which Java's word breaks may join into one word; no recording shows them.
+const SENTENCE_UNSURE: &str = r"[0-9],|,[0-9]|[A-Za-zÀ-ÖØ-öø-ÿ]-|-[A-Za-zÀ-ÖØ-öø-ÿ]|[A-Za-zÀ-ÖØ-öø-ÿ][0-9]|[0-9][A-Za-zÀ-ÖØ-öø-ÿ]";
+/// A word SENTENCES keeps: a run of letters or of digits.
+const SENTENCE_WORD: &str = "[A-Za-z0-9À-ÖØ-öø-ÿ]+";
 
 /// `SEARCH(x, ..., pattern)` or, with `folds`, `ISEARCH` in substring mode: whether a STRING argument holds the constant pattern, lowered on both sides as UTF8_LCASE lowers them with `folds`, as an `OR` that is NULL when none does and one is NULL; other scalar arguments are skipped.
 pub(crate) fn search(
@@ -123,6 +130,27 @@ pub(crate) fn search(
     Ok(typed(sql, DatabricksType::Boolean))
 }
 
+/// `SENTENCES(s)` of a STRING: NULL for NULL, no sentence for empty text, and for [`SENTENCE_TEXT`] holding a word, one sentence of its words, as Java's sentence and word breaks split it. Any other text raises, as no recording shows where Java breaks it.
+fn sentences(values: &[Emitted]) -> Option<Emitted> {
+    let [text] = values else { return None };
+    if text.data_type != DatabricksType::String {
+        return None;
+    }
+    Some(typed(
+        format!(
+            "CASE WHEN {s} IS NULL THEN NULL WHEN {s} = '' THEN CAST([] AS VARCHAR[][]) \
+             WHEN regexp_full_match({s}, '{SENTENCE_TEXT}') AND NOT regexp_matches({s}, '{SENTENCE_UNSURE}') \
+             AND regexp_matches({s}, '{SENTENCE_WORD}') THEN [regexp_extract_all({s}, '{SENTENCE_WORD}')] \
+             ELSE {unsure} END",
+            s = text.sql,
+            unsure = raised(
+                "SENTENCES of text no recording shows Java's sentence and word breaks splitting"
+            ),
+        ),
+        DatabricksType::NestedArray(Element::String),
+    ))
+}
+
 /// The rewrite of the string function `name`, `None` when none handles it; lengths count code points in both engines.
 pub(crate) fn string_rewrite(name: &str) -> Option<Rewrite> {
     let rewrite: Rewrite = match name {
@@ -132,6 +160,7 @@ pub(crate) fn string_rewrite(name: &str) -> Option<Rewrite> {
         "OCTET_LENGTH" => |values| sized(values, "strlen({s})", 1),
         "BIT_LENGTH" => |values| sized(values, "strlen({s})", 8),
         "MD5" => |values| digest(values, "md5"),
+        "SENTENCES" => sentences,
         "SHA" | "SHA1" => |values| digest(values, "sha1"),
         "ASCII" => |values| counted(values, "ascii({s})"),
         "INSTR" => |values| found(values, false),

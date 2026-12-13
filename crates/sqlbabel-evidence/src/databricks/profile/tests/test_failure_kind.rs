@@ -49,6 +49,13 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             expected_kind: None,
         },
         FailureKindTestCase {
+            description: "a datetime pattern holding a letter Spark rejects is an invalid argument",
+            message: Some(
+                "[INVALID_DATETIME_PATTERN.ILLEGAL_CHARACTER] Unrecognized datetime pattern: Spark SQL. Illegal pattern character found in datetime pattern: p. Please provide legal character. SQLSTATE: 22007",
+            ),
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "a remainder by zero is a division by zero",
             message: Some("[REMAINDER_BY_ZERO] Remainder by zero. SQLSTATE: 22012"),
             expected_kind: Some(ErrorKind::DivisionByZero),

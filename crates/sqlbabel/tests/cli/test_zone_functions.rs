@@ -135,3 +135,77 @@ fn given_databricks_zone_functions_under_strict_when_running_then_only_zones_at_
         );
     }
 }
+
+#[test]
+fn given_databricks_time_windows_when_running_then_duckdb_returns_what_databricks_returned() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "WINDOW of a TIMESTAMP is the struct of its window's start and end, and drops a row whose time is NULL",
+            sql: "SELECT window(t, '10 minutes') AS r FROM VALUES (1, TIMESTAMP'2016-07-30 12:34:56'), (2, TIMESTAMP'1999-12-31 23:59:59.999999'), (3, CAST(NULL AS TIMESTAMP)) AS v(o, t) ORDER BY o",
+            expected_value: r#"Text("{\"start\":\"2016-07-30T12:30:00.000Z\",\"end\":\"2016-07-30T12:40:00.000Z\"}"), Text("{\"start\":\"1999-12-31T23:50:00.000Z\",\"end\":\"2000-01-01T00:00:00.000Z\"}")"#,
+        },
+        ChainValueTestCase {
+            description: "WINDOW of a TIMESTAMP_NTZ writes its start and end without a zone, a time on a window's edge starting it",
+            sql: "SELECT window(t, '10 minutes') AS r FROM VALUES (1, TIMESTAMP_NTZ'2016-07-30 12:40:00'), (2, CAST(NULL AS TIMESTAMP_NTZ)) AS v(o, t) ORDER BY o",
+            expected_value: r#"Text("{\"start\":\"2016-07-30T12:40:00.000\",\"end\":\"2016-07-30T12:50:00.000\"}")"#,
+        },
+        ChainValueTestCase {
+            description: "a GROUP BY of WINDOW names its window `window`, and WINDOW_TIME of it is the window's last microsecond",
+            sql: "SELECT concat_ws(' ', CAST(unix_micros(window_time(window)) AS STRING), CAST(c AS STRING)) AS r FROM (SELECT window, count(*) AS c FROM VALUES (TIMESTAMP'2026-01-01 00:01:00'), (TIMESTAMP'2026-01-01 00:04:59'), (TIMESTAMP'2026-01-01 00:07:30'), (CAST(NULL AS TIMESTAMP)) AS v(x1) GROUP BY window(x1, '5 minutes')) ORDER BY r",
+            expected_value: r#"Text("1767225899999999 2"), Text("1767226199999999 1")"#,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+    let error = databricks_column(
+        "SELECT window(t, '1 hour') AS r FROM VALUES (TIMESTAMP'1969-12-31 23:00:00') AS v(t)",
+    )
+    .err();
+    assert!(
+        error
+            .as_deref()
+            .is_some_and(|error| error.contains("before 1970")),
+        "WINDOW of a time before 1970 raises: {error:?}"
+    );
+}
+
+#[test]
+fn given_databricks_date_format_of_a_pattern_column_when_running_then_duckdb_returns_what_databricks_returned()
+ {
+    assert_eq!(
+        databricks_column(
+            "SELECT coalesce(date_format(x, p), '-') AS r FROM VALUES (1, DATE'2016-07-30', 'yyyy-MM-dd'), (2, DATE'2024-02-29', 'dd/MM/yyyy HH:mm'), (3, DATE'0099-12-31', 'yyyy'), (4, CAST(NULL AS DATE), 'Spark SQL'), (5, DATE'2024-02-29', CAST(NULL AS STRING)) AS v(o, x, p) ORDER BY o"
+        )
+        .as_deref(),
+        Ok(r#"Text("2016-07-30"), Text("29/02/2024 00:00"), Text("0099"), Text("-"), Text("-")"#),
+        "DATE_FORMAT writes each field of a pattern column, and is NULL where the value or the pattern is"
+    );
+    let test_cases = [
+        RunErrorTestCase {
+            description: "a pattern column holding a letter Spark rejects raises Databricks's rejection",
+            sql: "SELECT date_format(x, p) AS r FROM VALUES (TIMESTAMP_NTZ'2016-07-30 12:34:56', 'Spark SQL') AS v(x, p)",
+            expected_mention: "argument rejected",
+        },
+        RunErrorTestCase {
+            description: "a pattern column of letters no rule writes raises",
+            sql: "SELECT date_format(x, p) AS r FROM VALUES (TIMESTAMP_NTZ'2016-07-30 12:34:56', 'EEE yyyy') AS v(x, p)",
+            expected_mention: "no rule writes",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}

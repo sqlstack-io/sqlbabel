@@ -160,8 +160,8 @@ fn given_databricks_arrays_of_structs_outside_the_rules_when_converting_then_con
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
-            description: "an array of structs with a nested field",
-            sql: "SELECT size(CAST(NULL AS ARRAY<STRUCT<a: ARRAY<INT>>>)) AS r",
+            description: "an array of structs with a struct field",
+            sql: "SELECT size(CAST(NULL AS ARRAY<STRUCT<a: STRUCT<b: INT>>>)) AS r",
             flags: &["--dialect", "databricks"],
             mention: "no rule maps arrays of STRUCT elements with nested fields to DuckDB",
             expected_outcome: convert_outcome(1, false),
