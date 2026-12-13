@@ -1065,7 +1065,11 @@ pub(crate) fn parsed(
         match (parsed, name == TRY_STRPTIME_FUNCTION) {
             (Some(sql), _) => return Ok(computed(sql, data_type, true)),
             (None, false) => {
-                return Ok(computed(range_error(data_type, PARSE_RANGE_ERROR), data_type, true));
+                return Ok(computed(
+                    range_error(data_type, PARSE_RANGE_ERROR),
+                    data_type,
+                    true,
+                ));
             }
             (None, true) if formats.len() == 1 => return Ok(constant(Constant::Null, data_type)),
             (None, true) => {}

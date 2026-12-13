@@ -1017,7 +1017,7 @@ fn given_a_try_form_over_text_when_converted_then_it_refuses_or_never_raises() {
     let fixture = "WITH input AS (SELECT 1 AS ordinal, CAST('nope' AS VARCHAR) AS t, \
          CAST('{\"a\": \"x\"}' AS JSON) AS j, CAST(1 AS DECIMAL(25, 0)) AS d) ";
     // None: refused; Some(sql): converted to SQL holding `sql`, which never raises.
-    let forms: [(&str, Option<&str>); 31] = [
+    let forms: [(&str, Option<&str>); 32] = [
         ("TRY_CAST(t AS BOOLEAN)", None),
         ("TRY_CAST(t AS TINYINT)", None),
         ("TRY_CAST(t AS INTEGER)", None),
@@ -1041,13 +1041,20 @@ fn given_a_try_form_over_text_when_converted_then_it_refuses_or_never_raises() {
         ("TRY_CAST(j->'a' AS DOUBLE)", None),
         ("TRY_CAST(d AS HUGEINT)", None),
         ("TRY_CAST('2024-02-30' AS DATE)", None),
+        ("TRY_CAST('1500-01-01 00:00:00' AS TIMESTAMP_NS)", None),
+        ("TRY_CAST(CAST(t AS TIMESTAMP) AS TIMESTAMP_NS)", None),
         ("TRY_CAST(t AS UUID)", Some("REGEXP_CONTAINS")),
         ("TRY_CAST(t AS BLOB)", Some("REGEXP_CONTAINS")),
-        ("try_strptime('2024-02-30', '%Y-%m-%d')", Some("CAST(NULL AS DATETIME)")),
+        (
+            "try_strptime('2024-02-30', '%Y-%m-%d')",
+            Some("CAST(NULL AS DATETIME)"),
+        ),
         ("TRY_CAST('-0 ' AS UINTEGER)", Some("CAST(NULL AS INT64)")),
         ("TRY_CAST('-0' AS UINTEGER)", Some("SELECT 0 AS r")),
-        ("TRY_CAST('2024-01-01 00:00:00' AS TIMESTAMP_NS)", Some("DATETIME '2024-01-01 00:00:00'")),
-        ("TRY_CAST(CAST(t AS TIMESTAMP) AS TIMESTAMP_NS)", Some("CAST(t AS DATETIME)")),
+        (
+            "TRY_CAST('2024-01-01 00:00:00' AS TIMESTAMP_NS)",
+            Some("DATETIME '2024-01-01 00:00:00'"),
+        ),
         ("TRY_CAST(d AS BIGINT)", Some("SAFE_CAST(d AS INT64)")),
     ];
     for (form, expected) in forms {

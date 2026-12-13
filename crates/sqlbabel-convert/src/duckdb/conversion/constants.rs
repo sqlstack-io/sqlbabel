@@ -696,3 +696,7 @@ pub const TRY_RANGE_REFUSAL: &str = "DuckDB's TRY_CAST returns this date or time
 pub const TRY_JSON_NUMBER_REFUSAL: &str = "DuckDB's TRY_CAST of a JSON value to a number returns NULL for a value it cannot read, where the converted read raises on a string, boolean, array or object and on a real past the DECIMAL's range; no rule returns NULL exactly where DuckDB does";
 /// Why `TRY_CAST` of a DECIMAL wider than BIGINT to a HUGEINT or UBIGINT is refused: BigQuery's INT64 holds less than the target.
 pub const TRY_WIDE_DECIMAL_REFUSAL: &str = "DuckDB's TRY_CAST holds a DECIMAL past BIGINT's range in a HUGEINT or UBIGINT, which BigQuery's INT64 cannot hold; SAFE_CAST would return NULL where DuckDB returns the value";
+/// The first and last years every instant of which DuckDB's TIMESTAMP_NS holds; its range runs from 1677-09-21 00:12:43.145225 to 2262-04-11 23:47:16.854775.
+pub const NANOSECOND_YEARS: (u16, u16) = (1678, 2261);
+/// Why `TRY_CAST` to a nanosecond timestamp is refused for a value not known to lie in DuckDB's nanosecond range.
+pub const TRY_NANOSECOND_REFUSAL: &str = "DuckDB's TRY_CAST to TIMESTAMP_NS or TIMESTAMPTZ_NS returns NULL for an instant outside 1677-09-21 to 2262-04-11, which BigQuery's timestamps hold; only a value written in the query between 1678 and 2261 converts";

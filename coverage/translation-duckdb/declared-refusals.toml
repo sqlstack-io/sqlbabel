@@ -631,7 +631,7 @@ statements = [
 id = "try-json-number"
 refusal = "SBL0002"
 construct = "node:try_cast"
-reason = "DuckDB's TRY_CAST of a JSON value read to a DOUBLE or DECIMAL reads the text DuckDB writes for it: the JSON string \"1.5\" reads as 1.5, other strings, booleans, arrays and objects read as NULL, and a real such as 3.14159265358979323846 or 5e-324 is read from digits BigQuery cannot print alike. The converted read raises on strings, booleans, arrays and objects and on such reals, which would break TRY's promise to return NULL rather than raise. Convert refuses TRY_CAST of a JSON value read to a number; CAST converts, raising as the json_number_raise divergence declares."
+reason = "DuckDB's TRY_CAST of a JSON value read with ->> to a DOUBLE or DECIMAL reads the text DuckDB writes for it: the JSON string \"1.5\" reads as 1.5, other strings, booleans, arrays and objects read as NULL, a boolean read with -> reads as 1 or 0, and a real such as 3.14159265358979323846 or 5e-324 is read from digits BigQuery cannot print alike. The converted read raises on strings, booleans, arrays and objects and on such reals, which would break TRY's promise to return NULL rather than raise. Convert refuses TRY_CAST of a JSON value read to a number; CAST converts, raising as the json_number_raise divergence declares."
 receipts = [
   "translation/expressions/json-functions.op-arrow-text.toml#t020_boundary",
   "translation/expressions/json-functions.op-arrow-text.toml#t021_boundary",

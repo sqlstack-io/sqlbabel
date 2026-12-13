@@ -11,9 +11,10 @@ use crate::duckdb::conversion::_helpers::support::tree::{outside, refused};
 use crate::duckdb::conversion::constants::{
     CLOCK_FIELD_DIGITS, FEBRUARY, HOURS_PER_DAY, INFINITY_TEXT, MAX_FRACTION_DIGITS, MAX_YEAR,
     MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, MINUTES_PER_HOUR,
-    NANOSECOND_DIGITS, NANOSECOND_ERROR, OFFSET_HOURS_LIMIT, SECONDS_PER_MINUTE,
+    NANOSECOND_DIGITS, NANOSECOND_ERROR, NANOSECOND_YEARS, OFFSET_HOURS_LIMIT, SECONDS_PER_MINUTE,
     SESSION_ZONE_DIVERGENCE, TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR,
-    TEXT_RAISE_DIVERGENCE, TRY_RANGE_REFUSAL, TRY_TEXT_REFUSAL, YEAR_DIGITS,
+    TEXT_RAISE_DIVERGENCE, TRY_NANOSECOND_REFUSAL, TRY_RANGE_REFUSAL, TRY_TEXT_REFUSAL,
+    YEAR_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -138,8 +139,13 @@ pub(crate) fn unit_cast(
         )
     };
     let nanoseconds = digits == NANOSECOND_DIGITS;
+    let ranged = try_cast && nanoseconds && target != DuckdbType::Time;
+    let out_of_range = || refused("try_cast", TRY_NANOSECOND_REFUSAL.to_owned());
     match (&value.constant, value.data_type) {
         (Some(Constant::Null), _) => Ok(constant(Constant::Null, target)),
+        (Some(Constant::Text(text)), DuckdbType::Varchar) if ranged && !nanosecond_year(text) => {
+            Err(out_of_range())
+        }
         (Some(Constant::Text(text)), DuckdbType::Varchar) => {
             let (kept, dropped) = split_fraction(text, MAX_FRACTION_DIGITS.min(digits));
             if dropped.bytes().all(|byte| byte == b'0') {
@@ -170,9 +176,20 @@ pub(crate) fn unit_cast(
             "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
                 .to_owned(),
         )),
+        (_, source) if source == target && ranged => Err(out_of_range()),
         (_, source) if source == target && nanoseconds => Ok(value),
         (_, source) => Err(unrounded(source)),
     }
+}
+
+/// Whether `text` starts with a year every instant of which DuckDB's nanosecond timestamps hold.
+fn nanosecond_year(text: &str) -> bool {
+    let (first, last) = NANOSECOND_YEARS;
+    text.trim_ascii()
+        .get(..YEAR_DIGITS + 1)
+        .and_then(|year| year.strip_suffix('-'))
+        .and_then(|year| year.parse::<u16>().ok())
+        .is_some_and(|year| (first..=last).contains(&year))
 }
 
 /// `text` with the digits after its point cut to `keep`, and the digits cut.
