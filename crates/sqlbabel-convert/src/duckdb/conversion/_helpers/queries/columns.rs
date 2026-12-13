@@ -242,7 +242,8 @@ fn like_pattern(lambda: &Value) -> Result<String, Refusal> {
         Some(pattern) if !pattern.contains('\\') => Ok(pattern),
         _ => Err(refused(
             "columns",
-            "no rule matches columns by a lambda other than `lambda c: c LIKE 'pattern'`".to_owned(),
+            "no rule matches columns by a lambda other than `lambda c: c LIKE 'pattern'`"
+                .to_owned(),
         )),
     }
 }
