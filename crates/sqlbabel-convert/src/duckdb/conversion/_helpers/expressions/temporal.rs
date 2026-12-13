@@ -13,7 +13,7 @@ use crate::duckdb::conversion::constants::{
     MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, MINUTES_PER_HOUR,
     NANOSECOND_DIGITS, NANOSECOND_ERROR, OFFSET_HOURS_LIMIT, SECONDS_PER_MINUTE,
     SESSION_ZONE_DIVERGENCE, TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR,
-    TEXT_RAISE_DIVERGENCE, YEAR_DIGITS,
+    TEXT_RAISE_DIVERGENCE, TRY_RANGE_REFUSAL, TRY_TEXT_REFUSAL, YEAR_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -59,6 +59,7 @@ impl Clock {
 pub(crate) fn temporal_text(
     text: &str,
     target: DuckdbType,
+    try_cast: bool,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let reading = match target {
@@ -78,6 +79,7 @@ pub(crate) fn temporal_text(
             }
             Ok(constant(Constant::Temporal(sql), target))
         }
+        Reading::Outside if try_cast => Err(refused("try_cast", TRY_RANGE_REFUSAL.to_owned())),
         Reading::Outside => {
             site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "cast");
             Ok(constant(
@@ -123,6 +125,7 @@ pub(crate) fn unit_type(to: &Value) -> Option<(DuckdbType, usize)> {
 pub(crate) fn unit_cast(
     value: Emitted,
     (target, digits): (DuckdbType, usize),
+    try_cast: bool,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let unrounded = |source: DuckdbType| {
@@ -140,9 +143,9 @@ pub(crate) fn unit_cast(
         (Some(Constant::Text(text)), DuckdbType::Varchar) => {
             let (kept, dropped) = split_fraction(text, MAX_FRACTION_DIGITS.min(digits));
             if dropped.bytes().all(|byte| byte == b'0') {
-                return temporal_text(&kept, target, site);
+                return temporal_text(&kept, target, try_cast, site);
             }
-            if !nanoseconds {
+            if !nanoseconds || try_cast {
                 return Err(unrounded(DuckdbType::Varchar));
             }
             site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "cast");
@@ -150,6 +153,9 @@ pub(crate) fn unit_cast(
                 Constant::Temporal(range_error(target, NANOSECOND_ERROR)),
                 target,
             ))
+        }
+        (_, DuckdbType::Varchar) if try_cast => {
+            Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned()))
         }
         (_, DuckdbType::Varchar) if nanoseconds && target != DuckdbType::TimestampTz => {
             site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());

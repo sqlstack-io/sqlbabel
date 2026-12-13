@@ -31,10 +31,6 @@ statements = [
   "translation/expressions/json-functions.op-arrow-text.toml#t011_boundary",
   "translation/expressions/json-functions.op-arrow-text.toml#t012_boundary",
   "translation/expressions/json-functions.op-arrow-text.toml#t013_boundary",
-  "translation/expressions/json-functions.op-arrow-text.toml#t020_boundary",
-  "translation/expressions/json-functions.op-arrow-text.toml#t021_boundary",
-  "translation/expressions/json-functions.op-arrow-text.toml#t022_boundary",
-  "translation/expressions/json-functions.op-arrow-text.toml#t023_boundary",
   "translation/expressions/json-functions.op-arrow.toml#t011_boundary",
   "translation/expressions/json-functions.op-arrow.toml#t012_boundary",
   "translation/expressions/json-functions.op-arrow.toml#t013_boundary",
@@ -624,7 +620,6 @@ statements = [
   "translation/expressions/cast.cast-try-cast-as.hand.toml#h007",
   "translation/expressions/cast.cast-try-cast-as.hand.toml#h010",
   "translation/expressions/cast.cast-try-cast-as.hand.toml#h011",
-  "translation/expressions/cast.cast-try-cast-as.hand.toml#h012",
   "translation/expressions/cast.cast-try-cast-as.hand.toml#h013",
   "translation/expressions/cast.cast-try-cast-as.toml#t005_types",
   "translation/expressions/cast.cast-try-cast-as.toml#t006_null",
@@ -633,10 +628,30 @@ statements = [
 ]
 
 [[refused]]
+id = "try-json-number"
+refusal = "SBL0002"
+construct = "node:try_cast"
+reason = "DuckDB's TRY_CAST of a JSON value read to a DOUBLE or DECIMAL reads the text DuckDB writes for it: the JSON string \"1.5\" reads as 1.5, other strings, booleans, arrays and objects read as NULL, and a real such as 3.14159265358979323846 or 5e-324 is read from digits BigQuery cannot print alike. The converted read raises on strings, booleans, arrays and objects and on such reals, which would break TRY's promise to return NULL rather than raise. Convert refuses TRY_CAST of a JSON value read to a number; CAST converts, raising as the json_number_raise divergence declares."
+receipts = [
+  "translation/expressions/json-functions.op-arrow-text.toml#t020_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t021_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t022_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t023_boundary",
+]
+statements = [
+  "translation/expressions/json-functions.op-arrow-text.toml#t018_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t019_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t020_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t021_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t022_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t023_boundary",
+]
+
+[[refused]]
 id = "try-strptime-text"
 refusal = "SBL0002"
 construct = "fn:TRY_STRPTIME"
-reason = "DuckDB's try_strptime reads text by loose rules of its own, such as one-digit fields and surrounding spaces, and returns NULL for a date that does not exist under any of its formats: try_strptime(' 2024-01-02 ', '%Y-%m-%d') and try_strptime('2024-1-2', '%Y-%m-%d') are 2024-01-02 00:00:00, and try_strptime('2024-02-30', ['%Y-%m-%d', '%d/%m/%Y']) is NULL. No rule reproduces the loose reading on BigQuery, and a guard raising on it would break the promise to return NULL rather than raise. Convert refuses try_strptime of text known only when the query runs; text written in the query converts, and so does strptime, which raises on such text as DuckDB does."
+reason = "DuckDB's try_strptime reads text by loose rules of its own, such as one-digit fields and surrounding spaces, and returns NULL for a date that does not exist under any of its formats: try_strptime(' 2024-01-02 ', '%Y-%m-%d') and try_strptime('2024-1-2', '%Y-%m-%d') are 2024-01-02 00:00:00, and try_strptime('2024-02-30', ['%Y-%m-%d', '%d/%m/%Y']) is NULL. No rule reproduces the loose reading on BigQuery, and a guard raising on it would break the promise to return NULL rather than raise. Convert refuses try_strptime of text known only when the query runs; text written in the query that both engines read alike converts, and so does strptime, whose converted SQL raises on such text where DuckDB returns a value, as the text_raise divergence declares."
 receipts = [
   "translation/functions/timestamp.try-strptime.hand.toml#h001",
   "translation/functions/timestamp.try-strptime.hand.toml#h002",

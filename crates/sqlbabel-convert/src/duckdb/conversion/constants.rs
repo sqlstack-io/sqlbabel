@@ -690,5 +690,9 @@ pub const BIN_SCALE: i128 = 1000;
 pub const MAX_BINS: i128 = 1_000_000;
 /// Why `TRY_CAST` or `try_strptime` of text is refused unless the query writes text both engines read alike: no BigQuery form returns NULL exactly where DuckDB does.
 pub const TRY_TEXT_REFUSAL: &str = "DuckDB's TRY_CAST and try_strptime read text by rules BigQuery cannot reproduce, such as '1_000', '0b101', '1e10' or ' 2024-1-2 ', and return NULL for text they cannot read or that falls outside the type; no rule returns a value or NULL exactly where DuckDB does, so only text written in the query that both engines read alike converts";
-/// Why `TRY_CAST` to a timestamp of seconds, milliseconds or nanoseconds is refused: the cast to such a unit raises on digits it cannot keep, where TRY_CAST returns NULL.
-pub const TRY_UNIT_REFUSAL: &str = "the cast to a TIMESTAMP_S, TIMESTAMP_MS or TIMESTAMP_NS raises where it cannot keep a value's digits or read its text, where DuckDB's TRY_CAST returns NULL; no rule converts it";
+/// Why `TRY_CAST` of a date or time BigQuery cannot hold is refused: the conversion would raise where DuckDB's TRY_CAST returns the value.
+pub const TRY_RANGE_REFUSAL: &str = "DuckDB's TRY_CAST returns this date or time, such as infinity, a year before 1 or 24:00:00, which BigQuery cannot hold; the converted cast would raise, so no rule converts it";
+/// Why `TRY_CAST` of a JSON value to a number is refused: no rule reads a JSON string, boolean, array or object as DuckDB's TRY_CAST does.
+pub const TRY_JSON_NUMBER_REFUSAL: &str = "DuckDB's TRY_CAST of a JSON value to a number returns NULL for a value it cannot read, where the converted read raises on a string, boolean, array or object and on a real past the DECIMAL's range; no rule returns NULL exactly where DuckDB does";
+/// Why `TRY_CAST` of a DECIMAL wider than BIGINT to a HUGEINT or UBIGINT is refused: BigQuery's INT64 holds less than the target.
+pub const TRY_WIDE_DECIMAL_REFUSAL: &str = "DuckDB's TRY_CAST holds a DECIMAL past BIGINT's range in a HUGEINT or UBIGINT, which BigQuery's INT64 cannot hold; SAFE_CAST would return NULL where DuckDB returns the value";

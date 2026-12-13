@@ -64,9 +64,9 @@ reviewed_utc = "2026-12-08T22:48:00Z"
 
 [[signoff]]
 subject = "declared-refusal:json-number-raise"
-sha256 = "0a6a6e5b365e71f58ed890d2c2d2916088decc3dbf0463d78796070ae5a9c14c"
+sha256 = "baea97e47b50ea875e9d2dabf87cc53bc966cd6e12e9d92d35f5ff9de6e7cbb6"
 scope = "full"
-reviewed_utc = "2026-12-09T10:20:25Z"
+reviewed_utc = "2026-12-13T11:52:26Z"
 
 [[signoff]]
 subject = "declared-refusal:json-surrogate-raise"
@@ -286,12 +286,18 @@ reviewed_utc = "2026-12-13T03:06:22Z"
 
 [[signoff]]
 subject = "declared-convert-refusal:try-cast-text"
-sha256 = "617ad3cb46c88d059d89dd7b6948dd9972b1cbb999414f5840490b3e1f530003"
+sha256 = "110dd8979dabf04abc57fefc71e42eb6933f6044d392d792f9ae23eb5303652a"
 scope = "full"
-reviewed_utc = "2026-12-13T11:15:18Z"
+reviewed_utc = "2026-12-13T11:52:26Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:try-json-number"
+sha256 = "e5e668c70483117d73e06cf84a56f7eaef3a6209fd7a54f84f601635d8b582d1"
+scope = "full"
+reviewed_utc = "2026-12-13T11:52:26Z"
 
 [[signoff]]
 subject = "declared-convert-refusal:try-strptime-text"
-sha256 = "ba0e39cfa1f7a7cce59ff04bfba60c4ea69bb3729f24791764d34090de926fc6"
+sha256 = "2a1793e486d2f7a27d3ce493f0ac49de8aeb0208671e72c703622fc3274f9ab4"
 scope = "full"
-reviewed_utc = "2026-12-13T11:15:18Z"
+reviewed_utc = "2026-12-13T11:52:26Z"

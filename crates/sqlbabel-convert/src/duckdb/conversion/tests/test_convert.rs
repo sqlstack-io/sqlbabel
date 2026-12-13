@@ -1014,45 +1014,56 @@ fn given_a_reading_of_duckdbs_session_zone_when_converted_then_it_records_the_ut
 
 #[test]
 fn given_a_try_form_over_text_when_converted_then_it_refuses_or_never_raises() {
-    let fixture = "WITH input AS (SELECT 1 AS ordinal, CAST('nope' AS VARCHAR) AS t) ";
-    let forms = [
-        "TRY_CAST(t AS BOOLEAN)",
-        "TRY_CAST(t AS TINYINT)",
-        "TRY_CAST(t AS INTEGER)",
-        "TRY_CAST(t AS BIGINT)",
-        "TRY_CAST(t AS HUGEINT)",
-        "TRY_CAST(t AS UTINYINT)",
-        "TRY_CAST(t AS UBIGINT)",
-        "TRY_CAST(t AS DOUBLE)",
-        "TRY_CAST(t AS DECIMAL(10, 2))",
-        "TRY_CAST(t AS DATE)",
-        "TRY_CAST(t AS TIME)",
-        "TRY_CAST(t AS TIMESTAMP)",
-        "TRY_CAST(t AS TIMESTAMP_NS)",
-        "TRY_CAST(t AS UUID)",
-        "TRY_CAST(t AS BLOB)",
-        "TRY(CAST(t AS INTEGER))",
-        "try_strptime(t, '%Y-%m-%d')",
-        "try_strptime(t, ['%Y-%m-%d', '%d/%m/%Y'])",
-        "try_strptime('2024-02-30', '%Y-%m-%d')",
-        "try_strptime('2024-02-30', ['%Y-%m-%d', '%d/%m/%Y'])",
-        "TRY_CAST('2024-02-30' AS DATE)",
-        "TRY_CAST('nope' AS TIMESTAMP)",
-        "TRY_CAST('1e10' AS INTEGER)",
-        "TRY_CAST('1_000' AS DECIMAL(10, 2))",
+    let fixture = "WITH input AS (SELECT 1 AS ordinal, CAST('nope' AS VARCHAR) AS t, \
+         CAST('{\"a\": \"x\"}' AS JSON) AS j, CAST(1 AS DECIMAL(25, 0)) AS d) ";
+    // None: refused; Some(sql): converted to SQL holding `sql`, which never raises.
+    let forms: [(&str, Option<&str>); 31] = [
+        ("TRY_CAST(t AS BOOLEAN)", None),
+        ("TRY_CAST(t AS TINYINT)", None),
+        ("TRY_CAST(t AS INTEGER)", None),
+        ("TRY_CAST(t AS HUGEINT)", None),
+        ("TRY_CAST(t AS UBIGINT)", None),
+        ("TRY_CAST(t AS DOUBLE)", None),
+        ("TRY_CAST(t AS DECIMAL(10, 2))", None),
+        ("TRY_CAST(t AS DATE)", None),
+        ("TRY_CAST(t AS TIME)", None),
+        ("TRY_CAST(t AS TIMESTAMP)", None),
+        ("TRY_CAST(t AS TIMESTAMP_NS)", None),
+        ("TRY_CAST(t AS JSON)", None),
+        ("TRY(CAST(t AS INTEGER))", None),
+        ("try_strptime(t, '%Y-%m-%d')", None),
+        ("try_strptime(t, ['%Y-%m-%d', '%d/%m/%Y'])", None),
+        ("try_strptime('2024-02-30', ['%Y-%m-%d', '%d/%m/%Y'])", None),
+        ("TRY_CAST('infinity' AS DATE)", None),
+        ("TRY_CAST('24:00:00' AS TIME)", None),
+        ("TRY_CAST('1e10' AS INTEGER)", None),
+        ("TRY_CAST('1_000' AS DECIMAL(10, 2))", None),
+        ("TRY_CAST(j->'a' AS DOUBLE)", None),
+        ("TRY_CAST(d AS HUGEINT)", None),
+        ("TRY_CAST('2024-02-30' AS DATE)", None),
+        ("TRY_CAST(t AS UUID)", Some("REGEXP_CONTAINS")),
+        ("TRY_CAST(t AS BLOB)", Some("REGEXP_CONTAINS")),
+        ("try_strptime('2024-02-30', '%Y-%m-%d')", Some("CAST(NULL AS DATETIME)")),
+        ("TRY_CAST('-0 ' AS UINTEGER)", Some("CAST(NULL AS INT64)")),
+        ("TRY_CAST('-0' AS UINTEGER)", Some("SELECT 0 AS r")),
+        ("TRY_CAST('2024-01-01 00:00:00' AS TIMESTAMP_NS)", Some("DATETIME '2024-01-01 00:00:00'")),
+        ("TRY_CAST(CAST(t AS TIMESTAMP) AS TIMESTAMP_NS)", Some("CAST(t AS DATETIME)")),
+        ("TRY_CAST(d AS BIGINT)", Some("SAFE_CAST(d AS INT64)")),
     ];
-    for form in forms {
-        let Ok(converted) = analyze(
+    for (form, expected) in forms {
+        let converted = analyze(
             &format!("{fixture}SELECT {form} AS r FROM input"),
             DuckdbOptions::default(),
-        ) else {
-            continue;
-        };
-        assert!(
-            !converted.sql.contains("ERROR(")
-                && !converted.provenance.divergences.contains_key("text_raise"),
-            "{form} must return NULL where DuckDB does, never raise: {}",
-            converted.sql
         );
+        match (converted, expected) {
+            (Err(_), None) => {}
+            (Ok(converted), Some(sql)) => assert!(
+                converted.sql.contains(sql) && !converted.sql.contains("ERROR("),
+                "{form} must convert to SQL holding {sql} that never raises: {}",
+                converted.sql
+            ),
+            (Ok(converted), None) => panic!("{form} must refuse, not convert to {}", converted.sql),
+            (Err(refusal), Some(_)) => panic!("{form} must convert: refused: {}", refusal.reason),
+        }
     }
 }
