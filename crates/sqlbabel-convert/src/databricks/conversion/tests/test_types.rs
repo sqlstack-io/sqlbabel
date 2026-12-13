@@ -141,5 +141,5 @@ pub(crate) struct ConstructDivergenceTestCase {
 pub(crate) struct GapTestCase {
     pub(crate) description: &'static str,
     pub(crate) text: &'static str,
-    pub(crate) expected: Option<(i32, i32, i64)>,
+    pub(crate) expected_interval: Option<(i32, i32, i64)>,
 }
