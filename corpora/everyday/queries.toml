@@ -2676,8 +2676,8 @@ expect_repository = "refused SBL0002 fn:RANDOM at 37..45"
 [[query]]
 category = "misc"
 sql = '''SELECT order_id FROM orders WHERE (customer_id, status) IN (SELECT customer_id, 'shipped' FROM customers)'''
-expect = "refused SBL0002 node:tuple at 35..54"
-expect_repository = "refused SBL0002 node:tuple at 35..54"
+expect = "refused SBL0003 node:in at 34..105"
+expect_repository = "refused SBL0003 node:in at 34..105"
 snowflake = "compiles"
 
 [[query]]
@@ -2756,8 +2756,8 @@ expect_repository = "translated"
 [[query]]
 category = "misc"
 sql = '''SELECT order_id, HASH_AGG(*) AS h FROM orders GROUP BY order_id'''
-expect = "refused SBL0002 fn:HASH_AGG at 17..28"
-expect_repository = "refused SBL0002 fn:HASH_AGG at 17..28"
+expect = "refused SBL0002 node:star at 26..27"
+expect_repository = "refused SBL0002 node:star at 26..27"
 snowflake = "compiles"
 
 [[query]]

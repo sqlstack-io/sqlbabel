@@ -36,13 +36,11 @@ use crate::snowflake::conversion::constants::{
     REGEXP_COUNTING, REGEXP_EXTRACTING_FUNCTIONS, REGEXP_LIKE_NAME, REGEXP_PARAMETERS,
     REGEXP_POSIX_SPACE, REGEXP_SHORTHANDS, STORAGE_SUFFIX_PATTERN, SYSTEM_TYPE_NAME,
     SYSTEM_TYPEOF_NAME, TEXT_PAD, TEXT_POSITION, TEXT_POSITION_LIMIT, TEXT_REPLACE, TEXT_TRANSLATE,
-    UNAGGREGATING_KINDS, WIDENING_DATE_ADDS,
+    TUPLE_KIND, UNAGGREGATING_KINDS, WIDENING_DATE_ADDS,
 };
 
 /// The quantifier LIKE ANY is written with.
 const LIKE_ANY: &str = "ANY";
-/// The node kind of a parenthesised list.
-const TUPLE_KIND: &str = "tuple";
 /// The node kind of ILIKE, the one LIKE recorded with ANY.
 const ILIKE_KIND: &str = "i_like";
 /// `\b`, an ASCII word boundary in both engines, as REGEXP_SUBSTR and REGEXP_LIKE were recorded.
