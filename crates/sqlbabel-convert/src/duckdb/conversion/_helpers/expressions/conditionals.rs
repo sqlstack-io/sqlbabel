@@ -85,14 +85,25 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     ))
 }
 
-/// Whether `results` hold the constant DOUBLE zeros of both signs, which BigQuery merges across a CASE's or IF's branches.
+/// Whether a CASE's or IF's DOUBLE or STRUCT `results` may hold zeros BigQuery merges: it may fold any branch to a constant and returns the first branch's zero for every equal zero, so two branches that may be zero refuse unless both are constant zeros of one sign. A NULL or a known non-zero DOUBLE is no zero.
 pub(crate) fn zero_signs_both(results: &[Emitted]) -> bool {
-    let zero = |negative: bool| {
-        results.iter().any(|result| {
-            matches!(result.constant, Some(Constant::Double(number)) if number == 0.0 && number.is_sign_negative() == negative)
+    let holds = results
+        .iter()
+        .any(|result| matches!(result.data_type, DuckdbType::Double | DuckdbType::Struct));
+    let zeros: Vec<Option<bool>> = results
+        .iter()
+        .filter_map(|result| match &result.constant {
+            Some(Constant::Null) => None,
+            Some(Constant::Double(number)) => {
+                (*number == 0.0).then_some(Some(number.is_sign_negative()))
+            }
+            _ => Some(None),
         })
-    };
-    zero(true) && zero(false)
+        .collect();
+    let one_sign = zeros
+        .first()
+        .is_some_and(|sign| sign.is_some() && zeros.iter().all(|other| other == sign));
+    holds && zeros.len() >= 2 && !one_sign
 }
 
 /// `x [NOT] IN (a, b, ...)` or `x [NOT] IN (SELECT ...)`: BigQuery's `IN` where each comparison is plain `x = a`, else the `OR` of DuckDB's comparisons, which is NULL as `IN` is where none holds and one is NULL.
