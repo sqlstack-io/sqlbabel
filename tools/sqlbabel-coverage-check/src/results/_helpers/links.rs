@@ -403,7 +403,7 @@ pub(crate) fn checked_function_index(
     }
 }
 
-/// A problem for each statement calling a function whose referenced columns hold two or more of the types the `[[within]]` entries giving the function's forms column types name, as no one type then says which form its calls reach; and for each statement those entries narrow by one such type that records no call of the function, or a call with an argument of another type, as only the call's own arguments show it reads that type. A NULL argument takes its type from the others.
+/// A problem for each statement calling a function whose referenced columns hold two or more of the types the `[[within]]` entries giving the function's forms column types name, as no one type then says which form its calls reach; and for each statement those entries narrow by one such type that records no call of the function, or a call with an argument of another type than the ones the narrowing entry lists as other argument types, as only the call's own arguments show it reads that type. A NULL argument takes its type from the others.
 fn typed_link_problems(
     statements: &[RecordedStatement],
     functions: &FunctionIndex,
@@ -454,11 +454,13 @@ fn typed_link_problems(
                     "{reference}: {name} is narrowed by its {key} column, but the statement records no call of it to show the call reads that type"
                 ));
             }
+            let others: BTreeSet<&str> = other_argument_types(links, forms, key);
             for family in calls
                 .iter()
                 .flat_map(|call| &call.arguments)
                 .filter(|family| *family != NULL_FAMILY)
                 .filter(|family| key.strip_prefix(CAST_PREFIX) != Some(family.as_str()))
+                .filter(|family| !others.contains(family.as_str()))
                 .collect::<BTreeSet<&String>>()
             {
                 problems.push(format!(
@@ -468,6 +470,20 @@ fn typed_link_problems(
         }
     }
     problems
+}
+
+/// The other argument types the `[[within]]` entries narrowing `forms` by the type key `key` list.
+fn other_argument_types<'a>(
+    links: &'a LinksFile,
+    forms: &[FunctionForm],
+    key: &str,
+) -> BTreeSet<&'a str> {
+    links
+        .within
+        .iter()
+        .filter(|within| types_any(within, forms) && holds_type(within, &BTreeSet::from([key])))
+        .flat_map(|within| within.other_argument_types.iter().map(String::as_str))
+        .collect()
 }
 
 /// Whether `within` gives one of `forms` column types.

@@ -4,8 +4,9 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::effects::catalog::{
-    Catalog, Table, object_name, path, qualified, relation,
+    Catalog, Parameter, Table, object_name, path, qualified, relation,
 };
+use crate::duckdb::conversion::_helpers::effects::prepared::bind;
 use crate::duckdb::conversion::_helpers::effects::statements::{
     Context, condition, joined, named, read_relation, stored_value, value,
 };
@@ -25,6 +26,25 @@ pub(crate) fn insert(
     catalog: &Catalog,
     context: Context<'_>,
 ) -> Result<String, Refusal> {
+    inserted(payload, catalog, context, false).map(|(sql, _, _)| sql)
+}
+
+/// `insert` of the statement `PREPARE` holds, with each parameter that is a whole value of a VALUES row written as a BigQuery named parameter of the type of the column it fills, as DuckDB types it; those parameters in the order DuckDB numbers them, and the table it inserts into. A parameter anywhere else is refused.
+pub(crate) fn prepared_insert<'a>(
+    payload: &Value,
+    catalog: &'a Catalog,
+    context: Context<'_>,
+) -> Result<(String, Vec<Parameter>, &'a Table), Refusal> {
+    inserted(payload, catalog, context, true)
+}
+
+/// `insert`, and where `prepared`, with each parameter that is a whole value of a VALUES row bound: the SQL, those parameters and the table it inserts into.
+fn inserted<'a>(
+    payload: &Value,
+    catalog: &'a Catalog,
+    context: Context<'_>,
+    prepared: bool,
+) -> Result<(String, Vec<Parameter>, &'a Table), Refusal> {
     let node = understood(payload, "insert", &["table", "columns", "query", "by_name"])?;
     let name = qualified(field(node, "table"))?;
     let table = catalog.table((&name.0, &name.1))?;
@@ -42,6 +62,7 @@ pub(crate) fn insert(
             ));
         }
         let columns = targets(table, &listed)?;
+        let mut parameters: Vec<Parameter> = Vec::new();
         let mut rows: Vec<String> = Vec::new();
         for row in list(
             understood(values, "values", &["expressions"])?,
@@ -58,22 +79,37 @@ pub(crate) fn insert(
                     ),
                 ));
             }
-            let stored = items
-                .iter()
-                .zip(&columns)
-                .map(|(item, (column, data_type))| {
-                    stored_value(
+            let mut stored: Vec<String> = Vec::new();
+            for (item, (column, data_type)) in items.iter().zip(&columns) {
+                stored.push(match node_kind(item) {
+                    Some(("parameter", parameter)) if prepared => {
+                        let (sql, new) = bind(parameter, (column, *data_type), &parameters)?;
+                        parameters.extend(new);
+                        sql
+                    }
+                    _ => stored_value(
                         &value(item, &Scope::default(), context)?,
                         (column, *data_type),
-                    )
-                })
-                .collect::<Result<Vec<String>, Refusal>>()?;
+                    )?,
+                });
+            }
             rows.push(format!("({})", stored.join(", ")));
         }
-        return Ok(format!(
-            "INSERT INTO {target}{} VALUES {}",
-            column_list(&listed),
-            rows.join(", ")
+        return Ok((
+            format!(
+                "INSERT INTO {target}{} VALUES {}",
+                column_list(&listed),
+                rows.join(", ")
+            ),
+            parameters,
+            table,
+        ));
+    }
+    if prepared {
+        return Err(refused(
+            "prepare",
+            "no rule converts PREPARE of an INSERT from a query, whose tables DuckDB binds again at EXECUTE"
+                .to_owned(),
         ));
     }
     let by_name = flag(node, "by_name");
@@ -99,7 +135,11 @@ pub(crate) fn insert(
             (column, *wanted),
         )?;
     }
-    Ok(format!("INSERT INTO {target}{} {sql}", column_list(&names)))
+    Ok((
+        format!("INSERT INTO {target}{} {sql}", column_list(&names)),
+        Vec::new(),
+        table,
+    ))
 }
 
 /// `UPDATE t SET ... [FROM u] [WHERE ...]`, BigQuery's needing `WHERE TRUE` where DuckDB's has none. With `FROM`, a target row matching several source rows takes one of their values in DuckDB, where BigQuery raises, so the conversion relies on that loud divergence.
