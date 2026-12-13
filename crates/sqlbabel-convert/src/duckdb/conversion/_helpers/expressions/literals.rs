@@ -33,9 +33,9 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             )),
         },
         "hex_string" => hex_blob(value),
-        "date" => temporal_text(value, DuckdbType::Date, site),
-        "timestamp" => temporal_text(value, DuckdbType::Timestamp, site),
-        "time" => temporal_text(value, DuckdbType::Time, site),
+        "date" => temporal_text(value, DuckdbType::Date, false, site),
+        "timestamp" => temporal_text(value, DuckdbType::Timestamp, false, site),
+        "time" => temporal_text(value, DuckdbType::Time, false, site),
         "bit_string" => Err(outside(
             "literal",
             "a bit string is a BIT, which BigQuery has no type for".to_owned(),
