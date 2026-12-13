@@ -53,6 +53,8 @@ pub(crate) struct Relation {
     pub(crate) primary_key: Option<PrimaryKey>,
     /// Its partition or clustering columns, which Databricks does not let a table drop.
     pub(crate) layout: Vec<String>,
+    /// Whether `layout` holds partition columns, which a partition spec names, rather than clustering ones.
+    pub(crate) partitioned: bool,
     /// Whether it is a shallow clone, which Unity Catalog neither clones shallowly nor replaces.
     pub(crate) shallow_clone: bool,
     /// Whether it is a temporary table, which only `DROP TEMPORARY TABLE` drops.

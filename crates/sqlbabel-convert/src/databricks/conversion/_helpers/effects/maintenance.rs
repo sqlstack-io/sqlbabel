@@ -1,4 +1,4 @@
-//! Statements that change nothing a probe or a later statement reads, on a table the case created: computing its statistics and refreshing what Databricks cached of its files.
+//! Statements that change nothing a probe or a later statement reads, on a table the case created: computing its statistics, refreshing what Databricks cached of its files, and syncing its metadata to the catalog.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -13,9 +13,11 @@ use crate::databricks::conversion::constants::{
     ANALYZE_STATISTICS, ANALYZE_TABLES_COMPUTED, ANALYZE_TABLES_STATISTICS, INERT_STATEMENT,
     MAINTENANCE_RULE, NOSCAN_OPTION,
 };
-use crate::databricks::statement_keys::constants::{ANALYZE_TABLE_KEY, REFRESH_TABLE_KEY};
+use crate::databricks::statement_keys::constants::{
+    ANALYZE_TABLE_KEY, REFRESH_TABLE_KEY, REPAIR_TABLE_KEY,
+};
 
-/// `ANALYZE TABLE name COMPUTE STATISTICS [FOR ALL COLUMNS]` and `REFRESH TABLE name`, read from a utility statement's operands: the table and then, for ANALYZE, the statistics it computes.
+/// `ANALYZE TABLE name COMPUTE STATISTICS [FOR ALL COLUMNS]`, `REFRESH TABLE name` and `[MSCK] REPAIR TABLE name SYNC METADATA`, read from a utility statement's operands: the table and then, for ANALYZE, the statistics it computes.
 pub(crate) fn table_maintenance(
     kind: &str,
     operands: &[Value],
@@ -37,6 +39,9 @@ pub(crate) fn table_maintenance(
         }
         ("REFRESH TABLE", Some(table), []) if operands.len() == 1 => {
             Some((table, REFRESH_TABLE_KEY))
+        }
+        ("REPAIR TABLE" | "MSCK REPAIR TABLE", Some(table), ["SYNC METADATA"]) if matches!(operands, [_, option] if option.pointer("/property/value") == Some(&Value::Null)) => {
+            Some((table, REPAIR_TABLE_KEY))
         }
         _ => None,
     };

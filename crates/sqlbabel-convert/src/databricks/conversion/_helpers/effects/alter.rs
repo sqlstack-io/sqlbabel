@@ -7,6 +7,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
+use crate::databricks::conversion::_helpers::effects::constants::{
+    RECOVER_PARTITIONS_PROPERTY, RENAME_PARTITION_PROPERTY, SET_LOCATION_ACTION,
+};
 use crate::databricks::conversion::_helpers::effects::masks::mask_action;
 use crate::databricks::conversion::_helpers::effects::objects::{
     column_definition, column_sql, foreign_key, key_columns,
@@ -14,13 +17,13 @@ use crate::databricks::conversion::_helpers::effects::objects::{
 use crate::databricks::conversion::_helpers::effects::properties::{
     Features, own_key, property_text,
 };
-use crate::databricks::conversion::_helpers::effects::rejected::location_rejected;
+use crate::databricks::conversion::_helpers::effects::rejected::partition_rejected;
 use crate::databricks::conversion::_helpers::effects::statement_forms::constraint_key;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
-    DDL_RULE, INERT_STATEMENT, SCRIPT_ONLY_METADATA, SET_LOCATION_ACTION,
+    DDL_RULE, INERT_STATEMENT, LITERAL_KIND, SCRIPT_ONLY_METADATA,
 };
 use crate::databricks::conversion::models::DatabricksType;
 use crate::databricks::statement_keys::constants::{
@@ -47,6 +50,9 @@ pub(crate) fn alter_table(
     let partition = list(alter, "partition");
     if !partition.is_empty() {
         return partition_location(&name, partition, actions, (catalog, log));
+    }
+    if let Some(sql) = partition_actions(&name, actions, (&*catalog, log))? {
+        return Ok(sql);
     }
     if actions.is_empty() {
         return Err(refused(
@@ -93,36 +99,38 @@ pub(crate) fn alter_table(
     Ok(written.join("; "))
 }
 
-/// `ALTER TABLE t PARTITION (c = value, ...) SET LOCATION 'path'` naming the table's own partition columns, which Databricks rejects for every Delta table, as each table of an effect case is; any other action on a partition is refused.
+/// `ALTER TABLE t PARTITION (c = value, ...)` naming the table's own partition columns, then `SET LOCATION 'path'` or `RENAME TO PARTITION (c = literal, ...)`: Databricks rejects the first for every Delta table, as each table of an effect case is, and Unity Catalog the second for every table; any other action on a partition is refused.
 fn partition_location(
     table: &str,
     partition: &[Value],
     actions: &[Value],
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
-    let [action] = actions else {
-        return Err(refused(
+    let unconverted = || {
+        refused(
             "alter_table",
-            "no rule converts an ALTER TABLE of a partition other than one SET LOCATION".to_owned(),
-        ));
+            "no rule converts an ALTER TABLE of a partition other than one SET LOCATION or RENAME TO PARTITION"
+                .to_owned(),
+        )
     };
-    if action.get(SET_LOCATION_ACTION).is_none() {
-        return Err(refused(
-            "alter_table",
-            "no rule converts an ALTER TABLE of a partition other than SET LOCATION".to_owned(),
-        ));
-    }
+    let [action] = actions else {
+        return Err(unconverted());
+    };
+    let renamed = match action.pointer("/SetProperty/properties/0") {
+        Some(Value::Array(property)) => match property.as_slice() {
+            [Value::String(words), to] if words == RENAME_PARTITION_PROPERTY => Some(to),
+            _ => return Err(unconverted()),
+        },
+        _ if action.get(SET_LOCATION_ACTION).is_some() => None,
+        _ => return Err(unconverted()),
+    };
     let relation = catalog.table(table, "alter_table")?;
     for item in partition {
         let column = match item.as_array().map(Vec::as_slice) {
             Some([column, _]) => identifier(column)?,
             _ => String::new(),
         };
-        if !relation
-            .layout
-            .iter()
-            .any(|laid| laid.eq_ignore_ascii_case(&column))
-        {
+        if !laid_out(relation, &column) {
             return Err(refused_syntax(
                 PARTITION_LOCATION_KEY,
                 "no rule converts a partition spec naming other than the table's partition columns"
@@ -130,7 +138,156 @@ fn partition_location(
             ));
         }
     }
-    Ok(location_rejected(table, log))
+    let Some(to) = renamed else {
+        return Ok(partition_rejected(
+            "SET LOCATION of a partition",
+            table,
+            log,
+        ));
+    };
+    let spec = to
+        .pointer("/partition/expressions")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    spec_columns(relation, spec)?;
+    Ok(partition_rejected("RENAME of a partition", table, log))
+}
+
+/// `ADD [IF NOT EXISTS] PARTITION (c = literal, ...) ...` or `DROP [IF EXISTS] PARTITION (c = literal, ...), ...` of a table the case partitioned, each spec naming its partition columns, or `RECOVER PARTITIONS` of any lasting table the case created: Databricks rejects each for every Delta table, as each table of an effect case is. `None` for an ALTER TABLE of other actions; one mixing both kinds, a partition's LOCATION and PURGE, which no recording shows, are refused.
+fn partition_actions(
+    table: &str,
+    actions: &[Value],
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<Option<String>, Refusal> {
+    let refuse = |reason: &str| refused("alter_table", reason.to_owned());
+    let mut rejected: Option<&str> = None;
+    for action in actions {
+        let Some((kind, payload)) = action.as_object().and_then(|object| object.iter().next())
+        else {
+            return Ok(None);
+        };
+        let recover = payload.pointer("/properties/0/0").and_then(Value::as_str)
+            == Some(RECOVER_PARTITIONS_PROPERTY);
+        let named = match kind.as_str() {
+            "AddPartition" => "ALTER TABLE ADD PARTITION",
+            "DropPartition" => "ALTER TABLE DROP PARTITION",
+            "SetProperty"
+                if recover
+                    && payload
+                        .get("properties")
+                        .and_then(Value::as_array)
+                        .is_some_and(|properties| properties.len() == 1) =>
+            {
+                "ALTER TABLE RECOVER PARTITIONS"
+            }
+            _ => {
+                return match rejected {
+                    Some(_) => Err(refuse(
+                        "no rule converts an ALTER TABLE mixing partition actions with others",
+                    )),
+                    None => Ok(None),
+                };
+            }
+        };
+        rejected = Some(named);
+        let relation = catalog.table(table, "alter_table")?;
+        match kind.as_str() {
+            "AddPartition" => {
+                let added = understood(
+                    payload,
+                    "alter_table",
+                    &["partition", "if_not_exists", "location"],
+                )?;
+                if !field(added, "location").is_null() {
+                    return Err(refuse(
+                        "no recording shows how Databricks rejects ADD PARTITION with a LOCATION",
+                    ));
+                }
+                let spec = field(added, "partition")
+                    .pointer("/partition/expressions")
+                    .and_then(Value::as_array)
+                    .map(Vec::as_slice)
+                    .unwrap_or_default();
+                spec_columns(relation, spec)?;
+            }
+            "DropPartition" => {
+                let dropped = understood(
+                    payload,
+                    "alter_table",
+                    &["partitions", "if_exists", "purge"],
+                )?;
+                if flag(dropped, "purge") {
+                    return Err(refuse(
+                        "no recording shows how Databricks rejects DROP PARTITION with PURGE",
+                    ));
+                }
+                for spec in list(dropped, "partitions") {
+                    let pairs = spec.as_array().map(Vec::as_slice).unwrap_or_default();
+                    if pairs.is_empty() {
+                        return Err(refuse("the DROP PARTITION names no partition"));
+                    }
+                    for pair in pairs {
+                        let (column, value) = match pair.as_array().map(Vec::as_slice) {
+                            Some([column, value]) => (identifier(column)?, value),
+                            _ => (String::new(), &Value::Null),
+                        };
+                        spec_value(relation, &column, value)?;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(rejected.map(|named| partition_rejected(named, table, log)))
+}
+
+/// Refuses a `PARTITION (c = literal, ...)` spec, as `=` comparisons, unless each names a partition column of `relation` with a literal value.
+fn spec_columns(relation: &Relation, spec: &[Value]) -> Result<(), Refusal> {
+    if spec.is_empty() {
+        return Err(refused(
+            "alter_table",
+            "the partition spec names no column".to_owned(),
+        ));
+    }
+    for item in spec {
+        let column = match item.pointer("/eq/left/column/name") {
+            Some(name) => identifier(name)?,
+            None => String::new(),
+        };
+        spec_value(
+            relation,
+            &column,
+            item.pointer("/eq/right").unwrap_or(&Value::Null),
+        )?;
+    }
+    Ok(())
+}
+
+/// Refuses a spec's `column = value` unless `column` is a partition column of `relation` and `value` a literal, as every recording shows.
+fn spec_value(relation: &Relation, column: &str, value: &Value) -> Result<(), Refusal> {
+    if !relation.partitioned || !laid_out(relation, column) {
+        return Err(refused(
+            "alter_table",
+            "no rule converts a partition spec naming other than the partition columns of a table the case partitioned"
+                .to_owned(),
+        ));
+    }
+    match value.get(LITERAL_KIND) {
+        Some(_) => Ok(()),
+        None => Err(refused(
+            "alter_table",
+            "no rule converts a partition spec of other than literal values".to_owned(),
+        )),
+    }
+}
+
+/// Whether `column` is one of the partition or clustering columns of `relation`, compared without case.
+fn laid_out(relation: &Relation, column: &str) -> bool {
+    relation
+        .layout
+        .iter()
+        .any(|laid| laid.eq_ignore_ascii_case(column))
 }
 
 /// `ADD COLUMN c type`, the statement form `form`: Databricks reads every existing row's new column as NULL, so a default or `NOT NULL`, which DuckDB would fill rows with, is refused. Its comment, which DuckDB is not told, relies on script_only_metadata.
