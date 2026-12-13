@@ -14,6 +14,7 @@ pub fn merge_provenance<'a>(records: impl IntoIterator<Item = &'a Provenance>) -
             .building_blocks
             .extend(record.building_blocks.iter().cloned());
         merged.typing.extend(record.typing.iter().cloned());
+        merged.estimates.extend(record.estimates.iter().cloned());
         for (divergence, constructs) in &record.divergences {
             merged
                 .divergences

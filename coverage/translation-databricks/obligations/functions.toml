@@ -676,6 +676,28 @@ cases = ["cases/translation/functions/approx-percentile.big.hand.toml#p002"]
 required = true
 
 [[obligation]]
+id = "db.functions.approx-percentile.t019"
+form = "db.functions.approx-percentile"
+kind = "type_combination"
+target = "INT"
+note = "Element 0 of approx_percentile at the fractions 0.25 and 0.75 and accuracy 100 over a permutation of 0 to 100,002, which is the 0.25 percentile: the estimate, the exact percentile_disc, the count of non-NULL values, and how many values lie below and at or below the estimate. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-percentile.big.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.approx-percentile.t020"
+form = "db.functions.approx-percentile"
+kind = "type_combination"
+target = "INT"
+note = "Element 1 of approx_percentile at the fractions 0.25 and 0.75 and accuracy 100 over a permutation of 0 to 100,002, which is the 0.75 percentile: the estimate, the exact percentile_disc, the count of non-NULL values, and how many values lie below and at or below the estimate. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-percentile.big.hand.toml#p004"]
+required = true
+
+[[obligation]]
 id = "db.functions.approx-percentile.t001"
 form = "db.functions.approx-percentile"
 kind = "type_combination"
@@ -871,6 +893,61 @@ note = "approx_top_k tracking more items than there are, whose counts all differ
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/approx-top-k.big.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.approx-top-k.t009"
+form = "db.functions.approx-top-k"
+kind = "type_combination"
+target = "INT"
+note = "approx_top_k tracking 100 items over 1,000,000 rows: 350,000 rows of 35,000 items with 10 rows each come first, then five items with 150,000, 140,000, 130,000, 120,000 and 110,000 rows, so the sketch has dropped counts before it first sees them. Each returned item with its approximate count, its exact count and the row count its error bound depends on. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-top-k.big.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.approx-top-k.t010"
+form = "db.functions.approx-top-k"
+kind = "type_combination"
+target = "INT"
+note = "approx_top_k tracking 1,000 items over the same rows as p003, with k 3: each returned item with its approximate and exact counts and the row count. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-top-k.big.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.approx-top-k.t011"
+form = "db.functions.approx-top-k"
+kind = "type_combination"
+target = "INT"
+note = "approx_top_k tracking 100 items over the rows of p003 with the 130,000-row item NULL, which approx_top_k counts as an item of its own: each returned item, NULL included, with its approximate and exact counts and the row count. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-top-k.big.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.functions.approx-top-k.t012"
+form = "db.functions.approx-top-k"
+kind = "type_combination"
+target = "INT"
+note = "approx_top_k tracking 100 items over 1,000,000 rows: five items with 150,000, 140,000, 130,000, 120,000 and 110,000 rows come first, then 350,000 rows of 35,000 items with 10 rows each, which make the sketch drop counts it already holds. Each returned item with its approximate count, its exact count and the row count its error bound depends on. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-top-k.big.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.approx-top-k.t013"
+form = "db.functions.approx-top-k"
+kind = "type_combination"
+target = "INT"
+note = "approx_top_k tracking 1,000 items over the same rows as p006, with k 3: each returned item with its approximate and exact counts and the row count. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approx-top-k.big.hand.toml#p007"]
 required = true
 
 [[obligation]]

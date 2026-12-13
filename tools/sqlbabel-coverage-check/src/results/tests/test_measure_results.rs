@@ -8,14 +8,14 @@ use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
     BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, absent_list,
     absent_list_signoff, arity_credits, citing, corrected, corrected_signoff, form_state, list,
-    list_signoff, measure, measure_tolerant, measure_with, nothing, obligation, retired,
-    retired_signoff, statement, strings, typed_credits, unfitted_problems,
+    list_signoff, measure, measure_estimated, measure_tolerant, measure_with, nothing, obligation,
+    retired, retired_signoff, statement, strings, typed_credits, unfitted_problems,
 };
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
     AbsentFunctionTestCase, ArityTestCase, CallShapeTestCase, CorrectedFormBaselineTestCase,
-    EnvironmentFaultTestCase, FixtureRefusalTestCase, FormStateTestCase, LinkTestCase,
-    ListedMatchTestCase, NotTranslatableBaselineTestCase, PendingRefusalTestCase,
+    EnvironmentFaultTestCase, EstimateFormTestCase, FixtureRefusalTestCase, FormStateTestCase,
+    LinkTestCase, ListedMatchTestCase, NotTranslatableBaselineTestCase, PendingRefusalTestCase,
     PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase, RefusedStatementTestCase,
     RetiredStatementBaselineTestCase, ToleranceProblemTestCase, ToleranceTestCase,
     TypedCallTestCase, UnfittedCaseTestCase,
@@ -957,7 +957,7 @@ fn given_a_policy_when_loading_its_tolerance_then_only_divergences_setting_ulps_
             description: "a tolerance naming forms but no constructs",
             policy: "[divergences.wide]\nforms = [\"sf.functions.iff\"]\nfloat64_ulps = 1\n",
             expected_constructs: &[],
-            expected_problem: "divergence wide sets a ULP tolerance but names no constructs",
+            expected_problem: "divergence wide sets a ULP tolerance or an estimate but names no constructs",
         },
     ];
     for test_case in test_cases {
@@ -967,7 +967,7 @@ fn given_a_policy_when_loading_its_tolerance_then_only_divergences_setting_ulps_
         let (constructs, problem) = load_tolerance(&directory.path().join("policy.toml"))
             .map_or_else(
                 |problems| (Vec::new(), problems.join("; ")),
-                |(constructs, _)| (constructs.into_iter().collect(), String::new()),
+                |(constructs, _, _)| (constructs.into_iter().collect(), String::new()),
             );
 
         assert_eq!(
@@ -1687,5 +1687,64 @@ fn given_an_unfitted_cases_list_when_measuring_then_it_must_name_exactly_the_cas
                 test_case.description
             );
         }
+    }
+}
+
+#[test]
+fn given_a_form_an_estimate_reaches_when_measuring_then_it_matches_only_within_the_estimate_once_one_differs()
+ {
+    use StatementOutcome::{MatchingWithinEstimate, MatchingWithinUlps};
+    let test_cases = [
+        EstimateFormTestCase {
+            description: "only exact matches: no case shows the estimate differing, so its requirement is unmet",
+            others: &[],
+            expected_state: ResultState::UnmetObligations,
+        },
+        EstimateFormTestCase {
+            description: "one estimate differing within its bound: matching within the estimate, never matching",
+            others: &[MatchingWithinEstimate],
+            expected_state: ResultState::MatchingWithinEstimate,
+        },
+        EstimateFormTestCase {
+            description: "within the estimate wins over within ULPs",
+            others: &[MatchingWithinEstimate, MatchingWithinUlps],
+            expected_state: ResultState::MatchingWithinEstimate,
+        },
+    ];
+    for test_case in test_cases {
+        let mut statements = vec![statement(
+            COUNT_IF_CASE,
+            StatementOutcome::Matching,
+            &["fn:COUNT_IF"],
+        )];
+        for (number, outcome) in test_case.others.iter().enumerate() {
+            let reference = format!("translation/functions/count-if.toml#t{:03}", number + 2);
+            statements.push(statement(&reference, *outcome, &["fn:COUNT_IF"]));
+        }
+
+        let report = measure_estimated(
+            statements,
+            (LINKS, &obligation(1, &citing(COUNT_IF_CASE)), ""),
+            (&["fn:COUNT_IF"], &["fn:COUNT_IF"]),
+        )
+        .expect(test_case.description);
+
+        let form = report
+            .form_results
+            .iter()
+            .find(|form| form.id == COUNT_IF)
+            .expect("form");
+        assert_eq!(
+            form.state, test_case.expected_state,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            form.unmet_obligations
+                .contains(&format!("{COUNT_IF}.estimate-differs")),
+            test_case.expected_state == ResultState::UnmetObligations,
+            "{}",
+            test_case.description
+        );
     }
 }

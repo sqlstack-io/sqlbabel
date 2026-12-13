@@ -300,3 +300,21 @@ subject = "declared-convert-refusal:to-date-pattern"
 sha256 = "f4bd9e3b3103cd68cc367a593a9837bdf0c67596d1dcfc2321c929b996650079"
 scope = "full"
 reviewed_utc = "2026-12-12T15:45:00Z"
+
+[[signoff]]
+subject = "declared-refusal:top-k-cutoff"
+sha256 = "ae5af788698f9d769c06fddac96a3c9c83278817d5714cddca35c46699f5f761"
+scope = "full"
+reviewed_utc = "2026-12-12T20:15:42Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:percentile-receipt-fraction"
+sha256 = "9e25b45dd7c9aa649ac1b5a7a0ca5375994ef44e7d832de9e27961102a65308a"
+scope = "full"
+reviewed_utc = "2026-12-12T20:15:42Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:top-k-result-column"
+sha256 = "f8550d35a6817cd404ff8fab398ba5da2e22b8f8022e63dd32336cd71a2f6441"
+scope = "full"
+reviewed_utc = "2026-12-12T20:15:42Z"

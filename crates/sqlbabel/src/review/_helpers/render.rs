@@ -91,6 +91,7 @@ fn verdict_label(verdict: &Verdict) -> String {
     match verdict {
         Verdict::Pending => "pending".to_owned(),
         Verdict::Passed => "passed".to_owned(),
+        Verdict::WithinEstimate => "passed within the estimate's bound".to_owned(),
         Verdict::Refused { .. } => "refused".to_owned(),
         Verdict::Diverged { divergence, .. } => format!("diverged as expected ({divergence})"),
         Verdict::Typed => "typed".to_owned(),
