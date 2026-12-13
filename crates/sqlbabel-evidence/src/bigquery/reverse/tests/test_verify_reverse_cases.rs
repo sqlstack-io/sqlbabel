@@ -1,6 +1,6 @@
 //! DuckDB cases verified against BigQuery's recording of their conversion: only equal rows, agreeing errors or a relied divergence's own error pass or diverge.
 
-use crate::bigquery::reverse::_helpers::reverse_result_key::reverse_result_key;
+use crate::bigquery::reverse::_helpers::reverse_result_key::{recorded_script, reverse_result_key};
 use crate::bigquery::reverse::constants::RECORDED_DIALECT;
 use crate::bigquery::reverse::tests::helpers::{picked, raised, reverse_verdict, rows, tag};
 use crate::bigquery::reverse::tests::test_types::FixedConversion;
@@ -13,28 +13,44 @@ const CONVERTED: &str = "SELECT 1 AS r";
 const PLAIN: FixedConversion = FixedConversion {
     sql: CONVERTED,
     divergences: &[],
+    setup: &[],
 };
 const INT64_RAISE: FixedConversion = FixedConversion {
     sql: CONVERTED,
     divergences: &["int64_raise"],
+    setup: &[],
 };
 const GUARDED_QUOTE: FixedConversion = FixedConversion {
     sql: "SELECT IF(1 > 0, ERROR('Integer Overflow in INT32\\'s addition'), 1) AS r",
     divergences: &["int64_raise"],
+    setup: &[],
 };
 const CASE_GUARD: FixedConversion = FixedConversion {
     sql: "SELECT IF(1 > 0, ERROR('DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery\\'s result'), 1) AS r",
     divergences: &["case_raise"],
+    setup: &[],
 };
 const CASE_GUARD_MESSAGE: &str = "DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery's result";
 const SIZE_RAISE: FixedConversion = FixedConversion {
     sql: CONVERTED,
     divergences: &["size_raise"],
+    setup: &[],
 };
 const REPEAT_TOO_LONG: &str = "Output of REPEAT exceeds max allowed output size of 1048576 bytes";
+const WITH_FUNCTION: FixedConversion = FixedConversion {
+    sql: "SELECT f(42) AS r",
+    divergences: &[],
+    setup: &["CREATE TEMP FUNCTION f(x INT64) RETURNS INT64 LANGUAGE js AS 'return x + 1'"],
+};
+const OTHER_FUNCTION: FixedConversion = FixedConversion {
+    sql: "SELECT f(42) AS r",
+    divergences: &[],
+    setup: &["CREATE TEMP FUNCTION f(x INT64) RETURNS INT64 LANGUAGE js AS 'return x + 2'"],
+};
 const GUARDED: FixedConversion = FixedConversion {
     sql: "SELECT IF(1 > 0, ERROR('Integer Overflow in INT32 addition'), 1) AS r",
     divergences: &["int64_raise"],
+    setup: &[],
 };
 
 #[test]
@@ -258,6 +274,46 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             expected_unreferenced: 0,
         },
         ReverseTestCase {
+            description: "BigQuery's rows for a conversion with setup statements, recorded as one script, equal DuckDB's",
+            query: ADD,
+            expected_divergence: None,
+            recorded: WITH_FUNCTION,
+            verified: WITH_FUNCTION,
+            answer: Some(rows("43")),
+            expected_verdict: "passed",
+            expected_errors_agree: false,
+            expected_divergence_raise: false,
+            expected_unreferenced: 0,
+        },
+        ReverseTestCase {
+            description: "a setup statement changed after BigQuery recorded the script, though the query did not",
+            query: ADD,
+            expected_divergence: None,
+            recorded: WITH_FUNCTION,
+            verified: OTHER_FUNCTION,
+            answer: Some(rows("43")),
+            expected_verdict: "pending",
+            expected_errors_agree: false,
+            expected_divergence_raise: false,
+            expected_unreferenced: 1,
+        },
+        ReverseTestCase {
+            description: "the query's recording does not answer the same query once setup statements come first",
+            query: ADD,
+            expected_divergence: None,
+            recorded: FixedConversion {
+                sql: "SELECT f(42) AS r",
+                divergences: &[],
+                setup: &[],
+            },
+            verified: WITH_FUNCTION,
+            answer: Some(rows("43")),
+            expected_verdict: "pending",
+            expected_errors_agree: false,
+            expected_divergence_raise: false,
+            expected_unreferenced: 1,
+        },
+        ReverseTestCase {
             description: "the conversion changed after BigQuery recorded it",
             query: ADD,
             expected_divergence: None,
@@ -265,6 +321,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             verified: FixedConversion {
                 sql: "SELECT 2 AS r",
                 divergences: &[],
+                setup: &[],
             },
             answer: Some(rows("43")),
             expected_verdict: "pending",
@@ -311,13 +368,13 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         );
         assert_eq!(
             (pending.source_dialect.as_str(), pending.source_sql.as_str()),
-            (RECORDED_DIALECT, test_case.recorded.sql),
+            (RECORDED_DIALECT, script(&test_case.recorded).as_str()),
             "{}",
             test_case.description
         );
         assert_eq!(
             verdict.hash,
-            reverse_result_key(&verdict.reference, test_case.verified.sql),
+            reverse_result_key(&verdict.reference, &script(&test_case.verified)),
             "{}",
             test_case.description
         );
@@ -330,6 +387,7 @@ fn given_a_conversion_picking_one_rows_value_when_verified_then_each_engines_pic
     const ROW_CHOICE: FixedConversion = FixedConversion {
         sql: "SELECT ANY_VALUE(1) AS r",
         divergences: &["row_choice"],
+        setup: &[],
     };
     let test_cases = [
         PickTestCase {
@@ -383,4 +441,25 @@ fn given_a_conversion_picking_one_rows_value_when_verified_then_each_engines_pic
             verdict.verdict
         );
     }
+}
+
+/// The script BigQuery records for `conversion`.
+fn script(conversion: &FixedConversion) -> String {
+    let setup: Vec<String> = conversion
+        .setup
+        .iter()
+        .map(|sql| (*sql).to_owned())
+        .collect();
+    recorded_script(&setup, conversion.sql)
+}
+
+#[test]
+fn given_a_conversion_with_no_setup_when_keyed_then_its_key_is_the_one_its_query_alone_had() {
+    let key = reverse_result_key("form.toml#t001", &recorded_script(&[], CONVERTED));
+    assert_eq!(
+        key,
+        crate::results::main::content_sha256::content_sha256(
+            format!("sqlbabel-reverse/1\nform.toml#t001\n{CONVERTED}").as_bytes()
+        )
+    );
 }

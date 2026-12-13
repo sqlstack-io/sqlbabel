@@ -15,6 +15,8 @@ pub(crate) struct FixedConversion {
     pub sql: &'static str,
     /// The divergences the conversion relies on.
     pub divergences: &'static [&'static str],
+    /// The setup statements it needs first, such as temporary function definitions.
+    pub setup: &'static [&'static str],
 }
 
 impl CaseConverter for FixedConversion {
@@ -27,7 +29,7 @@ impl CaseConverter for FixedConversion {
         }
         Conversion::Converted {
             sql: self.sql.to_owned(),
-            setup: Vec::new(),
+            setup: self.setup.iter().map(|sql| (*sql).to_owned()).collect(),
             provenance: Box::new(provenance),
             raises: BTreeMap::new(),
             python: None,
