@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
-    COORDINATE_DIGITS, GEOGRAPHY_RANGE_ERROR, GEOGRAPHY_SRID, GEOJSON_NUMBER_ERROR,
+    COORDINATE_DIGITS, COORDINATE_TEXT_ERROR, GEOGRAPHY_RANGE_ERROR, GEOGRAPHY_SRID,
     GEOJSON_REJECTED, GEOMETRY_BOUND, UNRECORDED_COORDINATE, UNRECORDED_SHAPE_ERROR, WKB_REJECTED,
     WKT_REJECTED,
 };
@@ -28,6 +28,39 @@ const GEOGRAPHY_EWKT_PREFIX: &str = "^SRID=4326;";
 const SRID_SHAPE_BOUND: &str = "geo_srid_shape";
 /// The SRIDs the recordings show a GEOMETRY taking from an SRID argument; another SRID raises, as no recording shows whether Databricks accepts it.
 const RECORDED_SRIDS: [u32; 3] = [0, 3857, 4326];
+/// A number as DuckDB writes it in WKT or GeoJSON.
+const DUCKDB_NUMBER: &str = r"-?[0-9][0-9.]*(e[-+]?[0-9]+)?";
+/// A number in WKT or GeoJSON text a reading takes, after letter case is folded.
+const READ_NUMBER: &str = r"-?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?";
+/// A coordinate DuckDB's WKT writes as Databricks does: zero, a decimal of exponent -2 to 2, or scientific notation of exponent 16 or more, or -10 or less.
+const SAME_COORDINATE: &str = r"-?0|-?[1-9][0-9]{0,2}(\.[0-9]+)?|-?0\.0?[1-9][0-9]*|-?[0-9](\.[0-9]+)?e(\+(1[6-9]|[2-9][0-9]|[1-9][0-9]{2})|-([1-9][0-9]|[1-9][0-9]{2}))";
+/// A coordinate of exponent 8 to 15, which DuckDB writes as a decimal and Databricks in scientific notation.
+const SCIENTIFIC_COORDINATE: &str = r"-?[1-9][0-9]{8,15}(\.[0-9]+)?";
+/// The GeoJSON members besides `type` and `coordinates` whose reading no recording shows.
+const UNREAD_MEMBERS: &str = "['bbox', 'crs', 'geometries', 'properties', 'geometry', 'features']";
+/// The lambda parameter a coordinate rewrite binds DuckDB's text of one number to.
+const NUMBER_BOUND: &str = "geo_number";
+/// The lambda parameter a coordinate rewrite binds a number's significant digits to.
+const DIGITS_BOUND: &str = "geo_digits";
+/// The lambda parameter text written with Databricks numbers binds the rewritten numbers to.
+const NUMBERS_BOUND: &str = "geo_numbers";
+/// The lambda parameters text written with Databricks numbers binds each text between numbers, and its position, to.
+const PART_BOUND: (&str, &str) = ("geo_part", "geo_index");
+/// The lambda parameter a layout binds a shape's WKT to.
+const TEXT_BOUND: &str = "geo_text";
+/// The lambda parameter a ring check binds each ring's points to.
+const RING_BOUND: &str = "geo_ring";
+
+/// How a WKT reader takes text, as the recordings show each one taking it.
+#[derive(Clone, Copy)]
+enum Reading {
+    /// ST_GEOGFROMTEXT and TO_GEOGRAPHY: a recorded shape's own text, up to spaces around parentheses and commas.
+    Geography,
+    /// TO_GEOMETRY: as a GEOGRAPHY reading, and up to letter case and runs of spaces, as the recordings show Databricks reading `point ( 1   2 )`.
+    Geometry,
+    /// ST_GEOMFROMTEXT and ST_GEOMFROMWKT: as a GEOMETRY reading, also of the shapes whose text the recordings show, with coordinates compared by value, as they show Databricks reading `1e20`.
+    GeometryText,
+}
 
 /// The rewrite of the geometry function `name`, `None` when none handles it.
 pub(crate) fn geometry_rewrite(name: &str) -> Option<Rewrite> {
@@ -93,12 +126,16 @@ fn from_wkt(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitted> {
     }
     let s = SOURCE_BOUND;
     let shape = format!("TRY_CAST({s} AS GEOMETRY)");
+    let reading = match shape_type {
+        DatabricksType::Geometry(_) => Reading::GeometryText,
+        _ => Reading::Geography,
+    };
     Some(read(
         &text.sql,
         (&wkt_rejected(s), &rejected(WKT_REJECTED)),
         &format!(
             "(CASE WHEN {} THEN {} ELSE {} END)",
-            wkt_read(s, &shape, matches!(shape_type, DatabricksType::Geometry(_))),
+            wkt_read(s, &shape, reading),
             wkt_in_range(&shape, &shape_type),
             raise(UNRECORDED_SHAPE_ERROR)
         ),
@@ -155,6 +192,10 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
     let [value] = values else { return None };
     let s = SOURCE_BOUND;
     let any_geometry = shape_type == DatabricksType::Geometry(None);
+    let reading = match any_geometry {
+        true => Reading::Geometry,
+        false => Reading::Geography,
+    };
     let text = match any_geometry {
         true => format!("regexp_replace({s}, '{EWKT_PREFIX}', '')"),
         false => format!("regexp_replace({s}, '{GEOGRAPHY_EWKT_PREFIX}', '')"),
@@ -176,7 +217,7 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
                 WKT_REJECTED,
                 format!(
                     "(CASE WHEN {} THEN {} WHEN {} THEN {} ELSE {} END)",
-                    wkt_read(&text, &wkt, any_geometry),
+                    wkt_read(&text, &wkt, reading),
                     in_range(&wkt, &shape_type),
                     geojson_read(s, &geojson),
                     in_range(&geojson, &shape_type),
@@ -209,7 +250,7 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
              THEN CAST(regexp_extract({s}, '{EWKT_PREFIX}', 1) AS INTEGER) WHEN {} THEN 0 \
              ELSE {GEOGRAPHY_SRID} END)[1]",
             value.sql,
-            wkt_read(&text, &wkt, true)
+            wkt_read(&text, &wkt, Reading::Geometry)
         ),
         _ => "0".to_owned(),
     };
@@ -264,14 +305,16 @@ fn with_srid(shape: &Emitted, srid: &Emitted, shape_first: bool) -> Option<Emitt
     })
 }
 
-/// `ST_ASTEXT(g)` or `ST_ASWKT(g)`: the shape's WKT as Databricks writes it, without a space before a parenthesis or after a comma, for whole-number coordinates only.
+/// `ST_ASTEXT(g)` or `ST_ASWKT(g)`: the shape's WKT as Databricks writes it, for a shape whose text the recordings show, raising for a coordinate whose text no recording shows.
 fn as_text(values: &[Emitted]) -> Option<Emitted> {
     let [shape] = values else { return None };
     shape.data_type.is_shape().then(|| {
+        let g = GEOMETRY_BOUND;
+        let text = format!("ST_AsText({g})");
         written(
             shape,
-            &databricks_wkt(GEOMETRY_BOUND),
-            &written_alike(GEOMETRY_BOUND),
+            &databricks_numbers(&layout(&text), &text),
+            &recorded_text(g),
             DatabricksType::String,
         )
     })
@@ -286,7 +329,7 @@ pub(crate) fn geography_result(sql: &str) -> String {
         ),
         &format!(
             "'SRID={GEOGRAPHY_SRID};' || {}",
-            databricks_wkt(GEOMETRY_BOUND)
+            spaced(&format!("ST_AsText({GEOMETRY_BOUND})"))
         ),
         &written_alike(GEOMETRY_BOUND),
         DatabricksType::String,
@@ -294,9 +337,46 @@ pub(crate) fn geography_result(sql: &str) -> String {
     .sql
 }
 
-/// The WKT of `shape` as Databricks writes it: without a space before a parenthesis or after a comma.
-fn databricks_wkt(shape: &str) -> String {
-    format!("replace(replace(ST_AsText({shape}), ', ', ','), ' (', '(')")
+/// The WKT `text` of a recorded shape as Databricks writes it: without a space before a parenthesis or after a comma.
+fn spaced(text: &str) -> String {
+    format!("replace(replace({text}, ', ', ','), ' (', '(')")
+}
+
+/// The WKT `text` DuckDB writes laid out as Databricks writes it, its numbers as DuckDB writes them: without a space after a comma or between a shape's name and its parenthesis, which stays after Z, and each point of a MULTIPOINT in its own parentheses.
+fn layout(text: &str) -> String {
+    let t = TEXT_BOUND;
+    format!(
+        "list_transform([regexp_replace(replace({text}, ', ', ','), \
+         '(POINT|LINESTRING|POLYGON|MULTIPOINT|GEOMETRYCOLLECTION) \\(', '\\1(', 'g')], lambda {t}: \
+         CASE WHEN starts_with({t}, 'MULTIPOINT(') \
+         THEN 'MULTIPOINT((' || replace(substr({t}, 12, length({t}) - 12), ',', '),(') || '))' ELSE {t} END)[1]"
+    )
+}
+
+/// The text `text` with each of its numbers replaced by Databricks's text of the coordinate at the same place in the WKT `wkt`, which lists the same coordinates in the same order.
+fn databricks_numbers(text: &str, wkt: &str) -> String {
+    let (numbers, n) = (NUMBERS_BOUND, NUMBER_BOUND);
+    let (part, index) = PART_BOUND;
+    format!(
+        "list_transform([list_transform(regexp_extract_all({wkt}, '{DUCKDB_NUMBER}'), lambda {n}: {})], \
+         lambda {numbers}: array_to_string(list_transform(regexp_split_to_array({text}, '{DUCKDB_NUMBER}'), \
+         lambda {part}, {index}: {part} || coalesce({numbers}[{index}], '')), ''))[1]",
+        databricks_number(n)
+    )
+}
+
+/// Databricks's text of the coordinate DuckDB's WKT writes as `n`: the same where they agree, scientific notation with a two-digit exponent for an exponent of 8 to 15, and a raise for an exponent of -9 to -3 or 3 to 7, whose text no recording shows.
+fn databricks_number(n: &str) -> String {
+    let d = DIGITS_BOUND;
+    format!(
+        "CASE WHEN regexp_full_match({n}, '{SAME_COORDINATE}') THEN {n} \
+         WHEN regexp_full_match({n}, '{SCIENTIFIC_COORDINATE}') \
+         THEN list_transform([rtrim(replace(replace({n}, '-', ''), '.', ''), '0')], lambda {d}: \
+         (CASE WHEN starts_with({n}, '-') THEN '-' ELSE '' END) || left({d}, 1) \
+         || (CASE WHEN length({d}) > 1 THEN '.' || substr({d}, 2) ELSE '' END) \
+         || 'e+' || lpad(CAST(length(regexp_extract({n}, '[0-9]+')) - 1 AS VARCHAR), 2, '0'))[1] \
+         ELSE CAST(error('{COORDINATE_TEXT_ERROR}') AS VARCHAR) END"
+    )
 }
 
 /// Whether Databricks writes `shape` as DuckDB does once spaced alike: a recorded shape of whole-number coordinates.
@@ -317,19 +397,15 @@ fn as_wkb(values: &[Emitted]) -> Option<Emitted> {
     })
 }
 
-/// `ST_ASGEOJSON(g)`: the shape's GeoJSON as Databricks writes it, for whole-number coordinates only.
+/// `ST_ASGEOJSON(g)`: the shape's GeoJSON as Databricks writes it, DuckDB's with each number written as Databricks writes the coordinate, for a shape whose text the recordings show.
 fn as_geojson(values: &[Emitted]) -> Option<Emitted> {
     let [shape] = values else { return None };
     shape.data_type.is_shape().then(|| {
         let g = GEOMETRY_BOUND;
         written(
             shape,
-            &format!(
-                "CASE WHEN {} THEN {} ELSE CAST(error('{GEOJSON_NUMBER_ERROR}') AS VARCHAR) END",
-                whole_coordinates(g),
-                geojson_text(g)
-            ),
-            &recorded(g),
+            &databricks_numbers(&format!("ST_AsGeoJSON({g})"), &format!("ST_AsText({g})")),
+            &recorded_text(g),
             DatabricksType::String,
         )
     })
@@ -408,18 +484,47 @@ fn wkb_rejected(b: &str) -> String {
     format!("(octet_length({b}) < 5 OR left(hex({b}), 2) NOT IN ('00', '01'))")
 }
 
-/// Whether the WKT text `s` reads as `shape`, a recorded shape, both written alike: `s` is the shape's own text up to spaces around parentheses and commas, and, for a GEOMETRY where `widened`, letter case and runs of spaces, as the recordings show Databricks reading `point ( 1   2 )`.
-fn wkt_read(s: &str, shape: &str, widened: bool) -> String {
-    let text = match widened {
-        true => format!(
-            "upper(regexp_replace(regexp_replace({s}, ' +', ' ', 'g'), ' *([(),]) *', '\\1', 'g'))"
+/// Whether the WKT text `s` reads as `shape`, both written alike as `reading` takes text.
+fn wkt_read(s: &str, shape: &str, reading: Reading) -> String {
+    let normalized = |text: &str| match reading {
+        Reading::Geography => format!("regexp_replace({text}, ' *([(),]) *', '\\1', 'g')"),
+        Reading::Geometry | Reading::GeometryText => format!(
+            "upper(regexp_replace(regexp_replace({text}, ' +', ' ', 'g'), ' *([(),]) *', '\\1', 'g'))"
         ),
-        false => format!("regexp_replace({s}, ' *([(),]) *', '\\1', 'g')"),
     };
+    let text = normalized(s);
+    let (recorded, alike) = match reading {
+        Reading::GeometryText => {
+            let own = normalized(&layout(&format!("ST_AsText({shape})")));
+            (
+                recorded_text(shape),
+                format!(
+                    "{} = {} AND {} = {}",
+                    skeleton(&text),
+                    skeleton(&own),
+                    coordinates(&text),
+                    coordinates(&own)
+                ),
+            )
+        }
+        Reading::Geography | Reading::Geometry => (
+            recorded(shape),
+            format!("{text} = {}", spaced(&format!("ST_AsText({shape})"))),
+        ),
+    };
+    format!("coalesce({shape} IS NOT NULL AND {recorded} AND {alike}, FALSE)")
+}
+
+/// The text `text` with each number replaced by `#`, to compare shapes apart from their numbers.
+fn skeleton(text: &str) -> String {
+    format!("regexp_replace({text}, '{READ_NUMBER}', '#', 'g')")
+}
+
+/// The numbers of the text `text`, as DOUBLEs.
+fn coordinates(text: &str) -> String {
+    let n = NUMBER_BOUND;
     format!(
-        "coalesce({shape} IS NOT NULL AND {} AND {text} = {}, FALSE)",
-        recorded(shape),
-        databricks_wkt(shape)
+        "list_transform(regexp_extract_all({text}, '{READ_NUMBER}'), lambda {n}: TRY_CAST({n} AS DOUBLE))"
     )
 }
 
@@ -445,19 +550,21 @@ fn big_endian(hex: &str) -> String {
     format!("array_to_string(list_reverse(regexp_extract_all({hex}, '..')), '')")
 }
 
-/// Whether the GeoJSON text `s` reads as `shape`, a recorded shape of whole-number coordinates whose Databricks GeoJSON `s` is.
+/// Whether the GeoJSON text `s` reads as `shape`, a recorded shape: `s` has its type and its coordinates, nested alike and equal in value, in members in any order, beside no member whose reading no recording shows, as the recordings show Databricks reading `{"coordinates":[1.5,-2.25],"type":"Point","extra":1}`. DuckDB evaluates every operand of AND, so text that is no JSON reaches the JSON functions as `{}`.
 fn geojson_read(s: &str, shape: &str) -> String {
+    let own = format!("ST_AsGeoJSON({shape})");
+    let json = format!("(CASE WHEN json_valid({s}) THEN {s} ELSE '{{}}' END)");
+    let nested = |json: &str| format!("CAST(json_extract({json}, '$.coordinates') AS VARCHAR)");
     format!(
-        "coalesce({shape} IS NOT NULL AND {} AND {} AND {} = {s}, FALSE)",
+        "coalesce({shape} IS NOT NULL AND {} AND NOT list_has_any(json_keys({json}), {UNREAD_MEMBERS}) \
+         AND json_extract_string({json}, '$.type') = json_extract_string({own}, '$.type') \
+         AND {} = {} AND {} = {}, FALSE)",
         recorded(shape),
-        whole_coordinates(shape),
-        geojson_text(shape)
+        skeleton(&nested(&json)),
+        skeleton(&nested(&own)),
+        coordinates(&nested(&json)),
+        coordinates(&nested(&own))
     )
-}
-
-/// The GeoJSON of `shape` as Databricks writes whole-number coordinates: without DuckDB's `.0`.
-fn geojson_text(shape: &str) -> String {
-    format!("regexp_replace(ST_AsGeoJSON({shape}), '([0-9])\\.0([],])', '\\1\\2', 'g')")
 }
 
 /// Whether `shape` is one whose reading and writing the recordings show: a two-dimensional POINT, a LINESTRING of two or more points, or a POLYGON of one closed ring of four or more points, its coordinates written as plain decimals of at most COORDINATE_DIGITS significant digits.
@@ -473,6 +580,25 @@ fn recorded(shape: &str) -> String {
          AND NOT list_bool_or(list_transform(regexp_extract_all({text}, '[^ (),A-Z]+'), lambda {c}: \
          regexp_matches({c}, '{UNRECORDED_COORDINATE}') \
          OR length(ltrim(regexp_replace({c}, '[^0-9]', '', 'g'), '0')) > {COORDINATE_DIGITS})))"
+    )
+}
+
+/// Whether `shape` is one whose WKT and GeoJSON the recordings show Databricks reading and writing: a recorded shape's kind, a POLYGON with holes, its every ring closed and of four or more points, a MULTIPOINT, a GEOMETRYCOLLECTION of POINTs and LINESTRINGs, an empty POINT or a POINT with a Z coordinate, its coordinates finite.
+fn recorded_text(shape: &str) -> String {
+    let text = format!("ST_AsText({shape})");
+    let point = "[^ (),]+ [^ (),]+";
+    let ring = format!("\\(({point}, ){{3,}}{point}\\)");
+    let member = format!("(POINT \\({point}\\)|LINESTRING \\({point}(, {point})+\\))");
+    let r = RING_BOUND;
+    format!(
+        "((regexp_full_match({text}, 'POINT (\\({point}\\)|Z \\({point} [^ (),]+\\)|EMPTY)') \
+         OR regexp_full_match({text}, 'LINESTRING \\({point}(, {point})+\\)') \
+         OR regexp_full_match({text}, 'MULTIPOINT \\({point}(, {point})*\\)') \
+         OR regexp_full_match({text}, 'GEOMETRYCOLLECTION \\({member}(, {member})*\\)') \
+         OR (regexp_full_match({text}, 'POLYGON \\({ring}(, {ring})*\\)') \
+         AND list_bool_and(list_transform(regexp_extract_all({text}, '\\(([^()]+)\\)', 1), lambda {r}: \
+         string_split({r}, ', ')[1] = string_split({r}, ', ')[-1])))) \
+         AND NOT regexp_matches({text}, 'nan|inf'))"
     )
 }
 
