@@ -1011,3 +1011,42 @@ fn given_a_reading_of_duckdbs_session_zone_when_converted_then_it_records_the_ut
         );
     }
 }
+
+#[test]
+fn given_a_try_form_over_text_when_converted_then_it_refuses_or_never_raises() {
+    let fixture = "WITH input AS (SELECT 1 AS ordinal, CAST('nope' AS VARCHAR) AS t) ";
+    let forms = [
+        "TRY_CAST(t AS BOOLEAN)",
+        "TRY_CAST(t AS TINYINT)",
+        "TRY_CAST(t AS INTEGER)",
+        "TRY_CAST(t AS BIGINT)",
+        "TRY_CAST(t AS HUGEINT)",
+        "TRY_CAST(t AS UTINYINT)",
+        "TRY_CAST(t AS UBIGINT)",
+        "TRY_CAST(t AS DOUBLE)",
+        "TRY_CAST(t AS DECIMAL(10, 2))",
+        "TRY_CAST(t AS DATE)",
+        "TRY_CAST(t AS TIME)",
+        "TRY_CAST(t AS TIMESTAMP)",
+        "TRY_CAST(t AS TIMESTAMP_NS)",
+        "TRY_CAST(t AS UUID)",
+        "TRY_CAST(t AS BLOB)",
+        "TRY(CAST(t AS INTEGER))",
+        "try_strptime(t, '%Y-%m-%d')",
+        "try_strptime(t, ['%Y-%m-%d', '%d/%m/%Y'])",
+    ];
+    for form in forms {
+        let Ok(converted) = analyze(
+            &format!("{fixture}SELECT {form} AS r FROM input"),
+            DuckdbOptions::default(),
+        ) else {
+            continue;
+        };
+        assert!(
+            !converted.sql.contains("ERROR(")
+                && !converted.provenance.divergences.contains_key("text_raise"),
+            "{form} must return NULL where DuckDB does, never raise: {}",
+            converted.sql
+        );
+    }
+}

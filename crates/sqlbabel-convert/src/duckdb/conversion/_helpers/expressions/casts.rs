@@ -32,7 +32,8 @@ use crate::duckdb::conversion::constants::{
     INTEGER_DIVISION_OPERATOR, INTEGER_OVERFLOW_ERROR, JSON_DECIMAL_MAX_SCALE,
     JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS, JSON_NUMBER_KIND_ERROR,
     JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
-    STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND, UUID_HEX_DIGITS,
+    STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND, TRY_TEXT_REFUSAL, TRY_UNIT_REFUSAL,
+    UUID_HEX_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -42,8 +43,6 @@ const DEFAULT_DECIMAL: (u8, u8) = (18, 3);
 const INTEGER_TEXT_ERROR: &str = "Bad int64 value";
 /// A guard's message where DuckDB raises on text it cannot read as a BLOB, worded as DuckDB's own error.
 const BLOB_TEXT_ERROR: &str = "Conversion Error: Invalid hex escape code encountered in string -> blob conversion: the text holds a non-ASCII character or a backslash starting no \\xHH escape";
-/// Why a guard raises on number text DuckDB may read and BigQuery cannot read alike.
-const UNREAD_TEXT: &str = "DuckDB reads this number text, with an underscore, a 0b prefix, 30 digits in a row or an exponent past 9, where BigQuery cannot read it alike";
 /// Why a guard raises on DECIMAL text DuckDB may read and BigQuery cannot read alike.
 const UNREAD_DECIMAL_TEXT: &str = "DuckDB reads this DECIMAL text, with an underscore, 30 digits in a row or a number with an exponent, where BigQuery cannot read it alike";
 /// The most digits after the point a NUMERIC holds.
@@ -63,6 +62,9 @@ fn unread_text_pattern(integer: bool) -> &'static str {
 pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, kind, &["this", "to"])?;
     if let Some(unit) = unit_type(field(node, "to")) {
+        if kind == TRY_CAST_KIND {
+            return Err(refused("try_cast", TRY_UNIT_REFUSAL.to_owned()));
+        }
         let value = expression(field(node, "this"), site)?;
         let _rule = site.log.rule(CAST_RULE);
         return unit_cast(value, unit, site);
@@ -316,6 +318,7 @@ pub(crate) fn converted(
         },
         (DuckdbType::Varchar, target) if target.is_temporal() => match &value.constant {
             Some(Constant::Text(text)) => temporal_text(text, target, site),
+            _ if try_cast => Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned())),
             _ if target == DuckdbType::TimestampTz => Err(refused(
                 "cast",
                 "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
@@ -463,36 +466,7 @@ fn to_integer(
             };
             Ok(bounded(format!("CAST({} AS INT64)", value.sql), target, bounds, site))
         }
-        DuckdbType::Varchar => {
-            site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
-            let x = &value.sql;
-            let wide = low < i128::from(i64::MIN) || high > i128::from(i64::MAX);
-            let overflowed = format!("ERROR({})", string_literal(&overflow));
-            let hex = format!(r"SAFE_CAST(LTRIM({x}, ' \t\n\v\f\r') AS INT64)");
-            let read = format!("ROUND(SAFE_CAST({x} AS BIGNUMERIC))");
-            let (hex, number) = match wide {
-                true => (
-                    format!("IFNULL({hex}, {overflowed})"),
-                    format!(
-                        "WITH(n AS {read}, IF(n NOT BETWEEN {} AND {}, {overflowed}, CAST(n AS INT64)))",
-                        i64::MIN,
-                        i64::MAX
-                    ),
-                ),
-                false => (hex, format!("SAFE_CAST({read} AS INT64)")),
-            };
-            let mut sql = format!(
-                r"IF(REGEXP_CONTAINS({x}, r'\A[ \t\n\v\f\r]*0[xX][0-9a-fA-F]+\z'), {hex}, IF(REGEXP_CONTAINS({x}, {}), ERROR({}), {number}))",
-                unread_text_pattern(true),
-                string_literal(&format!("{INTEGER_TEXT_ERROR}: {UNREAD_TEXT}"))
-            );
-            if low == 0 {
-                sql = format!(
-                    r"IF(REGEXP_CONTAINS({x}, r'\A[ \t\n\v\f\r]*-') AND NOT REGEXP_CONTAINS({x}, r'\A[ \t\n\v\f\r]*-0+\z'), NULL, {sql})"
-                );
-            }
-            Ok(bounded(sql, target, Bounds { low, high, outside: outcome }, site))
-        }
+        DuckdbType::Varchar => Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned())),
         DuckdbType::Double => Err(outside(
             "cast",
             "DuckDB rounds a DOUBLE half to even when casting it to an integer and BigQuery half away from zero, and they raise different errors for NaN and infinities".to_owned(),
@@ -608,17 +582,14 @@ fn to_decimal(
                 false => Ok(limited(sql, target, whole, outcome)),
             }
         }
+        DuckdbType::Varchar if try_cast => Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned())),
         DuckdbType::Varchar
             if scale <= NUMERIC_SCALE && precision - scale <= NUMERIC_WHOLE_DIGITS =>
         {
             site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
             let x = &value.sql;
-            let cast = match try_cast {
-                true => "SAFE_CAST",
-                false => "CAST",
-            };
             let sql = format!(
-                "IF(REGEXP_CONTAINS({x}, {}), ERROR({}), ROUND({cast}({x} AS BIGNUMERIC), {scale}))",
+                "IF(REGEXP_CONTAINS({x}, {}), ERROR({}), ROUND(CAST({x} AS BIGNUMERIC), {scale}))",
                 unread_text_pattern(false),
                 string_literal(&format!("Bad BIGNUMERIC value: {UNREAD_DECIMAL_TEXT}"))
             );

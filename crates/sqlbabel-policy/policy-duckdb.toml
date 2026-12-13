@@ -180,11 +180,11 @@ reason = "DuckDB sums DECIMAL values into a DECIMAL(38, s), which holds up to 38
 native_errors = ["numeric overflow*", "Error in SUM aggregation: numeric overflow*"]
 
 [divergences.text_raise]
-constructs = ["node:cast", "fn:strptime", "fn:try_strptime"]
+constructs = ["node:cast", "fn:strptime"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a time than DuckDB's: it rejects '1.5' and '1e3' as integers, '1_000' as any number, 't', 'yes' and '1' as booleans, and a date or time with a missing seconds field, a space around it, an offset DuckDB ignores or more than six digits after the point. Text both read converts to the same value; text only DuckDB reads raises. The failure is loud, never a wrong value."
+reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a time than DuckDB's: it rejects '1.5' and '1e3' as integers, '1_000' as any number, 't', 'yes' and '1' as booleans, and a date or time with a missing seconds field, a space around it, an offset DuckDB ignores or more than six digits after the point. Text both read converts to the same value; text only DuckDB reads raises. The failure is loud, never a wrong value. TRY_CAST and try_strptime never rely on it, since they return NULL where DuckDB cannot read the text: they convert only text known when converting."
 native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Bad BIGNUMERIC value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
 
 [divergences.int64_raise]

@@ -24,8 +24,8 @@ use crate::duckdb::conversion::constants::{
     NON_FINITE_INTERVAL_DIVERGENCE, PARSE_LOOSE_ERROR, PARSE_RANGE_ERROR, PARSE_REJECTED_ERROR,
     REPEAT_LOOKAHEAD_HOURS, SECONDS_PER_MINUTE, SECONDS_RANGE_ERROR, SESSION_ZONE_DIVERGENCE,
     TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR, TEMPORAL_RULE, TEXT_RAISE_DIVERGENCE,
-    TIME_RANGE_ERROR, TRY_STRPTIME_FUNCTION, UNKNOWN_ZONE, UTC_ZONE, ZONE_NAME_DIVERGENCE,
-    ZONE_NAME_ERROR, ZONE_NAME_TEXT,
+    TIME_RANGE_ERROR, TRY_STRPTIME_FUNCTION, TRY_TEXT_REFUSAL, UNKNOWN_ZONE, UTC_ZONE,
+    ZONE_NAME_DIVERGENCE, ZONE_NAME_ERROR, ZONE_NAME_TEXT,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -1020,7 +1020,7 @@ fn pattern(format: &str) -> Option<Pattern> {
     })
 }
 
-/// `strptime(text, formats)` and `try_strptime(text, formats)`: text of a format's strict shape parsed by BigQuery, which reads it as DuckDB does; text DuckDB may read only loosely raises; text neither reads raises for `strptime` and is NULL for `try_strptime`.
+/// `strptime(text, formats)` and `try_strptime(text, formats)`: text of a format's strict shape parsed by BigQuery, which reads it as DuckDB does; text DuckDB may read only loosely raises, and so does text neither reads. `try_strptime` converts only known text, since DuckDB returns NULL for text it cannot read, where the strict and loose shapes cannot tell which.
 pub(crate) fn parsed(
     name: &str,
     text: &Emitted,
@@ -1064,23 +1064,18 @@ pub(crate) fn parsed(
     {
         return Ok(computed(sql, data_type, true));
     }
+    if name == TRY_STRPTIME_FUNCTION {
+        return Err(refused_function(name, TRY_TEXT_REFUSAL.to_owned()));
+    }
     site.log.divergence(TEXT_RAISE_DIVERGENCE, name);
-    let trying = name == TRY_STRPTIME_FUNCTION;
     let raise = |message: &str| range_error(data_type, message);
-    let mut chain = match trying {
-        true => format!("CAST(NULL AS {})", data_type.bigquery_name()),
-        false => raise(PARSE_REJECTED_ERROR),
-    };
-    let single = patterns.len() == 1;
+    let mut chain = raise(PARSE_REJECTED_ERROR);
     for (index, pattern) in patterns.iter().enumerate().rev() {
         let parsed = format!("{parse}({}, s)", string_literal(&pattern.bigquery));
-        let hit = match trying && single {
-            true => parsed,
-            false => format!(
-                "WITH(p{index} AS {parsed}, IF(p{index} IS NULL, {}, p{index}))",
-                raise(PARSE_RANGE_ERROR)
-            ),
-        };
+        let hit = format!(
+            "WITH(p{index} AS {parsed}, IF(p{index} IS NULL, {}, p{index}))",
+            raise(PARSE_RANGE_ERROR)
+        );
         chain = format!(
             "IF(REGEXP_CONTAINS(s, r'{}'), {hit}, IF(REGEXP_CONTAINS(s, r'{}'), {}, {chain}))",
             pattern.strict,
