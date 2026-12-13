@@ -255,7 +255,7 @@ fn variable_name(node: &Value) -> Result<String, Refusal> {
 }
 
 /// Whether `node` is one literal: a number, possibly negated, a string, a boolean or NULL.
-fn is_literal(node: &Value) -> bool {
+pub(crate) fn is_literal(node: &Value) -> bool {
     match node_kind(node) {
         Some(("literal" | "boolean" | "null", _)) => true,
         Some(("neg", payload)) => matches!(

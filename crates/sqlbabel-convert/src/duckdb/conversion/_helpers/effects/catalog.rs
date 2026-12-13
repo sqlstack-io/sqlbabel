@@ -22,6 +22,29 @@ pub(crate) struct Table {
     pub(crate) columns: Columns,
     /// Whether it is a view, which no statement writes rows to.
     pub(crate) view: bool,
+    /// What each column's BigQuery definition holds besides its name and type, in the order of `columns`.
+    pub(crate) options: Vec<ColumnOptions>,
+}
+
+/// A column's `NOT NULL` and constant `DEFAULT`, as BigQuery SQL.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ColumnOptions {
+    pub(crate) not_null: bool,
+    pub(crate) default: Option<String>,
+}
+
+impl ColumnOptions {
+    /// The options as written after a column's type, such as ` NOT NULL DEFAULT 1`.
+    pub(crate) fn suffix(&self) -> String {
+        let mut sql = String::new();
+        if self.not_null {
+            sql.push_str(" NOT NULL");
+        }
+        if let Some(default) = &self.default {
+            sql.push_str(&format!(" DEFAULT {default}"));
+        }
+        sql
+    }
 }
 
 /// Everything the case's statements made so far.
@@ -39,6 +62,23 @@ pub(crate) struct Catalog {
     pub(crate) begun: bool,
     /// Whether a transaction is open.
     pub(crate) transaction: bool,
+    /// The statements the script prepared, in the order it prepared them.
+    pub(crate) prepared: Vec<Prepared>,
+}
+
+/// A statement `PREPARE` named, lowercase, with its parameters in the order DuckDB numbers them.
+#[derive(Clone, Debug)]
+pub(crate) struct Prepared {
+    pub(crate) name: String,
+    pub(crate) parameters: Vec<Parameter>,
+}
+
+/// A parameter of a prepared statement: DuckDB's key, its number or its name; the BigQuery parameter written for it; and the column it fills, whose type DuckDB gives it.
+#[derive(Clone, Debug)]
+pub(crate) struct Parameter {
+    pub(crate) key: String,
+    pub(crate) name: String,
+    pub(crate) column: (String, DuckdbType),
 }
 
 /// A variable `SET VARIABLE` gave a literal: its name, lowercase, the literal it holds now, and the type it was declared with.
@@ -56,6 +96,13 @@ impl Catalog {
         self.variables
             .iter()
             .find(|variable| variable.name.eq_ignore_ascii_case(name))
+    }
+
+    /// The statement `name` names, matched without case as DuckDB matches it.
+    pub(crate) fn prepared(&self, name: &str) -> Option<&Prepared> {
+        self.prepared
+            .iter()
+            .find(|prepared| prepared.name.eq_ignore_ascii_case(name))
     }
 
     /// Gives the declared variable `name` the literal `value`.

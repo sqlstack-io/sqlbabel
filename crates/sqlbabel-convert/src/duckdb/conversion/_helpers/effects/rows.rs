@@ -4,8 +4,9 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::effects::catalog::{
-    Catalog, Table, object_name, path, qualified, relation,
+    Catalog, Parameter, Table, object_name, path, qualified, relation,
 };
+use crate::duckdb::conversion::_helpers::effects::prepared::bind;
 use crate::duckdb::conversion::_helpers::effects::statements::{
     Context, condition, joined, named, read_relation, stored_value, value,
 };
@@ -24,6 +25,27 @@ pub(crate) fn insert(
     payload: &Value,
     catalog: &Catalog,
     context: Context<'_>,
+) -> Result<String, Refusal> {
+    inserted(payload, catalog, context, None)
+}
+
+/// `insert` of the statement `PREPARE` holds, with each parameter that is a whole value of a VALUES row written as a BigQuery named parameter of the type of the column it fills, as DuckDB types it; those parameters in the order DuckDB numbers them. A parameter anywhere else is refused.
+pub(crate) fn prepared_insert(
+    payload: &Value,
+    catalog: &Catalog,
+    context: Context<'_>,
+) -> Result<(String, Vec<Parameter>), Refusal> {
+    let mut parameters = Vec::new();
+    let sql = inserted(payload, catalog, context, Some(&mut parameters))?;
+    Ok((sql, parameters))
+}
+
+/// `insert`, with the parameters of a prepared statement bound in `parameters` where one is given.
+fn inserted(
+    payload: &Value,
+    catalog: &Catalog,
+    context: Context<'_>,
+    mut parameters: Option<&mut Vec<Parameter>>,
 ) -> Result<String, Refusal> {
     let node = understood(payload, "insert", &["table", "columns", "query", "by_name"])?;
     let name = qualified(field(node, "table"))?;
@@ -58,16 +80,18 @@ pub(crate) fn insert(
                     ),
                 ));
             }
-            let stored = items
-                .iter()
-                .zip(&columns)
-                .map(|(item, (column, data_type))| {
-                    stored_value(
+            let mut stored: Vec<String> = Vec::new();
+            for (item, (column, data_type)) in items.iter().zip(&columns) {
+                stored.push(match (node_kind(item), parameters.as_deref_mut()) {
+                    (Some(("parameter", parameter)), Some(bound)) => {
+                        bind(parameter, (column, *data_type), bound)?
+                    }
+                    _ => stored_value(
                         &value(item, &Scope::default(), context)?,
                         (column, *data_type),
-                    )
-                })
-                .collect::<Result<Vec<String>, Refusal>>()?;
+                    )?,
+                });
+            }
             rows.push(format!("({})", stored.join(", ")));
         }
         return Ok(format!(

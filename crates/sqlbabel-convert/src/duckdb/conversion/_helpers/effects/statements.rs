@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::effects::catalog::{Catalog, Table, path, qualified};
+use crate::duckdb::conversion::_helpers::effects::prepared::{execute, prepare};
 use crate::duckdb::conversion::_helpers::effects::rows::{delete, insert, merge, truncate, update};
 use crate::duckdb::conversion::_helpers::effects::session::{
     begin, finish, reads_variable, reset_variable, set_variable, with_variables,
@@ -15,11 +16,11 @@ use crate::duckdb::conversion::_helpers::effects::tables::{
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::queries::relations::{add_source, sourced};
 use crate::duckdb::conversion::_helpers::support::scope::{Scope, Site};
-use crate::duckdb::conversion::_helpers::support::text::quoted;
+use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{EFFECT_RULE, PARAMETER_REFUSAL};
+use crate::duckdb::conversion::constants::EFFECT_RULE;
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted};
 
 /// Where an effect statement is converted: the rules' record and what the caller allows.
@@ -48,9 +49,8 @@ pub(crate) fn effect_statement(
                 "BigQuery renames a table, a clone or a snapshot but not a view, and no one statement makes the view again under the new name".to_owned(),
             ));
         }
-        Some((kind @ ("prepare" | "execute"), _)) => {
-            return Err(refused(kind, PARAMETER_REFUSAL.to_owned()));
-        }
+        Some(("prepare", payload)) => return prepare(payload, catalog, context),
+        Some(("execute", payload)) => return execute(payload, catalog, context),
         Some((
             kind @ ("create_table" | "create_view" | "create_schema" | "alter_table" | "drop_table"
             | "drop_view"),
@@ -140,11 +140,17 @@ pub(crate) fn value(
     )
 }
 
-/// `value` as BigQuery SQL storing in a column of type `column`, which holds it as DuckDB does: the same type, NULL, a narrower integer, or an integer literal within the column's range; else a refusal naming the column.
+/// `value` as BigQuery SQL storing in a column of type `column`, which holds it as DuckDB does: the same type, NULL, a narrower integer, an integer literal within the column's range, or a DECIMAL literal a DOUBLE holds exactly; else a refusal naming the column.
 pub(crate) fn stored_value(
     value: &Emitted,
     (name, column): (&str, DuckdbType),
 ) -> Result<String, Refusal> {
+    if let (Some(Constant::Decimal(unscaled)), DuckdbType::Decimal { scale, .. }, DuckdbType::Double) =
+        (&value.constant, value.data_type, column)
+        && let Some(exact) = exact_double(*unscaled, scale)
+    {
+        return Ok(constant_sql(&Constant::Double(exact), DuckdbType::Double));
+    }
     let fits = match (value.data_type, column) {
         (DuckdbType::Null, _) => true,
         (found, wanted) if found == wanted => true,
@@ -172,6 +178,19 @@ pub(crate) fn stored_value(
             ),
         )),
     }
+}
+
+/// The DECIMAL `unscaled` / 10^`scale` as a DOUBLE when a DOUBLE holds it exactly, so every cast gives it: five to the scale divides the digits and the quotient fits in 53 bits.
+fn exact_double(unscaled: i128, scale: u8) -> Option<f64> {
+    let fives = 5_i128.checked_pow(u32::from(scale))?;
+    if unscaled % fives != 0 {
+        return None;
+    }
+    let mantissa = unscaled / fives;
+    if mantissa.abs() > EXACT_DOUBLE_INTEGER {
+        return None;
+    }
+    Some(mantissa as f64 / 2_f64.powi(i32::from(scale)))
 }
 
 /// A statement's condition as BigQuery SQL: its `WHERE`, else `TRUE`, as BigQuery's UPDATE and DELETE need one.

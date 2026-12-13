@@ -520,6 +520,20 @@ forms = ["dd.functions.bitstring.bit-length", "dd.functions.bitstring.length", "
 constructs = ["cast:BIT"]
 forms = ["dd.functions.bitstring.bit-and", "dd.functions.bitstring.bit-or", "dd.functions.bitstring.bit-xor"]
 
+# time_bucket names a form per type it buckets, DATE, TIMESTAMP and TIMESTAMPTZ; a statement reading
+# columns of one of them reaches only that type's form.
+[[within]]
+column_types = ["cast:DATE"]
+forms = ["dd.functions.date.time-bucket"]
+
+[[within]]
+column_types = ["cast:TIMESTAMP"]
+forms = ["dd.functions.timestamp.time-bucket"]
+
+[[within]]
+column_types = ["cast:TIMESTAMPTZ"]
+forms = ["dd.functions.timestamptz.time-bucket"]
+
 # greatest, least, isinf and isfinite each name a form per argument type, and a call reaches them by
 # name; a statement reading columns of one of these types reaches only that type's forms.
 [[within]]

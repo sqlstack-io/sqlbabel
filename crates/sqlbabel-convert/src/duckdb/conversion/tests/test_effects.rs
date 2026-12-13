@@ -176,6 +176,48 @@ fn given_duckdb_ddl_and_dml_when_converted_then_each_statement_writes_the_same_r
             expected_divergences: &[],
         },
         EffectTestCase {
+            description: "ADD COLUMN with a default remakes the table, its old rows filled and every column's default kept",
+            statements: &[
+                "ALTER TABLE t ALTER COLUMN a SET DEFAULT 9",
+                "ALTER TABLE t ADD COLUMN c DOUBLE DEFAULT 1.5",
+                "INSERT INTO t (b) VALUES ('d')",
+                "ALTER TABLE t DROP COLUMN b",
+                "ALTER TABLE t ADD COLUMN n INTEGER DEFAULT 2",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "ALTER TABLE main.t ALTER COLUMN a SET DEFAULT 9",
+                "CREATE OR REPLACE TABLE main.t (a INT64 DEFAULT 9, b STRING, c FLOAT64 DEFAULT 1.5) AS SELECT a, b, CAST(1.5 AS FLOAT64) AS c FROM main.t",
+                "INSERT INTO main.t (b) VALUES ('d')",
+                "ALTER TABLE main.t DROP COLUMN b",
+                "CREATE OR REPLACE TABLE main.t (a INT64 DEFAULT 9, c FLOAT64 DEFAULT 1.5, n INT64 DEFAULT 2) AS SELECT a, c, CAST(2 AS INT64) AS n FROM main.t",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "prepared INSERTs run by EXECUTE IMMEDIATE, each value bound to its parameter by position or by name",
+            statements: &[
+                "PREPARE p AS INSERT INTO t VALUES (?, 'w')",
+                "PREPARE q AS INSERT INTO t (b, a) VALUES ($b, $a)",
+                "PREPARE r AS INSERT INTO t VALUES ($2, $1)",
+                "EXECUTE p(4)",
+                "EXECUTE q(a := 5, b := 'v')",
+                "EXECUTE r('u', 6)",
+                "EXECUTE p(NULL)",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "DECLARE p STRING DEFAULT 'INSERT INTO main.t VALUES (@p1, \\'w\\')'",
+                "DECLARE q STRING DEFAULT 'INSERT INTO main.t (b, a) VALUES (@b, @a)'",
+                "DECLARE r STRING DEFAULT 'INSERT INTO main.t VALUES (@p2, @p1)'",
+                "EXECUTE IMMEDIATE p USING 4 AS p1",
+                "EXECUTE IMMEDIATE q USING 5 AS a, 'v' AS b",
+                "EXECUTE IMMEDIATE r USING 'u' AS p1, 6 AS p2",
+                "EXECUTE IMMEDIATE p USING CAST(NULL AS INT64) AS p1",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
             description: "a table in a schema the case made, read under its schema, beside `t` of the default one",
             statements: &[
                 "CREATE SCHEMA s",
@@ -295,9 +337,9 @@ fn given_duckdb_ddl_or_dml_bigquery_runs_otherwise_when_converted_then_it_is_ref
             expected_reason: "enforces no",
         },
         RefuseTestCase {
-            description: "ADD COLUMN with a default DuckDB fills old rows with",
-            query: "ALTER TABLE t ADD COLUMN c DOUBLE DEFAULT 1.5",
-            expected_reason: "fills the table's rows",
+            description: "ADD COLUMN with a DECIMAL default no DOUBLE holds exactly",
+            query: "ALTER TABLE t ADD COLUMN c DOUBLE DEFAULT 0.1",
+            expected_reason: "no rule stores",
         },
         RefuseTestCase {
             description: "an integer past INTEGER's range",
@@ -456,12 +498,59 @@ fn given_a_transaction_or_variable_bigquery_runs_otherwise_when_converted_then_i
             expected_reason: "getvariable",
         },
         EffectRefuseTestCase {
-            description: "a prepared statement and its EXECUTE",
+            description: "ADD COLUMN with a default to a table with a NOT NULL column",
             statements: &[
-                "PREPARE p AS INSERT INTO t VALUES ($1, 'w')",
+                "CREATE TABLE k (n INTEGER NOT NULL)",
+                "ALTER TABLE k ADD COLUMN c INTEGER DEFAULT 1",
+            ],
+            expected_reason: "NOT NULL column",
+        },
+        EffectRefuseTestCase {
+            description: "a parameter inside an expression",
+            statements: &[
+                "PREPARE p AS INSERT INTO t VALUES ($1 + 1, 'w')",
                 "EXECUTE p(4)",
             ],
             expected_reason: "binds a query parameter",
+        },
+        EffectRefuseTestCase {
+            description: "PREPARE after another statement",
+            statements: &[
+                "INSERT INTO t VALUES (4, 'w')",
+                "PREPARE p AS INSERT INTO t VALUES ($1, 'w')",
+            ],
+            expected_reason: "only at the start of the script",
+        },
+        EffectRefuseTestCase {
+            description: "PREPARE of a statement other than INSERT",
+            statements: &["PREPARE p AS DELETE FROM t WHERE a = $1", "EXECUTE p(1)"],
+            expected_reason: "other than INSERT",
+        },
+        EffectRefuseTestCase {
+            description: "EXECUTE of a value DuckDB casts to the parameter's type",
+            statements: &[
+                "PREPARE p AS INSERT INTO t VALUES ($1, 'w')",
+                "EXECUTE p('4')",
+            ],
+            expected_reason: "no rule stores",
+        },
+        EffectRefuseTestCase {
+            description: "EXECUTE of an expression",
+            statements: &[
+                "PREPARE p AS INSERT INTO t VALUES ($1, 'w')",
+                "EXECUTE p(2 + 2)",
+            ],
+            expected_reason: "other than one literal",
+        },
+        EffectRefuseTestCase {
+            description: "EXECUTE of fewer values than parameters",
+            statements: &["PREPARE p AS INSERT INTO t VALUES ($1, $2)", "EXECUTE p(4)"],
+            expected_reason: "takes 2 parameters and EXECUTE passes 1",
+        },
+        EffectRefuseTestCase {
+            description: "EXECUTE of a name no statement prepared",
+            statements: &["EXECUTE p(4)"],
+            expected_reason: "prepared `p`",
         },
         EffectRefuseTestCase {
             description: "a setting",

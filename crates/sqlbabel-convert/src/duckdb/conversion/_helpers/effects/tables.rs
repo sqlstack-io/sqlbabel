@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::effects::catalog::{
-    Catalog, Table, object_name, path, qualified, stored,
+    Catalog, ColumnOptions, Table, object_name, path, qualified, stored,
 };
 use crate::duckdb::conversion::_helpers::effects::statements::{Context, stored_value, value};
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -38,18 +38,21 @@ pub(crate) fn create_table(
     }
     let replace = replaced(flag(node, "or_replace"), catalog, (&name.0, &name.1), false)?;
     let target = path((&name.0, &name.1));
-    let (sql, columns) = match field(node, "as_select") {
+    let (sql, columns, options) = match field(node, "as_select") {
         Value::Null => {
             let mut columns = Columns::new();
+            let mut options: Vec<ColumnOptions> = Vec::new();
             let mut parts: Vec<String> = Vec::new();
             for column in list(node, "columns") {
-                let (part, defined) = column_definition(column, context)?;
+                let (part, defined, defined_options) = column_definition(column, context)?;
                 parts.push(part);
                 columns.push(defined);
+                options.push(defined_options);
             }
             (
                 format!("CREATE {replace}TABLE {target} ({})", parts.join(", ")),
                 columns,
+                options,
             )
         }
         select => {
@@ -58,7 +61,12 @@ pub(crate) fn create_table(
                 .into_iter()
                 .map(|(column, data_type)| Ok((column, stored(data_type)?)))
                 .collect::<Result<Columns, Refusal>>()?;
-            (format!("CREATE {replace}TABLE {target} AS {sql}"), columns)
+            let options = vec![ColumnOptions::default(); columns.len()];
+            (
+                format!("CREATE {replace}TABLE {target} AS {sql}"),
+                columns,
+                options,
+            )
         }
     };
     let kept = changed(catalog, (&name.0, &name.1));
@@ -67,6 +75,7 @@ pub(crate) fn create_table(
         name: name.1,
         columns,
         view: false,
+        options,
     };
     Ok((sql, kept.with(table)))
 }
@@ -121,11 +130,13 @@ pub(crate) fn create_view(
     };
     let target = path((&name.0, &name.1));
     let kept = changed(catalog, (&name.0, &name.1));
+    let options = vec![ColumnOptions::default(); columns.len()];
     let view = Table {
         dataset: name.0,
         name: name.1,
         columns,
         view: true,
+        options,
     };
     Ok((
         format!("CREATE {replace}VIEW {target}{renamed} AS {sql}"),
@@ -188,30 +199,25 @@ pub(crate) fn alter_table(
         false => "",
     };
     let head = format!("ALTER TABLE {guard}{}", path((&name.0, &name.1)));
-    let (clause, altered) = altered(action, table, catalog, context)?;
-    Ok((format!("{head} {clause}"), altered.without_views()))
+    let (clause, altered, whole) = altered(action, table, catalog, context)?;
+    let sql = match whole {
+        true => clause,
+        false => format!("{head} {clause}"),
+    };
+    Ok((sql, altered.without_views()))
 }
 
-/// One `ALTER TABLE` action as BigQuery's clause, with the catalog after it.
+/// One `ALTER TABLE` action as BigQuery's clause, with the catalog after it and whether the clause is instead a whole statement.
 fn altered(
     action: &Value,
     table: &Table,
     catalog: &Catalog,
     context: Context<'_>,
-) -> Result<(String, Catalog), Refusal> {
+) -> Result<(String, Catalog, bool), Refusal> {
     let mut next = table.clone();
     let clause = match node_kind(action) {
         Some(("AddColumn", payload)) => {
             let column = field(understood(payload, "add_column", &["column"])?, "column");
-            if column
-                .get("default")
-                .is_some_and(|default| !default.is_null())
-            {
-                return Err(refused(
-                    "add_column",
-                    "DuckDB fills the table's rows with the new column's default, which BigQuery adds no column with".to_owned(),
-                ));
-            }
             if column
                 .get("constraints")
                 .and_then(Value::as_array)
@@ -219,8 +225,25 @@ fn altered(
             {
                 return Err(refused("constraint", UNENFORCED.to_owned()));
             }
-            let (definition, defined) = column_definition(column, context)?;
+            let (definition, defined, options) = column_definition(column, context)?;
+            if let Some(default) = &options.default {
+                if next.options.iter().any(|options| options.not_null) {
+                    return Err(refused(
+                        "add_column",
+                        "no rule remakes a table with a NOT NULL column, which adding a column with a default needs".to_owned(),
+                    ));
+                }
+                let filled = format!(
+                    "CAST({default} AS {}) AS {}",
+                    defined.1.bigquery_name(),
+                    quoted(&defined.0)
+                );
+                next.columns.push(defined);
+                next.options.push(options);
+                return Ok((rebuilt(&next, &filled), catalog.with(next), true));
+            }
             next.columns.push(defined);
+            next.options.push(options);
             format!("ADD COLUMN {definition}")
         }
         Some(("DropColumn", payload)) => {
@@ -228,8 +251,9 @@ fn altered(
                 understood(payload, "drop_column", &["name"])?,
                 "name",
             ))?;
-            position(table, &column)?;
-            next.columns.retain(|(name, _)| *name != column);
+            let index = position(table, &column)?;
+            next.columns.remove(index);
+            next.options.remove(index);
             if next.columns.is_empty() {
                 return Err(refused(
                     "drop_column",
@@ -251,7 +275,11 @@ fn altered(
             }
             next.name.clone_from(&renamed);
             let moved = catalog.without((&table.dataset, &table.name));
-            return Ok((format!("RENAME TO {}", quoted(&renamed)), moved.with(next)));
+            return Ok((
+                format!("RENAME TO {}", quoted(&renamed)),
+                moved.with(next),
+                false,
+            ));
         }
         Some(("RenameColumn", payload)) => {
             let payload = understood(payload, "rename_column", &["old_name", "new_name"])?;
@@ -271,12 +299,15 @@ fn altered(
             let payload = understood(payload, "alter_column", &["name", "action"])?;
             let column = object_name(field(payload, "name"))?;
             let index = position(table, &column)?;
-            let (clause, data_type) = column_change(
+            let (clause, data_type, default) = column_change(
                 field(payload, "action"),
                 table.columns[index].clone(),
                 context,
             )?;
             next.columns[index].1 = data_type;
+            if default.is_some() {
+                next.options[index].default = default;
+            }
             format!("ALTER COLUMN {} {clause}", quoted(&column))
         }
         Some(("AddConstraint", _)) => return Err(refused("constraint", UNENFORCED.to_owned())),
@@ -293,23 +324,42 @@ fn altered(
             ));
         }
     };
-    Ok((clause, catalog.with(next)))
+    Ok((clause, catalog.with(next), false))
 }
 
-/// `SET DEFAULT` to a constant the column holds, or `SET DATA TYPE` to a wider type BigQuery holds alike, with the column's type after it.
+/// `ADD COLUMN` with a default, which DuckDB fills every existing row with and BigQuery adds no column with: `table` made again with every column's definition, from its rows and `filled`, the new column's value.
+fn rebuilt(table: &Table, filled: &str) -> String {
+    let definitions: Vec<String> = table
+        .columns
+        .iter()
+        .zip(&table.options)
+        .map(|((name, data_type), options)| {
+            format!("{} {}{}", quoted(name), data_type.bigquery_name(), options.suffix())
+        })
+        .collect();
+    let kept: Vec<String> = table.columns[..table.columns.len() - 1]
+        .iter()
+        .map(|(name, _)| quoted(name))
+        .collect();
+    let target = path((&table.dataset, &table.name));
+    format!(
+        "CREATE OR REPLACE TABLE {target} ({}) AS SELECT {}, {filled} FROM {target}",
+        definitions.join(", "),
+        kept.join(", ")
+    )
+}
+
+/// `SET DEFAULT` to a constant the column holds, or `SET DATA TYPE` to a wider type BigQuery holds alike, with the column's type after it and the default it set.
 fn column_change(
     action: &Value,
     (name, data_type): (String, DuckdbType),
     context: Context<'_>,
-) -> Result<(String, DuckdbType), Refusal> {
+) -> Result<(String, DuckdbType, Option<String>), Refusal> {
     match node_kind(action) {
-        Some(("SetDefault", default)) => Ok((
-            format!(
-                "SET DEFAULT {}",
-                constant_default(default, (&name, data_type), context)?
-            ),
-            data_type,
-        )),
+        Some(("SetDefault", default)) => {
+            let default = constant_default(default, (&name, data_type), context)?;
+            Ok((format!("SET DEFAULT {default}"), data_type, Some(default)))
+        }
         Some(("SetDataType", payload)) => {
             let wider = stored(target_type(field(
                 understood(payload, "set_data_type", &["data_type"])?,
@@ -320,7 +370,11 @@ fn column_change(
                 (from, to) => from == to,
             };
             match widens {
-                true => Ok((format!("SET DATA TYPE {}", wider.bigquery_name()), wider)),
+                true => Ok((
+                    format!("SET DATA TYPE {}", wider.bigquery_name()),
+                    wider,
+                    None,
+                )),
                 false => Err(outside(
                     "alter_column",
                     format!(
@@ -396,7 +450,7 @@ pub(crate) fn drop_object(
 fn column_definition(
     column: &Value,
     context: Context<'_>,
-) -> Result<(String, (String, DuckdbType)), Refusal> {
+) -> Result<(String, (String, DuckdbType), ColumnOptions), Refusal> {
     let column = understood(
         column,
         "column",
@@ -411,10 +465,10 @@ fn column_definition(
     )?;
     let name = object_name(field(column, "name"))?;
     let data_type = stored(target_type(field(column, "data_type"))?)?;
-    let mut sql = format!("{} {}", quoted(&name), data_type.bigquery_name());
+    let mut options = ColumnOptions::default();
     for constraint in list(column, "constraints") {
         match constraint.as_str() {
-            Some("NotNull") => sql.push_str(" NOT NULL"),
+            Some("NotNull") => options.not_null = true,
             _ => return Err(refused("constraint", UNENFORCED.to_owned())),
         }
     }
@@ -422,10 +476,19 @@ fn column_definition(
         return Err(refused("constraint", UNENFORCED.to_owned()));
     }
     if !field(column, "default").is_null() {
-        let default = constant_default(field(column, "default"), (&name, data_type), context)?;
-        sql.push_str(&format!(" DEFAULT {default}"));
+        options.default = Some(constant_default(
+            field(column, "default"),
+            (&name, data_type),
+            context,
+        )?);
     }
-    Ok((sql, (name, data_type)))
+    let sql = format!(
+        "{} {}{}",
+        quoted(&name),
+        data_type.bigquery_name(),
+        options.suffix()
+    );
+    Ok((sql, (name, data_type), options))
 }
 
 /// A column default as BigQuery SQL: a constant the column holds as DuckDB does, so both engines fill the same value.
