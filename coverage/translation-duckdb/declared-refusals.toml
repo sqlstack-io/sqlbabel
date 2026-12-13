@@ -600,3 +600,56 @@ statements = [
   "translation/functions/utility.if.hand.toml#h001",
   "translation/functions/utility.if.toml#t003_types",
 ]
+
+[[refused]]
+id = "try-cast-text"
+refusal = "SBL0002"
+construct = "node:try_cast"
+reason = "DuckDB's TRY_CAST, and TRY of a CAST, read text as an integer, a DECIMAL or a date by rules of their own and return NULL for text they cannot read or whose value falls outside the type: TRY_CAST(' 0b101' AS INTEGER) is 5, TRY_CAST('10e-1' AS DECIMAL(2,1)) is NULL, TRY(CAST('1e10' AS INTEGER)) is NULL, TRY_CAST('2024-02-30' AS DATE) is NULL, and TRY_CAST('99999999999999999999' AS HUGEINT) holds a value past BigQuery's INT64. BigQuery's SAFE_CAST reads such text otherwise, and a guard raising on it would break TRY's promise to return NULL rather than raise. Convert refuses these casts of text known only when the query runs; text written in the query that both engines read alike, and casts from other types, convert."
+receipts = [
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h004",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h005",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h006",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h007",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h011",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h013",
+  "translation/expressions/try.try.hand.toml#h004",
+]
+statements = [
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h002",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h003",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h004",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h005",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h006",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h007",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h010",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h011",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h012",
+  "translation/expressions/cast.cast-try-cast-as.hand.toml#h013",
+  "translation/expressions/cast.cast-try-cast-as.toml#t005_types",
+  "translation/expressions/cast.cast-try-cast-as.toml#t006_null",
+  "translation/expressions/try.try.hand.toml#h001",
+  "translation/expressions/try.try.hand.toml#h004",
+]
+
+[[refused]]
+id = "try-strptime-text"
+refusal = "SBL0002"
+construct = "fn:TRY_STRPTIME"
+reason = "DuckDB's try_strptime reads text by loose rules of its own, such as one-digit fields and surrounding spaces, and returns NULL for a date that does not exist under any of its formats: try_strptime(' 2024-01-02 ', '%Y-%m-%d') and try_strptime('2024-1-2', '%Y-%m-%d') are 2024-01-02 00:00:00, and try_strptime('2024-02-30', ['%Y-%m-%d', '%d/%m/%Y']) is NULL. No rule reproduces the loose reading on BigQuery, and a guard raising on it would break the promise to return NULL rather than raise. Convert refuses try_strptime of text known only when the query runs; text written in the query converts, and so does strptime, which raises on such text as DuckDB does."
+receipts = [
+  "translation/functions/timestamp.try-strptime.hand.toml#h001",
+  "translation/functions/timestamp.try-strptime.hand.toml#h002",
+]
+statements = [
+  "translation/functions/timestamp.try-strptime.hand.toml#h001",
+  "translation/functions/timestamp.try-strptime.hand.toml#h002",
+  "translation/functions/timestamp.try-strptime.toml#t001_types",
+  "translation/functions/timestamp.try-strptime.toml#t002_null",
+  "translation/functions/timestamp.try-strptime.toml#t003_boundary",
+  "translation/functions/timestamp.try-strptime.toml#t004_boundary",
+  "translation/functions/timestamp.try-strptime.toml#t005_types",
+  "translation/functions/timestamp.try-strptime.toml#t006_null",
+  "translation/functions/timestamp.try-strptime.toml#t007_boundary",
+  "translation/functions/timestamp.try-strptime.toml#t008_boundary",
+]

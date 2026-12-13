@@ -283,3 +283,15 @@ subject = "declared-convert-refusal:zero-sign-if-branches"
 sha256 = "6c9a0f04f4e832fa9cf4e42c038959795f9172ca20b79b3fabc917f4a611441d"
 scope = "full"
 reviewed_utc = "2026-12-13T03:06:22Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:try-cast-text"
+sha256 = "617ad3cb46c88d059d89dd7b6948dd9972b1cbb999414f5840490b3e1f530003"
+scope = "full"
+reviewed_utc = "2026-12-13T11:15:18Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:try-strptime-text"
+sha256 = "ba0e39cfa1f7a7cce59ff04bfba60c4ea69bb3729f24791764d34090de926fc6"
+scope = "full"
+reviewed_utc = "2026-12-13T11:15:18Z"

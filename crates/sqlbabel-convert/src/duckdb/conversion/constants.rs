@@ -688,7 +688,7 @@ pub const UNPIVOT_KIND: &str = "unpivot";
 pub const BIN_SCALE: i128 = 1000;
 /// The most bins `equi_width_bins` takes.
 pub const MAX_BINS: i128 = 1_000_000;
-/// Why `TRY_CAST` or `try_strptime` of text known only when the query runs is refused: no BigQuery form returns NULL exactly where DuckDB does.
-pub const TRY_TEXT_REFUSAL: &str = "DuckDB's TRY_CAST and try_strptime read text BigQuery cannot read alike, such as '1_000', '0b101', '1e10' or ' 2024-1-2 ', and return NULL for text they cannot read or that falls outside the type; no rule returns a value or NULL exactly where DuckDB does, so only text known when converting converts";
+/// Why `TRY_CAST` or `try_strptime` of text is refused unless the query writes text both engines read alike: no BigQuery form returns NULL exactly where DuckDB does.
+pub const TRY_TEXT_REFUSAL: &str = "DuckDB's TRY_CAST and try_strptime read text by rules BigQuery cannot reproduce, such as '1_000', '0b101', '1e10' or ' 2024-1-2 ', and return NULL for text they cannot read or that falls outside the type; no rule returns a value or NULL exactly where DuckDB does, so only text written in the query that both engines read alike converts";
 /// Why `TRY_CAST` to a timestamp of seconds, milliseconds or nanoseconds is refused: the cast to such a unit raises on digits it cannot keep, where TRY_CAST returns NULL.
 pub const TRY_UNIT_REFUSAL: &str = "the cast to a TIMESTAMP_S, TIMESTAMP_MS or TIMESTAMP_NS raises where it cannot keep a value's digits or read its text, where DuckDB's TRY_CAST returns NULL; no rule converts it";

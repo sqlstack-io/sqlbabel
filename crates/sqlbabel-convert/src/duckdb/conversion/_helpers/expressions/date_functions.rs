@@ -1060,9 +1060,16 @@ pub(crate) fn parsed(
         }
     }
     if let (Some(Constant::Text(value)), [first, ..]) = (&text.constant, formats)
-        && let Some(sql) = literal_parse(value, first)
+        && let Some(parsed) = literal_parse(value, first)
     {
-        return Ok(computed(sql, data_type, true));
+        match (parsed, name == TRY_STRPTIME_FUNCTION) {
+            (Some(sql), _) => return Ok(computed(sql, data_type, true)),
+            (None, false) => {
+                return Ok(computed(range_error(data_type, PARSE_RANGE_ERROR), data_type, true));
+            }
+            (None, true) if formats.len() == 1 => return Ok(constant(Constant::Null, data_type)),
+            (None, true) => {}
+        }
     }
     if name == TRY_STRPTIME_FUNCTION {
         return Err(refused_function(name, TRY_TEXT_REFUSAL.to_owned()));
@@ -1332,8 +1339,8 @@ fn runtime_bucket(
     Ok(computed(sql, x.data_type, true))
 }
 
-/// The literal `text` parses to under a format naming a full date: a DATETIME or TIMESTAMP literal, or the range guard's raise where its fields fit no calendar day; `None` for text of any other shape or another format, which the query parses when it runs.
-fn literal_parse(text: &str, format: &str) -> Option<String> {
+/// The literal `text` parses to under a format naming a full date: a DATETIME or TIMESTAMP literal, or `Some(None)` where its fields fit the format but no calendar day; `None` for text of any other shape or another format.
+fn literal_parse(text: &str, format: &str) -> Option<Option<String>> {
     if !["%Y", "%m", "%d"]
         .iter()
         .all(|field| format.contains(field))
@@ -1396,20 +1403,16 @@ fn literal_parse(text: &str, format: &str) -> Option<String> {
     if offset.is_some() && edge_year {
         return None;
     }
-    let target = match offset {
-        Some(_) => DuckdbType::TimestampTz,
-        None => DuckdbType::Timestamp,
-    };
     let month_days = match (i32::try_from(year), u32::try_from(month)) {
         (Ok(year), Ok(month)) => i64::from(days_in_month(year, month)),
         (Err(_), _) | (_, Err(_)) => return None,
     };
     if day > month_days {
-        return Some(range_error(target, PARSE_RANGE_ERROR));
+        return Some(None);
     }
     let stamp = format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}");
-    Some(match offset {
+    Some(Some(match offset {
         Some(offset) => format!("TIMESTAMP '{stamp}{offset}'"),
         None => format!("DATETIME '{stamp}'"),
-    })
+    }))
 }

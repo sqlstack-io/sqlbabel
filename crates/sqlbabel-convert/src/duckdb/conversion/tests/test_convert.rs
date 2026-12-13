@@ -1034,6 +1034,12 @@ fn given_a_try_form_over_text_when_converted_then_it_refuses_or_never_raises() {
         "TRY(CAST(t AS INTEGER))",
         "try_strptime(t, '%Y-%m-%d')",
         "try_strptime(t, ['%Y-%m-%d', '%d/%m/%Y'])",
+        "try_strptime('2024-02-30', '%Y-%m-%d')",
+        "try_strptime('2024-02-30', ['%Y-%m-%d', '%d/%m/%Y'])",
+        "TRY_CAST('2024-02-30' AS DATE)",
+        "TRY_CAST('nope' AS TIMESTAMP)",
+        "TRY_CAST('1e10' AS INTEGER)",
+        "TRY_CAST('1_000' AS DECIMAL(10, 2))",
     ];
     for form in forms {
         let Ok(converted) = analyze(
