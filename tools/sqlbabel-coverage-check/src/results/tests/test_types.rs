@@ -202,6 +202,18 @@ pub(crate) struct DeclaredDiffTestCase {
     pub(crate) expected_declared: bool,
 }
 
+/// A head measuring a statement that matched at the base, with declared-refusal and review files, and how the diff must file it: as declared, as a regression, or not at all for a measure problem.
+pub(crate) struct ConvertRefusalDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) head: Vec<(&'static str, StatementOutcome, &'static str, &'static str)>,
+    /// The cases COUNT_IF's one obligation cites.
+    pub(crate) cited: &'static [&'static str],
+    pub(crate) declared: String,
+    pub(crate) review: String,
+    /// The statement's declared and regression line counts and the diff's regressions in all (the statement's, its obligation's and its form's), or a measure problem the head's measure reports.
+    pub(crate) expected: Result<(usize, usize, usize), &'static str>,
+}
+
 /// A head listing the statement as declared, its outcome there after matching, and how the diff must file it.
 pub(crate) struct DeclaredListingTestCase {
     pub(crate) description: &'static str,

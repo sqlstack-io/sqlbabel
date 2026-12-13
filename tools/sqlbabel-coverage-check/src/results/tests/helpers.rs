@@ -803,7 +803,27 @@ pub(crate) fn convert_refused_state(
     extra: &[(&str, StatementOutcome, &str, &str)],
     files: (&str, &str),
 ) -> Result<(ResultState, usize, usize, usize, usize), String> {
-    let statements: Vec<RecordedStatement> = std::iter::once(statement(
+    let report = measure_declared(convert_refusal_statements(extra), files)
+        .map_err(|problems| problems.join("\n"))?;
+    let form = report
+        .form_results
+        .iter()
+        .find(|form| form.id == "sf.functions.count-if")
+        .expect("COUNT_IF's form is measured");
+    Ok((
+        form.state,
+        report.forms.matching,
+        report.forms.matching_with_declared_refusals,
+        report.declared_refusals.len(),
+        report.declared_convert_refusals.len(),
+    ))
+}
+
+/// COUNT_IF's cited matching case, then each of `extra`'s references and outcomes, refused with its code on its construct.
+fn convert_refusal_statements(
+    extra: &[(&str, StatementOutcome, &str, &str)],
+) -> Vec<RecordedStatement> {
+    std::iter::once(statement(
         COUNT_IF_CASE,
         StatementOutcome::Matching,
         &["fn:COUNT_IF"],
@@ -817,20 +837,27 @@ pub(crate) fn convert_refused_state(
                 ..statement(reference, *outcome, &["fn:COUNT_IF"])
             }),
     )
-    .collect();
-    let report = measure_declared(statements, files).map_err(|problems| problems.join("\n"))?;
-    let form = report
-        .form_results
+    .collect()
+}
+
+/// The diff of a base where every statement `head` names matches against a head measuring `head`'s statements with the given declared-refusal and review files, COUNT_IF's one obligation citing `cited`, or the head's measure problems joined by lines.
+pub(crate) fn convert_refused_diff(
+    head: &[(&str, StatementOutcome, &str, &str)],
+    cited: &[&str],
+    files: (&str, &str),
+) -> Result<ResultsDiff, String> {
+    let measured = |extra: &[(&str, StatementOutcome, &str, &str)], files: (&str, &str)| {
+        measure_declared_citing(convert_refusal_statements(extra), files, cited)
+            .map(|report| results_baseline(&report))
+            .map_err(|problems| problems.join("\n"))
+    };
+    let matching: Vec<(&str, StatementOutcome, &str, &str)> = head
         .iter()
-        .find(|form| form.id == "sf.functions.count-if")
-        .expect("COUNT_IF's form is measured");
-    Ok((
-        form.state,
-        report.forms.matching,
-        report.forms.matching_with_declared_refusals,
-        report.declared_refusals.len(),
-        report.declared_convert_refusals.len(),
-    ))
+        .map(|(reference, _, _, _)| (*reference, StatementOutcome::Matching, "", ""))
+        .collect();
+    let base = measured(&matching, ("", ""))?;
+    let head = measured(head, files)?;
+    Ok(diff_results(&base, &head, &BTreeMap::new()))
 }
 
 /// COUNT_IF's cited matching case, then each of `extra`'s references, outcomes and codes.

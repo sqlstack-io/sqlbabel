@@ -23,23 +23,31 @@ pub(crate) fn statement_regresses(
     (was_matching && !head.is_some_and(StatementOutcome::matches)) || lost_exactness || differs
 }
 
-/// The statements leaving matching for exactly their signed declared-refusal group's raise, as the head records it.
+/// The statements leaving matching for exactly their signed declared-refusal group's raise, or for exactly their signed declared convert-refusal group's refusal, as the head records it.
 pub(crate) fn declared_moves<'a>(
     base: &ResultsBaseline,
     head: &'a ResultsBaseline,
 ) -> BTreeSet<&'a str> {
-    head.declared_refusals
-        .iter()
-        .filter(|key| {
-            head.statements.get(*key) == Some(&StatementOutcome::DeclaredDivergence)
-                && base
-                    .statements
-                    .get(*key)
-                    .copied()
-                    .is_some_and(StatementOutcome::matches)
-        })
-        .map(String::as_str)
-        .collect()
+    let lands = |keys: &'a BTreeSet<String>, outcome: StatementOutcome| {
+        keys.iter()
+            .filter(move |key| head.statements.get(*key) == Some(&outcome))
+    };
+    lands(
+        &head.declared_refusals,
+        StatementOutcome::DeclaredDivergence,
+    )
+    .chain(lands(
+        &head.declared_convert_refusals,
+        StatementOutcome::Refused,
+    ))
+    .filter(|key| {
+        base.statements
+            .get(*key)
+            .copied()
+            .is_some_and(StatementOutcome::matches)
+    })
+    .map(String::as_str)
+    .collect()
 }
 
 /// The statement keys of each move `moved` lists that holds, old and new, and the diff of every entry whose old key the base records: a change for a move that holds, and a regression for one breaking a rule. A move holds when the head no longer records the old key, records the new key with the base's outcome of the old one, and the base did not record the new key. An entry whose old key the base does not record, such as against a baseline already re-recorded, does nothing.
@@ -133,7 +141,7 @@ pub(crate) fn statement_retirements<'a>(
     (dropped, diff)
 }
 
-/// The statements' diff: each listed move and signed retirement, then every other change, and a line for each statement leaving matching for its signed declared-refusal group's raise.
+/// The statements' diff: each listed move and signed retirement, then every other change, and a line for each statement leaving matching for its signed declared-refusal group's raise or its signed declared convert-refusal group's refusal.
 pub(crate) fn statement_diff(
     base: &ResultsBaseline,
     head: &ResultsBaseline,
@@ -161,8 +169,8 @@ pub(crate) fn statement_diff(
     let declared: Vec<String> = moves
         .iter()
         .map(|key| {
-            let before = base.statements.get(*key);
-            format!("statement {key}: {before:?} -> Some(DeclaredDivergence)")
+            let (before, after) = (base.statements.get(*key), head.statements.get(*key));
+            format!("statement {key}: {before:?} -> {after:?}")
         })
         .collect();
     let diff = ResultsDiff {
@@ -271,7 +279,7 @@ pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState
         || differs
 }
 
-/// Obligation changes: a met one stops being met, unless the head lists its citation as unreached, or any is dropped that `retired` does not list.
+/// Obligation changes: a met one stops being met, unless the head lists its citation as unreached or it becomes a declared refusal, which every case it cites raising or being refused as a signed group declares makes it, or any is dropped that `retired` does not list.
 pub(crate) fn compare_obligations(
     (base, head): (
         &BTreeMap<String, ObligationState>,
@@ -291,7 +299,10 @@ pub(crate) fn compare_obligations(
             None => !retired.contains(key.as_str()),
             Some(after) => {
                 before == Some(ObligationState::Met)
-                    && after != ObligationState::Met
+                    && !matches!(
+                        after,
+                        ObligationState::Met | ObligationState::DeclaredRefusal
+                    )
                     && !listed.contains(key.as_str())
             }
         };
