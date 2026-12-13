@@ -61,6 +61,16 @@ fn given_databricks_subscripts_map_dots_collected_sets_and_collection_json_when_
             sql: "SELECT size(array(named_struct('p', x1))[0].p) AS r FROM VALUES (array(1, 2)), (CAST(array() AS ARRAY<INT>)) AS input(x1)",
             expected_value: "Int(2), Int(0)",
         },
+        ChainValueTestCase {
+            description: "SIZE of an ARRAY of structs counts its structs, an empty array inside one included",
+            sql: "SELECT size(array(named_struct('p', x1), named_struct('p', x1))) AS r FROM VALUES (array(1, 2)), (CAST(array() AS ARRAY<INT>)) AS input(x1)",
+            expected_value: "Int(2), Int(2)",
+        },
+        ChainValueTestCase {
+            description: "MAP keeps a NULL value beside a key that can raise, as Databricks evaluates both",
+            sql: "SELECT to_json(map(x1, 'x', x1 + 1, NULL)) AS r FROM VALUES (-5), (2147483646) AS input(x1)",
+            expected_value: r#"Text("{\"-5\":\"x\",\"-4\":null}"), Text("{\"2147483646\":\"x\",\"2147483647\":null}")"#,
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

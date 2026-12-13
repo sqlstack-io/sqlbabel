@@ -12,6 +12,14 @@ pub(crate) const JSON_UNWRITTEN: &str = r"[\x00\x08\x0b-\x0f\x1a-\x1f\x7f]";
 pub(crate) const JSON_RESPELLED_TEXT: &str = r"[0-9][.eE]|\\";
 /// A number DuckDB's JSON spells otherwise than its text: a fraction ending in zero, or an exponent.
 pub(crate) const JSON_RESPELLED_NUMBER: &str = r"[0-9]\.[0-9]*0([^0-9]|$)|[0-9][eE]";
+/// A JSON number as strict JSON writes it, which Databricks reads.
+pub(crate) const JSON_STRICT_NUMBER: &str = r"-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?";
+/// A JSON token: a string, its text in the first group, or a number, its text in the second.
+pub(crate) const JSON_TOKEN: &str = r#""((?:[^"\\]|\\.)*)"|(-?[0-9][0-9.eE+-]*)"#;
+/// Text holding the character that marks a number's text in JSON read as strings, raw or escaped.
+pub(crate) const JSON_NUMBER_MARK: &str = r"\x01|\\u0001";
+/// The whole digits of a BIGINT that Databricks widens with a DECIMAL.
+pub(crate) const VARIANT_BIGINT_DIGITS: usize = 20;
 /// A decimal as DuckDB writes a double whose text it is exactly: up to nine whole digits, not zero, and one to five fraction digits ending in no zero.
 pub(crate) const VARIANT_PLAIN_DECIMAL: &str = r"-?[1-9][0-9]{0,8}\.[0-9]{0,4}[1-9]";
 /// Text that may hold a number with an exponent, which DuckDB's JSON writes without it.

@@ -21,6 +21,16 @@ fn given_databricks_json_text_no_variant_reads_when_running_then_duckdb_raises_a
             expected_mention: "FROM_JSON of a field holding JSON no recording shows",
         },
         RunErrorTestCase {
+            description: "SCHEMA_OF_VARIANT raises for an array mixing booleans and numbers, whose widening no recording shows",
+            sql: "SELECT schema_of_variant(parse_json(s)) AS r FROM VALUES ('[true, 1.5]') AS t(s)",
+            expected_mention: "json_fidelity",
+        },
+        RunErrorTestCase {
+            description: "TO_JSON raises for a DOUBLE field from 10^21 below 10^26, which JDK 17 writes with more than its shortest digits",
+            sql: "SELECT to_json(named_struct('z', z)) AS r FROM VALUES (CAST('1e23' AS DOUBLE)) AS t(z)",
+            expected_mention: "no rule writes a DOUBLE",
+        },
+        RunErrorTestCase {
             description: "FROM_JSON raises for a DATE field in year 0000",
             sql: "SELECT from_json(s, 'd DATE') AS r FROM VALUES ('{\"d\":\"0000-01-01\"}') AS t(s)",
             expected_mention: "FROM_JSON of a field holding JSON no recording shows",
@@ -97,6 +107,36 @@ fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_retur
             description: "VARIANT_GET into STRING writes an object or an array as its JSON, keys in byte order, as TO_JSON writes a VARIANT",
             sql: r#"SELECT variant_get(parse_json(s), '$.z', 'STRING') AS r FROM VALUES (1, '{"z":{"b":[1,"x",null],"a":true}}'), (2, '{"z":[{"y":2,"x":1}]}') AS t(o, s) ORDER BY o"#,
             expected_value: r#"Text("{\"a\":true,\"b\":[1,\"x\",null]}"), Text("[{\"x\":1,\"y\":2}]")"#,
+        },
+        ChainValueTestCase {
+            description: "TO_VARIANT_OBJECT of DATE and DOUBLE fields writes them in byte order as Databricks does: a NULL field as null, a DOUBLE in Java's text, NaN quoted",
+            sql: "SELECT to_json(to_variant_object(named_struct('z', z, 'd', d))) AS r FROM VALUES (1, DATE'0001-01-01', CAST('-0.0' AS DOUBLE)), (2, CAST(NULL AS DATE), CAST('1e300' AS DOUBLE)), (3, DATE'9999-12-31', CAST('NaN' AS DOUBLE)) AS t(o, d, z) ORDER BY o",
+            expected_value: r#"Text("{\"d\":\"0001-01-01\",\"z\":-0.0}"), Text("{\"d\":null,\"z\":1.0E300}"), Text("{\"d\":\"9999-12-31\",\"z\":\"NaN\"}")"#,
+        },
+        ChainValueTestCase {
+            description: "TO_JSON writes a DOUBLE field of up to four digits from 10^26 in Java's text, as JDK 17 writes its shortest digits there",
+            sql: "SELECT to_json(named_struct('z', z)) AS r FROM VALUES (1, CAST('1e26' AS DOUBLE)), (2, CAST('-1.234e300' AS DOUBLE)) AS t(o, z) ORDER BY o",
+            expected_value: r#"Text("{\"z\":1.0E26}"), Text("{\"z\":-1.234E300}")"#,
+        },
+        ChainValueTestCase {
+            description: "SCHEMA_OF_VARIANT of TO_VARIANT_OBJECT names each field's type in byte order, VOID for a NULL field, and the VARIANT cast to STRING is its JSON",
+            sql: "SELECT schema_of_variant(to_variant_object(named_struct('z', z, 'd', d))) || ' ' || to_variant_object(named_struct('z', z))::STRING AS r FROM VALUES (1, DATE'2024-02-29', CAST('-2.5e-7' AS DOUBLE)), (2, CAST(NULL AS DATE), CAST('1.5' AS DOUBLE)) AS t(o, d, z) ORDER BY o",
+            expected_value: r#"Text("OBJECT<d: DATE, z: DOUBLE> {\"z\":-2.5E-7}"), Text("OBJECT<d: VOID, z: DOUBLE> {\"z\":1.5}")"#,
+        },
+        ChainValueTestCase {
+            description: "text with an exponent casts to the DOUBLE it rounds to, as Databricks reads it",
+            sql: "SELECT s AS r FROM VALUES (1, CAST('-2.5e-7' AS DOUBLE)), (2, CAST('1E300' AS DOUBLE)), (3, CAST('0e5' AS DOUBLE)) AS t(o, s) ORDER BY o",
+            expected_value: "Double(-2.5e-7), Double(1e300), Double(0.0)",
+        },
+        ChainValueTestCase {
+            description: "SCHEMA_OF_VARIANT names a number from its text as Databricks does: a decimal by its digits without trailing zeros, a whole number past BIGINT as a DECIMAL, an exponent as a DOUBLE, a quoted number as a STRING",
+            sql: r#"SELECT schema_of_variant(parse_json(s)) AS r FROM VALUES (1, '1.50'), (2, '0.001'), (3, '-0.0'), (4, '9223372036854775808'), (5, '1e2'), (6, '"1.50"') AS t(o, s) ORDER BY o"#,
+            expected_value: r#"Text("DECIMAL(2,1)"), Text("DECIMAL(3,3)"), Text("DECIMAL(1,0)"), Text("DECIMAL(19,0)"), Text("DOUBLE"), Text("STRING")"#,
+        },
+        ChainValueTestCase {
+            description: "SCHEMA_OF_VARIANT widens an array's numbers as Databricks does, a BIGINT to twenty whole digits beside a DECIMAL, the elements of an array of arrays together, strings beside numbers to VARIANT",
+            sql: r#"SELECT schema_of_variant(parse_json(s)) AS r FROM VALUES (1, '[1, 2.5]'), (2, '[null, 1.25, 10.5]'), (3, '[[1],[2.5]]'), (4, '[1, "x", 2.5]'), (5, '{"b":[1,2.25],"a":"7"}') AS t(o, s) ORDER BY o"#,
+            expected_value: r#"Text("ARRAY<DECIMAL(21,1)>"), Text("ARRAY<DECIMAL(4,2)>"), Text("ARRAY<ARRAY<DECIMAL(21,1)>>"), Text("ARRAY<VARIANT>"), Text("OBJECT<a: STRING, b: ARRAY<DECIMAL(22,2)>>")"#,
         },
     ];
     for test_case in test_cases {

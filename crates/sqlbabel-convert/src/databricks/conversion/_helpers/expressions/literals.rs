@@ -11,7 +11,7 @@ use crate::databricks::conversion::_helpers::functions::arrays::captured;
 use crate::databricks::conversion::_helpers::functions::dates::from_epoch;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
-use crate::databricks::conversion::_helpers::functions::variants::variant_cast;
+use crate::databricks::conversion::_helpers::functions::variants::{variant_cast, variant_object};
 use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -112,6 +112,12 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         (None, true) => DatabricksType::String,
         (None, false) => databricks_type(to)?,
     };
+    if (digits, binary, target) == (None, false, DatabricksType::String)
+        && let Some((text, _)) = variant_object(field(cast, "this"), site)?
+    {
+        let _rule = site.log.rule(CAST_RULE);
+        return Ok(typed(text, DatabricksType::String));
+    }
     let source = expression(field(cast, "this"), site)?;
     if flag(cast, BOUND_COLUMN) && source.data_type != target {
         return Err(refused(
@@ -570,7 +576,9 @@ fn text_fits(value: &str, target: DatabricksType) -> bool {
     match target {
         DatabricksType::String => true,
         DatabricksType::Double | DatabricksType::Float => {
-            SPECIAL_DOUBLE_TEXTS.contains(&value) || plain_decimal(value)
+            SPECIAL_DOUBLE_TEXTS.contains(&value)
+                || plain_decimal(value)
+                || (target == DatabricksType::Double && normal_exponent(value))
         }
         DatabricksType::Date => is_date(value),
         DatabricksType::Timestamp | DatabricksType::TimestampNtz => {
@@ -595,6 +603,20 @@ fn plain_decimal(value: &str) -> bool {
         && plain(whole)
         && plain(fraction)
         && (fraction.is_empty() || digits.ends_with(|c: char| c.is_ascii_digit()))
+}
+
+/// A plain decimal with an exponent, such as `-2.5e-7`, of a zero or a normal finite DOUBLE, which both engines parse correctly rounded.
+fn normal_exponent(value: &str) -> bool {
+    let Some((mantissa, exponent)) = value.split_once(['e', 'E']) else {
+        return false;
+    };
+    let exponent = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+    plain_decimal(mantissa)
+        && !exponent.is_empty()
+        && exponent.bytes().all(|byte| byte.is_ascii_digit())
+        && value.parse::<f64>().is_ok_and(|double| {
+            double == 0.0 || (double.is_finite() && double.abs() >= f64::MIN_POSITIVE)
+        })
 }
 
 /// `YYYY-[M]M-[D]D`, the forms Databricks documents for a DATE literal, written `YYYY-MM-DD`.

@@ -16,9 +16,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_SHORT_DOUBLE,
-    JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, LAMBDA_ELEMENT, RENDERED_ELEMENTS, TIMESTAMP_TEXT_ERROR,
-    UNFORMATTED_YEAR_ERROR,
+    CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_LONG_DOUBLE,
+    JAVA_SHORT_DOUBLE, JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, LAMBDA_ELEMENT, RENDERED_ELEMENTS,
+    TIMESTAMP_TEXT_ERROR, UNFORMATTED_YEAR_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -249,7 +249,7 @@ pub(crate) fn zulu_timestamp_text(value: &str, unwritten: &str) -> String {
     )
 }
 
-/// A DOUBLE as Databricks writes it in a struct field or a CSV line, Java's Double.toString text of NaN, Infinity, a zero, or a value in JAVA_SHORTEST_DOUBLE of at most DOUBLE_TEXT_DIGITS digits, and at most JAVA_SHORT_DOUBLE digits from its bound; any other raises, as JDK 17 may write it with other digits.
+/// A DOUBLE as Databricks writes it in a struct field or a CSV line, Java's Double.toString text of NaN, Infinity, a zero, or a value in JAVA_SHORTEST_DOUBLE or from JAVA_LONG_DOUBLE of at most DOUBLE_TEXT_DIGITS digits, and at most JAVA_SHORT_DOUBLE digits from its bound; any other raises, as JDK 17 may write it with other digits.
 pub(crate) fn double_text(value: &str) -> String {
     let (low, high) = JAVA_SHORTEST_DOUBLE;
     let (short_from, short_digits) = JAVA_SHORT_DOUBLE;
@@ -263,7 +263,7 @@ pub(crate) fn double_text(value: &str) -> String {
             "CASE WHEN {d} IS NULL THEN NULL WHEN isnan({d}) THEN 'NaN' \
              WHEN isinf({d}) THEN (CASE WHEN {d} > 0 THEN 'Infinity' ELSE {unwritten} END) \
              WHEN {d} = 0 THEN (CASE WHEN signbit({d}) THEN '-0.0' ELSE '0.0' END) \
-             WHEN abs({d}) < {low} OR abs({d}) >= {high} \
+             WHEN abs({d}) < {low} OR (abs({d}) >= {high} AND abs({d}) < {JAVA_LONG_DOUBLE}) \
              OR (abs({d}) >= {short_from} AND CAST(printf('%.{}e', abs({d})) AS DOUBLE) <> abs({d})) THEN {unwritten} \
              ELSE coalesce((CASE WHEN {d} < 0 THEN '-' ELSE '' END) || ({digits}), {unwritten}) END",
             short_digits - 1

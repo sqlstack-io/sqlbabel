@@ -1,5 +1,7 @@
 //! VARIANT: PARSE_JSON, TRY_PARSE_JSON, IS_VARIANT_NULL, VARIANT_GET, TO_VARIANT_OBJECT and SCHEMA_OF_VARIANT over JSON-held values, and casts to VARIANT.
 
+use std::collections::BTreeSet;
+
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
@@ -13,7 +15,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{bound, quoted_text, typed};
-use crate::databricks::conversion::_helpers::functions::jsons::{json_schema, object_schema};
+use crate::databricks::conversion::_helpers::functions::jsons::{
+    json_schema, json_written, object_schema,
+};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     node_kind, outside_function, refused_function, string_literal,
@@ -23,14 +27,16 @@ use crate::databricks::conversion::_helpers::support::typing::{
 };
 use crate::databricks::conversion::constants::{
     COLUMN_KIND, FUNCTION_KIND, IS_VARIANT_NULL_NAME, LAMBDA_DOCUMENT, LAMBDA_ELEMENT,
-    PARSE_JSON_NAME, SCHEMA_OF_VARIANT_NAME, TO_VARIANT_OBJECT_NAME, TRY_PARSE_JSON_NAME,
-    TRY_VARIANT_GET_NAME, VARIANT_CAST_ERROR, VARIANT_ESCAPE_ERROR, VARIANT_EXPLODE_NAME,
-    VARIANT_EXPLODE_OUTER_NAME, VARIANT_GET_NAME, VARIANT_RULE,
+    LAMBDA_ENTRIES, LAMBDA_ENTRY, LAMBDA_INNER, LAMBDA_NUMBER, PARSE_JSON_NAME,
+    SCHEMA_OF_VARIANT_NAME, TO_VARIANT_OBJECT_NAME, TRY_PARSE_JSON_NAME, TRY_VARIANT_GET_NAME,
+    VARIANT_CAST_ERROR, VARIANT_ESCAPE_ERROR, VARIANT_EXPLODE_NAME, VARIANT_EXPLODE_OUTER_NAME,
+    VARIANT_GET_NAME, VARIANT_RULE,
 };
-use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
-    JSON_RESPELLED_NUMBER, JSON_RUN_ON_NUMBER, JSON_STARTABLE, JSON_UNCLOSED_STRING,
-    JSON_WHOLE_WORD, JSON_WORD_START, VARIANT_PLAIN_DECIMAL,
+    JSON_DECIMAL_DIGITS, JSON_NUMBER_MARK, JSON_RESPELLED_NUMBER, JSON_RUN_ON_NUMBER,
+    JSON_STARTABLE, JSON_STRICT_NUMBER, JSON_TOKEN, JSON_UNCLOSED_STRING, JSON_WHOLE_WORD,
+    JSON_WORD_START, VARIANT_BIGINT_DIGITS, VARIANT_PLAIN_DECIMAL,
 };
 
 /// A conversion of the VARIANT function it is named for, of its arguments.
@@ -373,7 +379,7 @@ fn to_variant_object(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitt
     ))
 }
 
-/// `SCHEMA_OF_VARIANT(variant)`: NULL for NULL, `VOID` for JSON null, and the type of an object of scalars and arrays of one scalar type, a string, a whole number, a boolean or such an array, as Databricks names it. Of PARSE_JSON of a column or literal, whose text the conversion sees, a plain decimal is named `DECIMAL(p,s)`, and text holding a number DuckDB spells otherwise, a fraction ending in zero or an exponent, raises. Any other value raises, as no recording shows how Databricks names it.
+/// `SCHEMA_OF_VARIANT(variant)`: NULL for NULL, `VOID` for JSON null, and the type of an object of scalars and arrays of one scalar type, a string, a whole number, a boolean or such an array, as Databricks names it. Of PARSE_JSON of a column or literal, whose text the conversion sees, valid JSON is named from its text, each number as Databricks types its digits and an array as its elements widen, by [`text_schema`]; other text holding a number DuckDB spells otherwise, a fraction ending in zero or an exponent, raises. Any other value raises, as no recording shows how Databricks names it.
 fn schema_of_variant(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [argument] = args else {
         return Err(refused_function(
@@ -381,6 +387,9 @@ fn schema_of_variant(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitt
             format!("no rule converts {name} of other than one value"),
         ));
     };
+    if let Some((_, schema)) = variant_object(argument, site)? {
+        return Ok(typed(schema, DatabricksType::String));
+    }
     let value = expression(argument, site)?;
     variant_operand(name, &value)?;
     site.log.divergence(JSON_FIDELITY, &format!("fn:{name}"));
@@ -395,7 +404,9 @@ fn schema_of_variant(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitt
     let schema = bound(&value.sql, d, &body);
     let sql = match text {
         Some(text) => format!(
-            "(CASE WHEN regexp_matches({text}, '{JSON_RESPELLED_NUMBER}') THEN {} ELSE {schema} END)",
+            "(CASE WHEN {text} IS NOT NULL AND json_valid({text}) AND NOT regexp_matches({text}, '{JSON_NUMBER_MARK}') THEN {} \
+             WHEN regexp_matches({text}, '{JSON_RESPELLED_NUMBER}') THEN {} ELSE {schema} END)",
+            text_schema(&text, site.log),
             raised(&format!(
                 "{JSON_FIDELITY}: {name} of JSON holding a number DuckDB spells otherwise, whose type no recording shows Databricks naming"
             ))
@@ -403,6 +414,203 @@ fn schema_of_variant(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitt
         None => schema,
     };
     Ok(typed(sql, DatabricksType::String))
+}
+
+/// SCHEMA_OF_VARIANT of the JSON text `text`, read through the JSON guards with each number held as a string of its text behind a mark, so a number is named from the text Databricks reads.
+fn text_schema(text: &str, log: &ProvenanceLog) -> String {
+    let marked = format!(
+        "replace(replace(replace(replace(regexp_replace({text}, '{JSON_TOKEN}', chr(1) || '\\1' || chr(2) || '\\2' || chr(3), 'g'), \
+         chr(1) || chr(2), '\"\\u0001'), chr(2) || chr(3), '\"'), chr(1), '\"'), chr(3), '\"')"
+    );
+    let d = LAMBDA_DOCUMENT;
+    let body = format!(
+        "CASE WHEN {d} IS NULL THEN NULL WHEN json_type({d}) = 'OBJECT' THEN {} ELSE {} END",
+        object_schema(d, "OBJECT", marked_value_schema),
+        marked_value_schema(d),
+    );
+    bound(
+        &json_guarded(&marked, false, JsonCheck::Snowflake(None), log),
+        d,
+        &body,
+    )
+}
+
+/// The type Databricks names the marked JSON `value` by: a number by [`number_type`], STRING, BOOLEAN, VOID for null, or an ARRAY of the type its elements widen to, an array of arrays by every inner element. An empty array, a nested object or deeper arrays raise, as no recording shows them.
+fn marked_value_schema(value: &str) -> String {
+    let i = LAMBDA_INNER;
+    let elements = format!("json_extract({value}, '$[*]')");
+    let inner = format!("list_filter({elements}, lambda {i}: json_type({i}) <> 'NULL')");
+    let flattened =
+        format!("flatten(list_transform({inner}, lambda {i}: json_extract({i}, '$[*]')))");
+    let number = number_type(&format!("substr(json_extract_string({value}, '$'), 2)"));
+    let m = LAMBDA_NUMBER;
+    format!(
+        "CASE {kind} WHEN 'N' THEN list_transform([{number}], lambda {m}: {named})[1] \
+         WHEN 'S' THEN 'STRING' WHEN 'B' THEN 'BOOLEAN' WHEN 'Z' THEN 'VOID' \
+         WHEN 'A' THEN CASE WHEN json_array_length({value}) = 0 THEN {empty} \
+         WHEN len({inner}) > 0 AND list_bool_and(list_transform({inner}, lambda {i}: json_type({i}) = 'ARRAY')) \
+         THEN 'ARRAY<ARRAY<' || {nested} || '>>' ELSE 'ARRAY<' || {flat} || '>' END \
+         ELSE {other} END",
+        kind = marked_kind(value),
+        named = number_name(m),
+        nested = widened(&flattened),
+        flat = widened(&elements),
+        empty = raised(&format!(
+            "{JSON_FIDELITY}: the schema of an empty array, which no recording shows Databricks naming"
+        )),
+        other = raised(&format!(
+            "{JSON_FIDELITY}: the schema of a value no recording shows Databricks naming"
+        )),
+    )
+}
+
+/// The kind of the marked JSON `value`: `N` a number, `S` a string, `B` a boolean, `Z` null, `A` an array, `O` an object.
+fn marked_kind(value: &str) -> String {
+    format!(
+        "CASE json_type({value}) WHEN 'VARCHAR' THEN CASE WHEN starts_with(json_extract_string({value}, '$'), chr(1)) THEN 'N' ELSE 'S' END \
+         WHEN 'BOOLEAN' THEN 'B' WHEN 'NULL' THEN 'Z' WHEN 'ARRAY' THEN 'A' ELSE 'O' END"
+    )
+}
+
+/// The number of the text `number` as Databricks types it, `{k, w, s}`: an exponent a DOUBLE; a whole number BIGINT when BIGINT holds it, else a DECIMAL of its digits, a DOUBLE past 38; a fraction a DECIMAL of its digits once trailing zeros go, `w` whole digits and `s` the scale. Text strict JSON does not write is `INVALID`.
+fn number_type(number: &str) -> String {
+    let whole = format!("ltrim(replace(split_part({number}, '.', 1), '-', ''), '0')");
+    let fraction = format!("rtrim(split_part({number}, '.', 2), '0')");
+    format!(
+        "CASE WHEN NOT regexp_full_match({number}, '{JSON_STRICT_NUMBER}') THEN {{'k': 'INVALID', 'w': 0, 's': 0}} \
+         WHEN regexp_matches({number}, '[eE]') THEN {{'k': 'DOUBLE', 'w': 0, 's': 0}} \
+         WHEN NOT contains({number}, '.') AND TRY_CAST({number} AS BIGINT) IS NOT NULL THEN {{'k': 'BIGINT', 'w': {VARIANT_BIGINT_DIGITS}, 's': 0}} \
+         WHEN NOT contains({number}, '.') AND length({whole}) > {JSON_DECIMAL_DIGITS} THEN {{'k': 'DOUBLE', 'w': 0, 's': 0}} \
+         ELSE {{'k': 'DECIMAL', 'w': greatest(length(ltrim({whole} || {fraction}, '0')), length({fraction}), 1) - length({fraction}), 's': length({fraction})}} END"
+    )
+}
+
+/// The name of the number type `number`, as [`number_type`] gives it; a DECIMAL past 38 digits or an `INVALID` number raises, as no recording shows it.
+fn number_name(number: &str) -> String {
+    let part = |name: &str| format!("struct_extract({number}, '{name}')");
+    let (k, w, s) = (part("k"), part("w"), part("s"));
+    format!(
+        "CASE WHEN {k} IN ('BIGINT', 'DOUBLE') THEN {k} \
+         WHEN {k} = 'DECIMAL' AND {w} + {s} <= {JSON_DECIMAL_DIGITS} THEN 'DECIMAL(' || ({w} + {s}) || ',' || {s} || ')' \
+         ELSE {} END",
+        raised(&format!(
+            "{JSON_FIDELITY}: the schema of a number no recording shows Databricks naming"
+        ))
+    )
+}
+
+/// The type the marked JSON `elements` widen to, nulls aside: STRING, BOOLEAN, DOUBLE when a number is one, BIGINT, else a DECIMAL of the most whole digits and the largest scale, and VARIANT for strings beside BIGINT and DECIMAL numbers. Only nulls, an array or object, or any other mix raises, as no recording shows Databricks widening it.
+fn widened(elements: &str) -> String {
+    let (es, x, e, m) = (LAMBDA_ENTRIES, LAMBDA_ENTRY, LAMBDA_ELEMENT, LAMBDA_NUMBER);
+    let all =
+        |condition: &str| format!("list_bool_and(list_transform({es}, lambda {x}: {condition}))");
+    let any =
+        |condition: &str| format!("list_bool_or(list_transform({es}, lambda {x}: {condition}))");
+    let number = number_type(&format!("substr(json_extract_string({e}, '$'), 2)"));
+    let c = format!("struct_extract({x}, 'c')");
+    let n = |name: &str| format!("struct_extract(struct_extract({x}, 'n'), '{name}')");
+    let merged = format!(
+        "{{'k': CASE WHEN {} THEN 'BIGINT' ELSE 'DECIMAL' END, 'w': list_max(list_transform({es}, lambda {x}: {})), \
+         's': list_max(list_transform({es}, lambda {x}: {}))}}",
+        all(&format!("{} = 'BIGINT'", n("k"))),
+        n("w"),
+        n("s"),
+    );
+    format!(
+        "list_transform([list_filter(list_transform({elements}, lambda {e}: {{'c': {kind}, 'n': CASE WHEN {kind} = 'N' THEN {number} END}}), \
+         lambda {x}: {c} <> 'Z')], lambda {es}: CASE \
+         WHEN len({es}) = 0 OR {invalid} THEN {unnamed} \
+         WHEN {strings} THEN 'STRING' WHEN {booleans} THEN 'BOOLEAN' \
+         WHEN {numbers} AND {doubles} THEN 'DOUBLE' \
+         WHEN {numbers} THEN list_transform([{merged}], lambda {m}: {named})[1] \
+         WHEN {scalars} AND NOT {doubles} THEN 'VARIANT' \
+         ELSE {mixed} END)[1]",
+        kind = marked_kind(e),
+        invalid = any(&format!("{} = 'INVALID'", n("k"))),
+        strings = all(&format!("{c} = 'S'")),
+        booleans = all(&format!("{c} = 'B'")),
+        numbers = all(&format!("{c} = 'N'")),
+        doubles = any(&format!("{c} = 'N' AND {} = 'DOUBLE'", n("k"))),
+        scalars = all(&format!("{c} IN ('S', 'N')")),
+        named = number_name(m),
+        unnamed = raised(&format!(
+            "{JSON_FIDELITY}: the schema of an array of only nulls or of a number no recording shows Databricks naming"
+        )),
+        mixed = raised(&format!(
+            "{JSON_FIDELITY}: the schema of an array mixing values Databricks widens by rules no recording shows"
+        )),
+    )
+}
+
+/// TO_VARIANT_OBJECT of a struct of DATE and DOUBLE fields as Databricks writes and names that VARIANT: its JSON text, the fields in byte order, a NULL field as null and each value as TO_JSON writes it, and its schema `OBJECT<name: type, ...>`, VOID for a NULL field. `None` for any other argument, a field name Databricks quotes in a schema, or two alike but for case.
+pub(crate) fn variant_object(
+    argument: &Value,
+    site: Site<'_>,
+) -> Result<Option<(String, String)>, Refusal> {
+    let Some((FUNCTION_KIND, call)) = node_kind(argument) else {
+        return Ok(None);
+    };
+    let named = call
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|name| name.eq_ignore_ascii_case(TO_VARIANT_OBJECT_NAME));
+    let Some([inner]) = call
+        .get("args")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .filter(|_| named)
+    else {
+        return Ok(None);
+    };
+    let value = expression(inner, site)?;
+    let DatabricksType::Struct(fields) = value.data_type else {
+        return Ok(None);
+    };
+    let plain = |name: &str| {
+        name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    };
+    let lowered: BTreeSet<String> = fields
+        .iter()
+        .map(|field| field.name.to_ascii_lowercase())
+        .collect();
+    let written = fields.iter().all(|field| {
+        plain(field.name)
+            && matches!(
+                field.data_type,
+                DatabricksType::Date | DatabricksType::Double
+            )
+    });
+    if fields.is_empty() || lowered.len() != fields.len() || !written {
+        return Ok(None);
+    }
+    let mut sorted: Vec<&StructField> = fields.iter().collect();
+    sorted.sort_by_key(|field| field.name);
+    let x = &value.sql;
+    let (mut texts, mut types) = (Vec::new(), Vec::new());
+    for field in sorted {
+        let member = format!("struct_extract({x}, {})", quoted_text(field.name));
+        let Some(text) = json_written(&member, field.data_type, 0) else {
+            return Ok(None);
+        };
+        texts.push(format!("'\"{}\":' || coalesce({text}, 'null')", field.name));
+        types.push(format!(
+            "'{}: ' || CASE WHEN {member} IS NULL THEN 'VOID' ELSE '{}' END",
+            field.name,
+            field.data_type.name()
+        ));
+    }
+    let _rule = site.log.rule(VARIANT_RULE);
+    Ok(Some((
+        format!(
+            "(CASE WHEN {x} IS NULL THEN NULL ELSE '{{' || {} || '}}' END)",
+            texts.join(" || ',' || ")
+        ),
+        format!(
+            "(CASE WHEN {x} IS NULL THEN NULL ELSE 'OBJECT<' || {} || '>' END)",
+            types.join(" || ', ' || ")
+        ),
+    )))
 }
 
 /// The SQL of the text `argument` parses when it is PARSE_JSON or TRY_PARSE_JSON of a column or a string literal, which reads the same each time it is named; `None` for any other VARIANT.

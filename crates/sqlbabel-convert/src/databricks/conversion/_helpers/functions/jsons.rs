@@ -13,7 +13,9 @@ use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::functions::structs::{
     date_text, double_text, struct_type, zulu_timestamp_text,
 };
-use crate::databricks::conversion::_helpers::functions::variants::{unstarted, variant_text};
+use crate::databricks::conversion::_helpers::functions::variants::{
+    unstarted, variant_object, variant_text,
+};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_function, refused, refused_function, understood,
@@ -335,7 +337,7 @@ pub(crate) fn field_pairs(fields: &[StructField]) -> Vec<(String, DatabricksType
         .collect()
 }
 
-/// `TO_JSON(value)` of a struct, array, map or VARIANT: JSON as Databricks writes it, a struct without its NULL fields, a VARIANT with its keys in byte order; a string holding a character in [`JSON_UNWRITTEN`] raises.
+/// `TO_JSON(value)` of a struct, array, map or VARIANT: JSON as Databricks writes it, a struct without its NULL fields, a VARIANT with its keys in byte order, TO_VARIANT_OBJECT of DATE and DOUBLE fields as [`variant_object`] writes it; a string holding a character in [`JSON_UNWRITTEN`] raises.
 fn to_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = args else {
         return Err(refused_function(
@@ -343,6 +345,9 @@ fn to_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             "no rule converts TO_JSON with options".to_owned(),
         ));
     };
+    if let Some((text, _)) = variant_object(value, site)? {
+        return Ok(typed(text, DatabricksType::String));
+    }
     let value = expression(value, site)?;
     let written = match value.data_type {
         DatabricksType::Variant => Some(variant_text(&value.sql, site.log)),
@@ -376,7 +381,7 @@ fn to_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
 }
 
 /// `value` of `data_type` written as Databricks's JSON writer writes it: a DOUBLE as `double_text` writes it, NaN and Infinity quoted, a DECIMAL whose Java text is never scientific, a DATE, and a TIMESTAMP as `zulu_timestamp_text` writes it, quoted; an array of structs as a list of the structs' JSON; a map's integer keys as JSON strings of their digits; `None` for a type whose numbers, times or keys it may write otherwise; `depth` names nested lambda parameters apart.
-fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<String> {
+pub(crate) fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<String> {
     let e = format!("{LAMBDA_ELEMENT}{depth}");
     let scalar = |element: Element, operand: &str| match element {
         Element::String => Some(json_string(operand)),

@@ -191,7 +191,9 @@ fn size(values: &[Emitted]) -> Option<Emitted> {
             DatabricksType::Int,
         ));
     }
-    element(array)?;
+    if !matches!(array.data_type, DatabricksType::StructArray(_)) {
+        element(array)?;
+    }
     Some(typed(
         format!("CAST(len({}) AS INTEGER)", array.sql),
         DatabricksType::Int,

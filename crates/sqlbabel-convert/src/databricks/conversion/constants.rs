@@ -257,11 +257,14 @@ pub const NULL_FOLDED_OPERATORS: &[&str] = &[
     "bitwise_right_shift",
     "concat",
 ];
-/// The functions whose recorded cases show a NULL literal argument beside one that can raise behaving alike on Databricks and DuckDB, each with such a case: DuckDB's list constructor evaluates every element. A call to any other function with that shape is refused, as DuckDB may fold it to NULL where Databricks evaluates the other argument and raises.
-pub const NULL_ARGUMENTS_RECORDED: &[(&str, &str)] = &[(
-    "ARRAY",
-    "translation/functions/vector-norm.toml#t003_boundary_1",
-)];
+/// The functions whose recorded cases show a NULL literal argument beside one that can raise behaving alike on Databricks and DuckDB, each with such a case: DuckDB's list constructor evaluates every element, and MAP is built of two. A call to any other function with that shape is refused, as DuckDB may fold it to NULL where Databricks evaluates the other argument and raises.
+pub const NULL_ARGUMENTS_RECORDED: &[(&str, &str)] = &[
+    (
+        "ARRAY",
+        "translation/functions/vector-norm.toml#t003_boundary_1",
+    ),
+    ("MAP", "translation/functions/to-json.s20.hand.toml#p001"),
+];
 /// The operators and functions whose recorded cases show Databricks returning NULL, as DuckDB does, for a NULL literal as the first operand beside one that can raise, on rows a block reads: Databricks evaluates the NULL first and never the other operand. Each with such a case.
 pub const NULL_FIRST_RECORDED: &[(&str, &str)] = &[
     (
@@ -389,6 +392,14 @@ pub const VARIANT_CAST_ERROR: &str = "the variant value cannot be cast to the ty
 pub const LAMBDA_TEXT: &str = "document_text";
 /// The lambda parameter binding a JSON document once.
 pub const LAMBDA_DOCUMENT: &str = "json_document";
+/// The lambda parameter binding the kinds and numbers of an array's elements.
+pub const LAMBDA_ENTRIES: &str = "variant_entries";
+/// The lambda parameter binding one array element's kind and number.
+pub const LAMBDA_ENTRY: &str = "variant_entry";
+/// The lambda parameter binding a number's kind, whole digits and scale.
+pub const LAMBDA_NUMBER: &str = "variant_number";
+/// The lambda parameter binding an element of an array of arrays.
+pub const LAMBDA_INNER: &str = "variant_inner";
 /// The lambda parameter binding a JSON object's key.
 pub const LAMBDA_KEY: &str = "json_key";
 /// How the Databricks parser names a type it does not know, which Databricks rejects unless it is one of [`SCHEMA_UNMAPPED_NAMES`].
@@ -1213,9 +1224,11 @@ pub const DOUBLE_TEXT_DIGITS: usize = 15;
 pub const TIMESTAMP_TEXT_ERROR: &str =
     "no rule writes a TIMESTAMP struct field in a session zone off UTC as Databricks returns it";
 /// What a DOUBLE struct field or CSV value whose text no rule writes as Databricks does raises.
-pub const DOUBLE_TEXT_ERROR: &str = "no rule writes a DOUBLE below 10^-307, from 10^21, of more than 15 digits, of more than 4 digits from 10^16, or -Infinity as Databricks returns it";
+pub const DOUBLE_TEXT_ERROR: &str = "no rule writes a DOUBLE below 10^-307, from 10^21 below 10^26, of more than 15 digits, of more than 4 digits from 10^16, or -Infinity as Databricks returns it";
 /// The DOUBLE magnitudes, from 10^-307 up to below 10^21, whose Double.toString text JDK 17 writes with the shortest digits that read back, as checked for every value of up to four digits and three million random values of up to fifteen.
 pub const JAVA_SHORTEST_DOUBLE: (&str, &str) = ("1e-307", "1e21");
+/// From what magnitude, 10^26, JDK 17 again writes a DOUBLE of up to four digits with its shortest digits, up to the largest DOUBLE, as checked for every such value; from 10^21 below it, it writes some with more.
+pub const JAVA_LONG_DOUBLE: &str = "1e26";
 /// From what magnitude, 10^16, JDK 17 writes a DOUBLE with the shortest digits only up to four of them.
 pub const JAVA_SHORT_DOUBLE: (&str, usize) = ("1e16", 4);
 /// The lambda parameter a number's shortest digits are bound to.
