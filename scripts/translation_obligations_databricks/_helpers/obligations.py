@@ -297,9 +297,7 @@ def family_text(
     ]
     ids: dict[tuple[str, str], str] = stable_ids(
         keys=keys,
-        kept=_kept_ids(
-            committed=committed, entries=ordered, grammar=grammar, declared=labels[0]
-        ),
+        kept=_kept_ids(committed=committed, entries=ordered, grammar=grammar, declared=labels[0]),
         reserved={str(row["id"]) for row in committed} | retired,
     )
     numbers: dict[str, str] = {
