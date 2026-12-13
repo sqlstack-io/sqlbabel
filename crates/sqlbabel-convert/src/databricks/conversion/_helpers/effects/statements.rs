@@ -27,7 +27,7 @@ use crate::databricks::conversion::_helpers::effects::objects::{
     alter_view, comment, create_table, create_view, drop_table, drop_view,
 };
 use crate::databricks::conversion::_helpers::effects::rejected::{
-    atomic_block, missing_raise, rejected_insert,
+    atomic_block, cache_table, missing_raise, rejected_insert,
 };
 use crate::databricks::conversion::_helpers::effects::rows::{
     delete, insert, merge, truncate, update,
@@ -38,8 +38,8 @@ use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused,
 use crate::databricks::conversion::constants::{
     CALL_KINDS, COLLATION_KIND, COMPARISON_KINDS, COMPARISON_OPERANDS, DATE_FUNCTION_RULE,
     FOREIGN_KEYED_STATEMENTS, INSERT_KIND, LOWER_CASE_COLLATION, LOWER_CASE_SESSION_STATEMENTS,
-    MAX_TREE_DEPTH, MOVED_STATEMENTS, RETURNED_UTILITIES, TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES,
-    WAREHOUSE_REJECTED,
+    MAX_TREE_DEPTH, MOVED_STATEMENTS, RETURNED_UTILITIES, TIMESTAMP_TYPE_NODE, UNCACHE_KIND,
+    UTC_ZONE_NAMES,
 };
 use crate::databricks::conversion::main::statement_keys::statement_keys;
 use crate::databricks::conversion::models::{DatabricksType, SearchPath};
@@ -231,9 +231,7 @@ pub(crate) fn effect_node(
         "create_function" => create_function,
         "drop_function" => drop_function,
         "scripting_block" => atomic_block,
-        "cache" | "uncache" => {
-            return Err(refused(kind, WAREHOUSE_REJECTED.to_owned()));
-        }
+        "cache" | UNCACHE_KIND => return cache_table(kind, payload, (catalog, log)),
         kind => {
             return Err(own_key(
                 refused(kind, format!("no rule converts a {kind} statement")),

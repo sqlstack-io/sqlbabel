@@ -14,12 +14,15 @@ use crate::databricks::conversion::_helpers::effects::materialized::read_relatio
 use crate::databricks::conversion::_helpers::effects::statements::effect_node;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
-    Payload, flag, identifier, list, node_kind, quoted, refused, refused_syntax, understood,
+    Payload, field, flag, identifier, list, node_kind, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
     ATOMIC_STATEMENTS, BLOOM_FILTER_INDEX_PREFIX, COMMON_TABLES_FIELD, INSERT_KIND, REJECTED_RULE,
+    UNCACHE_KIND,
 };
-use crate::databricks::statement_keys::constants::HIVE_FORMAT_KEY;
+use crate::databricks::statement_keys::constants::{
+    CREATE_FUNCTION_CLASS_KEY, HIVE_FORMAT_KEY, REFRESH_FUNCTION_KEY,
+};
 
 /// DuckDB SQL raising the error `marker` starts, followed by `reason`.
 fn raised(marker: &str, reason: &str) -> String {
@@ -43,12 +46,10 @@ pub(crate) fn missing_raise(what: &str, log: &ProvenanceLog) -> String {
     raised(OBJECT_MISSING_RAISED, what)
 }
 
-/// DuckDB SQL raising, under the rejected-statement rule, that Databricks does not set the location of a partition of the Delta table `table`.
-pub(crate) fn location_rejected(table: &str, log: &ProvenanceLog) -> String {
+/// DuckDB SQL raising, under the rejected-statement rule, that Databricks does not run the partition action `action`, such as `SET LOCATION of a partition`, on the Delta table `table`.
+pub(crate) fn partition_rejected(action: &str, table: &str, log: &ProvenanceLog) -> String {
     let _rule = log.rule(REJECTED_RULE);
-    unsupported(&format!(
-        "SET LOCATION of a partition of the Delta table `{table}`"
-    ))
+    unsupported(&format!("{action} of the Delta table `{table}`"))
 }
 
 /// A refusal of the utility statement, which its own key names.
@@ -67,6 +68,105 @@ pub(crate) fn clear_cache(
     catalog.outside_transaction("utility_statement")?;
     let _rule = log.rule(REJECTED_RULE);
     Ok(unsupported("CLEAR CACHE runs on no SQL warehouse"))
+}
+
+/// `CACHE [LAZY] TABLE name` or `UNCACHE TABLE [IF EXISTS] name` of a lasting table the case created, which a Databricks SQL warehouse does not run. OPTIONS or a query, which no recording shows, is refused.
+pub(crate) fn cache_table(
+    kind: &str,
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let cached = understood(
+        payload,
+        kind,
+        &["table", "lazy", "options", "query", "query_as", "if_exists"],
+    )?;
+    if !list(cached, "options").is_empty() || !field(cached, "query").is_null() {
+        return Err(refused(
+            kind,
+            "no recording shows how Databricks rejects CACHE TABLE with OPTIONS or a query"
+                .to_owned(),
+        ));
+    }
+    catalog.outside_transaction(kind)?;
+    let name = identifier(field(cached, "table"))?;
+    let relation = catalog.table(&name, kind)?.name.clone();
+    catalog.lasting(&name, kind)?;
+    let _rule = log.rule(REJECTED_RULE);
+    let statement = match kind {
+        UNCACHE_KIND => "UNCACHE TABLE",
+        _ => "CACHE TABLE",
+    };
+    Ok(unsupported(&format!(
+        "{statement} of `{relation}` runs on no SQL warehouse"
+    )))
+}
+
+/// `CREATE [TEMPORARY] FUNCTION name AS 'class'`, a Hive function, which a Databricks SQL warehouse does not create. OR REPLACE, IF NOT EXISTS and USING resources, which no recording shows, are refused.
+pub(crate) fn class_function(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let refuse = |reason: &str| refused_syntax(CREATE_FUNCTION_CLASS_KEY, reason.to_owned());
+    let create = understood(
+        payload,
+        "create_function",
+        &[
+            "name",
+            "body",
+            "body_written",
+            "has_parens",
+            "temporary",
+            "temporary_spelling",
+        ],
+    )
+    .map_err(|refusal| refuse(&refusal.reason))?;
+    if !field(create, "body")
+        .get("StringLiteral")
+        .is_some_and(Value::is_string)
+    {
+        return Err(refuse("no rule reads this CREATE FUNCTION AS a class"));
+    }
+    let name = object_name(field(create, "name"))?;
+    if name.contains('.') {
+        return Err(refuse(
+            "no rule converts CREATE FUNCTION AS a class of a qualified name",
+        ));
+    }
+    catalog.outside_transaction("create_function")?;
+    let _rule = log.rule(REJECTED_RULE);
+    Ok(unsupported(&format!(
+        "CREATE FUNCTION `{name}` AS a class runs on no SQL warehouse"
+    )))
+}
+
+/// `REFRESH FUNCTION name` of a lasting SQL function the case created, which Unity Catalog rejects as of a Hive function.
+pub(crate) fn refresh_function(
+    operands: &[Value],
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let refuse = |reason: &str| refused_syntax(REFRESH_FUNCTION_KEY, reason.to_owned());
+    let [function] = operands else {
+        return Err(refuse("no rule reads this REFRESH FUNCTION"));
+    };
+    let Some(("table", function)) = node_kind(function) else {
+        return Err(refuse("no rule reads this REFRESH FUNCTION"));
+    };
+    let name = object_name(function)?;
+    let Some(function) = catalog
+        .function(&name)
+        .filter(|function| !function.temporary)
+    else {
+        return Err(refuse(
+            "no rule converts REFRESH FUNCTION but of a lasting SQL function the case created",
+        ));
+    };
+    let name = function.name.clone();
+    catalog.outside_transaction("utility_statement")?;
+    let _rule = log.rule(REJECTED_RULE);
+    Ok(unsupported(&format!(
+        "REFRESH FUNCTION of `{name}`, which Unity Catalog refreshes as no Hive function"
+    )))
 }
 
 /// `[MSCK] REPAIR TABLE name` of a table the case created, which Databricks rejects for every Delta table, as each table of an effect case is.

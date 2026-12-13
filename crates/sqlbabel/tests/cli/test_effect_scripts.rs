@@ -1,7 +1,7 @@
-//! BigQuery and DuckDB DDL, DML and transaction scripts converted by `sqlbabel convert` with the effect rules.
+//! BigQuery, Databricks and DuckDB DDL, DML and transaction scripts converted by `sqlbabel convert` with the effect rules.
 
 use crate::helpers::{convert_streams, script_rows};
-use crate::test_types::{ScriptTestCase, ZoneScriptTestCase};
+use crate::test_types::{RunErrorTestCase, ScriptTestCase, ZoneScriptTestCase};
 
 #[test]
 fn given_a_bigquery_script_of_ddl_dml_and_session_statements_when_converted_and_run_on_duckdb_then_the_tables_hold_what_bigquery_leaves()
@@ -120,6 +120,73 @@ fn given_a_duckdb_script_of_statements_when_converting_for_bigquery_then_each_re
         assert!(
             stderr.contains(test_case.expected_mention),
             "{}: {stderr}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_script_writing_static_partitions_when_run_on_duckdb_then_the_table_holds_what_databricks_recorded()
+ {
+    let setup = "CREATE TABLE p (a INT, b INT) PARTITIONED BY (b); INSERT INTO p VALUES (1, 1), (2, 2), (3, 1)";
+    let test_cases = [
+        ZoneScriptTestCase {
+            description: "an INSERT into a static partition writes the spec's value in the partition column",
+            sql: "INSERT INTO p PARTITION (b = 3) VALUES (7)",
+            table: "(SELECT * FROM p ORDER BY a)",
+            expected_rows: &["1|1", "2|2", "3|1", "7|3"],
+        },
+        ZoneScriptTestCase {
+            description: "INSERT OVERWRITE of a static partition replaces that partition's rows and keeps the others",
+            sql: "INSERT OVERWRITE p PARTITION (b = 1) VALUES (9)",
+            table: "(SELECT * FROM p ORDER BY a)",
+            expected_rows: &["2|2", "9|1"],
+        },
+    ];
+    for test_case in test_cases {
+        let rows = script_rows(
+            "databricks",
+            &format!("{setup}; {}", test_case.sql),
+            test_case.table,
+        );
+
+        assert_eq!(
+            rows.as_deref(),
+            Ok(test_case
+                .expected_rows
+                .iter()
+                .map(|row| (*row).to_owned())
+                .collect::<Vec<_>>()
+                .as_slice()),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_script_a_sql_warehouse_rejects_when_run_on_duckdb_then_it_raises_at_that_statement()
+ {
+    let setup = "CREATE TABLE p (a INT, b INT) PARTITIONED BY (b); INSERT INTO p VALUES (1, 1)";
+    let test_cases = [
+        RunErrorTestCase {
+            description: "CACHE TABLE raises, as a SQL warehouse rejects it",
+            sql: "CACHE TABLE p",
+            expected_mention: "statement unsupported: CACHE TABLE of `p` runs on no SQL warehouse",
+        },
+        RunErrorTestCase {
+            description: "DROP PARTITION raises, as Databricks rejects it for a Delta table",
+            sql: "ALTER TABLE p DROP PARTITION (b = 1)",
+            expected_mention: "statement unsupported: ALTER TABLE DROP PARTITION of the Delta table `p`",
+        },
+    ];
+    for test_case in test_cases {
+        let rows = script_rows("databricks", &format!("{setup}; {}", test_case.sql), "p");
+
+        assert!(
+            rows.as_ref()
+                .is_err_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {rows:?}",
             test_case.description
         );
     }

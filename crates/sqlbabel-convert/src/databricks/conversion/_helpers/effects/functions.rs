@@ -8,7 +8,9 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Function, Parameter, Returns, object_name, plain_name, row_site, storable,
     unqualified, value,
 };
-use crate::databricks::conversion::_helpers::effects::rejected::{exists_raise, missing_raise};
+use crate::databricks::conversion::_helpers::effects::rejected::{
+    class_function, exists_raise, missing_raise,
+};
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::support::scope::Scope;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -27,6 +29,9 @@ pub(crate) fn create_function(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
+    if payload.get("has_parens") == Some(&Value::Bool(false)) {
+        return class_function(payload, (catalog, log));
+    }
     let create = understood(
         payload,
         "create_function",
