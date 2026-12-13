@@ -740,8 +740,8 @@ replay = "warn"
 default = "allow"
 failure = "loud"
 kept_under_strict = true
-reason = "Databricks reads and writes GEOMETRY and GEOGRAPHY values with its own spatial library, and the recordings show its readings and its text for some shapes only. The converted SQL raises for a shape no recording shows it reading, and for a GEOMETRY or GEOGRAPHY value returned as a result column. The failure is loud, never a wrong value."
-native_errors = ["Invalid Input Error: no recording shows how Databricks reads this shape*", "Invalid Input Error: no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value*"]
+reason = "Databricks reads and writes GEOMETRY and GEOGRAPHY values with its own spatial library, and the recordings show its readings and its text for some shapes only. The converted SQL raises for a shape no recording shows it reading, for a coordinate whose text no recording shows it writing, and for a GEOMETRY or GEOGRAPHY value returned as a result column. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no recording shows how Databricks reads this shape*", "Invalid Input Error: no recording shows how Databricks writes this coordinate*", "Invalid Input Error: no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value*"]
 
 # Databricks reads and writes TIMESTAMP values, and the text and counts of seconds made from them, in the
 # session's time zone, which the converted SQL cannot see: it uses DuckDB's session time zone instead,
@@ -801,8 +801,4 @@ reason = "RAND, RANDOM, RANDN, RANDSTR and UNIFORM without a seed draw from Duck
 "translation/functions/date-from-unix-date.toml#t005_boundary_1" = "epoch_count_range"
 "translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"
 "translation/functions/from-json.more.np.hand.toml#p006" = "json_fidelity"
-"translation/functions/st-astext.np.hand.toml#p001" = "shape_text"
-"translation/functions/st-geomfromgeojson.np.hand.toml#p001" = "shape_text"
-"translation/functions/st-geomfromtext.np.hand.toml#p001" = "shape_text"
-"translation/functions/st-geomfromwkt.np.hand.toml#p001" = "shape_text"
 "translation/functions/vector-sum.precision.pa.hand.toml#p001" = "float_sum_order"

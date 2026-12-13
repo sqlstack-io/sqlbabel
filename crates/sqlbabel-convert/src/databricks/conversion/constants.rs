@@ -558,6 +558,7 @@ pub const GUARD_DIVERGENCES: &[(&str, &str)] = &[
     (IP_SHAPE_ERROR, "ip_text"),
     (IP_INVALID_ERROR, "ip_text"),
     (UNRECORDED_SHAPE_ERROR, SHAPE_TEXT_DIVERGENCE),
+    (COORDINATE_TEXT_ERROR, SHAPE_TEXT_DIVERGENCE),
     (SHAPE_RESULT_ERROR, SHAPE_TEXT_DIVERGENCE),
 ];
 /// A map function, raising where Databricks rejects a NULL or repeated key.
@@ -1972,11 +1973,10 @@ pub const COORDINATE_DIGITS: usize = 15;
 /// A GEOGRAPHY coordinate past longitude 180 or latitude 90, which no recording shows Databricks reading.
 pub const GEOGRAPHY_RANGE_ERROR: &str =
     "no recording shows how Databricks reads a GEOGRAPHY longitude past 180 or latitude past 90";
-/// What a shape no recording shows Databricks reading raises: EWKT or EWKB, Z or M coordinates, a shape other than a POINT, LINESTRING or POLYGON, an empty one, a line of fewer than two points, a ring that is open or has fewer than four points, or a coordinate whose text no recording shows.
+/// What a shape no recording shows Databricks reading or writing raises, such as EWKT or EWKB, M coordinates, a MULTIPOLYGON, a line of fewer than two points, a ring that is open or has fewer than four points, or a coordinate NaN or infinite.
 pub const UNRECORDED_SHAPE_ERROR: &str = "no recording shows how Databricks reads this shape";
-/// What a GeoJSON coordinate that is not a whole number raises, whose text no recording shows.
-pub const GEOJSON_NUMBER_ERROR: &str =
-    "no recording shows how Databricks writes a GeoJSON coordinate that is not a whole number";
+/// What a written coordinate raises whose text no recording shows: one of exponent -9 to -3 or 3 to 7.
+pub const COORDINATE_TEXT_ERROR: &str = "no recording shows how Databricks writes this coordinate";
 /// What text no WKT reading takes raises.
 pub const WKT_REJECTED: &str = "the text is no WKT shape";
 /// What bytes no WKB reading takes raise.

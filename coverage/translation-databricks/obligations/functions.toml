@@ -10459,10 +10459,10 @@ id = "db.functions.format-number.t003"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "DOUBLE, INT"
-note = "format_number of DOUBLE values whose exact value has more digits than Java's shortest ones. Hand-written for the phase-2 recording."
+note = "format_number of DOUBLE values whose exact value has more digits than Java's shortest ones. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/format-number.double-digits.pa.hand.toml#p001"]
+cases = ["cases/translation/functions/format-number.negative-scale.np.hand.toml#p001", "cases/translation/functions/format-number.np.hand.toml#p001", "cases/translation/functions/format-number.toml#t003_types_3"]
 required = true
 
 [[obligation]]
@@ -20040,10 +20040,10 @@ id = "db.functions.lpad.t008"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "INT"
-note = "The length of LPAD at the longest space-padded string Databricks returns, 2^31-8 bytes. Hand-written."
+note = "The length of LPAD at the longest space-padded string Databricks returns, 2^31-8 bytes. Hand-written. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t001_below_limit"]
+cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t002_above_limit"]
 required = true
 
 [[obligation]]
@@ -47991,10 +47991,10 @@ id = "db.functions.vector-sum.t002"
 form = "db.functions.vector-sum"
 kind = "type_combination"
 target = "ARRAY<FLOAT>"
-note = "vector_sum of FLOAT arrays whose float and double element sums round apart. Hand-written for the phase-2 recording."
+note = "vector_sum of FLOAT arrays whose float and double element sums round apart. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/vector-sum.precision.pa.hand.toml#p001"]
+cases = ["cases/translation/functions/vector-sum.toml#t001_types_1"]
 required = true
 
 [[obligation]]
