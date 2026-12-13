@@ -9,6 +9,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{
     aggregate_calls, holds_aggregate,
 };
+use crate::duckdb::conversion::_helpers::expressions::datetimes::clock_sql;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
@@ -301,7 +302,7 @@ fn distinct_on(select: &Payload, sorting: Site<'_>, filtered: bool) -> Result<St
     }
     if let Some(name) = hiding_alias(select, sorting.scope)? {
         return refusal(&format!(
-            "beside the result `{name}`, which hides a column DuckDB's keys would read it for"
+            "beside the result `{name}`, which hides a column or clock DuckDB's keys would read it for"
         ));
     }
     let row = Site {
@@ -338,12 +339,16 @@ fn sort_key(ordered: &Value) -> &Value {
     ordered.get("this").unwrap_or(ordered)
 }
 
-/// Whether `node` is a constant.
+/// Whether `node` is a constant, in parentheses or not, which DuckDB reads as a select-list position.
 fn is_literal(node: &Value) -> bool {
-    matches!(node_kind(node), Some(("literal", _)))
+    match node_kind(node) {
+        Some(("literal", _)) => true,
+        Some(("paren", paren)) => paren.get("this").is_some_and(is_literal),
+        _ => false,
+    }
 }
 
-/// The first select-list alias naming a column of the relation it does not read as that column, which DuckDB's `DISTINCT ON` and sort keys read before the column.
+/// The first select-list alias naming a column of the relation, an outer column or a clock, other than the column it reads, which DuckDB's `DISTINCT ON` and sort keys read before any of those.
 fn hiding_alias(select: &Payload, scope: &Scope) -> Result<Option<String>, Refusal> {
     for item in list(select, "expressions") {
         let Some(("alias", alias)) = node_kind(item) else {
@@ -359,7 +364,10 @@ fn hiding_alias(select: &Payload, scope: &Scope) -> Result<Option<String>, Refus
             .eq_ignore_ascii_case(&name),
             _ => false,
         };
-        if scope.names_column(&name) && !same {
+        let hidden = scope.names_column(&name)
+            || scope.outer_read(None, &name).is_some()
+            || clock_sql(&name).is_some();
+        if hidden && !same {
             return Ok(Some(name));
         }
     }

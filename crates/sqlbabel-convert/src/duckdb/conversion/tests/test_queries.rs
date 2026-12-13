@@ -798,6 +798,21 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             expected_reason: "hides a column",
         },
         RefuseTestCase {
+            description: "DISTINCT ON sorted by a select-list position in parentheses",
+            query: "SELECT DISTINCT ON (g) x, g FROM input ORDER BY (1), ordinal",
+            expected_reason: "by a constant",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON a name a result hides an outer column under",
+            query: "SELECT y FROM (SELECT x AS y FROM input) c WHERE y IN (SELECT DISTINCT ON (y) x AS y FROM input ORDER BY ordinal)",
+            expected_reason: "hides a column",
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON a name a result hides a clock under",
+            query: "SELECT DISTINCT ON (current_date) x AS current_date, g FROM input ORDER BY ordinal",
+            expected_reason: "hides a column",
+        },
+        RefuseTestCase {
             description: "a select-list unnest under DISTINCT ON, whose elements tie in the order",
             query: "SELECT DISTINCT ON (g) g, unnest([x, 4]) AS r FROM input ORDER BY ordinal",
             expected_reason: "which tie its elements",

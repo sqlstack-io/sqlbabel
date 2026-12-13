@@ -133,15 +133,20 @@ pub(crate) fn temporal_function(
     }
 }
 
+/// The BigQuery call and type of the clock DuckDB reads as the bare word `word`; `None` for any other word.
+pub(crate) fn clock_sql(word: &str) -> Option<(&'static str, DuckdbType)> {
+    match word.to_ascii_lowercase().as_str() {
+        "current_timestamp" => Some(("CURRENT_TIMESTAMP()", DuckdbType::TimestampTz)),
+        "localtimestamp" => Some(("CURRENT_DATETIME()", DuckdbType::Timestamp)),
+        "localtime" => Some(("CURRENT_TIME()", DuckdbType::Time)),
+        "current_date" => Some(("CURRENT_DATE()", DuckdbType::Date)),
+        _ => None,
+    }
+}
+
 /// The clock DuckDB reads as a bare word, such as `current_timestamp`; `None` for any other word.
 pub(crate) fn clock(word: &str, site: Site<'_>) -> Option<Emitted> {
-    let (sql, data_type) = match word.to_ascii_lowercase().as_str() {
-        "current_timestamp" => ("CURRENT_TIMESTAMP()", DuckdbType::TimestampTz),
-        "localtimestamp" => ("CURRENT_DATETIME()", DuckdbType::Timestamp),
-        "localtime" => ("CURRENT_TIME()", DuckdbType::Time),
-        "current_date" => ("CURRENT_DATE()", DuckdbType::Date),
-        _ => return None,
-    };
+    let (sql, data_type) = clock_sql(word)?;
     let _rule = site.log.rule(TEMPORAL_RULE);
     if data_type != DuckdbType::TimestampTz {
         site.log
