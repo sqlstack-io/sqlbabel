@@ -8,6 +8,13 @@ use crate::snowflake::conversion::models::{CallShape, SpellingPair, SpellingRule
 pub const HASH_RULE: &str = "rule.hash";
 /// The digits of HASH's result, NUMBER(19,0), a signed 64-bit integer.
 pub const HASH_RESULT_PRECISION: u8 = 19;
+/// The type of HASH and HASH_AGG.
+pub(crate) const HASH_TYPE: SnowflakeType = SnowflakeType::Number {
+    precision: HASH_RESULT_PRECISION,
+    scale: 0,
+};
+/// 2^64: HASH_AGG adds its rows' hashes modulo it.
+pub(crate) const HASH_MODULUS: &str = "18446744073709551616";
 /// MODE, the most frequent value.
 pub const MODE_RULE: &str = "rule.mode";
 /// ANY_VALUE, any one of its group's values; DISTINCT changes nothing.
@@ -23,6 +30,7 @@ pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
     "MIN_BY",
     "MODE",
     "MEDIAN",
+    "HASH_AGG",
     MULTI_COUNT,
 ];
 /// COUNT of several values, which the parser keeps as a named call.
@@ -71,9 +79,16 @@ pub const VOLATILE_SUBQUERY_IN_LAMBDA: &str = "a subquery calling a function who
 /// The window aggregate that converts with DISTINCT, over whole partitions.
 pub const DISTINCT_WINDOW_AGGREGATE: &str = "count";
 /// The named aggregates that convert over a window.
-pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &["COUNT_IF", "BOOLOR_AGG", "BOOLAND_AGG"];
+pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
+    "COUNT_IF",
+    "BOOLOR_AGG",
+    "BOOLAND_AGG",
+    "MEDIAN",
+    "HASH_AGG",
+];
 /// Window aggregates Snowflake accepts only over an unordered window.
-pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &["BOOLOR_AGG", "BOOLAND_AGG"];
+pub const UNORDERED_WINDOW_AGGREGATES: &[&str] =
+    &["BOOLOR_AGG", "BOOLAND_AGG", "MEDIAN", "HASH_AGG"];
 /// Fractional digits DuckDB's TIMESTAMP and TIMESTAMPTZ hold.
 pub const MICROSECOND_DIGITS: u8 = 6;
 /// The first date every DuckDB nanosecond timestamp on it can hold (DuckDB's range starts 1677-09-21).
@@ -144,6 +159,10 @@ pub const GENERATOR_RULE: &str = "rule.generator";
 pub(crate) const GENERATOR_NAME: &str = "GENERATOR";
 /// CHR, whose literal code point a SPLIT_TO_TABLE delimiter may give.
 pub(crate) const CHR_NAME: &str = "CHR";
+/// SYSDATE, which reads the clock in UTC whatever the session's time zone.
+pub(crate) const SYSDATE_NAME: &str = "SYSDATE";
+/// The fewest values a tuple IN compares; one value is a plain IN.
+pub(crate) const TUPLE_IN_MINIMUM_VALUES: usize = 2;
 /// The column a generator's rows carry their sequence number in, read only by SEQ4 and SEQ8.
 pub(crate) const GENERATOR_SEQUENCE_COLUMN: &str = "SQLBABEL$GENERATOR_SEQUENCE";
 /// The largest ROWCOUNT whose sequence numbers a recording shows gap-free.
@@ -207,7 +226,7 @@ pub(crate) const BASE64_DECODER: &str = "TRY_BASE64_DECODE_BINARY";
 pub const TO_BOOLEAN_RULE: &str = "rule.to_boolean";
 /// MOD and % of NUMBERs.
 pub const DECIMAL_MODULO: &str = "rule.decimal_modulo";
-/// CURRENT_DATE and CURRENT_TIMESTAMP.
+/// CURRENT_DATE, CURRENT_TIMESTAMP and SYSDATE.
 pub const CURRENT_TIME_RULE: &str = "rule.current_time";
 /// Casting text to TIME.
 pub const CAST_TEXT_TIME: &str = "rule.cast_text_time";
@@ -363,6 +382,8 @@ pub const DATE_FORMAT_RULE: &str = "rule.date_format";
 pub const TIMESTAMP_FORMAT_RULE: &str = "rule.timestamp_format";
 /// The function DATE(x) converts as.
 pub const TO_DATE_NAME: &str = "TO_DATE";
+/// TO_TIMESTAMP_NTZ, whose reading of a wall time TO_TIMESTAMP_LTZ shares.
+pub const TO_TIMESTAMP_NTZ_NAME: &str = "TO_TIMESTAMP_NTZ";
 /// TRY_PARSE_JSON, whose text no JSON reader can finish is NULL.
 pub const TRY_PARSE_JSON_NAME: &str = "TRY_PARSE_JSON";
 /// The type name of a cast to VARIANT.
@@ -1160,6 +1181,7 @@ pub const FUNCTION_RESULT_TYPES: &[(&str, SnowflakeType)] = &[
         "CURRENT_TIMESTAMP",
         SnowflakeType::TimestampLtz { precision: 9 },
     ),
+    ("SYSDATE", SnowflakeType::TimestampNtz { precision: 9 }),
     ("TRY_TO_DATE", SnowflakeType::Date),
     ("TO_DATE", SnowflakeType::Date),
     ("DATE", SnowflakeType::Date),
@@ -1288,6 +1310,10 @@ pub const VALUES_ROWS: &str = "rule.values_rows";
 pub(crate) const VALUES_COLUMN_PREFIX: &str = "COLUMN";
 /// NTILE, which the parser keeps as a generic call.
 pub(crate) const NTILE_NAME: &str = "NTILE";
+/// The node kind of a parenthesised list.
+pub(crate) const TUPLE_KIND: &str = "tuple";
+/// ARRAY_AGG, which converts as a window function over a partition alone.
+pub(crate) const ARRAY_AGG_NAME: &str = "ARRAY_AGG";
 /// RATIO_TO_REPORT, which the parser keeps as a generic call.
 pub(crate) const RATIO_TO_REPORT_NAME: &str = "RATIO_TO_REPORT";
 /// IS_INTEGER, which reads TYPEOF's INTEGER where IS_DECIMAL also reads DECIMAL.

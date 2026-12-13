@@ -270,7 +270,7 @@ fn reads_subquery(node: &Value) -> bool {
 }
 
 /// Whether `node` may call a non-deterministic built-in, a volatile project function or an override.
-fn calls_volatile(node: &Value, context: &Context<'_>) -> bool {
+pub(crate) fn calls_volatile(node: &Value, context: &Context<'_>) -> bool {
     match node {
         Value::Object(fields) => fields.iter().any(|(kind, value)| {
             let called = (kind == CALL_KIND || kind == AGGREGATE_CALL_KIND)

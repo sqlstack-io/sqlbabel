@@ -88,5 +88,7 @@ mod test_text_float;
 mod test_type_names;
 #[path = "cli/test_types.rs"]
 mod test_types;
+#[path = "cli/test_value_guards.rs"]
+mod test_value_guards;
 #[path = "cli/test_zone_functions.rs"]
 mod test_zone_functions;

@@ -55,6 +55,7 @@ use crate::snowflake::conversion::_helpers::expressions::strings::{
     initcap, jaro_winkler, repeat, text_contains, text_md5, text_operand, text_sha2, trim_call,
     try_hex_decode,
 };
+use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
     add_months, convert_timezone, current_time, date_add, date_diff_call, date_from_parts_call,
     date_part, date_trunc, day_name, last_day, months_between, temporal_text,
@@ -79,7 +80,8 @@ use crate::snowflake::conversion::constants::{
     AVERAGE, AVG_NAME, COUNT, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN, LEAST_GREATEST,
     LOCAL_ZONE_SUFFIX, MIN_MAX, MIN_MAX_FLOAT, NOT_SNOWFLAKE_FUNCTIONS, NULLIF,
     PART_FUNCTIONS_PAIR, REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND, SUM,
-    SUM_FLOAT, TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TRIM, TRY_PREFIX, VARIANT_MAX,
+    SUM_FLOAT, TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX,
+    VARIANT_MAX,
 };
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 
@@ -273,7 +275,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("TO_TIME" | "TRY_TO_TIME" | "TIME", parts) => to_time(&name, parts, &construct, site),
         ("DATE_FROM_PARTS", parts) => date_from_parts_call(parts, &construct, site),
         ("TIMESTAMP_NTZ_FROM_PARTS", parts) => timestamp_from_parts_call(parts, &construct, site),
-        ("CURRENT_DATE" | "CURRENT_TIMESTAMP", parts) => {
+        ("CURRENT_DATE" | "CURRENT_TIMESTAMP" | "SYSDATE", parts) => {
             current_time(&name, parts, &construct, site)
         }
         ("DATE_TRUNC", [unit, value]) => date_trunc(unit, value, &construct, site),
@@ -337,7 +339,8 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ) => to_timestamp(&name, parts, &construct, site),
         ("DATE", parts) => to_timestamp(TO_DATE_NAME, parts, &construct, site),
         ("TRY_TO_TIMESTAMP_TZ", parts) => to_timestamp_tz(parts, &construct, site),
-        ("TO_TIMESTAMP_TZ" | "TO_TIMESTAMP_LTZ" | "TRY_TO_TIMESTAMP_LTZ", [value]) => {
+        ("TO_TIMESTAMP_LTZ", parts) => local_timestamp(parts, &construct, site),
+        ("TO_TIMESTAMP_TZ" | "TRY_TO_TIMESTAMP_LTZ", [value]) => {
             zoned_text_call(&name, value, &construct, site)
         }
         ("NVL2", [tested, when_set, otherwise]) => {
@@ -649,6 +652,50 @@ fn sum_type(
         ),
         other => sum(other, context.log),
     }
+}
+
+/// TO_TIMESTAMP_LTZ: of text alone, read as a cast of it is; of a DATE, cast as one is; of a number, a TIMESTAMP_NTZ or text with a format, the wall time TO_TIMESTAMP_NTZ reads, cast to TIMESTAMP_LTZ in the session's time zone, which the conversion holds as UTC.
+fn local_timestamp(
+    parts: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let local = |from: &Emitted, precision| {
+        let to = SnowflakeType::TimestampLtz { precision };
+        temporal_cast(&from.sql, (from.data_type, to), (site.context, construct))
+            .map(|sql| Emitted::new(sql, to))
+            .map_err(|reason| outside_conditions(construct.clone(), reason))
+    };
+    if let [value] = parts {
+        let operand = convert_expression(value, site)?;
+        match operand.data_type {
+            SnowflakeType::Varchar => {
+                return zoned_text(
+                    &operand,
+                    SnowflakeType::TimestampLtz { precision: 9 },
+                    false,
+                    (site.context, construct),
+                )
+                .map_err(|reason| outside_conditions(construct.clone(), reason));
+            }
+            SnowflakeType::Date => return local(&operand, 9),
+            SnowflakeType::Number { .. } | SnowflakeType::TimestampNtz { .. } => {}
+            other => {
+                return Err(outside_conditions(
+                    construct.clone(),
+                    format!("TO_TIMESTAMP_LTZ of {other}"),
+                ));
+            }
+        }
+    }
+    let wall = to_timestamp(TO_TIMESTAMP_NTZ_NAME, parts, construct, site)?;
+    let SnowflakeType::TimestampNtz { precision } = wall.data_type else {
+        return Err(outside_conditions(
+            construct.clone(),
+            format!("TO_TIMESTAMP_LTZ read as {}", wall.data_type),
+        ));
+    };
+    local(&wall, precision)
 }
 
 /// TO_TIMESTAMP_TZ, TO_TIMESTAMP_LTZ and TRY_TO_TIMESTAMP_LTZ of text, read as a cast of it is.

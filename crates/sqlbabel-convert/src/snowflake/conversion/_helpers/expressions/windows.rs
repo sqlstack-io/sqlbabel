@@ -20,7 +20,9 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::snowflake::conversion::_helpers::expressions::calls::convert_aggregate;
 use crate::snowflake::conversion::_helpers::expressions::intervals::interval_literal;
 use crate::snowflake::conversion::_helpers::expressions::named_aggregates::named_aggregate;
-use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::within_group;
+use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::{
+    windowed_array_agg, within_group,
+};
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
 use crate::snowflake::conversion::_helpers::expressions::spellings::{as_typed, as_written};
 use crate::snowflake::conversion::_helpers::expressions::statistics::is_statistic;
@@ -36,8 +38,8 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
 use crate::snowflake::conversion::constants::{
-    CALL_KIND, DISTINCT_WINDOW_AGGREGATE, FRAME_FACET, FUNCTION_FACET, NEGATE_KIND, NO_PARTITION,
-    NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS,
+    ARRAY_AGG_NAME, CALL_KIND, DISTINCT_WINDOW_AGGREGATE, FRAME_FACET, FUNCTION_FACET, NEGATE_KIND,
+    NO_PARTITION, NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS,
     UNORDERED_WINDOW_AGGREGATES, VARIANT_EQUALITY_BY_TEXT, VARIANT_ORDER_KEY, VARIANT_PARTITION,
     WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING,
     WINDOW_VALUE_FRAME, WINDOWED_NAMED_AGGREGATES,
@@ -123,6 +125,7 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
         }
         "first_value" | "last_value" => WINDOW_FIRST_LAST,
         "count" | "sum" | "avg" | "min" | "max" | "within_group" => WINDOW_AGGREGATE,
+        "aggregate_function" if call_name(function_payload) == ARRAY_AGG_NAME => WINDOW_AGGREGATE,
         "function" | "aggregate_function"
             if WINDOWED_NAMED_AGGREGATES.contains(&call_name(function_payload).as_str())
                 || is_statistic(&call_name(function_payload)) =>
@@ -181,6 +184,23 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
             aggregate_window(function, function_payload, &over, site)
         }
         "within_group" => ordered_window(function_payload, &over, site),
+        "aggregate_function" if call_name(function_payload) == ARRAY_AGG_NAME => {
+            if over.frame.is_some() || !over.order.is_empty() {
+                return Err(outside_conditions(
+                    function_construct(ARRAY_AGG_NAME),
+                    "ARRAY_AGG over an ordered window or frame, whose running lists no recording shows"
+                        .to_owned(),
+                ));
+            }
+            let call = function_payload.as_object().ok_or_else(|| {
+                missing(
+                    function_construct(ARRAY_AGG_NAME),
+                    "ARRAY_AGG has an unexpected shape".to_owned(),
+                )
+            })?;
+            let clause = aggregate_clause(&over, site, &node_construct(function))?;
+            windowed_array_agg(call, &clause, site)
+        }
         "function" | "aggregate_function" => {
             let name = call_name(function_payload);
             let statistic = is_statistic(&name);

@@ -11,17 +11,19 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::snowflake::conversion::_helpers::expressions::operators::{
     comparable, same_family, temporal_text_literal,
 };
-use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+use crate::snowflake::conversion::_helpers::expressions::scalar::{
+    calls_volatile, convert_expression,
+};
 use crate::snowflake::conversion::_helpers::queries::query::convert_query;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    field, flag, list, node_construct, node_kind, payload_object, require_understood,
+    Payload, field, flag, list, node_construct, node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    BETWEEN, EXISTS, IN_LIST, IN_SUBQUERY, IS_NULL, NOT_IN_SUBQUERY, VARIANT_EQUALITY,
-    VARIANT_HELD_UNREAD,
+    BETWEEN, EXISTS, IN_LIST, IN_SUBQUERY, IS_NULL, NOT_IN_SUBQUERY, TUPLE_IN_MINIMUM_VALUES,
+    TUPLE_KIND, VARIANT_EQUALITY, VARIANT_HELD_UNREAD,
 };
 
 fn negated(payload: &serde_json::Map<String, Value>, keyword: &str) -> String {
@@ -113,7 +115,11 @@ pub(crate) fn in_predicate(payload: &Value, site: Site<'_>) -> Result<Emitted, R
         &["this", "expressions", "query", "not"],
         &construct,
     )?;
-    let value = convert_expression(field(payload, "this", &construct)?, site)?;
+    let this = field(payload, "this", &construct)?;
+    if let Some((TUPLE_KIND, tuple)) = node_kind(this) {
+        return tuple_in(tuple, payload, site);
+    }
+    let value = convert_expression(this, site)?;
     if let Some(query) = payload.get("query").filter(|query| !query.is_null()) {
         return in_subquery(value, (query, flag(payload, "not")), site);
     }
@@ -157,6 +163,71 @@ pub(crate) fn in_predicate(payload: &Value, site: Site<'_>) -> Result<Emitted, R
         ),
         SnowflakeType::Boolean,
     ))
+}
+
+/// `(a, b, ...) [NOT] IN` a list of tuples, each compared element by element as SQL's row equality; against a subquery it refuses.
+fn tuple_in(tuple: &Value, payload: &Payload, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let construct = node_construct("in");
+    let values = tuple_items(tuple, site)?;
+    if values.len() < TUPLE_IN_MINIMUM_VALUES {
+        return Err(missing(construct, "IN of a tuple of one value".to_owned()));
+    }
+    let negated = flag(payload, "not");
+    if payload.get("query").is_some_and(|query| !query.is_null()) {
+        return Err(outside_conditions(
+            construct,
+            "IN of a tuple against a subquery, whose NULLs Snowflake compares as no recording shows"
+                .to_owned(),
+        ));
+    }
+    let _rule = site.context.log.rule(IN_LIST);
+    let items = list(payload, "expressions");
+    if items.len() > 1 && calls_volatile(tuple, site.context) {
+        return Err(outside_conditions(
+            construct,
+            "IN of a tuple calling a volatile function, which the converted SQL calls once per item"
+                .to_owned(),
+        ));
+    }
+    let mut alternatives: Vec<String> = Vec::new();
+    for item in items {
+        let row = match node_kind(item) {
+            Some((TUPLE_KIND, row)) => tuple_items(row, site)?,
+            _ => Vec::new(),
+        };
+        if row.len() != values.len() {
+            return Err(outside_conditions(
+                construct,
+                "IN of a tuple against an item that is no tuple of as many values".to_owned(),
+            ));
+        }
+        let mut pairs: Vec<String> = Vec::new();
+        for (value, item) in values.iter().zip(row) {
+            let item = temporal_text_literal(item, value.data_type, &construct, site.context)?;
+            same_family(value.data_type, item.data_type, &construct)?;
+            pairs.push(format!("{} = {}", value.sql, item.sql));
+        }
+        alternatives.push(format!("({})", pairs.join(" AND ")));
+    }
+    if alternatives.is_empty() {
+        return Err(missing(construct, "IN with no items".to_owned()));
+    }
+    let not = if negated { "NOT " } else { "" };
+    Ok(Emitted::new(
+        format!("({not}({}))", alternatives.join(" OR ")),
+        SnowflakeType::Boolean,
+    ))
+}
+
+/// The values of a tuple node, each converted.
+fn tuple_items(tuple: &Value, site: Site<'_>) -> Result<Vec<Emitted>, Refusal> {
+    tuple
+        .get("expressions")
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice)
+        .iter()
+        .map(|item| convert_expression(item, site))
+        .collect()
 }
 
 fn in_subquery(
