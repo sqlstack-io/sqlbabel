@@ -12,6 +12,12 @@ const DATE_WITHIN: &str = "[[within]]\ncolumn_types = [\"cast:TIMESTAMP\", \"cas
 const NUMBER_WITHIN: &str =
     "[[within]]\ncolumn_types = [\"cast:NUMBER\"]\nforms = [\"sf.functions.greatest\"]\n";
 
+/// GREATEST's date form, its calls taking an INTERVAL besides its date.
+const INTERVAL_DATE_WITHIN: &str = "[[within]]\ncolumn_types = [\"cast:TIMESTAMP\", \"cast:DATE\"]\nother_argument_types = [\"INTERVAL\"]\nforms = [\"sf.functions.greatest-date\"]\n";
+
+/// GREATEST's number form, its calls taking an INTERVAL besides its number.
+const INTERVAL_NUMBER_WITHIN: &str = "[[within]]\ncolumn_types = [\"cast:NUMBER\"]\nother_argument_types = [\"INTERVAL\"]\nforms = [\"sf.functions.greatest\"]\n";
+
 #[test]
 fn given_within_column_types_when_measuring_then_a_call_reaches_only_its_columns_type_forms_and_otherwise_links_as_before()
  {
@@ -204,6 +210,11 @@ fn given_within_column_types_when_loading_then_each_must_be_a_type_key() {
             expected_problem: None,
         },
         WithinTypesLoadTestCase {
+            description: "other argument types without column types narrow nothing",
+            within: "constructs = [\"node:select\"]\nother_argument_types = [\"INTERVAL\"]\nforms = [\"sf.functions.greatest\"]\n",
+            expected_problem: Some("within node:select: other argument types need column types"),
+        },
+        WithinTypesLoadTestCase {
             description: "column types without forms still need forms",
             within: "column_types = [\"cast:DATE\"]\nforms = []\n",
             expected_problem: Some("within cast:DATE: needs constructs and forms"),
@@ -287,18 +298,21 @@ fn given_columns_of_two_types_within_entries_name_when_measuring_then_the_statem
 fn given_a_narrowed_statement_when_measuring_then_its_calls_must_take_its_columns_type() {
     let test_cases = [
         CallTypesTestCase {
+            withins: &[DATE_WITHIN, NUMBER_WITHIN],
             description: "a call over the DATE column's type narrows with no problem",
             column_type: "cast:DATE",
             calls: &[&["DATE", "DATE"]],
             expected_problem: None,
         },
         CallTypesTestCase {
+            withins: &[DATE_WITHIN, NUMBER_WITHIN],
             description: "a NULL argument takes its type from the DATE one",
             column_type: "cast:DATE",
             calls: &[&["DATE", "NULL"]],
             expected_problem: None,
         },
         CallTypesTestCase {
+            withins: &[DATE_WITHIN, NUMBER_WITHIN],
             description: "a statement narrowed by its DATE column but recording no call of the name fails closed",
             column_type: "cast:DATE",
             calls: &[],
@@ -307,6 +321,7 @@ fn given_a_narrowed_statement_when_measuring_then_its_calls_must_take_its_column
             ),
         },
         CallTypesTestCase {
+            withins: &[DATE_WITHIN, NUMBER_WITHIN],
             description: "a call taking a NUMBER over a DATE column is a problem",
             column_type: "cast:DATE",
             calls: &[&["DATE", "NUMBER"]],
@@ -315,10 +330,36 @@ fn given_a_narrowed_statement_when_measuring_then_its_calls_must_take_its_column
             ),
         },
         CallTypesTestCase {
+            withins: &[DATE_WITHIN, NUMBER_WITHIN],
             description: "a statement whose column narrows nothing needs no call",
             column_type: "cast:BOOLEAN",
             calls: &[],
             expected_problem: None,
+        },
+        CallTypesTestCase {
+            withins: &[INTERVAL_DATE_WITHIN, NUMBER_WITHIN],
+            description: "an argument of a type the DATE entry lists as another argument type leaves the narrowing standing",
+            column_type: "cast:DATE",
+            calls: &[&["INTERVAL", "DATE"]],
+            expected_problem: None,
+        },
+        CallTypesTestCase {
+            withins: &[INTERVAL_DATE_WITHIN, NUMBER_WITHIN],
+            description: "an argument of a type the DATE entry does not list is still a problem",
+            column_type: "cast:DATE",
+            calls: &[&["INTERVAL", "DATE", "NUMBER"]],
+            expected_problem: Some(
+                "f.toml#c: GREATEST is narrowed by its cast:DATE column, but a call of it takes an argument of the type NUMBER",
+            ),
+        },
+        CallTypesTestCase {
+            withins: &[DATE_WITHIN, INTERVAL_NUMBER_WITHIN],
+            description: "another argument type listed only by the NUMBER entry excuses no DATE-narrowed call",
+            column_type: "cast:DATE",
+            calls: &[&["INTERVAL", "DATE"]],
+            expected_problem: Some(
+                "f.toml#c: GREATEST is narrowed by its cast:DATE column, but a call of it takes an argument of the type INTERVAL",
+            ),
         },
     ];
     for test_case in test_cases {
@@ -342,7 +383,7 @@ fn given_a_narrowed_statement_when_measuring_then_its_calls_must_take_its_column
                 &["fn:GREATEST", "node:select"],
             )
         }];
-        let links = format!("{LINKS}{DATE_WITHIN}{NUMBER_WITHIN}");
+        let links = format!("{LINKS}{}", test_case.withins.concat());
 
         let problems = measure_greatest(statements, &links)
             .err()

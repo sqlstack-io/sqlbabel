@@ -669,6 +669,11 @@ fn given_duckdb_table_functions_in_from_when_converted_then_bigquery_unnests_the
             expected_sql: "SELECT g, unnested AS r FROM input, UNNEST(GENERATE_ARRAY(1, ARRAY_LENGTH([x, 4]))) AS unnested",
         },
         ConvertTestCase {
+            description: "regexp_split_to_table repeats each row for each piece of string_split_regex over its arguments",
+            query: "SELECT x, regexp_split_to_table(g, '[,-]') AS r FROM input",
+            expected_sql: "SELECT x, unnested AS r FROM input, UNNEST(IF(STRPOS(g, '\\u0000') > 0, ERROR('BigQuery splits text by a regular expression here only where the text holds no NUL character, and this text holds one'), SPLIT(REGEXP_REPLACE(g, '[,-]', '\\u0000'), '\\u0000'))) AS unnested",
+        },
+        ConvertTestCase {
             description: "a later item reads an earlier result's alias as its expression, no column having the name",
             query: "SELECT x + 1 AS y, y * 2 AS r FROM input",
             expected_sql: "SELECT x + 1 AS y, (x + 1) * 2 AS r FROM input",

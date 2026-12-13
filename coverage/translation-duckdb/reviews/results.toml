@@ -40,9 +40,9 @@ reviewed_utc = "2026-12-13T09:40:00Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "bd2e5618c665babf4efab2ec9910d4b3c1fca5ffee4284ea76f1c9cbb0002586"
+sha256 = "7278f1a55870d79b8cdbc78cabea4237f3296cd5d5514114977bd03b358ea2c1"
 scope = "full"
-reviewed_utc = "2026-12-13T09:50:00Z"
+reviewed_utc = "2026-12-13T18:20:00Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"

@@ -107,6 +107,14 @@ pub(crate) fn set_variable(
                 format!("BigQuery declares no type for `{name}` from NULL alone"),
             ));
         }
+        None if catalog.prepared(&name).is_some() => {
+            return Err(refused(
+                "set_statement",
+                format!(
+                    "the script prepared a statement named `{name}`, which BigQuery holds in a variable of that name"
+                ),
+            ));
+        }
         None if catalog.begun => {
             return Err(refused(
                 "set_statement",
@@ -255,7 +263,7 @@ fn variable_name(node: &Value) -> Result<String, Refusal> {
 }
 
 /// Whether `node` is one literal: a number, possibly negated, a string, a boolean or NULL.
-fn is_literal(node: &Value) -> bool {
+pub(crate) fn is_literal(node: &Value) -> bool {
     match node_kind(node) {
         Some(("literal" | "boolean" | "null", _)) => true,
         Some(("neg", payload)) => matches!(

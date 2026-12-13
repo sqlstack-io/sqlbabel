@@ -1,5 +1,6 @@
 //! A query to BigQuery: the input fixture, one query block over it, and its clauses.
 
+use std::borrow::Cow;
 use std::num::FpCategory;
 
 use serde_json::Value;
@@ -528,7 +529,7 @@ fn row_limit(select: &Payload, ordered: Option<bool>, site: Site<'_>) -> Result<
 }
 
 /// A select-list unnest's list, the dimension `generate_subscripts` takes, and its alias.
-type Unnested<'a> = (&'a Value, Option<&'a Value>, Option<&'a Value>);
+type Unnested<'a> = (Cow<'a, Value>, Option<&'a Value>, Option<&'a Value>);
 
 /// A block's results, whether `GROUP BY ALL` keys each, and a select-list unnest's alias and `FROM` item.
 type Projection = (
@@ -609,7 +610,7 @@ fn calls(function: &Value, names: &[&str]) -> bool {
         .is_some_and(|name| names.contains(&name.to_ascii_lowercase().as_str()))
 }
 
-/// A select-list `unnest(list)` or `generate_subscripts(list, dimension)`, bare or under an alias: its list, the dimension of `generate_subscripts`, and the alias node; `None` for any other item.
+/// A select-list `unnest(list)`, `generate_subscripts(list, dimension)` or `regexp_split_to_table(text, pattern)`, bare or under an alias: its list, the dimension of `generate_subscripts`, and the alias node; `None` for any other item. DuckDB defines `regexp_split_to_table` as the unnest of `string_split_regex` over the same two arguments, so its list is that call.
 fn unnest_item(item: &Value) -> Option<Unnested<'_>> {
     let (call, alias) = match node_kind(item) {
         Some(("alias", alias)) => (field(alias.as_object()?, "this"), Some(alias)),
@@ -621,8 +622,15 @@ fn unnest_item(item: &Value) -> Option<Unnested<'_>> {
     let function = function.as_object()?;
     let name = field(function, "name").as_str()?.to_ascii_lowercase();
     match (name.as_str(), list(function, "args")) {
-        ("unnest", [arg]) => Some((arg, None, alias)),
-        ("generate_subscripts", [arg, dimension]) => Some((arg, Some(dimension), alias)),
+        ("unnest", [arg]) => Some((Cow::Borrowed(arg), None, alias)),
+        ("generate_subscripts", [arg, dimension]) => {
+            Some((Cow::Borrowed(arg), Some(dimension), alias))
+        }
+        ("regexp_split_to_table", [_, _]) => {
+            let mut split = call.clone();
+            split[FUNCTION_KIND]["name"] = Value::from("string_split_regex");
+            Some((Cow::Owned(split), None, alias))
+        }
         _ => None,
     }
 }
@@ -681,7 +689,7 @@ fn unnest_output(
             ));
         }
     };
-    let value = expression(arg, site)?;
+    let value = expression(&arg, site)?;
     let element = match value.data_type {
         DuckdbType::List(element) | DuckdbType::Array { element, .. } => element.get(),
         _ => {
