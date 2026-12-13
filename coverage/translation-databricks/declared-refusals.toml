@@ -219,18 +219,6 @@ statements = [
 ]
 
 [[refused]]
-id = "nested-array-element"
-refusal = "SBL0002"
-construct = "cast:ARRAY"
-reason = "FLATTEN of an array of arrays that the input fixture casts in. No rule maps an ARRAY whose elements are arrays to DuckDB yet, so convert refuses the fixture's cast; the conversion of nested arrays and structs that will map it is still in progress."
-receipts = [
-  "translation/functions/flatten.nested.np.hand.toml#p001",
-]
-statements = [
-  "translation/functions/flatten.nested.np.hand.toml#p001",
-]
-
-[[refused]]
 id = "collect-set-double"
 refusal = "SBL0003"
 construct = "fn:COLLECT_SET"

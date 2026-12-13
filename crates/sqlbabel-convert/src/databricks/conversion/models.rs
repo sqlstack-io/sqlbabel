@@ -68,6 +68,8 @@ pub enum DatabricksType {
     Array(Element),
     /// `ARRAY<STRUCT<name: T, ...>>` of structs whose fields are not nested, made only by [`DatabricksType::struct_array`].
     StructArray(&'static [StructField]),
+    /// `ARRAY<ARRAY<T>>` of an integer, BOOLEAN or STRING element type, or VOID for `array(array())`, made only by [`DatabricksType::nested_array`].
+    NestedArray(Element),
     /// `MAP<K, V>` of scalar key and value types, its entries in insertion order.
     Map(Element, Element),
     /// `STRUCT<name: T, ...>`, its fields in declared order; each distinct shape is interned once.
@@ -258,6 +260,7 @@ impl DatabricksType {
                 format!("STRUCT({})", fields.join(", "))
             }
             Self::StructArray(fields) => format!("{}[]", Self::Struct(fields).duckdb_name()),
+            Self::NestedArray(element) => format!("{}[][]", element.scalar().duckdb_name()),
             Self::Variant => "JSON".to_owned(),
             Self::Geometry(_) | Self::Geography(_) => "GEOMETRY".to_owned(),
         }
@@ -267,7 +270,7 @@ impl DatabricksType {
     pub fn zoned(self) -> bool {
         match self {
             Self::Timestamp => true,
-            Self::Array(element) => element.scalar().zoned(),
+            Self::Array(element) | Self::NestedArray(element) => element.scalar().zoned(),
             Self::Map(key, value) => key.scalar().zoned() || value.scalar().zoned(),
             Self::Struct(fields) | Self::StructArray(fields) => {
                 fields.iter().any(|field| field.data_type.zoned())
@@ -340,6 +343,7 @@ impl DatabricksType {
                 format!("STRUCT<{}>", fields.join(", "))
             }
             Self::StructArray(fields) => format!("ARRAY<{}>", Self::Struct(fields).name()),
+            Self::NestedArray(element) => format!("ARRAY<ARRAY<{}>>", element.scalar().name()),
             Self::Variant => "VARIANT".to_owned(),
             Self::Geometry(Some(srid)) => format!("GEOMETRY({srid})"),
             Self::Geometry(None) => "GEOMETRY(ANY)".to_owned(),
@@ -380,6 +384,10 @@ impl DatabricksType {
             Self::StructArray(fields) => {
                 Some(format!("array<{}>", Self::Struct(fields).catalog_name()?))
             }
+            Self::NestedArray(element) => Some(format!(
+                "array<array<{}>>",
+                element.scalar().catalog_name()?
+            )),
             Self::LowerCaseString | Self::BinaryString => None,
             Self::Boolean
             | Self::TinyInt
@@ -448,7 +456,12 @@ impl DatabricksType {
     pub fn is_nested(self) -> bool {
         matches!(
             self,
-            Self::Array(_) | Self::Map(..) | Self::Struct(_) | Self::StructArray(_) | Self::Variant
+            Self::Array(_)
+                | Self::Map(..)
+                | Self::Struct(_)
+                | Self::StructArray(_)
+                | Self::NestedArray(_)
+                | Self::Variant
         )
     }
 
@@ -458,6 +471,21 @@ impl DatabricksType {
             .iter()
             .any(|field| field.data_type.is_nested() && !matches!(field.data_type, Self::Array(_))))
         .then_some(Self::StructArray(fields))
+    }
+
+    /// `ARRAY<ARRAY<T>>` of `element`, `None` for elements whose text no rule writes inside a nested array: floats, decimals, dates and times.
+    pub fn nested_array(element: Element) -> Option<Self> {
+        matches!(
+            element,
+            Element::Boolean
+                | Element::TinyInt
+                | Element::SmallInt
+                | Element::Int
+                | Element::BigInt
+                | Element::String
+                | Element::Null
+        )
+        .then_some(Self::NestedArray(element))
     }
 
     /// Whether the type is a GEOMETRY or a GEOGRAPHY, which no rule compares, orders or groups.

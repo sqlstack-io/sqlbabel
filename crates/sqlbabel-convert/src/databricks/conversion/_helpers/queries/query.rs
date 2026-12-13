@@ -578,6 +578,17 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
              ELSE CAST(to_json({x}) AS VARCHAR) END",
             x = emitted.sql
         ),
+        DatabricksType::NestedArray(Element::String) => format!(
+            "CASE WHEN list_bool_or(list_transform(flatten({x}), lambda {LAMBDA_ELEMENT}: \
+             regexp_matches({LAMBDA_ELEMENT}, '{CONTROL_CHARACTERS}'))) THEN error('{CONTROL_ERROR}') \
+             ELSE CAST(to_json({x}) AS VARCHAR) END",
+            x = emitted.sql
+        ),
+        DatabricksType::NestedArray(_) => format!(
+            "CAST(to_json(list_transform({}, lambda {LAMBDA_ELEMENT}_list: list_transform({LAMBDA_ELEMENT}_list, \
+             lambda {LAMBDA_ELEMENT}: CAST({LAMBDA_ELEMENT} AS VARCHAR)))) AS VARCHAR)",
+            emitted.sql
+        ),
         DatabricksType::Array(Element::Float) => format!(
             "CAST(to_json(list_transform({}, lambda {LAMBDA_ELEMENT}: {})) AS VARCHAR)",
             emitted.sql,

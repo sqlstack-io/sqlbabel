@@ -26,6 +26,16 @@ fn given_databricks_subscripts_map_dots_collected_sets_and_collection_json_when_
             expected_value: r#"Text("[\"x\"]")"#,
         },
         ChainValueTestCase {
+            description: "FLATTEN joins an array of arrays in order, keeping NULL elements, and is NULL where any array in it is NULL",
+            sql: "SELECT FLATTEN(x1) AS r FROM VALUES (1, array(array(1, 2), array(), array(3, NULL))), (2, array(array(4), CAST(NULL AS ARRAY<INT>))), (3, CAST(array() AS ARRAY<ARRAY<INT>>)) AS input(ordinal, x1) ORDER BY ordinal",
+            expected_value: r#"Text("[\"1\",\"2\",\"3\",null]"), Null, Text("[]")"#,
+        },
+        ChainValueTestCase {
+            description: "SENTENCES splits text of one sentence into its words at spaces, commas between letters, hyphens between digits and pictographs, and gives no sentence for empty text",
+            sql: "SELECT SENTENCES(x1) AS r FROM VALUES (1, 'Spark SQL'), (2, 'a,b,c'), (3, '2016-07-30'), (4, 'é😀 ü'), (5, '') AS input(ordinal, x1) ORDER BY ordinal",
+            expected_value: r#"Text("[[\"Spark\",\"SQL\"]]"), Text("[[\"a\",\"b\",\"c\"]]"), Text("[[\"2016\",\"07\",\"30\"]]"), Text("[[\"é\",\"ü\"]]"), Text("[]")"#,
+        },
+        ChainValueTestCase {
             description: "COLLECT_SET over no rows is the empty array",
             sql: "SELECT collect_set(x1) AS r FROM VALUES (1) AS input(x1) WHERE x1 > 5",
             expected_value: r#"Text("[]")"#,
@@ -91,6 +101,11 @@ fn given_databricks_subscripts_map_dots_collected_sets_and_collection_json_when_
 fn given_databricks_subscripts_and_collected_sets_whose_result_no_rule_reproduces_when_running_then_duckdb_raises()
  {
     let test_cases = [
+        RunErrorTestCase {
+            description: "SENTENCES raises for text ending a sentence, whose breaks no recording shows",
+            sql: "SELECT SENTENCES(x1) AS r FROM VALUES ('Hi there. Bye') AS input(x1)",
+            expected_mention: "SENTENCES of text no recording shows",
+        },
         RunErrorTestCase {
             description: "an array subscript by a BIGINT past the array's end raises as by an INT",
             sql: "SELECT x1[x2] AS r FROM VALUES (array(3, 1, 2), CAST(3 AS BIGINT)) AS input(x1, x2)",
