@@ -19,7 +19,18 @@ pub(crate) fn convert_effect(
 ) -> Result<ConvertedEffect, Refusal> {
     let log = ProvenanceLog::default();
     let (setup, prepared) = converted(setup, Catalog::default(), (&log, options))?;
-    let (statements, finished) = converted(statements, prepared.clone(), (&log, options))?;
+    let script = Catalog {
+        scripted: true,
+        begun: false,
+        ..prepared.clone()
+    };
+    let (statements, finished) = converted(statements, script, (&log, options))?;
+    if finished.transaction {
+        return Err(refused(
+            "transaction",
+            "the statements leave a transaction open, which BigQuery rolls back when the script ends".to_owned(),
+        ));
+    }
     let probes = probes
         .iter()
         .map(|probe| probe_sql(probe, (&prepared, &finished)))

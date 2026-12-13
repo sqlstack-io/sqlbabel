@@ -954,7 +954,8 @@ fn given_a_star_option_naming_no_one_column_when_converted_then_it_is_refused() 
 }
 
 #[test]
-fn given_duckdb_pivot_unpivot_or_partition_paths_when_converted_to_bigquery_then_they_compute_as_duckdb() {
+fn given_duckdb_pivot_unpivot_or_partition_paths_when_converted_to_bigquery_then_they_compute_as_duckdb()
+ {
     let test_cases = [
         ConvertTestCase {
             description: "PIVOT groups by the columns it does not read, each value's aggregate filtered to its rows",
