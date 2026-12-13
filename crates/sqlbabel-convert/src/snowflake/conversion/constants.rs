@@ -71,9 +71,9 @@ pub const VOLATILE_SUBQUERY_IN_LAMBDA: &str = "a subquery calling a function who
 /// The window aggregate that converts with DISTINCT, over whole partitions.
 pub const DISTINCT_WINDOW_AGGREGATE: &str = "count";
 /// The named aggregates that convert over a window.
-pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &["COUNT_IF", "BOOLOR_AGG", "BOOLAND_AGG"];
+pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &["COUNT_IF", "BOOLOR_AGG", "BOOLAND_AGG", "MEDIAN"];
 /// Window aggregates Snowflake accepts only over an unordered window.
-pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &["BOOLOR_AGG", "BOOLAND_AGG"];
+pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &["BOOLOR_AGG", "BOOLAND_AGG", "MEDIAN"];
 /// Fractional digits DuckDB's TIMESTAMP and TIMESTAMPTZ hold.
 pub const MICROSECOND_DIGITS: u8 = 6;
 /// The first date every DuckDB nanosecond timestamp on it can hold (DuckDB's range starts 1677-09-21).
@@ -207,7 +207,7 @@ pub(crate) const BASE64_DECODER: &str = "TRY_BASE64_DECODE_BINARY";
 pub const TO_BOOLEAN_RULE: &str = "rule.to_boolean";
 /// MOD and % of NUMBERs.
 pub const DECIMAL_MODULO: &str = "rule.decimal_modulo";
-/// CURRENT_DATE and CURRENT_TIMESTAMP.
+/// CURRENT_DATE, CURRENT_TIMESTAMP and SYSDATE.
 pub const CURRENT_TIME_RULE: &str = "rule.current_time";
 /// Casting text to TIME.
 pub const CAST_TEXT_TIME: &str = "rule.cast_text_time";
@@ -1160,6 +1160,7 @@ pub const FUNCTION_RESULT_TYPES: &[(&str, SnowflakeType)] = &[
         "CURRENT_TIMESTAMP",
         SnowflakeType::TimestampLtz { precision: 9 },
     ),
+    ("SYSDATE", SnowflakeType::TimestampNtz { precision: 9 }),
     ("TRY_TO_DATE", SnowflakeType::Date),
     ("TO_DATE", SnowflakeType::Date),
     ("DATE", SnowflakeType::Date),
@@ -1288,6 +1289,8 @@ pub const VALUES_ROWS: &str = "rule.values_rows";
 pub(crate) const VALUES_COLUMN_PREFIX: &str = "COLUMN";
 /// NTILE, which the parser keeps as a generic call.
 pub(crate) const NTILE_NAME: &str = "NTILE";
+/// ARRAY_AGG, which converts as a window function over a partition alone.
+pub(crate) const ARRAY_AGG_NAME: &str = "ARRAY_AGG";
 /// RATIO_TO_REPORT, which the parser keeps as a generic call.
 pub(crate) const RATIO_TO_REPORT_NAME: &str = "RATIO_TO_REPORT";
 /// IS_INTEGER, which reads TYPEOF's INTEGER where IS_DECIMAL also reads DECIMAL.

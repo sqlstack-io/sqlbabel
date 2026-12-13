@@ -202,7 +202,7 @@ pub(crate) fn named_aggregate(
                 SnowflakeType::SemiStructured,
             ))
         }
-        ("MEDIAN", [value]) if window.is_none() => median(value, &construct, site.context),
+        ("MEDIAN", [value]) => median(value, &over, &construct, site.context),
         ("MODE", [value]) if window.is_none() && mode_value(value.data_type) => {
             let _rule = log.rule(MODE_RULE);
             diverge(site.context, MODE_TIES, &construct)?;
@@ -230,9 +230,10 @@ pub(crate) fn named_aggregate(
     }
 }
 
-/// MEDIAN of a NUMBER, exact where its middles are narrow enough, or of a FLOAT, as recorded.
+/// MEDIAN of a NUMBER, exact where its middles are narrow enough, or of a FLOAT, as recorded; over a partition when `over` is an OVER clause.
 fn median(
     value: &Emitted,
+    over: &str,
     construct: &Construct,
     context: &Context<'_>,
 ) -> Result<Emitted, Refusal> {
@@ -252,12 +253,12 @@ fn median(
             let digits = MEDIAN_EXACT_DIGITS - scale - MEDIAN_EXTRA_DIGITS;
             let bound = format!("1e{digits}");
             Ok(Emitted::new(
-                list_median(&value.sql, (&held, Some(&bound)), log),
+                list_median(&value.sql, (&held, Some(&bound)), over, log),
                 data_type,
             ))
         }
         SnowflakeType::Float => Ok(Emitted::new(
-            list_median(&value.sql, ("DOUBLE", None), log),
+            list_median(&value.sql, ("DOUBLE", None), over, log),
             SnowflakeType::Float,
         )),
         other => Err(refuse(format!("MEDIAN of {other}"))),

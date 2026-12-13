@@ -78,12 +78,13 @@ pub(crate) fn values_sum(values: &str, distinct: bool, raise: &str) -> String {
     )
 }
 
-/// Whether one of `count` values, its magnitude first in `top`, absorbs every partial sum of the rest.
+/// Whether one of `count` values, its magnitude first in `top`, absorbs every partial sum of the rest. Both enter through the lambda's argument: DuckDB 2.0 raises an internal error for an aggregate in a lambda's body when its argument holds a lambda (duckdb/duckdb#27720).
 fn dominant(top: &str, count: &str) -> String {
     format!(
-        "list_transform([{top}], lambda float_sum_top: len(float_sum_top) = 2 \
-         AND isfinite(float_sum_top[1]) AND float_sum_top[1] > float_sum_top[2] \
-         AND ({count} - 1) * float_sum_top[2] * {DOMINANCE_MARGIN} \
-         < (float_sum_top[1] - nextafter(float_sum_top[1], 0)) / 2)[1]"
+        "list_transform([{{'top': {top}, 'count': {count}}}], lambda float_sum_top: \
+         len(float_sum_top.top) = 2 AND isfinite(float_sum_top.top[1]) \
+         AND float_sum_top.top[1] > float_sum_top.top[2] \
+         AND (float_sum_top.count - 1) * float_sum_top.top[2] * {DOMINANCE_MARGIN} \
+         < (float_sum_top.top[1] - nextafter(float_sum_top.top[1], 0)) / 2)[1]"
     )
 }

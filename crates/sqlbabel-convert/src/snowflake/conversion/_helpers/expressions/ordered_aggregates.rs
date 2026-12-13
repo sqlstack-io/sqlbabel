@@ -105,6 +105,22 @@ pub(crate) fn unordered_array_agg(call: &Payload, site: Site<'_>) -> Result<Emit
     .array_agg()
 }
 
+/// ARRAY_AGG without WITHIN GROUP over a window `over` without ORDER BY or frame: each row's partition, in no defined order.
+pub(crate) fn windowed_array_agg(
+    call: &Payload,
+    over: &str,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    Ordered {
+        call,
+        order: &[],
+        by: Ordering::Unordered,
+        site: site.placed(Placement::ROW),
+        over: format!(" OVER ({over})"),
+    }
+    .array_agg()
+}
+
 /// ARRAY_SORT of ARRAY_AGG without WITHIN GROUP: the values ascending, text or whole numbers.
 pub(crate) fn sorted_array_agg(call: &Payload, site: Site<'_>) -> Result<Emitted, Refusal> {
     Ordered {
@@ -176,8 +192,8 @@ impl Ordered<'_> {
         let log = self.site.context.log;
         let _rule = log.rule(ARRAY_AGG_RULE);
         let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
-        if !self.over.is_empty() {
-            return Err(refuse("ARRAY_AGG as a window function"));
+        if !self.over.is_empty() && self.by != Ordering::Unordered {
+            return Err(refuse("ARRAY_AGG WITHIN GROUP as a window function"));
         }
         let [value] = list(self.call, "args") else {
             return Err(refuse("ARRAY_AGG takes one value"));
@@ -236,7 +252,8 @@ impl Ordered<'_> {
                 diverge(self.site.context, ARRAY_AGG_ORDER, &construct)?;
                 let sorted = format!(
                     "coalesce(CAST(to_json(list_sort(list({distinct}{element}) \
-                     FILTER (WHERE {present} IS NOT NULL))) AS JSON), CAST('[]' AS JSON))"
+                     FILTER (WHERE {present} IS NOT NULL){}))) AS JSON), CAST('[]' AS JSON))",
+                    self.over
                 );
                 return Ok(Emitted {
                     unordered: true,
@@ -246,7 +263,7 @@ impl Ordered<'_> {
             }
             Ordering::Unordered => {
                 diverge(self.site.context, ARRAY_AGG_ORDER, &construct)?;
-                unordered_array(&element, &present, distinct)
+                unordered_array(&element, &present, distinct, &self.over)
             }
             Ordering::Written if distinct.is_empty() => {
                 diverge(self.site.context, ARRAY_AGG_ORDER, &construct)?;
@@ -445,7 +462,7 @@ pub(crate) fn order_checked(emitted: Emitted, context: &Context<'_>) -> Result<E
 }
 
 /// An unordered ARRAY_AGG of `element` where `present`, raising for more than one distinct value.
-fn unordered_array(element: &str, present: &str, distinct: &str) -> String {
+fn unordered_array(element: &str, present: &str, distinct: &str, over: &str) -> String {
     let unordered = raised(&format!(
         "{ARRAY_AGG_ORDER}: ARRAY_AGG of several values in no defined order"
     ));
@@ -454,7 +471,7 @@ fn unordered_array(element: &str, present: &str, distinct: &str) -> String {
         false => "list_distinct(array_agg_values)",
     };
     format!(
-        "list_transform([list({element}) FILTER (WHERE {present} IS NOT NULL)], \
+        "list_transform([list({element}) FILTER (WHERE {present} IS NOT NULL){over}], \
          lambda array_agg_values: CASE WHEN array_agg_values IS NULL THEN CAST('[]' AS JSON) \
          WHEN len(list_distinct(array_agg_values)) <= 1 THEN CAST(to_json({listed}) AS JSON) \
          ELSE CAST({unordered} AS JSON) END)[1]"

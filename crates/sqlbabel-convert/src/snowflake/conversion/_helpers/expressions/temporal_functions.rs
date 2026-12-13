@@ -1248,7 +1248,7 @@ fn zone_literal(node: &Value, site: Site<'_>) -> Option<String> {
     }
 }
 
-/// CURRENT_DATE() and CURRENT_TIMESTAMP() without a precision, in the session's time zone.
+/// CURRENT_DATE() and CURRENT_TIMESTAMP() without a precision, in the session's time zone, and SYSDATE(), the current wall time in UTC whatever the session's zone.
 pub(crate) fn current_time(
     name: &str,
     arguments: &[Value],
@@ -1263,6 +1263,12 @@ pub(crate) fn current_time(
         ));
     }
     diverge(site.context, CURRENT_TIME, construct)?;
+    if name == "SYSDATE" {
+        return Ok(Emitted::new(
+            format!("({DUCKDB_CURRENT_TIMESTAMP} AT TIME ZONE 'UTC')"),
+            SnowflakeType::TimestampNtz { precision: 9 },
+        ));
+    }
     diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
     Ok(match name {
         "CURRENT_DATE" => Emitted::new(DUCKDB_CURRENT_DATE.to_owned(), SnowflakeType::Date),
