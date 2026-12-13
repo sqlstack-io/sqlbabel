@@ -20014,6 +20014,39 @@ cases = ["cases/translation/functions/timestamp.time-bucket.toml#t011_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.timestamp.try-strptime.t005"
+form = "dd.functions.timestamp.try-strptime"
+kind = "type_combination"
+target = "VARCHAR"
+note = "try_strptime of text with one-digit fields and surrounding spaces: DuckDB reads each as 2024-01-02 00:00:00, by loose rules of its own that no rule reproduces on BigQuery. Receipt of the declared refusal of try_strptime over text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.try-strptime.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.try-strptime.t006"
+form = "dd.functions.timestamp.try-strptime"
+kind = "type_combination"
+target = "VARCHAR"
+note = "try_strptime with two formats over 30 February: DuckDB returns NULL and reads the other rows by the format they fit. Receipt of the declared refusal of try_strptime over text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.try-strptime.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.try-strptime.t007"
+form = "dd.functions.timestamp.try-strptime"
+kind = "type_combination"
+target = "VARCHAR"
+note = "try_strptime of text written in the query: a timestamp DuckDB reads by the format, and 30 February, which it returns as NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.try-strptime.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "dd.functions.timestamp.try-strptime.t001"
 form = "dd.functions.timestamp.try-strptime"
 kind = "type_combination"

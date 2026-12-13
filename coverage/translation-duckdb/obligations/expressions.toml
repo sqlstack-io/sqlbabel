@@ -511,6 +511,17 @@ cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h012"]
 required = true
 
 [[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t023"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST of text to DATE: DuckDB returns NULL for text that is no date and for 30 February, where a plain CAST raises. Receipt of the declared refusal of TRY_CAST over text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.hand.toml#h013"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.cast.cast-try-cast-as.t001"
 form = "dd.expressions.cast.cast-try-cast-as"
 kind = "type_combination"
