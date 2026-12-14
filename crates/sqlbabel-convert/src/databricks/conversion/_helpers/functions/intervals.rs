@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::databricks::clocks::constants::MICROS_PER_SECOND;
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::functions::dates::date_rewrite;
 use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, small_integer};
@@ -14,7 +15,7 @@ use crate::databricks::conversion::constants::{
     CALENDAR_FIELDS, DAY_TIME_FIELDS, DAY_TO_SECOND, DAYS_PER_WEEK, INEXACT_INTERVAL_SUM_ERROR,
     INT_RANGE, INTERVAL_LEADING_DIGITS, INTERVAL_OVERFLOW_ERROR, INTERVAL_SECONDS_SCALE,
     INTERVAL_WHOLE_SECONDS_DIGITS, LAMBDA_ELEMENT, LITERAL_RULE, MICROS_PER_DAY, MICROS_PER_HOUR,
-    MICROS_PER_MINUTE, MICROS_PER_SECOND, MONTHS_PER_YEAR, YEAR_MONTH_FIELDS, YEAR_TO_MONTH,
+    MICROS_PER_MINUTE, MONTHS_PER_YEAR, YEAR_MONTH_FIELDS, YEAR_TO_MONTH,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, IntervalField};
 

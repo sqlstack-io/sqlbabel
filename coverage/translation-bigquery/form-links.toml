@@ -673,15 +673,16 @@ forms = ["bq.query.query-syntax.consecutive-join-conditions"]
 constructs = ["fn:UNNEST", "fn:WITH_OFFSET"]
 reason = "UNNEST and WITH OFFSET in FROM are part of the FROM form's grammar, credited by its cited cases."
 
-# PIVOT and UNPIVOT, whose refusal names the FROM node, and their pipe operators, whose refusal names
-# the pipe operator.
-[[link]]
-constructs = ["node:pivot", "node:from"]
+# The tree records a pipe operator but has no separate FROM key for a converted relation.
+[[cited_forms]]
+constructs = ["node:pivot"]
 forms = ["bq.query.pivot"]
+reason = "The same PIVOT node occurs in a pipe. Only the relation's own cases show PIVOT in FROM."
 
-[[link]]
-constructs = ["node:unpivot", "node:from"]
+[[cited_forms]]
+constructs = ["node:unpivot"]
 forms = ["bq.query.unpivot"]
+reason = "The same UNPIVOT node occurs in a pipe. Only the relation's own cases show UNPIVOT in FROM."
 
 [[link]]
 constructs = ["node:pipe_operator", "node:pivot"]

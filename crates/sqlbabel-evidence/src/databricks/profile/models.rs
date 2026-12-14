@@ -4,6 +4,7 @@ use sqlbabel_compare::comparison::models::RecordedResult;
 use sqlbabel_compare::values::models::ResultSet;
 
 use crate::cases::models::{CaseDefinition, Spelling, StateProbe};
+use crate::databricks::journal::constants::WINDOW_LITERAL_OPENING;
 use crate::databricks::profile::_helpers::case_names::marked_statement;
 use crate::databricks::profile::_helpers::cells::text_result;
 use crate::databricks::profile::_helpers::effect_scope::{atomic_block, effect_scope_problems};
@@ -67,5 +68,17 @@ impl EvidenceProfile for DatabricksEvidence {
 
     fn failure_kind(&self, failure: &RecordedFailure) -> Option<Option<ErrorKind>> {
         Some(databricks_kind(failure))
+    }
+
+    fn compile_rejection(&self, message: &str) -> Option<&'static str> {
+        let position = message.strip_prefix(WINDOW_LITERAL_OPENING)?;
+        let (line, column) = position.split_once(" pos ")?;
+        let digits =
+            |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+        if digits(line) && digits(column) {
+            WINDOW_LITERAL_OPENING.strip_suffix("; line ")
+        } else {
+            None
+        }
     }
 }

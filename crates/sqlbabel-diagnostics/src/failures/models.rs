@@ -18,6 +18,8 @@ pub enum ErrorKind {
     DateText,
     /// Text that is not a timestamp.
     TimestampText,
+    /// The corrected time parser rejected text the legacy parser accepts.
+    TimeParserDisagreement,
     /// Text that is not a time.
     TimeText,
     /// Division or modulo by zero.
@@ -53,6 +55,7 @@ impl ErrorKind {
             Self::BooleanText => "boolean_text",
             Self::DateText => "date_text",
             Self::TimestampText => "timestamp_text",
+            Self::TimeParserDisagreement => "time_parser_disagreement",
             Self::TimeText => "time_text",
             Self::DivisionByZero => "division_by_zero",
             Self::JsonParse => "json_parse",

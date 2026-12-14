@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.80.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.79.0...v0.80.0) (2026-12-14)
+
+
+### Features
+
+* **bigquery:** convert named unions, pipe joins, ML transforms and array operations ([#711](https://github.com/sqlstack-io/sqlbabel/issues/711)) ([1a1d36d](https://github.com/sqlstack-io/sqlbabel/commit/1a1d36da53300caafd73709fcf51188d8a22015d))
+* **databricks:** build initial AUTO CDC tables and preserve parser policies and nanosecond reads ([#713](https://github.com/sqlstack-io/sqlbabel/issues/713)) ([1c10543](https://github.com/sqlstack-io/sqlbabel/commit/1c1054344adf3a317f40481fba2a605dd868d7ba))
+* **duckdb:** convert literal VALUES fixtures with column aliases to BigQuery ([#714](https://github.com/sqlstack-io/sqlbabel/issues/714)) ([8d2003c](https://github.com/sqlstack-io/sqlbabel/commit/8d2003c1d25f2f06b652db7e31664c7b53dd6076))
+
+
+### Bug Fixes
+
+* **databricks:** match Unicode session gaps and verify window rejections ([#710](https://github.com/sqlstack-io/sqlbabel/issues/710)) ([9d60f27](https://github.com/sqlstack-io/sqlbabel/commit/9d60f27dc7a90b9c5ce54dada2f60aab1f9df9fd))
+
+## [0.79.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.78.0...v0.79.0) (2026-12-14)
+
+
+### Features
+
+* **bigquery:** convert clock calls, preserve SQL nulls and add DuckDB JavaScript helpers ([#707](https://github.com/sqlstack-io/sqlbabel/issues/707)) ([b26dc35](https://github.com/sqlstack-io/sqlbabel/commit/b26dc35de11eb58890f731cee7a6b528fbca151c))
+* **databricks:** convert SESSION_WINDOW per row and as a GROUP BY key ([#708](https://github.com/sqlstack-io/sqlbabel/issues/708)) ([62eebef](https://github.com/sqlstack-io/sqlbabel/commit/62eebeff004009f3e7dffd9b80df4a59de1bbd68))
+
 ## [0.78.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.77.1...v0.78.0) (2026-12-13)
 
 

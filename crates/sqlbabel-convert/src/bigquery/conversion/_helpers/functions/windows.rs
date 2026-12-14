@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::functions::aggregates::windowed_aggregate;
 use crate::bigquery::conversion::_helpers::functions::percentiles::percentile;
+use crate::bigquery::conversion::_helpers::functions::preprocessing::scale;
 use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
 use crate::bigquery::conversion::_helpers::queries::query::key_order;
 use crate::bigquery::conversion::_helpers::support::guards::typed;
@@ -14,7 +15,7 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, outside_function, quoted, refused,
     refused_function, understood,
 };
-use crate::bigquery::conversion::constants::{WINDOW_PARTS, WINDOW_RULE};
+use crate::bigquery::conversion::constants::{ML_QUALIFIER, WINDOW_PARTS, WINDOW_RULE};
 use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
 /// A converted window: the DuckDB text after `OVER`, and whether it orders and frames its rows.
@@ -28,9 +29,11 @@ pub(crate) struct Window {
 pub(crate) fn window_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, "window_function", &["this", "over"])?;
     let call = match node_kind(field(node, "this")) {
-        Some(("function" | "aggregate_function", call)) => {
-            understood(call, "function", &["name", "args", "set_quantifier"])?
-        }
+        Some(("function" | "aggregate_function", call)) => understood(
+            call,
+            "function",
+            &["name", "args", "set_quantifier", "qualified_name"],
+        )?,
         _ => {
             return Err(refused(
                 "window_function",
@@ -51,6 +54,24 @@ pub(crate) fn window_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
     let args = list(call, "args");
     let window = over(field(node, "over"), site)?;
     let _rule = site.log.rule(WINDOW_RULE);
+    if !list(call, "qualified_name").is_empty() {
+        if let [qualifier, function] = list(call, "qualified_name")
+            && identifier(qualifier)?.eq_ignore_ascii_case(ML_QUALIFIER)
+            && matches!(window.sql.as_str(), "()")
+            && let [column] = args
+            && matches!(node_kind(column), Some(("column", _)))
+            && let Some(scaled) = scale(
+                &identifier(function)?.to_ascii_uppercase(),
+                &expression(column, site)?,
+            )
+        {
+            return Ok(scaled);
+        }
+        return Err(refused_function(
+            &name,
+            "no rule converts this qualified window call".to_owned(),
+        ));
+    }
     if let Some(result) = windowed_aggregate(&name, args, &format!(" OVER {}", window.sql), site) {
         return result;
     }

@@ -148,6 +148,13 @@ pub(crate) struct CompileErrorTestCase {
     pub(crate) expected_rejected: bool,
 }
 
+pub(crate) struct UnclassedRejectionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) message: &'static str,
+    pub(crate) reason: &'static str,
+    pub(crate) expected_rejected: bool,
+}
+
 /// The divergences a conversion relies on and the 64-bit float tolerance its comparison gets.
 pub(crate) struct FloatToleranceTestCase {
     pub(crate) description: &'static str,

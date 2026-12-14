@@ -1290,6 +1290,11 @@ const TIME_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::TimeText,
     snowflake: &[],
 };
+/// EXCEPTION rejects a date that only the legacy parser accepts.
+const PARSER: FailureMode = FailureMode {
+    kind: ErrorKind::TimeParserDisagreement,
+    snowflake: &[],
+};
 /// Text no boolean reads, a malformed cast to BOOLEAN.
 const BOOLEAN_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::BooleanText,
@@ -1340,7 +1345,14 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (WINDOW_RULE, &[ARGUMENT]),
     (
         DATE_FUNCTION_RULE,
-        &[OVERFLOW, ARGUMENT, DATE_TEXT, TIMESTAMP_TEXT, TIME_TEXT],
+        &[
+            OVERFLOW,
+            ARGUMENT,
+            DATE_TEXT,
+            TIMESTAMP_TEXT,
+            TIME_TEXT,
+            PARSER,
+        ],
     ),
     (COMPARISON_RULE, &[NUMBER_TEXT]),
     (BETWEEN_RULE, &[NUMBER_TEXT]),
@@ -1418,14 +1430,6 @@ pub const JAVA_YEAR_MAX: i64 = 999_999_999;
 pub const FIELD_BOUNDS_ERROR: &str = "a date or time field is out of bounds";
 /// The years whose every second both engines hold as a timestamp; the year on each side holds only part.
 pub const TIMESTAMP_YEARS: (i32, i32) = (-290_307, 294_246);
-/// Microseconds per second.
-pub const MICROS_PER_SECOND: i64 = 1_000_000;
-/// Nanoseconds per second, which Databricks counts a DOUBLE of seconds in before truncating.
-pub const NANOS_PER_SECOND: i64 = 1_000_000_000;
-/// Nanoseconds per microsecond.
-pub const NANOS_PER_MICRO: i64 = 1_000;
-/// Microseconds per millisecond.
-pub const MICROS_PER_MILLI: i64 = 1_000;
 /// The units TRUNC takes, by DuckDB's date part; weeks start on Monday in both engines.
 pub const DATE_TRUNC_UNITS: &[(&str, &[&str])] = &[
     ("year", &["YEAR", "YYYY", "YY"]),
@@ -1690,8 +1694,6 @@ pub const DEFAULT_TIMESTAMP_FORMAT: &str = "yyyy-MM-dd HH:mm:ss";
 pub const DATE_ONLY_FORMAT: &str = "yyyy-MM-dd";
 /// The precision of the DECIMAL seconds `MAKE_TIME` takes, DECIMAL(16, 6), wider seconds being refused.
 pub const MAKE_TIME_SECONDS_PRECISION: u8 = 16;
-/// Why `UNIX_NANOS` is a rejection: Databricks takes only a TIMESTAMP of 7 to 9 fraction digits, and every timestamp here holds microseconds.
-pub const NANOS_TIMESTAMP_ERROR: &str = "UNIX_NANOS takes a TIMESTAMP of 7 to 9 fraction digits, so Databricks rejects a microsecond TIMESTAMP or TIMESTAMP_NTZ and text";
 /// The field of a query block holding its WINDOW clause's named window definitions.
 pub const WINDOW_CLAUSE_FIELD: &str = "windows";
 /// The calls Databricks rejects when it compiles the query, one `NAME(TYPES)` per line, each a recorded compile-class error.
