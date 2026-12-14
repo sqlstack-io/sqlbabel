@@ -244,6 +244,7 @@ pub const STRING_RULE: &str = "bigquery.string";
 pub const STRING_FUNCTIONS: &[&str] = &[
     "LENGTH",
     "SOUNDEX",
+    "SPLIT",
     "CHAR_LENGTH",
     "CHARACTER_LENGTH",
     "BYTE_LENGTH",

@@ -70,6 +70,36 @@ pub(crate) fn string_call(
         ("UPPER" | "LOWER", [Bytes], [x]) => Ok(bytes_case(name, x)),
         ("REVERSE", [Text], [x]) => Ok(text_reverse(x)),
         ("SOUNDEX", [Text], [x]) => Ok(soundex(x)),
+        ("SPLIT", [Text], [x]) => Ok(typed(
+            format!("string_split({}, ',')", x.sql),
+            BigqueryType::ArrayString,
+        )),
+        ("SPLIT", [Text, Text] | [Bytes, Bytes], [x, delimiter]) => {
+            let (parts, kind) = if x.data_type == Bytes {
+                (
+                    format!(
+                        "list_transform(string_split({}, {}), lambda piece: {})",
+                        latin1(x),
+                        latin1(delimiter),
+                        from_latin1("piece".to_owned())
+                    ),
+                    BigqueryType::ArrayBytes,
+                )
+            } else {
+                (
+                    format!("string_split({}, {})", x.sql, delimiter.sql),
+                    BigqueryType::ArrayString,
+                )
+            };
+            // DuckDB returns the unsplit input for a NULL delimiter.
+            Ok(typed(
+                format!(
+                    "(CASE WHEN {} IS NULL THEN NULL ELSE {parts} END)",
+                    delimiter.sql
+                ),
+                kind,
+            ))
+        }
         ("REVERSE", [Bytes], [x]) => Ok(from_pairs(format!("list_reverse({})", pairs(&x.sql)))),
         ("STARTS_WITH" | "ENDS_WITH", [Text, Text], [x, y]) => Ok(typed(
             format!("{}({}, {})", name.to_ascii_lowercase(), x.sql, y.sql),

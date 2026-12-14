@@ -30,9 +30,40 @@ pub(crate) fn scale(name: &str, column: &Emitted) -> Option<Emitted> {
     ))
 }
 
-/// Default bucket labels and fixed-width n-grams with literal options.
+/// Model-free transformations with literal options.
 pub(crate) fn preprocess(name: &str, values: &[Emitted]) -> Option<Emitted> {
     match (name, values) {
+        ("ML.LP_NORM" | "ML.NORMALIZER", [vector, degree])
+            if vector.data_type == BigqueryType::ArrayInt64
+                && degree.constant == Some(Constant::Int(1)) =>
+        {
+            let x = &vector.sql;
+            // Round before taking the magnitude, then add from left to right.
+            let norm = format!(
+                "list_reduce(list_transform({x}, lambda v: abs(CAST(v AS DOUBLE))), lambda s, v: s + v, CAST(0 AS DOUBLE))"
+            );
+            let (sql, kind) = if name == "ML.LP_NORM" {
+                (norm, BigqueryType::Float64)
+            } else {
+                // Bind the norm once per vector, outside the element loop.
+                let divisor = fresh(&x.to_ascii_lowercase(), "divisor");
+                (
+                    format!(
+                        "list_transform([{norm}], lambda {divisor}: list_transform({x}, lambda v: v / coalesce(nullif({divisor}, 0), 1)))[1]"
+                    ),
+                    BigqueryType::ArrayFloat64,
+                )
+            };
+            Some(guarded(
+                vec![(
+                    Some(vec![format!("list_count({x}) < len({x})")]),
+                    DISTANCE_NULL_ERROR,
+                )],
+                sql,
+                kind,
+                false,
+            ))
+        }
         ("ML.BUCKETIZE", [point, splits]) if point.data_type == BigqueryType::Int64 => {
             let Some(Constant::Array(items)) = &splits.constant else {
                 return None;

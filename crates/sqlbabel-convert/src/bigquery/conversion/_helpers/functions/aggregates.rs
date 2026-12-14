@@ -391,6 +391,14 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
                 array,
             ))
         }
+        // Unlike plain AVG, integer windows round the exact sum before division.
+        // DuckDB's direct HUGEINT to DOUBLE cast loses low bits on negative sums.
+        ("AVG", BigqueryType::Int64, []) if !over.is_empty() => Ok(typed(
+            format!(
+                "(CAST(CAST(sum({argument}){over} AS VARCHAR) AS DOUBLE) / count({argument}){over})"
+            ),
+            BigqueryType::Float64,
+        )),
         ("AVG", BigqueryType::Int64 | BigqueryType::Float64, []) => Err(outside_function(
             name,
             "BigQuery's AVG matches a FLOAT64 running mean, which can differ from DuckDB's average beyond the last digits"

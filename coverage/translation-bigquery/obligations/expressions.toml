@@ -5913,6 +5913,17 @@ cases = ["cases/translation/expressions/window-function-calls.referencing-a-name
 required = true
 
 [[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.t004"
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "type_combination"
+target = "INT64"
+note = "The window average keeps the integer sum exact through cancellation above 2^53, unlike plain AVG."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-function-calls.window-function-syntax.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.window-function-calls.window-function-syntax.t001"
 form = "bq.expressions.window-function-calls.window-function-syntax"
 kind = "type_combination"
