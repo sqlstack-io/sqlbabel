@@ -2,21 +2,56 @@
 
 from __future__ import annotations
 
+import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from tests.unit.scripts.obligation_ids._test_types import SourceOutcomeTestCase
+from scripts.translation_obligations_bigquery.main.build import run_build as bigquery_build
+from tests.unit.scripts.obligation_ids._test_types import PairedRowsTestCase, SourceOutcomeTestCase
 from tests.unit.scripts.obligation_ids.helpers import (
+    FIRST,
+    NULL,
     RECEIPT_BUILDS,
     RECEIPT_ROOTS,
     labelled_case,
     labelled_kind,
+    paired_root,
 )
 
 GENERATED: str = '["error-parity"]'
 HAND_WRITTEN: str = '["error-parity", "hand-written"]'
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        PairedRowsTestCase(
+            description="same query and type",
+            query="SELECT ABS(x1) FROM input",
+            expected_cases=(FIRST, NULL),
+        ),
+        PairedRowsTestCase(
+            description="different query or type",
+            query="SELECT x1 FROM input",
+            expected_cases=(FIRST,),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_bigquery_error_when_rebuilt_then_only_like_rows_share_its_obligation(
+    tmp_path: Path,
+    test_case: PairedRowsTestCase,
+) -> None:
+    arguments, out = paired_root(root=tmp_path, query=test_case.query)
+    assert bigquery_build(arguments) == 0
+    assert bigquery_build([*arguments, "--check"]) == 0
+    rows: list[dict[str, list[str]]] = tomllib.loads((out / "functions.toml").read_text())[
+        "obligation"
+    ]
+    assert tuple(rows[0]["cases"]) == test_case.expected_cases
+    assert rows[1]["cases"] == [NULL]
 
 
 @pytest.mark.parametrize(

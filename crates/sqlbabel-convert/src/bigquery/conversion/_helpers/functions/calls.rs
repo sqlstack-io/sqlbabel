@@ -205,7 +205,7 @@ pub(crate) fn call(
         return collate(arguments, safe, false, site);
     }
     if name == STRUCT_NAME && !safe {
-        return struct_call(arguments, site);
+        return struct_call(arguments, site, false);
     }
     let values: Vec<Emitted> = arguments
         .iter()

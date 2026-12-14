@@ -16,8 +16,12 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 use crate::bigquery::conversion::constants::STRUCT_RULE;
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
 
-/// `STRUCT(value [AS name], ...)`: each field named by its alias, by its column's name, or anonymous.
-pub(crate) fn struct_call(arguments: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+/// STRUCT fields inherit aliases or column names. Tuple fields are always anonymous.
+pub(crate) fn struct_call(
+    arguments: &[Value],
+    site: Site<'_>,
+    anonymous: bool,
+) -> Result<Emitted, Refusal> {
     let items = struct_items(arguments, site)?;
     let _rule = site.log.rule(STRUCT_RULE);
     let fields: Vec<(Option<String>, BigqueryType)> = items
@@ -27,7 +31,7 @@ pub(crate) fn struct_call(arguments: &[Value], site: Site<'_>) -> Result<Emitted
                 BigqueryType::Null => BigqueryType::Int64,
                 other => other,
             };
-            (name.clone(), data_type)
+            (if anonymous { None } else { name.clone() }, data_type)
         })
         .collect();
     let values: Vec<Emitted> = items.into_iter().map(|(_, value)| value).collect();

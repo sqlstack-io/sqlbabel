@@ -71,6 +71,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "(SELECT \"x1\" AS \"x1\" FROM \"input\") EXCEPT (SELECT \"ordinal\" AS \"ordinal\" FROM \"input\")",
         },
         ConvertTestCase {
+            description: "UNION ALL BY NAME compares types by name even in reverse order",
+            query: "SELECT x1, f FROM input UNION ALL BY NAME SELECT f, x1 FROM input",
+            expected_select: "(SELECT \"x1\" AS \"x1\", \"f\" AS \"f\" FROM \"input\") UNION ALL BY NAME (SELECT \"f\" AS \"f\", \"x1\" AS \"x1\" FROM \"input\")",
+        },
+        ConvertTestCase {
             description: "GENERATE_ARRAY raises for a step of 0 only when its bounds are not NULL, as BigQuery checks them first",
             query: "SELECT GENERATE_ARRAY(1, x1, x1) AS r FROM input",
             expected_select: "WHEN \"x1\" IS NOT NULL AND \"x1\" = 0 THEN error('argument rejected: GENERATE_ARRAY step cannot be 0') ELSE generate_series(1, \"x1\", \"x1\") END)",
@@ -865,6 +870,30 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT x1 FROM input UNION ALL SELECT f FROM input",
             expected_construct: "node:union",
             expected_reason: "differ in number or type",
+        },
+        RefuseTestCase {
+            description: "UNION ALL BY NAME cannot pad missing columns with NULL",
+            query: "SELECT x1 FROM input UNION ALL BY NAME SELECT ordinal FROM input",
+            expected_construct: "node:union",
+            expected_reason: "same unique names",
+        },
+        RefuseTestCase {
+            description: "UNION BY NAME cannot reuse a matching right column for two left columns",
+            query: "SELECT x1, x1 FROM input UNION ALL BY NAME SELECT x1, ordinal FROM input",
+            expected_construct: "node:union",
+            expected_reason: "same unique names",
+        },
+        RefuseTestCase {
+            description: "UNPIVOT cannot widen an INT64 column to match a FLOAT64 column",
+            query: "SELECT * FROM input UNPIVOT (v FOR k IN (x1, f))",
+            expected_construct: "node:unpivot",
+            expected_reason: "identical column types",
+        },
+        RefuseTestCase {
+            description: "PIVOT cannot drop DISTINCT from the sum",
+            query: "SELECT * FROM (SELECT x1, 'a' AS k FROM input) PIVOT (SUM(DISTINCT x1) FOR k IN ('a'))",
+            expected_construct: "node:pivot",
+            expected_reason: "one built-in SUM",
         },
         RefuseTestCase {
             description: "a cast between arrays of other element types, which BigQuery rejects",

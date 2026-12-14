@@ -19,6 +19,7 @@ use crate::bigquery::conversion::_helpers::queries::grouping::{
     group_by, groups_under_all, keyable,
 };
 use crate::bigquery::conversion::_helpers::queries::pipe::pipe;
+use crate::bigquery::conversion::_helpers::queries::pivot::rotated;
 use crate::bigquery::conversion::_helpers::queries::relations::{cross_unnested, joined, unnested};
 use crate::bigquery::conversion::_helpers::queries::sessions::sessionized;
 use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site, UserFunction};
@@ -728,6 +729,11 @@ fn clause<'a>(select: &'a Payload, name: &str) -> Result<Option<&'a Value>, Refu
 pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal> {
     let payload = understood(from, "from", &["expressions"])?;
     if let [source] = list(payload, "expressions")
+        && matches!(node_kind(source), Some(("pivot" | "unpivot", _)))
+    {
+        return rotated(source, None, cx);
+    }
+    if let [source] = list(payload, "expressions")
         && let Some(source) = unnested(source, cx)?
     {
         return Ok(source);
@@ -828,6 +834,22 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
     }
 }
 
+/// DuckDB fills absent names with NULL. BigQuery requires each name exactly once on both sides.
+fn aligned(left: &Columns, right: &Columns) -> bool {
+    for (index, (name, data_type)) in left.iter().enumerate() {
+        if left[..index]
+            .iter()
+            .any(|(prior, _)| prior.eq_ignore_ascii_case(name))
+            || !right
+                .iter()
+                .any(|(other, kind)| other.eq_ignore_ascii_case(name) && kind == data_type)
+        {
+            return false;
+        }
+    }
+    left.len() == right.len()
+}
+
 /// `left UNION ALL right`, or `UNION`, `EXCEPT` or `INTERSECT` `DISTINCT`, named and typed as the left query.
 fn set_operation(
     kind: &str,
@@ -838,7 +860,7 @@ fn set_operation(
         payload,
         kind,
         &[
-            "left", "right", "all", "distinct", "order_by", "limit", "offset",
+            "left", "right", "all", "distinct", "by_name", "order_by", "limit", "offset",
         ],
     )?;
     let all = flag(node, "all");
@@ -858,15 +880,47 @@ fn set_operation(
     let branch = Context { top: false, ..cx };
     let (left, columns) = query(field(node, "left"), branch)?;
     let (right, other) = query(field(node, "right"), branch)?;
-    let alike = columns.len() == other.len()
-        && columns
-            .iter()
-            .zip(&other)
-            .all(|((_, left), (_, right))| left == right);
+    let by_name = flag(node, "by_name");
+    if by_name {
+        for side in ["left", "right"] {
+            let Some(("select", select)) = node_kind(field(node, side)) else {
+                return Err(outside(kind, "BY NAME needs two SELECT blocks".to_owned()));
+            };
+            if !matches!(kind, "union")
+                || !select
+                    .get("expressions")
+                    .and_then(Value::as_array)
+                    .is_some_and(|items| {
+                        items
+                            .iter()
+                            .all(|item| matches!(node_kind(item), Some(("alias" | "column", _))))
+                    })
+            {
+                return Err(outside(
+                    kind,
+                    "only UNION BY NAME with named columns converts".to_owned(),
+                ));
+            }
+        }
+    }
+    let alike = if by_name {
+        aligned(&columns, &other)
+    } else {
+        columns.len() == other.len()
+            && columns
+                .iter()
+                .zip(&other)
+                .all(|((_, left), (_, right))| left == right)
+    };
     if !alike {
         return Err(outside(
             kind,
-            "no rule combines queries whose columns differ in number or type".to_owned(),
+            if by_name {
+                "UNION BY NAME needs the same unique names and matching types"
+            } else {
+                "no rule combines queries whose columns differ in number or type"
+            }
+            .to_owned(),
         ));
     }
     if !all {
@@ -874,7 +928,8 @@ fn set_operation(
             keyable(*data_type)?;
         }
     }
-    let sql = format!("({left}) {operator} ({right})");
+    let alignment = if by_name { " BY NAME" } else { "" };
+    let sql = format!("({left}) {operator}{alignment} ({right})");
     let clauses: Vec<&str> = ["order_by", "limit", "offset"]
         .into_iter()
         .filter(|clause| !field(node, clause).is_null())

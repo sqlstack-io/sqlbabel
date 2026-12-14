@@ -22,3 +22,10 @@ class SourceOutcomeTestCase:
     source: str
     receipt_hash: str
     expected_kind: str
+
+
+@dataclass(frozen=True)
+class PairedRowsTestCase:
+    description: str
+    query: str
+    expected_cases: tuple[str, ...]
