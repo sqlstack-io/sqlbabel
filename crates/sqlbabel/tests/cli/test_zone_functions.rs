@@ -6,6 +6,16 @@ fn given_databricks_zone_functions_of_region_names_when_running_then_duckdb_retu
  {
     let test_cases = [
         ChainValueTestCase {
+            description: "TIMESTAMP_NANOS floors fractional counts and trims only trailing zeros",
+            sql: "SELECT CAST(timestamp_nanos(x) AS STRING) = e AS r FROM VALUES (CAST(-2.50 AS DECIMAL(10,2)), '1969-12-31 23:59:59.999999997'), (CAST(120.99 AS DECIMAL(10,2)), '1970-01-01 00:00:00.00000012'), (CAST(0.01 AS DECIMAL(10,2)), '1970-01-01 00:00:00') AS v(x, e)",
+            expected_value: "Boolean(true), Boolean(true), Boolean(true)",
+        },
+        ChainValueTestCase {
+            description: "UNIX_NANOS keeps the digits below a microsecond even beyond exact DOUBLE precision",
+            sql: "SELECT unix_nanos(timestamp_nanos(x)) AS r FROM VALUES (1469882096123456789L), (-7L) AS v(x)",
+            expected_value: "Decimal(Decimal { width: 21, scale: 0, value: 1469882096123456789 }), Decimal(Decimal { width: 21, scale: 0, value: -7 })",
+        },
+        ChainValueTestCase {
             description: "CONVERT_TIMEZONE to a region from the UTC session gives its wall clock",
             sql: "SELECT convert_timezone(z, t) = e AS r FROM VALUES ('Asia/Tokyo', TIMESTAMP_NTZ'1999-12-31 23:59:59.999999', TIMESTAMP_NTZ'2000-01-01 08:59:59.999999'), ('America/New_York', TIMESTAMP_NTZ'2024-02-29 00:00:00', TIMESTAMP_NTZ'2024-02-28 19:00:00') AS v(z, t, e)",
             expected_value: "Boolean(true), Boolean(true)",
@@ -178,6 +188,11 @@ fn given_databricks_time_windows_when_running_then_duckdb_returns_what_databrick
 #[test]
 fn given_databricks_session_windows_when_running_then_duckdb_returns_what_databricks_returned() {
     let test_cases = [
+        ChainValueTestCase {
+            description: "a variable gap accepts the Kelvin sign in week and drops dotted I in minutes",
+            sql: "SELECT session_window(t, g) AS r FROM VALUES (TIMESTAMP_NTZ'2024-02-28 23:30:00', '1 weeK'), (TIMESTAMP_NTZ'2024-02-28 23:30:00', '1 MİNUTES') AS v(t, g)",
+            expected_value: r#"Text("{\"start\":\"2024-02-28T23:30:00.000\",\"end\":\"2024-03-06T23:30:00.000\"}")"#,
+        },
         ChainValueTestCase {
             description: "SESSION_WINDOW of a literal gap is the struct of the time and the time plus the gap, and drops a row whose time is NULL",
             sql: "SELECT session_window(t, '1 day 2 hours') AS r FROM VALUES (1, TIMESTAMP_NTZ'2024-02-28 23:30:00'), (2, CAST(NULL AS TIMESTAMP_NTZ)) AS v(o, t) ORDER BY o",

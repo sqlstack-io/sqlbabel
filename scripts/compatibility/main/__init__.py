@@ -1,0 +1,1 @@
+"""Compatibility report entry point."""

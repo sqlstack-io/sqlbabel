@@ -24,6 +24,8 @@ pub const OBJECT_MISSING_RAISED: &str = "object missing";
 pub const USER_RAISED: &str = "raised by the query";
 /// How DuckDB's `error()` starts the message it raises; a raise of converted SQL starts its own message with the marker that names its kind, which may quote names holding another marker.
 pub const ERROR_FUNCTION_PREFIX: &str = "Invalid Input Error: ";
+/// An explicit EXCEPTION-policy raise when only the legacy parser reads a date.
+pub const TIME_PARSER_DISAGREEMENT: &str = "the corrected time parser rejected a legacy date";
 /// How DuckDB's `error()` reports a message converted SQL raises on purpose; read only as a prefix, since the user's message that follows may hold any fragment below, and only `error()` writes it first.
 pub const USER_RAISED_PREFIX: &str = "Invalid Input Error: raised by the query: ";
 /// What starts the message of an error converted SQL raises for text the source reads as no number.

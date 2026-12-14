@@ -1,4 +1,4 @@
 SELECT
     customer_id,
-    SOUNDEX(name) AS name_sound
+    COLLATION(name) AS name_order
 FROM __ref("stg_customers")

@@ -1,0 +1,108 @@
+"""Read the same cases and signed files as the strict checker, without replay."""
+
+import hashlib
+import json
+import subprocess
+import tempfile
+import tomllib
+from pathlib import Path
+
+from scripts.compatibility.constants import (
+    EXCLUDED,
+)
+from scripts.compatibility.exceptions import InputMismatch
+from scripts.compatibility.types import Row
+
+
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def pinned_snapshot(*, dialect: str, pin: Row) -> Path:
+    snapshot: Path = Path(".evidence/pinned") / pin["commit"]
+    marker: Path = snapshot.with_suffix(".verified")
+    if not marker.exists() or marker.read_text().strip() != pin["content_sha256"]:
+        raise InputMismatch(f"prepare evidence first: scripts/evidence.sh refresh {dialect}")
+    return snapshot
+
+
+def case_index(*, dialect: str, snapshot: Path, syntax: Path, policy: Path) -> list[Row]:
+    root: Path = snapshot / "convert" / dialect
+    subprocess.run(
+        [
+            "target/gate/syntax-coverage",
+            "results",
+            "--files-only",
+            "--root",
+            syntax,
+            "--evidence",
+            snapshot / "syntax" / dialect,
+            "--cases",
+            root / "cases",
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+    with tempfile.TemporaryDirectory() as temp:
+        hashes: Path = Path(temp) / "hashes.json"
+        subprocess.run(
+            [
+                "target/gate/sqlbabel",
+                "pending",
+                "--evidence",
+                policy,
+                "--cases",
+                root / "cases",
+                "--results",
+                root / "results",
+                "--out",
+                Path(temp) / "pending",
+                "--hashes",
+                hashes,
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        return json.loads(hashes.read_text())
+
+
+def exclusions(*, root: Path, baseline: Row) -> list[Row]:
+    groups: list[Row] = tomllib.loads((root / "not-translatable.toml").read_text()).get("group", [])
+    signed: dict[str, str] = {
+        item["subject"]: item["sha256"]
+        for item in tomllib.loads((root / "reviews/results.toml").read_text())["signoff"]
+    }
+    reviewed: list[Row] = [group for group in groups if "not-translatable:" + group["id"] in signed]
+    expected: dict[str, str] = {}
+    for group in reviewed:
+        lines: list[str] = [group["reason"], *group["forms"]]
+        lines.extend(f"duckdb_absent:{name}" for name in group.get("duckdb_absent", []))
+        if (
+            hashlib.sha256("\n".join(lines).encode()).hexdigest()
+            != signed["not-translatable:" + group["id"]]
+        ):
+            raise InputMismatch(f"stale exclusion review: {group['id']}")
+        expected.update(dict.fromkeys(group["forms"], group["id"]))
+    if expected != baseline["not_translatable"] or expected.keys() != {
+        k for k, v in baseline["forms"].items() if v == EXCLUDED
+    }:
+        raise InputMismatch("reviewed exclusions disagree with baseline")
+    return reviewed
+
+
+def versions(*, syntax: Path, root: Path, policy: Path, pin: Row) -> Row:
+    dirty: bytes = subprocess.check_output(
+        ["git", "status", "--porcelain", "--", syntax, root, policy, "evidence.toml"]
+    )
+    if dirty:
+        raise InputMismatch("commit or restore edited compatibility inputs first")
+    return {
+        "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        "evidence": pin,
+        "policy_sha256": digest(policy),
+        "syntax_sha256": digest(syntax / "baseline.json"),
+        "results_sha256": digest(root / "results-baseline.json"),
+        "translation_tree": subprocess.check_output(
+            ["git", "rev-parse", f"HEAD:{root}"], text=True
+        ).strip(),
+    }

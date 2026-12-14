@@ -533,7 +533,7 @@ pub(crate) fn regexp(
             let log = site.context.log;
             let _column = log.rule(REGEXP_COLUMN_PATTERN);
             let pattern = guarded_pattern(&pattern.sql, "", log);
-            return regexp_number(name, (&text, &pattern), rest, (construct, site));
+            return regexp_number(name, (&text, &pattern, false), rest, (construct, site));
         }
         (_, "REGEXP_REPLACE" | "REGEXP_SUBSTR") if pattern.data_type == SnowflakeType::Varchar => {
             return regexp_column(name, (&text, &pattern.sql), rest, (construct, site));
@@ -557,16 +557,7 @@ fn regexp_literal(
         .map_err(|reason| refuse(&reason))?
         .then(|| log.rule(REGEXP_POSIX_SPACE));
     if matches!(name, "REGEXP_COUNT") {
-        if pattern_text.contains(WORD_BOUNDARY)
-            && let Some(position) = rest.first()
-        {
-            let position = convert_expression(position, site)?;
-            if !matches!(position.literal, Some(Literal::Number(one)) if one == "1") {
-                return Err(refuse("a word boundary after a start position"));
-            }
-        }
-        let pattern = string_literal(&greedy(pattern_text), log);
-        return regexp_number(name, (text, &pattern), rest, (construct, site));
+        return regexp_number(name, (text, pattern_text, true), rest, (construct, site));
     }
     let pattern = string_literal(pattern_text, log);
     let mut emitted: Vec<Emitted> = Vec::with_capacity(rest.len());
@@ -710,10 +701,35 @@ fn regexp_literal(
     Ok(Emitted::new(sql, data_type))
 }
 
+/// With a known pattern and start, neither a substring nor a runtime position check is needed.
+fn count_from_start(
+    text: &str,
+    read: &str,
+    (construct, site): (&Construct, Site<'_>),
+) -> Result<Emitted, Refusal> {
+    let log = site.context.log;
+    let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
+    let pattern = string_literal(read, log);
+    let count = match read.as_bytes() {
+        [c, b'*'] if c.is_ascii_alphanumeric() => format!(
+            "WHEN NOT contains(t, '{}') THEN length(t) + 1 ",
+            char::from(*c)
+        ),
+        _ => String::new(),
+    };
+    let empty = empty_match_guard("REGEXP_COUNT", &pattern, (construct, site))?;
+    let sql = format!(
+        "list_transform([{text}], lambda t: CASE WHEN t IS NULL THEN NULL {count}\
+        WHEN {empty} THEN NULL ELSE len(regexp_extract_all(t, {pattern}, 0)) END)[1]"
+    );
+    let sql = cast(&sql, REGEXP_COUNT_TYPE, log).map_err(|reason| refuse(&reason))?;
+    Ok(Emitted::new(sql, REGEXP_COUNT_TYPE))
+}
+
 /// Count non-overlapping matches from a character position, or locate the first column-pattern match.
 fn regexp_number(
     name: &str,
-    (text, pattern): (&str, &str),
+    (text, pattern, literal): (&str, &str, bool),
     rest: &[Value],
     (construct, site): (&Construct, Site<'_>),
 ) -> Result<Emitted, Refusal> {
@@ -721,8 +737,8 @@ fn regexp_number(
     let _counted = log.rule(REGEXP_COUNTING);
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
     let mut result_type = REGEXP_COUNT_TYPE;
-    let (position, parameters) = match (name, rest) {
-        (_, []) => ("1".to_owned(), String::new()),
+    let (position, parameters, from_start) = match (name, rest) {
+        (_, []) => ("1".to_owned(), String::new(), true),
         ("REGEXP_COUNT", [position] | [position, _]) => {
             let flags = match rest.get(1) {
                 None => String::new(),
@@ -750,9 +766,29 @@ fn regexp_number(
                     scale: 0,
                 };
             }
-            (position.sql, flags)
+            let first = matches!(position.literal, Some(Literal::Number(one)) if one == "1");
+            (
+                position.sql,
+                flags,
+                first && result_type == REGEXP_COUNT_TYPE,
+            )
         }
         _ => return Err(refuse("a REGEXP function with these arguments")),
+    };
+    let pattern = if literal {
+        if from_start {
+            return count_from_start(
+                text,
+                &format!("{parameters}{}", greedy(pattern)),
+                (construct, site),
+            );
+        }
+        if pattern.contains(WORD_BOUNDARY) {
+            return Err(refuse("a word boundary after a start position"));
+        }
+        string_literal(&greedy(pattern), log)
+    } else {
+        pattern.to_owned()
     };
     let empty = empty_match_guard(name, "r['q']", (construct, site))?;
     let result = if matches!(name, "REGEXP_COUNT") {
@@ -903,11 +939,10 @@ fn empty_match_guard(
 ) -> Result<String, Refusal> {
     diverge(site.context, REGEXP_PATTERN_SYNTAX, construct)?;
     let raise = raised(&format!(
-        "{REGEXP_PATTERN_SYNTAX}: a {name} pattern matching empty text, whose matches no \
-         recording shows"
+        "{REGEXP_PATTERN_SYNTAX}: {name} pattern matches empty text"
     ));
     Ok(format!(
-        "(CASE WHEN regexp_matches('', {pattern}) THEN CAST({raise} AS BOOLEAN) ELSE FALSE END)"
+        "if(regexp_matches('', {pattern}), CAST({raise} AS BOOLEAN), FALSE)"
     ))
 }
 

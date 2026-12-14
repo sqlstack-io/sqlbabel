@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::failures::models::ErrorKind;
 use crate::databricks::journal::constants::RECORDABLE_UNCLASSED_MESSAGES;
 use crate::databricks::profile::constants::{
     CAST_INVALID_INPUT, CAST_TARGET_MARKER, ERROR_CLASS_FIELD, ERROR_CLASS_KINDS,
-    TEXT_TARGET_KINDS, UNCLASSED_OPENING_KINDS,
+    PARSER_DISAGREEMENT, TEXT_TARGET_KINDS, UNCLASSED_OPENING_KINDS,
 };
 use crate::results::models::RecordedFailure;
 
@@ -25,6 +25,10 @@ pub(crate) fn databricks_kind(failure: &RecordedFailure) -> Option<ErrorKind> {
         return Some(*kind);
     }
     let bracket = message.strip_prefix('[')?.split_once(']')?.0;
+    if bracket == PARSER_DISAGREEMENT {
+        return (failure.sqlstate.as_deref() == Some("42K0B"))
+            .then_some(ErrorKind::TimeParserDisagreement);
+    }
     let class = bracket
         .split_once(ERROR_CLASS_FIELD)
         .map_or(bracket, |(_, class)| class);

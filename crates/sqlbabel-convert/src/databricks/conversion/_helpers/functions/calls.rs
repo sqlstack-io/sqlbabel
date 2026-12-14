@@ -11,7 +11,7 @@ use sqlbabel_policy::policy::constants::{ANY_VALUE_CHOICE, DATABRICKS_SESSION_ZO
 
 use crate::databricks::clocks::constants::{
     BARE_CLOCK_NAMES, CLOCK_PRECISION_ERROR, CURRENT_TIMEZONE_NAME, DUCKDB_SESSION_ZONE,
-    MICROSECOND_DIGITS, SESSION_ZONE_READERS,
+    MICROSECOND_DIGITS, NANOS_TIMESTAMP_ERROR, SESSION_ZONE_READERS, UNIX_NANOS_PRECISION,
 };
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{
@@ -25,6 +25,7 @@ use crate::databricks::conversion::_helpers::expressions::texts::{
 };
 use crate::databricks::conversion::_helpers::functions::arrays::arrays_zip;
 use crate::databricks::conversion::_helpers::functions::buckets::bucket_call;
+use crate::databricks::conversion::_helpers::functions::dates::nanos_count;
 use crate::databricks::conversion::_helpers::functions::documents::document_call;
 use crate::databricks::conversion::_helpers::functions::estimates::{
     approx_percentile, approx_top_k,
@@ -56,11 +57,11 @@ use crate::databricks::conversion::constants::{
     IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS,
     LAMBDA_INDEX, LAMBDA_TOTAL, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
     MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD,
-    NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME,
-    PICK_COUNT_EMPTY_ERROR, PICK_ORDER, PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME,
-    SAME_FUNCTION_RULE, SAME_FUNCTIONS, SAMPLE_MOMENTS, SHAPE_EQUALITY, STRING_AGG_FUNCTION,
-    STRUCT_NAME, STRUCT_RULE, TIME_DIFF_NAME, UNIT_ARGUMENTS, UNIT_FUNCTIONS,
-    UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR,
+    PICK_ORDER, PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE,
+    SAME_FUNCTIONS, SAMPLE_MOMENTS, SHAPE_EQUALITY, STRING_AGG_FUNCTION, STRUCT_NAME, STRUCT_RULE,
+    TIME_DIFF_NAME, UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES,
+    WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 use crate::databricks::estimates::constants::{
@@ -243,6 +244,10 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                 &name,
                 format!("Databricks resolves no {name} function in an expression and rejects it"),
             ))
+        }
+        "UNIX_NANOS" if let [arg] = args && let Some(count) = nanos_count(arg, site)? => {
+            let result = DatabricksType::Decimal { precision: UNIX_NANOS_PRECISION, scale: 0 };
+            Ok(typed(format!("CAST({count} AS {})", result.name()), result))
         }
         "UNIX_NANOS" => match arguments(args, site)?.as_slice() {
             [value]
