@@ -2,6 +2,7 @@
 
 use crate::cases::models::LoadedCase;
 use crate::constants::COMPILE_ERROR_SQLSTATE_CLASSES;
+use crate::dialects::main::evidence_profile::evidence_profile;
 use crate::results::models::RecordedFailure;
 
 /// Why `recorded` fails `case`: a compile-class error the case neither declares nor gets from setup.
@@ -18,15 +19,27 @@ pub(crate) fn undeclared_compile_error(
     })
 }
 
-/// Whether `recorded` shows Snowflake refusing to compile `case`'s statement, as the case declares.
+/// A declared rejection needs a compile SQLSTATE or a profile-recognized compile error quoted in full by the converter.
 pub(crate) fn rejected_at_compile_time(
     case: &LoadedCase,
     recorded: Option<&RecordedFailure>,
+    reasons: &[String],
 ) -> bool {
     case.compile_error
-        && recorded
-            .and_then(|recorded| recorded.sqlstate.as_deref())
-            .is_some_and(compile_class)
+        && recorded.is_some_and(|recorded| match recorded.sqlstate.as_deref() {
+            Some(sqlstate) => compile_class(sqlstate),
+            None => evidence_profile(case.source_dialect).is_ok_and(|profile| {
+                recorded
+                    .message
+                    .as_deref()
+                    .and_then(|message| profile.compile_rejection(message))
+                    .is_some_and(|message| {
+                        reasons
+                            .iter()
+                            .any(|reason| reason.ends_with(&format!(": {message}")))
+                    })
+            }),
+        })
 }
 
 fn compile_class(sqlstate: &str) -> bool {

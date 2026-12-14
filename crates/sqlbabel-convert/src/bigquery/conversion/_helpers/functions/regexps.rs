@@ -7,17 +7,41 @@ use crate::bigquery::conversion::_helpers::functions::strings::{
     case_folding, from_latin1, latin1,
 };
 use crate::bigquery::conversion::_helpers::support::guards::{
-    conditions, guarded, part, quoted_text,
+    conditions, guarded, part, quoted_text, typed,
 };
 use crate::bigquery::conversion::_helpers::support::scope::Site;
-use crate::bigquery::conversion::_helpers::support::tree::outside_function;
+use crate::bigquery::conversion::_helpers::support::tree::{fresh, outside_function};
 use crate::bigquery::conversion::constants::{
     EXTRACTION_GROUPS_ERROR, OCCURRENCE_ERROR, POSITION_PARAMETER, POSITIVE_POSITION_ERROR,
     REGEXP_EMPTY_MATCH_ERROR, REGEXP_INSTR_GROUP_ERROR, REGEXP_INSTR_NAME,
 };
-use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
+use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
 
 use BigqueryType::{ArrayBytes, ArrayString, Bytes, Int64};
+
+/// Anonymous captures of the first match. A missing match is a NULL struct, whereas an optional group that did not participate is a NULL field in a present struct.
+pub(crate) fn extracted_groups(x: &Emitted, p: &Emitted) -> Option<Emitted> {
+    let pattern = pattern_text(p)?;
+    let count = capture_groups(&pattern)?;
+    if !(1..=9).contains(&count) || pattern.contains("(?") || pattern.contains("\\C") {
+        return None;
+    }
+    let bytes = x.data_type == Bytes;
+    let text = if bytes { latin1(x) } else { x.sql.clone() };
+    let pattern = quoted_text(&pattern);
+    let fields = (1..=count)
+        .map(|i| {
+            let group = format!("regexp_extract_all({text}, {pattern}, {i})[1]");
+            let value = if bytes { from_latin1(group) } else { group };
+            format!("f{i} := {value}")
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(typed(
+        format!("(CASE WHEN regexp_matches({text}, {pattern}) THEN struct_pack({fields}) END)"),
+        StructShape::of(vec![(None, x.data_type); count]),
+    ))
+}
 
 /// `name(values)` for one of this module's functions, its arguments a STRING or BYTES value and pattern of one type then INT64s.
 pub(crate) fn extracted(
@@ -298,15 +322,6 @@ fn instr_at(instr: &Instr<'_>) -> String {
             quoted_text(REGEXP_EMPTY_MATCH_ERROR)
         ),
     }
-}
-
-/// `name`, with `_` appended until `sql` does not hold it.
-fn fresh(sql: &str, name: &str) -> String {
-    let mut name = name.to_owned();
-    while sql.contains(&name) {
-        name.push('_');
-    }
-    name
 }
 
 /// The check that `value` is below 1, folded where it is a literal.

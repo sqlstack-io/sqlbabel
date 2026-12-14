@@ -669,7 +669,11 @@ translation-files: gate-build python-module
 	$(GATE_DIR)/syntax-coverage results --files-only $(SQLITE_RESULTS_ROOTS)
 	uv run python -m scripts.build_translation_obligations_sqlite --check --cases $(call convert_dir,sqlite,cases)
 	$(GATE_DIR)/syntax-coverage results --files-only $(BIGQUERY_RESULTS_ROOTS)
-	uv run python -m scripts.build_translation_obligations_bigquery --check --cases $(call convert_dir,bigquery,cases)
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel pending \
+	  --evidence crates/sqlbabel-policy/policy-bigquery.toml $(call convert_paths,bigquery) \
+	  --out $(OBLIGATION_HASHES)/bigquery --hashes $(OBLIGATION_HASHES)/bigquery.json
+	uv run python -m scripts.build_translation_obligations_bigquery --check --cases $(call convert_dir,bigquery,cases) \
+	  --hashes $(OBLIGATION_HASHES)/bigquery.json --receipts $(call convert_dir,bigquery,results)
 	$(GATE_DIR)/syntax-coverage results --files-only $(DUCKDB_RESULTS_ROOTS)
 	uv run python -m scripts.build_translation_obligations_duckdb --check --cases $(call convert_dir,duckdb,cases)
 	$(GATE_DIR)/syntax-coverage results --files-only $(CLICKHOUSE_RESULTS_ROOTS)

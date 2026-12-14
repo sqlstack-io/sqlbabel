@@ -5,9 +5,11 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::functions::user_functions::calls_aggregate;
 use crate::bigquery::conversion::_helpers::queries::grouping::aggregates_or_windows;
+use crate::bigquery::conversion::_helpers::queries::pivot::rotated;
 use crate::bigquery::conversion::_helpers::queries::query::{
     Context, Source, common_table, query, relation, select,
 };
+use crate::bigquery::conversion::_helpers::queries::relations::joined;
 use crate::bigquery::conversion::_helpers::support::scope::Columns;
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, refused, understood,
@@ -79,7 +81,18 @@ pub(crate) fn pipe(node: &Value, cx: Context<'_>) -> Result<(String, Columns), R
                 .is_none_or(Vec::is_empty) =>
         {
             let from = understood(payload, "select", &["from"])?;
-            Block::over(relation(field(from, "from"), inner)?)
+            let source = field(from, "from");
+            if let Some(first) = operators.first()
+                && let ("JOIN", [join]) = parts(first)?
+                && let Some(("join", join)) = node_kind(join)
+                && let [left] = list(understood(source, "from", &["expressions"])?, "expressions")
+            {
+                let tree = joined(left, std::slice::from_ref(join), inner)?;
+                operators.remove(0);
+                Block::over(tree)
+            } else {
+                Block::over(relation(source, inner)?)
+            }
         }
         _ => {
             let (sql, columns) = query(base, inner)?;
@@ -106,6 +119,10 @@ fn apply(
     let ordered = block.has("order_by");
     let limited = block.has("limit") || block.has("offset");
     match (name, args) {
+        ("PIVOT" | "UNPIVOT", [operation]) => {
+            let input = close(block, cx, reordered)?;
+            block = Block::over(rotated(operation, Some(input.source), cx)?);
+        }
         ("WHERE", [condition]) => {
             if !block.bare() || block.has("where_clause") || limited {
                 block = close(block, cx, reordered)?;

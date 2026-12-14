@@ -112,6 +112,31 @@ def retired_list(*, root: Path, ids: tuple[str, ...]) -> list[str]:
 LABELLED: str = "translation/functions/abs.toml#t009"
 
 
+def paired_root(*, root: Path, query: str) -> tuple[list[str], Path]:
+    """An error and two row receipts, one with a different column type."""
+    arguments, out = small_root(root=root, extra=("--declared", "{root}/absent.toml"))
+    cases: Path = root / FIRST.split("#")[0]
+    text: str = CASE_FILE.replace('["null"]', '["type-combination"]')
+    original: str = "SELECT ABS(x1) FROM input"
+    receipts: Path = root / "receipts"
+    receipts.mkdir()
+    listed: list[dict[str, str]] = []
+    for case_id, outcome, sql in (
+        ("t001", "error", original),
+        ("t002", "rows", query),
+        ("t003", "rows", original),
+    ):
+        text = text.replace(f'id = "{case_id}"', f'id = "{case_id}"\nquery = "{sql}"')
+        listed.append(
+            {"case_reference": f"translation/functions/abs.toml#{case_id}", "case_hash": case_id}
+        )
+        (receipts / f"{case_id}.json").write_text(json.dumps({"outcome": outcome}))
+    cases.write_text(text)
+    hashes: Path = root / "hashes.json"
+    hashes.write_text(json.dumps(listed))
+    return [*arguments, "--hashes", str(hashes), "--receipts", str(receipts)], out
+
+
 def postgres_receipt_root(*, root: Path) -> tuple[list[str], Path]:
     """PostgreSQL build arguments over one form's cases under `root`, and the output."""
     return small_root(root=root, extra=("--declared", "{root}/absent.toml"))

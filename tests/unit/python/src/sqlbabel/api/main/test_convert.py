@@ -247,6 +247,37 @@ def test_given_a_duckdb_call_bigquery_has_no_function_for_when_converted_then_se
     "test_case",
     (
         BindCheckTestCase(
+            description="string tuples aligned by name",
+            sql="SELECT ('x', 'y') AS r UNION ALL BY NAME SELECT ('j', 'k') AS r",
+            expected_converted=True,
+        ),
+        BindCheckTestCase(
+            description="capture groups aligned by position",
+            sql="SELECT REGEXP_EXTRACT_GROUPS('xy', '(x)(y)') AS r UNION ALL "
+            "SELECT REGEXP_EXTRACT_GROUPS('jk', '(j)(k)') AS r",
+            expected_converted=True,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_bigquery_union_of_structs_when_converted_then_duckdb_returns_public_field_names(
+    test_case: BindCheckTestCase,
+) -> None:
+    conversion: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=ConvertOptions(no_config=True, dialect="bigquery")
+    )
+    assert conversion.converted is test_case.expected_converted
+    connection: duckdb.DuckDBPyConnection = duckdb.connect()
+    assert connection.execute(conversion.sql).fetchall() == [
+        ({"_field_1": "x", "_field_2": "y"},),
+        ({"_field_1": "j", "_field_2": "k"},),
+    ]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase(
             description="a converted query",
             sql="SELECT order_id, price * 2 AS doubled FROM orders",
             expected_converted=True,
