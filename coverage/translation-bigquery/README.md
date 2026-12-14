@@ -47,7 +47,8 @@ only what differs.
 - `obligations/<family>.toml`: one obligation per generated type combination and NULL-argument case
   of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_bigquery.py`; `make translation-files` fails when a
-  committed file differs from its build. Ids follow `scripts/obligation_ids`, as for SQLite.
+  committed file differs from its build. When a type case raises, the obligation keeps that
+  case and also requires matching rows for the same form, query and input columns.
 - `retired-obligations.toml`: withdrawn obligation ids; empty so far.
 - `results-baseline.json`: every statement's outcome and every form's state, as the checker last
   measured them.
@@ -56,7 +57,10 @@ only what differs.
 
 ```sh
 make translation-files
-uv run python -m scripts.build_translation_obligations_bigquery --cases <pinned>/convert/bigquery/cases
+sqlbabel pending --evidence crates/sqlbabel-policy/policy-bigquery.toml --cases <pinned>/convert/bigquery/cases \
+  --results <pinned>/convert/bigquery/results --out target/pending-bigquery --hashes target/bigquery.json
+uv run python -m scripts.build_translation_obligations_bigquery --cases <pinned>/convert/bigquery/cases \
+  --hashes target/bigquery.json --receipts <pinned>/convert/bigquery/results
 sqlbabel verify --evidence crates/sqlbabel-policy/policy-bigquery.toml --cases <pinned>/convert/bigquery/cases \
   --results <pinned>/convert/bigquery/results --translation-statements target/translation-statements-bigquery.json
 syntax-coverage results target/translation-statements-bigquery.json --root coverage/syntax-bigquery \

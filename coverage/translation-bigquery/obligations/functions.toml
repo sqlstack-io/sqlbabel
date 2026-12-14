@@ -1,6 +1,7 @@
 # Translation obligations of family functions: per form, the generated cases' type
-# combinations, NULL arguments and error parity, and the effect cases, each met by its
-# one case. Written by scripts/build_translation_obligations_bigquery.py from the
+# combinations, NULL arguments and error parity, and the effect cases. A type case that
+# raises also cites rows with the same query and columns. Written by
+# scripts/build_translation_obligations_bigquery.py from the
 # published cases' tags; boundary cases and the statements a signed declared-refusal group
 # sets aside are uncited. See README.md.
 
@@ -958,7 +959,7 @@ target = "INT64"
 note = "SUM of INT64 values whose positive part alone overflows, the maximum first. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.sum.hand.toml#h001"]
+cases = ["cases/translation/functions/aggregate.sum.hand.toml#h001", "cases/translation/functions/aggregate.sum.toml#t001_type"]
 required = true
 
 [[obligation]]
@@ -6440,6 +6441,28 @@ cases = ["cases/translation/functions/json.json-extract-scalar.toml#t008_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.json.json-extract-string-array.t007"
+form = "bq.functions.json.json-extract-string-array"
+kind = "type_combination"
+target = "STRING"
+note = "JSON_EXTRACT_STRING_ARRAY of a STRING with scalar elements, an empty array and a nested object."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract-string-array.rows.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.json.json-extract-string-array.t008"
+form = "bq.functions.json.json-extract-string-array"
+kind = "type_combination"
+target = "JSON"
+note = "JSON_EXTRACT_STRING_ARRAY of JSON with scalar elements, an empty array and a nested object."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract-string-array.rows.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "bq.functions.json.json-extract-string-array.t001"
 form = "bq.functions.json.json-extract-string-array"
 kind = "type_combination"
@@ -6480,7 +6503,7 @@ target = "STRING"
 note = "JSON_EXTRACT_STRING_ARRAY(x1) with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.json-extract-string-array.toml#t006_types"]
+cases = ["cases/translation/functions/json.json-extract-string-array.toml#t006_types", "cases/translation/functions/json.json-extract-string-array.rows.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -6491,7 +6514,7 @@ target = "JSON"
 note = "JSON_EXTRACT_STRING_ARRAY(x1) with arguments of type JSON."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.json-extract-string-array.toml#t007_types"]
+cases = ["cases/translation/functions/json.json-extract-string-array.toml#t007_types", "cases/translation/functions/json.json-extract-string-array.rows.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -7045,6 +7068,28 @@ cases = ["cases/translation/functions/json.json-value.toml#t008_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.json.json-value-array.t007"
+form = "bq.functions.json.json-value-array"
+kind = "type_combination"
+target = "STRING"
+note = "JSON_VALUE_ARRAY of a STRING with scalar elements, an empty array and a nested object."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-value-array.rows.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.json.json-value-array.t008"
+form = "bq.functions.json.json-value-array"
+kind = "type_combination"
+target = "JSON"
+note = "JSON_VALUE_ARRAY of JSON with scalar elements, an empty array and a nested object."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-value-array.rows.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "bq.functions.json.json-value-array.t001"
 form = "bq.functions.json.json-value-array"
 kind = "type_combination"
@@ -7085,7 +7130,7 @@ target = "STRING"
 note = "JSON_VALUE_ARRAY(x1) with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.json-value-array.toml#t006_types"]
+cases = ["cases/translation/functions/json.json-value-array.toml#t006_types", "cases/translation/functions/json.json-value-array.rows.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -7096,7 +7141,7 @@ target = "JSON"
 note = "JSON_VALUE_ARRAY(x1) with arguments of type JSON."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.json-value-array.toml#t007_types"]
+cases = ["cases/translation/functions/json.json-value-array.toml#t007_types", "cases/translation/functions/json.json-value-array.rows.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -7822,7 +7867,7 @@ target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
 note = "COSINE_DISTANCE of a zero vector: BigQuery's Cannot compute cosine distance error. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/mathematical.cosine-distance.hand.toml#h002"]
+cases = ["cases/translation/functions/mathematical.cosine-distance.hand.toml#h002", "cases/translation/functions/mathematical.cosine-distance.hand.toml#h001", "cases/translation/functions/mathematical.cosine-distance.hand.toml#h004", "cases/translation/functions/mathematical.cosine-distance.toml#t001_type"]
 required = true
 
 [[obligation]]
@@ -7833,7 +7878,7 @@ target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
 note = "COSINE_DISTANCE of empty arrays: BigQuery's Cannot compute cosine distance error. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/mathematical.cosine-distance.hand.toml#h003"]
+cases = ["cases/translation/functions/mathematical.cosine-distance.hand.toml#h003", "cases/translation/functions/mathematical.cosine-distance.hand.toml#h001", "cases/translation/functions/mathematical.cosine-distance.hand.toml#h004", "cases/translation/functions/mathematical.cosine-distance.toml#t001_type"]
 required = true
 
 [[obligation]]
@@ -7855,7 +7900,7 @@ target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
 note = "COSINE_DISTANCE of a value whose square underflows to 0: BigQuery's zero vector error (probes cos3). Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/mathematical.cosine-distance.hand.toml#h005"]
+cases = ["cases/translation/functions/mathematical.cosine-distance.hand.toml#h005", "cases/translation/functions/mathematical.cosine-distance.hand.toml#h001", "cases/translation/functions/mathematical.cosine-distance.hand.toml#h004", "cases/translation/functions/mathematical.cosine-distance.toml#t001_type"]
 required = true
 
 [[obligation]]
@@ -8042,7 +8087,7 @@ target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
 note = "EUCLIDEAN_DISTANCE whose square overflows: BigQuery's double overflow error. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/mathematical.euclidean-distance.hand.toml#h002"]
+cases = ["cases/translation/functions/mathematical.euclidean-distance.hand.toml#h002", "cases/translation/functions/mathematical.euclidean-distance.hand.toml#h001", "cases/translation/functions/mathematical.euclidean-distance.hand.toml#h004", "cases/translation/functions/mathematical.euclidean-distance.toml#t001_type"]
 required = true
 
 [[obligation]]
@@ -8053,7 +8098,7 @@ target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
 note = "EUCLIDEAN_DISTANCE of an array holding NULL: BigQuery's Unexpected NULL element error. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/mathematical.euclidean-distance.hand.toml#h003"]
+cases = ["cases/translation/functions/mathematical.euclidean-distance.hand.toml#h003", "cases/translation/functions/mathematical.euclidean-distance.hand.toml#h001", "cases/translation/functions/mathematical.euclidean-distance.hand.toml#h004", "cases/translation/functions/mathematical.euclidean-distance.toml#t001_type"]
 required = true
 
 [[obligation]]
@@ -8075,7 +8120,7 @@ target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
 note = "EUCLIDEAN_DISTANCE of infinity and a term whose square overflows: BigQuery's double overflow error. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/mathematical.euclidean-distance.hand.toml#h005"]
+cases = ["cases/translation/functions/mathematical.euclidean-distance.hand.toml#h005", "cases/translation/functions/mathematical.euclidean-distance.hand.toml#h001", "cases/translation/functions/mathematical.euclidean-distance.hand.toml#h004", "cases/translation/functions/mathematical.euclidean-distance.toml#t001_type"]
 required = true
 
 [[obligation]]
@@ -11500,6 +11545,17 @@ cases = ["cases/translation/functions/string.chr.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.string.code-points-to-bytes.t003"
+form = "bq.functions.string.code-points-to-bytes"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "CODE_POINTS_TO_BYTES preserves zero, ASCII and high bytes in order."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.code-points-to-bytes.rows.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.string.code-points-to-bytes.t001"
 form = "bq.functions.string.code-points-to-bytes"
 kind = "type_combination"
@@ -11507,7 +11563,7 @@ target = "ARRAY<INT64>"
 note = "CODE_POINTS_TO_BYTES(x1) with arguments of type ARRAY<INT64>."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.code-points-to-bytes.toml#t001_types"]
+cases = ["cases/translation/functions/string.code-points-to-bytes.toml#t001_types", "cases/translation/functions/string.code-points-to-bytes.rows.hand.toml#h001"]
 required = true
 
 [[obligation]]

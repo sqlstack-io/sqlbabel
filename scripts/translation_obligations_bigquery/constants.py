@@ -13,9 +13,12 @@ DECLARED_SUBJECT: str = "declared-refusal:"
 TRANSLATION_DIR: str = "translation"
 CASES_PREFIX: str = "cases"
 LIVE_STATUS: str = "catalogued"
+TYPE_COMBINATION: str = "type_combination"
+ERROR: str = "error"
+ROWS: str = "rows"
 KINDS: dict[str, tuple[str, str]] = {
     "type-combination": (
-        "type_combination",
+        TYPE_COMBINATION,
         "the argument types read another way, or the result typed otherwise",
     ),
     "null": (
@@ -38,8 +41,9 @@ READINGS: dict[str, str] = {
 NO_INPUT: str = "no input"
 HEADER: str = (
     "# Translation obligations of family {family}: per form, the generated cases' type\n"
-    "# combinations, NULL arguments and error parity, and the effect cases, each met by its\n"
-    "# one case. Written by scripts/build_translation_obligations_bigquery.py from the\n"
+    "# combinations, NULL arguments and error parity, and the effect cases. A type case that\n"
+    "# raises also cites rows with the same query and columns. Written by\n"
+    "# scripts/build_translation_obligations_bigquery.py from the\n"
     "# published cases' tags; boundary cases and the statements a signed declared-refusal group\n"
     "# sets aside are uncited. See README.md.\n"
 )
