@@ -37,7 +37,6 @@ use sqlbabel_syntax::expressions::typed_functions::models::RegexpFunc;
 use sqlbabel_syntax::expressions::typed_functions::models::RegexpILike;
 use sqlbabel_syntax::expressions::typed_functions::models::UnaryFunc;
 use sqlbabel_syntax::expressions::types::models::DataType;
-use sqlbabel_syntax::expressions::types::models::Tuple;
 use sqlbabel_syntax::tokens::models::SourceSpan;
 use sqlbabel_syntax::tokens::models::TokenType;
 use sqlbabel_syntax::tokens::types::Result;
@@ -116,9 +115,9 @@ impl Parser {
                 } else if self.check_identifier("SOUNDS") && self.check_next(TokenType::Like) {
                     self.parse_sounds_like_comparison(left)?
                 } else if self.match_token(TokenType::Like) {
-                    self.parse_like_comparison(left, Expression::Like)?
+                    self.parse_like_comparison(left)?
                 } else if self.match_token(TokenType::ILike) {
-                    self.parse_like_comparison(left, Expression::ILike)?
+                    self.parse_ilike_comparison(left)?
                 } else if self.check_identifier("SIMILAR") && self.check_next(TokenType::To) {
                     self.parse_similar_to_comparison(left)?
                 } else if self.match_token(TokenType::Glob) {
@@ -387,21 +386,7 @@ impl Parser {
         })
     }
 
-    /// A pattern list ends at the closing parenthesis; a following AS aliases the comparison.
-    fn parse_like_patterns(&mut self, quantified: bool) -> Result<Expression> {
-        if !quantified || !self.match_token(TokenType::LParen) {
-            return self.parse_bitwise_or();
-        }
-        let expressions = self.with_parser_depth(|parser| parser.parse_expression_list())?;
-        self.expect_token(TokenType::RParen)?;
-        Ok(Expression::Tuple(Box::new(Tuple { expressions })))
-    }
-
-    fn parse_like_comparison(
-        &mut self,
-        left: Expression,
-        make: fn(Box<LikeOp>) -> Expression,
-    ) -> Result<Expression> {
+    fn parse_like_comparison(&mut self, left: Expression) -> Result<Expression> {
         Ok({
             let quantifier = if self.match_token(TokenType::Any) {
                 Some("ANY".to_string())
@@ -412,13 +397,42 @@ impl Parser {
             } else {
                 None
             };
-            let right = self.parse_like_patterns(quantifier.is_some())?;
+            let right = self.parse_bitwise_or()?;
             let escape = if self.match_like_escape() {
                 Some(self.parse_primary()?)
             } else {
                 None
             };
-            make(Box::new(LikeOp {
+            Expression::Like(Box::new(LikeOp {
+                negated: false,
+                left,
+                right,
+                escape,
+                quantifier,
+                inferred_type: None,
+                span: SourceSpan::default(),
+            }))
+        })
+    }
+
+    fn parse_ilike_comparison(&mut self, left: Expression) -> Result<Expression> {
+        Ok({
+            let quantifier = if self.match_token(TokenType::Any) {
+                Some("ANY".to_string())
+            } else if self.match_token(TokenType::All) {
+                Some("ALL".to_string())
+            } else if self.match_token(TokenType::Some) {
+                Some("SOME".to_string())
+            } else {
+                None
+            };
+            let right = self.parse_bitwise_or()?;
+            let escape = if self.match_like_escape() {
+                Some(self.parse_primary()?)
+            } else {
+                None
+            };
+            Expression::ILike(Box::new(LikeOp {
                 negated: false,
                 left,
                 right,

@@ -31,7 +31,7 @@ they resolve.
 ```console
 $ sqlbabel census models --no-config
 error[SBL0004]: SQLBabel doesn't know this name
- --> models/marts/customer_sounds.sql:4:6
+ --> models/marts/customer_sorting.sql:4:6
   |
 4 | FROM __ref("stg_customers")
   |      ^^^^^^^^^^^^^^^^^^^^^^ relation `__SQLBABEL_RELATION__STG_CUSTOMERS` has no known columns
@@ -67,10 +67,10 @@ cause:
 error[SBL0004]: SQLBabel doesn't know this name
  --> models/marts/customer_report.sql:1:58
   |
-1 | SELECT customer_id, UPPER(name_sound) AS name_sound FROM __ref("customer_sounds")
-  |                                                          ^^^^^^^^^^^^^^^^^^^^^^^^ relation `__SQLBABEL_RELATION__CUSTOMER_SOUNDS` has no known columns
+1 | SELECT customer_id, UPPER(name_order) AS name_order FROM __ref("customer_sorting")
+  |                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^ relation `__SQLBABEL_RELATION__CUSTOMER_SORTING` has no known columns
   |
-  = note: reads `customer_sounds`, which doesn't convert
+  = note: reads `customer_sorting`, which doesn't convert
   = help: declare the relation and its columns in a source file of the project (`sources/*.yml`)
 …
 Converted 1 of 4 files (25%)
@@ -85,11 +85,11 @@ a model that doesn't, which happens when the project already types that model:
 {/* example: census-chained output: sqlbabel census models --no-config --chain-models */}
 ```text
 …
-warning: models/marts/customer_report.sql converts, but reads customer_sounds, which doesn't
+warning: models/marts/customer_report.sql converts, but reads customer_sorting, which doesn't
  --> models/marts/customer_report.sql
 
 Converted 2 of 4 files (50%)
-Blocked: 2 files, 2 causes (SBL0002 SOUNDEX, SBL0002 WEEKISO)
+Blocked: 2 files, 2 causes (SBL0002 COLLATION, SBL0002 WEEKISO)
 Converts with a blocked upstream model: 1
 ```
 
