@@ -1088,6 +1088,28 @@ fn given_informational_keys_and_rejected_statements_when_converted_then_they_cha
             expected_refusal: "no rule reads this CREATE STREAMING TABLE",
         },
         EffectTestCase {
+            description: "AUTO CDC refuses a text alias shadowing the integer snapshot key",
+            setup: &["CREATE TABLE src (id INT, v STRING)"],
+            statements: &[
+                "CREATE STREAMING TABLE st FLOW AUTO CDC FROM SNAPSHOT (SELECT v AS id, id FROM src) KEYS (id)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "AUTO CDC needs unique projected column names",
+        },
+        EffectTestCase {
+            description: "AUTO CDC keeps a distinct text alias alongside the integer snapshot key",
+            setup: &[
+                "CREATE TABLE src (id INT, v STRING)",
+                "CREATE TABLE log (id INT, label STRING)",
+                "CREATE STREAMING TABLE st FLOW AUTO CDC FROM SNAPSHOT (SELECT v AS label, id FROM src) KEYS (id)",
+            ],
+            statements: &["INSERT INTO log SELECT id, label FROM st"],
+            expected_statements: &[
+                "INSERT INTO \"log\" SELECT \"id\" AS \"id\", \"label\" AS \"label\" FROM \"st\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "AUTO CDC refuses a snapshot read after a source write",
             setup: &[
                 "CREATE TABLE src (id INT)",

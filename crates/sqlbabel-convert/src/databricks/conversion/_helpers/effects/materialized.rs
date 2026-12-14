@@ -1,5 +1,7 @@
 //! Materialized views an effect case creates, schedules and refreshes: each a DuckDB table of the rows its query returned when created or last refreshed, which Databricks keeps until a refresh.
 
+use std::collections::BTreeSet;
+
 use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -310,6 +312,16 @@ fn latest_rows(
     key: &str,
     sequence: Option<&str>,
 ) -> Result<String, Refusal> {
+    let mut names: BTreeSet<String> = BTreeSet::new();
+    if columns
+        .iter()
+        .any(|column| !names.insert(column.name.to_ascii_lowercase()))
+    {
+        return Err(refused(
+            "utility_statement",
+            "AUTO CDC needs unique projected column names".to_owned(),
+        ));
+    }
     let integer = |name: &str| {
         columns
             .iter()
