@@ -343,7 +343,7 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         "in" => in_predicate(payload, site),
         "between" => between(payload, site),
         "exists" => exists(payload, site),
-        "case" => case_expression(payload, site),
+        "case" => case_expression(payload, site, None),
         "coalesce" => coalesce(payload, site),
         "nvl" => nvl(payload, site),
         "if_func" => iff(payload, site),
@@ -393,7 +393,8 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
                     .context
                     .locator
                     .adopt(&typed, arguments.map_or(&[], Vec::as_slice));
-                convert_expression(&typed, site).map_err(|refusal| as_written(refusal, spelling))
+                converted(&typed, site, spelling.name == IFF_NAME)
+                    .map_err(|refusal| as_written(refusal, spelling))
             }
             None if kind == CALL_KIND && !is_named_aggregate(&call_name(payload)) => {
                 convert_function(payload, site)
