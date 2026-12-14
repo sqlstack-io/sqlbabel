@@ -27,7 +27,7 @@ use crate::snowflake::conversion::_helpers::queries::output_names::{
     recorded_name_shape, variant_key_text,
 };
 use crate::snowflake::conversion::_helpers::queries::set_operations::convert_set_operation;
-use crate::snowflake::conversion::_helpers::queries::sources::convert_from;
+use crate::snowflake::conversion::_helpers::queries::sources::{convert_from, sequence_input};
 use crate::snowflake::conversion::_helpers::support::locations::Locator;
 use crate::snowflake::conversion::_helpers::support::scope::read_column;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Scope};
@@ -340,7 +340,8 @@ fn convert_select(
     let select = payload_object(payload, &construct)?;
     require_understood(select, SELECT_FIELDS, &construct)?;
     let _rule = context.log.rule(SELECT);
-    let (with_sql, context) = convert_with(select.get("with"), outer, context)?;
+    let (with_sql, mut context) = convert_with(select.get("with"), outer, context)?;
+    context.sequence_input = sequence_input(select);
     let walk;
     let (select, from_sql, relations) = match select.get("connect") {
         Some(connect) if !connect.is_null() => {

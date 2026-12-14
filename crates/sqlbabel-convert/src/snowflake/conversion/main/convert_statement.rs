@@ -52,6 +52,7 @@ pub fn convert_statement(
         qualifiers: &tracks.qualifiers,
         free_projections: false,
         fixture_body: false,
+        sequence_input: false,
     };
     let (sql, mut columns) = checked(&typed, convert_query(&tree, None, &context, true))
         .map_err(|refusal| locator.placed(refusal, &tree))?;

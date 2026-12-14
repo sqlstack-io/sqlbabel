@@ -8,6 +8,7 @@ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::snowflake::conversion::_helpers::expressions::atoms::lateral_sequence;
 use crate::snowflake::conversion::_helpers::expressions::operators::{
     comparable, same_family, temporal_text_literal,
 };
@@ -39,7 +40,14 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
     let _rule = site.context.log.rule(IS_NULL);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["this", "not"], &construct)?;
-    let inner = convert_expression(field(payload, "this", &construct)?, site)?;
+    let value = field(payload, "this", &construct)?;
+    if lateral_sequence(value, site) {
+        return Ok(Emitted::new(
+            flag(payload, "not").to_string(),
+            SnowflakeType::Boolean,
+        ));
+    }
+    let inner = convert_expression(value, site)?;
     let test = match flag(payload, "not") {
         true => "IS NOT NULL",
         false => "IS NULL",

@@ -113,7 +113,7 @@ pub(crate) fn lateral_flatten(
         ),
     };
     let rows = match (recursive, mode) {
-        (true, mode) => json_flatten_recursive(&json, mode, log),
+        (true, mode) => json_flatten_recursive(&json, (mode, keep_empty), log),
         (false, mode) => json_flatten(&json, (mode, keep_empty), log),
     };
     let rows = match path.join(".") {
@@ -158,7 +158,55 @@ struct Arguments<'a> {
     path: Vec<String>,
 }
 
-/// The input, OUTER, RECURSIVE, MODE and a PATH of dotted keys; OUTER with RECURSIVE or PATH is refused.
+/// For a nested empty container, the parent entry precedes the OUTER placeholder at the same PATH. Break ties only after the user's complete ordering.
+pub(crate) fn empty_path_order(
+    select: &Payload,
+    keys: &[Value],
+    context: &Context<'_>,
+) -> Option<String> {
+    if select.get("group_by").is_some_and(|group| !group.is_null())
+        || select
+            .get("distinct")
+            .is_some_and(|value| !value.is_null() && value != false)
+    {
+        return None;
+    }
+    let [_, expansion] = list(select.get("from")?.as_object()?, "expressions") else {
+        return None;
+    };
+    let lateral = expansion.get("lateral")?;
+    let alias = lateral.get("alias")?.as_str()?.to_ascii_uppercase();
+    let call = lateral.pointer("/this/function")?.as_object()?;
+    if !call
+        .get("name")?
+        .as_str()?
+        .eq_ignore_ascii_case(FLATTEN_NAME)
+    {
+        return None;
+    }
+    let args = arguments(call, &function_construct(FLATTEN_NAME)).ok()?;
+    (args.recursive
+        && args.keep_empty
+        && keys.iter().any(|key| {
+            key.pointer("/this/column/table")
+                .and_then(identifier_name)
+                .as_ref()
+                == Some(&alias)
+                && key
+                    .pointer("/this/column/name")
+                    .and_then(identifier_name)
+                    .as_deref()
+                    == Some("PATH")
+        }))
+    .then(|| {
+        format!(
+            "{}.\"VALUE\" IS NULL",
+            quoted_identifier(&alias, context.log)
+        )
+    })
+}
+
+/// The input, OUTER, RECURSIVE, MODE and a PATH of dotted keys; PATH with RECURSIVE or OUTER is refused.
 fn arguments<'a>(call: &'a Payload, construct: &Construct) -> Result<Arguments<'a>, Refusal> {
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let mut input: Option<&Value> = None;
@@ -220,9 +268,6 @@ fn arguments<'a>(call: &'a Payload, construct: &Construct) -> Result<Arguments<'
             }
             other => return Err(refuse(format!("FLATTEN with {other}"))),
         }
-    }
-    if recursive && keep_empty {
-        return Err(refuse("FLATTEN with RECURSIVE and OUTER".to_owned()));
     }
     if !path.is_empty() && (recursive || keep_empty) {
         return Err(refuse(

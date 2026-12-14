@@ -165,11 +165,13 @@ pub(crate) const SYSDATE_NAME: &str = "SYSDATE";
 pub(crate) const TUPLE_IN_MINIMUM_VALUES: usize = 2;
 /// The column a generator's rows carry their sequence number in, read only by SEQ4 and SEQ8.
 pub(crate) const GENERATOR_SEQUENCE_COLUMN: &str = "SQLBABEL$GENERATOR_SEQUENCE";
+/// An input row identity for counting lateral SEQs, never exposed as their values.
+pub(crate) const LATERAL_INPUT_ID: &str = "SQLBABEL$LATERAL_INPUT_ID";
 /// The largest ROWCOUNT whose sequence numbers a recording shows gap-free.
 pub(crate) const GENERATOR_MAX_ROWS: u64 = 100_000;
 /// LATERAL SPLIT_TO_TABLE.
 pub const SPLIT_TO_TABLE_RULE: &str = "rule.split_to_table";
-/// The columns SPLIT_TO_TABLE brings into scope; SEQ is not converted.
+/// The columns SPLIT_TO_TABLE brings into scope; SEQ is read separately in null tests and counts.
 pub const SPLIT_TO_TABLE_COLUMNS: &[(&str, SnowflakeType)] = &[
     (
         "INDEX",
@@ -182,7 +184,7 @@ pub const SPLIT_TO_TABLE_COLUMNS: &[(&str, SnowflakeType)] = &[
 ];
 /// The serialised name of a LATERAL source.
 pub const LATERAL_KEY: &str = "lateral";
-/// The columns FLATTEN brings into scope; SEQ is not converted.
+/// The columns FLATTEN brings into scope; SEQ is read separately in null tests and counts.
 pub const FLATTEN_COLUMNS: &[(&str, SnowflakeType)] = &[
     (
         "INDEX",

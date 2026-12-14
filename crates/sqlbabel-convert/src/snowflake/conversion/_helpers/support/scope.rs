@@ -181,6 +181,8 @@ pub(crate) struct Context<'a> {
     pub(crate) free_projections: bool,
     /// Whether this converts a case's input fixture, whose literals stand for source data.
     pub(crate) fixture_body: bool,
+    /// Whether this query level numbers its sole lateral function's input rows privately.
+    pub(crate) sequence_input: bool,
 }
 
 /// How many unordered values were passed up unchecked, to positions where order cannot matter.
