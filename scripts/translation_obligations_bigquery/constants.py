@@ -42,8 +42,8 @@ NO_INPUT: str = "no input"
 HEADER: str = (
     "# Translation obligations of family {family}: per form, the generated cases' type\n"
     "# combinations, NULL arguments and error parity, and the effect cases. A type case that\n"
-    "# raises also cites rows with the same query and columns. Written by\n"
-    "# scripts/build_translation_obligations_bigquery.py from the\n"
+    "# raises also cites any recorded type cases returning rows for the same query and columns.\n"
+    "# Written by scripts/build_translation_obligations_bigquery.py from the\n"
     "# published cases' tags; boundary cases and the statements a signed declared-refusal group\n"
     "# sets aside are uncited. See README.md.\n"
 )
