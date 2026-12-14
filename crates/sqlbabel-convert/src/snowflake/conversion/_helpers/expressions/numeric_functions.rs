@@ -193,6 +193,28 @@ pub(crate) fn power(
             )));
         }
     }
+    if let Some(Literal::Number(value)) = &base.literal
+        && matches!(
+            exponent.data_type,
+            SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null
+        )
+    {
+        match value.as_str() {
+            "10" => {
+                return Ok(Emitted::new(
+                    power_of_ten(&exponent.sql, site.context.log),
+                    SnowflakeType::Float,
+                ));
+            }
+            "2" => {
+                return Ok(Emitted::new(
+                    format!("pow(CAST(2 AS DOUBLE), CAST({} AS DOUBLE))", exponent.sql),
+                    SnowflakeType::Float,
+                ));
+            }
+            _ => {}
+        }
+    }
     let decimal = power_of_ten("p[2]", site.context.log);
     let invalid = raised(&tagged_message(
         INVALID_POWER,
