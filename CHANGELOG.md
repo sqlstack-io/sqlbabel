@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.78.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.77.1...v0.78.0) (2026-12-13)
+
+
+### Features
+
+* **databricks:** convert partition, cache, repair and class-function statements as Databricks runs them ([#706](https://github.com/sqlstack-io/sqlbabel/issues/706)) ([96c7318](https://github.com/sqlstack-io/sqlbabel/commit/96c7318b45249377d6994df151956aaf7e8cb81e))
+* **databricks:** convert VARIANT inputs, FROM_JSON modes, WINDOW, nested arrays and DATE_FORMAT pattern columns ([#703](https://github.com/sqlstack-io/sqlbabel/issues/703)) ([404e8db](https://github.com/sqlstack-io/sqlbabel/commit/404e8db4f0a80a2836e32be00d77791c62e478a8))
+* **duckdb:** convert prepared INSERTs, ADD COLUMN defaults and regexp_split_to_table to BigQuery ([#705](https://github.com/sqlstack-io/sqlbabel/issues/705)) ([57ce473](https://github.com/sqlstack-io/sqlbabel/commit/57ce473c0be95f346f6bd68e318ec5838228b91c))
+* **snowflake:** convert SYSDATE, windowed MEDIAN, HASH_AGG and ARRAY_AGG, tuple IN and TO_TIMESTAMP_LTZ ([#701](https://github.com/sqlstack-io/sqlbabel/issues/701)) ([86a4154](https://github.com/sqlstack-io/sqlbabel/commit/86a4154228641af467ca34c5b3f9cb0f7870a9de))
+
 ## [0.77.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.77.0...v0.77.1) (2026-12-13)
 
 
