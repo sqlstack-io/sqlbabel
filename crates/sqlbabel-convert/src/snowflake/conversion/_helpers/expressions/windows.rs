@@ -40,10 +40,11 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
 use crate::snowflake::conversion::constants::{
     ARRAY_AGG_NAME, CALL_KIND, DISTINCT_WINDOW_AGGREGATE, FRAME_FACET, FUNCTION_FACET, NEGATE_KIND,
-    NO_PARTITION, NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS,
-    UNORDERED_WINDOW_AGGREGATES, VARIANT_EQUALITY_BY_TEXT, VARIANT_ORDER_KEY, VARIANT_PARTITION,
-    WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING,
-    WINDOW_VALUE_FRAME, WINDOWED_NAMED_AGGREGATES,
+    NO_PARTITION, NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, REGR_COUNT,
+    SEVERAL_PARTITION_KEYS, UNORDERED_WINDOW_AGGREGATES, VARIANT_EQUALITY_BY_TEXT,
+    VARIANT_ORDER_KEY, VARIANT_PARTITION, WINDOW_AGGREGATE, WINDOW_FIRST_LAST,
+    WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING, WINDOW_VALUE_FRAME,
+    WINDOWED_NAMED_AGGREGATES,
 };
 
 /// Snowflake's frame for FIRST_VALUE and LAST_VALUE when none is written.
@@ -117,7 +118,13 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
     {
         return ratio_to_report(function_payload, payload, site);
     }
+    let distribution = matches!(function, "function" | "aggregate_function")
+        && matches!(
+            call_name(function_payload).as_str(),
+            "PERCENT_RANK" | "CUME_DIST"
+        );
     let rule = match function {
+        _ if distribution => WINDOW_RANKING,
         "row_number" | "rank" | "dense_rank" => WINDOW_RANKING,
         "function" if call_name(function_payload) == NTILE_NAME => WINDOW_RANKING,
         "lag" | "lead" => WINDOW_OFFSET,
@@ -172,6 +179,22 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
     );
     let site = site.placed(Placement::GROUPED);
     let converted = match function {
+        _ if distribution => {
+            let name = call_name(function_payload);
+            let construct = function_construct(&name);
+            let call = payload_object(function_payload, &construct)?;
+            require_understood(call, &["name", "args"], &construct)?;
+            if !list(call, "args").is_empty() || over.order.is_empty() || over.frame.is_some() {
+                return Err(outside_conditions(
+                    construct,
+                    format!("{name} needs no arguments, an ORDER BY and no frame"),
+                ));
+            }
+            Ok(Emitted::new(
+                format!("{name}() OVER ({})", over.clause(None, site)),
+                SnowflakeType::Float,
+            ))
+        }
         "row_number" | "rank" | "dense_rank" => ranking_window(function, &over, site),
         "function" if call_name(function_payload) == NTILE_NAME => {
             ntile_window(function_payload, &over, site)
@@ -205,6 +228,12 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
         "function" | "aggregate_function" => {
             let name = call_name(function_payload);
             let statistic = is_statistic(&name);
+            if name == REGR_COUNT && (!over.order.is_empty() || over.frame.is_some()) {
+                return Err(outside_conditions(
+                    function_construct(&name),
+                    format!("{name} requires an unordered partition without a frame"),
+                ));
+            }
             if over.frame.is_some_and(|frame| {
                 let running_count = name == COUNT_IF_NAME && is_running(frame);
                 let rows = frame.get("kind").and_then(Value::as_str) == Some(ROWS);
@@ -360,11 +389,14 @@ fn ratio_to_report(call: &Value, window: &Payload, site: Site<'_>) -> Result<Emi
         return Err(refuse("RATIO_TO_REPORT of other than one argument"));
     };
     let over = field(window, "over", &construct)?;
-    if !list(payload_object(over, &construct)?, "order_by").is_empty()
-        || over.get("frame").is_some_and(|frame| !frame.is_null())
-    {
+    if over.get("frame").is_some_and(|frame| !frame.is_null()) {
         return Err(refuse(
-            "RATIO_TO_REPORT over an ordered or framed window, which Snowflake rejects",
+            "SQLBabel cannot convert RATIO_TO_REPORT with an explicit frame",
+        ));
+    }
+    if !list(payload_object(over, &construct)?, "order_by").is_empty() {
+        return Err(refuse(
+            "SQLBabel cannot convert RATIO_TO_REPORT with ORDER BY",
         ));
     }
     let _rule = site.context.log.rule(WINDOW_AGGREGATE);

@@ -1,6 +1,7 @@
 //! Variance, standard deviation and covariance aggregates, computed the way Snowflake was recorded.
 
 use sqlbabel_blocks::blocks::constants::INLINE_ARGUMENT_LIMIT;
+use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
@@ -11,13 +12,14 @@ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
+use sqlbabel_semantics::snowflake::typing::main::count::count;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 use crate::snowflake::conversion::constants::{
-    COVARIANCE_RULE, VARIANCE_FLOAT_RULE, VARIANCE_RULE,
+    COVARIANCE_RULE, REGR_COUNT, REGRESSION_PAIR, VARIANCE_FLOAT_RULE, VARIANCE_RULE,
 };
 
 /// Variances and standard deviations: the name, whether over the population, and whether a root.
@@ -41,14 +43,45 @@ const SQUARED_PARAMETER: &str = "__sqlbabel_squared";
 /// The type name statistics cast NUMBER and text arguments to.
 const FLOAT_TYPE_NAME: &str = "FLOAT";
 
-/// Whether `name` is a variance, standard deviation or covariance aggregate converted here.
+/// Whether `name` is a statistical aggregate converted here.
 pub(crate) fn is_statistic(name: &str) -> bool {
-    VARIANCE_AGGREGATES
-        .iter()
-        .any(|(known, _, _)| *known == name)
+    name == REGR_COUNT
+        || VARIANCE_AGGREGATES
+            .iter()
+            .any(|(known, _, _)| *known == name)
         || COVARIANCE_AGGREGATES
             .iter()
             .any(|(known, _)| *known == name)
+}
+
+/// Regression functions take y first, even when reading x.
+pub(crate) fn regression_value(
+    name: &str,
+    (y, x): (Emitted, Emitted),
+    construct: &Construct,
+    context: &Context<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = context.log.rule(REGRESSION_PAIR);
+    if ![&x, &y]
+        .iter()
+        .all(|v| numeric(v) || v.data_type == SnowflakeType::Null)
+    {
+        return Err(outside_conditions(
+            construct.clone(),
+            "expected numeric regression coordinates".to_owned(),
+        ));
+    }
+    let (value, partner) = match name {
+        "REGR_VALX" => (x, y),
+        _ => (y, x),
+    };
+    Ok(Emitted::new(
+        format!(
+            "CASE WHEN {} IS NULL THEN NULL ELSE CAST({} AS DOUBLE) END",
+            partner.sql, value.sql
+        ),
+        SnowflakeType::Float,
+    ))
 }
 
 /// One statistic of converted `arguments`; `over` is its OVER clause, or empty.
@@ -71,6 +104,19 @@ pub(crate) fn statistic(
         .iter()
         .find(|(known, _)| *known == name);
     match (variance, covariance, arguments) {
+        (_, _, [y, x]) if name == REGR_COUNT && !distinct && numeric(x) && numeric(y) => {
+            let log = context.log;
+            let _rule = log.rule(REGRESSION_PAIR);
+            let data_type = count(log);
+            let sql = format!(
+                "count(CASE WHEN {} IS NOT NULL AND {} IS NOT NULL THEN 1 END){over}",
+                y.sql, x.sql
+            );
+            Ok(Emitted::new(
+                cast(&sql, data_type, log).map_err(refuse)?,
+                data_type,
+            ))
+        }
         (Some((_, population, root)), _, [value]) => {
             let shape = Shape {
                 population: *population,
