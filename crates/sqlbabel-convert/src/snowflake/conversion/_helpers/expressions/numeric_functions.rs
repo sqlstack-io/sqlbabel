@@ -512,8 +512,8 @@ fn scaled_number(name: &str, value: &str, scale: u8, places: &str) -> String {
     };
     format!(
         "list_transform([struct_pack(x := {value}, s := {places})], lambda args: \
-        list_transform([CAST(replace(CAST(args.x AS VARCHAR), '.', '') AS HUGEINT)], lambda v: \
-        list_transform([args.s], lambda p: CASE WHEN v IS NULL OR p IS NULL THEN NULL \
+        list_transform([CAST(replace(CAST(args['x'] AS VARCHAR), '.', '') AS HUGEINT)], lambda v: \
+        list_transform([args['s']], lambda p: CASE WHEN v IS NULL OR p IS NULL THEN NULL \
         WHEN p < {scale} - 38 THEN {far} ELSE \
         list_transform([CAST('1' || repeat('0', CAST(greatest(0, {scale} - p) AS BIGINT)) AS HUGEINT)], \
         lambda d: CAST((v // d + ({step})) * d AS DECIMAL(38,0)) * {unit})[1] END)[1])[1])[1]"

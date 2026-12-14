@@ -15,6 +15,11 @@ fn given_snowflake_math_boundaries_when_running_then_values_match_the_recordings
             expected_value: "3",
         },
         ChainValueTestCase {
+            description: "ROUND reads the original column v as its scale before binding the digits",
+            sql: "SELECT ROUND(1450, v)::VARCHAR AS r FROM (SELECT -2 AS v)",
+            expected_value: "1500",
+        },
+        ChainValueTestCase {
             description: "ATANH accepts its negative endpoint",
             sql: "SELECT ATANH(-1)::VARCHAR AS r",
             expected_value: "-inf",
