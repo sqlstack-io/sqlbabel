@@ -4,6 +4,30 @@ use crate::helpers::bigquery_column;
 use crate::test_types::ChainValueTestCase;
 
 #[test]
+fn given_dotted_json_keys_when_listed_then_object_paths_stay_distinct() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a dotted key differs from a nested path, and strict mode skips array elements",
+            sql: r#"SELECT ARRAY_TO_STRING(JSON_KEYS(JSON '{"a.b":1,"a":{"b":2},"c":[{"d":3}]}'), '|') AS r"#,
+            expected_value: r#"Text("\"a.b\"|a|a.b|c")"#,
+        },
+        ChainValueTestCase {
+            description: "depth counts object edges, not dots in keys",
+            sql: r#"SELECT ARRAY_TO_STRING(JSON_KEYS(JSON '{"b":{"x.y":{"z":1}},"a":null}', 2), '|') AS r"#,
+            expected_value: r#"Text("a|b|b.\"x.y\"")"#,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            bigquery_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_numeric_pictures_when_cast_to_string_then_rounding_and_padding_match_bigquery() {
     let test_cases = [
         ChainValueTestCase {
