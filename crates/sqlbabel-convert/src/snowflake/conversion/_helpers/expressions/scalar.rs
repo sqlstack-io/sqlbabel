@@ -395,6 +395,9 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
                     .adopt(&typed, arguments.map_or(&[], Vec::as_slice));
                 convert_expression(&typed, site).map_err(|refusal| as_written(refusal, spelling))
             }
+            None if matches!(call_name(payload).as_str(), "REGR_VALX" | "REGR_VALY") => {
+                convert_function(payload, site)
+            }
             None if kind == CALL_KIND && !is_named_aggregate(&call_name(payload)) => {
                 convert_function(payload, site)
             }

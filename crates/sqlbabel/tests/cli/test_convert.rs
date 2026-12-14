@@ -1088,6 +1088,16 @@ fn given_mode_or_a_zone_spelling_without_a_recorded_answer_when_running_then_it_
 fn given_recorded_shapes_when_converting_then_they_convert_or_refuse_as_recorded() {
     let test_cases = [
         PythonRefusalTestCase {
+            description: "Snowflake accepts an ordered ratio but conversion does not",
+            sql: "SELECT RATIO_TO_REPORT(1) OVER (ORDER BY 1) AS r",
+            expected_mention: "SQLBabel cannot convert RATIO_TO_REPORT with ORDER BY",
+        },
+        PythonRefusalTestCase {
+            description: "an explicit frame has its own conversion limit",
+            sql: "SELECT RATIO_TO_REPORT(1) OVER (ORDER BY 1 ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS r",
+            expected_mention: "SQLBabel cannot convert RATIO_TO_REPORT with an explicit frame",
+        },
+        PythonRefusalTestCase {
             description: "a lower-case zone literal, which Snowflake rejects",
             sql: "SELECT CONVERT_TIMEZONE('utc', 'Europe/London', '2024-07-01 12:00:00'::TIMESTAMP_NTZ) AS c",
             expected_mention: "no recording shows Snowflake accepting",

@@ -55,6 +55,7 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::convert_express
 use crate::snowflake::conversion::_helpers::expressions::semi_structured::{
     parse_json, variant_get, variant_inspect,
 };
+use crate::snowflake::conversion::_helpers::expressions::statistics::regression_value;
 use crate::snowflake::conversion::_helpers::expressions::strings::{
     bytes_as_text, chr, concatenate, concatenate_with_separator, edit_distance, hex_encode,
     initcap, jaro_winkler, repeat, text_contains, text_md5, text_operand, text_sha2, trim_call,
@@ -78,8 +79,8 @@ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
-    Payload, field, flag, function_construct, list, node_construct, node_kind, payload_object,
-    require_understood,
+    Payload, field, flag, function_construct, integer_literal, list, node_construct, node_kind,
+    payload_object, require_understood,
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
 use crate::snowflake::conversion::constants::MAX_KIND;
@@ -95,14 +96,26 @@ use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 /// The suffix of LEAST and GREATEST forms that skip NULL arguments.
 const IGNORE_NULLS_SUFFIX: &str = "_IGNORE_NULLS";
 
-/// SEQ4() or SEQ8() in a query level reading only a generator: the row's number from 0.
+/// A generator's zero-based sequence, wrapping to zero or the signed minimum.
 fn generator_sequence(
     name: &str,
+    arguments: &[Value],
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let log = site.context.log;
     let _rule = log.rule(GENERATOR_RULE);
+    let signed = match arguments {
+        [] => false,
+        [sign] if integer_literal(sign) == Some(0) => false,
+        [sign] if integer_literal(sign) == Some(1) => true,
+        _ => {
+            return Err(outside_conditions(
+                construct.clone(),
+                format!("{name} needs a literal sign of 0 or 1"),
+            ));
+        }
+    };
     let [relation] = site.scope.relations.as_slice() else {
         return Err(outside_conditions(
             construct.clone(),
@@ -119,9 +132,11 @@ fn generator_sequence(
             format!("{name} over a relation other than a generator"),
         ));
     };
-    let precision = match name {
-        "SEQ4" => 10,
-        _ => 19,
+    let (precision, wrap) = match name {
+        "SEQ1" => (3, Some(i32::from(i8::MAX) + 1)),
+        "SEQ2" => (5, Some(i32::from(i16::MAX) + 1)),
+        "SEQ4" => (10, None),
+        _ => (19, None),
     };
     let data_type = SnowflakeType::Number {
         precision,
@@ -132,6 +147,11 @@ fn generator_sequence(
         quoted_identifier(&relation.alias, log),
         quoted_identifier(&column.name, log)
     );
+    let read = match wrap {
+        Some(bound) if signed => format!("(({read} + {bound}) % {} - {bound})", bound * 2),
+        Some(bound) => format!("({read} % {bound})"),
+        None => read,
+    };
     Ok(Emitted::new(
         cast(&read, data_type, log)
             .map_err(|reason| outside_conditions(construct.clone(), reason))?,
@@ -228,7 +248,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("INITCAP", parts) => initcap(parts, &construct, site),
         ("CHR", parts) => chr(parts, &construct, site),
         ("REPEAT", parts) => repeat(parts, &construct, site),
-        ("SEQ4" | "SEQ8", []) => generator_sequence(&name, &construct, site),
+        ("SEQ1" | "SEQ2" | "SEQ4" | "SEQ8", parts) => {
+            generator_sequence(&name, parts, &construct, site)
+        }
         ("HEX_ENCODE", parts) => hex_encode(parts, &construct, site),
         ("TRY_HEX_DECODE_STRING" | "HEX_DECODE_STRING", parts) => {
             try_hex_decode(&name, parts, &construct, site)
@@ -259,6 +281,12 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("SIGN", parts) => sign(parts, &construct, site),
         ("DECODE", parts) => decode(parts, &construct, site),
         ("HASH", parts) => hash_call(parts, &construct, site),
+        ("REGR_VALX" | "REGR_VALY", [y, x]) => regression_value(
+            &name,
+            (convert_expression(y, site)?, convert_expression(x, site)?),
+            &construct,
+            site.context,
+        ),
         ("ST_ASWKT" | "ST_SRID", [value]) => geometry_reader(&name, value, &construct, site),
         ("ZEROIFNULL", parts) => zero_if_null(parts, &construct, site),
         ("DIV0", parts) => div0(parts, false, &construct, site),
