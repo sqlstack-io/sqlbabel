@@ -5,7 +5,10 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::databricks::clocks::constants::CLOCK_PRECISION;
+use crate::databricks::clocks::constants::{
+    CLOCK_PRECISION, MICROS_PER_MILLI, MICROS_PER_SECOND, NANOS_DIGITS, NANOS_PER_MICRO,
+    NANOS_PER_SECOND, TIMESTAMP_NANOS_NAME,
+};
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{
     cast_value, quoted_text, typed,
@@ -17,25 +20,71 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, smal
 use crate::databricks::conversion::_helpers::functions::units::time_difference;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field as member, flag, refused, understood,
+    digits_value, field as member, flag, list, node_kind, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, DATE_ONLY_FORMAT, DATE_PART_DAYS, DATE_PART_FIELDS, DATE_PART_SECONDS,
-    DATE_READING_ERROR, DATE_SENTINEL_DAYS, DATE_TRUNC_UNITS, DATE_YEARS, DAY_RANGE_ERROR,
-    DEFAULT_FORMAT_TIMESTAMP_TEXT, DEFAULT_TIMESTAMP_FORMAT, DIGITLESS_TIMESTAMP_ERROR, EPOCH_DATE,
-    EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR, EPOCH_SECONDS_BOUND, EXTRACT_KIND, FIELD_BOUNDS_ERROR,
-    INT_RANGE, INT_SPAN, INVALID_TIMESTAMP_ERROR, ISO_DATE_FORMAT, JAVA_YEAR_MAX,
-    MAKE_TIME_SECONDS_PRECISION, MICROS_PER_DAY, MICROS_PER_MILLI, MICROS_PER_SECOND,
-    MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO, NANOS_PER_SECOND, NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT,
-    PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE,
-    SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS, TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION,
-    TIME_READING_ERROR, TIME_ROUNDING_ERROR, TIME_TRUNC_UNITS, TIME_UNIT_ERROR,
-    TIME_UNIT_SPELLING_ERROR, TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR,
-    TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS, TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR,
-    UNFORMATTED_YEAR_ERROR, UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR,
-    UPPERED_CHARACTERS, WEEKDAY_ERROR, WEEKDAY_NAMES,
+    BIGINT_WHOLE_DIGITS, DATE_FUNCTION_RULE, DATE_ONLY_FORMAT, DATE_PART_DAYS, DATE_PART_FIELDS,
+    DATE_PART_SECONDS, DATE_READING_ERROR, DATE_SENTINEL_DAYS, DATE_TRUNC_UNITS, DATE_YEARS,
+    DAY_RANGE_ERROR, DEFAULT_FORMAT_TIMESTAMP_TEXT, DEFAULT_TIMESTAMP_FORMAT,
+    DIGITLESS_TIMESTAMP_ERROR, EPOCH_DATE, EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR,
+    EPOCH_SECONDS_BOUND, EXTRACT_KIND, FIELD_BOUNDS_ERROR, FUNCTION_KIND, INT_RANGE, INT_SPAN,
+    INVALID_TIMESTAMP_ERROR, ISO_DATE_FORMAT, JAVA_YEAR_MAX, MAKE_TIME_SECONDS_PRECISION,
+    MICROS_PER_DAY, MONTHS_BETWEEN_SCALE, NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT,
+    PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SECONDS_PER_MONTH,
+    SPECIAL_DATETIME_WORDS, TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION, TIME_READING_ERROR,
+    TIME_ROUNDING_ERROR, TIME_TRUNC_UNITS, TIME_UNIT_ERROR, TIME_UNIT_SPELLING_ERROR,
+    TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS,
+    TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR,
+    UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR,
+    WEEKDAY_NAMES,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, IntervalField, Literal};
+use sqlbabel_policy::policy::constants::DATABRICKS_SESSION_ZONE;
+
+/// Keep the count only for direct consumers. A standalone timestamp would lose its last three digits.
+pub(crate) fn nanos_count(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    let Some((FUNCTION_KIND, payload)) = node_kind(node) else {
+        return Ok(None);
+    };
+    if !payload["name"]
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case(TIMESTAMP_NANOS_NAME))
+    {
+        return Ok(None);
+    }
+    let call = understood(payload, FUNCTION_KIND, &["name", "args", "set_quantifier"])?;
+    let ([arg], None | Some("none")) =
+        (list(call, "args"), member(call, "set_quantifier").as_str())
+    else {
+        return Ok(None);
+    };
+    let value = expression(arg, site)?;
+    let count = match value.data_type {
+        kind if kind.is_integral() => as_type(&value, DatabricksType::BigInt),
+        DatabricksType::Decimal { precision, scale }
+            if precision - scale <= BIGINT_WHOLE_DIGITS =>
+        {
+            format!("CAST(floor({}) AS BIGINT)", value.sql)
+        }
+        _ => return Ok(None),
+    };
+    let _rule = site.log.rule(DATE_FUNCTION_RULE);
+    Ok(Some(count))
+}
+
+/// Split at the preceding whole second, widening before subtraction for BIGINT minimum.
+pub(crate) fn nanos_text(count: &str, site: Site<'_>) -> String {
+    site.log.divergence(
+        DATABRICKS_SESSION_ZONE,
+        &format!("fn:{TIMESTAMP_NANOS_NAME}"),
+    );
+    let fraction =
+        format!("(((n % {NANOS_PER_SECOND}) + {NANOS_PER_SECOND}) % {NANOS_PER_SECOND})");
+    let micros = format!("CAST((CAST(n AS HUGEINT) - {fraction}) // {NANOS_PER_MICRO} AS BIGINT)");
+    format!(
+        "list_transform([{count}], lambda n: strftime(make_timestamp({micros}) AT TIME ZONE 'UTC', '%Y-%m-%d %H:%M:%S') || rtrim(rtrim('.' || lpad(CAST({fraction} AS VARCHAR), {NANOS_DIGITS}, '0'), '0'), '.'))[1]"
+    )
+}
 
 /// The rewrite of the date function `name`; DAYOFWEEK counts from Sunday = 1, WEEKDAY from Monday = 0, weeks as ISO 8601.
 pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {

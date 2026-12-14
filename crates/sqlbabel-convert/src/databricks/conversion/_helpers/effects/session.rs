@@ -35,7 +35,7 @@ use crate::databricks::conversion::constants::{
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue, SearchPath};
 use crate::databricks::settings::constants::{
-    ANSI_OFF, ANSI_SETTING, BYTE_SIZE_UNITS, EVALUATION_SETTINGS, PATH_SETTING,
+    ANSI_OFF, ANSI_SETTING, BYTE_SIZE_UNITS, EVALUATION_SETTINGS, PARSER_SETTING, PATH_SETTING,
     STATEMENT_TIMEOUT_MAX, TIME_ZONE_RESETS, UNSET_TAG, VERBOSE_SETTING,
 };
 use crate::databricks::settings::main::_inert_kind::inert_kind;
@@ -324,6 +324,11 @@ pub(crate) fn set(
                     .pointer("/var/this")
                     .and_then(Value::as_str)
                     .is_some_and(|value| value.eq_ignore_ascii_case(ANSI_OFF));
+            } else if setting == PARSER_SETTING {
+                catalog.parser_policy = field(item, "value")
+                    .pointer("/var/this")
+                    .and_then(Value::as_str)
+                    .map(str::to_ascii_uppercase);
             }
             catalog.unreset.retain(|(set, _)| *set != setting);
             if !default {

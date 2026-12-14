@@ -11,11 +11,17 @@ pub(crate) const INERT_SETTINGS: &[(&str, InertValue)] = &[
 ];
 /// The longest statement timeout Databricks accepts, in seconds.
 pub(crate) const STATEMENT_TIMEOUT_MAX: u64 = 172_800;
-/// The settings whose SET changes how Databricks evaluates later statements, each with the value a Databricks SQL session starts with where a SET to it restores the default, as a RESET does: under any other value no rule converts a later statement. LEGACY_TIME_PARSER_POLICY starts as CORRECTED, but a statement after it is refused all the same until rules read the time patterns it governs.
-pub(crate) const EVALUATION_SETTINGS: &[(&str, Option<&str>)] = &[
-    ("ANSI_MODE", Some("true")),
-    ("LEGACY_TIME_PARSER_POLICY", None),
-];
+/// The setting governing how Databricks reads date and time patterns.
+pub(crate) const PARSER_SETTING: &str = "LEGACY_TIME_PARSER_POLICY";
+/// The parser policy that reads dates on the Julian calendar before the cutover.
+pub(crate) const LEGACY_PARSER: &str = "LEGACY";
+/// First complete Gregorian year after the legacy parser's calendar cutover.
+pub(crate) const FIRST_GREGORIAN_YEAR: u32 = 1583;
+/// Last two fields of an ISO leap day.
+pub(crate) const LEAP_DAY: &str = "-02-29";
+/// Settings that affect later statements. Track even an explicit CORRECTED policy so unhandled patterns stay refused.
+pub(crate) const EVALUATION_SETTINGS: &[(&str, Option<&str>)] =
+    &[("ANSI_MODE", Some("true")), (PARSER_SETTING, None)];
 /// The setting whose SET to FALSE makes Databricks give NULL where ANSI mode raises.
 pub(crate) const ANSI_SETTING: &str = "ANSI_MODE";
 /// The value of ANSI_SETTING under which the rule for statements without ANSI mode applies; any other value but the start value is refused.

@@ -6,7 +6,7 @@ use sqlbabel_policy::policy::main::load_policy::load_policy;
 
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 use crate::databricks::profile::tests::test_types::{
-    FailureKindTestCase, ObjectErrorTestCase, UserRaisedTestCase,
+    FailureKindTestCase, ObjectErrorTestCase, ParserErrorTestCase, UserRaisedTestCase,
 };
 use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
@@ -241,6 +241,110 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
         assert_eq!(
             databricks_evidence().failure_kind(&failure),
             Some(test_case.expected_kind),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_parser_disagreement_when_compared_then_only_the_declared_specific_raise_agrees() {
+    let policy = load_policy(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../sqlbabel-policy/policy-databricks.toml"),
+    )
+    .expect("the Databricks policy loads");
+    let rule = "rule.databricks.date_function";
+    let modes: FailureModes = [(
+        rule.to_owned(),
+        vec![FailureMode {
+            kind: ErrorKind::TimeParserDisagreement,
+            snowflake: &[],
+        }],
+    )]
+    .into();
+    let provenance = Provenance {
+        rules: [rule.to_owned()].into(),
+        ..Provenance::default()
+    };
+    let message =
+        "[INCONSISTENT_BEHAVIOR_CROSS_VERSION.PARSE_DATETIME_BY_NEW_PARSER] Fail to parse";
+    let raised = "Invalid Input Error: the corrected time parser rejected a legacy date";
+    let test_cases = [
+        ParserErrorTestCase {
+            description: "exact parser disagreement",
+            recorded: message,
+            state: "42K0B",
+            error: raised,
+            expected_agrees: true,
+        },
+        ParserErrorTestCase {
+            description: "wrong state",
+            recorded: message,
+            state: "22007",
+            error: raised,
+            expected_agrees: false,
+        },
+        ParserErrorTestCase {
+            description: "different subclass",
+            recorded: "[INCONSISTENT_BEHAVIOR_CROSS_VERSION.READ_ANCIENT_DATETIME]",
+            state: "42K0B",
+            error: raised,
+            expected_agrees: false,
+        },
+        ParserErrorTestCase {
+            description: "ordinary parse failure",
+            recorded: "[CANNOT_PARSE_TIMESTAMP]",
+            state: "22007",
+            error: raised,
+            expected_agrees: false,
+        },
+        ParserErrorTestCase {
+            description: "timestamp format error",
+            recorded: message,
+            state: "42K0B",
+            error: "Invalid Input Error: invalid timestamp field format",
+            expected_agrees: false,
+        },
+        ParserErrorTestCase {
+            description: "unsupported timestamp",
+            recorded: message,
+            state: "42K0B",
+            error: "Invalid Input Error: no rule reads this text as Databricks reads a timestamp",
+            expected_agrees: false,
+        },
+        ParserErrorTestCase {
+            description: "extra text",
+            recorded: message,
+            state: "42K0B",
+            error: "Invalid Input Error: the corrected time parser rejected a legacy date: extra",
+            expected_agrees: false,
+        },
+    ];
+    for test_case in test_cases {
+        let recorded = RecordedFailure {
+            environment: None,
+            errno: None,
+            sqlstate: Some(test_case.state.to_owned()),
+            message: Some(test_case.recorded.to_owned()),
+        };
+        let result = error_check((&recorded, test_case.error), &provenance, (&policy, &modes));
+        assert_eq!(
+            matches!(result, ErrorCheck::Agrees { .. }),
+            test_case.expected_agrees,
+            "{}: {result:?}",
+            test_case.description
+        );
+        assert!(
+            !test_case.expected_agrees
+                || matches!(
+                    error_check(
+                        (&recorded, test_case.error),
+                        &Provenance::default(),
+                        (&policy, &modes)
+                    ),
+                    ErrorCheck::Undeclared { .. }
+                ),
             "{}",
             test_case.description
         );

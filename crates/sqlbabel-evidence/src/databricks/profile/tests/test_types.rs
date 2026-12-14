@@ -1,5 +1,14 @@
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
+/// A parser diagnostic and its replay with and without the date rule.
+pub(crate) struct ParserErrorTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) recorded: &'static str,
+    pub(crate) state: &'static str,
+    pub(crate) error: &'static str,
+    pub(crate) expected_agrees: bool,
+}
+
 /// A recorded Databricks error message and the kind verify reads it as.
 pub(crate) struct FailureKindTestCase {
     pub(crate) description: &'static str,
