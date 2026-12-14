@@ -31,5 +31,5 @@ pub(crate) const NTZ_OUTPUT_PATTERN: &str = "%Y-%m-%d %H:%M:%S.%g";
 pub(crate) const TEMPORAL_TEXT_SEPARATORS: &str = "-_/:. ";
 /// The pieces of a TIME format recorded through TO_VARCHAR: clock fields and separators.
 pub(crate) const CLOCK_FORMAT_FIELDS: &[&str] = &[
-    "HH24", "MI", "SS", "FF1", "FF2", "FF3", "FF4", "FF5", "FF6", "FF9", ":", ".",
+    "HH24", "MI", "SS", "FF1", "FF2", "FF3", "FF4", "FF5", "FF6", ":", ".",
 ];

@@ -1195,7 +1195,21 @@ pub(crate) fn temporal_text(
     };
     let operand = convert_expression(value, site)?;
     if let SnowflakeType::Time { precision } = operand.data_type {
-        if !clock_format(&written) {
+        let from_parts = value
+            .pointer("/function/name")
+            .and_then(Value::as_str)
+            .is_some_and(|name| name.eq_ignore_ascii_case("TIME_FROM_PARTS"))
+            && !site
+                .context
+                .schema
+                .functions
+                .contains_key("TIME_FROM_PARTS")
+            && !site
+                .context
+                .options
+                .overrides
+                .contains_key("TIME_FROM_PARTS");
+        if !clock_format(&written, from_parts) {
             return Err(refuse(format!(
                 "the TIME format '{written}', which no recording shows"
             )));
