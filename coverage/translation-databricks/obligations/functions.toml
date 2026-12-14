@@ -29133,6 +29133,39 @@ cases = ["cases/translation/functions/sequence.toml#t011_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.session-window.t008"
+form = "db.functions.session-window"
+kind = "type_combination"
+target = "TIMESTAMP_NTZ, STRING"
+note = "session_window with a gap read from a STRING column, one row per spelling: units singular and plural, upper case, an INTERVAL prefix, signs, fractions of a second, repeated and mixed-sign units, surrounding spaces and a tab. A row whose gap is not an interval, or is not positive, returns nothing. Hand-written for the session window gap recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/session-window.gaps.np.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.session-window.t009"
+form = "db.functions.session-window"
+kind = "null_argument"
+target = "TIMESTAMP_NTZ, STRING, INT"
+note = "session_window grouped by a gap read from a STRING column: rows merge while each starts before the latest end so far, a row with a gap that is not an interval and a NULL time are left out. Hand-written for the session window gap recording."
+catches = "a NULL argument returning a value, or raising where Databricks returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/session-window.gaps.np.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.session-window.t010"
+form = "db.functions.session-window"
+kind = "type_combination"
+target = "TIMESTAMP, STRING"
+note = "session_window of a TIMESTAMP column with a gap read from a STRING column. Hand-written for the session window gap recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/session-window.gaps.np.hand.toml#q004"]
+required = true
+
+[[obligation]]
 id = "db.functions.session-window.t006"
 form = "db.functions.session-window"
 kind = "type_combination"
