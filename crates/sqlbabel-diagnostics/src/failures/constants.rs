@@ -162,6 +162,36 @@ pub const INVALID_BUCKET: SnowflakeCode = SnowflakeCode {
     errno: 100_150,
     sqlstate: "22000",
 };
+/// NEXT_DAY or PREVIOUS_DAY with an unrecognized weekday.
+pub const INVALID_WEEKDAY: SnowflakeCode = SnowflakeCode {
+    errno: 100_059,
+    sqlstate: "22007",
+};
+/// Invalid address text.
+pub const INVALID_IP: SnowflakeCode = SnowflakeCode {
+    errno: 260_026,
+    sqlstate: "22018",
+};
+/// A network prefix wider than its address family.
+pub const INVALID_PREFIX: SnowflakeCode = SnowflakeCode {
+    errno: 937,
+    sqlstate: "22023",
+};
+/// Malformed well-known text.
+pub const INVALID_WKT: SnowflakeCode = SnowflakeCode {
+    errno: 100_255,
+    sqlstate: "P0000",
+};
+/// Malformed well-known binary.
+pub const INVALID_WKB: SnowflakeCode = SnowflakeCode {
+    errno: 100_254,
+    sqlstate: "P0000",
+};
+/// A period whose end does not follow its beginning.
+pub const INVALID_PERIOD: SnowflakeCode = SnowflakeCode {
+    errno: 100_574,
+    sqlstate: "22000",
+};
 /// An invalid Base64 sequence.
 pub const BASE64_DECODE_FAILED: SnowflakeCode = SnowflakeCode {
     errno: 100_114,
@@ -223,6 +253,12 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (ARGUMENT_OUT_OF_RANGE, ErrorKind::NumericOverflow),
     (INVALID_POWER, ErrorKind::InvalidArgument),
     (INVALID_BUCKET, ErrorKind::InvalidArgument),
+    (INVALID_WEEKDAY, ErrorKind::InvalidArgument),
+    (INVALID_PERIOD, ErrorKind::InvalidArgument),
+    (INVALID_WKT, ErrorKind::InvalidArgument),
+    (INVALID_IP, ErrorKind::InvalidArgument),
+    (INVALID_PREFIX, ErrorKind::InvalidArgument),
+    (INVALID_WKB, ErrorKind::InvalidArgument),
     (BASE64_DECODE_FAILED, ErrorKind::InvalidArgument),
     (FLATTEN_ELEMENT_NOT_ARRAY, ErrorKind::InvalidArgument),
     (ZERO_RANGE_STEP, ErrorKind::InvalidArgument),

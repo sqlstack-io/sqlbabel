@@ -1398,6 +1398,13 @@ pub const NULL_IF_ZERO_RULE: &str = "rule.null_if_zero";
 pub const LOGARITHM: &str = "rule.logarithm";
 /// Elementary functions that compute in double precision.
 pub const FLOAT_MATH: &str = "rule.float_math";
+/// Scalar metrics over explicitly cast vectors.
+pub const VECTOR_METRIC: &str = "rule.vector_metric";
+/// Scalar readers of constructed planar geometries.
+pub const GEOMETRY_READER: &str = "rule.geometry_reader";
+/// Read an address as text or test for NULL.
+pub const IP_TEXT: &str = "rule.ip_text";
+pub(crate) const VECTOR_DIMENSION_LIMIT: u64 = 4096;
 /// Numeric exponentiation.
 pub const POWER_RULE: &str = "rule.power";
 /// The natural logarithm's name, beside EXP.
@@ -1445,9 +1452,16 @@ pub(crate) const SHA2_DEFAULT_BITS: u64 = 256;
 pub(crate) const TRYING_HEX_DECODE: &str = "TRY_HEX_DECODE_STRING";
 /// Snowflake's message for HEX_DECODE_STRING of text that is not hexadecimal UTF-8.
 pub(crate) const HEX_DECODE_MESSAGE: &str = "The following string is not a legal hex-encoded value";
-/// DAYNAME.
+/// DAYNAME and MONTHNAME.
 pub const DAY_NAME_RULE: &str = "rule.day_name";
-/// LAST_DAY of a DATE or TIMESTAMP_NTZ in its month.
+/// NEXT_DAY and PREVIOUS_DAY.
+pub const WEEKDAY_RULE: &str = "rule.weekday";
+/// Half-open periods consumed by a predicate or endpoint selector.
+pub const PERIOD_RULE: &str = "rule.period";
+pub(crate) const PERIOD_CONSTRUCT: &str = "PERIOD_CONSTRUCT";
+pub(crate) const PERIOD_BEGIN: &str = "PERIOD_BEGIN";
+pub(crate) const PERIOD_CONTAINS: &str = "PERIOD_CONTAINS";
+/// LAST_DAY of a DATE or TIMESTAMP_NTZ in its calendar period.
 pub const LAST_DAY_RULE: &str = "rule.last_day";
 /// SQRT's name, beside LN and EXP.
 pub(crate) const SQRT_NAME: &str = "SQRT";

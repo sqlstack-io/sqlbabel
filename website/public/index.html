@@ -189,12 +189,12 @@ FROM "ORDERS"
 3 |     COLLATION(name) AS name_order
   |     <span class="bad">^^^^^^^^^^^^^^^</span> no rule converts COLLATION
 
-<span class="bad">error[SBL0002]</span>: SQLBabel can't convert WEEKISO yet
+<span class="bad">error[SBL0002]</span>: SQLBabel can't convert UUID_STRING yet
  --&gt; models/staging/stg_orders.sql:1:31
   <span class="dim">…</span>
 
 Converted 1 of 3 files (33%)
-Blocked: 2 files, 2 causes (SBL0002 COLLATION, SBL0002 WEEKISO)
+Blocked: 2 files, 2 causes (SBL0002 COLLATION, SBL0002 UUID_STRING)
 <span class="ok">sqlbabel census: done, 3 files in <span class="dim">…</span> s</span></pre>
 						</div>
 

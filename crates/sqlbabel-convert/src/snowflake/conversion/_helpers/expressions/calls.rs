@@ -34,11 +34,12 @@ use crate::snowflake::conversion::_helpers::expressions::conditionals::{
     decode, div0, null_if_zero, nvl2, zero_if_null,
 };
 use crate::snowflake::conversion::_helpers::expressions::encodings::encoding;
+use crate::snowflake::conversion::_helpers::expressions::geometry::geometry_reader;
 use crate::snowflake::conversion::_helpers::expressions::hashing::hash_call;
 use crate::snowflake::conversion::_helpers::expressions::lambdas::{lambda_call, reduce_call};
 use crate::snowflake::conversion::_helpers::expressions::numeric_functions::{
     absolute, bit_position, bitwise, boolean_scalar, factorial, float_math, logarithm, power,
-    rounding, sign, width_bucket,
+    rounding, sign, vector_metric, width_bucket,
 };
 use crate::snowflake::conversion::_helpers::expressions::objects::{
     object_construct, object_delete, object_insert,
@@ -46,6 +47,7 @@ use crate::snowflake::conversion::_helpers::expressions::objects::{
 use crate::snowflake::conversion::_helpers::expressions::operators::{
     comparable, equal_null, mod_call,
 };
+use crate::snowflake::conversion::_helpers::expressions::periods::period_call;
 use crate::snowflake::conversion::_helpers::expressions::project_functions::{
     override_call, project_call,
 };
@@ -60,9 +62,10 @@ use crate::snowflake::conversion::_helpers::expressions::strings::{
 };
 use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
-    add_months, convert_timezone, current_time, date_add, date_diff_call, date_from_parts_call,
-    date_part, date_trunc, day_name, last_day, months_between, temporal_text,
-    timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz,
+    add_months, calendar_name, convert_timezone, current_time, date_add, date_diff_call,
+    date_from_parts_call, date_part, date_trunc, last_day, months_between, temporal_text,
+    time_from_parts, time_slice, timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz,
+    weekday,
 };
 use crate::snowflake::conversion::_helpers::expressions::text_functions::{
     left_right, like_call, pad, regexp, replace, split_part, stripped_type_name, suffixed_column,
@@ -83,9 +86,9 @@ use crate::snowflake::conversion::constants::MAX_KIND;
 use crate::snowflake::conversion::constants::{
     AVERAGE, AVG_NAME, COUNT, ENCODING_RULE, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN,
     LATERAL_INPUT_ID, LEAST_GREATEST, LOCAL_ZONE_SUFFIX, MIN_MAX, MIN_MAX_FLOAT,
-    NOT_SNOWFLAKE_FUNCTIONS, NULLIF, PART_FUNCTIONS_PAIR, REGEXP_LIKE_NAME, RLIKE_PAIR,
-    SORTED_ARRAY_FUNCTION, STAR_KIND, SUM, SUM_FLOAT, TEXT_SCALAR, TIMESTAMPDIFF_PAIR,
-    TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX, VARIANT_MAX,
+    NOT_SNOWFLAKE_FUNCTIONS, NULLIF, PART_FUNCTIONS_PAIR, PERIOD_BEGIN, PERIOD_CONTAINS,
+    REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND, SUM, SUM_FLOAT, TEXT_SCALAR,
+    TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX, VARIANT_MAX,
 };
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 
@@ -256,6 +259,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("SIGN", parts) => sign(parts, &construct, site),
         ("DECODE", parts) => decode(parts, &construct, site),
         ("HASH", parts) => hash_call(parts, &construct, site),
+        ("ST_ASWKT" | "ST_SRID", [value]) => geometry_reader(&name, value, &construct, site),
         ("ZEROIFNULL", parts) => zero_if_null(parts, &construct, site),
         ("DIV0", parts) => div0(parts, false, &construct, site),
         ("DIV0NULL", parts) => div0(parts, true, &construct, site),
@@ -264,9 +268,16 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         (
             "PI" | "ACOS" | "ACOSH" | "ASIN" | "ASINH" | "ATAN" | "ATANH" | "ATAN2" | "COS"
             | "COSH" | "COT" | "SIN" | "SINH" | "TAN" | "TANH" | "DEGREES" | "RADIANS" | "CBRT"
-            | "SQUARE" | "LOG",
+            | "SQUARE" | "LOG" | "HAVERSINE",
             parts,
         ) => float_math(&name, parts, &construct, site),
+        (
+            "VECTOR_INNER_PRODUCT"
+            | "VECTOR_COSINE_SIMILARITY"
+            | "VECTOR_L1_DISTANCE"
+            | "VECTOR_L2_DISTANCE",
+            [left, right],
+        ) => vector_metric(&name, (left, right), &construct, site),
         ("FACTORIAL", [arg]) => factorial(arg, &construct, site),
         ("WIDTH_BUCKET", parts) => width_bucket(parts, &construct, site),
         ("POWER" | "POW", parts) => power(parts, &construct, site),
@@ -310,7 +321,12 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             site.context.log.equivalence(RLIKE_PAIR);
             regexp(REGEXP_LIKE_NAME, parts, &construct, site)
         }
-        ("DATE_PART", [unit, value]) => date_part(unit, value, &construct, site),
+        ("DATE_PART" | "EXTRACT", [unit, value]) => date_part(unit, value, &construct, site),
+        (
+            "DAYOFMONTH" | "DAYOFWEEK" | "DAYOFYEAR" | "WEEK" | "WEEKISO" | "WEEKOFYEAR"
+            | "YEAROFWEEK" | "YEAROFWEEKISO",
+            [value],
+        ) => date_part(&Value::String(name), value, &construct, site),
         ("DAYOFWEEKISO", [value]) => {
             site.context.log.equivalence(PART_FUNCTIONS_PAIR);
             let unit = serde_json::json!({ "var": { "this": "DAYOFWEEKISO" } });
@@ -323,12 +339,29 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         }
         ("TO_TIME" | "TRY_TO_TIME" | "TIME", parts) => to_time(&name, parts, &construct, site),
         ("DATE_FROM_PARTS", parts) => date_from_parts_call(parts, &construct, site),
+        ("TIME_FROM_PARTS", parts) => time_from_parts(parts, &construct, site),
         ("TIMESTAMP_NTZ_FROM_PARTS", parts) => timestamp_from_parts_call(parts, &construct, site),
         ("CURRENT_DATE" | "CURRENT_TIMESTAMP" | "SYSDATE", parts) => {
             current_time(&name, parts, &construct, site)
         }
         ("DATE_TRUNC", [unit, value]) => date_trunc(unit, value, &construct, site),
-        ("DAYNAME", parts) => day_name(parts, &construct, site),
+        ("TIME_SLICE", parts) => time_slice(parts, &construct, site),
+        ("DAYNAME", [value]) => calendar_name(value, "%a", &construct, site),
+        ("MONTHNAME", [value]) => calendar_name(value, "%b", &construct, site),
+        (PERIOD_BEGIN | "PERIOD_END", [_])
+        | (
+            PERIOD_CONTAINS
+            | "PERIOD_EQUALS"
+            | "PERIOD_MEETS"
+            | "PERIOD_OVERLAPS"
+            | "PERIOD_PRECEDES"
+            | "PERIOD_SUCCEEDS"
+            | "PERIOD_IMMEDIATELY_PRECEDES"
+            | "PERIOD_IMMEDIATELY_SUCCEEDS",
+            [_, _],
+        ) => period_call(&name, arguments, &construct, site),
+        ("NEXT_DAY", [value, day]) => weekday((value, day), "+", &construct, site),
+        ("PREVIOUS_DAY", [value, day]) => weekday((value, day), "-", &construct, site),
         ("LAST_DAY", parts) => last_day(parts, &construct, site),
         ("ADD_MONTHS", parts) => add_months(parts, &construct, site),
         ("MONTHS_BETWEEN", parts) => months_between(parts, &construct, site),
