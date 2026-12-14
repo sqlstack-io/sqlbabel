@@ -2,7 +2,7 @@
 
 use crate::bigquery::analysis::main::analyze::analyze;
 use crate::bigquery::conversion::tests::test_types::{
-    ConvertTestCase, RefuseTestCase, ZoneRulesTestCase,
+    ClockTestCase, ConvertTestCase, RefuseTestCase, ZoneRulesTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(-7 AS INT64) AS x1, CAST(2.5 AS FLOAT64) AS f \
@@ -691,6 +691,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "list_concat(list_filter(list(\"x1\") OVER (), lambda v: v IS NULL), list_sort(",
         },
         ConvertTestCase {
+            description: "an untyped NULL cast to JSON stays SQL NULL, not the JSON value null",
+            query: "SELECT CAST(NULL AS JSON) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(NULL AS JSON) AS \"r\"",
+        },
+        ConvertTestCase {
             description: "JSON_EXTRACT and JSON_QUERY of a JSON-formatted STRING are SQL NULL where the path selects a JSON null",
             query: "SELECT JSON_EXTRACT(CAST(x1 AS STRING), '$') AS r, JSON_QUERY('{\"a\": null}', '$.a') AS s FROM input ORDER BY ordinal",
             expected_select: "ELSE NULLIF(CAST(json_extract('{\"a\": null}', '$.a') AS VARCHAR), 'null') END) AS \"s\"",
@@ -958,6 +963,12 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "not before its end",
         },
         RefuseTestCase {
+            description: "a NULL already typed as STRING cannot be cast to JSON",
+            query: "SELECT CAST(CAST(NULL AS STRING) AS JSON) AS r FROM input ORDER BY ordinal",
+            expected_construct: "cast:VARIANT",
+            expected_reason: "BigQuery casts no STRING to JSON",
+        },
+        RefuseTestCase {
             description: "a STRING cast to JSON, which BigQuery rejects, names the JSON type's cast key, so the refusal counts against JSON and not against CAST",
             query: "SELECT CAST('1' AS JSON) AS r FROM input ORDER BY ordinal",
             expected_construct: "cast:VARIANT",
@@ -1130,8 +1141,83 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
 }
 
 #[test]
+fn given_clock_calls_when_converted_then_they_read_one_instant_in_the_requested_zone() {
+    let test_cases = [
+        ClockTestCase {
+            description: "CURRENT_TIMESTAMP",
+            expected_sql: Some("get_current_timestamp()"),
+        },
+        ClockTestCase {
+            description: "CURRENT_DATETIME()",
+            expected_sql: Some("timezone('UTC', get_current_timestamp())"),
+        },
+        ClockTestCase {
+            description: "CURRENT_DATE",
+            expected_sql: Some("CAST(timezone('UTC', get_current_timestamp()) AS DATE)"),
+        },
+        ClockTestCase {
+            description: "CURRENT_TIME('+05:30')",
+            expected_sql: Some(
+                "CAST((timezone('UTC', get_current_timestamp()) + to_minutes(330)) AS TIME)",
+            ),
+        },
+        ClockTestCase {
+            description: "CURRENT_TIMESTAMP('UTC')",
+            expected_sql: None,
+        },
+        ClockTestCase {
+            description: "CURRENT_DATE(CAST(NULL AS INT64))",
+            expected_sql: None,
+        },
+        ClockTestCase {
+            description: "CURRENT_USER",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let call = test_case.description;
+        let result = analyze(&format!("{FIXTURE}SELECT {call} AS r FROM input"));
+        assert_eq!(
+            result.is_ok(),
+            test_case.expected_sql.is_some(),
+            "{}",
+            test_case.description
+        );
+        result
+            .inspect(|converted| {
+                let expected = test_case.expected_sql.expect(test_case.description);
+                assert!(
+                    converted.sql.contains(expected),
+                    "{}: {}",
+                    test_case.description,
+                    converted.sql
+                );
+                assert!(
+                    converted
+                        .provenance
+                        .divergences
+                        .contains_key("current_time"),
+                    "{}",
+                    test_case.description
+                );
+                assert!(
+                    !converted.provenance.divergences.contains_key("zone_rules"),
+                    "{}",
+                    test_case.description
+                );
+            })
+            .ok();
+    }
+}
+
+#[test]
 fn given_a_zone_when_converted_then_only_reading_a_regions_rules_relies_on_zone_rules() {
     let test_cases = [
+        ZoneRulesTestCase {
+            description: "the current date in a region also reads that region's rules",
+            query: "SELECT CURRENT_DATE('America/Havana') AS r FROM input",
+            expected_constructs: &["fn:CURRENT_DATE"],
+        },
         ZoneRulesTestCase {
             description: "a region name in a TIMESTAMP literal reads that region's rules",
             query: "SELECT TIMESTAMP '2026-11-02 00:00:00 America/Havana' AS r FROM input",

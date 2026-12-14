@@ -548,7 +548,7 @@ fn given_a_color_choice_when_checked_or_converted_then_only_a_colored_stream_is_
                 \"assumptions\": [],\n  \"divergence_failures\": {},\n  \"known_differences\": [],\n  \
                 \"notes\": [],\n  \
                 \"warnings\": [],\n  \"python_functions\": [],\n  \"macros\": [],\n  \
-                \"overrides\": []\n}\n",
+                \"setup\": [],\n  \"overrides\": []\n}\n",
             expected_stderr: STYLED_CONVERTED,
         },
     ];

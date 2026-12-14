@@ -15,6 +15,8 @@ pub(crate) struct FixedConversion {
     pub sql: &'static str,
     /// The divergences the conversion relies on.
     pub divergences: &'static [&'static str],
+    /// The setup statements it needs first, such as temporary function definitions.
+    pub setup: &'static [&'static str],
 }
 
 impl CaseConverter for FixedConversion {
@@ -22,12 +24,15 @@ impl CaseConverter for FixedConversion {
         let mut provenance = Provenance::default();
         for id in self.divergences {
             provenance
+                .column_divergences
+                .insert((*id).to_owned(), [0].into());
+            provenance
                 .divergences
                 .insert((*id).to_owned(), ["node:add".to_owned()].into());
         }
         Conversion::Converted {
             sql: self.sql.to_owned(),
-            setup: Vec::new(),
+            setup: self.setup.iter().map(|sql| (*sql).to_owned()).collect(),
             provenance: Box::new(provenance),
             raises: BTreeMap::new(),
             python: None,
@@ -128,4 +133,21 @@ fn relied(divergences: &[&str]) -> Provenance {
             .insert((*id).to_owned(), ["node:update".to_owned()].into());
     }
     provenance
+}
+
+/// Differences in the first column and its neighbor, in ULPs.
+pub(crate) struct RoundingTestCase {
+    pub description: &'static str,
+    pub converter: &'static FixedConversion,
+    pub first: u64,
+    pub second: u64,
+    pub expected_verdict: &'static str,
+    pub expected_limit: Option<u64>,
+}
+
+/// A query and the recording key's original SQL.
+pub(crate) struct ScriptTestCase {
+    pub description: &'static str,
+    pub query: &'static str,
+    pub expected_script: &'static str,
 }

@@ -72,6 +72,11 @@ fn import_row(
         ));
     }
     if let Some(effect) = &case.effect {
+        if row.clock.is_some() {
+            return Ok(RowImport::NotRecordable(
+                "an effect case has clock readings".to_owned(),
+            ));
+        }
         return write_effect((case, effect, row), (results, engine_version));
     }
     let result = match imported((case, row), engine_version) {
