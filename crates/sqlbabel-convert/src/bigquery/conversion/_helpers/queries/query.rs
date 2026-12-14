@@ -955,14 +955,14 @@ fn set_operation(
         .into_iter()
         .filter(|clause| !field(node, clause).is_null())
         .collect();
-    let arrays = cx.top
-        && columns
-            .iter()
-            .any(|(_, data_type)| data_type.array_element().is_some());
+    let needs_projection = cx.top
+        && columns.iter().any(|(_, data_type)| {
+            data_type.array_element().is_some() || matches!(data_type, BigqueryType::Struct(_))
+        });
     for column in (0..columns.len()).filter(|_| cx.top) {
         cx.log.column_divergences(0..usize::MAX, column);
     }
-    if clauses.is_empty() && !arrays {
+    if clauses.is_empty() && !needs_projection {
         return Ok((sql, columns));
     }
     let mut outer = serde_json::Map::new();
