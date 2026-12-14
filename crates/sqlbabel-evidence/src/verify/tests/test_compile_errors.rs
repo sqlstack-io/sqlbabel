@@ -1,5 +1,5 @@
-use crate::verify::tests::helpers::compile_error_judgement_for;
-use crate::verify::tests::test_types::CompileErrorTestCase;
+use crate::verify::tests::helpers::{compile_error_judgement_for, unclassed_rejection_for};
+use crate::verify::tests::test_types::{CompileErrorTestCase, UnclassedRejectionTestCase};
 
 #[test]
 fn given_a_recorded_error_when_verifying_then_compile_errors_are_declared_and_match_a_refusal() {
@@ -69,6 +69,53 @@ fn given_a_recorded_error_when_verifying_then_compile_errors_are_declared_and_ma
                 test_case.with_setup
             ),
             (test_case.expected_failed, test_case.expected_rejected),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_declared_compile_error_naming_no_sqlstate_when_verifying_then_it_matches_only_a_refusal_quoting_it()
+ {
+    let message =
+        "The duration and time inputs to window must be an integer, long or string literal.";
+    let test_cases = [
+        UnclassedRejectionTestCase {
+            description: "a refusal quoting the message without its position matches",
+            message: "The duration and time inputs to window must be an integer, long or string literal.; line 1 pos 124",
+            reason: "outside a rule's type conditions: The duration and time inputs to window must be an integer, long or string literal.",
+            expected_rejected: true,
+        },
+        UnclassedRejectionTestCase {
+            description: "a refusal for another reason stays a refusal",
+            message: "The duration and time inputs to window must be an integer, long or string literal.; line 1 pos 124",
+            reason: "missing rule: no rule converts the function WINDOW",
+            expected_rejected: false,
+        },
+        UnclassedRejectionTestCase {
+            description: "a refusal quoting only part of the message stays a refusal",
+            message: "The duration and time inputs to window must be an integer, long or string literal.; line 1 pos 124",
+            reason: "outside a rule's type conditions: must be an integer, long or string literal.",
+            expected_rejected: false,
+        },
+        UnclassedRejectionTestCase {
+            description: "a message without the position Databricks appends to an unclassed compile error stays a refusal",
+            message,
+            reason: "outside a rule's type conditions: The duration and time inputs to window must be an integer, long or string literal.",
+            expected_rejected: false,
+        },
+        UnclassedRejectionTestCase {
+            description: "a runtime message naming no SQLSTATE, which no refusal quotes, stays a refusal",
+            message: "Invalid XPath 'Spark SQL'; line 1 pos 7",
+            reason: "outside a rule's type conditions: The duration and time inputs to window must be an integer, long or string literal.",
+            expected_rejected: false,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            unclassed_rejection_for(test_case.message, test_case.reason),
+            test_case.expected_rejected,
             "{}",
             test_case.description
         );
