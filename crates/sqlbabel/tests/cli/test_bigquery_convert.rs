@@ -4,6 +4,30 @@ use crate::helpers::bigquery_column;
 use crate::test_types::ChainValueTestCase;
 
 #[test]
+fn given_numeric_pictures_when_cast_to_string_then_rounding_and_padding_match_bigquery() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "an exact halfway value rounds away from zero, a nearby binary value does not",
+            sql: "SELECT CAST(x AS STRING FORMAT '999.99') AS r FROM UNNEST([0.125, 2.675, 999.995]) AS x ORDER BY x",
+            expected_value: r#"Text("    .13"), Text("   2.67"), Text(" ###.##")"#,
+        },
+        ChainValueTestCase {
+            description: "scientific ties round away from zero and a carry changes the exponent",
+            sql: "SELECT CAST(x AS STRING FORMAT 'S0.000EEEE') AS r FROM UNNEST([-1.0625, 1.0625, 9.9995, 9.99999]) AS x ORDER BY x",
+            expected_value: r#"Text("-1.063E+00"), Text("+1.063E+00"), Text("+9.999E+00"), Text("+1.000E+01")"#,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            bigquery_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_bigquery_order_by_when_run_in_a_default_duckdb_session_then_nulls_sort_where_bigquery_puts_them()
  {
     let test_cases = [
