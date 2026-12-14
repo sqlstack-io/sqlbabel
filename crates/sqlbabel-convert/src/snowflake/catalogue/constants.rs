@@ -971,15 +971,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: GROUPED_NUMBER,
-        constructs: &[
-            "fn:TO_NUMBER",
-            "fn:TO_NUMERIC",
-            "fn:TO_DECIMAL",
-            "fn:TRY_TO_NUMBER",
-            "fn:TRY_TO_NUMERIC",
-            "fn:TRY_TO_DECIMAL",
-        ],
-        conditions: "VARCHAR with a literal 9,999.9 or $9,999.99 format and explicit precision and scale. Only fully populated unsigned fields with the specified punctuation are recorded. Other spellings raise even for TRY. Overflow gives NULL for TRY and raises otherwise.",
+        constructs: &["fn:TO_NUMBER", "fn:TO_NUMERIC", "fn:TO_DECIMAL"],
+        conditions: "VARCHAR with a literal 9,999.9 format and explicit precision and scale. Only fully populated unsigned fields with the specified punctuation are recorded. Other spellings and overflow raise. TRY with a format remains refused.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_TEXT_OUT_OF_RANGE],

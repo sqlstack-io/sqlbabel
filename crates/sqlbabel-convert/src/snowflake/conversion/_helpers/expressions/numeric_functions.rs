@@ -24,7 +24,7 @@ use crate::snowflake::conversion::_helpers::expressions::temporal_functions::dat
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
-use crate::snowflake::conversion::_helpers::support::tree::identifier_name;
+use crate::snowflake::conversion::_helpers::support::tree::{identifier_name, node_kind};
 
 use crate::snowflake::conversion::constants::{
     BITMAP_WIDTH, BITWISE, BOOL_SCALAR, BUCKET_RULE, FACTORIAL_PRECISION, FACTORIAL_RULE,
@@ -511,11 +511,12 @@ fn scaled_number(name: &str, value: &str, scale: u8, places: &str) -> String {
         _ => "0".to_owned(),
     };
     format!(
-        "list_transform([CAST(replace(CAST({value} AS VARCHAR), '.', '') AS HUGEINT)], lambda v: \
-        list_transform([{places}], lambda p: CASE WHEN v IS NULL OR p IS NULL THEN NULL \
+        "list_transform([struct_pack(x := {value}, s := {places})], lambda args: \
+        list_transform([CAST(replace(CAST(args.x AS VARCHAR), '.', '') AS HUGEINT)], lambda v: \
+        list_transform([args.s], lambda p: CASE WHEN v IS NULL OR p IS NULL THEN NULL \
         WHEN p < {scale} - 38 THEN {far} ELSE \
         list_transform([CAST('1' || repeat('0', CAST(greatest(0, {scale} - p) AS BIGINT)) AS HUGEINT)], \
-        lambda d: CAST((v // d + ({step})) * d AS DECIMAL(38,0)) * {unit})[1] END)[1])[1]"
+        lambda d: CAST((v // d + ({step})) * d AS DECIMAL(38,0)) * {unit})[1] END)[1])[1])[1]"
     )
 }
 
@@ -548,7 +549,7 @@ pub(crate) fn rounding(
         ("TRUNC" | "TRUNCATE", [value, unit]) if text_literal(unit, site)? => {
             return date_trunc(unit, value, construct, site);
         }
-        (_, [value, places]) if literal_places(places).is_none() => {
+        (_, [value, places]) if matches!(node_kind(places), Some(("column", _))) => {
             let operand = convert_expression(value, site)?;
             let places = convert_expression(places, site)?;
             let (SnowflakeType::Number { scale, .. }, SnowflakeType::Number { scale: 0, .. }) =
@@ -695,7 +696,7 @@ fn places_argument(name: &str, places: i32) -> String {
 /// A literal integer number of places, possibly negative.
 fn literal_places(node: &Value) -> Option<i32> {
     match number_literal_text(node)?.parse::<i32>() {
-        Ok(places) if places.abs() <= i32::from(MAX_PRECISION) => Some(places),
+        Ok(places) if places.unsigned_abs() <= u32::from(MAX_PRECISION) => Some(places),
         Ok(_) | Err(_) => None,
     }
 }

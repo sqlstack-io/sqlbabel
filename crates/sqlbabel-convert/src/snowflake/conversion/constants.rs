@@ -390,8 +390,10 @@ pub const ROUNDING: &str = "rule.rounding";
 pub const SIGN_RULE: &str = "rule.sign";
 /// TO_CHAR and TO_VARCHAR of a NUMBER with a fixed-point format.
 pub const NUMBER_TEXT_FORMAT: &str = "rule.number_text_format";
-/// Parsing grouped currency and decimal text using a literal format.
+/// Parsing grouped decimal text using a literal format.
 pub const GROUPED_NUMBER: &str = "rule.grouped_number";
+/// Recorded comma-separated decimal format.
+pub const GROUPED_NUMBER_MASK: &str = "9,999.9";
 /// REPEAT of text.
 pub const TEXT_REPEAT: &str = "rule.text_repeat";
 /// Binary encodings and text digests.
