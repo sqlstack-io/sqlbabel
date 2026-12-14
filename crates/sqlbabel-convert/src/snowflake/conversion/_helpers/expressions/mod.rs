@@ -13,6 +13,7 @@ pub(crate) mod numeric_functions;
 pub(crate) mod objects;
 pub(crate) mod operators;
 pub(crate) mod ordered_aggregates;
+pub(crate) mod periods;
 pub(crate) mod predicates;
 pub(crate) mod project_functions;
 pub(crate) mod result_types;

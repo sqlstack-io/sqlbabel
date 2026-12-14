@@ -46,6 +46,7 @@ use crate::snowflake::conversion::_helpers::expressions::objects::{
 use crate::snowflake::conversion::_helpers::expressions::operators::{
     comparable, equal_null, mod_call,
 };
+use crate::snowflake::conversion::_helpers::expressions::periods::period_call;
 use crate::snowflake::conversion::_helpers::expressions::project_functions::{
     override_call, project_call,
 };
@@ -84,9 +85,9 @@ use crate::snowflake::conversion::constants::MAX_KIND;
 use crate::snowflake::conversion::constants::{
     AVERAGE, AVG_NAME, COUNT, ENCODING_RULE, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN,
     LATERAL_INPUT_ID, LEAST_GREATEST, LOCAL_ZONE_SUFFIX, MIN_MAX, MIN_MAX_FLOAT,
-    NOT_SNOWFLAKE_FUNCTIONS, NULLIF, PART_FUNCTIONS_PAIR, REGEXP_LIKE_NAME, RLIKE_PAIR,
-    SORTED_ARRAY_FUNCTION, STAR_KIND, SUM, SUM_FLOAT, TEXT_SCALAR, TIMESTAMPDIFF_PAIR,
-    TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX, VARIANT_MAX,
+    NOT_SNOWFLAKE_FUNCTIONS, NULLIF, PART_FUNCTIONS_PAIR, PERIOD_BEGIN, PERIOD_CONTAINS,
+    REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND, SUM, SUM_FLOAT, TEXT_SCALAR,
+    TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX, VARIANT_MAX,
 };
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 
@@ -338,6 +339,18 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("TIME_SLICE", parts) => time_slice(parts, &construct, site),
         ("DAYNAME", [value]) => calendar_name(value, "%a", &construct, site),
         ("MONTHNAME", [value]) => calendar_name(value, "%b", &construct, site),
+        (PERIOD_BEGIN | "PERIOD_END", [_])
+        | (
+            PERIOD_CONTAINS
+            | "PERIOD_EQUALS"
+            | "PERIOD_MEETS"
+            | "PERIOD_OVERLAPS"
+            | "PERIOD_PRECEDES"
+            | "PERIOD_SUCCEEDS"
+            | "PERIOD_IMMEDIATELY_PRECEDES"
+            | "PERIOD_IMMEDIATELY_SUCCEEDS",
+            [_, _],
+        ) => period_call(&name, arguments, &construct, site),
         ("NEXT_DAY", [value, day]) => weekday((value, day), "+", &construct, site),
         ("PREVIOUS_DAY", [value, day]) => weekday((value, day), "-", &construct, site),
         ("LAST_DAY", parts) => last_day(parts, &construct, site),

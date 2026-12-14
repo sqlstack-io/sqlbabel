@@ -1449,6 +1449,11 @@ pub(crate) const HEX_DECODE_MESSAGE: &str = "The following string is not a legal
 pub const DAY_NAME_RULE: &str = "rule.day_name";
 /// NEXT_DAY and PREVIOUS_DAY.
 pub const WEEKDAY_RULE: &str = "rule.weekday";
+/// Half-open periods consumed by a predicate or endpoint selector.
+pub const PERIOD_RULE: &str = "rule.period";
+pub(crate) const PERIOD_CONSTRUCT: &str = "PERIOD_CONSTRUCT";
+pub(crate) const PERIOD_BEGIN: &str = "PERIOD_BEGIN";
+pub(crate) const PERIOD_CONTAINS: &str = "PERIOD_CONTAINS";
 /// LAST_DAY of a DATE or TIMESTAMP_NTZ in its calendar period.
 pub const LAST_DAY_RULE: &str = "rule.last_day";
 /// SQRT's name, beside LN and EXP.

@@ -165,6 +165,11 @@ pub const INVALID_WEEKDAY: SnowflakeCode = SnowflakeCode {
     errno: 100_059,
     sqlstate: "22007",
 };
+/// A period whose end does not follow its beginning.
+pub const INVALID_PERIOD: SnowflakeCode = SnowflakeCode {
+    errno: 100_574,
+    sqlstate: "22000",
+};
 /// An invalid Base64 sequence.
 pub const BASE64_DECODE_FAILED: SnowflakeCode = SnowflakeCode {
     errno: 100_114,
@@ -227,6 +232,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_POWER, ErrorKind::InvalidArgument),
     (INVALID_BUCKET, ErrorKind::InvalidArgument),
     (INVALID_WEEKDAY, ErrorKind::InvalidArgument),
+    (INVALID_PERIOD, ErrorKind::InvalidArgument),
     (BASE64_DECODE_FAILED, ErrorKind::InvalidArgument),
     (FLATTEN_ELEMENT_NOT_ARRAY, ErrorKind::InvalidArgument),
     (ZERO_RANGE_STEP, ErrorKind::InvalidArgument),
