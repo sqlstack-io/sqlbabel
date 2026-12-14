@@ -10,15 +10,16 @@ use sqlbabel_policy::policy::models::{DivergenceFailure, EvidenceDialect, Policy
 
 use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
 use crate::bigquery::reverse::_helpers::effect_judge::reverse_effect_judge;
-use crate::bigquery::reverse::_helpers::reverse_result_key::reverse_result_key;
+use crate::bigquery::reverse::_helpers::reverse_result_key::{recorded_script, reverse_result_key};
 use crate::bigquery::reverse::_helpers::source_members::source_members;
-use crate::bigquery::reverse::constants::{SETUP_UNRECORDED, STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
+use crate::bigquery::reverse::constants::{STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
 use crate::cases::models::{CaseRole, LoadedCase};
 use crate::dialects::types::EvidenceProfile;
 use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::results::main::load_result::load_result;
 use crate::results::models::{RecordedOutcome, SessionDefaults, StoredResult};
+use crate::verify::main::case_comparator::case_comparator;
 use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::main::session_check::session_check;
 use crate::verify::models::SessionCheck;
@@ -67,15 +68,12 @@ pub(crate) fn reverse_judge(
         );
     }
     let (sql, provenance) = match converter.convert(case) {
-        Conversion::Converted { setup, .. } if !setup.is_empty() => {
-            return refused(
-                vec![SETUP_UNRECORDED.to_owned()],
-                vec![STATEMENT_CONSTRUCT.to_owned()],
-            );
-        }
         Conversion::Converted {
-            sql, provenance, ..
-        } => (sql, *provenance),
+            sql,
+            setup,
+            provenance,
+            ..
+        } => (recorded_script(&setup, &sql), *provenance),
         Conversion::Refused {
             reasons,
             constructs,
@@ -190,7 +188,8 @@ fn recorded_verdict(
             (verdict, None)
         }
         (Some(recorded), Ok(rows)) => {
-            match compare_with_replay(recorded, &rows, case.order, &policy.comparator) {
+            let comparator = case_comparator(policy, conversion.1, case);
+            match compare_with_replay(recorded, &rows, case.order, &comparator) {
                 Ok(()) if case.expected_divergence.is_some() => {
                     let reason =
                         "the case expects a divergence, but BigQuery matched DuckDB".to_owned();

@@ -238,3 +238,13 @@ pub(crate) fn effect_verdict(
     let verdict = report.cases.first().expect("one verdict");
     (tag(&verdict.verdict), report.unreferenced_results.len())
 }
+
+/// The script BigQuery records for `conversion`.
+pub(crate) fn script(conversion: &FixedConversion) -> String {
+    let setup: Vec<String> = conversion
+        .setup
+        .iter()
+        .map(|sql| (*sql).to_owned())
+        .collect();
+    crate::bigquery::reverse::_helpers::reverse_result_key::recorded_script(&setup, conversion.sql)
+}

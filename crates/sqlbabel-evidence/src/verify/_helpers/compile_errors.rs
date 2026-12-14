@@ -2,6 +2,7 @@
 
 use crate::cases::models::LoadedCase;
 use crate::constants::COMPILE_ERROR_SQLSTATE_CLASSES;
+use crate::dialects::main::evidence_profile::evidence_profile;
 use crate::results::models::RecordedFailure;
 
 /// Why `recorded` fails `case`: a compile-class error the case neither declares nor gets from setup.
@@ -18,7 +19,7 @@ pub(crate) fn undeclared_compile_error(
     })
 }
 
-/// Whether `recorded` shows the source refusing to compile `case`'s statement, as the case declares: an error of a compile class, or one naming no SQLSTATE whose message, without the position Databricks appends, one of the conversion's refusal `reasons` quotes whole, as the converter's own reason for that rejection.
+/// A declared rejection needs a compile SQLSTATE or a profile-recognized compile error quoted in full by the converter.
 pub(crate) fn rejected_at_compile_time(
     case: &LoadedCase,
     recorded: Option<&RecordedFailure>,
@@ -27,24 +28,18 @@ pub(crate) fn rejected_at_compile_time(
     case.compile_error
         && recorded.is_some_and(|recorded| match recorded.sqlstate.as_deref() {
             Some(sqlstate) => compile_class(sqlstate),
-            None => recorded
-                .message
-                .as_deref()
-                .and_then(unpositioned)
-                .is_some_and(|message| {
-                    reasons
-                        .iter()
-                        .any(|reason| reason.ends_with(&format!(": {message}")))
-                }),
+            None => evidence_profile(case.source_dialect).is_ok_and(|profile| {
+                recorded
+                    .message
+                    .as_deref()
+                    .and_then(|message| profile.compile_rejection(message))
+                    .is_some_and(|message| {
+                        reasons
+                            .iter()
+                            .any(|reason| reason.ends_with(&format!(": {message}")))
+                    })
+            }),
         })
-}
-
-/// `message` without the `; line N pos M` Databricks appends to an error naming no class; `None` for a message without one or with nothing before it.
-fn unpositioned(message: &str) -> Option<&str> {
-    let (text, position) = message.rsplit_once("; line ")?;
-    let (line, column) = position.split_once(" pos ")?;
-    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
-    (!text.is_empty() && digits(line) && digits(column)).then_some(text)
 }
 
 fn compile_class(sqlstate: &str) -> bool {

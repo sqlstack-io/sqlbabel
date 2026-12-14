@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::CURRENT_TIME;
 
 use crate::bigquery::conversion::_helpers::expressions::casts::cast_value;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{
@@ -115,6 +116,10 @@ const PART_NAMES: &[(&str, Part)] = &[
 
 /// The functions this module converts.
 const DATE_FUNCTIONS: &[&str] = &[
+    "CURRENT_DATE",
+    "CURRENT_DATETIME",
+    "CURRENT_TIME",
+    "CURRENT_TIMESTAMP",
     "DATE_ADD",
     "DATE_SUB",
     "DATETIME_ADD",
@@ -892,6 +897,34 @@ fn other_function(name: &str, arguments: &[Value], site: Site<'_>) -> Result<Emi
         .iter()
         .map(|node| expression(node, site))
         .collect::<Result<_, _>>()?;
+    if let Some(kind) = name.strip_prefix("CURRENT_") {
+        let target = result_type(kind);
+        let instant = "get_current_timestamp()";
+        let zone = match values.as_slice() {
+            [] => None,
+            [value]
+                if target != BigqueryType::Timestamp
+                    && matches!(value.data_type, BigqueryType::String | BigqueryType::Null) =>
+            {
+                if is_null(value) {
+                    return Ok(null_of(target));
+                }
+                Some(zone(value, at))
+            }
+            _ => return Err(unsupported()),
+        };
+        site.log.divergence(CURRENT_TIME, &construct);
+        let sql = match target {
+            BigqueryType::Timestamp => instant.to_owned(),
+            BigqueryType::Datetime => local(instant, zone.as_ref()),
+            _ => format!(
+                "CAST({} AS {})",
+                local(instant, zone.as_ref()),
+                target.duckdb_name()
+            ),
+        };
+        return Ok(typed(sql, target));
+    }
     if values.iter().any(is_null) {
         return Ok(null_of(result_type(name)));
     }

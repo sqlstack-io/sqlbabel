@@ -209,3 +209,56 @@ fn given_ratio_to_report_when_converting_then_the_sql_is_byte_identical() {
         );
     }
 }
+
+#[test]
+fn given_duckdb_calling_a_function_bigquery_computes_only_in_a_temporary_function_when_converting_then_its_definition_prints_first_once()
+ {
+    let flags = ["--dialect", "duckdb", "--target", "bigquery", "--compact"];
+    let test_cases = [ConvertedSqlTestCase {
+        description: "two GCD calls share one definition",
+        sql: "SELECT gcd(12, 18) AS r, gcd(4, 6) AS s",
+        expected_sql: "SELECT sqlbabel_gcd(12, 18) AS r, sqlbabel_gcd(4, 6) AS s",
+    }];
+    for test_case in test_cases {
+        let sql = test_case.sql;
+        let (stdout, stderr) = convert_streams(sql, &flags);
+        assert!(
+            stdout.starts_with("CREATE TEMP FUNCTION sqlbabel_gcd("),
+            "{}: {stdout}{stderr}",
+            test_case.description
+        );
+        assert_eq!(
+            stdout.matches("CREATE TEMP FUNCTION").count(),
+            1,
+            "{}: {stdout}",
+            test_case.description
+        );
+        assert!(
+            stdout.ends_with(&format!(";\n{}\n", test_case.expected_sql)),
+            "{}: {stdout}",
+            test_case.description
+        );
+        let (json, _) = convert_streams(sql, &[&flags[..], &["--json"][..]].concat());
+        let report: serde_json::Value = serde_json::from_str(&json).expect("a JSON report");
+        assert_eq!(
+            report["setup"].as_array().map(Vec::len),
+            Some(1),
+            "{}: {json}",
+            test_case.description
+        );
+        assert_eq!(
+            report["macros"],
+            serde_json::json!([]),
+            "{}: {json}",
+            test_case.description
+        );
+        assert!(
+            !report["sql"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("CREATE"),
+            "{}: {json}",
+            test_case.description
+        );
+    }
+}

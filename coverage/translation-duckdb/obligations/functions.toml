@@ -12413,6 +12413,17 @@ cases = ["cases/translation/functions/numeric.fmod.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.numeric.gamma.t003"
+form = "dd.functions.numeric.gamma"
+kind = "type_combination"
+target = "DOUBLE"
+note = "Gamma at a pole, either side of zero, in the subnormal range and at overflow. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numeric.gamma.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.numeric.gamma.t001"
 form = "dd.functions.numeric.gamma"
 kind = "type_combination"
@@ -12432,6 +12443,28 @@ note = "gamma(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/numeric.gamma.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.numeric.gcd.t005"
+form = "dd.functions.numeric.gcd"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "gcd over BIGINT values above 2^53, negative values and zeros, which a double cannot hold exactly. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numeric.gcd.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.numeric.gcd.t006"
+form = "dd.functions.numeric.gcd"
+kind = "error_parity"
+target = "BIGINT, BIGINT"
+note = "gcd of the BIGINT minimum and 0: DuckDB raises that the absolute value overflows. Hand-written."
+catches = "a value returned where DuckDB rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numeric.gcd.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -12644,6 +12677,28 @@ cases = ["cases/translation/functions/numeric.isnan.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.numeric.lcm.t005"
+form = "dd.functions.numeric.lcm"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "lcm over BIGINT values whose result is above 2^53, negative values and zeros. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numeric.lcm.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.numeric.lcm.t006"
+form = "dd.functions.numeric.lcm"
+kind = "error_parity"
+target = "BIGINT, BIGINT"
+note = "lcm whose result does not fit a BIGINT: DuckDB raises that the value is out of range. Hand-written."
+catches = "a value returned where DuckDB rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numeric.lcm.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "dd.functions.numeric.lcm.t001"
 form = "dd.functions.numeric.lcm"
 kind = "type_combination"
@@ -12784,6 +12839,17 @@ note = "least_common_multiple(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/numeric.least-common-multiple.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.numeric.lgamma.t003"
+form = "dd.functions.numeric.lgamma"
+kind = "type_combination"
+target = "DOUBLE"
+note = "Log gamma near its zeros, at poles and beyond the range of gamma. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numeric.lgamma.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -13004,6 +13070,17 @@ note = "multiply(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/numeric.multiply.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.numeric.nextafter.t004"
+form = "dd.functions.numeric.nextafter"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "nextafter into and out of the subnormals, across zero, at the largest double and from infinity. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numeric.nextafter.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -15152,6 +15229,17 @@ cases = ["cases/translation/functions/text.contains.toml#t003_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.text.damerau-levenshtein.t004"
+form = "dd.functions.text.damerau-levenshtein"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "damerau_levenshtein over non-ASCII text, which DuckDB compares byte by byte, transpositions and empty text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/text.damerau-levenshtein.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.text.damerau-levenshtein.t001"
 form = "dd.functions.text.damerau-levenshtein"
 kind = "type_combination"
@@ -15735,6 +15823,17 @@ cases = ["cases/translation/functions/text.jaccard.toml#t003_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.text.jaro-similarity.t006"
+form = "dd.functions.text.jaro-similarity"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "jaro_similarity over non-ASCII text, which DuckDB compares byte by byte, and empty text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/text.jaro-similarity.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.text.jaro-similarity.t001"
 form = "dd.functions.text.jaro-similarity"
 kind = "type_combination"
@@ -15787,6 +15886,17 @@ note = "jaro_similarity(x1, 'DuckDb', 0.9) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/text.jaro-similarity.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.text.jaro-winkler-similarity.t006"
+form = "dd.functions.text.jaro-winkler-similarity"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "jaro_winkler_similarity over non-ASCII text, which DuckDB compares byte by byte, and empty text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/text.jaro-winkler-similarity.hand.toml#h001"]
 required = true
 
 [[obligation]]

@@ -560,18 +560,20 @@ pub(crate) fn compile_error_judgement_for(
 }
 
 /// Whether a refusal for `reason` matches a declared compile error recorded with `message` and no SQLSTATE.
-pub(crate) fn unclassed_rejection_for(message: &str, reason: &str) -> bool {
+pub(crate) fn unclassed_rejection_for(
+    dialect: EvidenceDialect,
+    message: &str,
+    reason: &str,
+) -> bool {
+    let mut case = compile_error_case(true, false);
+    case.source_dialect = dialect;
     let recorded = RecordedFailure {
         environment: None,
         errno: None,
         sqlstate: None,
         message: Some(message.to_owned()),
     };
-    rejected_at_compile_time(
-        &compile_error_case(true, false),
-        Some(&recorded),
-        &[reason.to_owned()],
-    )
+    rejected_at_compile_time(&case, Some(&recorded), &[reason.to_owned()])
 }
 
 /// A case whose compile error is `declared`, creating a function first `with_setup`.

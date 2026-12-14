@@ -6,6 +6,7 @@ use sqlbabel_parse::bigquery::parse_strict;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::duckdb::conversion::_helpers::queries::query::statement;
+use crate::duckdb::conversion::_helpers::support::javascript::javascript_setup;
 use crate::duckdb::conversion::_helpers::support::tree::refused;
 use crate::duckdb::conversion::constants::MAX_TREE_DEPTH;
 use crate::duckdb::conversion::models::{Converted, DuckdbOptions};
@@ -43,8 +44,10 @@ pub(crate) fn convert_statement(
                 .to_owned(),
         ));
     }
+    let setup = javascript_setup(&parsed.statements[0], options.view, &log)?;
     Ok(Converted {
         sql,
+        setup,
         columns,
         provenance: log.finish(),
     })
