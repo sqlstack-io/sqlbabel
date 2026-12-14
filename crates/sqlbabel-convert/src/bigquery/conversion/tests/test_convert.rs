@@ -706,6 +706,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT CAST(NULL AS JSON) AS \"r\"",
         },
         ConvertTestCase {
+            description: "JSON_FLATTEN visits nested arrays in order but stops at objects",
+            query: r#"SELECT JSON_FLATTEN(JSON '[[1], {"a": [2]}, null, []]') AS r FROM input"#,
+            expected_select: "WHERE type <> 'ARRAY' AND NOT contains(fullkey, '.') ORDER BY id",
+        },
+        ConvertTestCase {
             description: "JSON_EXTRACT and JSON_QUERY of a JSON-formatted STRING are SQL NULL where the path selects a JSON null",
             query: "SELECT JSON_EXTRACT(CAST(x1 AS STRING), '$') AS r, JSON_QUERY('{\"a\": null}', '$.a') AS s FROM input ORDER BY ordinal",
             expected_select: "ELSE NULLIF(CAST(json_extract('{\"a\": null}', '$.a') AS VARCHAR), 'null') END) AS \"s\"",
