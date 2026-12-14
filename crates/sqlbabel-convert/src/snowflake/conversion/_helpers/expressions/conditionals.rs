@@ -14,7 +14,9 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, literal_cast};
 use crate::snowflake::conversion::_helpers::expressions::operators::{boolean_operand, comparable};
-use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+use crate::snowflake::conversion::_helpers::expressions::scalar::{
+    call_name, convert_expression, convert_held,
+};
 use crate::snowflake::conversion::_helpers::expressions::temporal::{far_timestamp, unified_cast};
 use crate::snowflake::conversion::_helpers::support::declared::declared_of;
 use crate::snowflake::conversion::_helpers::support::divergence::require_widening_range;
@@ -25,8 +27,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
 use crate::snowflake::conversion::constants::{
-    CASE, CASE_SUBJECT, COALESCE, DECODE_RULE, DIV0_RULE, IFF, NULL_BRANCHES, NULL_IF_ZERO_RULE,
-    NVL2_RULE, SEMI_STRUCTURED_HOLDING, TEXT_BRANCHES, ZERO_IF_NULL_RULE, ZERO_TESTED,
+    CALL_KIND, CASE, CASE_SUBJECT, COALESCE, DECODE_RULE, DIV0_RULE, IFF, NULL_BRANCHES,
+    NULL_IF_ZERO_RULE, NVL2_RULE, OBJECT_CONSTRUCTOR, SEMI_STRUCTURED_HOLDING, TEXT_BRANCHES,
+    ZERO_IF_NULL_RULE, ZERO_TESTED,
 };
 
 /// The branches cast to their unified type, and that type; text beside other types refuses.
@@ -217,7 +220,7 @@ pub(crate) fn nvl(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     coalesce_arguments(&arguments, &construct, site)
 }
 
-/// IFF.
+/// IFF. An implicit ELSE NULL keeps a held object's VARIANT type without building it when unchosen.
 pub(crate) fn iff(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct("if_func");
     let _rule = site.context.log.rule(IFF);
@@ -228,10 +231,26 @@ pub(crate) fn iff(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         &construct,
     )?;
     let condition = boolean_operand(field(payload, "condition", &construct)?, site)?;
-    let branches = [
-        convert_expression(field(payload, "true_value", &construct)?, site)?,
-        convert_expression(field(payload, "false_value", &construct)?, site)?,
-    ];
+    let yes = field(payload, "true_value", &construct)?;
+    let no = field(payload, "false_value", &construct)?;
+    let value = if no.get("null").is_some()
+        && yes
+            .get(CALL_KIND)
+            .is_some_and(|call| call_name(call) == OBJECT_CONSTRUCTOR)
+    {
+        convert_held(yes, site)?
+    } else {
+        convert_expression(yes, site)?
+    };
+    let otherwise = convert_expression(no, site)?;
+    if value.is_variant_held() {
+        return Ok(Emitted {
+            sql: format!("(CASE WHEN {condition} THEN {} END)", value.sql),
+            not_null: false,
+            ..value
+        });
+    }
+    let branches = [value, otherwise];
     let (cast_branches, target) = unified_reading_lazily(&branches, &construct, site.context)?;
     Ok(Emitted {
         utc_offset: utc_kept(&marks(&branches), target),

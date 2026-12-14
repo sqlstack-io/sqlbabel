@@ -394,7 +394,8 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
                     .context
                     .locator
                     .adopt(&typed, arguments.map_or(&[], Vec::as_slice));
-                convert_expression(&typed, site).map_err(|refusal| as_written(refusal, spelling))
+                converted(&typed, site, spelling.name == IFF_NAME)
+                    .map_err(|refusal| as_written(refusal, spelling))
             }
             None if kind == CALL_KIND && !is_statistic(&call_name(payload)) => {
                 convert_function(payload, site)
