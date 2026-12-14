@@ -7,25 +7,25 @@ only what differs.
 
 ## Inputs
 
-- Recorded statements: every case under the pinned evidence's `convert/bigquery/cases/`, with the
-  rows BigQuery returned for it, run through the jobs API in the US location with GoogleSQL, the
-  time zone UTC and `maximumBytesBilled` 0, so no recorded statement billed a byte
-  (`bigquery-default-v1` in `crates/sqlbabel-policy/policy-bigquery.toml`). Every case reads its
-  input from a `UNION ALL` of one-row `SELECT`s of typed constants (`WITH input AS (…)`), which
-  scans no table. The session's settings are in `convert/bigquery/session_defaults.json`. The
-  statements ran in a shuffled order; a shuffled sample ran again under `convert/bigquery/repeats/`
-  and agrees with the first pass. `sqlbabel verify --evidence crates/sqlbabel-policy/policy-bigquery.toml
-  --translation-statements FILE` replays them on DuckDB. A statement's constructs come from the
-  case's own query, not from the input fixture every case shares. A statement the BigQuery parser
-  cannot read links to no form.
+- Recording costs: query cases use typed constants and a zero-byte billing limit. Effect cases
+  use a scratch dataset and can incur charges. The recorder caps each statement at 10 MiB for
+  one table or 20 MiB for two, and each before or after probe at 20 MiB. These are per-job
+  limits. Replaying the pinned cases on DuckDB does not submit jobs to BigQuery.
+- Recorded statements: `convert/bigquery/cases/` holds the inputs and `convert/bigquery/results/`
+  holds the recorded rows, errors and effects. The session settings are in
+  `convert/bigquery/session_defaults.json`. The measure links a statement to forms using its
+  own SQL, excluding the input fixture. A form can be `unmeasured` even with recordings if
+  signed refusal groups set aside every linked statement.
 - Result types: a result column equals a DuckDB column of the same type: INT64 and BIGINT, FLOAT64
   and DOUBLE, NUMERIC and DECIMAL(38,9), BOOL and BOOLEAN, STRING and VARCHAR, BYTES and BLOB,
   DATE and DATE, DATETIME and TIMESTAMP, TIME and TIME, TIMESTAMP and TIMESTAMPTZ, INTERVAL and
   INTERVAL, its months, days and microseconds compared one by one, and an ARRAY of these types and
   its DuckDB list, element by element in order. BigQuery returns a NULL array in a result as an
-  empty one, and the converted SQL writes it so. Conversion refuses BIGNUMERIC, STRUCT, RANGE and
-  any other result type, and the importer fails closed on a cell it cannot read. Floats compare
-  exactly (`float_ulps` 0).
+  empty one, and the converted SQL writes it so. DATE, DATETIME and TIMESTAMP ranges compare
+  by their bounds. The importer rejects cells it cannot read.
+- Floating-point results compare exactly by default. Only FLOAT64 columns that depend on the
+  statistical aggregates listed under `float_aggregate_order` can differ by up to 16 units in
+  the last place. The measure reports these matches separately from exact matches.
 - Hand-written cases: a `*.hand.toml` case shows a difference no generated case reaches, such as a
   NUMERIC whose DuckDB result rounds differently, a character whose full case mapping DuckDB
   lacks, or an output past BigQuery's 1 MB string limit. A case tagged `error-parity` is one where
@@ -47,8 +47,9 @@ only what differs.
 - `obligations/<family>.toml`: one obligation per generated type combination and NULL-argument case
   of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_bigquery.py`; `make translation-files` fails when a
-  committed file differs from its build. Ids follow `scripts/obligation_ids`, as for SQLite.
-- `retired-obligations.toml`: withdrawn obligation ids; empty so far.
+  committed file differs from its build. When a type case raises, the obligation also cites
+  any recorded type cases that return rows for the same form, query and input columns.
+- `retired-obligations.toml`: withdrawn obligation IDs and the reason for each withdrawal.
 - `results-baseline.json`: every statement's outcome and every form's state, as the checker last
   measured them.
 
@@ -56,7 +57,10 @@ only what differs.
 
 ```sh
 make translation-files
-uv run python -m scripts.build_translation_obligations_bigquery --cases <pinned>/convert/bigquery/cases
+sqlbabel pending --evidence crates/sqlbabel-policy/policy-bigquery.toml --cases <pinned>/convert/bigquery/cases \
+  --results <pinned>/convert/bigquery/results --out target/pending-bigquery --hashes target/bigquery.json
+uv run python -m scripts.build_translation_obligations_bigquery --cases <pinned>/convert/bigquery/cases \
+  --hashes target/bigquery.json --receipts <pinned>/convert/bigquery/results
 sqlbabel verify --evidence crates/sqlbabel-policy/policy-bigquery.toml --cases <pinned>/convert/bigquery/cases \
   --results <pinned>/convert/bigquery/results --translation-statements target/translation-statements-bigquery.json
 syntax-coverage results target/translation-statements-bigquery.json --root coverage/syntax-bigquery \

@@ -4,9 +4,9 @@
 
 [[signoff]]
 subject = "form-links"
-sha256 = "7d7be4ccae66fa26c31d051c8d57c28f7ac50e2407a5e5722fe77923030d5d9f"
+sha256 = "bd5d0e73a6de5f1367e030970472572bb36051247b0cb4887b08f1e1bf258cb4"
 scope = "full"
-reviewed_utc = "2026-12-13T23:00:46Z"
+reviewed_utc = "2026-12-14T00:27:52Z"
 
 [[signoff]]
 subject = "function-links"

@@ -47,6 +47,7 @@ const JSON_FUNCTIONS: &[&str] = &[
     "JSON_STRIP_NULLS",
     "JSON_ARRAY_APPEND",
     "JSON_ARRAY_INSERT",
+    "JSON_FLATTEN",
     "JSON_QUERY_ARRAY",
     "JSON_EXTRACT_ARRAY",
     "JSON_VALUE_ARRAY",
@@ -510,6 +511,27 @@ fn json_reading(
             };
             let scalar = matches!(name, "JSON_VALUE_ARRAY" | "JSON_EXTRACT_STRING_ARRAY");
             Ok(extracted_array(x, (&steps, scalar), &construct, site))
+        }
+        ("JSON_FLATTEN", [x]) if matches!(x.data_type, Json | Null) => {
+            no_options(&[])?;
+            if is_null(x) {
+                return Ok(null_of(BigqueryType::ArrayJson));
+            }
+            let s = &x.sql;
+            let result = format!(
+                "(CASE WHEN {s} IS NOT NULL THEN ARRAY(SELECT value FROM json_tree({s}) \
+                 WHERE type <> 'ARRAY' AND NOT contains(fullkey, '.') ORDER BY id) END)"
+            );
+            Ok(json_form(
+                JsonText::Written {
+                    sql: &format!("json_extract({s}, '$')"),
+                    clean: written_alike(x),
+                    more: None,
+                },
+                (result, BigqueryType::ArrayJson),
+                &construct,
+                site,
+            ))
         }
         ("JSON_TYPE", [x]) if matches!(x.data_type, Json | Null) => {
             no_options(&[])?;
