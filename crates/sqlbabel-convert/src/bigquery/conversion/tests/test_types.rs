@@ -50,3 +50,9 @@ pub(crate) struct CaptureGroupsTestCase {
     pub(crate) pattern: &'static str,
     pub(crate) expected_groups: Option<usize>,
 }
+
+/// A clock expression and the expected SQL fragment, absent for a refused call.
+pub(crate) struct ClockTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) expected_sql: Option<&'static str>,
+}

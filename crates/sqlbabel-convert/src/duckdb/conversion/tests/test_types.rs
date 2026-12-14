@@ -5,6 +5,14 @@ pub(crate) struct ConvertTestCase {
     pub(crate) expected_sql: &'static str,
 }
 
+/// A query over the shared fixture, the BigQuery SQL it converts to after the fixture, and the temporary functions its setup defines, in order.
+pub(crate) struct JavascriptTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_sql: &'static str,
+    pub(crate) expected_helpers: &'static [&'static str],
+}
+
 /// A query over the shared fixture that conversion refuses, and a part of the reason it gives.
 pub(crate) struct RefuseTestCase {
     pub(crate) description: &'static str,
@@ -47,5 +55,20 @@ pub(crate) struct EffectTestCase {
 pub(crate) struct EffectRefuseTestCase {
     pub(crate) description: &'static str,
     pub(crate) statements: &'static [&'static str],
+    pub(crate) expected_reason: &'static str,
+}
+
+/// A query with the rounding allowance on just its direct gamma results.
+pub(crate) struct GammaTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_columns: &'static [usize],
+}
+
+/// A helper call refused for its inputs or the view restriction.
+pub(crate) struct HelperRefusalTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) view: bool,
     pub(crate) expected_reason: &'static str,
 }

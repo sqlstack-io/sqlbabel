@@ -15592,6 +15592,17 @@ cases = ["cases/translation/functions/time.time-trunc.toml#t011_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.timestamp.current-timestamp.t003"
+form = "bq.functions.timestamp.current-timestamp"
+kind = "type_combination"
+target = "INT64"
+note = "The statement's instant, UTC date, time and datetime lie between BigQuery's own clock readings. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.current-timestamp.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.timestamp.current-timestamp.t001"
 form = "bq.functions.timestamp.current-timestamp"
 kind = "type_combination"

@@ -88,8 +88,19 @@ pub(crate) fn function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             "qualified_name",
             "set_quantifier",
             "use_bracket_syntax",
+            "no_parens",
         ],
     )?;
+    if field(node, "no_parens") == true {
+        let name = field(node, "name").as_str().unwrap_or_default();
+        if site.scope.binds_name(name) {
+            return Err(outside_function(
+                name,
+                "a bare clock name could read a column".to_owned(),
+            ));
+        }
+        return call(name, &[], false, site);
+    }
     if !matches!(field(node, "set_quantifier").as_str(), None | Some("none")) {
         return Err(refused_function(
             field(node, "name").as_str().unwrap_or_default(),
