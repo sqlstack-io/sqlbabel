@@ -38,14 +38,12 @@ pub(crate) fn preprocess(name: &str, values: &[Emitted]) -> Option<Emitted> {
                 && degree.constant == Some(Constant::Int(1)) =>
         {
             let x = &vector.sql;
-            // Round before taking the magnitude, then add from left to right.
             let norm = format!(
                 "list_reduce(list_transform({x}, lambda v: abs(CAST(v AS DOUBLE))), lambda s, v: s + v, CAST(0 AS DOUBLE))"
             );
-            let (sql, kind) = if name == "ML.LP_NORM" {
+            let (sql, kind) = if matches!(name, "ML.LP_NORM") {
                 (norm, BigqueryType::Float64)
             } else {
-                // Bind the norm once per vector, outside the element loop.
                 let divisor = fresh(&x.to_ascii_lowercase(), "divisor");
                 (
                     format!(

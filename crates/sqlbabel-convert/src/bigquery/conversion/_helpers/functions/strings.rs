@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::expressions::literals::text_value;
 use crate::bigquery::conversion::_helpers::functions::case_sets::{LOWER_SPECIAL, UPPER_SPECIAL};
-use crate::bigquery::conversion::_helpers::functions::regexps::extracted;
+use crate::bigquery::conversion::_helpers::functions::regexps::{extracted, extracted_groups};
 use crate::bigquery::conversion::_helpers::functions::text_format::text_format;
 use crate::bigquery::conversion::_helpers::support::guards::{
     Conditions, conditions, guarded, part, quoted_text, typed,
@@ -91,7 +91,6 @@ pub(crate) fn string_call(
                     BigqueryType::ArrayString,
                 )
             };
-            // DuckDB returns the unsplit input for a NULL delimiter.
             Ok(typed(
                 format!(
                     "(CASE WHEN {} IS NULL THEN NULL ELSE {parts} END)",
@@ -117,6 +116,9 @@ pub(crate) fn string_call(
         ("STRPOS", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
         ("CONCAT", _, _) if !values.is_empty() => concatenated(name, values),
         ("FORMAT", [Text, ..], _) => text_format(values),
+        ("REGEXP_EXTRACT_GROUPS", [Text, Text] | [Bytes, Bytes], [x, p]) => {
+            extracted_groups(x, p).map_or_else(arity, Ok)
+        }
         (
             "REGEXP_EXTRACT" | "REGEXP_SUBSTR" | "REGEXP_INSTR" | "REGEXP_EXTRACT_ALL",
             [Text, Text, rest @ ..] | [Bytes, Bytes, rest @ ..],

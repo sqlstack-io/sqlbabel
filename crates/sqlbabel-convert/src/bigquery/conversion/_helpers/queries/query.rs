@@ -29,7 +29,7 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 use crate::bigquery::conversion::constants::{
     FIXTURE_RULE, NAN_ORDER_RULE, PIPE_ORDERED, QUERY_RULE,
 };
-use crate::bigquery::conversion::models::{BigqueryType, Emitted};
+use crate::bigquery::conversion::models::{BigqueryType, Emitted, StructShape};
 
 /// A table a query may read by name: the input fixture or a common table after it.
 pub(crate) type Relation = (String, Columns);
@@ -92,7 +92,18 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
         outer: None,
         top: true,
     };
-    let (sql, columns) = query(&node, cx)?;
+    let (sql, mut columns) = query(&node, cx)?;
+    for (_, data_type) in &mut columns {
+        if let BigqueryType::Struct(shape) = data_type {
+            let fields = (1..).zip(&shape.fields).map(|(i, (name, kind))| {
+                (
+                    Some(name.clone().unwrap_or_else(|| format!("_field_{i}"))),
+                    *kind,
+                )
+            });
+            *data_type = StructShape::of(fields.collect());
+        }
+    }
     Ok((format!("{prefix}{sql}"), columns))
 }
 
@@ -237,23 +248,10 @@ pub(crate) fn select(
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
-    if cx.top
-        && let Some((_, emitted)) = outputs
-            .iter()
-            .find(|(_, emitted)| matches!(emitted.data_type, BigqueryType::Struct(_)))
-    {
-        return Err(refused(
-            "select",
-            format!(
-                "no rule writes a {} result column as BigQuery returns it",
-                emitted.data_type.name()
-            ),
-        ));
-    }
     let items: Vec<String> = outputs
         .iter()
-        .map(|(name, emitted)| format!("{} AS {}", output(emitted, cx.top), quoted(name)))
-        .collect();
+        .map(|(name, emitted)| Ok(format!("{} AS {}", output(emitted, cx.top)?, quoted(name))))
+        .collect::<Result<_, Refusal>>()?;
     let distinct = flag(select, "distinct");
     if distinct {
         for (_, emitted) in &outputs {
@@ -707,14 +705,37 @@ fn result_type(data_type: BigqueryType) -> BigqueryType {
 }
 
 /// A result column's DuckDB SQL, typed as BigQuery types the column.
-fn output(emitted: &Emitted, top: bool) -> String {
+fn output(emitted: &Emitted, top: bool) -> Result<String, Refusal> {
     let data_type = result_type(emitted.data_type);
-    match (emitted.data_type, emitted.constant.is_some()) {
+    Ok(match (emitted.data_type, emitted.constant.is_some()) {
         (BigqueryType::Null, _) => format!("CAST(NULL AS {})", data_type.duckdb_name()),
         (array, _) if top && array.array_element().is_some() => written(emitted),
+        (BigqueryType::Struct(shape), _) if top => {
+            if !shape
+                .fields
+                .iter()
+                .all(|field| matches!(field, (None, BigqueryType::String | BigqueryType::Bytes)))
+            {
+                return Err(refused(
+                    "select",
+                    format!(
+                        "no rule writes a {} result column as BigQuery returns it",
+                        data_type.name()
+                    ),
+                ));
+            }
+            let fields = (1..=shape.fields.len())
+                .map(|i| format!("_field_{i} := struct_extract(s, 'f{i}')"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!(
+                "list_transform([{}], lambda s: CASE WHEN s IS NOT NULL THEN struct_pack({fields}) END)[1]",
+                emitted.sql
+            )
+        }
         (_, true) => rendered(emitted),
         _ => emitted.sql.clone(),
-    }
+    })
 }
 
 /// A clause's expression, `None` when the clause is absent.
