@@ -10,7 +10,7 @@ use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text,
 };
 use crate::bigquery::conversion::_helpers::support::scope::Site;
-use crate::bigquery::conversion::_helpers::support::tree::outside_function;
+use crate::bigquery::conversion::_helpers::support::tree::{fresh, outside_function};
 use crate::bigquery::conversion::constants::{
     EXTRACTION_GROUPS_ERROR, OCCURRENCE_ERROR, POSITION_PARAMETER, POSITIVE_POSITION_ERROR,
     REGEXP_EMPTY_MATCH_ERROR, REGEXP_INSTR_GROUP_ERROR, REGEXP_INSTR_NAME,
@@ -298,15 +298,6 @@ fn instr_at(instr: &Instr<'_>) -> String {
             quoted_text(REGEXP_EMPTY_MATCH_ERROR)
         ),
     }
-}
-
-/// `name`, with `_` appended until `sql` does not hold it.
-fn fresh(sql: &str, name: &str) -> String {
-    let mut name = name.to_owned();
-    while sql.contains(&name) {
-        name.push('_');
-    }
-    name
 }
 
 /// The check that `value` is below 1, folded where it is a literal.

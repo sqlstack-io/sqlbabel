@@ -1502,6 +1502,61 @@ cases = ["cases/translation/functions/bit.bit-count.toml#t003_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.bqml.ml-bucketize.t001"
+form = "bq.functions.bqml.ml-bucketize"
+kind = "type_combination"
+target = "INT64"
+note = "Default bucket labels around each split, including equality and NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-bucketize.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bqml.ml-distance.t001"
+form = "bq.functions.bqml.ml-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>"
+note = "Default Euclidean distance over dense vectors with a NULL input."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-distance.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bqml.ml-max-abs-scaler.t001"
+form = "bq.functions.bqml.ml-max-abs-scaler"
+kind = "type_combination"
+target = "INT64"
+note = "Scale by the magnitude of a negative minimum, ignoring NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-max-abs-scaler.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bqml.ml-min-max-scaler.t001"
+form = "bq.functions.bqml.ml-min-max-scaler"
+kind = "type_combination"
+target = "INT64"
+note = "Scale negative and positive inputs to the unit interval, including NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-min-max-scaler.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bqml.ml-ngrams.t001"
+form = "bq.functions.bqml.ml-ngrams"
+kind = "type_combination"
+target = "ARRAY<STRING>"
+note = "Overlapping bigrams, a short document, an empty document and a NULL document."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-ngrams.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.compression.zstd-compress.t001"
 form = "bq.functions.compression.zstd-compress"
 kind = "type_combination"

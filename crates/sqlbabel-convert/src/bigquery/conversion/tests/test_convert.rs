@@ -1082,6 +1082,30 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "NUMERIC in decimal",
         },
         RefuseTestCase {
+            description: "an unordered set of split points has no bin numbering",
+            query: "SELECT ML.BUCKETIZE(x1, [5, 1]) AS r FROM input",
+            expected_construct: "fn:ML.BUCKETIZE",
+            expected_reason: "no rule converts ML.BUCKETIZE",
+        },
+        RefuseTestCase {
+            description: "the scaler cannot silently discard a partition",
+            query: "SELECT ML.MIN_MAX_SCALER(x1) OVER (PARTITION BY x1) AS r FROM input",
+            expected_construct: "fn:ML.MIN_MAX_SCALER",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "a range of n-gram widths cannot be treated as a single width",
+            query: "SELECT ML.NGRAMS(['a', 'b'], [1, 2]) AS r FROM input",
+            expected_construct: "fn:ML.NGRAMS",
+            expected_reason: "no rule converts ML.NGRAMS",
+        },
+        RefuseTestCase {
+            description: "a distance with an explicit metric cannot default to Euclidean distance",
+            query: "SELECT ML.DISTANCE([1.0], [2.0], 'COSINE') AS r FROM input",
+            expected_construct: "fn:ML.DISTANCE",
+            expected_reason: "with 3 arguments",
+        },
+        RefuseTestCase {
             description: "DuckDB's cbrt is not correctly rounded and no C library bound allows a ULP",
             query: "SELECT CBRT(f) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:CBRT",

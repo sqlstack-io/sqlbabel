@@ -132,6 +132,8 @@ pub const ORDINAL_NAME: &str = "ordinal";
 pub const SAFE_QUALIFIER: &str = "SAFE";
 /// The qualifier of the functions over IP addresses and URLs.
 pub const NET_QUALIFIER: &str = "NET";
+/// BigQuery ML preprocessing functions, without a model.
+pub const ML_QUALIFIER: &str = "ML";
 /// The prefix of the functions that return NULL instead of raising.
 pub const SAFE_PREFIX: &str = "SAFE_";
 /// The syntax key of a refused CAST of a number to STRING with a FORMAT clause.
