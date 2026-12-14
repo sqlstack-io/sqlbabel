@@ -8,7 +8,10 @@ use sqlbabel_blocks::floats::main::power_of_ten::power_of_ten;
 use sqlbabel_blocks::floats::main::square_root::square_root;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::classification::models::Construct;
-use sqlbabel_diagnostics::failures::constants::{INVALID_FLOAT_OPERATION, SQUARE_ROOT_OF_NEGATIVE};
+use sqlbabel_diagnostics::failures::constants::{
+    ARGUMENT_OUT_OF_RANGE, INVALID_BUCKET, INVALID_FLOAT_OPERATION, INVALID_POWER,
+    SQUARE_ROOT_OF_NEGATIVE,
+};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -23,9 +26,10 @@ use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 
 use crate::snowflake::conversion::constants::{
-    BITWISE, FLOAT_MATH, HALF_AWAY_FROM_ZERO, HALF_TO_EVEN, LN_NAME, LOGARITHM, NUMERIC_FUNCTION,
-    POWER_BASE, POWER_BASE_TWO, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING,
-    SIGN_RULE, SQRT_NAME,
+    BITMAP_WIDTH, BITWISE, BOOL_SCALAR, BUCKET_RULE, FACTORIAL_PRECISION, FACTORIAL_RULE,
+    FLOAT_MATH, HALF_AWAY_FROM_ZERO, HALF_TO_EVEN, LN_NAME, LOGARITHM, NULL_BUCKET_PRECISION,
+    NUMERIC_FUNCTION, POSITION_PRECISION, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS,
+    ROUNDING, SIGN_RULE, SQRT_NAME,
 };
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 
@@ -160,7 +164,7 @@ pub(crate) fn float_math(
     Ok(Emitted::new(sql, SnowflakeType::Float))
 }
 
-/// POWER(10, n) or POWER(2, n) of a whole NUMBER exponent, as a FLOAT; other bases refuse.
+/// POWER and POW use decimal rounding for integral powers of ten, even with column bases.
 pub(crate) fn power(
     arguments: &[Value],
     construct: &Construct,
@@ -172,28 +176,242 @@ pub(crate) fn power(
         return Err(refuse("POWER with these arguments".to_owned()));
     };
     let base = convert_expression(base, site)?;
-    let two = base.literal == Some(Literal::Number(POWER_BASE_TWO.to_owned()));
-    if base.literal != Some(Literal::Number(POWER_BASE.to_owned())) && !two {
-        return Err(refuse(
-            "POWER of a base other than the constant 10 or 2, whose rounding no recording shows"
-                .to_owned(),
+    let exponent = convert_expression(exponent, site)?;
+    match (base.data_type, exponent.data_type) {
+        (SnowflakeType::Number { scale: a, .. }, SnowflakeType::Number { scale: b, .. })
+            if a == b => {}
+        (SnowflakeType::Float, SnowflakeType::Float)
+        | (SnowflakeType::Number { .. } | SnowflakeType::Float, SnowflakeType::Null)
+        | (
+            SnowflakeType::Null,
+            SnowflakeType::Number { .. } | SnowflakeType::Float | SnowflakeType::Null,
+        ) => {}
+        (base, exponent) => {
+            return Err(refuse(format!(
+                "POWER of {base} with a {exponent} exponent without matching numeric scales"
+            )));
+        }
+    }
+    let decimal = power_of_ten("p[2]", site.context.log);
+    let invalid = raised(&tagged_message(
+        INVALID_POWER,
+        "Invalid floating point operation",
+    ));
+    Ok(Emitted::new(
+        format!(
+            "list_transform([row(CAST({} AS DOUBLE), CAST({} AS DOUBLE))], lambda p: CASE \
+        WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL \
+        WHEN p[1] < 0 AND isfinite(p[2]) AND trunc(p[2]) <> p[2] THEN CAST({invalid} AS DOUBLE) \
+        WHEN p[1] = 10 AND trunc(p[2]) = p[2] THEN {decimal} ELSE pow(p[1], p[2]) END)[1]",
+            base.sql, exponent.sql
+        ),
+        SnowflakeType::Float,
+    ))
+}
+
+/// The exact factorials through 33! fit in DuckDB's HUGEINT.
+pub(crate) fn factorial(
+    arg: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(FACTORIAL_RULE);
+    let value = convert_expression(arg, site)?;
+    if !matches!(
+        value.data_type,
+        SnowflakeType::Number { .. } | SnowflakeType::Null
+    ) {
+        return Err(outside_conditions(
+            construct.clone(),
+            format!("FACTORIAL of {}", value.data_type),
         ));
     }
-    let exponent = convert_expression(exponent, site)?;
-    match (exponent.data_type, two) {
-        (SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null, true) => Ok(Emitted::new(
-            format!("pow(CAST(2 AS DOUBLE), CAST({} AS DOUBLE))", exponent.sql),
-            SnowflakeType::Float,
-        )),
-        (SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null, false) => Ok(Emitted::new(
-            power_of_ten(&exponent.sql, site.context.log),
-            SnowflakeType::Float,
-        )),
-        (other, _) => Err(refuse(format!(
-            "POWER({}, n) of a {other} exponent",
-            if two { POWER_BASE_TWO } else { POWER_BASE }
-        ))),
-    }
+    let invalid = raised(&tagged_message(
+        ARGUMENT_OUT_OF_RANGE,
+        "Input of factorial is out of range",
+    ));
+    Ok(Emitted::new(
+        format!(
+            "list_transform([{}], lambda n: CAST(CASE WHEN n BETWEEN 0 AND 33 AND n = trunc(n) THEN factorial(CAST(n AS INTEGER)) WHEN n IS NOT NULL THEN {invalid} END AS DECIMAL({FACTORIAL_PRECISION},0)))[1]",
+            value.sql
+        ),
+        SnowflakeType::Number {
+            precision: FACTORIAL_PRECISION,
+            scale: 0,
+        },
+    ))
+}
+
+/// Orient the interval from the first bound to the second, including descending ranges.
+pub(crate) fn width_bucket(
+    args: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(BUCKET_RULE);
+    let [x, start, end, count] = args else {
+        return Err(outside_conditions(
+            construct.clone(),
+            "WIDTH_BUCKET requires four arguments".to_owned(),
+        ));
+    };
+    let count = convert_expression(count, site)?;
+    let SnowflakeType::Number {
+        precision,
+        scale: 0,
+    } = count.data_type
+    else {
+        return Err(outside_conditions(
+            construct.clone(),
+            "WIDTH_BUCKET requires a whole bucket count".to_owned(),
+        ));
+    };
+    let precision = (precision + 1).min(MAX_PRECISION);
+    let numeric = |arg| {
+        let value = convert_expression(arg, site)?;
+        match value.data_type {
+            SnowflakeType::Number { .. } | SnowflakeType::Float | SnowflakeType::Null => {
+                Ok(format!("CAST({} AS DOUBLE)", value.sql))
+            }
+            other => Err(outside_conditions(
+                construct.clone(),
+                format!("WIDTH_BUCKET of {other}"),
+            )),
+        }
+    };
+    let invalid = raised(&tagged_message(
+        INVALID_BUCKET,
+        "Invalid argument for width bucket function",
+    ));
+    let sql = format!(
+        "list_transform([row({}, {}, {}, {})], lambda b: CAST(CASE \
+        WHEN b[1] IS NULL OR b[2] IS NULL OR b[3] IS NULL OR b[4] IS NULL THEN NULL \
+        WHEN b[2] = b[3] OR b[4] <= 0 THEN {invalid} \
+        WHEN (b[1] < b[2] AND b[2] < b[3]) OR (b[1] > b[2] AND b[2] > b[3]) THEN 0 \
+        WHEN (b[1] >= b[3] AND b[2] < b[3]) OR (b[1] <= b[3] AND b[2] > b[3]) THEN b[4] + 1 \
+        ELSE floor((b[1] - b[2]) / ((b[3] - b[2]) / b[4])) + 1 END AS DECIMAL({precision},0)))[1]",
+        numeric(x)?,
+        numeric(start)?,
+        numeric(end)?,
+        count.sql
+    );
+    Ok(Emitted::new(
+        sql,
+        SnowflakeType::Number {
+            precision,
+            scale: 0,
+        },
+    ))
+}
+
+/// Scalar BOOL functions round numbers before testing truth, and use three-valued SQL logic.
+pub(crate) fn boolean_scalar(
+    name: &str,
+    arguments: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(BOOL_SCALAR);
+    let truth = |arg: &Value| {
+        let value = convert_expression(arg, site)?;
+        match value.data_type {
+            SnowflakeType::Number { .. } | SnowflakeType::Float => {
+                Ok(format!("(round({}) <> 0)", value.sql))
+            }
+            SnowflakeType::Null => Ok("NULL::BOOLEAN".to_owned()),
+            other => Err(outside_conditions(
+                construct.clone(),
+                format!("{name} of {other}"),
+            )),
+        }
+    };
+    let sql = match (name, arguments) {
+        ("BOOLNOT", [a]) => format!("(NOT {})", truth(a)?),
+        ("BOOLAND", [a, b]) => format!("({} AND {})", truth(a)?, truth(b)?),
+        ("BOOLOR", [a, b]) => format!("({} OR {})", truth(a)?, truth(b)?),
+        ("BOOLXOR", [a, b]) => format!("({} <> {})", truth(a)?, truth(b)?),
+        _ => {
+            return Err(outside_conditions(
+                construct.clone(),
+                format!("{name} with these arguments"),
+            ));
+        }
+    };
+    Ok(Emitted::new(sql, SnowflakeType::Boolean))
+}
+
+/// A positive bucket is one-based; bucket zero starts at zero and counts down toward negative values.
+pub(crate) fn bit_position(
+    name: &str,
+    arguments: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(BITWISE);
+    let refuse = |reason| outside_conditions(construct.clone(), reason);
+    let args = arguments
+        .iter()
+        .map(|arg| convert_expression(arg, site))
+        .collect::<Result<Vec<_>, _>>()?;
+    let integer = |arg: &Emitted| match arg.data_type {
+        SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null => {
+            Ok(format!("CAST({} AS HUGEINT)", arg.sql))
+        }
+        other => Err(refuse(format!("{name} of {other}"))),
+    };
+    let (sql, precision) = match (name, args.as_slice()) {
+        ("BITNOT", [x]) => (format!("(-1 - {})", integer(x)?), MAX_PRECISION),
+        ("BITSHIFTRIGHT" | "GETBIT", [x, y]) => {
+            let shift = format!("({} >> {})", integer(x)?, integer(y)?);
+            let sql = match name {
+                "GETBIT" => format!("({shift} & 1)"),
+                _ => shift,
+            };
+            (sql, MAX_PRECISION)
+        }
+        ("BITMAP_BUCKET_NUMBER", [x]) => {
+            let SnowflakeType::Number { precision, scale } = x.data_type else {
+                return Err(refuse(format!("{name} of {}", x.data_type)));
+            };
+            (
+                format!(
+                    "list_transform([CAST({} AS HUGEINT)], lambda n: CASE WHEN n > 0 THEN (n-1) // {BITMAP_WIDTH} + 1 ELSE n // {BITMAP_WIDTH} END)[1]",
+                    x.sql
+                ),
+                (precision - scale).max(1),
+            )
+        }
+        ("BITMAP_BIT_POSITION", [x]) => (
+            format!(
+                "list_transform([{}], lambda n: CASE WHEN n > 0 THEN (n-1) % {BITMAP_WIDTH} ELSE (-n) % {BITMAP_WIDTH} END)[1]",
+                integer(x)?
+            ),
+            POSITION_PRECISION,
+        ),
+        ("BITMAP_ABSOLUTE_POSITION", [b, p]) => {
+            let precision = match b.data_type {
+                SnowflakeType::Null => NULL_BUCKET_PRECISION,
+                _ => MAX_PRECISION,
+            };
+            (
+                format!(
+                    "list_transform([row({}, {})], lambda v: CASE WHEN v[1] > 0 THEN (v[1]-1) * {BITMAP_WIDTH} + v[2] + 1 ELSE v[1] * {BITMAP_WIDTH} - v[2] END)[1]",
+                    integer(b)?,
+                    integer(p)?
+                ),
+                precision,
+            )
+        }
+        _ => return Err(refuse(format!("{name} with these arguments"))),
+    };
+    let result = SnowflakeType::Number {
+        precision,
+        scale: 0,
+    };
+    Ok(Emitted::new(
+        cast(&sql, result, site.context.log).map_err(refuse)?,
+        result,
+    ))
 }
 
 /// BITAND, BITOR and BITXOR of integer NUMBERs, as 128-bit two's complement.

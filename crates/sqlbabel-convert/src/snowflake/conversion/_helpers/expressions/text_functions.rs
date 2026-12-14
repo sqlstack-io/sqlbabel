@@ -11,7 +11,7 @@ use sqlbabel_blocks::text::constants::{
 use sqlbabel_blocks::text::main::folded_text::folded_text;
 use sqlbabel_blocks::text::main::guarded_pattern::guarded_pattern;
 use sqlbabel_diagnostics::classification::models::Construct;
-use sqlbabel_diagnostics::failures::constants::INVALID_PARAMETER_VALUE;
+use sqlbabel_diagnostics::failures::constants::{INVALID_PARAMETER_VALUE, STRING_TOO_LONG};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -41,7 +41,7 @@ use crate::snowflake::conversion::constants::{
 
 /// The quantifier LIKE ANY is written with.
 const LIKE_ANY: &str = "ANY";
-/// The node kind of ILIKE, the one LIKE recorded with ANY.
+/// The node kind of ILIKE.
 const ILIKE_KIND: &str = "i_like";
 /// `\b`, an ASCII word boundary in both engines, as REGEXP_SUBSTR and REGEXP_LIKE were recorded.
 const WORD_BOUNDARY_ESCAPE: char = 'b';
@@ -185,7 +185,7 @@ pub(crate) fn replace(
     ))
 }
 
-/// TRANSLATE with literal characters: each `from` character distinct, `to` no longer than `from`.
+/// TRANSLATE uses the last mapping of a repeated character, where DuckDB uses the first.
 pub(crate) fn translate(
     arguments: &[Value],
     construct: &Construct,
@@ -197,25 +197,41 @@ pub(crate) fn translate(
         return Err(refuse("TRANSLATE takes three arguments"));
     };
     let text = text_operand(text, construct, site)?;
-    let from = text_literal(from, construct, site)?;
-    let to = text_literal(to, construct, site)?;
-    let characters: Vec<char> = from.chars().collect();
-    if characters.is_empty() {
-        return Err(refuse("TRANSLATE from an empty character list"));
+    let from = convert_expression(from, site)?;
+    let to = convert_expression(to, site)?;
+    if [&from, &to].iter().any(|alphabet| {
+        !matches!(
+            alphabet.data_type,
+            SnowflakeType::Varchar | SnowflakeType::Null
+        )
+    }) {
+        return Err(refuse("a non-text TRANSLATE alphabet"));
     }
-    if (1..characters.len()).any(|position| characters[..position].contains(&characters[position]))
+    if let (Some(Literal::Text(source)), Some(Literal::Text(target))) = (&from.literal, &to.literal)
     {
-        return Err(refuse("TRANSLATE from a list repeating a character"));
+        let distinct: std::collections::HashSet<_> = source.chars().collect();
+        if distinct.len() == source.chars().count() && target.chars().count() <= distinct.len() {
+            return Ok(Emitted::new(
+                format!("translate({text}, {}, {})", from.sql, to.sql),
+                SnowflakeType::Varchar,
+            ));
+        }
     }
-    if to.chars().count() > characters.len() {
-        return Err(refuse("TRANSLATE to a list longer than its source"));
-    }
-    let log = site.context.log;
+    let (from, to) = (from.sql, to.sql);
+    let too_long = raised(&tagged_message(
+        STRING_TOO_LONG,
+        "String '(target alphabet)' is too long and would be truncated",
+    ));
     Ok(Emitted::new(
         format!(
-            "translate({text}, {}, {})",
-            string_literal(&from, log),
-            string_literal(&to, log)
+            "list_transform([struct_pack(s := {text}, f := {from}, t := {to})], lambda a: CASE \
+             WHEN a['s'] IS NULL OR a['f'] IS NULL OR a['t'] IS NULL THEN NULL \
+             WHEN length(a['t']) > length(a['f']) THEN CAST({too_long} AS VARCHAR) \
+             WHEN list_unique(string_split(a['f'], '')) = length(a['f']) \
+             THEN translate(a['s'], a['f'], a['t']) \
+             ELSE array_to_string(list_transform(string_split(a['s'], ''), lambda ch: \
+             coalesce(substr(a['t'], length(a['f']) + 1 - \
+             list_position(list_reverse(string_split(a['f'], '')), ch), 1), ch)), '') END)[1]"
         ),
         SnowflakeType::Varchar,
     ))
@@ -291,6 +307,33 @@ fn split_part_by_column(
     ))
 }
 
+/// The function spellings take the same operands as the corresponding infix predicates.
+pub(crate) fn like_call(
+    name: &str,
+    arguments: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let (left, right, escape) = match arguments {
+        [left, right] => (left, right, None),
+        [left, right, escape] => (left, right, Some(escape)),
+        _ => {
+            return Err(outside_conditions(
+                construct.clone(),
+                format!("{name} takes two or three arguments"),
+            ));
+        }
+    };
+    let kind = if matches!(name, "ILIKE") {
+        ILIKE_KIND
+    } else {
+        "like"
+    };
+    let payload = serde_json::json!({"left": left, "right": right, "escape": escape});
+    let _adoption = site.context.locator.adopt(&payload, arguments);
+    like(kind, &payload, site)
+}
+
 /// LIKE, NOT LIKE and ILIKE, with an optional one-character literal ESCAPE over literal patterns.
 pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct(kind);
@@ -311,26 +354,24 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let right = field(payload, "right", &construct)?;
     let patterns: Vec<&Value> = match payload.get("quantifier").and_then(Value::as_str) {
         None => vec![right],
-        Some(LIKE_ANY) if kind != ILIKE_KIND || flag(payload, "negated") => {
+        Some(LIKE_ANY) if flag(payload, "negated") => {
             return Err(outside_conditions(
                 construct,
-                "LIKE ANY, and NOT ILIKE ANY written infix, which no recording shows".to_owned(),
+                "NOT LIKE ANY or NOT ILIKE ANY written infix".to_owned(),
             ));
         }
-        Some(LIKE_ANY) if payload.get("escape").is_none_or(Value::is_null) => {
-            match node_kind(right) {
-                Some((TUPLE_KIND, tuple)) => tuple
-                    .get("expressions")
-                    .and_then(Value::as_array)
-                    .map(|items| items.iter().collect())
-                    .unwrap_or_default(),
-                _ => vec![right],
-            }
-        }
+        Some(LIKE_ANY) => match node_kind(right) {
+            Some((TUPLE_KIND, tuple)) => tuple
+                .get("expressions")
+                .and_then(Value::as_array)
+                .map(|items| items.iter().collect())
+                .unwrap_or_default(),
+            _ => vec![right],
+        },
         Some(_) => {
             return Err(outside_conditions(
                 construct,
-                "LIKE ALL, or LIKE ANY with an escape".to_owned(),
+                "a LIKE quantifier other than ANY".to_owned(),
             ));
         }
     };
@@ -360,12 +401,23 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         }
         _ => text,
     };
-    let escape_character = match payload.get("escape").filter(|escape| !escape.is_null()) {
+    let escape_node = payload.get("escape").filter(|escape| !escape.is_null());
+    let null_escape = escape_node
+        .and_then(node_kind)
+        .is_some_and(|(kind, _)| kind == NULL_KIND);
+    if null_escape && kind == ILIKE_KIND {
+        return Ok(Emitted::new(
+            "CAST(NULL AS VARCHAR)".to_owned(),
+            SnowflakeType::Varchar,
+        ));
+    }
+    let escape_character = match escape_node.filter(|_| !null_escape) {
         Some(escape) => Some(like_escape(escape, &construct, site)?),
         None => None,
     };
     let escape = match escape_character {
         Some(character) => format!(" ESCAPE {}", string_literal(&character.to_string(), log)),
+        None if null_escape => " ESCAPE NULL".to_owned(),
         None => String::new(),
     };
     let mut matches: Vec<String> = Vec::with_capacity(patterns.len());
@@ -377,21 +429,31 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                 &construct,
             )?;
         }
-        let pattern = match kind {
-            ILIKE_KIND => {
-                let literal = text_literal(pattern_node, &construct, site)?;
-                escape_kept(&literal, escape_character, &construct)?;
-                folded_pattern(&literal, &construct).map(|folded| string_literal(&folded, log))?
-            }
-            _ => text_operand(pattern_node, &construct, site)?,
-        };
-        let matched = match kind {
-            "i_like" if !text_literal(pattern_node, &construct, site)?.is_ascii() => {
-                let _folding = site.context.log.rule(ILIKE_FOLDING);
-                format!("(lower({text}) LIKE lower({pattern}){escape})")
-            }
-            "i_like" => format!("({text} ILIKE {pattern}{escape})"),
-            _ => format!("({text} LIKE {pattern}{escape})"),
+        let matched = if kind == ILIKE_KIND {
+            let pattern = convert_expression(pattern_node, site)?;
+            let pattern = match pattern.literal {
+                Some(Literal::Text(literal)) => {
+                    escape_kept(&literal, escape_character, &construct)?;
+                    let pattern = string_literal(&folded_pattern(&literal, &construct)?, log);
+                    if literal.is_ascii() {
+                        matches.push(format!("({text} ILIKE {pattern}{escape})"));
+                        continue;
+                    }
+                    pattern
+                }
+                _ if pattern.data_type == SnowflakeType::Varchar => folded_text(&pattern.sql, log),
+                _ => {
+                    return Err(outside_conditions(
+                        construct,
+                        "a non-text ILIKE pattern".to_owned(),
+                    ));
+                }
+            };
+            let _folding = log.rule(ILIKE_FOLDING);
+            format!("(lower({text}) LIKE lower({pattern}){escape})")
+        } else {
+            let pattern = text_operand(pattern_node, &construct, site)?;
+            format!("({text} LIKE {pattern}{escape})")
         };
         matches.push(matched);
     }
@@ -459,18 +521,46 @@ pub(crate) fn regexp(
         (_, "REGEXP_LIKE") if pattern.data_type == SnowflakeType::Varchar => {
             return regexp_like_column(&text, &pattern.sql, rest, (construct, site));
         }
+        (_, "REGEXP_COUNT" | "REGEXP_INSTR") if pattern.data_type == SnowflakeType::Varchar => {
+            let log = site.context.log;
+            let _column = log.rule(REGEXP_COLUMN_PATTERN);
+            let pattern = guarded_pattern(&pattern.sql, "", log);
+            return regexp_number(name, (&text, &pattern), rest, (construct, site));
+        }
         (_, "REGEXP_REPLACE" | "REGEXP_SUBSTR") if pattern.data_type == SnowflakeType::Varchar => {
             return regexp_column(name, (&text, &pattern.sql), rest, (construct, site));
         }
         _ => return Err(refuse("an argument that must be a string literal")),
     };
+    regexp_literal(name, (&text, &pattern_text), rest, (construct, site))
+}
+
+fn regexp_literal(
+    name: &str,
+    (text, pattern_text): (&str, &str),
+    rest: &[Value],
+    (construct, site): (&Construct, Site<'_>),
+) -> Result<Emitted, Refusal> {
+    let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
     let log = site.context.log;
     let extracting = REGEXP_EXTRACTING_FUNCTIONS.contains(&name);
     let boundary = extracting || name == REGEXP_LIKE_NAME;
-    let _posix = shared_pattern(&pattern_text, (extracting, boundary))
+    let _posix = shared_pattern(pattern_text, (extracting, boundary))
         .map_err(|reason| refuse(&reason))?
         .then(|| log.rule(REGEXP_POSIX_SPACE));
-    let pattern = string_literal(&pattern_text, log);
+    if matches!(name, "REGEXP_COUNT") {
+        if pattern_text.contains(WORD_BOUNDARY)
+            && let Some(position) = rest.first()
+        {
+            let position = convert_expression(position, site)?;
+            if !matches!(position.literal, Some(Literal::Number(one)) if one == "1") {
+                return Err(refuse("a word boundary after a start position"));
+            }
+        }
+        let pattern = string_literal(&greedy(pattern_text), log);
+        return regexp_number(name, (text, &pattern), rest, (construct, site));
+    }
+    let pattern = string_literal(pattern_text, log);
     let mut emitted: Vec<Emitted> = Vec::with_capacity(rest.len());
     for argument in rest {
         emitted.push(convert_expression(argument, site)?);
@@ -480,7 +570,7 @@ pub(crate) fn regexp(
         .enumerate()
         .any(|(index, argument)| index != PARAMETERS_INDEX && argument.literal.is_none());
     if computed && matches!(name, "REGEXP_SUBSTR") {
-        return regexp_substr_computed(&text, &pattern_text, &emitted, (construct, site));
+        return regexp_substr_computed(text, pattern_text, &emitted, (construct, site));
     }
     let mut literals: Vec<String> = Vec::with_capacity(rest.len());
     for argument in emitted {
@@ -553,7 +643,7 @@ pub(crate) fn regexp(
             (
                 format!(
                     "regexp_extract_all({text}, {}, {group})[{occurrence}]",
-                    string_literal(&format!("{flags}{}", greedy(&pattern_text)), log)
+                    string_literal(&format!("{flags}{}", greedy(pattern_text)), log)
                 ),
                 SnowflakeType::Varchar,
             )
@@ -576,33 +666,21 @@ pub(crate) fn regexp(
             (
                 format!(
                     "CAST(to_json(regexp_extract_all({text}, {}, {group})) AS JSON)",
-                    string_literal(&format!("{flags}{}", greedy(&pattern_text)), log)
+                    string_literal(&format!("{flags}{}", greedy(pattern_text)), log)
                 ),
                 SnowflakeType::SemiStructured,
             )
         }
-        ("REGEXP_COUNT", options) => {
+        ("REGEXP_INSTR", options) => {
+            let _counted = log.rule(REGEXP_COUNTING);
             let parameters = match options {
-                [] | ["1"] => "",
-                ["1", parameters] => *parameters,
-                _ => return Err(refuse("REGEXP_COUNT from a position other than 1")),
+                [] | ["1"] | ["1", "1"] | ["1", "1", "0"] => "",
+                ["1", "1", "0", parameters] => *parameters,
+                _ => return Err(refuse("REGEXP_INSTR with these parameters")),
             };
-            let flags = extracting_flags(parameters)
-                .ok_or_else(|| refuse("REGEXP_COUNT parameters other than c, i, m and s"))?;
-            let _counted = log.rule(REGEXP_COUNTING);
-            let pattern = string_literal(&format!("{flags}{}", greedy(&pattern_text)), log);
-            (
-                format!(
-                    "(CASE WHEN {} THEN CAST(NULL AS BIGINT) \
-                     ELSE len(regexp_extract_all({text}, {pattern}, 0)) END)",
-                    empty_match_guard(name, &pattern, (construct, site))?
-                ),
-                REGEXP_COUNT_TYPE,
-            )
-        }
-        ("REGEXP_INSTR", []) => {
-            let _counted = log.rule(REGEXP_COUNTING);
-            let read = greedy(&pattern_text);
+            let flags = inline_flags(parameters)
+                .ok_or_else(|| refuse("REGEXP_INSTR parameters other than c, i and s"))?;
+            let read = format!("{flags}{}", greedy(pattern_text));
             let pattern = string_literal(&read, log);
             let prefixed = string_literal(&format!("^((?s:.*?))(?:{read})"), log);
             (
@@ -622,6 +700,78 @@ pub(crate) fn regexp(
         _ => sql,
     };
     Ok(Emitted::new(sql, data_type))
+}
+
+/// Count non-overlapping matches from a character position, or locate the first column-pattern match.
+fn regexp_number(
+    name: &str,
+    (text, pattern): (&str, &str),
+    rest: &[Value],
+    (construct, site): (&Construct, Site<'_>),
+) -> Result<Emitted, Refusal> {
+    let log = site.context.log;
+    let _counted = log.rule(REGEXP_COUNTING);
+    let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
+    let mut result_type = REGEXP_COUNT_TYPE;
+    let (position, parameters) = match (name, rest) {
+        (_, []) => ("1".to_owned(), String::new()),
+        ("REGEXP_COUNT", [position] | [position, _]) => {
+            let flags = match rest.get(1) {
+                None => String::new(),
+                Some(parameters) => {
+                    extracting_flags(&text_literal(parameters, construct, site)?)
+                        .ok_or_else(|| refuse("REGEXP_COUNT parameters other than c, i, m and s"))?
+                }
+            };
+            let position = convert_expression(position, site)?;
+            if !matches!(
+                position.data_type,
+                SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null
+            ) {
+                return Err(refuse("a REGEXP_COUNT position other than an integer"));
+            }
+            if let (
+                SnowflakeType::Number { precision, .. },
+                SnowflakeType::Number {
+                    precision: minimum, ..
+                },
+            ) = (position.data_type, REGEXP_COUNT_TYPE)
+            {
+                result_type = SnowflakeType::Number {
+                    precision: precision.max(minimum),
+                    scale: 0,
+                };
+            }
+            (position.sql, flags)
+        }
+        _ => return Err(refuse("a REGEXP function with these arguments")),
+    };
+    let empty = empty_match_guard(name, "r['q']", (construct, site))?;
+    let result = if matches!(name, "REGEXP_COUNT") {
+        let invalid = raised(&tagged_message(
+            INVALID_PARAMETER_VALUE,
+            &format!("{INVALID_PARAMETER_MESSAGE} Position must be positive"),
+        ));
+        format!(
+            "WHEN r['p'] < 1 THEN CAST({invalid} AS BIGINT) \
+             WHEN r['p'] = 1 AND regexp_full_match(r['q'], '[a-zA-Z0-9][*]') AND NOT contains(r['t'], left(r['q'], 1)) THEN length(r['t']) + 1 \
+             WHEN {empty} THEN CAST(NULL AS BIGINT) \
+             WHEN r['p'] > length(r['t']) THEN 0 \
+             ELSE len(regexp_extract_all(substr(r['t'], CAST(least(r['p'], length(r['t'])) AS BIGINT)), r['q'], 0))"
+        )
+    } else {
+        format!(
+            "WHEN {empty} THEN CAST(NULL AS BIGINT) WHEN regexp_matches(r['t'], r['q']) THEN length(regexp_extract(r['t'], \
+         '^((?s:.*?))(?:' || r['q'] || ')', 1)) + 1 ELSE 0"
+        )
+    };
+    let sql = format!(
+        "list_transform([struct_pack(t := {text}, q := '{parameters}' || {pattern}, \
+         p := {position})], lambda r: CASE \
+         WHEN r['t'] IS NULL OR r['q'] IS NULL OR r['p'] IS NULL THEN NULL {result} END)[1]"
+    );
+    let sql = cast(&sql, result_type, log).map_err(|reason| refuse(&reason))?;
+    Ok(Emitted::new(sql, result_type))
 }
 
 /// REGEXP_SUBSTR whose position, occurrence or group is computed, read as A's receipts record.

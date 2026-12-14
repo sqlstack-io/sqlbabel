@@ -23,7 +23,9 @@ use sqlbabel_blocks::text::main::hex_decoded_text::hex_decoded_text;
 use sqlbabel_blocks::text::main::hex_text::hex_text;
 use sqlbabel_blocks::text::main::title_case::title_case;
 use sqlbabel_diagnostics::classification::models::Construct;
-use sqlbabel_diagnostics::failures::constants::HEX_DECODE_FAILED;
+use sqlbabel_diagnostics::failures::constants::{
+    ARGUMENT_OUT_OF_RANGE, HEX_DECODE_FAILED, INVALID_PARAMETER_VALUE,
+};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -31,6 +33,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::number_text;
+use crate::snowflake::conversion::_helpers::expressions::encodings::binary_digits;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
@@ -465,7 +468,7 @@ pub(crate) fn repeat(
     }
 }
 
-/// HEX_ENCODE(s) and HEX_ENCODE(s, case) with a literal case of 0 or 1.
+/// HEX_ENCODE of text or bytes, with a whole-number case selector.
 pub(crate) fn hex_encode(
     arguments: &[Value],
     construct: &Construct,
@@ -477,27 +480,40 @@ pub(crate) fn hex_encode(
     };
     let _rule = site.context.log.rule(rule);
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
-    let (text, lower) = match arguments {
-        [text] => (text, false),
-        [text, case] => match convert_expression(case, site)?.literal {
-            Some(Literal::Number(case)) if case == HEX_LOWER_CASE => (text, true),
-            Some(Literal::Number(case)) if case == HEX_UPPER_CASE => (text, false),
-            _ => return Err(refuse("HEX_ENCODE with a case other than literal 0 or 1")),
-        },
+    let [text, rest @ ..] = arguments else {
+        return Err(refuse("HEX_ENCODE takes one or two arguments"));
+    };
+    let digits = match binary_operand(text, site)? {
+        Some(bytes) => bytes,
+        None => hex_text(
+            &text_operand(text, construct, site)?,
+            false,
+            site.context.log,
+        ),
+    };
+    let sql = match rest {
+        [] => digits,
+        [case] => {
+            let case = convert_expression(case, site)?;
+            match (&case.literal, case.data_type) {
+                (Some(Literal::Number(n)), _) if n == HEX_LOWER_CASE => format!("lower({digits})"),
+                (Some(Literal::Number(n)), _) if n == HEX_UPPER_CASE => digits,
+                (_, SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null) => format!(
+                    "list_transform([struct_pack(d := {digits}, c := {})], lambda h: CASE \
+                     WHEN h.d IS NULL OR h.c IS NULL THEN NULL WHEN h.c = 0 THEN lower(h.d) \
+                     WHEN h.c = 1 THEN h.d ELSE CAST({} AS VARCHAR) END)[1]",
+                    case.sql,
+                    raised(&tagged_message(
+                        ARGUMENT_OUT_OF_RANGE,
+                        "Numeric value is out of range"
+                    ))
+                ),
+                _ => return Err(refuse("HEX_ENCODE requires a whole-number case")),
+            }
+        }
         _ => return Err(refuse("HEX_ENCODE takes one or two arguments")),
     };
-    if let Some(bytes) = binary_operand(text, site)? {
-        let sql = match lower {
-            true => format!("lower({bytes})"),
-            false => bytes,
-        };
-        return Ok(Emitted::new(sql, SnowflakeType::Varchar));
-    }
-    let text = text_operand(text, construct, site)?;
-    Ok(Emitted::new(
-        hex_text(&text, lower, site.context.log),
-        SnowflakeType::Varchar,
-    ))
+    Ok(Emitted::new(sql, SnowflakeType::Varchar))
 }
 
 /// TO_VARCHAR or TO_CHAR of decoded bytes with a literal UTF-8 format, or None for other values.
@@ -539,7 +555,7 @@ pub(crate) fn decodes_bytes(node: &Value) -> bool {
                 .unwrap_or_default()
                 .to_ascii_uppercase();
             match (name.as_str(), payload.get("args").and_then(Value::as_array)) {
-                (BASE64_DECODER, _) => true,
+                (BASE64_DECODER, Some(arguments)) => arguments.len() == 1,
                 ("SUBSTR" | "SUBSTRING", Some(arguments)) => {
                     arguments.first().is_some_and(decodes_bytes)
                 }
@@ -551,8 +567,8 @@ pub(crate) fn decodes_bytes(node: &Value) -> bool {
     }
 }
 
-/// Decoded bytes as upper-case hex digits, from TRY_BASE64_DECODE_BINARY or SUBSTR; else None.
-fn binary_operand(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+/// Bytes as upper-case hex digits, for byte-aware consumers only.
+pub(super) fn binary_operand(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
     match node_kind(node) {
         Some(("function", payload)) => {
             let name = payload
@@ -563,17 +579,26 @@ fn binary_operand(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusa
             let construct = function_construct(&name);
             let payload = payload_object(payload, &construct)?;
             match (name.as_str(), list(payload, "args")) {
-                (BASE64_DECODER, arguments) => {
+                (BASE64_DECODER, [text]) => {
                     let _rule = site.context.log.rule(BASE64_BINARY);
                     require_understood(payload, &["name", "args"], &construct)?;
-                    let [text] = arguments else {
-                        return Err(outside_conditions(
-                            construct,
-                            "TRY_BASE64_DECODE_BINARY with other than one argument".to_owned(),
-                        ));
-                    };
                     let text = text_operand(text, &construct, site)?;
                     Ok(Some(base64_bytes(&text, site.context.log)))
+                }
+                (
+                    "MD5_BINARY"
+                    | "SHA1_BINARY"
+                    | "SHA2_BINARY"
+                    | "TO_BINARY"
+                    | "TRY_TO_BINARY"
+                    | "HEX_DECODE_BINARY"
+                    | "TRY_HEX_DECODE_BINARY"
+                    | "BASE64_DECODE_BINARY"
+                    | BASE64_DECODER,
+                    arguments,
+                ) => {
+                    require_understood(payload, &["name", "args"], &construct)?;
+                    binary_digits(&name, arguments, &construct, site).map(Some)
                 }
                 ("SUBSTR" | "SUBSTRING", [bytes, start, length @ ..]) if length.len() <= 1 => {
                     bytes_substring_of((bytes, start, length.first()), site)
@@ -678,14 +703,29 @@ pub(crate) fn text_sha2(
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(TEXT_SHA2);
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
-    let text = match arguments {
-        [text] => text,
-        [text, bits] if integer_literal(bits) == Some(SHA2_DEFAULT_BITS) => text,
-        _ => return Err(refuse("SHA2 with a digest size other than 256 bits")),
+    let [text, rest @ ..] = arguments else {
+        return Err(refuse("SHA2 takes one or two arguments"));
     };
     let text = text_operand(text, construct, site)?;
-    Ok(Emitted::new(
-        format!("sha256({text})"),
-        SnowflakeType::Varchar,
-    ))
+    let bits = match rest {
+        [] => SHA2_DEFAULT_BITS,
+        [bits] => match integer_literal(bits) {
+            Some(bits) => bits,
+            None if convert_expression(bits, site)?.data_type == SnowflakeType::Null => 0,
+            None => return Err(refuse("SHA2 with a nonliteral digest size")),
+        },
+        _ => return Err(refuse("SHA2 takes one or two arguments")),
+    };
+    let sql = match bits {
+        SHA2_DEFAULT_BITS => format!("sha256({text})"),
+        224 | 384 | 512 => return Err(refuse("SHA2 with a digest size other than 256 bits")),
+        _ => format!(
+            "CAST({} AS VARCHAR)",
+            raised(&tagged_message(
+                INVALID_PARAMETER_VALUE,
+                &format!("Invalid parameter value: {bits}. Reason: invalid SHA2 digest size")
+            ))
+        ),
+    };
+    Ok(Emitted::new(sql, SnowflakeType::Varchar))
 }

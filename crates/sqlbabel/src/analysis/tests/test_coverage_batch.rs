@@ -849,14 +849,14 @@ fn given_powers_of_ten_when_converting_power_then_the_nearest_double_is_kept() {
             expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
-            description: "another base refuses",
-            sql: "SELECT POWER(3, 3) AS v",
-            expected_outcome: Err("other than the constant 10"),
+            description: "negative bases keep the sign for odd exponents",
+            sql: "SELECT POWER(-3, 3) = -27 AS v",
+            expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
-            description: "a fractional exponent refuses",
-            sql: "SELECT POWER(10, 1.5) AS v",
-            expected_outcome: Err("exponent"),
+            description: "POW accepts fractional exponents",
+            sql: "SELECT POW(9.0, 0.5) = 3 AS v",
+            expected_outcome: Ok("true"),
         },
     ];
     for test_case in test_cases {

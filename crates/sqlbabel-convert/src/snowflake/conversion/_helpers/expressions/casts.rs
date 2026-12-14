@@ -661,6 +661,12 @@ pub(crate) fn to_boolean_call(
         return Err(refuse(format!("{name} with these arguments")));
     };
     let operand = convert_expression(value, site)?;
+    if matches!(operand.data_type, SnowflakeType::Number { .. }) && !name.starts_with("TRY_") {
+        return Ok(Emitted::new(
+            format!("({} <> 0)", operand.sql),
+            SnowflakeType::Boolean,
+        ));
+    }
     if !matches!(
         operand.data_type,
         SnowflakeType::Varchar | SnowflakeType::Null
