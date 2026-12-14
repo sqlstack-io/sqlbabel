@@ -546,7 +546,39 @@ pub(crate) fn compile_error_judgement_for(
     declared: bool,
     with_setup: bool,
 ) -> (bool, bool) {
-    let case = LoadedCase {
+    let case = compile_error_case(declared, with_setup);
+    let recorded = RecordedFailure {
+        environment: None,
+        errno: Some(1003),
+        sqlstate: Some(sqlstate.to_owned()),
+        message: None,
+    };
+    (
+        undeclared_compile_error(&case, Some(&recorded)).is_some(),
+        rejected_at_compile_time(&case, Some(&recorded), &[]),
+    )
+}
+
+/// Whether a refusal for `reason` matches a declared compile error recorded with `message` and no SQLSTATE.
+pub(crate) fn unclassed_rejection_for(
+    dialect: EvidenceDialect,
+    message: &str,
+    reason: &str,
+) -> bool {
+    let mut case = compile_error_case(true, false);
+    case.source_dialect = dialect;
+    let recorded = RecordedFailure {
+        environment: None,
+        errno: None,
+        sqlstate: None,
+        message: Some(message.to_owned()),
+    };
+    rejected_at_compile_time(&case, Some(&recorded), &[reason.to_owned()])
+}
+
+/// A case whose compile error is `declared`, creating a function first `with_setup`.
+fn compile_error_case(declared: bool, with_setup: bool) -> LoadedCase {
+    LoadedCase {
         reference: "orders.toml#order_total".to_owned(),
         description: String::new(),
         category: String::new(),
@@ -580,17 +612,7 @@ pub(crate) fn compile_error_judgement_for(
         effect: None,
         bindings: Vec::new(),
         clock: None,
-    };
-    let recorded = RecordedFailure {
-        environment: None,
-        errno: Some(1003),
-        sqlstate: Some(sqlstate.to_owned()),
-        message: None,
-    };
-    (
-        undeclared_compile_error(&case, Some(&recorded)).is_some(),
-        rejected_at_compile_time(&case, Some(&recorded)),
-    )
+    }
 }
 
 const EFFECT_FILE: &str = r#"
