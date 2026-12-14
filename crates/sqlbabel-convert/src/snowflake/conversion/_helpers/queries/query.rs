@@ -419,22 +419,7 @@ fn convert_select(
             &context,
         ));
     }
-    let plain = list(select, "joins").is_empty() && !scope.grouped;
-    let columns: Vec<ColumnSpec> = outputs
-        .iter()
-        .map(|(name, emitted)| ColumnSpec {
-            holding: emitted.held,
-            untainted: emitted.untainted,
-            sourced: emitted.sourced,
-            leaf_kind: emitted.leaf_kind,
-            utc_offset: emitted.utc_offset,
-            declared_offsets: emitted.declared.clone(),
-            not_null: plain && (emitted.not_null || emitted.literal.is_some()),
-            unordered: emitted.unordered,
-            suffixed: emitted.suffixed,
-            ..ColumnSpec::new(name.clone(), emitted.data_type)
-        })
-        .collect();
+    let columns = projected_columns(&outputs, select, scope.grouped);
     if output.named {
         let refused_because = match !context.free_projections && outer.is_none() {
             false => Some(NESTED_REPEAT),
@@ -519,6 +504,30 @@ fn convert_select(
         ),
         columns,
     ))
+}
+
+/// Types and provenance visible to a query reading these projections.
+fn projected_columns(
+    outputs: &[(String, Emitted)],
+    select: &Payload,
+    grouped: bool,
+) -> Vec<ColumnSpec> {
+    let plain = list(select, "joins").is_empty() && !grouped;
+    outputs
+        .iter()
+        .map(|(name, emitted)| ColumnSpec {
+            holding: emitted.held,
+            untainted: emitted.untainted,
+            sourced: emitted.sourced,
+            leaf_kind: emitted.leaf_kind,
+            utc_offset: emitted.utc_offset,
+            declared_offsets: emitted.declared.clone(),
+            not_null: plain && (emitted.not_null || emitted.literal.is_some()),
+            unordered: emitted.unordered,
+            suffixed: emitted.suffixed,
+            ..ColumnSpec::new(name.clone(), emitted.data_type)
+        })
+        .collect()
 }
 
 /// SELECT DISTINCT items where an unordered array of several distinct elements in a repeated row raises.

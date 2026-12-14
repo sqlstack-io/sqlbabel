@@ -313,7 +313,7 @@ pub(crate) fn order_and_limit(
             query,
             list(order, "expressions"),
             site.context,
-        ));
+        )?);
         sql.push_str(&format!(" ORDER BY {}", items.join(", ")));
     }
     if let Some(count) = row_limit(query, site)? {

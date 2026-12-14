@@ -7,7 +7,7 @@ use crate::semi_structured::_helpers::paths::{joined_path, key_step};
 use crate::semi_structured::constants::{ELEMENT_STEP, JSON_FLATTEN_RECURSIVE, KEY_STEP};
 use crate::semi_structured::models::FlattenMode;
 
-/// INDEX, KEY, PATH, VALUE and THIS at every depth. OUTER also emits a row inside each empty container the mode descends into.
+/// INDEX, KEY, PATH, VALUE and THIS at every depth. OUTER adds a placeholder alongside each empty container the mode descends into.
 pub fn json_flatten_recursive(
     sql: &str,
     (mode, outer): (FlattenMode, bool),
@@ -71,8 +71,6 @@ pub fn json_flatten_recursive(
         FlattenMode::Array => "'ARRAY'",
         FlattenMode::Object => "'OBJECT'",
     };
-    // A root with no children needs one row. A nested empty container already has
-    // its parent's entry; keep that entry and add a second row at the same path.
     format!(
         "SELECT CASE WHEN NOT extra THEN r.\"INDEX\" END AS \"INDEX\", \
          CASE WHEN NOT extra THEN r.\"KEY\" END AS \"KEY\", \

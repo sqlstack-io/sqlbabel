@@ -163,7 +163,21 @@ pub(crate) fn empty_path_order(
     select: &Payload,
     keys: &[Value],
     context: &Context<'_>,
-) -> Option<String> {
+) -> Result<Option<String>, Refusal> {
+    let Some((call, alias)) = ordered_flatten(select, keys) else {
+        return Ok(None);
+    };
+    let args = arguments(call, &function_construct(FLATTEN_NAME))?;
+    Ok((args.recursive && args.keep_empty).then(|| {
+        format!(
+            "{}.\"VALUE\" IS NULL",
+            quoted_identifier(&alias, context.log)
+        )
+    }))
+}
+
+/// The lateral FLATTEN whose PATH is an explicit ordering key on ungrouped rows.
+fn ordered_flatten<'a>(select: &'a Payload, keys: &[Value]) -> Option<(&'a Payload, String)> {
     if select.get("group_by").is_some_and(|group| !group.is_null())
         || select
             .get("distinct")
@@ -184,10 +198,8 @@ pub(crate) fn empty_path_order(
     {
         return None;
     }
-    let args = arguments(call, &function_construct(FLATTEN_NAME)).ok()?;
-    (args.recursive
-        && args.keep_empty
-        && keys.iter().any(|key| {
+    keys.iter()
+        .any(|key| {
             key.pointer("/this/column/table")
                 .and_then(identifier_name)
                 .as_ref()
@@ -197,13 +209,8 @@ pub(crate) fn empty_path_order(
                     .and_then(identifier_name)
                     .as_deref()
                     == Some("PATH")
-        }))
-    .then(|| {
-        format!(
-            "{}.\"VALUE\" IS NULL",
-            quoted_identifier(&alias, context.log)
-        )
-    })
+        })
+        .then_some((call, alias))
 }
 
 /// The input, OUTER, RECURSIVE, MODE and a PATH of dotted keys; PATH with RECURSIVE or OUTER is refused.
