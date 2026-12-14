@@ -165,6 +165,16 @@ pub const INVALID_WEEKDAY: SnowflakeCode = SnowflakeCode {
     errno: 100_059,
     sqlstate: "22007",
 };
+/// Invalid address text.
+pub const INVALID_IP: SnowflakeCode = SnowflakeCode {
+    errno: 260_026,
+    sqlstate: "22018",
+};
+/// A network prefix wider than its address family.
+pub const INVALID_PREFIX: SnowflakeCode = SnowflakeCode {
+    errno: 937,
+    sqlstate: "22023",
+};
 /// Malformed well-known text.
 pub const INVALID_WKT: SnowflakeCode = SnowflakeCode {
     errno: 100_255,
@@ -244,6 +254,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_WEEKDAY, ErrorKind::InvalidArgument),
     (INVALID_PERIOD, ErrorKind::InvalidArgument),
     (INVALID_WKT, ErrorKind::InvalidArgument),
+    (INVALID_IP, ErrorKind::InvalidArgument),
+    (INVALID_PREFIX, ErrorKind::InvalidArgument),
     (INVALID_WKB, ErrorKind::InvalidArgument),
     (BASE64_DECODE_FAILED, ErrorKind::InvalidArgument),
     (FLATTEN_ELEMENT_NOT_ARRAY, ErrorKind::InvalidArgument),

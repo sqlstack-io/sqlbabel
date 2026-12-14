@@ -1402,6 +1402,8 @@ pub const FLOAT_MATH: &str = "rule.float_math";
 pub const VECTOR_METRIC: &str = "rule.vector_metric";
 /// Scalar readers of constructed planar geometries.
 pub const GEOMETRY_READER: &str = "rule.geometry_reader";
+/// Read an address as text or test for NULL.
+pub const IP_TEXT: &str = "rule.ip_text";
 pub(crate) const VECTOR_DIMENSION_LIMIT: u64 = 4096;
 /// Numeric exponentiation.
 pub const POWER_RULE: &str = "rule.power";

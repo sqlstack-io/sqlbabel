@@ -42,6 +42,7 @@ use sqlbabel_semantics::snowflake::typing::main::cast_target::cast_target;
 use sqlbabel_semantics::snowflake::typing::models::{CastTarget, SnowflakeType};
 use sqlbabel_syntax::DataType;
 
+use crate::snowflake::conversion::_helpers::expressions::ip_addresses::ip_text;
 use crate::snowflake::conversion::_helpers::expressions::objects::as_json;
 use crate::snowflake::conversion::_helpers::expressions::operators::is_iso_date;
 use crate::snowflake::conversion::_helpers::expressions::scalar::{
@@ -132,6 +133,13 @@ pub(crate) fn convert_cast(
         return Ok(Emitted::new(bounded(sql, target, log), target.data_type));
     }
     let trying = matches!(construct.name.as_str(), "try_cast");
+    if target.data_type == SnowflakeType::Varchar
+        && !trying
+        && target.max_length.is_none()
+        && let Some(sql) = ip_text(operand_node, site)?
+    {
+        return Ok(Emitted::new(sql, SnowflakeType::Varchar));
+    }
     if target.data_type == SnowflakeType::Varchar
         && !trying
         && let Some(written) = written_array(operand_node, None, site)
@@ -727,6 +735,9 @@ pub(crate) fn to_varchar_call(
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    if let Some(sql) = ip_text(value, site)? {
+        return Ok(Emitted::new(sql, SnowflakeType::Varchar));
+    }
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let operand = convert_held(value, site)?;
     if operand.is_variant_held() && name == VARIANT_TEXT_FUNCTION {
