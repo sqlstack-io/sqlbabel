@@ -7,7 +7,7 @@ use crate::cli::_helpers::convert_command::{
     postgres_report, refused_session, sqlite_report,
 };
 use crate::cli::_helpers::project::project_choices;
-use crate::cli::constants::{BIND_DIALECT_ERROR, TARGET_ERROR};
+use crate::cli::constants::{BIND_DIALECT_ERROR, TARGET_ERROR, VIEW_DIALECT_ERROR};
 use crate::cli::models::{ConvertArguments, ConvertReport, SourceDialect, TargetDialect};
 use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
 use sqlbabel_convert::snowflake::session::main::parse_session::parse_session;
@@ -17,6 +17,9 @@ use sqlbabel_convert::snowflake::session::main::session_conversion_options::sess
 pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertReport, String> {
     if !arguments.bindings.is_empty() && arguments.dialect != SourceDialect::Sqlite {
         return Err(BIND_DIALECT_ERROR.to_owned());
+    }
+    if arguments.view && arguments.dialect != SourceDialect::Duckdb {
+        return Err(VIEW_DIALECT_ERROR.to_owned());
     }
     if (arguments.dialect == SourceDialect::Duckdb) != (arguments.target == TargetDialect::Bigquery)
     {

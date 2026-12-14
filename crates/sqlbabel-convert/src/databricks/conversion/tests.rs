@@ -32,6 +32,8 @@ mod test_queries;
 mod test_raises;
 #[path = "tests/test_search.rs"]
 mod test_search;
+#[path = "tests/test_sessions.rs"]
+mod test_sessions;
 #[path = "tests/test_statement_keys.rs"]
 mod test_statement_keys;
 #[path = "tests/test_type_names.rs"]

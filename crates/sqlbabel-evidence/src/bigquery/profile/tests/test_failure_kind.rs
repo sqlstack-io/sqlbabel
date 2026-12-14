@@ -35,6 +35,12 @@ fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_n
             expected_kind: Some(ErrorKind::NumericOverflow),
         },
         FailureKindTestCase {
+            description: "a temporary JavaScript function throwing DuckDB's out-of-range error is a numeric overflow, after the Error: JavaScript prints",
+            reason: "invalidQuery",
+            message: "Error: Out of Range Error: lcm value is out of range at sqlbabel_lcm(INT64, INT64) line 20, columns 36-37",
+            expected_kind: Some(ErrorKind::NumericOverflow),
+        },
+        FailureKindTestCase {
             description: "an array position beyond the array is an invalid argument",
             reason: "invalidQuery",
             message: "Array index 3 is out of bounds (overflow)",

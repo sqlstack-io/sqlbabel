@@ -7,8 +7,12 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::duckdb::conversion::_helpers::effects::catalog::{Catalog, object_name, path};
 use crate::duckdb::conversion::_helpers::effects::statements::effect_statement;
-use crate::duckdb::conversion::_helpers::support::tree::refused;
-use crate::duckdb::conversion::constants::{DEFAULT_CATALOG, DEFAULT_DATASET, MAX_TREE_DEPTH};
+use crate::duckdb::conversion::_helpers::support::javascript::{called_helpers, ported};
+use crate::duckdb::conversion::_helpers::support::tree::{refused, refused_function};
+use crate::duckdb::conversion::constants::{
+    DEFAULT_CATALOG, DEFAULT_DATASET, JAVASCRIPT_EFFECT_REFUSAL, JAVASCRIPT_VIEW_REFUSAL,
+    MAX_TREE_DEPTH,
+};
 use crate::duckdb::conversion::models::{ConvertedEffect, DuckdbOptions};
 
 /// Converts the setup, then the statements under test, each knowing the tables, views and schemas the ones before it made, then each probe: the rows of a table or view that exists both after the setup and after the statements, as the replay reads it before and after them.
@@ -67,7 +71,15 @@ fn converted(
         })?;
         let (sql, next) = effect_statement(&node, &catalog, (log, options))?;
         match parse_strict(&sql) {
-            Ok(parsed) if parsed.gaps.is_empty() && parsed.statements.len() == 1 => {}
+            Ok(parsed) if parsed.gaps.is_empty() && parsed.statements.len() == 1 => {
+                if let Some((helper, _)) = called_helpers(&parsed.statements[0]).first() {
+                    let reason = match tree {
+                        Expression::CreateView(_) => JAVASCRIPT_VIEW_REFUSAL,
+                        _ => JAVASCRIPT_EFFECT_REFUSAL,
+                    };
+                    return Err(refused_function(ported(helper), reason.to_owned()));
+                }
+            }
             _ => {
                 return Err(refused(
                     "statement",

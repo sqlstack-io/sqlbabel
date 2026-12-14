@@ -17,12 +17,15 @@ use crate::bigquery::journal::constants::{
 };
 use crate::bigquery::journal::models::{JournalColumn, JournalFailure, JournalRow};
 use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
+use crate::clock::constants::MICROSECOND_DIGITS;
 use crate::constants::{EVIDENCE_FORMAT, METADATA_EXTENSION};
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
 use crate::pending::models::PendingCase;
 use crate::results::main::content_sha256::content_sha256;
-use crate::results::models::{RecordedFailure, RecordedOutcome, ResultMetadata, WarehouseColumn};
+use crate::results::models::{
+    ClockReadings, RecordedFailure, RecordedOutcome, ResultMetadata, WarehouseColumn,
+};
 
 /// A result ready to write: its metadata and, for rows, its Arrow file.
 pub(crate) struct Imported {
@@ -68,7 +71,8 @@ pub(crate) fn imported(
         (SUCCEEDED, None) => {
             let (arrow, rows) = text_arrow((&row.columns, &row.rows), row.row_count)?;
             let digest = Some(content_sha256(&arrow));
-            let metadata = metadata((case, row), None, (digest, engine_version));
+            let mut metadata = metadata((case, row), None, (digest, engine_version));
+            metadata.clock = clock_readings(case, row)?;
             if let Some(Err(error)) = bigquery_evidence().recorded_result(&metadata, &rows) {
                 return Err(error.to_string());
             }
@@ -77,7 +81,7 @@ pub(crate) fn imported(
                 arrow: Some(arrow),
             })
         }
-        (FAILED, Some(error)) => {
+        (FAILED, Some(error)) if case.clock.is_none() && row.clock.is_none() => {
             let failure = recorded_failure(error)?;
             Ok(Imported {
                 metadata: metadata((case, row), Some(failure), (None, engine_version)),
@@ -85,6 +89,30 @@ pub(crate) fn imported(
             })
         }
         (state, _) => Err(format!("the statement ended {state}")),
+    }
+}
+
+/// BigQuery reports every time, datetime and timestamp to microsecond precision.
+fn clock_readings(case: &PendingCase, row: &JournalRow) -> Result<Option<ClockReadings>, String> {
+    match (case.clock, row.clock) {
+        (None, None) => Ok(None),
+        (Some(_), Some(clock)) if clock.before_micros <= clock.after_micros => {
+            Ok(Some(ClockReadings {
+                before_micros: clock.before_micros,
+                after_micros: clock.after_micros,
+                precisions: row
+                    .columns
+                    .iter()
+                    .map(|column| {
+                        matches!(column.type_name.as_str(), "TIME" | "DATETIME" | "TIMESTAMP")
+                            .then_some(MICROSECOND_DIGITS)
+                    })
+                    .collect(),
+            }))
+        }
+        (Some(_), Some(_)) => Err("the clock readings are reversed".to_owned()),
+        (Some(_), None) => Err("the clock case has no clock readings".to_owned()),
+        (None, Some(_)) => Err("a case without a clock bound has clock readings".to_owned()),
     }
 }
 

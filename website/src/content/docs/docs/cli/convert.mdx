@@ -189,6 +189,8 @@ SQL that does not parse, or that Snowflake rejects, is refused with the same cod
 | `--overrides <path>` | [Replacements](/docs/policy/#replace): a `FUNCTION()` file, or a directory of them, each with `replaces` and `dialect duckdb`. Replaces the project's `overrides/` folder. |
 | `--verified-override NAME=SHA256` | An override verified for the body with that hash, as `convert --json` reports. |
 | `--bind MARKER=LITERAL` | A SQLite parameter's value, written in place of its marker. Repeatable; `--dialect sqlite` only. See [Binding SQLite parameters](#binding-sqlite-parameters). |
+| `--target duckdb\|bigquery` | The dialect to write. Default `duckdb`; `bigquery` takes `--dialect duckdb` only. |
+| `--view` | The SQL becomes a view's body. A view cannot call a temporary function, so conversion refuses what needs one. `--dialect duckdb --target bigquery` only. |
 | `--compact` | Print each statement on one line instead, in the JSON report too. |
 | `--no-bind-check` | Skip DuckDB's parse and bind of the converted SQL, often the larger part of the conversion time, for callers that run the SQL and handle DuckDB's errors. The check only catches SQLBabel bugs, converted SQL that DuckDB cannot bind; without it, such SQL is reported as converted and fails when run. The other checks and refusals are unchanged. |
 | `--max-call-depth <n>` | Refuse function calls nested more than `n` deep, as for [`check`](/docs/cli/check/#options). Default `256`, at most `512`. `run`, `function` and `census` take it too. |
@@ -217,13 +219,16 @@ With `--json`, `convert` prints one object:
   "warnings": [],
   "python_functions": [],
   "macros": [],
+  "setup": [],
   "overrides": []
 }
 ```
 
 `sql` is laid out as the text output prints it, or on one line with `--compact`. `macros` lists
 the statements to run first, in order: those creating the [helper macros](/docs/helper-macros/)
-the SQL calls, then your override macros. The text output prints them ahead of the SQL. A refusal in
+the SQL calls, then your override macros. `setup` lists the temporary functions BigQuery SQL from
+`--target bigquery` calls, each defined once, to run first in the same script. The text output prints
+both ahead of the SQL. A refusal in
 `refusals` carries the same [diagnostic fields](/docs/diagnostics/overview/#json-output).
 
 ## Exit status

@@ -9,6 +9,19 @@ pub const POLICY_TEXT: &str = include_str!("../../policy-duckdb.toml");
 /// One entry per `[divergences.<name>]` of `policy-duckdb.toml`, in its order.
 pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {
+        name: "gamma_rounding",
+        title: "Gamma and log gamma can differ in the last bits",
+        differs: "BigQuery uses a temporary function for gamma and lgamma that can round a \
+                  DOUBLE differently from DuckDB.",
+        details: Some(
+            "Conversion accepts these functions only as direct result columns without DISTINCT. \
+             The recorded comparisons allow up to 16 units in the last place for those columns.",
+        ),
+        fine_when: "You only need rounded values well away from a rounding boundary.",
+        wrong_when: "You need an exact match: BigQuery can return a nearby value, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "float_raise",
         title: "BigQuery raises where DuckDB returns an infinity or NaN",
         differs: "BigQuery raises on a FLOAT64 overflow and on an argument outside a function's \

@@ -105,13 +105,20 @@ required = ["effect"]
 CREATE_TABLE = "BigQuery reports no affected rows for CREATE TABLE ... CLONE or COPY; DuckDB reports the rows it copied. The table probes compare the rows stored."
 CREATE_TABLE_AS_SELECT = "BigQuery reports no affected rows for CREATE TABLE ... AS a query; DuckDB reports the rows it stored. The table probes compare the rows stored."
 
+[divergences.current_time]
+constructs = ["fn:CURRENT_DATE", "fn:CURRENT_DATETIME", "fn:CURRENT_TIME", "fn:CURRENT_TIMESTAMP"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "BigQuery reads the instant at the start of the statement, or the start of an explicit transaction. DuckDB reads its transaction start. The engines can run at different times, so clock values and comparisons that depend on them can differ. The converted SQL uses UTC unless a time zone is given."
+
 # A region name's value comes from a tz database release: BigQuery's from its own, DuckDB's from its
 # ICU's. Releases change a region's rules when its government changes them, so the two can give
 # instants an hour or more apart with no error. Refusing zone_rules, or --strict, refuses a statement
 # that reads a region name or a zone from the data; UTC and fixed offsets still convert.
 
 [divergences.zone_rules]
-constructs = ["fn:TIMESTAMP", "fn:DATETIME", "fn:DATE", "fn:TIME", "fn:STRING", "fn:FORMAT_TIMESTAMP", "fn:PARSE_TIMESTAMP", "fn:TIMESTAMP_TRUNC", "fn:DATE_TRUNC", "node:extract", "node:cast", "node:literal"]
+constructs = ["fn:TIMESTAMP", "fn:DATETIME", "fn:DATE", "fn:TIME", "fn:STRING", "fn:FORMAT_TIMESTAMP", "fn:PARSE_TIMESTAMP", "fn:TIMESTAMP_TRUNC", "fn:DATE_TRUNC", "fn:CURRENT_DATE", "fn:CURRENT_DATETIME", "fn:CURRENT_TIME", "node:extract", "node:cast", "node:literal"]
 replay = "warn"
 default = "allow"
 failure = "value"

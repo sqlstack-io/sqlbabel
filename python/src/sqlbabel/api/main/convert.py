@@ -33,6 +33,8 @@ def convert(
         "max_call_depth": chosen.max_call_depth,
         "no_bind_check": not chosen.bind_check,
         "dialect": chosen.dialect,
+        "target": chosen.target,
+        "view": chosen.view,
     }
     result: dict[str, Any] = loaded(lambda: convert_json(sql, json.dumps(request), path))
     report: dict[str, Any] = result["report"]
@@ -48,4 +50,5 @@ def convert(
         notes=tuple(report["notes"]),
         rendered=result["rendered"],
         report=report,
+        setup=tuple(report["setup"]),
     )

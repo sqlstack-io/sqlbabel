@@ -199,7 +199,7 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         ));
     }
     if target == BigqueryType::Json
-        && value.data_type != BigqueryType::Json
+        && !matches!(value.data_type, BigqueryType::Json | BigqueryType::Null)
         && field(node, "inferred_type").is_null()
     {
         return Err(missing(

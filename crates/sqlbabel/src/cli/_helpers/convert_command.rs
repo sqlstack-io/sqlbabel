@@ -1,6 +1,7 @@
 //! `sqlbabel convert`, `check`, `explain` and `run`: DuckDB SQL for Snowflake SQL, its problems, its codes, and its rows.
 
 use clap::ValueEnum;
+use std::cell::RefCell;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::ExitCode;
@@ -285,8 +286,9 @@ pub(crate) fn convert_command(
         true => serde_json::to_string_pretty(&report).unwrap_or_default() + "\n",
         false if report.converted => highlight_sql(
             &(report
-                .macros
+                .setup
                 .iter()
+                .chain(&report.macros)
                 .map(|statement| format!("{statement};\n"))
                 .collect::<String>()
                 + &report.sql
@@ -354,6 +356,7 @@ fn run_printed(arguments: &RunArguments, palette: &Palette) -> RunPrinted {
         bindings: Vec::new(),
         compact: true,
         no_bind_check: false,
+        view: false,
         verbose: false,
         output: OutputArguments {
             format: OutputFormat::Text,
@@ -803,6 +806,7 @@ fn empty_report() -> ConvertReport {
         warnings: Vec::new(),
         python_functions: Vec::new(),
         macros: Vec::new(),
+        setup: Vec::new(),
         overrides: Vec::new(),
     }
 }
@@ -911,6 +915,7 @@ pub(crate) fn analysis_report(
             .collect(),
         python_functions: python_functions(&provenance.divergences, schema)?,
         macros,
+        setup: Vec::new(),
         overrides: override_listings(options),
         divergences: listed(provenance.divergences),
         assumptions,
@@ -1019,10 +1024,15 @@ pub(crate) fn duckdb_report(
     let options = DuckdbOptions {
         case_mapping: !choices.refused.contains(CASE_MAPPING_DIVERGENCE),
         json_number_text: !choices.refused.contains(JSON_NUMBER_TEXT_DIVERGENCE),
+        view: arguments.view,
     };
-    let report = dialect_report(arguments, sql, &DUCKDB_REPORTING, || {
+    let setup = RefCell::new(Vec::new());
+    let mut report = dialect_report(arguments, sql, &DUCKDB_REPORTING, || {
         let query = |sql: &str| {
-            analyze_duckdb(sql, options).map(|converted| (converted.sql, converted.provenance))
+            analyze_duckdb(sql, options).map(|converted| {
+                setup.replace(converted.setup);
+                (converted.sql, converted.provenance)
+            })
         };
         Ok(converted_script(
             sql,
@@ -1030,6 +1040,9 @@ pub(crate) fn duckdb_report(
             (&query, &DUCKDB_SCRIPTS.effects),
         ))
     })?;
+    if report.converted {
+        report.setup = setup.into_inner();
+    }
     Ok(with_json_number_note(with_case_note(report), options))
 }
 
