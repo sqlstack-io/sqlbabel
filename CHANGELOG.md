@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.83.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.82.0...v0.83.0) (2026-12-14)
+
+
+### Features
+
+* **snowflake:** convert calendar, period, spatial, vector and IP expressions ([#722](https://github.com/sqlstack-io/sqlbabel/issues/722)) ([fb46ddd](https://github.com/sqlstack-io/sqlbabel/commit/fb46ddd5e3d40f55da61c88572f596af3d4ee51c))
+
 ## [0.82.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.81.0...v0.82.0) (2026-12-14)
 
 
