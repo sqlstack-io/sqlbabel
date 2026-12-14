@@ -1,0 +1,98 @@
+"""Report the syntax and translation baselines separately."""
+
+import json
+import tomllib
+from collections import Counter
+from pathlib import Path
+
+from scripts.compatibility._helpers.counts import fraction, query_counts, read_cases, witnesses
+from scripts.compatibility._helpers.inputs import (
+    case_index,
+    digest,
+    exclusions,
+    pinned_snapshot,
+    versions,
+)
+from scripts.compatibility.constants import (
+    ABSENT,
+    RESULTS_FORMAT,
+    SNOWFLAKE,
+    SYNTAX_FORMAT,
+)
+from scripts.compatibility.exceptions import InputMismatch
+from scripts.compatibility.types import Row
+
+
+def report(dialect: str) -> Row:
+    suffix: str = "" if dialect == SNOWFLAKE else "-" + dialect
+    root: Path = Path("coverage/translation" + suffix)
+    syntax: Path = Path("coverage/syntax" + suffix)
+    policy: Path = Path(f"crates/sqlbabel-policy/policy{suffix}.toml")
+    pin: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"][dialect]
+    snapshot: Path = pinned_snapshot(dialect=dialect, pin=pin)
+    inputs: Row = versions(syntax=syntax, root=root, policy=policy, pin=pin)
+    catalogue: Row = json.loads((syntax / "baseline.json").read_text())
+    baseline: Row = json.loads((root / "results-baseline.json").read_text())
+    active: set[str] = {form for form, state in catalogue["forms"].items() if state != ABSENT}
+    if baseline["format"] != RESULTS_FORMAT or catalogue["format"] != SYNTAX_FORMAT:
+        raise InputMismatch("unsupported baseline format")
+    if active != baseline["forms"].keys() or any(
+        digest(syntax / path) != sha for path, sha in catalogue["catalogue_files"].items()
+    ):
+        raise InputMismatch("catalogue and baselines disagree")
+    hashes: list[Row] = case_index(dialect=dialect, snapshot=snapshot, syntax=syntax, policy=policy)
+    cases: dict[str, Row] = read_cases(
+        results=snapshot / "convert" / dialect / "results",
+        hashes=hashes,
+        outcomes=baseline["statements"],
+    )
+    obligations: list[Row] = []
+    for file in sorted((root / "obligations").glob("*.toml")):
+        obligations.extend(tomllib.loads(file.read_text())["obligation"])
+    direct: dict[str, Row] = witnesses(baseline=baseline, obligations=obligations, cases=cases)
+    eligible: int = len(active) - len(baseline["not_translatable"])
+    states: Counter[str] = Counter(baseline["forms"].values())
+    return {
+        "format": "sqlbabel-compatibility/1",
+        "source": dialect,
+        "target": "duckdb",
+        "inputs": {**inputs, "catalogue_commit": catalogue["catalogue_commit"]},
+        "syntax_verified": fraction(
+            numerator=list(catalogue["forms"].values()).count("verified"), denominator=len(active)
+        ),
+        "reviewed_exclusions": exclusions(root=root, baseline=baseline),
+        "states": dict(states),
+        "strict": fraction(numerator=states["matching"], denominator=eligible),
+        "direct_nonempty": fraction(numerator=len(direct), denominator=eligible),
+        "queries": query_counts(cases),
+        "witnesses": direct,
+        "cases": cases,
+    }
+
+
+def render(data: Row) -> str:
+    queries: Row = data["queries"]
+    lines: list[str] = [
+        f"{data['source']} → DuckDB ({data['format']})",
+        json.dumps(data["inputs"], sort_keys=True),
+    ]
+    for label, value in [
+        ("Verified syntax", data["syntax_verified"]),
+        ("Strict forms", data["strict"]),
+        ("Forms with a nonempty witness", data["direct_nonempty"]),
+        ("Matching row cases", queries["matching"]),
+    ]:
+        percent: str = "n/a" if value["percent"] is None else f"{value['percent']}%"
+        lines.append(f"{label}: {value['count']}/{value['total']} ({percent})")
+    lines.extend(
+        [
+            f"Form states: {data['states']}",
+            f"Source outcomes: {queries['sources']}",
+            f"Row outcomes: {queries['row_outcomes']}",
+            f"Empty matches: {queries['empty_matches']}; "
+            f"distinct row hashes: {queries['distinct_row_hashes']}",
+        ]
+    )
+    for group in data["reviewed_exclusions"]:
+        lines.append(f"Excluded: {group['id']} ({len(group['forms'])}): {group['reason']}")
+    return "\n".join(lines)
