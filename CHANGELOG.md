@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.81.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.80.0...v0.81.0) (2026-12-14)
+
+
+### Features
+
+* **snowflake:** preserve lateral input identity and convert array and variant operations ([#717](https://github.com/sqlstack-io/sqlbabel/issues/717)) ([8dfc03c](https://github.com/sqlstack-io/sqlbabel/commit/8dfc03ca79a250b770cdc5ad9b622c1b8256cfef))
+
 ## [0.80.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.79.0...v0.80.0) (2026-12-14)
 
 
