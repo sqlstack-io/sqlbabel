@@ -89,7 +89,7 @@ fn collected_conversion(
         qualifiers: &tracks.qualifiers,
         free_projections: false,
         fixture_body: false,
-        sequence_input: false,
+        sequence_input: None,
     };
     let (result, found) = collected(|| convert_query(&tree, None, &context, true));
     let refusal = typed

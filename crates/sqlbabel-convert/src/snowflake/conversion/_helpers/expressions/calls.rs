@@ -76,7 +76,7 @@ use crate::snowflake::conversion::_helpers::expressions::text_scalars::text_scal
 use crate::snowflake::conversion::_helpers::expressions::text_search::charindex_call;
 use crate::snowflake::conversion::_helpers::expressions::variants::variant_function;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
+use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, SequenceInput};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, field, flag, function_construct, integer_literal, list, node_construct, node_kind,
@@ -122,16 +122,12 @@ fn generator_sequence(
             format!("{name} in a query level not reading only a generator"),
         ));
     };
-    let Some(column) = relation
-        .columns
-        .iter()
-        .find(|column| column.name == GENERATOR_SEQUENCE_COLUMN)
-    else {
+    if site.context.sequence_input != Some(SequenceInput::Generator) {
         return Err(outside_conditions(
             construct.clone(),
             format!("{name} over a relation other than a generator"),
         ));
-    };
+    }
     let (precision, wrap) = match name {
         "SEQ1" => (3, Some(i32::from(i8::MAX) + 1)),
         "SEQ2" => (5, Some(i32::from(i16::MAX) + 1)),
@@ -145,7 +141,7 @@ fn generator_sequence(
     let read = format!(
         "{}.{}",
         quoted_identifier(&relation.alias, log),
-        quoted_identifier(&column.name, log)
+        quoted_identifier(GENERATOR_SEQUENCE_COLUMN, log)
     );
     let read = match wrap {
         Some(bound) if signed => format!("(({read} + {bound}) % {} - {bound})", bound * 2),

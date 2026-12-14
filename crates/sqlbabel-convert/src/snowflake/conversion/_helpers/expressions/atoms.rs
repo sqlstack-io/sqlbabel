@@ -22,7 +22,9 @@ use crate::snowflake::conversion::_helpers::support::collecting::{
     collecting, guessed, opaque_in_scope, placeholder,
 };
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
-use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal, Scope, resolve};
+use crate::snowflake::conversion::_helpers::support::scope::{
+    Emitted, Literal, Scope, SequenceInput, resolve,
+};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_NUMBER, LITERAL_STRING, Payload, field, identifier_name, node_construct, node_kind,
@@ -89,7 +91,7 @@ pub(crate) fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
 
 /// A qualified reference to the current lateral function's SEQ. Its number is not observable in a null test or a count.
 pub(crate) fn lateral_sequence(node: &Value, site: Site<'_>) -> bool {
-    if !site.context.sequence_input {
+    if site.context.sequence_input != Some(SequenceInput::Lateral) {
         return false;
     }
     let [_, lateral] = site.scope.relations.as_slice() else {
