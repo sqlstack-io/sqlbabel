@@ -352,26 +352,29 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         &construct,
     )?;
     let right = field(payload, "right", &construct)?;
-    let patterns: Vec<&Value> = match payload.get("quantifier").and_then(Value::as_str) {
+    let quantifier = payload.get("quantifier").and_then(Value::as_str);
+    let patterns: Vec<&Value> = match quantifier {
         None => vec![right],
-        Some(LIKE_ANY) if flag(payload, "negated") => {
+        Some(LIKE_ANY | "ALL") if flag(payload, "negated") => {
             return Err(outside_conditions(
                 construct,
-                "NOT LIKE ANY or NOT ILIKE ANY written infix".to_owned(),
+                "a negated LIKE or ILIKE pattern list written infix".to_owned(),
             ));
         }
-        Some(LIKE_ANY) => match node_kind(right) {
-            Some((TUPLE_KIND, tuple)) => tuple
-                .get("expressions")
-                .and_then(Value::as_array)
-                .map(|items| items.iter().collect())
-                .unwrap_or_default(),
-            _ => vec![right],
-        },
+        Some(LIKE_ANY | "ALL") if kind != ILIKE_KIND || quantifier == Some(LIKE_ANY) => {
+            match node_kind(right) {
+                Some((TUPLE_KIND, tuple)) => tuple
+                    .get("expressions")
+                    .and_then(Value::as_array)
+                    .map(|items| items.iter().collect())
+                    .unwrap_or_default(),
+                _ => vec![right],
+            }
+        }
         Some(_) => {
             return Err(outside_conditions(
                 construct,
-                "a LIKE quantifier other than ANY".to_owned(),
+                "a quantifier other than LIKE ANY, LIKE ALL or ILIKE ANY".to_owned(),
             ));
         }
     };
@@ -461,8 +464,13 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         true => "NOT ",
         false => "",
     };
+    let joiner = if matches!(quantifier, Some("ALL")) {
+        " AND "
+    } else {
+        " OR "
+    };
     Ok(Emitted::new(
-        format!("({negation}({}))", matches.join(" OR ")),
+        format!("({negation}({}))", matches.join(joiner)),
         SnowflakeType::Boolean,
     ))
 }

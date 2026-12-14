@@ -24,6 +24,7 @@ use crate::snowflake::conversion::_helpers::expressions::temporal_functions::dat
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
+use crate::snowflake::conversion::_helpers::support::tree::identifier_name;
 
 use crate::snowflake::conversion::constants::{
     BITMAP_WIDTH, BITWISE, BOOL_SCALAR, BUCKET_RULE, FACTORIAL_PRECISION, FACTORIAL_RULE,
@@ -465,7 +466,60 @@ pub(crate) fn bitwise(
     ))
 }
 
-/// ROUND to literal places, CEIL, FLOOR and TRUNC of a NUMBER or FLOAT, typed as recorded.
+/// Normalize ROUND's named arguments without treating names as positional hints.
+fn named_round(arguments: &[Value]) -> Option<Vec<&Value>> {
+    let mut expr = None;
+    let mut scale = None;
+    let mut mode = None;
+    for argument in arguments {
+        let named = argument.get("named_argument")?;
+        let slot = match identifier_name(named.get("name")?)?.as_str() {
+            "EXPR" => &mut expr,
+            "SCALE" => &mut scale,
+            "ROUNDING_MODE" => &mut mode,
+            _ => return None,
+        };
+        if slot.replace(named.get("value")?).is_some() {
+            return None;
+        }
+    }
+    let mut parts = vec![expr?, scale?];
+    parts.extend(mode);
+    Some(parts)
+}
+
+/// Compute in units of the input's least significant digit, with signed integer division toward zero.
+fn scaled_number(name: &str, value: &str, scale: u8, places: &str) -> String {
+    let step = match name {
+        "CEIL" => "CASE WHEN v % d > 0 THEN 1 ELSE 0 END",
+        "FLOOR" => "CASE WHEN v % d < 0 THEN -1 ELSE 0 END",
+        "ROUND" => "CASE WHEN d > 1 AND abs(v % d) >= d // 2 THEN sign(v) ELSE 0 END",
+        _ => "0",
+    };
+    let unit = if scale == 0 {
+        "1".to_owned()
+    } else {
+        format!("0.{}1", "0".repeat(usize::from(scale) - 1))
+    };
+    let overflow = raised(&tagged_message(
+        sqlbabel_diagnostics::failures::constants::NUMBER_OUT_OF_RANGE,
+        "Numeric value out of range",
+    ));
+    let far = match name {
+        "CEIL" => format!("CASE WHEN v > 0 THEN {overflow} ELSE 0 END"),
+        "FLOOR" => format!("CASE WHEN v < 0 THEN {overflow} ELSE 0 END"),
+        _ => "0".to_owned(),
+    };
+    format!(
+        "list_transform([CAST(replace(CAST({value} AS VARCHAR), '.', '') AS HUGEINT)], lambda v: \
+        list_transform([{places}], lambda p: CASE WHEN v IS NULL OR p IS NULL THEN NULL \
+        WHEN p < {scale} - 38 THEN {far} ELSE \
+        list_transform([CAST('1' || repeat('0', CAST(greatest(0, {scale} - p) AS BIGINT)) AS HUGEINT)], \
+        lambda d: CAST((v // d + ({step})) * d AS DECIMAL(38,0)) * {unit})[1] END)[1])[1]"
+    )
+}
+
+/// ROUND, CEIL, FLOOR and TRUNC of a NUMBER or FLOAT, typed as recorded.
 pub(crate) fn rounding(
     name: &str,
     arguments: &[Value],
@@ -474,16 +528,47 @@ pub(crate) fn rounding(
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(ROUNDING);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
+    let arguments = if name == ROUND_FUNCTION
+        && arguments
+            .iter()
+            .any(|arg| arg.get("named_argument").is_some())
+    {
+        named_round(arguments).ok_or_else(|| {
+            refuse("ROUND needs EXPR and SCALE, with optional ROUNDING_MODE".to_owned())
+        })?
+    } else {
+        arguments.iter().collect()
+    };
     let places_of = |places: &Value| {
         literal_places(places)
             .ok_or_else(|| refuse(format!("{name} to places other than a literal integer")))
     };
-    let (value, places, half_to_even) = match (name, arguments) {
+    let (value, places, half_to_even) = match (name, arguments.as_slice()) {
         (_, [value]) => (value, 0_i32, false),
         ("TRUNC" | "TRUNCATE", [value, unit]) if text_literal(unit, site)? => {
             return date_trunc(unit, value, construct, site);
         }
-        ("ROUND" | "TRUNC" | "TRUNCATE", [value, places]) => (value, places_of(places)?, false),
+        (_, [value, places]) if literal_places(places).is_none() => {
+            let operand = convert_expression(value, site)?;
+            let places = convert_expression(places, site)?;
+            let (SnowflakeType::Number { scale, .. }, SnowflakeType::Number { scale: 0, .. }) =
+                (operand.data_type, places.data_type)
+            else {
+                return Err(refuse(format!(
+                    "{name} with a computed scale requires a NUMBER and a whole scale"
+                )));
+            };
+            let result = SnowflakeType::Number {
+                precision: MAX_PRECISION,
+                scale,
+            };
+            let sql = scaled_number(name, &operand.sql, scale, &places.sql);
+            return Ok(Emitted::new(
+                cast(&sql, result, site.context.log).map_err(refuse)?,
+                result,
+            ));
+        }
+        (_, [value, places]) => (value, places_of(places)?, false),
         ("ROUND", [value, places, mode]) => {
             let half_to_even = match convert_expression(mode, site)?.literal {
                 Some(Literal::Text(mode)) if mode == HALF_TO_EVEN => true,
@@ -518,7 +603,7 @@ pub(crate) fn rounding(
         )),
         SnowflakeType::Float if places > 0 => Ok(Emitted::new(
             format!(
-                "(trunc(CAST({} AS DOUBLE) * CAST(1e{places} AS DOUBLE)) / CAST(1e{places} AS DOUBLE) \
+                "({function}(CAST({} AS DOUBLE) * CAST(1e{places} AS DOUBLE)) / CAST(1e{places} AS DOUBLE) \
                  + 0.0)",
                 operand.sql
             ),
@@ -526,7 +611,7 @@ pub(crate) fn rounding(
         )),
         SnowflakeType::Float if places < 0 => Ok(Emitted::new(
             format!(
-                "(trunc(CAST({} AS DOUBLE) / CAST(1e{} AS DOUBLE)) * CAST(1e{} AS DOUBLE) + 0.0)",
+                "({function}(CAST({} AS DOUBLE) / CAST(1e{} AS DOUBLE)) * CAST(1e{} AS DOUBLE) + 0.0)",
                 operand.sql, -places, -places
             ),
             SnowflakeType::Float,
@@ -547,11 +632,15 @@ pub(crate) fn rounding(
                 },
                 false => operand.data_type,
             };
-            let sql = format!(
-                "{function}({}{})",
-                operand.sql,
-                places_argument(name, places)
-            );
+            let sql = if matches!(name, "CEIL" | "FLOOR") && places != 0 {
+                scaled_number(name, &operand.sql, scale, &places.to_string())
+            } else {
+                format!(
+                    "{function}({}{})",
+                    operand.sql,
+                    places_argument(name, places)
+                )
+            };
             Ok(Emitted::new(
                 cast(&sql, result, site.context.log).map_err(refuse)?,
                 result,

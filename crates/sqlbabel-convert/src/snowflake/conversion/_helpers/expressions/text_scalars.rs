@@ -104,12 +104,7 @@ pub(crate) fn text_scalar(
                 .map(text)
                 .transpose()?
                 .unwrap_or_else(|| "' '".to_owned());
-            let tokens = format!(
-                "list_transform([row({s}, {delimiters})], lambda p: list_filter(CASE \
-                 WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL WHEN p[2] = '' THEN [p[1]] \
-                 ELSE string_split_regex(p[1], '[' || regexp_escape(p[2]) || ']') END, \
-                 lambda t: t <> ''))[1]"
-            );
+            let tokens = split_tokens(&s, &delimiters);
             if matches!(name, "STRTOK_TO_ARRAY") {
                 semi_structured(format!("to_json({tokens})"))
             } else {
@@ -125,6 +120,16 @@ pub(crate) fn text_scalar(
         _ => return Err(refuse(format!("{name} with these arguments"))),
     };
     Ok(result)
+}
+
+/// STRTOK's delimiter is a character set, with no empty token between adjacent delimiters.
+pub(crate) fn split_tokens(s: &str, delimiters: &str) -> String {
+    format!(
+        "list_transform([row({s}, {delimiters})], lambda p: list_filter(CASE \
+         WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL WHEN p[2] = '' THEN [p[1]] \
+         ELSE string_split_regex(p[1], '[' || regexp_escape(p[2]) || ']') END, \
+         lambda t: t <> ''))[1]"
+    )
 }
 
 /// P123 skips the initial letter before merging runs; H and W do not separate adjacent codes.

@@ -71,7 +71,7 @@ use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
 use crate::snowflake::conversion::constants::{
     CAST_BOOLEAN, CAST_NUMERIC, CAST_PARSED_TEXT, CAST_SAME_TYPE, CAST_TEMPORAL, CAST_TEXT_LITERAL,
     CAST_TEXT_TIME, CAST_TEXT_TIMESTAMP, CAST_TO_TEXT, CAST_UTC_ZONED, FLOAT_SCALE_FACET,
-    FLOAT_TO_DOUBLE, KEEP_NULL_CONSTRUCTOR, KIND_CAST_TARGETS, MICROSECOND_DIGITS,
+    FLOAT_TO_DOUBLE, GROUPED_NUMBER, KEEP_NULL_CONSTRUCTOR, KIND_CAST_TARGETS, MICROSECOND_DIGITS,
     OBJECT_CONSTRUCTOR, OBJECT_TYPE_NAME, TARGET_FACET, TEXT_TYPE_PAIR, TEXT_TYPE_SPELLINGS,
     TIME_CAST, TIMESTAMP_TIME_RULE, TO_BOOLEAN_RULE, TO_DOUBLE_PAIR, TO_NUMBER_PAIR,
     TO_VARCHAR_PAIR, TO_VARIANT_RULE, VARIANT_CAST, VARIANT_KIND_CAST, VARIANT_NAME,
@@ -578,6 +578,15 @@ pub(crate) fn to_number_call(
     let [value, sizes @ ..] = arguments else {
         return Err(refuse(format!("{name} without an argument")));
     };
+    let (format, sizes) = match sizes {
+        [mask, _, _] => {
+            let Some(Literal::Text(mask)) = convert_expression(mask, site)?.literal else {
+                return Err(refuse(format!("{name} with a non-literal format")));
+            };
+            (Some(mask), &sizes[1..])
+        }
+        _ => (None, sizes),
+    };
     let mut digits: Vec<String> = Vec::with_capacity(sizes.len());
     for size in sizes {
         match number_literal_text(size) {
@@ -598,6 +607,35 @@ pub(crate) fn to_number_call(
     let target = cast_target(&type_name, &ProvenanceLog::default()).map_err(refuse)?;
     let operand = convert_expression(value, site)?;
     let trying = name.starts_with("TRY_");
+    if let Some(mask) = format {
+        let log = site.context.log;
+        let _rule = log.rule(GROUPED_NUMBER);
+        let pattern = match mask.as_str() {
+            "9,999.9" => "[0-9],[0-9]{3}[.][0-9]",
+            "$9,999.99" => "[$][0-9],[0-9]{3}[.][0-9]{2}",
+            _ => return Err(refuse(format!("{name} with an unsupported number format"))),
+        };
+        if !matches!(
+            operand.data_type,
+            SnowflakeType::Varchar | SnowflakeType::Null
+        ) {
+            return Err(refuse(format!(
+                "{name} with a format on a non-text operand"
+            )));
+        }
+        let outside = raised("Number text outside the recorded grouped format");
+        let normalized = format!(
+            "list_transform([{}], lambda s: CASE WHEN s IS NULL THEN NULL WHEN regexp_full_match(s, '{pattern}') THEN translate(s, '$,', '') ELSE CAST({outside} AS VARCHAR) END)[1]",
+            operand.sql
+        );
+        let sql = text_to_number(
+            &normalized,
+            NumberText::Typed(target.data_type, text_failure(trying)),
+            log,
+        )
+        .map_err(refuse)?;
+        return Ok(Emitted::new(sql, target.data_type));
+    }
     if operand.data_type == SnowflakeType::SemiStructured && !operand.is_variant_held() && !trying {
         let sql = variant_cast(
             &operand,

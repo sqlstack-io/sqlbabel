@@ -172,19 +172,42 @@ pub(crate) fn edit_distance(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(EDIT_DISTANCE);
-    let [left, right] = arguments else {
+    let [left, right, rest @ ..] = arguments else {
         return Err(outside_conditions(
             construct.clone(),
-            "EDITDISTANCE with a maximum distance, which no recording shows".to_owned(),
+            "EDITDISTANCE needs two strings".to_owned(),
         ));
     };
     let left = text_operand(left, construct, site)?;
     let right = text_operand(right, construct, site)?;
+    let distance = character_edit_distance(&left, &right, site.context.log);
+    let sql = match rest {
+        [] => distance,
+        [limit] => {
+            let limit = convert_expression(limit, site)?;
+            if !matches!(
+                limit.data_type,
+                SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null
+            ) {
+                return Err(outside_conditions(
+                    construct.clone(),
+                    "EDITDISTANCE requires a whole maximum".to_owned(),
+                ));
+            }
+            format!(
+                "list_transform([row({distance}, {})], lambda p: CASE WHEN p[1] IS NOT NULL AND p[2] IS NOT NULL THEN least(p[1], greatest(0, p[2])) END)[1]",
+                limit.sql
+            )
+        }
+        _ => {
+            return Err(outside_conditions(
+                construct.clone(),
+                "EDITDISTANCE takes at most three arguments".to_owned(),
+            ));
+        }
+    };
     Ok(Emitted::new(
-        format!(
-            "CAST({} AS DECIMAL(9,0))",
-            character_edit_distance(&left, &right, site.context.log)
-        ),
+        format!("CAST({sql} AS DECIMAL(9,0))"),
         SnowflakeType::Number {
             precision: 9,
             scale: 0,
@@ -500,8 +523,8 @@ pub(crate) fn hex_encode(
                 (Some(Literal::Number(n)), _) if n == HEX_UPPER_CASE => digits,
                 (_, SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null) => format!(
                     "list_transform([struct_pack(d := {digits}, c := {})], lambda h: CASE \
-                     WHEN h.d IS NULL OR h.c IS NULL THEN NULL WHEN h.c = 0 THEN lower(h.d) \
-                     WHEN h.c = 1 THEN h.d ELSE CAST({} AS VARCHAR) END)[1]",
+                     WHEN h['d'] IS NULL OR h['c'] IS NULL THEN NULL WHEN h['c'] = 0 THEN lower(h['d']) \
+                     WHEN h['c'] = 1 THEN h['d'] ELSE CAST({} AS VARCHAR) END)[1]",
                     case.sql,
                     raised(&tagged_message(
                         ARGUMENT_OUT_OF_RANGE,

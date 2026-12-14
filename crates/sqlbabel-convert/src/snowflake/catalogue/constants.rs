@@ -33,8 +33,8 @@ use crate::snowflake::conversion::constants::{
     DISTINCT, DIV0_RULE, EDIT_DISTANCE, ENCODING_RULE, EXISTS, FACTORIAL_RULE,
     FAR_TIMESTAMP_COMPARISON, FLATTEN_RULE, FLOAT_ARITHMETIC, FLOAT_MATH, FLOAT_MODULO,
     FLOAT_TO_DOUBLE, FRACTIONAL_DATE_AMOUNT, FROM_PARTS, FROM_RELATION, FROM_SUBQUERY,
-    GENERATOR_RULE, GROUP_BY, GROUP_BY_ALIAS_RULE, GROUP_BY_ALL_RULE, HASH_RULE, HAVING,
-    HIERARCHY_RULE, IFF, ILIKE_FOLDING, IN_LIST, IN_SUBQUERY, INTERVAL_ARITHMETIC, IS_NULL,
+    GENERATOR_RULE, GROUP_BY, GROUP_BY_ALIAS_RULE, GROUP_BY_ALL_RULE, GROUPED_NUMBER, HASH_RULE,
+    HAVING, HIERARCHY_RULE, IFF, ILIKE_FOLDING, IN_LIST, IN_SUBQUERY, INTERVAL_ARITHMETIC, IS_NULL,
     JARO_WINKLER, JOIN_CROSS, JOIN_ON, JOIN_USING, LAMBDA_RULE, LAST_DAY_RULE, LATERAL_SUBQUERY,
     LEAST_GREATEST, LIKE, LIMIT, LISTAGG_RULE, LOGARITHM, LOGIC, MEDIAN_RULE, MIN_MAX,
     MIN_MAX_FLOAT, MODE_RULE, MONTHS_BETWEEN_RULE, NAMED_AGGREGATES, NEGATE, NOT_IN_SUBQUERY,
@@ -906,7 +906,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ROUNDING,
         constructs: &["fn:ROUND", "fn:CEIL", "fn:FLOOR", "fn:TRUNC", "fn:TRUNCATE"],
-        conditions: "A NUMBER or FLOAT; ROUND to literal places (0 by default, possibly negative), half away from zero, or for a NUMBER with the rounding mode 'HALF_TO_EVEN', half to even, as recorded, 'HALF_AWAY_FROM_ZERO' as without a mode; CEIL and FLOOR to whole numbers; TRUNC and TRUNCATE to literal places (0 by default, possibly negative), toward zero, a FLOAT multiplied by 10^p (or divided by 10^-p), truncated and divided back, as recorded (TRUNC(0.29, 2) is 0.28 in both), and TRUNC or TRUNCATE of a temporal value and a literal unit as DATE_TRUNC of the unit and the value. A NUMBER(p,s) whose scale drops to d is NUMBER(min(38, p + 1), max(d, 0)), else its own type, as recorded; a FLOAT stays FLOAT, a zero result positive, and ROUND of a FLOAT to places p multiplies by 10^p, rounds and divides by 10^p, as recorded, so it overflows to infinity where that product does. A result beyond NUMBER(38,0) raises, as Snowflake does.",
+        conditions: "A NUMBER or FLOAT; ROUND to literal places (0 by default, possibly negative), half away from zero, or for a NUMBER with the rounding mode 'HALF_TO_EVEN', half to even, as recorded, 'HALF_AWAY_FROM_ZERO' as without a mode; CEIL and FLOOR to literal places; ROUND (including named EXPR and SCALE), CEIL, FLOOR, TRUNC and TRUNCATE with a whole scale column on NUMBER(p,s) give NUMBER(38,s); TRUNC and TRUNCATE to literal places (0 by default, possibly negative), toward zero, a FLOAT multiplied by 10^p (or divided by 10^-p), truncated and divided back, as recorded (TRUNC(0.29, 2) is 0.28 in both), and TRUNC or TRUNCATE of a temporal value and a literal unit as DATE_TRUNC of the unit and the value. A NUMBER(p,s) whose scale drops to d is NUMBER(min(38, p + 1), max(d, 0)), else its own type, as recorded; a FLOAT stays FLOAT, a zero result positive, and ROUND of a FLOAT to places p multiplies by 10^p, rounds and divides by 10^p, as recorded, so it overflows to infinity where that product does. A result beyond NUMBER(38,0) raises, as Snowflake does.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -968,6 +968,22 @@ pub const RULES: &[RuleSpec] = &[
         constructs: &["fn:REPEAT"],
         conditions: "REPEAT of VARCHAR by a whole NUMBER: the text that many times, empty for zero or a negative count, NULL when either is NULL.",
         failures: &[],
+    },
+    RuleSpec {
+        id: GROUPED_NUMBER,
+        constructs: &[
+            "fn:TO_NUMBER",
+            "fn:TO_NUMERIC",
+            "fn:TO_DECIMAL",
+            "fn:TRY_TO_NUMBER",
+            "fn:TRY_TO_NUMERIC",
+            "fn:TRY_TO_DECIMAL",
+        ],
+        conditions: "VARCHAR with a literal 9,999.9 or $9,999.99 format and explicit precision and scale. Only fully populated unsigned fields with the specified punctuation are recorded. Other spellings raise even for TRY. Overflow gives NULL for TRY and raises otherwise.",
+        failures: &[FailureMode {
+            kind: ErrorKind::NumericOverflow,
+            snowflake: &[NUMBER_TEXT_OUT_OF_RANGE],
+        }],
     },
     RuleSpec {
         id: NUMBER_TEXT_FORMAT,
@@ -1268,8 +1284,12 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: SPLIT_TO_TABLE_RULE,
-        constructs: &["node:lateral", "fn:SPLIT_TO_TABLE"],
-        conditions: "LATERAL SPLIT_TO_TABLE of a VARCHAR on a non-empty string literal or CHR of a literal code point other than 0, wherever LATERAL FLATTEN converts: INDEX from 1 and VALUE for every part, empty parts included, as recorded; empty text gives one empty part and NULL text no rows. A single lateral expansion of a table supports qualified SEQ in null tests and counts only.",
+        constructs: &[
+            "node:lateral",
+            "fn:SPLIT_TO_TABLE",
+            "fn:STRTOK_SPLIT_TO_TABLE",
+        ],
+        conditions: "STRTOK_SPLIT_TO_TABLE splits on any delimiter character (default space), skipping empty parts. LATERAL SPLIT_TO_TABLE of a VARCHAR on a non-empty string literal or CHR of a literal code point other than 0, wherever LATERAL FLATTEN converts: INDEX from 1 and VALUE for every part, empty parts included, as recorded; empty text gives one empty part and NULL text no rows. A single lateral expansion of a table supports qualified SEQ in null tests and counts only.",
         failures: &[],
     },
     RuleSpec {
@@ -1306,7 +1326,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LIKE,
         constructs: &["node:like", "node:i_like", "fn:LIKE", "fn:ILIKE"],
-        conditions: "VARCHAR operands, case-sensitive for LIKE, with no default escape character. ESCAPE only as one literal character other than a wildcard, over literal patterns where it precedes only a wildcard or itself; Snowflake rejects other escapes and escaped characters. ILIKE with a literal or column pattern; it folds the long s onto s and matches the Kelvin sign as k, as recorded, and text holding a letter whose Unicode case folding differs from its lower case, or whose lower case DuckDB writes otherwise, raises case_folding (such a pattern is refused); an ILIKE ESCAPE is refused where the pattern holds the long s, or where the pattern is outside ASCII and lower-casing changes the escape, since folding could make or unmake it. LIKE ANY or ILIKE ANY of a list of patterns, without ESCAPE, as the OR of each match; not NOT ILIKE ANY written infix, or LIKE ALL.",
+        conditions: "VARCHAR operands, case-sensitive for LIKE, with no default escape character. ESCAPE only as one literal character other than a wildcard, over literal patterns where it precedes only a wildcard or itself; Snowflake rejects other escapes and escaped characters. ILIKE with a literal or column pattern; it folds the long s onto s and matches the Kelvin sign as k, as recorded, and text holding a letter whose Unicode case folding differs from its lower case, or whose lower case DuckDB writes otherwise, raises case_folding (such a pattern is refused); an ILIKE ESCAPE is refused where the pattern holds the long s, or where the pattern is outside ASCII and lower-casing changes the escape, since folding could make or unmake it. LIKE ANY or ILIKE ANY of a list of patterns, without ESCAPE, as the OR of each match; LIKE ALL uses AND. Infix negations of lists refuse.",
         failures: &[],
     },
     RuleSpec {
@@ -1416,7 +1436,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: EDIT_DISTANCE,
         constructs: &["fn:EDITDISTANCE"],
-        conditions: "Two VARCHAR operands and no maximum distance: the Levenshtein distance counted in characters (code points), case-sensitive, as NUMBER(9,0); NULL when either operand is NULL.",
+        conditions: "Two VARCHAR operands with an optional whole maximum (negative means zero): the Levenshtein distance counted in characters (code points), case-sensitive, as NUMBER(9,0); NULL when either operand is NULL.",
         failures: &[],
     },
     RuleSpec {
