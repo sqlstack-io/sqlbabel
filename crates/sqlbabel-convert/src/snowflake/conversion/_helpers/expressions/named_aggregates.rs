@@ -119,14 +119,38 @@ pub(crate) fn named_aggregate(
                 data_type,
             ))
         }
-        ("BOOLOR_AGG" | "BOOLAND_AGG", [condition]) if boolean(condition) => {
-            let function = match name {
-                "BOOLOR_AGG" => "bool_or",
-                _ => "bool_and",
+        ("BOOLOR_AGG" | "BOOLAND_AGG" | "BOOLXOR_AGG", [condition]) => {
+            let test = match condition.data_type {
+                SnowflakeType::Boolean | SnowflakeType::Null => {
+                    format!("CAST({} AS BOOLEAN)", condition.sql)
+                }
+                SnowflakeType::Number { .. } => format!("({} <> 0)", condition.sql),
+                other => return Err(refuse(format!("{name} of {other}"))),
             };
+            let sql = match name {
+                "BOOLOR_AGG" => format!("bool_or({test}){over}"),
+                "BOOLAND_AGG" => format!("bool_and({test}){over}"),
+                _ => format!("(sum({test}){over} = 1)"),
+            };
+            Ok(Emitted::new(sql, SnowflakeType::Boolean))
+        }
+        ("BITAND_AGG" | "BITOR_AGG" | "BITXOR_AGG", [value]) => {
+            let SnowflakeType::Number { precision, scale } = value.data_type else {
+                return Err(refuse(format!("{name} of {}", value.data_type)));
+            };
+            let function = match name {
+                "BITAND_AGG" => "bit_and",
+                "BITOR_AGG" => "bit_or",
+                _ => "bit_xor",
+            };
+            let result = SnowflakeType::Number {
+                precision: (precision - scale).max(1),
+                scale: 0,
+            };
+            let sql = format!("{function}(CAST({} AS HUGEINT)){over}", value.sql);
             Ok(Emitted::new(
-                format!("{function}({}){over}", condition.sql),
-                SnowflakeType::Boolean,
+                cast(&sql, result, log).map_err(refuse)?,
+                result,
             ))
         }
         (MULTI_COUNT, [_, _, ..]) => {

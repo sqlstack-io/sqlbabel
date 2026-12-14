@@ -15,7 +15,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::snowflake::conversion::_helpers::expressions::held::read_json;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_held;
 use crate::snowflake::conversion::_helpers::queries::split_to_table::{
-    SPLIT_TO_TABLE_NAME, lateral_split,
+    SPLIT_TO_TABLE_NAME, STRTOK_TABLE_NAME, lateral_split,
 };
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Scope};
@@ -60,7 +60,7 @@ pub(crate) fn lateral_flatten(
         .unwrap_or_default()
         .to_ascii_uppercase();
     let function = function_construct(&name);
-    if name == SPLIT_TO_TABLE_NAME {
+    if name == SPLIT_TO_TABLE_NAME || name == STRTOK_TABLE_NAME {
         return lateral_split(call, lateral, (earlier, outer), context);
     }
     if name != FLATTEN_NAME {

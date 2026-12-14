@@ -147,6 +147,27 @@ pub const INVALID_FLOAT_OPERATION: SnowflakeCode = SnowflakeCode {
     sqlstate: "2201E",
 };
 
+/// An argument outside the range allowed by HEX_ENCODE or FACTORIAL.
+pub const ARGUMENT_OUT_OF_RANGE: SnowflakeCode = SnowflakeCode {
+    errno: 100_045,
+    sqlstate: "22003",
+};
+/// A negative base with a fractional exponent.
+pub const INVALID_POWER: SnowflakeCode = SnowflakeCode {
+    errno: 100_053,
+    sqlstate: "2201F",
+};
+/// Equal endpoints or a nonpositive bucket count.
+pub const INVALID_BUCKET: SnowflakeCode = SnowflakeCode {
+    errno: 100_150,
+    sqlstate: "22000",
+};
+/// An invalid Base64 sequence.
+pub const BASE64_DECODE_FAILED: SnowflakeCode = SnowflakeCode {
+    errno: 100_114,
+    sqlstate: "22000",
+};
+
 /// ARRAY_FLATTEN of an array holding an element other than an array.
 pub const FLATTEN_ELEMENT_NOT_ARRAY: SnowflakeCode = SnowflakeCode {
     errno: 100_107,
@@ -199,6 +220,10 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_REGULAR_EXPRESSION, ErrorKind::InvalidArgument),
     (INVALID_UTF8, ErrorKind::InvalidArgument),
     (INVALID_FLOAT_OPERATION, ErrorKind::InvalidArgument),
+    (ARGUMENT_OUT_OF_RANGE, ErrorKind::NumericOverflow),
+    (INVALID_POWER, ErrorKind::InvalidArgument),
+    (INVALID_BUCKET, ErrorKind::InvalidArgument),
+    (BASE64_DECODE_FAILED, ErrorKind::InvalidArgument),
     (FLATTEN_ELEMENT_NOT_ARRAY, ErrorKind::InvalidArgument),
     (ZERO_RANGE_STEP, ErrorKind::InvalidArgument),
     (HEX_DECODE_FAILED, ErrorKind::InvalidArgument),

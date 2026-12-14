@@ -11,6 +11,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+use crate::snowflake::conversion::_helpers::expressions::text_scalars::split_tokens;
 use crate::snowflake::conversion::_helpers::queries::flatten::Flattened;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Literal, Scope};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
@@ -25,6 +26,8 @@ use sqlbabel_semantics::snowflake::typing::types::ScopeRelation;
 
 /// The name of the table function this module converts.
 pub(crate) const SPLIT_TO_TABLE_NAME: &str = "SPLIT_TO_TABLE";
+/// The tokenizing variant skips empty parts.
+pub(crate) const STRTOK_TABLE_NAME: &str = "STRTOK_SPLIT_TO_TABLE";
 
 /// `LATERAL SPLIT_TO_TABLE(text, delimiter) alias` over the relations before it.
 pub(crate) fn lateral_split(
@@ -33,7 +36,15 @@ pub(crate) fn lateral_split(
     (earlier, outer): (&[ScopeRelation], Option<&Scope<'_>>),
     context: &Context<'_>,
 ) -> Result<Flattened, Refusal> {
-    let function = function_construct(SPLIT_TO_TABLE_NAME);
+    let tokenizing = call
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|name| name.eq_ignore_ascii_case(STRTOK_TABLE_NAME));
+    let function = function_construct(if tokenizing {
+        STRTOK_TABLE_NAME
+    } else {
+        SPLIT_TO_TABLE_NAME
+    });
     let _rule = context.log.rule(SPLIT_TO_TABLE_RULE);
     let alias = lateral
         .get("alias")
@@ -45,11 +56,15 @@ pub(crate) fn lateral_split(
                 "a SPLIT_TO_TABLE without an alias".to_owned(),
             )
         })?;
-    let [text, delimiter] = list(call, "args") else {
-        return Err(outside_conditions(
-            function,
-            "SPLIT_TO_TABLE takes a text and a delimiter".to_owned(),
-        ));
+    let (text, delimiter) = match list(call, "args") {
+        [text, delimiter] => (text, Some(delimiter)),
+        [text] if tokenizing => (text, None),
+        _ => {
+            return Err(outside_conditions(
+                function,
+                "expected text and a delimiter".to_owned(),
+            ));
+        }
     };
     let scope = Scope::new(earlier.to_vec(), outer);
     let site = Site {
@@ -67,8 +82,32 @@ pub(crate) fn lateral_split(
             ),
         ));
     }
-    let delimiter = delimiter_sql(delimiter, &function, site)?;
     let log = context.log;
+    let rows = if tokenizing {
+        let delimiters = match delimiter {
+            None => "' '".to_owned(),
+            Some(arg) => {
+                let value = convert_expression(arg, site)?;
+                if !matches!(
+                    value.data_type,
+                    SnowflakeType::Varchar | SnowflakeType::Null
+                ) {
+                    return Err(outside_conditions(
+                        function,
+                        "expected a VARCHAR delimiter list".to_owned(),
+                    ));
+                }
+                value.sql
+            }
+        };
+        let tokens = split_tokens(&text.sql, &delimiters);
+        format!(
+            "SELECT CAST(generate_subscripts(_SPLIT_INPUT.parts, 1) AS DECIMAL(38,0)) AS \"INDEX\", unnest(_SPLIT_INPUT.parts) AS \"VALUE\" FROM (SELECT {tokens} AS parts) AS _SPLIT_INPUT"
+        )
+    } else {
+        let delimiter = delimiter_sql(delimiter.unwrap_or(&Value::Null), &function, site)?;
+        split_to_rows(&text.sql, &delimiter, log)
+    };
     let columns: Vec<ColumnSpec> = SPLIT_TO_TABLE_COLUMNS
         .iter()
         .map(|(column, data_type)| ColumnSpec::new(*column, *data_type))
@@ -76,7 +115,7 @@ pub(crate) fn lateral_split(
     Ok(Flattened {
         sql: format!(
             " CROSS JOIN LATERAL ({}) AS {}",
-            split_to_rows(&text.sql, &delimiter, log),
+            rows,
             quoted_identifier(&alias, log)
         ),
         relation: ScopeRelation {

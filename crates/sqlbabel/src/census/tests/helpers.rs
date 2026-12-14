@@ -116,7 +116,7 @@ pub(crate) const SOURCE_VARIANT_CHAIN: &[ShopFile] = &[
 pub(crate) const CHAIN: &[ShopFile] = &[
     ShopFile {
         path: "a.sql",
-        contents: "SELECT STRTOK(name, 'gift') AS score, customer_id \
+        contents: "SELECT COMPRESS(name, 'GZIP') AS score, customer_id \
                    FROM __source(\"shop\", \"customers\")",
     },
     ShopFile {
@@ -134,7 +134,7 @@ pub(crate) const CHAIN: &[ShopFile] = &[
     },
     ShopFile {
         path: "e.sql",
-        contents: "SELECT customer_id, SOUNDEX(name) AS label FROM __source(\"shop\", \"customers\")",
+        contents: "SELECT customer_id, COLLATION(name) AS label FROM __source(\"shop\", \"customers\")",
     },
     ShopFile {
         path: "f.sql",
@@ -180,7 +180,7 @@ pub(crate) const ASSUMING: &[ShopFile] = &[
 pub(crate) const PLACED: &[ShopFile] = &[
     ShopFile {
         path: "a.sql",
-        contents: "SELECT customer_id\nFROM __source(\"shop\", \"customers\") WHERE SOUNDEX(name) = 'A'",
+        contents: "SELECT customer_id\nFROM __source(\"shop\", \"customers\") WHERE COLLATION(name) = 'A'",
     },
     ShopFile {
         path: "b.sql",
@@ -190,7 +190,7 @@ pub(crate) const PLACED: &[ShopFile] = &[
 
 pub(crate) const MANY_PLACED: &[ShopFile] = &[ShopFile {
     path: "a.sql",
-    contents: "SELECT SOUNDEX(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT SOUNDEX(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT SOUNDEX(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT SOUNDEX(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT SOUNDEX(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT SOUNDEX(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT SOUNDEX(name) AS n FROM __source(\"shop\", \"customers\");\n",
+    contents: "SELECT COLLATION(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT COLLATION(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT COLLATION(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT COLLATION(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT COLLATION(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT COLLATION(name) AS n FROM __source(\"shop\", \"customers\");\nSELECT COLLATION(name) AS n FROM __source(\"shop\", \"customers\");\n",
 }];
 
 pub(crate) const UNRESOLVED_COLUMN_AND_RELATION: &[ShopFile] = &[ShopFile {
@@ -228,7 +228,7 @@ pub(crate) const UNSCOPED_NAMES: &[ShopFile] = &[
 pub(crate) const QUOTED_LOWER_CASE: &[ShopFile] = &[
     ShopFile {
         path: "a.sql",
-        contents: "SELECT SOUNDEX(name) AS label FROM __source(\"shop\", \"customers\")",
+        contents: "SELECT COLLATION(name) AS label FROM __source(\"shop\", \"customers\")",
     },
     ShopFile {
         path: "b.sql",
@@ -254,7 +254,7 @@ pub(crate) const CYCLE: &[ShopFile] = &[
 pub(crate) const TWO_BLOCKERS: &[ShopFile] = &[
     ShopFile {
         path: "a.sql",
-        contents: "SELECT HASH(name) AS h, SOUNDEX(name) AS label, customer_id \
+        contents: "SELECT HASH(name) AS h, COLLATION(name) AS label, customer_id \
                    FROM __source(\"shop\", \"customers\")",
     },
     ShopFile {
@@ -267,7 +267,7 @@ pub(crate) const TWO_BLOCKERS: &[ShopFile] = &[
 pub(crate) const UPSTREAM_CHAIN: &[ShopFile] = &[
     ShopFile {
         path: "fuzzy_names.sql",
-        contents: "SELECT customer_id, SOUNDEX(name) AS sound FROM __source(\"shop\", \"customers\")",
+        contents: "SELECT customer_id, COLLATION(name) AS sound FROM __source(\"shop\", \"customers\")",
     },
     ShopFile {
         path: "name_report.sql",

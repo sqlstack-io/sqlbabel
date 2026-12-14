@@ -25,6 +25,10 @@ pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
     "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
+    "BOOLXOR_AGG",
+    "BITAND_AGG",
+    "BITOR_AGG",
+    "BITXOR_AGG",
     "OBJECT_AGG",
     "MAX_BY",
     "MIN_BY",
@@ -83,12 +87,24 @@ pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
     "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
+    "BOOLXOR_AGG",
+    "BITAND_AGG",
+    "BITOR_AGG",
+    "BITXOR_AGG",
     "MEDIAN",
     "HASH_AGG",
 ];
 /// Window aggregates Snowflake accepts only over an unordered window.
-pub const UNORDERED_WINDOW_AGGREGATES: &[&str] =
-    &["BOOLOR_AGG", "BOOLAND_AGG", "MEDIAN", "HASH_AGG"];
+pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
+    "BOOLOR_AGG",
+    "BOOLAND_AGG",
+    "BOOLXOR_AGG",
+    "BITAND_AGG",
+    "BITOR_AGG",
+    "BITXOR_AGG",
+    "MEDIAN",
+    "HASH_AGG",
+];
 /// Fractional digits DuckDB's TIMESTAMP and TIMESTAMPTZ hold.
 pub const MICROSECOND_DIGITS: u8 = 6;
 /// The first date every DuckDB nanosecond timestamp on it can hold (DuckDB's range starts 1677-09-21).
@@ -374,10 +390,32 @@ pub const ROUNDING: &str = "rule.rounding";
 pub const SIGN_RULE: &str = "rule.sign";
 /// TO_CHAR and TO_VARCHAR of a NUMBER with a fixed-point format.
 pub const NUMBER_TEXT_FORMAT: &str = "rule.number_text_format";
+/// Parsing grouped decimal text using a literal format.
+pub const GROUPED_NUMBER: &str = "rule.grouped_number";
+/// Recorded comma-separated decimal format.
+pub const GROUPED_NUMBER_MASK: &str = "9,999.9";
 /// REPEAT of text.
 pub const TEXT_REPEAT: &str = "rule.text_repeat";
+/// Binary encodings and text digests.
+pub const ENCODING_RULE: &str = "rule.encoding";
+/// Character codes, text editing, tokenization and phonetic keys.
+pub const TEXT_SCALAR: &str = "rule.text_scalar";
+/// The range of exact factorials fits NUMBER(37,0).
+pub const FACTORIAL_RULE: &str = "rule.factorial";
+/// Number of digits in 33!, the largest factorial Snowflake accepts.
+pub(crate) const FACTORIAL_PRECISION: u8 = 37;
+/// Numbered equal-width intervals with overflow buckets on either side.
+pub const BUCKET_RULE: &str = "rule.width_bucket";
 /// BITAND, BITOR and BITXOR.
 pub const BITWISE: &str = "rule.bitwise";
+/// Boolean functions round before testing for zero, unlike their aggregate counterparts.
+pub const BOOL_SCALAR: &str = "rule.boolean_scalar";
+/// Positions per Snowflake bitmap bucket.
+pub(crate) const BITMAP_WIDTH: i32 = 32_768;
+/// Precision of the relative position in a bitmap.
+pub(crate) const POSITION_PRECISION: u8 = 5;
+/// Precision Snowflake reports for BITMAP_ABSOLUTE_POSITION with a literal NULL bucket.
+pub(crate) const NULL_BUCKET_PRECISION: u8 = 23;
 /// TRY_TO_DATE with a literal format.
 pub const DATE_FORMAT_RULE: &str = "rule.date_format";
 /// TRY_TO_TIMESTAMP_NTZ with a literal format.
@@ -1358,12 +1396,10 @@ pub(crate) const DAY_UNIT: &str = "DAY";
 pub const NULL_IF_ZERO_RULE: &str = "rule.null_if_zero";
 /// LN and EXP of a NUMBER or FLOAT.
 pub const LOGARITHM: &str = "rule.logarithm";
-/// POWER(10, n) of a whole exponent.
+/// Elementary functions that compute in double precision.
+pub const FLOAT_MATH: &str = "rule.float_math";
+/// Numeric exponentiation.
 pub const POWER_RULE: &str = "rule.power";
-/// The base POWER converts as the FLOAT nearest the power, as its literal is written.
-pub(crate) const POWER_BASE: &str = "10";
-/// The other POWER base converted: 2, whose whole powers a double holds exactly.
-pub(crate) const POWER_BASE_TWO: &str = "2";
 /// The natural logarithm's name, beside EXP.
 pub(crate) const LN_NAME: &str = "LN";
 /// ARRAY_SORT of one array.

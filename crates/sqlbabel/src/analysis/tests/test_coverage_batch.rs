@@ -849,14 +849,14 @@ fn given_powers_of_ten_when_converting_power_then_the_nearest_double_is_kept() {
             expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
-            description: "another base refuses",
-            sql: "SELECT POWER(3, 3) AS v",
-            expected_outcome: Err("other than the constant 10"),
+            description: "negative bases keep the sign for odd exponents",
+            sql: "SELECT POWER(-3, 3) = -27 AS v",
+            expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
-            description: "a fractional exponent refuses",
-            sql: "SELECT POWER(10, 1.5) AS v",
-            expected_outcome: Err("exponent"),
+            description: "POW accepts fractional exponents",
+            sql: "SELECT POW(2.25, 0.50::NUMBER(2,2)) = 1.5 AS v",
+            expected_outcome: Ok("true"),
         },
     ];
     for test_case in test_cases {
@@ -1203,6 +1203,16 @@ fn given_misspelled_text_when_trying_a_month_name_format_then_it_is_null_and_spa
 #[test]
 fn given_a_rounding_mode_when_converting_round_then_half_to_even_rounds_ties_to_even_digits() {
     let test_cases = [
+        FirstValueTestCase {
+            description: "a computed scale preserves the low digits beyond FLOAT precision",
+            sql: "SELECT ROUND(EXPR => -1234567890123456789.125, SCALE => s) = -1234567890123456789.13 AS v FROM (SELECT 2 AS s)",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "negative places move toward opposite infinities",
+            sql: "SELECT CEIL(-100.01, -2) = -100 AND FLOOR(-100.01, -2) = -200 AS v",
+            expected_outcome: Ok("true"),
+        },
         FirstValueTestCase {
             description: "HALF_TO_EVEN rounds a tie down to an even digit",
             sql: "SELECT ROUND(2.25, 1, 'HALF_TO_EVEN') AS v",
