@@ -629,6 +629,19 @@ fn json_keys(x: &Emitted, depth: Option<&Emitted>) -> Result<Emitted, Refusal> {
     ))
 }
 
+/// Prune empty object members until stable, keeping array positions and treating quoted strings as indivisible tokens.
+fn prune_objects(stripped: &str) -> String {
+    let tokens = quoted_text(&format!(r#"{JSON_STRING_PATTERN}|:\{{\}}|[^":]+|:"#));
+    format!(
+        "(SELECT IF(v = '{{}}', {JSON_NULL}, v) FROM (WITH RECURSIVE stripped(v, prev) AS (\
+         SELECT {stripped}, CAST(NULL AS JSON) UNION ALL \
+         SELECT json_strip_nulls(array_to_string(list_transform(regexp_extract_all(v, {tokens}), \
+         lambda tok: IF(tok = ':{{}}', ':null', tok)), '')), v FROM stripped \
+         WHERE v IS DISTINCT FROM prev AND contains(v, ':{{}}')) \
+         SELECT v FROM stripped WHERE v = prev OR NOT contains(v, ':{{}}')))"
+    )
+}
+
 /// A JSON function writing JSON: TO_JSON, TO_JSON_STRING, a JSON constructor, or an edit of JSON.
 fn json_writing(
     name: &str,
@@ -741,20 +754,22 @@ fn json_writing(
         ("JSON_STRIP_NULLS", [x]) if matches!(x.data_type, Json | Null) => {
             let allowed = ["include_arrays", "remove_empty"];
             let arrays = flag_option(name, (named, &allowed), ("include_arrays", true), site)?;
-            if flag_option(name, (named, &allowed), ("remove_empty", false), site)? {
-                return Err(outside_function(
-                    name,
-                    "no rule converts JSON_STRIP_NULLS with remove_empty".to_owned(),
-                ));
-            }
+            let prune = flag_option(name, (named, &allowed), ("remove_empty", false), site)?;
             let stripped = format!("json_strip_nulls({})", x.sql);
-            let sql = match arrays {
-                true => format!(
+            let sql = match (arrays, prune) {
+                (true, true) => {
+                    return Err(outside_function(
+                        name,
+                        "no rule converts JSON_STRIP_NULLS with remove_empty on arrays".to_owned(),
+                    ));
+                }
+                (false, true) => prune_objects(&stripped),
+                (true, false) => format!(
                     "CAST(regexp_replace({stripped}, {}, {}, 'g') AS JSON)",
                     quoted_text(JSON_ARRAY_NULLS_PATTERN),
                     quoted_text(JSON_ARRAY_NULLS_REPLACEMENT)
                 ),
-                false => stripped,
+                (false, false) => stripped,
             };
             Ok(json_form(
                 JsonText::Written {

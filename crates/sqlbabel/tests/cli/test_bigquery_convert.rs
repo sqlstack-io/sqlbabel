@@ -4,6 +4,30 @@ use crate::helpers::bigquery_column;
 use crate::test_types::ChainValueTestCase;
 
 #[test]
+fn given_empty_json_objects_when_pruned_then_arrays_keep_their_positions() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "pruning cascades to the root, yielding JSON null rather than SQL NULL",
+            sql: r#"SELECT JSON_TYPE(JSON_STRIP_NULLS(JSON '{"a":{"b":{"c":null}}}', include_arrays => FALSE, remove_empty => TRUE)) AS r"#,
+            expected_value: r#"Text("null")"#,
+        },
+        ChainValueTestCase {
+            description: "an empty object in an array stays, and a quoted colon and braces are text",
+            sql: r#"SELECT TO_JSON_STRING(JSON_STRIP_NULLS(JSON '[null,{"x":null},[],{"a":{},"b":":{}"}]', include_arrays => FALSE, remove_empty => TRUE)) AS r"#,
+            expected_value: r#"Text("[null,{},[],{\"b\":\":{}\"}]")"#,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            bigquery_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_dotted_json_keys_when_listed_then_object_paths_stay_distinct() {
     let test_cases = [
         ChainValueTestCase {
