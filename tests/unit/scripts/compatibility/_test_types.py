@@ -16,3 +16,11 @@ class StaleTestCase:
     description: str
     outcome: str
     expected_message: str
+
+
+@dataclass(frozen=True)
+class ReviewTestCase:
+    description: str
+    original: str
+    replacement: str
+    expected_message: str

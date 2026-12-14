@@ -6,9 +6,14 @@ from pathlib import Path
 import pytest
 
 from scripts.compatibility._helpers.counts import query_counts, read_cases, witnesses
+from scripts.compatibility._helpers.inputs import exclusions
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
-from tests.unit.scripts.compatibility._test_types import OutcomeTestCase, StaleTestCase
+from tests.unit.scripts.compatibility._test_types import (
+    OutcomeTestCase,
+    ReviewTestCase,
+    StaleTestCase,
+)
 
 
 @pytest.mark.parametrize(
@@ -114,3 +119,54 @@ def test_given_stale_receipts_when_counting_then_the_report_stops(
     with pytest.raises(InputMismatch, match="stale references"):
         read_cases(results=tmp_path, hashes=[], outcomes={"old": "matching"})
     assert query_counts({})["matching"]["percent"] is None
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ReviewTestCase(
+            description="edited reason",
+            original="excluded",
+            replacement="new reason",
+            expected_message="stale exclusion review: group",
+        ),
+        ReviewTestCase(
+            description="reordered forms",
+            original='"form.a", "form.b"',
+            replacement='"form.b", "form.a"',
+            expected_message="stale exclusion review: group",
+        ),
+        ReviewTestCase(
+            description="changed absent name",
+            original="example",
+            replacement="other",
+            expected_message="stale exclusion review: group",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_signed_exclusions_when_content_changes_then_the_report_stops(
+    test_case: ReviewTestCase, tmp_path: Path
+) -> None:
+    groups: Path = tmp_path / "not-translatable.toml"
+    original: str = """[[group]]
+id = "group"
+reason = "excluded"
+forms = ["form.a", "form.b"]
+duckdb_absent = ["example"]
+"""
+    groups.write_text(original)
+    (tmp_path / "reviews").mkdir()
+    (tmp_path / "reviews/results.toml").write_text("""[[signoff]]
+subject = "not-translatable:group"
+sha256 = "5dce7705ef9c30cdc60ada30a6f14ffea85a0eb3dc4003d33933a4a97a2b9163"
+""")
+    baseline: Row = {
+        "forms": {"form.a": "not_translatable", "form.b": "not_translatable"},
+        "not_translatable": {"form.a": "group", "form.b": "group"},
+    }
+    assert len(exclusions(root=tmp_path, baseline=baseline)) == 1
+    groups.write_text(original.replace(test_case.original, test_case.replacement))
+    with pytest.raises(InputMismatch) as error:
+        exclusions(root=tmp_path, baseline=baseline)
+    assert str(error.value) == test_case.expected_message

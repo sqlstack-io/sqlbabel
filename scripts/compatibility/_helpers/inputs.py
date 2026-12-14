@@ -75,6 +75,13 @@ def exclusions(*, root: Path, baseline: Row) -> list[Row]:
     reviewed: list[Row] = [group for group in groups if "not-translatable:" + group["id"] in signed]
     expected: dict[str, str] = {}
     for group in reviewed:
+        lines: list[str] = [group["reason"], *group["forms"]]
+        lines.extend(f"duckdb_absent:{name}" for name in group.get("duckdb_absent", []))
+        if (
+            hashlib.sha256("\n".join(lines).encode()).hexdigest()
+            != signed["not-translatable:" + group["id"]]
+        ):
+            raise InputMismatch(f"stale exclusion review: {group['id']}")
         expected.update(dict.fromkeys(group["forms"], group["id"]))
     if expected != baseline["not_translatable"] or expected.keys() != {
         k for k, v in baseline["forms"].items() if v == EXCLUDED
