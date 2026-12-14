@@ -66,3 +66,19 @@ pub(crate) const ZONE_RECORDED_MIDNIGHTS: &[&str] = &["Asia/Kolkata"];
 /// Why, after the zone: the conversions of times hold for a UTC session only, beyond ZONE_RECORDED_READS.
 pub(crate) const SCRIPT_ZONE_DETAIL: &str =
     "where Databricks reads and writes times in that zone and the converted SQL reads them in UTC";
+/// Nanoseconds per second, which Databricks counts a DOUBLE of seconds in before truncating.
+pub(crate) const NANOS_PER_SECOND: i64 = 1_000_000_000;
+/// Nanoseconds per microsecond.
+pub(crate) const NANOS_PER_MICRO: i64 = 1_000;
+/// The constructor whose count survives a direct read without a microsecond cast.
+pub(crate) const TIMESTAMP_NANOS_NAME: &str = "TIMESTAMP_NANOS";
+/// Width of a nanosecond fraction before trimming trailing zeros.
+pub(crate) const NANOS_DIGITS: u8 = 9;
+/// Precision of the scale-zero DECIMAL returned by UNIX_NANOS.
+pub(crate) const UNIX_NANOS_PRECISION: u8 = 21;
+/// Why `UNIX_NANOS` is a rejection: Databricks takes only a TIMESTAMP of 7 to 9 fraction digits, and every timestamp here holds microseconds.
+pub(crate) const NANOS_TIMESTAMP_ERROR: &str = "UNIX_NANOS takes a TIMESTAMP of 7 to 9 fraction digits, so Databricks rejects a microsecond TIMESTAMP or TIMESTAMP_NTZ and text";
+/// Microseconds per second.
+pub(crate) const MICROS_PER_SECOND: i64 = 1_000_000;
+/// Microseconds per millisecond.
+pub(crate) const MICROS_PER_MILLI: i64 = 1_000;

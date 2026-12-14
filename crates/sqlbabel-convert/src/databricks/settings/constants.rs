@@ -13,6 +13,12 @@ pub(crate) const INERT_SETTINGS: &[(&str, InertValue)] = &[
 pub(crate) const STATEMENT_TIMEOUT_MAX: u64 = 172_800;
 /// The setting governing how Databricks reads date and time patterns.
 pub(crate) const PARSER_SETTING: &str = "LEGACY_TIME_PARSER_POLICY";
+/// The parser policy that reads dates on the Julian calendar before the cutover.
+pub(crate) const LEGACY_PARSER: &str = "LEGACY";
+/// First complete Gregorian year after the legacy parser's calendar cutover.
+pub(crate) const FIRST_GREGORIAN_YEAR: u32 = 1583;
+/// Last two fields of an ISO leap day.
+pub(crate) const LEAP_DAY: &str = "-02-29";
 /// Settings that affect later statements. Track even an explicit CORRECTED policy so unhandled patterns stay refused.
 pub(crate) const EVALUATION_SETTINGS: &[(&str, Option<&str>)] =
     &[("ANSI_MODE", Some("true")), (PARSER_SETTING, None)];

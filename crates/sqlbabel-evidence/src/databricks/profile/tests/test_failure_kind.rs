@@ -6,7 +6,7 @@ use sqlbabel_policy::policy::main::load_policy::load_policy;
 
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 use crate::databricks::profile::tests::test_types::{
-    FailureKindTestCase, ObjectErrorTestCase, UserRaisedTestCase,
+    FailureKindTestCase, ObjectErrorTestCase, ParserErrorTestCase, UserRaisedTestCase,
 };
 use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
@@ -270,57 +270,84 @@ fn given_a_parser_disagreement_when_compared_then_only_the_declared_specific_rai
     let message =
         "[INCONSISTENT_BEHAVIOR_CROSS_VERSION.PARSE_DATETIME_BY_NEW_PARSER] Fail to parse";
     let raised = "Invalid Input Error: the corrected time parser rejected a legacy date";
-    for (class, state, error, agrees) in [
-        (message, "42K0B", raised, true),
-        (message, "22007", raised, false),
-        (
-            "[INCONSISTENT_BEHAVIOR_CROSS_VERSION.READ_ANCIENT_DATETIME]",
-            "42K0B",
-            raised,
-            false,
-        ),
-        ("[CANNOT_PARSE_TIMESTAMP]", "22007", raised, false),
-        (
-            message,
-            "42K0B",
-            "Invalid Input Error: invalid timestamp field format",
-            false,
-        ),
-        (
-            message,
-            "42K0B",
-            "Invalid Input Error: no rule reads this text as Databricks reads a timestamp",
-            false,
-        ),
-        (
-            message,
-            "42K0B",
-            "Invalid Input Error: the corrected time parser rejected a legacy date: extra",
-            false,
-        ),
-    ] {
+    let test_cases = [
+        ParserErrorTestCase {
+            description: "exact parser disagreement",
+            recorded: message,
+            state: "42K0B",
+            error: raised,
+            expected_agrees: true,
+        },
+        ParserErrorTestCase {
+            description: "wrong state",
+            recorded: message,
+            state: "22007",
+            error: raised,
+            expected_agrees: false,
+        },
+        ParserErrorTestCase {
+            description: "different subclass",
+            recorded: "[INCONSISTENT_BEHAVIOR_CROSS_VERSION.READ_ANCIENT_DATETIME]",
+            state: "42K0B",
+            error: raised,
+            expected_agrees: false,
+        },
+        ParserErrorTestCase {
+            description: "ordinary parse failure",
+            recorded: "[CANNOT_PARSE_TIMESTAMP]",
+            state: "22007",
+            error: raised,
+            expected_agrees: false,
+        },
+        ParserErrorTestCase {
+            description: "timestamp format error",
+            recorded: message,
+            state: "42K0B",
+            error: "Invalid Input Error: invalid timestamp field format",
+            expected_agrees: false,
+        },
+        ParserErrorTestCase {
+            description: "unsupported timestamp",
+            recorded: message,
+            state: "42K0B",
+            error: "Invalid Input Error: no rule reads this text as Databricks reads a timestamp",
+            expected_agrees: false,
+        },
+        ParserErrorTestCase {
+            description: "extra text",
+            recorded: message,
+            state: "42K0B",
+            error: "Invalid Input Error: the corrected time parser rejected a legacy date: extra",
+            expected_agrees: false,
+        },
+    ];
+    for test_case in test_cases {
         let recorded = RecordedFailure {
             environment: None,
             errno: None,
-            sqlstate: Some(state.to_owned()),
-            message: Some(class.to_owned()),
+            sqlstate: Some(test_case.state.to_owned()),
+            message: Some(test_case.recorded.to_owned()),
         };
-        let result = error_check((&recorded, error), &provenance, (&policy, &modes));
+        let result = error_check((&recorded, test_case.error), &provenance, (&policy, &modes));
         assert_eq!(
             matches!(result, ErrorCheck::Agrees { .. }),
-            agrees,
-            "{class} {state} {error}: {result:?}"
+            test_case.expected_agrees,
+            "{}: {result:?}",
+            test_case.description
         );
-        if agrees {
-            assert!(matches!(
-                error_check(
-                    (&recorded, error),
-                    &Provenance::default(),
-                    (&policy, &modes)
+        assert!(
+            !test_case.expected_agrees
+                || matches!(
+                    error_check(
+                        (&recorded, test_case.error),
+                        &Provenance::default(),
+                        (&policy, &modes)
+                    ),
+                    ErrorCheck::Undeclared { .. }
                 ),
-                ErrorCheck::Undeclared { .. }
-            ));
-        }
+            "{}",
+            test_case.description
+        );
     }
 }
 

@@ -11,6 +11,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     INVALID_TIMESTAMP_ERROR, ISO_DATE_FORMAT, TIMESTAMP_TEXT_FRAGMENT,
 };
+use crate::databricks::settings::constants::{FIRST_GREGORIAN_YEAR, LEAP_DAY, LEGACY_PARSER};
 
 /// Normalize literal dates for the ordinary INSERT type checks. Only an unconditional single row may replace the checked statement with a parser raise.
 pub(crate) fn under_policy(
@@ -20,7 +21,7 @@ pub(crate) fn under_policy(
     let refused = || {
         refused_syntax("stmt_set_legacy_time_parser_policy", "no rule converts this statement after SET LEGACY_TIME_PARSER_POLICY changed how Databricks evaluates it".to_owned())
     };
-    let Some(policy @ ("LEGACY" | "CORRECTED" | "EXCEPTION")) = policy else {
+    let Some(policy @ (LEGACY_PARSER | "CORRECTED" | "EXCEPTION")) = policy else {
         return Err(refused());
     };
     let insert = node.get("insert").ok_or_else(refused)?;
@@ -114,7 +115,6 @@ fn parsed_date(text: &str, policy: &str) -> Option<(String, Option<String>)> {
     let month = parts.next()?;
     let day = parts.next()?;
     if parts.next().is_some()
-        || year.len() != 4
         || ![month, day]
             .iter()
             .all(|part| (1..=2).contains(&part.len()))
@@ -123,13 +123,15 @@ fn parsed_date(text: &str, policy: &str) -> Option<(String, Option<String>)> {
     }
     let date = format!("{year}-{month:0>2}-{day:0>2}");
     let valid = iso_date_holds(&date)?;
-    let year = year.parse::<u32>().ok()?;
-    if year < 1583 {
-        return (policy == "LEGACY"
+    let Ok(year) = year.parse::<u32>() else {
+        return None;
+    };
+    if year < FIRST_GREGORIAN_YEAR {
+        return (policy == LEGACY_PARSER
             && year > 0
             && year.is_multiple_of(100)
             && !valid
-            && date.ends_with("-02-29"))
+            && date.ends_with(LEAP_DAY))
         .then(|| (format!("{year:04}-03-01"), None));
     }
     let error = match (policy, text != date, valid) {
