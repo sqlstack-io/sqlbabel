@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.82.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.81.0...v0.82.0) (2026-12-14)
+
+
+### Features
+
+* **snowflake:** convert numeric, text and encoding functions with exact rounding ([#719](https://github.com/sqlstack-io/sqlbabel/issues/719)) ([a0f2b8b](https://github.com/sqlstack-io/sqlbabel/commit/a0f2b8bca73d5ef43446df19e44d701614feb9ae))
+
+
+### Bug Fixes
+
+* **snowflake:** preserve window key precision and nested FLOATs through IFF ([#721](https://github.com/sqlstack-io/sqlbabel/issues/721)) ([2f7bd2c](https://github.com/sqlstack-io/sqlbabel/commit/2f7bd2c25f714ac8859ceb2b8928f3fa1cb77e18))
+
 ## [0.81.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.80.0...v0.81.0) (2026-12-14)
 
 

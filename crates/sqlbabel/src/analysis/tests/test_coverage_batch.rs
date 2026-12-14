@@ -828,7 +828,7 @@ fn given_ordered_rows_when_converting_ntile_then_extra_rows_go_to_the_first_buck
 }
 
 #[test]
-fn given_dates_when_converting_last_day_then_the_month_end_is_kept() {
+fn given_dates_when_converting_last_day_then_the_period_end_is_kept() {
     let test_cases = [
         FirstValueTestCase {
             description: "a leap February ends on the 29th",
@@ -847,9 +847,14 @@ fn given_dates_when_converting_last_day_then_the_month_end_is_kept() {
             expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
-            description: "a week unit refuses",
+            description: "a quoted week ends on Sunday rather than at month end",
+            sql: "SELECT LAST_DAY('2024-02-10'::DATE, 'week') = '2024-02-11'::DATE AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a bare column named week is not a literal unit",
             sql: "SELECT LAST_DAY('2024-02-10'::DATE, week) AS v",
-            expected_outcome: Err("other than MONTH"),
+            expected_outcome: Err("an unreadable LAST_DAY unit"),
         },
     ];
     for test_case in test_cases {
