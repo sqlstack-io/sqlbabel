@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
+use crate::databricks::conversion::_helpers::functions::sessions::{SESSION_NAME, session_window};
 use crate::databricks::conversion::_helpers::functions::structs::struct_type;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -15,7 +16,7 @@ use crate::databricks::conversion::constants::{COLUMN_KIND, DATE_FUNCTION_RULE, 
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 
 /// The function placing each row's time in a fixed window.
-const WINDOW_NAME: &str = "WINDOW";
+pub(crate) const WINDOW_NAME: &str = "WINDOW";
 /// The function giving the last instant a window holds.
 const WINDOW_TIME_NAME: &str = "WINDOW_TIME";
 /// The name Databricks gives the window a `GROUP BY` of WINDOW groups by.
@@ -33,7 +34,7 @@ const DURATION_UNITS: &[(&str, u64)] = &[
 /// The fields of the struct WINDOW returns, in order.
 const WINDOW_FIELDS: [&str; 2] = ["start", "end"];
 
-/// The time window function `name` of `args`, WINDOW or WINDOW_TIME; `None` for any other name.
+/// The time window function `name` of `args`, WINDOW, WINDOW_TIME or SESSION_WINDOW; `None` for any other name.
 pub(crate) fn bucket_call(
     name: &str,
     args: &[Value],
@@ -42,6 +43,7 @@ pub(crate) fn bucket_call(
     let convert: fn(&[Value], Site<'_>) -> Result<Emitted, Refusal> = match name {
         WINDOW_NAME => window,
         WINDOW_TIME_NAME => window_time,
+        SESSION_NAME => session_window,
         _ => return None,
     };
     let _rule = site.log.rule(DATE_FUNCTION_RULE);
@@ -149,36 +151,39 @@ fn window_type(fields: &[StructField]) -> Option<DatabricksType> {
     (named && timed).then_some(start.data_type)
 }
 
-/// The arguments of each WINDOW call in `node`, outside any subquery, which reads its own rows.
-pub(crate) fn window_calls(node: &Value) -> Vec<&[Value]> {
+/// The arguments of each call of the time window function `name` in `node`, outside any subquery, which reads its own rows.
+pub(crate) fn window_calls<'a>(node: &'a Value, name: &str) -> Vec<&'a [Value]> {
     match node {
         Value::Object(fields) => fields
             .iter()
             .flat_map(|(kind, payload)| match kind.as_str() {
                 "subquery" | "select" => Vec::new(),
-                FUNCTION_KIND if called(payload) => payload
+                FUNCTION_KIND if called(payload, name) => payload
                     .get("args")
                     .and_then(Value::as_array)
                     .map(Vec::as_slice)
                     .into_iter()
                     .collect(),
-                _ => window_calls(payload),
+                _ => window_calls(payload, name),
             })
             .collect(),
-        Value::Array(items) => items.iter().flat_map(window_calls).collect(),
+        Value::Array(items) => items
+            .iter()
+            .flat_map(|item| window_calls(item, name))
+            .collect(),
         _ => Vec::new(),
     }
 }
 
-/// Whether the function node `payload` calls WINDOW.
-fn called(payload: &Value) -> bool {
+/// Whether the function node `payload` calls `name`.
+fn called(payload: &Value, name: &str) -> bool {
     payload
         .get("name")
         .and_then(Value::as_str)
-        .is_some_and(|name| name.eq_ignore_ascii_case(WINDOW_NAME))
+        .is_some_and(|called| called.eq_ignore_ascii_case(name))
 }
 
-/// Whether the GROUP BY item `item` is a bare WINDOW call, which Databricks names [`WINDOW_COLUMN`].
-pub(crate) fn window_key(item: &Value) -> bool {
-    matches!(node_kind(item), Some((FUNCTION_KIND, payload)) if called(payload))
+/// Whether the GROUP BY item `item` is a bare call of the time window function `name`, which Databricks names [`WINDOW_COLUMN`] for WINDOW and `session_window` for SESSION_WINDOW.
+pub(crate) fn window_key(item: &Value, name: &str) -> bool {
+    matches!(node_kind(item), Some((FUNCTION_KIND, payload)) if called(payload, name))
 }

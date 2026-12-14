@@ -16,7 +16,7 @@ use crate::databricks::conversion::_helpers::effects::materialized::materialized
 use crate::databricks::conversion::_helpers::effects::namespaces::{create_catalog, drop_catalog};
 use crate::databricks::conversion::_helpers::effects::objects::drop_temporary_table;
 use crate::databricks::conversion::_helpers::effects::rejected::{
-    clear_cache, drop_bloom_filter_index, repair_table,
+    clear_cache, drop_bloom_filter_index, refresh_function, repair_table,
 };
 use crate::databricks::conversion::_helpers::effects::statement_forms::set_keys;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
@@ -30,7 +30,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     ANALYZE_TABLES_COMPUTED, BINARY_COLLATION, INERT_STATEMENT, LOWER_CASE_COLLATION,
-    MATERIALIZED_VIEW_UTILITIES, QUERY_ROW_NAME, SESSION_RULE, SESSION_START, WAREHOUSE_REJECTED,
+    MATERIALIZED_VIEW_UTILITIES, QUERY_ROW_NAME, SESSION_RULE, SESSION_START,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue, SearchPath};
@@ -40,9 +40,7 @@ use crate::databricks::settings::constants::{
 };
 use crate::databricks::settings::main::_inert_kind::inert_kind;
 use crate::databricks::settings::main::_search_path::search_path_named;
-use crate::databricks::statement_keys::constants::{
-    QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REFRESH_FUNCTION_KEY,
-};
+use crate::databricks::statement_keys::constants::{QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY};
 
 /// `BEGIN TRANSACTION | WORK`, `COMMIT`, `ROLLBACK`, `DROP TEMPORARY VARIABLE [IF EXISTS] name`, and the utility statements on a SQL function or a table the case created.
 pub(crate) fn utility(
@@ -92,11 +90,11 @@ pub(crate) fn utility(
         ("DROP TEMPORARY TABLE" | "DROP TEMP TABLE", _) => {
             drop_temporary_table(operands, (catalog, log))
         }
-        ("REFRESH FUNCTION", _) => Err(refused_syntax(
-            REFRESH_FUNCTION_KEY,
-            WAREHOUSE_REJECTED.to_owned(),
-        )),
-        ("ANALYZE TABLE" | "REFRESH TABLE", _) => table_maintenance(kind, operands, (catalog, log)),
+        ("REFRESH FUNCTION", _) => refresh_function(operands, (catalog, log)),
+        ("ANALYZE TABLE" | "REFRESH TABLE", _)
+        | ("REPAIR TABLE" | "MSCK REPAIR TABLE", ["SYNC METADATA"]) => {
+            table_maintenance(kind, operands, (catalog, log))
+        }
         ("ANALYZE TABLES" | ANALYZE_TABLES_COMPUTED, _) => {
             analyze_tables(kind, operands, (catalog, log))
         }

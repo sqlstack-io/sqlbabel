@@ -16,11 +16,14 @@ use crate::databricks::conversion::_helpers::expressions::windows::{
     inlined_windows, spelled, spelled_item,
 };
 use crate::databricks::conversion::_helpers::functions::buckets::{
-    WINDOW_COLUMN, window_calls, window_key,
+    WINDOW_COLUMN, WINDOW_NAME, window_calls, window_key,
 };
 use crate::databricks::conversion::_helpers::functions::geometries::geography_result;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
 use crate::databricks::conversion::_helpers::functions::numbers::java_digits_text;
+use crate::databricks::conversion::_helpers::functions::sessions::{
+    SESSION_COLUMN, SESSION_NAME, SessionRows, grouped_sessions, session_filter,
+};
 use crate::databricks::conversion::_helpers::functions::structs::{
     rendered_fields, struct_array_text, struct_text,
 };
@@ -43,11 +46,11 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, BINARY_COLLATION, CALENDAR_EQUALITY, COLLATION_KIND,
-    CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FLOAT_LEAST_NORMAL, FLOAT_TEXT_DIGITS,
-    FLOAT_TEXT_ERROR, FUNCTION_KIND, IDENTIFIER_NAME, JAVA_FLOAT_TEXT_LIMIT, LAMBDA_ELEMENT,
-    LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE,
-    SET_OPERATION_RULE, SHAPE_EQUALITY, SHAPE_RESULT_ERROR, SHAPE_TEXT_DIVERGENCE, UNION_KIND,
-    VALUES_KIND, WINDOW_KIND,
+    COLUMN_KIND, CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FLOAT_LEAST_NORMAL,
+    FLOAT_TEXT_DIGITS, FLOAT_TEXT_ERROR, FUNCTION_KIND, IDENTIFIER_NAME, JAVA_FLOAT_TEXT_LIMIT,
+    LAMBDA_ELEMENT, LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS,
+    SELECT_RULE, SET_OPERATION_RULE, SHAPE_EQUALITY, SHAPE_RESULT_ERROR, SHAPE_TEXT_DIVERGENCE,
+    UNION_KIND, VALUES_KIND, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Output};
 
@@ -188,7 +191,8 @@ fn select(
         with => common_tables(with, log, outer)?,
     };
     let tables: Vec<Table> = outer.iter().chain(&own).cloned().collect();
-    let (mut scope, source) = from(select, &tables, log)?;
+    let (grouped, mut scope, source) = sessioned_from(select, &tables, log)?;
+    let select = grouped.as_ref().unwrap_or(select);
     let items = list(select, "expressions");
     if field(select, "group_by").is_null() && ungrouped_column(items) {
         return Err(outside(
@@ -197,7 +201,7 @@ fn select(
                 .to_owned(),
         ));
     }
-    let calls = block_windows(select)?;
+    let (calls, sessions) = block_calls(select)?;
     let generator = select_generator(items)?;
     let (source, mut generated_columns, tie) =
         generator_source(select, generator, source, (&scope, log))?;
@@ -277,7 +281,7 @@ fn select(
         order_free: false,
     };
     partitioning(select, row)?;
-    sql.push_str(&where_clause(select, &calls, row)?);
+    sql.push_str(&where_clause(select, (&calls, &sessions), row)?);
     if let Some(group) = select.get("group_by").filter(|group| !group.is_null()) {
         let keyed: Vec<(&Emitted, bool)> = outputs
             .iter()
@@ -351,23 +355,135 @@ fn select(
     Ok((sql, columns))
 }
 
-/// The arguments of the block's WINDOW calls, in its SELECT list and GROUP BY; refused for one elsewhere, or for two windows unalike, which Databricks rejects.
-fn block_windows(select: &Payload) -> Result<Vec<&[Value]>, Refusal> {
+/// The arguments of the block's calls of the time window function `name`, in its SELECT list and GROUP BY; refused for one elsewhere, or for two windows unalike, which Databricks rejects.
+fn block_windows<'a>(select: &'a Payload, name: &str) -> Result<Vec<&'a [Value]>, Refusal> {
     let calls: Vec<&[Value]> = list(select, "expressions")
         .iter()
         .chain([field(select, "group_by")])
-        .flat_map(window_calls)
+        .flat_map(|node| window_calls(node, name))
         .collect();
     let elsewhere = ["where_clause", "having", "order_by", "qualify"]
         .iter()
-        .any(|clause| !window_calls(field(select, clause)).is_empty());
+        .any(|clause| !window_calls(field(select, clause), name).is_empty());
     match elsewhere || calls.iter().any(|call| *call != calls[0]) {
         true => Err(refused(
             "select",
-            "no rule converts WINDOW outside the SELECT list and GROUP BY, or two windows in one block"
-                .to_owned(),
+            format!(
+                "no rule converts {name} outside the SELECT list and GROUP BY, or two windows in one block"
+            ),
         )),
         false => Ok(calls),
+    }
+}
+
+/// The arguments of a block's WINDOW calls, then of its SESSION_WINDOW calls read per row.
+type BlockCalls<'a> = (Vec<&'a [Value]>, Vec<&'a [Value]>);
+
+/// The arguments of the block's WINDOW calls and of its SESSION_WINDOW calls read per row, as [`block_windows`] finds them; refused for SESSION_WINDOW beside WINDOW or a GROUP BY, which a grouped SESSION_WINDOW has already been rewritten out of.
+fn block_calls(select: &Payload) -> Result<BlockCalls<'_>, Refusal> {
+    let calls = block_windows(select, WINDOW_NAME)?;
+    let sessions = block_windows(select, SESSION_NAME)?;
+    match !sessions.is_empty() && (!calls.is_empty() || !field(select, "group_by").is_null()) {
+        true => Err(refused(
+            "select",
+            "no rule converts SESSION_WINDOW beside WINDOW, or in a block whose GROUP BY is not that SESSION_WINDOW"
+                .to_owned(),
+        )),
+        false => Ok((calls, sessions)),
+    }
+}
+
+/// The scope and source [`from`] reads for the block; and for a block grouped by a bare SESSION_WINDOW call, the block with that call, wherever it appears, read as the column [`SESSION_COLUMN`], which the scope gains, and its WHERE clause moved under the sessions, as Databricks filters rows before it places them, over the source with each row's session.
+fn sessioned_from(
+    select: &Payload,
+    tables: &[Table],
+    log: &ProvenanceLog,
+) -> Result<(Option<Payload>, Scope, Option<String>), Refusal> {
+    let (mut scope, source) = from(select, tables, log)?;
+    let group = match field(select, "group_by") {
+        Value::Null => return Ok((None, scope, source)),
+        group => understood(group, "group_by", &["expressions", "all", "with_modifier"])?,
+    };
+    let items = list(group, "expressions");
+    let Some(key) = items.iter().find(|item| window_key(item, SESSION_NAME)) else {
+        return Ok((None, scope, source));
+    };
+    let blocked = flag(group, "all")
+        || !field(group, "with_modifier").is_null()
+        || scope.qualified()
+        || scope.names_column(SESSION_COLUMN)
+        || !list(select, "lateral_views").is_empty();
+    let (Some(source), false) = (source.as_deref(), blocked) else {
+        return Err(refused(
+            "group_by",
+            "no rule converts a GROUP BY of SESSION_WINDOW without FROM, beside ALL or a modifier, over a join or a lateral view, or over a column named session_window"
+                .to_owned(),
+        ));
+    };
+    let row = Site {
+        log,
+        scope: &scope,
+        aggregates: false,
+        outputs: false,
+        windows: false,
+        order_free: false,
+    };
+    let own = match clause(select, "where_clause")? {
+        Some(filter) => Some(condition(filter, row, "where")?),
+        None => None,
+    };
+    let keys = items
+        .iter()
+        .filter(|item| *item != key)
+        .map(|item| Ok(not_positional(expression(item, row)?, "group_by")?.sql))
+        .collect::<Result<Vec<String>, Refusal>>()?;
+    let args = match node_kind(key) {
+        Some((_, call)) => call
+            .get("args")
+            .and_then(Value::as_array)
+            .map_or(&[][..], Vec::as_slice),
+        None => &[],
+    };
+    let rows = SessionRows {
+        keys: &keys,
+        source,
+        own,
+    };
+    let (sessioned, column) = grouped_sessions(args, rows, row)?;
+    let read = serde_json::json!({ (COLUMN_KIND): { "name": { "name": SESSION_COLUMN, "quoted": false } } });
+    let mut rewritten = select.clone();
+    rewritten.remove("where_clause");
+    for clause in ["expressions", "group_by", "having", "order_by", "qualify"] {
+        if let Some(node) = rewritten.get_mut(clause) {
+            *node = replaced(node, key, &read);
+        }
+    }
+    scope.visible.push((SESSION_COLUMN.to_owned(), column));
+    Ok((Some(rewritten), scope, Some(sessioned)))
+}
+
+/// `node` with every node equal to `target` outside any subquery replaced by `with`.
+fn replaced(node: &Value, target: &Value, with: &Value) -> Value {
+    if node == target {
+        return with.clone();
+    }
+    match node {
+        Value::Object(fields) => Value::Object(
+            fields
+                .iter()
+                .map(|(kind, value)| match kind.as_str() {
+                    "subquery" | "select" => (kind.clone(), value.clone()),
+                    _ => (kind.clone(), replaced(value, target, with)),
+                })
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|item| replaced(item, target, with))
+                .collect(),
+        ),
+        other => other.clone(),
     }
 }
 
@@ -395,21 +511,28 @@ fn grouped_window(group: &Value, keys: Site<'_>) -> Result<Option<Emitted>, Refu
     let group = understood(group, "group_by", &["expressions", "all", "with_modifier"])?;
     match list(group, "expressions")
         .iter()
-        .find(|item| window_key(item))
+        .find(|item| window_key(item, WINDOW_NAME))
     {
         Some(item) if !keys.scope.names_column(WINDOW_COLUMN) => Ok(Some(expression(item, keys)?)),
         _ => Ok(None),
     }
 }
 
-/// The block's WHERE clause: its own condition, and a WINDOW's time not NULL, as Databricks drops the rows a window cannot place.
-fn where_clause(select: &Payload, calls: &[&[Value]], row: Site<'_>) -> Result<String, Refusal> {
+/// The block's WHERE clause: its own condition, a WINDOW's time not NULL, as Databricks drops the rows a window cannot place, and the rows a SESSION_WINDOW keeps.
+fn where_clause(
+    select: &Payload,
+    (calls, sessions): (&[&[Value]], &[&[Value]]),
+    row: Site<'_>,
+) -> Result<String, Refusal> {
     let mut filters: Vec<String> = Vec::new();
     if let Some(filter) = clause(select, "where_clause")? {
         filters.push(condition(filter, row, "where")?);
     }
     if let Some(time) = calls.first().and_then(|call| call.first()) {
         filters.push(format!("({}) IS NOT NULL", expression(time, row)?.sql));
+    }
+    if let Some(session) = sessions.first() {
+        filters.push(session_filter(session, row)?);
     }
     Ok(match filters.as_slice() {
         [] => String::new(),

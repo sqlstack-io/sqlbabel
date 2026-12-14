@@ -22,7 +22,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     COUNT_COLUMN, DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE,
     FILE_OUTPUT_REASON, FUNCTION_KIND, INSERT_KEYWORD, INSERTED_ROWS_VARIABLE, KEYWORD_KIND,
-    LOWER_CASE_READ, POSITIONAL_COLUMN, REPLACE_SOURCE, SELECT_GENERATORS, STAR_KIND,
+    LITERAL_KIND, LOWER_CASE_READ, POSITIONAL_COLUMN, REPLACE_SOURCE, SELECT_GENERATORS, STAR_KIND,
     TEMPORARY_WRITE_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
@@ -74,10 +74,7 @@ pub(crate) fn insert(
         .and_then(Value::as_array)
         .is_some_and(|spec| !spec.is_empty())
     {
-        return Err(refused_syntax(
-            PARTITION_SPEC_KEY,
-            "no rule converts an INSERT into a partition spec".to_owned(),
-        ));
+        return partition_insert(payload, (catalog, log));
     }
     if payload
         .get("directory")
@@ -570,6 +567,101 @@ fn value_rows(
         true => Err(refused("insert", "the INSERT has no rows".to_owned())),
         false => Ok(format!("VALUES {}", written.join(", "))),
     }
+}
+
+/// `INSERT {INTO | OVERWRITE} [TABLE] t PARTITION (c = literal, ...) VALUES ...` of a table the case partitioned, the spec naming each partition column once: each row's values fill the other columns in order and the spec's literals the partition columns, as an INSERT of whole rows; OVERWRITE first deletes the rows of that partition alone, as Databricks replaces only it. A partition column without a value, a column list, a query or another clause, which no recording shows, is refused.
+fn partition_insert(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let refuse = |reason: &str| refused_syntax(PARTITION_SPEC_KEY, reason.to_owned());
+    let insert = understood(
+        payload,
+        "insert",
+        &["table", "values", "overwrite", "table_keyword", "partition"],
+    )
+    .map_err(|refusal| refuse(&refusal.reason))?;
+    let relation = written_table(catalog, field(insert, "table"), "insert")?;
+    let mut spec: Vec<(String, Value)> = Vec::new();
+    for item in list(insert, "partition") {
+        let (column, value) = match item.as_array().map(Vec::as_slice) {
+            Some([column, value]) if value.get(LITERAL_KIND).is_some() => {
+                (identifier(column)?.to_lowercase(), value)
+            }
+            _ => {
+                return Err(refuse(
+                    "no rule converts a partition spec of other than literal values",
+                ));
+            }
+        };
+        if !relation.partitioned
+            || !relation.layout.contains(&column)
+            || spec.iter().any(|(named, _)| *named == column)
+        {
+            return Err(refuse(
+                "no rule converts a partition spec naming other than each partition column of a table the case partitioned once",
+            ));
+        }
+        spec.push((column, value.clone()));
+    }
+    if spec.len() != relation.layout.len() {
+        return Err(refuse(
+            "no rule converts a partition spec leaving a partition column without a value",
+        ));
+    }
+    let overwrite = flag(insert, "overwrite");
+    if overwrite && catalog.returning {
+        return Err(refused(
+            "insert",
+            "no rule returns the rows Databricks returns for INSERT OVERWRITE".to_owned(),
+        ));
+    }
+    let mut rows: Vec<Value> = Vec::new();
+    for row in list(insert, "values") {
+        let cells = row.as_array().map(Vec::as_slice).unwrap_or_default();
+        if cells.len() + spec.len() != relation.columns.len() {
+            return Err(refused(
+                "values",
+                "a row of another number of values than the INSERT writes, which Databricks rejects"
+                    .to_owned(),
+            ));
+        }
+        rows.push(Value::Array(whole_row(&relation, &spec, cells)));
+    }
+    let mut whole = payload.clone();
+    whole["partition"] = Value::Array(Vec::new());
+    whole["overwrite"] = Value::Bool(false);
+    whole["values"] = Value::Array(rows);
+    let written = self::insert(&whole, (catalog, log))?;
+    if !overwrite {
+        return Ok(written);
+    }
+    let mut targets: Vec<(String, DatabricksType)> = Vec::new();
+    for (named, _) in &spec {
+        let column = relation.column(named)?;
+        targets.push((column.name.clone(), column.data_type));
+    }
+    let values: Vec<Value> = spec.into_iter().map(|(_, value)| value).collect();
+    let names: Vec<String> = targets.iter().map(|(name, _)| quoted(name)).collect();
+    Ok(format!(
+        "DELETE FROM {} WHERE ({}) IN (SELECT * FROM ({})); {written}",
+        relation_sql(&relation.name),
+        names.join(", "),
+        value_rows(&[Value::Array(values)], &targets, (catalog, log))?
+    ))
+}
+
+/// A row of an INSERT into a partition spec in `relation`'s column order: each partition column the spec's value for it, each other column the next of `cells`.
+fn whole_row(relation: &Relation, spec: &[(String, Value)], cells: &[Value]) -> Vec<Value> {
+    let mut cells = cells.iter();
+    let mut whole: Vec<Value> = Vec::with_capacity(relation.columns.len());
+    for column in &relation.columns {
+        match spec.iter().find(|(named, _)| *named == column.name) {
+            Some((_, value)) => whole.push(value.clone()),
+            None => whole.extend(cells.next().cloned()),
+        }
+    }
+    whole
 }
 
 /// `DEFAULT`, on a table whose columns may have defaults.
