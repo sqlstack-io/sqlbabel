@@ -62,6 +62,16 @@ fn given_session_gap_text_when_read_then_it_gives_the_interval_databricks_reads_
             expected_interval: Some((0, 7, 0)),
         },
         GapTestCase {
+            description: "Kelvin sign folds to k",
+            text: "1 weeK",
+            expected_interval: Some((0, 7, 0)),
+        },
+        GapTestCase {
+            description: "dotted I retains its combining dot",
+            text: "1 MİNUTES",
+            expected_interval: None,
+        },
+        GapTestCase {
             description: "years as months",
             text: "1 year",
             expected_interval: Some((12, 0, 0)),

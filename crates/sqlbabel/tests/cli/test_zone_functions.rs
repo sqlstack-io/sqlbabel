@@ -179,6 +179,11 @@ fn given_databricks_time_windows_when_running_then_duckdb_returns_what_databrick
 fn given_databricks_session_windows_when_running_then_duckdb_returns_what_databricks_returned() {
     let test_cases = [
         ChainValueTestCase {
+            description: "a variable gap accepts the Kelvin sign in week and drops dotted I in minutes",
+            sql: "SELECT session_window(t, g) AS r FROM VALUES (TIMESTAMP_NTZ'2024-02-28 23:30:00', '1 weeK'), (TIMESTAMP_NTZ'2024-02-28 23:30:00', '1 MİNUTES') AS v(t, g)",
+            expected_value: r#"Text("{\"start\":\"2024-02-28T23:30:00.000\",\"end\":\"2024-03-06T23:30:00.000\"}")"#,
+        },
+        ChainValueTestCase {
             description: "SESSION_WINDOW of a literal gap is the struct of the time and the time plus the gap, and drops a row whose time is NULL",
             sql: "SELECT session_window(t, '1 day 2 hours') AS r FROM VALUES (1, TIMESTAMP_NTZ'2024-02-28 23:30:00'), (2, CAST(NULL AS TIMESTAMP_NTZ)) AS v(o, t) ORDER BY o",
             expected_value: r#"Text("{\"start\":\"2024-02-28T23:30:00.000\",\"end\":\"2024-03-01T01:30:00.000\"}")"#,

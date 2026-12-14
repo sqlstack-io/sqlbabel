@@ -78,6 +78,11 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
         None
     }
 
+    /// A known compile rejection without a SQLSTATE, stripped of its source position.
+    fn compile_rejection(&self, _message: &str) -> Option<&'static str> {
+        None
+    }
+
     /// A recorded result type as a conversion claims it; a profile whose types carry markers no conversion can claim, such as nullability, drops them.
     fn claimable_type(&self, type_name: &str) -> String {
         type_name.to_owned()

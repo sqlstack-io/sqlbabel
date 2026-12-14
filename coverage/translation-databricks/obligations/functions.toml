@@ -28590,7 +28590,7 @@ target = "STRING"
 note = "schema-of-json with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/schema-of-json.toml#t001_types_1"]
+cases = ["cases/translation/functions/schema-of-json.toml#t001_types_1", "cases/translation/functions/schema-of-json.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -29240,6 +29240,17 @@ note = "session-window with a STRING value where the page documents TIMESTAMP."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/session-window.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.session-window.t011"
+form = "db.functions.session-window"
+kind = "type_combination"
+target = "TIMESTAMP_NTZ, STRING"
+note = "Compare a Kelvin sign in week and a dotted capital I in minute with their ASCII spellings."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/session-window.unicode.np.hand.toml#q001"]
 required = true
 
 [[obligation]]
