@@ -185,6 +185,8 @@ pub(crate) struct Catalog {
     pub(crate) unreset: Vec<(String, &'static str)>,
     /// Whether the last SET of ANSI mode gave it the literal FALSE, under which the rule for statements without ANSI mode applies.
     pub(crate) ansi_off: bool,
+    /// The last time parser policy, active only while the setting is unreset.
+    pub(crate) parser_policy: Option<String>,
     /// The query tags the session set, by key, in the order set.
     pub(crate) query_tags: Vec<(String, String)>,
     /// The search path `SET PATH` last set, with the key of its SET, `None` while the session keeps the default path.

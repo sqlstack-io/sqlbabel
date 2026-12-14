@@ -248,6 +248,83 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
 }
 
 #[test]
+fn given_a_parser_disagreement_when_compared_then_only_the_declared_specific_raise_agrees() {
+    let policy = load_policy(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../sqlbabel-policy/policy-databricks.toml"),
+    )
+    .expect("the Databricks policy loads");
+    let rule = "rule.databricks.date_function";
+    let modes: FailureModes = [(
+        rule.to_owned(),
+        vec![FailureMode {
+            kind: ErrorKind::TimeParserDisagreement,
+            snowflake: &[],
+        }],
+    )]
+    .into();
+    let provenance = Provenance {
+        rules: [rule.to_owned()].into(),
+        ..Provenance::default()
+    };
+    let message =
+        "[INCONSISTENT_BEHAVIOR_CROSS_VERSION.PARSE_DATETIME_BY_NEW_PARSER] Fail to parse";
+    let raised = "Invalid Input Error: the corrected time parser rejected a legacy date";
+    for (class, state, error, agrees) in [
+        (message, "42K0B", raised, true),
+        (message, "22007", raised, false),
+        (
+            "[INCONSISTENT_BEHAVIOR_CROSS_VERSION.READ_ANCIENT_DATETIME]",
+            "42K0B",
+            raised,
+            false,
+        ),
+        ("[CANNOT_PARSE_TIMESTAMP]", "22007", raised, false),
+        (
+            message,
+            "42K0B",
+            "Invalid Input Error: invalid timestamp field format",
+            false,
+        ),
+        (
+            message,
+            "42K0B",
+            "Invalid Input Error: no rule reads this text as Databricks reads a timestamp",
+            false,
+        ),
+        (
+            message,
+            "42K0B",
+            "Invalid Input Error: the corrected time parser rejected a legacy date: extra",
+            false,
+        ),
+    ] {
+        let recorded = RecordedFailure {
+            environment: None,
+            errno: None,
+            sqlstate: Some(state.to_owned()),
+            message: Some(class.to_owned()),
+        };
+        let result = error_check((&recorded, error), &provenance, (&policy, &modes));
+        assert_eq!(
+            matches!(result, ErrorCheck::Agrees { .. }),
+            agrees,
+            "{class} {state} {error}: {result:?}"
+        );
+        if agrees {
+            assert!(matches!(
+                error_check(
+                    (&recorded, error),
+                    &Provenance::default(),
+                    (&policy, &modes)
+                ),
+                ErrorCheck::Undeclared { .. }
+            ));
+        }
+    }
+}
+
+#[test]
 fn given_a_recorded_user_raised_error_when_duckdb_fails_then_only_its_own_raise_agrees() {
     let policy = load_policy(
         &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

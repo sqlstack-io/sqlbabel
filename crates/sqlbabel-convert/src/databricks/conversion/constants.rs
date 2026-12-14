@@ -1340,7 +1340,17 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (WINDOW_RULE, &[ARGUMENT]),
     (
         DATE_FUNCTION_RULE,
-        &[OVERFLOW, ARGUMENT, DATE_TEXT, TIMESTAMP_TEXT, TIME_TEXT],
+        &[
+            OVERFLOW,
+            ARGUMENT,
+            DATE_TEXT,
+            TIMESTAMP_TEXT,
+            TIME_TEXT,
+            FailureMode {
+                kind: ErrorKind::TimeParserDisagreement,
+                snowflake: &[],
+            },
+        ],
     ),
     (COMPARISON_RULE, &[NUMBER_TEXT]),
     (BETWEEN_RULE, &[NUMBER_TEXT]),
