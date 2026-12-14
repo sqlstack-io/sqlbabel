@@ -1543,8 +1543,8 @@ fn clock_nanos(
     site: Site<'_>,
 ) -> Result<String, Refusal> {
     let (hour, minute, second, fraction) = match arguments {
-        [h, m, s] => (h, m, s, "0".to_owned()),
-        [h, m, s, n] => (h, m, s, whole_part(n, construct, site)?),
+        [h, m, s] => (h, m, s, String::new()),
+        [h, m, s, n] => (h, m, s, format!(" + {}", whole_part(n, construct, site)?)),
         _ => {
             return Err(outside_conditions(
                 construct.clone(),
@@ -1553,7 +1553,7 @@ fn clock_nanos(
         }
     };
     Ok(format!(
-        "(CAST({} AS HUGEINT) * 3600 + CAST({} AS HUGEINT) * 60 + {}) * {NANOS_PER_SECOND} + {fraction}",
+        "(({} * 60::HUGEINT + {}) * 60 + {}) * {NANOS_PER_SECOND}{fraction}",
         whole_part(hour, construct, site)?,
         whole_part(minute, construct, site)?,
         whole_part(second, construct, site)?
@@ -1599,7 +1599,7 @@ pub(crate) fn timestamp_from_parts_call(
                 ),
                 log,
             );
-            let nanos = format!("CAST({} AS BIGINT)", clock_nanos(clock, construct, site)?);
+            let nanos = format!("({})::BIGINT", clock_nanos(clock, construct, site)?);
             timestamp_from_parts(&date, &nanos, log)
         }
         _ => {
@@ -1616,10 +1616,10 @@ fn whole_part(node: &Value, construct: &Construct, site: Site<'_>) -> Result<Str
     let part = convert_expression(node, site)?;
     match part.data_type {
         SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null => {
-            Ok(format!("CAST({} AS BIGINT)", part.sql))
+            Ok(format!("({})::BIGINT", part.sql))
         }
         SnowflakeType::Number { .. } | SnowflakeType::Float => {
-            Ok(format!("CAST(round({}) AS BIGINT)", part.sql))
+            Ok(format!("round({})::BIGINT", part.sql))
         }
         other => Err(outside_conditions(
             construct.clone(),

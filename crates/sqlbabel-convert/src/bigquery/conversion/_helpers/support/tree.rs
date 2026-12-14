@@ -155,3 +155,12 @@ pub(crate) fn identifier(node: &Value) -> Result<String, Refusal> {
 pub(crate) fn quoted(name: &str) -> String {
     format!("\"{}\"", name.replace('"', "\"\""))
 }
+
+/// A lambda parameter that cannot shadow an identifier in its body.
+pub(crate) fn fresh(sql: &str, name: &str) -> String {
+    let mut name = name.to_owned();
+    while sql.contains(&name) {
+        name.push('_');
+    }
+    name
+}

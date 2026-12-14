@@ -199,12 +199,12 @@ fn spark_space(byte: u8) -> bool {
 
 /// The months, days and microseconds Spark's `stringToInterval` reads from `text`, as Databricks casts a STRING gap; `None` wherever it raises, which the cast turns into NULL. The text is trimmed of whitespace and controls, read without case, may start `interval`, and holds signed whole numbers each followed by a unit, singular or plural; only seconds take a fraction, of up to nine digits, kept to the microsecond. Each sum and product overflows as Spark's exact arithmetic does.
 pub(crate) fn gap_interval(text: &str) -> Option<(i32, i32, i64)> {
+    let text = text
+        .trim_matches(|c: char| c <= ' ' || c == '\x7f')
+        .to_lowercase();
     if !text.is_ascii() {
         return None;
     }
-    let text = text
-        .trim_matches(|c: char| c <= ' ' || c == '\x7f')
-        .to_ascii_lowercase();
     let bytes = text.as_bytes();
     let mut i = match text.strip_prefix("interval") {
         Some(rest) if rest.bytes().next().is_some_and(spark_space) => 9,
@@ -449,7 +449,7 @@ fn gap_text(text: &str) -> String {
     );
     bound(
         &format!(
-            "CASE WHEN NOT regexp_matches({text}, '[^\\x00-\\x7f]') \
+            "CASE WHEN NOT regexp_matches({text}, '[^\\x00-\\x7fK]') \
              THEN lower(regexp_replace({text}, {trimmed}, '', 'g')) END"
         ),
         "sqlbabel_gap",

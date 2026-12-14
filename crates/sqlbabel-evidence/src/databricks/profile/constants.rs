@@ -2,6 +2,10 @@
 
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
+/// A date accepted by the legacy parser but rejected by the corrected parser under EXCEPTION.
+pub const PARSER_DISAGREEMENT: &str =
+    "INCONSISTENT_BEHAVIOR_CROSS_VERSION.PARSE_DATETIME_BY_NEW_PARSER";
+
 /// How the types start whose values compare as Databricks's text rendering.
 pub const TEXT_TYPE_STARTS: &[&str] = &[
     "STRING",

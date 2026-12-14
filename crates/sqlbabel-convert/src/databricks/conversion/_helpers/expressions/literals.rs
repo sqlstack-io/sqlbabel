@@ -3,12 +3,15 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::databricks::clocks::constants::MICROS_PER_SECOND;
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::texts::{
     as_number, read_text, text_column, try_read_text,
 };
 use crate::databricks::conversion::_helpers::functions::arrays::captured;
-use crate::databricks::conversion::_helpers::functions::dates::from_epoch;
+use crate::databricks::conversion::_helpers::functions::dates::{
+    from_epoch, nanos_count, nanos_text,
+};
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::variants::{
@@ -27,8 +30,7 @@ use crate::databricks::conversion::constants::{
     DATE_TEXT_LENGTH, DECIMAL_PLAIN_SCALE, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS, EPOCH_DATE,
     FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH,
     JSON_EXTRACT_KIND, LAMBDA_ELEMENT, LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS,
-    MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING, TIME_PRECISION,
-    UNFORMATTED_YEAR_ERROR,
+    SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING, TIME_PRECISION, UNFORMATTED_YEAR_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -116,6 +118,12 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         (None, false) => databricks_type(to)?,
     };
     if (digits, binary, target) == (None, false, DatabricksType::String) {
+        if !flag(cast, BOUND_COLUMN)
+            && let Some(count) = nanos_count(field(cast, "this"), site)?
+        {
+            let _rule = site.log.rule(CAST_RULE);
+            return Ok(typed(nanos_text(&count, site), target));
+        }
         if let Some((text, _)) = variant_object(field(cast, "this"), site)? {
             let _rule = site.log.rule(CAST_RULE);
             return Ok(typed(text, DatabricksType::String));

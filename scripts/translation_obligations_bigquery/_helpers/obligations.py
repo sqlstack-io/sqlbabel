@@ -9,18 +9,21 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from scripts.obligation_ids._helpers.ids import case_ids
+from scripts.obligation_ids._helpers.ids import stable_ids
 from scripts.obligation_ids.types import History
 from scripts.translation_obligations_bigquery.constants import (
     CASES_PREFIX,
     DECLARED_SUBJECT,
+    ERROR,
     HEADER,
     KINDS,
     LIVE_STATUS,
     NO_INPUT,
     READING,
     READINGS,
+    ROWS,
     TRANSLATION_DIR,
+    TYPE_COMBINATION,
 )
 from scripts.translation_obligations_bigquery.types import Case, Entry
 
@@ -82,11 +85,16 @@ def family_entries(*, cases: Path, live: set[str], set_aside: set[str]) -> dict[
     return families
 
 
-def family_text(*, family: str, entries: list[Entry], history: History = ([], set())) -> str:
+def family_text(
+    *, family: str, entries: list[Entry], sources: dict[str, str], history: History
+) -> str:
     """The obligations file of one family in case order, each id kept from `history` or new."""
     ordered: list[Entry] = sorted(entries, key=lambda e: (e[0], e[1]))
-    ids: dict[tuple[str, str], str] = case_ids(
-        keys=[(form, reference) for form, reference, _, _ in ordered], history=history
+    committed, retired = history
+    ids: dict[tuple[str, str], str] = stable_ids(
+        keys=[(form, reference) for form, reference, _, _ in ordered],
+        kept={(row["form"], row["cases"][0]): row["id"] for row in committed},
+        reserved={row["id"] for row in committed} | retired,
     )
     lines: list[str] = [HEADER.format(family=family).rstrip("\n")]
     for form, reference, case, (kind, catches) in ordered:
@@ -103,5 +111,15 @@ def family_text(*, family: str, entries: list[Entry], history: History = ([], se
         ]
         lines += ["", "[[obligation]]"]
         lines += [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in fields]
-        lines += [f"cases = [{json.dumps(reference, ensure_ascii=False)}]", "required = true"]
+        cited: list[str] = [reference]
+        if kind == TYPE_COMBINATION and sources.get(reference) == ERROR and case.get("query"):
+            cited.extend(
+                other
+                for other_form, other, candidate, (other_kind, _) in ordered
+                if (other_form, other_kind) == (form, kind)
+                and sources.get(other) == ROWS
+                and candidate.get("query") == case["query"]
+                and candidate.get("columns") == columns
+            )
+        lines += [f"cases = {json.dumps(cited, ensure_ascii=False)}", "required = true"]
     return "\n".join(lines) + "\n"

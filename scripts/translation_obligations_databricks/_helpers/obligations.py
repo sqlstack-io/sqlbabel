@@ -117,18 +117,17 @@ def _target(*, case: Case) -> str:
     return ", ".join(column["type"] for column in case.get("columns", [])) or NO_INPUT
 
 
-def _stand_ins(
+def _same_calls(
     *, entry: Entry, entries: list[Entry], labels: tuple[dict[str, str], dict[str, str]]
 ) -> list[str]:
-    """A set-aside type combination's stand-ins: same query and types, and no source error."""
+    """Other type combinations with the same query and types and no source error."""
     declared, sources = labels
     form, reference, case, (kind, _) = entry
-    if kind != TYPE_COMBINATION or reference not in declared:
-        return []
     return [
         other
         for other_form, other, other_case, (other_kind, _) in entries
         if (other_form, other_kind) == (form, kind)
+        and other != reference
         and other not in declared
         and sources.get(other) != ERROR
         and _target(case=other_case) == _target(case=case)
@@ -166,11 +165,24 @@ def _citation(
     entries: list[Entry],
     labels: tuple[dict[str, str], dict[str, str]],
     numbers: dict[str, str],
+    has_rows_case: bool,
 ) -> tuple[list[str], str]:
-    """The cases an obligation cites and its note: a set-aside type combination's loud stand-ins."""
-    _, reference, case, _ = entry
+    """Keep the original error beside successful calls unless a signed divergence sets it aside."""
+    _, reference, case, (kind, _) = entry
     note: str = str(case["description"])
-    others: list[str] = _stand_ins(entry=entry, entries=entries, labels=labels)
+    declared, sources = labels
+    if kind != TYPE_COMBINATION:
+        return [reference], note
+    if reference not in declared:
+        if has_rows_case or sources.get(reference) != ERROR or not case.get("query"):
+            return [reference], note
+        rows: list[str] = [
+            other
+            for other in _same_calls(entry=entry, entries=entries, labels=labels)
+            if sources.get(other) == ROWS
+        ]
+        return [reference, *rows], note
+    others: list[str] = _same_calls(entry=entry, entries=entries, labels=labels)
     if not others:
         return [reference], note
     if labels[0][reference] == LOUD:
@@ -258,7 +270,7 @@ def _kept_ids(
             if not matching:
                 continue
             identity = matching.pop(0)
-        elif len(cited) == 1:
+        elif cited:
             identity = cited[0]
         else:
             continue
@@ -306,13 +318,14 @@ def family_text(
     lines: list[str] = [HEADER.format(family=family).rstrip("\n")]
     for entry in ordered:
         form, reference, case, (kind, catches) = entry
-        citation: tuple[list[str], str] = _citation(
-            entry=entry, entries=ordered, labels=labels, numbers=numbers
+        cited, note = _citation(
+            entry=entry,
+            entries=ordered,
+            labels=labels,
+            numbers=numbers,
+            has_rows_case=reference in joins,
         )
-        cited: list[str] = citation[0] + [
-            rows for rows in joins.get(reference, []) if rows not in citation[0]
-        ]
-        note: str = citation[1]
+        cited.extend(rows for rows in joins.get(reference, []) if rows not in cited)
         fields: list[tuple[str, str]] = [
             ("id", ids[(form, reference)]),
             ("form", form),

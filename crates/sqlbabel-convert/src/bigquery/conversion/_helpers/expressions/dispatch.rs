@@ -18,7 +18,7 @@ use crate::bigquery::conversion::_helpers::functions::arrays::subscript;
 use crate::bigquery::conversion::_helpers::functions::calls::{call, function};
 use crate::bigquery::conversion::_helpers::functions::dates::extract;
 use crate::bigquery::conversion::_helpers::functions::strings::{concatenated, like};
-use crate::bigquery::conversion::_helpers::functions::structs::field_named;
+use crate::bigquery::conversion::_helpers::functions::structs::{field_named, struct_call};
 use crate::bigquery::conversion::_helpers::functions::windows::window_node;
 use crate::bigquery::conversion::_helpers::queries::subqueries::{
     exists, membership, scalar_subquery,
@@ -122,7 +122,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "window_function" => window_node(payload, site),
         "subscript" => subscript(payload, site),
         "method_call" => method_call(payload, site),
-        "tuple" => with_expression(payload, site),
+        "tuple" => tuple_expression(payload, site),
         "dot" => dot(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
@@ -194,13 +194,16 @@ fn method_call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     call(&name, &arguments, false, site)
 }
 
-/// `WITH(a AS e, ..., result)`: each variable read where it is named, `result` the value.
-fn with_expression(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+/// A tuple makes an anonymous STRUCT. `WITH(a AS e, ..., result)` shares the tuple node.
+fn tuple_expression(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let tuple = understood(payload, "tuple", &["expressions"])?;
     let items = list(tuple, "expressions");
     let opening = items.first().and_then(node_kind);
     let starts_with =
         matches!(opening, Some(("var", var)) if field_text(var, "this") == Some("WITH"));
+    if !starts_with && matches!(items, [_, _, ..]) {
+        return struct_call(items, site, true);
+    }
     if !starts_with || items.len() < WITH_EXPRESSION_ITEMS {
         return Err(refused("tuple", "no rule converts a tuple".to_owned()));
     }

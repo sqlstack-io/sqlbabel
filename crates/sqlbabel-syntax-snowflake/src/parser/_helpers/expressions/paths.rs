@@ -607,6 +607,7 @@ impl Parser {
             return self.parse_doubly_parenthesized(lparen_comments, set_operation_may_follow);
         }
 
+        let after_open = self.current;
         let expr = self.parse_expression()?;
 
         let first_expr = if self.match_token(TokenType::As) {
@@ -617,7 +618,13 @@ impl Parser {
         };
 
         if self.match_token(TokenType::Comma) {
-            return self.parse_parenthesized_tuple(first_expr, raw_start);
+            let pattern_list = matches!(
+                &self.tokens[..after_open],
+                [.., op, quantifier, _]
+                    if matches!(op.token_type, TokenType::Like | TokenType::ILike)
+                        && matches!(quantifier.token_type, TokenType::Any | TokenType::All | TokenType::Some)
+            );
+            return self.parse_parenthesized_tuple(first_expr, raw_start, pattern_list);
         }
 
         self.expect_token(TokenType::RParen)?;
@@ -993,6 +1000,7 @@ impl Parser {
         &mut self,
         first_expr: Expression,
         raw_start: usize,
+        pattern_list: bool,
     ) -> Result<Expression> {
         let mut expressions = vec![first_expr];
         if self.check(TokenType::RParen) {
@@ -1057,7 +1065,7 @@ impl Parser {
         }
 
         let tuple_expr = Expression::Tuple(Box::new(Tuple { expressions }));
-        let result = if self.check(TokenType::As) {
+        let result = if !pattern_list && self.check(TokenType::As) {
             let after_as = self.current + 1;
             let after_ident = self.current + 2;
             let is_type_constructor = after_ident < self.tokens.len()

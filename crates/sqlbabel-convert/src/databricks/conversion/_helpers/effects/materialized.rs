@@ -1,17 +1,19 @@
 //! Materialized views an effect case creates, schedules and refreshes: each a DuckDB table of the rows its query returned when created or last refreshed, which Databricks keeps until a refresh.
 
-use serde_json::Value;
+use std::collections::BTreeSet;
+
+use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::effects::catalog::{
-    Catalog, Relation, object_name, relation_sql, unqualified,
+    Catalog, Column, Relation, object_name, relation_sql, unqualified,
 };
 use crate::databricks::conversion::_helpers::effects::maintenance::valued;
 use crate::databricks::conversion::_helpers::effects::masks::masked_column;
 use crate::databricks::conversion::_helpers::effects::objects::view_query;
 use crate::databricks::conversion::_helpers::support::tree::{
-    node_kind, quoted, refused, refused_syntax,
+    field, identifier, node_kind, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
     ALTER_COLUMN_OPTION, ALTER_MATERIALIZED_VIEW, ALTER_STREAMING_TABLE, CREATE_STREAMING_TABLE,
@@ -95,7 +97,8 @@ fn create(
     let mut name: Option<String> = None;
     let mut if_not_exists = false;
     let mut query: Option<&Value> = None;
-    for operand in operands {
+    let mut flow = None;
+    for (index, operand) in operands.iter().enumerate() {
         match (node_kind(operand), words(operand)) {
             (Some(("table", _)), _) if name.is_none() => name = Some(object_name(operand)?),
             (_, Some("IF NOT EXISTS"))
@@ -110,15 +113,25 @@ fn create(
                     && query.is_none()
                     && valued(operand).is_none() => {}
             (_, Some("AS")) if name.is_some() && query.is_none() => query = valued(operand),
+            (_, Some("FLOW AUTO CDC FROM STREAM" | "FLOW AUTO CDC FROM SNAPSHOT"))
+                if streaming && name.is_some() && query.is_none() =>
+            {
+                flow = Some(&operands[index..]);
+                break;
+            }
             _ => return Err(unread(statement)),
         }
     }
-    let query = match (query, streaming) {
-        (Some(query), true) => snapshot(query),
-        (query, false) => query.cloned(),
-        (None, true) => None,
+    let (query, keys) = match (query, streaming, flow) {
+        (_, true, Some(flow)) => {
+            let (query, key, sequence) = auto_cdc(flow, catalog)?;
+            (query, Some((key, sequence)))
+        }
+        (Some(query), true, _) => (snapshot(query).ok_or_else(|| unread(statement))?, None),
+        (Some(query), false, _) => (query.clone(), None),
+        _ => return Err(unread(statement)),
     };
-    let (Some(name), Some(query)) = (name, query) else {
+    let Some(name) = name else {
         return Err(unread(statement));
     };
     let query = &query;
@@ -140,6 +153,10 @@ fn create(
         Err(_) => {}
     }
     let (sql, columns) = view_query(query, (&name, "utility_statement"), (catalog, log))?;
+    let sql = match keys {
+        Some((key, sequence)) => latest_rows(&sql, &columns, &key, sequence.as_deref())?,
+        None => sql,
+    };
     let sources = read_relations(query);
     catalog
         .relations
@@ -242,6 +259,94 @@ fn stale(catalog: &Catalog, name: &str) -> bool {
         .stale_views
         .iter()
         .any(|view| view.eq_ignore_ascii_case(name))
+}
+
+/// A first AUTO CDC build reads either a snapshot query or all columns of a stream, with one key and, for a stream, one sequence column. Other clauses can change which values survive.
+fn auto_cdc(flow: &[Value], catalog: &Catalog) -> Result<(Value, String, Option<String>), Refusal> {
+    let unsupported = || unread(CREATE_STREAMING_TABLE);
+    let [source, keys, rest @ ..] = flow else {
+        return Err(unsupported());
+    };
+    let single = |operand: &Value| {
+        let [value] = valued(operand)?
+            .pointer("/tuple/expressions")?
+            .as_array()?
+            .as_slice()
+        else {
+            return None;
+        };
+        Some(value.clone())
+    };
+    let input = single(source).ok_or_else(unsupported)?;
+    let key = single(keys).ok_or_else(unsupported)?;
+    let (Some("KEYS"), Some(("identifier", key))) = (words(keys), node_kind(&key)) else {
+        return Err(unsupported());
+    };
+    let key = identifier(key)?;
+    match (words(source), node_kind(&input), rest) {
+        (Some("FLOW AUTO CDC FROM SNAPSHOT"), Some(("select", _)), []) => Ok((input, key, None)),
+        (Some("FLOW AUTO CDC FROM STREAM"), Some(("table", _)), [sequence])
+            if words(sequence) == Some("SEQUENCE BY") =>
+        {
+            let name = object_name(&input)?;
+            let table = catalog.table(&name, "utility_statement")?;
+            if table.temporary || !table.masks.is_empty() {
+                return Err(unsupported());
+            }
+            let Some(("column", column)) = valued(sequence).and_then(node_kind) else {
+                return Err(unsupported());
+            };
+            let column = understood(column, "column", &["name"])?;
+            let sequence = identifier(field(column, "name"))?;
+            let query = json!({"select": {"expressions": [{"star": {}}], "from": {"expressions": [input]}}});
+            Ok((query, key, Some(sequence)))
+        }
+        _ => Err(unsupported()),
+    }
+}
+
+/// Databricks keeps the last event of each key. Refuse ambiguous input at execution rather than let DuckDB pick between ties or duplicate snapshot keys.
+fn latest_rows(
+    sql: &str,
+    columns: &[Column],
+    key: &str,
+    sequence: Option<&str>,
+) -> Result<String, Refusal> {
+    let mut names: BTreeSet<String> = BTreeSet::new();
+    if columns
+        .iter()
+        .any(|column| !names.insert(column.name.to_ascii_lowercase()))
+    {
+        return Err(refused(
+            "utility_statement",
+            "AUTO CDC needs unique projected column names".to_owned(),
+        ));
+    }
+    let integer = |name: &str| {
+        columns
+            .iter()
+            .find(|column| {
+                column.name.eq_ignore_ascii_case(name)
+                    && column.data_type.integer_digits().is_some()
+            })
+            .map(|column| quoted(&column.name))
+            .ok_or_else(|| unread(CREATE_STREAMING_TABLE))
+    };
+    let key = integer(key)?;
+    let (partition, missing, keep) = match sequence {
+        Some(sequence) => {
+            let sequence = integer(sequence)?;
+            (
+                format!("{key}, {sequence}"),
+                format!("{key} IS NULL OR {sequence} IS NULL"),
+                format!("row_number() OVER (PARTITION BY {key} ORDER BY {sequence} DESC) = 1"),
+            )
+        }
+        None => (key.clone(), format!("{key} IS NULL"), "TRUE".to_owned()),
+    };
+    Ok(format!(
+        "SELECT * FROM ({sql}) QUALIFY CASE WHEN {missing} OR count(*) OVER (PARTITION BY {partition}) > 1 THEN error('AUTO CDC needs unique non-null event keys') ELSE {keep} END"
+    ))
 }
 
 /// The query `query` of a streaming table with each `STREAM(table)` read as the table, as the table's first build reads every row it holds; `None` when it reads no stream, which no rule converts.

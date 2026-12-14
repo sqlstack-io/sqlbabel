@@ -2443,7 +2443,7 @@ target = "ARRAY<INT>"
 note = "array_sort over an INT array, with a NULL element. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/array-sort.hand.toml#t001_int"]
+cases = ["cases/translation/functions/array-sort.hand.toml#t001_int", "cases/translation/functions/array-sort.hand.toml#t006_no_null"]
 required = true
 
 [[obligation]]
@@ -20747,7 +20747,7 @@ target = "INT, INT, INT"
 note = "make_time of valid fields, and an hour past the day. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-time.pt.hand.toml#p002"]
+cases = ["cases/translation/functions/make-time.pt.hand.toml#p002", "cases/translation/functions/make-time.pt.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -20769,7 +20769,7 @@ target = "INT, INT, INT"
 note = "make-time with arguments of type INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-time.toml#t001_types_1"]
+cases = ["cases/translation/functions/make-time.toml#t001_types_1", "cases/translation/functions/make-time.pt.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -26522,7 +26522,7 @@ target = "STRING"
 note = "regexp_extract with the default group 1 of a pattern without groups, with and without a match. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/regexp-extract.pb3.hand.toml#p002"]
+cases = ["cases/translation/functions/regexp-extract.pb3.hand.toml#p002", "cases/translation/functions/regexp-extract.pb3.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -26544,7 +26544,7 @@ target = "STRING"
 note = "regexp_extract with a negative group index, with and without a match. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/regexp-extract.pb4.hand.toml#p002"]
+cases = ["cases/translation/functions/regexp-extract.pb4.hand.toml#p002", "cases/translation/functions/regexp-extract.pb4.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -28590,7 +28590,7 @@ target = "STRING"
 note = "schema-of-json with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/schema-of-json.toml#t001_types_1"]
+cases = ["cases/translation/functions/schema-of-json.toml#t001_types_1", "cases/translation/functions/schema-of-json.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -29240,6 +29240,17 @@ note = "session-window with a STRING value where the page documents TIMESTAMP."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/session-window.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.session-window.t011"
+form = "db.functions.session-window"
+kind = "type_combination"
+target = "TIMESTAMP_NTZ, STRING"
+note = "Compare a Kelvin sign in week and a dotted capital I in minute with their ASCII spellings."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/session-window.unicode.np.hand.toml#q001"]
 required = true
 
 [[obligation]]

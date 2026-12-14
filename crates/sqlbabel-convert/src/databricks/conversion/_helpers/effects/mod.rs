@@ -9,6 +9,7 @@ pub(crate) mod masks;
 pub(crate) mod materialized;
 pub(crate) mod namespaces;
 pub(crate) mod objects;
+pub(crate) mod parser_policy;
 pub(crate) mod probes;
 pub(crate) mod properties;
 pub(crate) mod rejected;
