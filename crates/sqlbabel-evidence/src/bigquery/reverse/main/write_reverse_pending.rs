@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::bigquery::reverse::_helpers::effect_judge::{
     converted_parts, effect_key, replayable_effect,
 };
-use crate::bigquery::reverse::_helpers::reverse_result_key::reverse_result_key;
+use crate::bigquery::reverse::_helpers::reverse_result_key::{recorded_script, reverse_result_key};
 use crate::bigquery::reverse::constants::RECORDED_DIALECT;
 use crate::cases::models::{CaseRole, LoadedCase};
 use crate::constants::EVIDENCE_FORMAT;
@@ -54,7 +54,7 @@ pub fn write_reverse_pending(
     Ok(summary)
 }
 
-/// The pending file of query case `case`'s conversion, keyed by its reference and BigQuery SQL; `None` when it does not convert or needs setup.
+/// The pending file of query case `case`'s conversion, keyed by its reference and the script BigQuery records: its setup statements, if any, then the query; `None` when it does not convert.
 fn query_pending(
     case: &LoadedCase,
     converter: &dyn CaseConverter,
@@ -63,9 +63,7 @@ fn query_pending(
     let Conversion::Converted { sql, setup, .. } = converter.convert(case) else {
         return None;
     };
-    if !setup.is_empty() {
-        return None;
-    }
+    let sql = recorded_script(&setup, &sql);
     Some(PendingCase {
         format: EVIDENCE_FORMAT,
         case_hash: reverse_result_key(&case.reference, &sql),

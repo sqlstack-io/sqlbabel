@@ -1,7 +1,8 @@
 use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, RefuseTestCase, SessionZoneTestCase,
+    ConvertTestCase, GammaTestCase, HelperRefusalTestCase, JavascriptTestCase, RefuseTestCase,
+    SessionZoneTestCase,
 };
 
 /// An INTEGER, a DOUBLE and a BIGINT column that may be NULL, as recorded cases write their input.
@@ -1213,4 +1214,162 @@ fn given_a_try_form_bigquery_can_match_when_converted_then_it_never_raises() {
             test_case.description
         );
     }
+}
+
+#[test]
+fn given_gamma_when_converted_then_only_direct_result_columns_rely_on_rounding() {
+    let test_cases = [
+        GammaTestCase {
+            description: "a plain column and two direct calls share one definition",
+            query: "SELECT d, gamma(d) AS g, lgamma(d) AS l FROM input",
+            expected_columns: &[1, 2],
+        },
+        GammaTestCase {
+            description: "a single direct call",
+            query: "SELECT gamma(d) AS g FROM input",
+            expected_columns: &[0],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .expect(test_case.description);
+        assert_eq!(converted.setup.len(), 1, "{}", test_case.description);
+        assert_eq!(
+            converted.provenance.column_divergences["gamma_rounding"],
+            test_case.expected_columns.iter().copied().collect(),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_function_bigquery_computes_only_in_javascript_when_converted_then_setup_defines_each_helper_called_once()
+ {
+    let test_cases = [
+        JavascriptTestCase {
+            description: "gcd and its alias over INTEGER and BIGINT columns call one helper, defined once",
+            query: "SELECT gcd(i, b) AS r, greatest_common_divisor(b, i) AS s FROM input",
+            expected_sql: "SELECT sqlbabel_gcd(i, b) AS r, sqlbabel_gcd(b, i) AS s FROM input",
+            expected_helpers: &["sqlbabel_gcd"],
+        },
+        JavascriptTestCase {
+            description: "jaro_similarity with no cutoff passes DuckDB's default of 0",
+            query: "SELECT jaro_similarity(CAST(i AS VARCHAR), 'x') AS r FROM input",
+            expected_sql: "SELECT sqlbabel_jaro_similarity(CAST(i AS STRING), 'x', 0.0) AS r FROM input",
+            expected_helpers: &["sqlbabel_jaro_similarity"],
+        },
+        JavascriptTestCase {
+            description: "an INTEGER cutoff is cast to DOUBLE, as DuckDB casts it",
+            query: "SELECT jaro_winkler_similarity('a', 'b', i) AS r FROM input",
+            expected_sql: "SELECT sqlbabel_jaro_winkler_similarity('a', 'b', CAST(i AS FLOAT64)) AS r FROM input",
+            expected_helpers: &["sqlbabel_jaro_winkler_similarity"],
+        },
+        JavascriptTestCase {
+            description: "two helpers are defined in the order of the helper table, whatever the order of the calls",
+            query: "SELECT nextafter(d, d) AS r, lcm(b, i) AS s FROM input",
+            expected_sql: "SELECT sqlbabel_nextafter(d, d) AS r, sqlbabel_lcm(b, i) AS s FROM input",
+            expected_helpers: &["sqlbabel_lcm", "sqlbabel_nextafter"],
+        },
+        JavascriptTestCase {
+            description: "a query calling no helper has no setup",
+            query: "SELECT abs(b) AS r FROM input",
+            expected_sql: "SELECT ABS(b) AS r FROM input",
+            expected_helpers: &[],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: refused: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+        let defined: Vec<&str> = converted
+            .setup
+            .iter()
+            .map(|definition| {
+                definition
+                    .strip_prefix("CREATE TEMP FUNCTION ")
+                    .and_then(|rest| rest.split('(').next())
+                    .unwrap_or(definition)
+            })
+            .collect();
+        assert_eq!(
+            defined, test_case.expected_helpers,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_javascript_port_that_cannot_take_the_call_when_converted_then_it_is_refused() {
+    let test_cases = [
+        HelperRefusalTestCase {
+            description: "gcd of a UBIGINT, which DuckDB binds to its HUGEINT overload",
+            query: "SELECT gcd(CAST(b AS UBIGINT), 2) AS r FROM input",
+            expected_reason: "no rule converts gcd of type UBIGINT",
+            view: false,
+        },
+        HelperRefusalTestCase {
+            description: "damerau_levenshtein of a number",
+            query: "SELECT damerau_levenshtein(i, 'a') AS r FROM input",
+            expected_reason: "no rule converts damerau_levenshtein of type INTEGER",
+            view: false,
+        },
+        HelperRefusalTestCase {
+            description: "a view body calling a helper",
+            query: "SELECT gcd(b, 2) AS r FROM input",
+            expected_reason: "BigQuery views cannot call temporary functions",
+            view: true,
+        },
+        HelperRefusalTestCase {
+            description: "arithmetic can amplify rounding",
+            query: "SELECT gamma(d) + 1 AS g FROM input",
+            view: false,
+            expected_reason: "the gamma rounding bound",
+        },
+        HelperRefusalTestCase {
+            description: "rounding may change distinctness",
+            query: "SELECT DISTINCT lgamma(d) AS g FROM input",
+            view: false,
+            expected_reason: "DISTINCT compares a DOUBLE",
+        },
+        HelperRefusalTestCase {
+            description: "rounding may change filtering",
+            query: "SELECT d FROM input WHERE gamma(d) > 0",
+            view: false,
+            expected_reason: "the gamma rounding bound",
+        },
+    ];
+    for test_case in test_cases {
+        let options = DuckdbOptions {
+            view: test_case.view,
+            ..DuckdbOptions::default()
+        };
+        let refusal = analyze(&format!("{FIXTURE}{}", test_case.query), options)
+            .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+    let view = DuckdbOptions {
+        view: true,
+        ..DuckdbOptions::default()
+    };
+    let ordinary = analyze(&format!("{FIXTURE}SELECT abs(b) AS r FROM input"), view)
+        .expect("a view body calling no helper converts");
+    assert!(ordinary.setup.is_empty());
 }

@@ -14,3 +14,20 @@ pub(crate) struct ImportCounts {
     pub(crate) not_recordable: usize,
     pub(crate) unmatched: usize,
 }
+
+/// Whether clock readings belong on this result, and which readings survive import.
+pub(crate) struct ClockImportTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) clock: bool,
+    pub(crate) bounds: Option<(i64, i64)>,
+    pub(crate) expected_clock: Option<crate::results::models::ClockReadings>,
+}
+
+/// A query or effect journal and the connector facts it establishes.
+pub(crate) struct ConnectorTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) effect: serde_json::Value,
+    pub(crate) answer: serde_json::Value,
+    pub(crate) expected_connector: &'static str,
+}

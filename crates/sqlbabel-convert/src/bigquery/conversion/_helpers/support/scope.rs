@@ -77,6 +77,16 @@ pub(crate) struct Scope {
 }
 
 impl Scope {
+    /// A bare clock name might instead refer to an output, a local binding or an enclosing column.
+    pub(crate) fn binds_name(&self, name: &str) -> bool {
+        self.holds(name)
+            || self.output(name).is_some()
+            || self
+                .outer
+                .as_ref()
+                .is_some_and(|outer| outer.binds_name(name))
+    }
+
     /// The column or variable `name`, compared without case as BigQuery compares names; a name the block does not hold is read from the block around it.
     pub(crate) fn read(&self, name: &str) -> Result<Emitted, String> {
         match &self.outer {

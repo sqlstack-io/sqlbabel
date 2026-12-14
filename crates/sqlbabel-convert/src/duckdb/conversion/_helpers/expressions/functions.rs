@@ -11,6 +11,7 @@ use crate::duckdb::conversion::_helpers::expressions::conditionals::zero_signs_b
 use crate::duckdb::conversion::_helpers::expressions::date_functions::parsed;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_function;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
+use crate::duckdb::conversion::_helpers::expressions::javascript::javascript_function;
 use crate::duckdb::conversion::_helpers::expressions::json::json_function;
 use crate::duckdb::conversion::_helpers::expressions::json_builders::json_builder;
 use crate::duckdb::conversion::_helpers::expressions::lambdas::lambda_call;
@@ -183,6 +184,7 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
         .or_else(|| json_function(name, &args, site))
         .or_else(|| json_builder(name, &args, site))
         .or_else(|| temporal_function(name, &args, site))
+        .or_else(|| javascript_function(name, &args, site))
     {
         return converted;
     }
