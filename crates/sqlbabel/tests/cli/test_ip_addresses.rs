@@ -1,5 +1,34 @@
-use crate::helpers::databricks_column;
+use crate::helpers::{converted_first_value, databricks_column};
 use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
+
+#[test]
+fn given_invalid_dotted_text_with_colons_when_trying_a_snowflake_address_then_it_returns_null() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a port after an IPv4 address does not form a mixed IPv6 address",
+            sql: "SELECT (TRY_TO_IPADDRESS('192.0.2.1:443') IS NULL)::VARCHAR AS r",
+            expected_value: "true",
+        },
+        ChainValueTestCase {
+            description: "malformed text remains NULL when formatted",
+            sql: "SELECT (TO_VARCHAR(TRY_TO_IPADDRESS('not.an.ip:port')) IS NULL)::VARCHAR AS r",
+            expected_value: "true",
+        },
+        ChainValueTestCase {
+            description: "an embedded dotted address needs four valid octets",
+            sql: "SELECT (TRY_TO_IPADDRESS('::ffff:999.0.2.1') IS NULL)::VARCHAR AS r",
+            expected_value: "true",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_ip_blocks_and_addresses_as_bytes_when_running_then_duckdb_returns_what_databricks_returned()
