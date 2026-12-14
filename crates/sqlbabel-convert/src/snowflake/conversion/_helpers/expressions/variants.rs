@@ -3,7 +3,9 @@
 use serde_json::Value;
 use sqlbabel_blocks::arrays::main::json_array_written::json_array_written;
 use sqlbabel_blocks::blocks::main::cast::cast;
-use sqlbabel_blocks::semi_structured::constants::{JSON_FIDELITY, VARIANT_TYPED_VALUES};
+use sqlbabel_blocks::semi_structured::constants::{
+    DOUBLE_LEAST_NORMAL, JSON_EXPONENT_NUMBER_PATTERN, JSON_FIDELITY, VARIANT_TYPED_VALUES,
+};
 use sqlbabel_blocks::semi_structured::main::json_array_to_string::json_array_to_string;
 use sqlbabel_blocks::semi_structured::models::PickedKeys;
 use sqlbabel_blocks::text::main::json_parse_url::json_parse_url;
@@ -51,9 +53,10 @@ use crate::snowflake::conversion::constants::{
     ARRAY_AGG_RULE, ARRAY_APPEND_RULE, ARRAY_CAT_RULE, ARRAY_COMPACT_RULE,
     ARRAY_CONSTRUCT_COMPACT_RULE, ARRAY_CONSTRUCT_NAME, ARRAY_CONSTRUCT_RULE, ARRAY_CONTAINS_RULE,
     ARRAY_EXCEPT_RULE, ARRAY_POSITION_RULE, ARRAY_POSITION_TYPE, ARRAY_SIZE_RULE,
-    ARRAY_TO_STRING_RULE, COUNTED_ARRAY_FUNCTIONS, FUNCTION_KIND, OBJECT_KEYS_RULE,
-    OBJECT_PICK_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS, SORTED_ARRAY_FUNCTION, SPLIT_RULE,
-    TO_VARIANT_RULE, TYPED_CHECKS, VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_TYPED_CHECK,
+    ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, FUNCTION_KIND,
+    OBJECT_KEYS_RULE, OBJECT_PICK_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS,
+    SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS, VARIANT_KIND_RULE,
+    VARIANT_KINDS, VARIANT_TYPED_CHECK,
 };
 
 /// A VARIANT operand, or a NULL literal as a NULL VARIANT.
@@ -127,6 +130,82 @@ fn array_agg_size(
     Ok(Emitted::new(sql, data_type))
 }
 
+/// Read only the requested VARIANT kind. Numeric tokens observed as numbers need not round-trip through JSON.
+fn as_variant(
+    name: &str,
+    value: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(AS_VARIANT_RULE);
+    let (kind, result, data_type) = match name {
+        "AS_ARRAY" => ("'ARRAY'", "v", SnowflakeType::SemiStructured),
+        "AS_OBJECT" => ("'OBJECT'", "v", SnowflakeType::SemiStructured),
+        "AS_BOOLEAN" => ("'BOOLEAN'", "CAST(v AS BOOLEAN)", SnowflakeType::Boolean),
+        "AS_INTEGER" => (
+            "'BIGINT', 'UBIGINT', 'DOUBLE'",
+            "CASE WHEN regexp_full_match(CAST(v AS VARCHAR), '-?[0-9]+([.]0+)?') THEN CAST(CAST(v AS VARCHAR) AS DECIMAL(38,0)) END",
+            SnowflakeType::Number {
+                precision: 38,
+                scale: 0,
+            },
+        ),
+        "AS_CHAR" | "AS_VARCHAR" => (
+            "'VARCHAR'",
+            "json_extract_string(v, '$')",
+            SnowflakeType::Varchar,
+        ),
+        _ => (
+            "'BIGINT', 'UBIGINT', 'DOUBLE'",
+            "CAST(v AS DOUBLE)",
+            SnowflakeType::Float,
+        ),
+    };
+    if !matches!(data_type, SnowflakeType::SemiStructured)
+        && !value
+            .pointer("/function/name")
+            .and_then(Value::as_str)
+            .is_some_and(|name| {
+                name.eq_ignore_ascii_case("PARSE_JSON")
+                    && !site.context.schema.functions.contains_key("PARSE_JSON")
+                    && !site.context.options.overrides.contains_key("PARSE_JSON")
+            })
+    {
+        return Err(refused(
+            construct,
+            "a scalar AS conversion outside parsed JSON may read typed VARIANT leaves",
+        ));
+    }
+    let sql = variant(value, construct, site)?;
+    let checked = format!(
+        "list_transform([CAST({sql} AS JSON)], lambda v: CASE WHEN json_type(v) IN ({kind}) THEN {result} END)[1]"
+    );
+    if matches!(
+        data_type,
+        SnowflakeType::Float | SnowflakeType::Number { .. }
+    ) && let Some(text) = value.pointer("/function/args/0")
+        && matches!(node_kind(text), Some(("literal" | "column", _)))
+        && let source = convert_expression(text, site)?
+        && source.data_type == SnowflakeType::Varchar
+    {
+        let raw = source.sql;
+        let direct = if data_type == SnowflakeType::Float {
+            format!(
+                "WHEN regexp_full_match({raw}, '{JSON_EXPONENT_NUMBER_PATTERN}') AND abs(try_cast({raw} AS DOUBLE)) BETWEEN {DOUBLE_LEAST_NORMAL} AND 1.7976931348623157e308 THEN CAST({raw} AS DOUBLE)"
+            )
+        } else {
+            format!(
+                "WHEN regexp_full_match({raw}, '-?(0|[1-9][0-9]{{0,36}})[.]0+') AND len(replace({raw}, '-', '')) <= 39 THEN CAST({raw} AS DECIMAL(38,0))"
+            )
+        };
+        return Ok(Emitted::new(
+            format!("(CASE {direct} ELSE {checked} END)"),
+            data_type,
+        ));
+    }
+    Ok(Emitted::new(checked, data_type))
+}
+
 /// One of the semi-structured functions this module converts, by its upper-case name.
 pub(crate) fn variant_function(
     name: &str,
@@ -136,6 +215,11 @@ pub(crate) fn variant_function(
 ) -> Result<Emitted, Refusal> {
     let log = site.context.log;
     match (name, arguments) {
+        (
+            "AS_ARRAY" | "AS_OBJECT" | "AS_BOOLEAN" | "AS_CHAR" | "AS_VARCHAR" | "AS_DOUBLE"
+            | "AS_REAL" | "AS_INTEGER",
+            [value],
+        ) => as_variant(name, value, construct, site),
         ("OBJECT_KEYS", [object]) => {
             let _rule = log.rule(OBJECT_KEYS_RULE);
             let object = variant(object, construct, site)?;
@@ -385,8 +469,12 @@ pub(crate) fn written_array(
     )
 }
 
-/// ARRAY_SIZE's operand, ARRAY_CONSTRUCT, _APPEND and _CAT counting undefined elements as Snowflake.
-fn counted_array(node: &Value, construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
+/// Preserve undefined positions as JSON nulls where ARRAY_SIZE counts them or ARRAYS_ZIP writes them as null.
+pub(crate) fn counted_array(
+    node: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
     let Some(call) = node.get(FUNCTION_KIND).and_then(Value::as_object) else {
         return held_variant(node, construct, site);
     };

@@ -24,6 +24,7 @@ use sqlbabel_semantics::snowflake::typing::main::sum::sum;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::arrays::array_function;
+use crate::snowflake::conversion::_helpers::expressions::atoms::lateral_sequence;
 use crate::snowflake::conversion::_helpers::expressions::casts::zoned_text;
 use crate::snowflake::conversion::_helpers::expressions::casts::{
     to_boolean_call, to_double_call, to_number_call, to_varchar_call,
@@ -77,8 +78,8 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
 use crate::snowflake::conversion::constants::MAX_KIND;
 use crate::snowflake::conversion::constants::{
-    AVERAGE, AVG_NAME, COUNT, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN, LEAST_GREATEST,
-    LOCAL_ZONE_SUFFIX, MIN_MAX, MIN_MAX_FLOAT, NOT_SNOWFLAKE_FUNCTIONS, NULLIF,
+    AVERAGE, AVG_NAME, COUNT, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN, LATERAL_INPUT_ID,
+    LEAST_GREATEST, LOCAL_ZONE_SUFFIX, MIN_MAX, MIN_MAX_FLOAT, NOT_SNOWFLAKE_FUNCTIONS, NULLIF,
     PART_FUNCTIONS_PAIR, REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND, SUM,
     SUM_FLOAT, TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX,
     VARIANT_MAX,
@@ -308,6 +309,14 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "SPLIT"
             | "PARSE_URL"
             | "TO_VARIANT"
+            | "AS_ARRAY"
+            | "AS_OBJECT"
+            | "AS_BOOLEAN"
+            | "AS_CHAR"
+            | "AS_VARCHAR"
+            | "AS_DOUBLE"
+            | "AS_REAL"
+            | "AS_INTEGER"
             | "IS_OBJECT"
             | "IS_ARRAY"
             | "IS_BOOLEAN"
@@ -470,6 +479,15 @@ impl AggregateCall<'_> {
         }
         let inner = match flag(self.payload, "star") {
             true => "*".to_owned(),
+            false
+                if self
+                    .payload
+                    .get("this")
+                    .is_some_and(|value| lateral_sequence(value, self.site)) =>
+            {
+                let input = quoted_identifier(&self.site.scope.relations[0].alias, log);
+                format!("{}{input}.\"{LATERAL_INPUT_ID}\"", self.distinct())
+            }
             false => {
                 let argument = self.argument("count")?;
                 match argument.data_type {

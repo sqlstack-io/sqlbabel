@@ -17,6 +17,7 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::convert_express
 use crate::snowflake::conversion::_helpers::expressions::windows::{
     canonical_variant, grouping_key, order_item,
 };
+use crate::snowflake::conversion::_helpers::queries::flatten::empty_path_order;
 use crate::snowflake::conversion::_helpers::queries::group_all::group_all_positions;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Scope, resolve};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
@@ -308,6 +309,11 @@ pub(crate) fn order_and_limit(
                 (outputs, &grouped_names),
             )?);
         }
+        items.extend(empty_path_order(
+            query,
+            list(order, "expressions"),
+            site.context,
+        )?);
         sql.push_str(&format!(" ORDER BY {}", items.join(", ")));
     }
     if let Some(count) = row_limit(query, site)? {

@@ -38,8 +38,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::constants::{
     ASOF_JOIN, ASOF_KIND, CORRELATED_DERIVED, FROM_RELATION, FROM_SUBQUERY, GENERATOR_MAX_ROWS,
     GENERATOR_NAME, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN, JOIN_CROSS, JOIN_ON, JOIN_USING,
-    LATERAL_KEY, LATERAL_SUBQUERY, OPAQUE_ALIAS_PREFIX, PIVOT_RULE, PROJECT_TABLE_FUNCTION,
-    TABLE_WRAPPER, UNALIASED_SUBQUERY_PREFIX, USING_ALIAS_PREFIX,
+    LATERAL_INPUT_ID, LATERAL_KEY, LATERAL_SUBQUERY, OPAQUE_ALIAS_PREFIX, PIVOT_RULE,
+    PROJECT_TABLE_FUNCTION, SEQUENCE_COLUMN, TABLE_WRAPPER, UNALIASED_SUBQUERY_PREFIX,
+    USING_ALIAS_PREFIX,
 };
 use crate::snowflake::conversion::constants::{
     FULL_JOIN_KEYWORD, INNER_JOIN_KEYWORD, NEGATE_KIND, NULL_KIND,
@@ -63,6 +64,32 @@ const PAREN_KIND: &str = "paren";
 const ADD_KIND: &str = "add";
 const SUB_KIND: &str = "sub";
 const MUL_KIND: &str = "mul";
+
+/// Only a single lateral expansion of a table has a one-to-one mapping from input rows to SEQs here. Joins may introduce NULLs or another numbering domain.
+pub(crate) fn sequence_input(select: &Payload) -> bool {
+    fn reads_sequence(node: &Value) -> bool {
+        match node {
+            Value::Object(fields) if fields.contains_key("column") => {
+                node.pointer("/column/name")
+                    .and_then(identifier_name)
+                    .as_deref()
+                    == Some(SEQUENCE_COLUMN)
+            }
+            Value::Object(fields) => {
+                !fields.contains_key("select") && fields.values().any(reads_sequence)
+            }
+            Value::Array(items) => items.iter().any(reads_sequence),
+            _ => false,
+        }
+    }
+    let Some(from) = select.get("from").and_then(Value::as_object) else {
+        return false;
+    };
+    matches!(list(from, "expressions"), [table, lateral] if table.get("table").is_some() && lateral_payload(lateral).is_some())
+        && list(select, "joins").is_empty()
+        && select.get("connect").is_none_or(Value::is_null)
+        && select.values().any(reads_sequence)
+}
 
 /// The FROM clause with its joins, and the relations it brings into scope.
 pub(crate) fn convert_from(
@@ -122,7 +149,22 @@ pub(crate) fn convert_from(
         if position > 0 {
             sql.push_str(separator);
         }
-        sql.push_str(&source_sql);
+        if position == 0 && context.sequence_input {
+            if relation
+                .columns
+                .iter()
+                .any(|column| column.name.eq_ignore_ascii_case(LATERAL_INPUT_ID))
+            {
+                return Err(outside_conditions(
+                    construct,
+                    "a lateral input already naming the private row identity".to_owned(),
+                ));
+            }
+            let alias = quoted_identifier(&relation.alias, context.log);
+            sql.push_str(&format!("(SELECT *, row_number() OVER () AS \"{LATERAL_INPUT_ID}\" FROM {source_sql}) AS {alias}"));
+        } else {
+            sql.push_str(&source_sql);
+        }
         relations.push(relation);
     }
     for join in list(select, "joins") {

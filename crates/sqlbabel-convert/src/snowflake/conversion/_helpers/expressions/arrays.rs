@@ -8,10 +8,12 @@ use sqlbabel_blocks::arrays::main::json_array_flatten::json_array_flatten;
 use sqlbabel_blocks::arrays::main::json_array_intersection::json_array_intersection;
 use sqlbabel_blocks::arrays::main::json_array_range::json_array_range;
 use sqlbabel_blocks::arrays::main::json_array_remove::json_array_remove;
+use sqlbabel_blocks::arrays::main::json_array_remove_at::json_array_remove_at;
 use sqlbabel_blocks::arrays::main::json_array_reverse::json_array_reverse;
 use sqlbabel_blocks::arrays::main::json_array_slice::json_array_slice;
 use sqlbabel_blocks::arrays::main::json_array_sort::json_array_sort;
 use sqlbabel_blocks::arrays::main::json_arrays_overlap::json_arrays_overlap;
+use sqlbabel_blocks::arrays::main::json_arrays_zip::json_arrays_zip;
 use sqlbabel_blocks::arrays::main::json_to_array::json_to_array;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::variants::main::json_array_cat::json_array_cat;
@@ -24,14 +26,17 @@ use crate::snowflake::conversion::_helpers::expressions::objects::{
 };
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
-use crate::snowflake::conversion::_helpers::expressions::variants::array_construct;
+use crate::snowflake::conversion::_helpers::expressions::variants::{
+    array_construct, counted_array,
+};
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
 use crate::snowflake::conversion::constants::{
     ARRAY_APPEND_RULE, ARRAY_EXTREME_RULE, ARRAY_FLATTEN_RULE, ARRAY_MAX_NAME, ARRAY_RANGE_RULE,
-    ARRAY_REVERSE_RULE, ARRAY_SET_RULE, ARRAY_SLICE_RULE, ARRAY_SORT_RULE, TO_ARRAY_RULE,
+    ARRAY_REMOVE_AT_RULE, ARRAY_REVERSE_RULE, ARRAY_SET_RULE, ARRAY_SLICE_RULE, ARRAY_SORT_RULE,
+    ARRAYS_ZIP_RULE, TO_ARRAY_RULE,
 };
 
 /// One of this module's array functions, or `None` for another name or arity.
@@ -55,6 +60,23 @@ pub(crate) fn array_function(
                 .map(|array| semi_structured(json_array_flatten(&array, log)))
         }
         ("TO_ARRAY", [value]) => to_array(value, construct, site),
+        ("ARRAY_REMOVE_AT", [array, position]) => {
+            let _rule = log.rule(ARRAY_REMOVE_AT_RULE);
+            variant(array, construct, site).and_then(|array| {
+                let position = integer_operand(position, construct, site)?;
+                Ok(semi_structured(json_array_remove_at(
+                    &array, &position, log,
+                )))
+            })
+        }
+        ("ARRAYS_ZIP", arrays) if (1..=3).contains(&arrays.len()) => {
+            let _rule = log.rule(ARRAYS_ZIP_RULE);
+            arrays
+                .iter()
+                .map(|array| counted_array(array, construct, site))
+                .collect::<Result<Vec<_>, _>>()
+                .map(|arrays| semi_structured(json_arrays_zip(&arrays, log)))
+        }
         ("ARRAY_REVERSE", [array]) => {
             let _rule = log.rule(ARRAY_REVERSE_RULE);
             variant(array, construct, site)
