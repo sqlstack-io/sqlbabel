@@ -1,5 +1,70 @@
-use crate::analysis::tests::helpers::shop_first_outcome;
-use crate::analysis::tests::test_types::FirstValueTestCase;
+use crate::analysis::tests::helpers::{shop_first_outcome, shop_result, sorted_rows};
+use crate::analysis::tests::test_types::{FirstValueTestCase, SetResultTestCase};
+
+#[test]
+fn given_a_conditional_object_when_flattened_then_float_keys_keep_their_exact_text() {
+    let keys = |values: &str, query: &str| {
+        format!(
+        "WITH items AS (SELECT column1::VARCHAR AS id, column2::FLOAT AS qty FROM VALUES {values}),
+        keys AS (SELECT f.value:kind::VARCHAR AS kind, TO_JSON(f.value:parts)::VARCHAR AS k
+            FROM items i, LATERAL FLATTEN(INPUT => ARRAY_CONSTRUCT_COMPACT(
+                IFF(i.qty > 0, OBJECT_CONSTRUCT('kind','qty','parts',
+                    ARRAY_CONSTRUCT(i.id,'unit',i.qty)), NULL),
+                OBJECT_CONSTRUCT('kind','item','parts',ARRAY_CONSTRUCT(i.id,'unit')))) f)
+        {query}")
+    };
+    let mixed = "('a',1.5),('a',1.5),('a',2.5),('b',NULL)";
+    let nulls = "('a',NULL::FLOAT),('a',NULL::FLOAT),('a',NULL::FLOAT),('b',NULL::FLOAT)";
+    let by_key = "SELECT kind, k, COUNT(*) AS n FROM keys GROUP BY kind, k ORDER BY kind, k";
+    let counts = "SELECT kind, COUNT(*) AS n, COUNT(DISTINCT k) AS distinct_keys FROM keys GROUP BY kind ORDER BY kind";
+    let test_cases = [
+        SetResultTestCase {
+            description: "Snowflake serializes the FLOATs with fifteen fractional digits",
+            sql: keys(mixed, by_key),
+            expected_columns: vec!["KIND VARCHAR", "K VARCHAR", "N DECIMAL(18,0)"],
+            expected_rows: sorted_rows(&[
+                &["item", r#"["a","unit"]"#, "3"],
+                &["item", r#"["b","unit"]"#, "1"],
+                &["qty", r#"["a","unit",1.500000000000000e+00]"#, "2"],
+                &["qty", r#"["a","unit",2.500000000000000e+00]"#, "1"],
+            ]),
+        },
+        SetResultTestCase {
+            description: "the original grouped counts include duplicate and distinct keys",
+            sql: keys(mixed, counts),
+            expected_columns: vec![
+                "KIND VARCHAR",
+                "N DECIMAL(18,0)",
+                "DISTINCT_KEYS DECIMAL(18,0)",
+            ],
+            expected_rows: sorted_rows(&[&["item", "4", "2"], &["qty", "3", "2"]]),
+        },
+        SetResultTestCase {
+            description: "all NULL control skips the undefined array element in the unchosen object",
+            sql: keys(nulls, by_key),
+            expected_columns: vec!["KIND VARCHAR", "K VARCHAR", "N DECIMAL(18,0)"],
+            expected_rows: sorted_rows(&[
+                &["item", r#"["a","unit"]"#, "3"],
+                &["item", r#"["b","unit"]"#, "1"],
+            ]),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_result(&test_case.sql),
+            Ok((
+                test_case
+                    .expected_columns
+                    .into_iter()
+                    .map(str::to_owned)
+                    .collect(),
+                test_case.expected_rows
+            )),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snowflake_json() {
@@ -38,6 +103,21 @@ fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snow
             description: "a held FLOAT that is negative zero raises json_fidelity",
             sql: "SELECT TO_VARIANT(-0.0::FLOAT) AS v",
             expected_outcome: Err("json_fidelity"),
+        },
+        FirstValueTestCase {
+            description: "an unchosen object never evaluates the guarded FLOAT",
+            sql: "SELECT COALESCE(TO_JSON(IFF(FALSE, OBJECT_CONSTRUCT('a', -0.0::FLOAT), NULL)), 'absent') AS v",
+            expected_outcome: Ok("absent"),
+        },
+        FirstValueTestCase {
+            description: "choosing the same object still guards negative zero",
+            sql: "SELECT TO_JSON(IFF(TRUE, OBJECT_CONSTRUCT('a', -0.0::FLOAT), NULL)) AS v",
+            expected_outcome: Err("json_fidelity"),
+        },
+        FirstValueTestCase {
+            description: "an object on the other branch is not a NULL alternative",
+            sql: "SELECT TO_JSON(IFF(TRUE, OBJECT_CONSTRUCT('a', 1.5::FLOAT), OBJECT_CONSTRUCT('a', 2))) AS v",
+            expected_outcome: Err("a VARIANT built from a FLOAT"),
         },
         FirstValueTestCase {
             description: "a held negative infinity is written as -Infinity, as recorded",

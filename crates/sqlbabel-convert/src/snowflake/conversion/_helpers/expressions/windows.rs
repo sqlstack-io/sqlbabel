@@ -18,6 +18,7 @@ use sqlbabel_semantics::snowflake::typing::main::unify::unify;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::calls::convert_aggregate;
+use crate::snowflake::conversion::_helpers::expressions::conditionals::ordering_case;
 use crate::snowflake::conversion::_helpers::expressions::intervals::interval_literal;
 use crate::snowflake::conversion::_helpers::expressions::named_aggregates::named_aggregate;
 use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::{
@@ -292,7 +293,7 @@ fn window_keys(
     let mut order: Vec<String> = Vec::new();
     let mut types: Vec<SnowflakeType> = Vec::new();
     for item in list(over, "order_by") {
-        let (sql, data_type) = typed_order_item(item, site)?;
+        let (sql, data_type) = typed_order_item(item, site, true)?;
         order.push(sql);
         types.push(data_type);
     }
@@ -742,14 +743,24 @@ fn partition_key(
 
 /// One ORDER BY item's key, as it is compared when sorting.
 pub(crate) fn order_key(item: &Value, site: Site<'_>) -> Result<String, Refusal> {
-    Ok(typed_order_key(item, site)?.0)
+    Ok(typed_order_key(item, site, false)?.0)
 }
 
 /// An ORDER BY item's sort key and the type of the key as written.
-fn typed_order_key(item: &Value, site: Site<'_>) -> Result<(String, SnowflakeType), Refusal> {
+fn typed_order_key(
+    item: &Value,
+    site: Site<'_>,
+    window: bool,
+) -> Result<(String, SnowflakeType), Refusal> {
     let construct = node_construct("ordered");
     let object = payload_object(item, &construct)?;
-    let key = convert_expression(field(object, "this", &construct)?, site)?;
+    let node = field(object, "this", &construct)?;
+    let key = (if window {
+        ordering_case(node, site)
+    } else {
+        None
+    })
+    .unwrap_or_else(|| convert_expression(node, site))?;
     let data_type = key.data_type;
     if data_type == SnowflakeType::SemiStructured && !key.is_variant_held() {
         let sql = variant_order_key(&key, &construct, site.context)?.sql;
@@ -775,15 +786,19 @@ pub(crate) fn variant_order_key(
 
 /// One ORDER BY item with Snowflake's NULL placement spelled out.
 pub(crate) fn order_item(item: &Value, site: Site<'_>) -> Result<String, Refusal> {
-    Ok(typed_order_item(item, site)?.0)
+    Ok(typed_order_item(item, site, false)?.0)
 }
 
 /// One ORDER BY item, and the type of its key as written.
-fn typed_order_item(item: &Value, site: Site<'_>) -> Result<(String, SnowflakeType), Refusal> {
+fn typed_order_item(
+    item: &Value,
+    site: Site<'_>,
+    window: bool,
+) -> Result<(String, SnowflakeType), Refusal> {
     let construct = node_construct("ordered");
     let object = payload_object(item, &construct)?;
     require_understood(object, &["this", "desc", "nulls_first"], &construct)?;
-    let (key, data_type) = typed_order_key(item, site)?;
+    let (key, data_type) = typed_order_key(item, site, window)?;
     let sql = explicit_null_order(
         &key,
         flag(object, "desc"),
