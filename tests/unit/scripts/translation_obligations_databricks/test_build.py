@@ -452,6 +452,58 @@ ABS_REFERENCE: str = "translation/functions/abs.toml"
     "test_case",
     (
         RowsCitationTestCase(
+            description="a successful call also supplies rows for its matching error",
+            outcome="rows",
+            expected_rows=(
+                ("db.functions.abs.t001", (*OWN, f"{ABS_FILE}#t003")),
+                ("db.functions.abs.t002", (f"{ABS_FILE}#t003",)),
+            ),
+        ),
+        RowsCitationTestCase(
+            description="a second error cannot supply rows",
+            outcome="error",
+            expected_rows=(
+                ("db.functions.abs.t001", OWN),
+                ("db.functions.abs.t002", (f"{ABS_FILE}#t003",)),
+            ),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_error_when_the_same_call_returns_rows_then_both_obligations_keep_their_cases(
+    tmp_path: Path, test_case: RowsCitationTestCase
+) -> None:
+    arguments: list[str] = declared_root(root=tmp_path, other=SAME, failure="loud", digest="0" * 64)
+    hashes: Path = tmp_path / "hashes.json"
+    hashes.write_text(
+        f'[{{"case_hash":"h1","case_reference":"{ABS_REFERENCE}#t001"}},'
+        f'{{"case_hash":"h3","case_reference":"{ABS_REFERENCE}#t003"}}]'
+    )
+    receipts: Path = tmp_path / "receipts"
+    receipts.mkdir()
+    (receipts / "h1.json").write_text('{"outcome":"error"}')
+    (receipts / "h3.json").write_text(f'{{"outcome":"{test_case.outcome}"}}')
+    arguments += ["--hashes", str(hashes), "--receipts", str(receipts)]
+
+    code: int = run_build(arguments)
+
+    rows: list[dict[str, str | list[str]]] = tomllib.loads(
+        (tmp_path / "out" / "functions.toml").read_text()
+    )["obligation"]
+    written: tuple[tuple[object, ...], ...] = tuple(
+        (row["id"], tuple(row["cases"])) for row in rows[:2]
+    )
+    assert (code, written, run_build([*arguments, "--check"])) == (
+        0,
+        test_case.expected_rows,
+        0,
+    ), test_case.description
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RowsCitationTestCase(
             description="t001 returns no rows: the INT rows case cites beside it and no id moves",
             outcome="error",
             expected_rows=(
