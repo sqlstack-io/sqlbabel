@@ -633,7 +633,15 @@ pub(crate) fn rounding(
                 },
                 false => operand.data_type,
             };
-            let sql = if matches!(name, "CEIL" | "FLOOR") && places != 0 {
+            let sql = if matches!(name, "CEIL" | "FLOOR") && places < 0 {
+                if -places >= i32::from((precision + 1).min(MAX_PRECISION)) {
+                    return Err(refuse(format!(
+                        "{name} to {places} places needs an unproven wider result precision"
+                    )));
+                }
+                let whole = format!("{function}({})", operand.sql);
+                scaled_number(name, &whole, 0, &places.to_string())
+            } else if matches!(name, "CEIL" | "FLOOR") && places > 0 {
                 scaled_number(name, &operand.sql, scale, &places.to_string())
             } else {
                 format!(

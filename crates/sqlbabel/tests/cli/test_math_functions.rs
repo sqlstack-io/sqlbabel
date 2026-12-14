@@ -1,5 +1,5 @@
-use crate::helpers::{converted_first_value, converted_run_error};
-use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
+use crate::helpers::{convert_streams, converted_first_value, converted_run_error};
+use crate::test_types::{ChainValueTestCase, RunErrorTestCase, ValueTestCase};
 
 #[test]
 fn given_snowflake_math_boundaries_when_running_then_values_match_the_recordings() {
@@ -20,6 +20,21 @@ fn given_snowflake_math_boundaries_when_running_then_values_match_the_recordings
             expected_value: "1500",
         },
         ChainValueTestCase {
+            description: "CEIL carries into the 38th whole digit before scaling",
+            sql: "SELECT CEIL(1::NUMBER(38,1), -37)::VARCHAR AS r",
+            expected_value: "10000000000000000000000000000000000000",
+        },
+        ChainValueTestCase {
+            description: "FLOOR carries negative fractions into the 38th whole digit",
+            sql: "SELECT FLOOR(-0.1::NUMBER(38,1), -37)::VARCHAR AS r",
+            expected_value: "-10000000000000000000000000000000000000",
+        },
+        ChainValueTestCase {
+            description: "a scale column keeps the full width in both directions",
+            sql: "SELECT (CEIL(1, s) = 100 AND FLOOR(-1, s) = -100)::VARCHAR AS r FROM (SELECT -2 AS s)",
+            expected_value: "true",
+        },
+        ChainValueTestCase {
             description: "ATANH accepts its negative endpoint",
             sql: "SELECT ATANH(-1)::VARCHAR AS r",
             expected_value: "-inf",
@@ -30,6 +45,30 @@ fn given_snowflake_math_boundaries_when_running_then_values_match_the_recordings
             converted_first_value(test_case.sql),
             test_case.expected_value,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_literal_scale_beyond_the_known_precision_when_converting_then_it_refuses() {
+    let test_cases = [
+        ValueTestCase {
+            description: "a positive hundred cannot fit the inferred two digits",
+            sql: "SELECT CEIL(1, -2) AS r",
+            expected_value: "wider result precision",
+        },
+        ValueTestCase {
+            description: "a negative hundred cannot fit the inferred two digits",
+            sql: "SELECT FLOOR(-1, -2) AS r",
+            expected_value: "wider result precision",
+        },
+    ];
+    for test_case in test_cases {
+        let (stdout, stderr) = convert_streams(test_case.sql, &["--no-config"]);
+        assert!(
+            stdout.is_empty() && stderr.contains(test_case.expected_value),
+            "{}: {stdout}{stderr}",
             test_case.description
         );
     }
