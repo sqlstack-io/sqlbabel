@@ -33,10 +33,12 @@ use crate::snowflake::conversion::_helpers::expressions::conditionals::unified;
 use crate::snowflake::conversion::_helpers::expressions::conditionals::{
     decode, div0, null_if_zero, nvl2, zero_if_null,
 };
+use crate::snowflake::conversion::_helpers::expressions::encodings::encoding;
 use crate::snowflake::conversion::_helpers::expressions::hashing::hash_call;
 use crate::snowflake::conversion::_helpers::expressions::lambdas::{lambda_call, reduce_call};
 use crate::snowflake::conversion::_helpers::expressions::numeric_functions::{
-    absolute, bitwise, logarithm, power, rounding, sign,
+    absolute, bit_position, bitwise, boolean_scalar, factorial, float_math, logarithm, power,
+    rounding, sign, width_bucket,
 };
 use crate::snowflake::conversion::_helpers::expressions::objects::{
     object_construct, object_delete, object_insert,
@@ -63,9 +65,10 @@ use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
     timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz,
 };
 use crate::snowflake::conversion::_helpers::expressions::text_functions::{
-    left_right, pad, regexp, replace, split_part, stripped_type_name, suffixed_column,
+    left_right, like_call, pad, regexp, replace, split_part, stripped_type_name, suffixed_column,
     system_typeof_call, translate, type_name,
 };
+use crate::snowflake::conversion::_helpers::expressions::text_scalars::text_scalar;
 use crate::snowflake::conversion::_helpers::expressions::text_search::charindex_call;
 use crate::snowflake::conversion::_helpers::expressions::variants::variant_function;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
@@ -78,11 +81,11 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
 use crate::snowflake::conversion::constants::MAX_KIND;
 use crate::snowflake::conversion::constants::{
-    AVERAGE, AVG_NAME, COUNT, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN, LATERAL_INPUT_ID,
-    LEAST_GREATEST, LOCAL_ZONE_SUFFIX, MIN_MAX, MIN_MAX_FLOAT, NOT_SNOWFLAKE_FUNCTIONS, NULLIF,
-    PART_FUNCTIONS_PAIR, REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND, SUM,
-    SUM_FLOAT, TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX,
-    VARIANT_MAX,
+    AVERAGE, AVG_NAME, COUNT, ENCODING_RULE, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN,
+    LATERAL_INPUT_ID, LEAST_GREATEST, LOCAL_ZONE_SUFFIX, MIN_MAX, MIN_MAX_FLOAT,
+    NOT_SNOWFLAKE_FUNCTIONS, NULLIF, PART_FUNCTIONS_PAIR, REGEXP_LIKE_NAME, RLIKE_PAIR,
+    SORTED_ARRAY_FUNCTION, STAR_KIND, SUM, SUM_FLOAT, TEXT_SCALAR, TIMESTAMPDIFF_PAIR,
+    TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX, VARIANT_MAX,
 };
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 
@@ -187,9 +190,34 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         }
         ("CONCAT_WS", parts) => concatenate_with_separator(parts, &construct, site),
         ("CONTAINS", parts) => text_contains(parts, &construct, site),
+        ("LIKE" | "ILIKE", parts) => like_call(&name, parts, &construct, site),
+        (
+            "ASCII" | "UNICODE" | "BIT_LENGTH" | "OCTET_LENGTH" | "REVERSE" | "SPACE"
+            | "RTRIMMED_LENGTH" | "INSERT" | "STRTOK" | "STRTOK_TO_ARRAY" | "SOUNDEX"
+            | "SOUNDEX_P123",
+            parts,
+        ) => {
+            let _rule = site.context.log.rule(TEXT_SCALAR);
+            text_scalar(&name, parts, &construct, site)
+        }
         ("EDITDISTANCE", parts) => edit_distance(parts, &construct, site),
         ("JAROWINKLER_SIMILARITY", parts) => jaro_winkler(parts, &construct, site),
         ("CHARINDEX" | "POSITION", parts) => charindex_call(&name, parts, &construct, site),
+        (
+            "MD5_HEX"
+            | "MD5_NUMBER_LOWER64"
+            | "MD5_NUMBER_UPPER64"
+            | "SHA1"
+            | "SHA1_HEX"
+            | "SHA2_HEX"
+            | "BASE64_ENCODE"
+            | "BASE64_DECODE_STRING"
+            | "TRY_BASE64_DECODE_STRING",
+            parts,
+        ) => {
+            let _rule = site.context.log.rule(ENCODING_RULE);
+            encoding(&name, parts, &construct, site)
+        }
         ("MD5", parts) => text_md5(parts, &construct, site),
         ("MOD", parts) => mod_call(parts, &construct, site),
         ("FILTER" | "TRANSFORM", parts) => lambda_call(&name, parts, &construct, site),
@@ -233,12 +261,32 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("DIV0NULL", parts) => div0(parts, true, &construct, site),
         ("NULLIFZERO", parts) => null_if_zero(parts, &construct, site),
         ("LN" | "EXP" | "SQRT", parts) => logarithm(&name, parts, &construct, site),
-        ("POWER", parts) => power(parts, &construct, site),
+        (
+            "PI" | "ACOS" | "ACOSH" | "ASIN" | "ASINH" | "ATAN" | "ATANH" | "ATAN2" | "COS"
+            | "COSH" | "COT" | "SIN" | "SINH" | "TAN" | "TANH" | "DEGREES" | "RADIANS" | "CBRT"
+            | "SQUARE" | "LOG",
+            parts,
+        ) => float_math(&name, parts, &construct, site),
+        ("FACTORIAL", [arg]) => factorial(arg, &construct, site),
+        ("WIDTH_BUCKET", parts) => width_bucket(parts, &construct, site),
+        ("POWER" | "POW", parts) => power(parts, &construct, site),
         ("EQUAL_NULL", parts) => equal_null(parts, &construct, site),
         ("ROUND" | "CEIL" | "FLOOR" | "TRUNC" | "TRUNCATE", parts) => {
             rounding(&name, parts, &construct, site)
         }
         ("BITAND" | "BITOR" | "BITXOR", parts) => bitwise(&name, parts, &construct, site),
+        ("BOOLAND" | "BOOLOR" | "BOOLXOR" | "BOOLNOT", parts) => {
+            boolean_scalar(&name, parts, &construct, site)
+        }
+        (
+            "BITNOT"
+            | "GETBIT"
+            | "BITSHIFTRIGHT"
+            | "BITMAP_BUCKET_NUMBER"
+            | "BITMAP_BIT_POSITION"
+            | "BITMAP_ABSOLUTE_POSITION",
+            parts,
+        ) => bit_position(&name, parts, &construct, site),
         ("LEFT" | "RIGHT", [text, length]) => left_right(&name, (text, length), &construct, site),
         ("REPLACE", parts) if (2..=3).contains(&parts.len()) => replace(parts, &construct, site),
         ("TRANSLATE", parts) => translate(parts, &construct, site),

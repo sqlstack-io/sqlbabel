@@ -60,6 +60,8 @@ mod test_jaro_winkler;
 mod test_joins;
 #[path = "cli/test_json_variant.rs"]
 mod test_json_variant;
+#[path = "cli/test_math_functions.rs"]
+mod test_math_functions;
 #[path = "cli/test_maths_ulps.rs"]
 mod test_maths_ulps;
 #[path = "cli/test_output_names.rs"]

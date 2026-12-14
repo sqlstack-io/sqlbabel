@@ -42,7 +42,7 @@ pub(crate) fn run_on_shop(arguments: &[&str]) -> BinaryOutcome {
     }
 }
 
-const FUZZY_NAMES_SQL: &str = "SELECT customer_id, SOUNDEX(name) AS sound FROM customers";
+const FUZZY_NAMES_SQL: &str = "SELECT customer_id, COLLATION(name) AS sound FROM customers";
 const NAME_REPORT_SQL: &str =
     "SELECT customer_id, UPPER(sound) AS sound FROM __ref(\"fuzzy_names\")";
 const CUSTOMERS_SOURCE: &str = "  - name: customers\n    columns:\n      - name: customer_id\n        \

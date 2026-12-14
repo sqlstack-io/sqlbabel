@@ -32,7 +32,7 @@ fn given_sql_directory_when_running_census_binary_then_reports_on_the_right_stre
                 "--detailed",
                 "--json",
                 "--assume-supported",
-                "fn:SOUNDEX",
+                "fn:COLLATION",
                 "--no-config",
             ],
             expected_outcome: BinaryOutcome {
@@ -51,7 +51,7 @@ fn given_sql_directory_when_running_census_binary_then_reports_on_the_right_stre
                 "--json",
                 "--chain-models",
                 "--assume-supported",
-                "fn:SOUNDEX",
+                "fn:COLLATION",
                 "--no-config",
             ],
             expected_outcome: BinaryOutcome {
@@ -287,7 +287,12 @@ fn given_a_refused_upstream_model_when_running_census_binary_then_strict_and_uni
         UpstreamTestCase {
             description: "assuming the refused model's construct supported bounds both counts",
             typed: false,
-            flags: &["--anonymous", "--json", "--assume-supported", "fn:SOUNDEX"],
+            flags: &[
+                "--anonymous",
+                "--json",
+                "--assume-supported",
+                "fn:COLLATION",
+            ],
             expected_outcome: UpstreamOutcome {
                 exit_code: Some(1),
                 unit_testable: Some(0),
@@ -366,7 +371,7 @@ fn given_assumed_keys_matching_nothing_when_running_census_then_each_is_warned_a
         flags: &[
             "--anonymous",
             "--assume-supported",
-            "fn:SOUNDEX,,fn:EDITDISTANCE",
+            "fn:COLLATION,,fn:EDITDISTANCE",
         ],
         expected_warnings: vec![
             "sqlbabel census: warning: --assume-supported has an empty key, which is ignored"
@@ -536,13 +541,13 @@ fn given_models_when_running_census_by_default_then_each_blocked_file_gets_a_dia
             expected_outcome: DefaultOutcome {
                 exit_code: Some(1),
                 text_lines: lines(&[
-                    "error[SBL0002]: SQLBabel can't convert SOUNDEX yet",
+                    "error[SBL0002]: SQLBabel can't convert COLLATION yet",
                     " --> models/fuzzy_names.sql:1:21",
                     "error[SBL0004]: SQLBabel doesn't know this name",
                     " --> models/name_report.sql:1:48",
                     "  = note: reads `fuzzy_names`, which doesn't convert",
                     "Converted 1 of 3 files (33%)",
-                    "Blocked: 2 files, 1 cause (SBL0002 SOUNDEX)",
+                    "Blocked: 2 files, 1 cause (SBL0002 COLLATION)",
                 ]),
                 json_ok: Some(false),
                 json_codes: lines(&["SBL0002", "SBL0004"]),
@@ -557,7 +562,7 @@ fn given_models_when_running_census_by_default_then_each_blocked_file_gets_a_dia
             expected_outcome: DefaultOutcome {
                 exit_code: Some(1),
                 text_lines: lines(&[
-                    "error[SBL0002]: SQLBabel can't convert SOUNDEX yet",
+                    "error[SBL0002]: SQLBabel can't convert COLLATION yet",
                     " --> models/fuzzy_names.sql:1:21",
                     "error[SBL0004]: SQLBabel doesn't know this name",
                     " --> models/name_report.sql:1:48",
@@ -565,7 +570,7 @@ fn given_models_when_running_census_by_default_then_each_blocked_file_gets_a_dia
                     "error[SBL0004]: SQLBabel doesn't know this name",
                     " --> models/order_report.sql:1:22",
                     "Converted 1 of 4 files (25%)",
-                    "Blocked: 3 files, 2 causes (SBL0002 SOUNDEX, SBL0004 ORDERS_SUMMARY)",
+                    "Blocked: 3 files, 2 causes (SBL0002 COLLATION, SBL0004 ORDERS_SUMMARY)",
                 ]),
                 json_ok: Some(false),
                 json_codes: lines(&["SBL0002", "SBL0004", "SBL0004"]),
@@ -581,12 +586,12 @@ fn given_models_when_running_census_by_default_then_each_blocked_file_gets_a_dia
             expected_outcome: DefaultOutcome {
                 exit_code: Some(1),
                 text_lines: lines(&[
-                    "error[SBL0002]: SQLBabel can't convert SOUNDEX yet",
+                    "error[SBL0002]: SQLBabel can't convert COLLATION yet",
                     " --> models/fuzzy_names.sql:1:21",
                     "warning: models/name_report.sql converts, but reads fuzzy_names, which doesn't",
                     " --> models/name_report.sql",
                     "Converted 2 of 3 files (66%)",
-                    "Blocked: 1 file, 1 cause (SBL0002 SOUNDEX)",
+                    "Blocked: 1 file, 1 cause (SBL0002 COLLATION)",
                     "Converts with a blocked upstream model: 1",
                 ]),
                 json_ok: Some(false),
@@ -602,10 +607,10 @@ fn given_models_when_running_census_by_default_then_each_blocked_file_gets_a_dia
             expected_outcome: DefaultOutcome {
                 exit_code: Some(1),
                 text_lines: lines(&[
-                    "error[SBL0002]: SQLBabel can't convert SOUNDEX yet",
+                    "error[SBL0002]: SQLBabel can't convert COLLATION yet",
                     " --> models/fuzzy_names.sql:1:21",
                     "Converted 2 of 3 files (66%)",
-                    "Blocked: 1 file, 1 cause (SBL0002 SOUNDEX)",
+                    "Blocked: 1 file, 1 cause (SBL0002 COLLATION)",
                 ]),
                 json_ok: Some(false),
                 json_codes: lines(&["SBL0002"]),

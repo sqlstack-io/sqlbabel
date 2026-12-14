@@ -44,7 +44,6 @@ use crate::snowflake::conversion::_helpers::expressions::semi_structured::{
 use crate::snowflake::conversion::_helpers::expressions::spellings::{
     as_typed, as_written, rlike_as_call,
 };
-use crate::snowflake::conversion::_helpers::expressions::statistics::is_statistic;
 use crate::snowflake::conversion::_helpers::expressions::strings::{
     case_mapping, concat_operator, text_affix, trim,
 };
@@ -397,7 +396,7 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
                 converted(&typed, site, spelling.name == IFF_NAME)
                     .map_err(|refusal| as_written(refusal, spelling))
             }
-            None if kind == CALL_KIND && !is_statistic(&call_name(payload)) => {
+            None if kind == CALL_KIND && !is_named_aggregate(&call_name(payload)) => {
                 convert_function(payload, site)
             }
             None if is_named_aggregate(&call_name(payload)) => {
