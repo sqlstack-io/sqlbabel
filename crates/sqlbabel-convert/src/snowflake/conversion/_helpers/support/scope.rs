@@ -181,6 +181,15 @@ pub(crate) struct Context<'a> {
     pub(crate) free_projections: bool,
     /// Whether this converts a case's input fixture, whose literals stand for source data.
     pub(crate) fixture_body: bool,
+    /// The source of sequence numbers at this query level.
+    pub(crate) sequence_input: Option<SequenceInput>,
+}
+
+/// A generator exposes sequence values; a lateral function only exposes input identity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SequenceInput {
+    Generator,
+    Lateral,
 }
 
 /// How many unordered values were passed up unchecked, to positions where order cannot matter.

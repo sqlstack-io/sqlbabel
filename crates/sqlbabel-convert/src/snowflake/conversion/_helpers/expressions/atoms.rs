@@ -22,7 +22,9 @@ use crate::snowflake::conversion::_helpers::support::collecting::{
     collecting, guessed, opaque_in_scope, placeholder,
 };
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
-use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal, Scope, resolve};
+use crate::snowflake::conversion::_helpers::support::scope::{
+    Emitted, Literal, Scope, SequenceInput, resolve,
+};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_NUMBER, LITERAL_STRING, Payload, field, identifier_name, node_construct, node_kind,
@@ -80,11 +82,26 @@ pub(crate) fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
         Err(_) if sequence_column(site.scope, qualifier.as_deref(), &name) => {
             Err(outside_conditions(
                 construct,
-                "SEQ of FLATTEN or SPLIT_TO_TABLE, which no rule converts".to_owned(),
+                "SEQ of FLATTEN or SPLIT_TO_TABLE outside a supported null test or count; its number and ordering are unspecified".to_owned(),
             ))
         }
         Err(refusal) => Err(refusal),
     }
+}
+
+/// A qualified reference to the current lateral function's SEQ. Its number is not observable in a null test or a count.
+pub(crate) fn lateral_sequence(node: &Value, site: Site<'_>) -> bool {
+    if site.context.sequence_input != Some(SequenceInput::Lateral) {
+        return false;
+    }
+    let [_, lateral] = site.scope.relations.as_slice() else {
+        return false;
+    };
+    let Some(("column", column)) = node_kind(node) else {
+        return false;
+    };
+    column.get("name").and_then(identifier_name).as_deref() == Some(SEQUENCE_COLUMN)
+        && column.get("table").and_then(identifier_name).as_ref() == Some(&lateral.alias)
 }
 
 /// Whether `qualifier.name` is SEQ of a FLATTEN or SPLIT_TO_TABLE source, which neither scopes.

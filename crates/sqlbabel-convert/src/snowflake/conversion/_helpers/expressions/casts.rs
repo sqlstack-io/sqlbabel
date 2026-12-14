@@ -42,6 +42,7 @@ use sqlbabel_semantics::snowflake::typing::main::cast_target::cast_target;
 use sqlbabel_semantics::snowflake::typing::models::{CastTarget, SnowflakeType};
 use sqlbabel_syntax::DataType;
 
+use crate::snowflake::conversion::_helpers::expressions::ip_addresses::ip_text;
 use crate::snowflake::conversion::_helpers::expressions::objects::as_json;
 use crate::snowflake::conversion::_helpers::expressions::operators::is_iso_date;
 use crate::snowflake::conversion::_helpers::expressions::scalar::{
@@ -71,11 +72,11 @@ use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
 use crate::snowflake::conversion::constants::{
     CAST_BOOLEAN, CAST_NUMERIC, CAST_PARSED_TEXT, CAST_SAME_TYPE, CAST_TEMPORAL, CAST_TEXT_LITERAL,
     CAST_TEXT_TIME, CAST_TEXT_TIMESTAMP, CAST_TO_TEXT, CAST_UTC_ZONED, FLOAT_SCALE_FACET,
-    FLOAT_TO_DOUBLE, KEEP_NULL_CONSTRUCTOR, KIND_CAST_TARGETS, MICROSECOND_DIGITS,
-    OBJECT_CONSTRUCTOR, OBJECT_TYPE_NAME, TARGET_FACET, TEXT_TYPE_PAIR, TEXT_TYPE_SPELLINGS,
-    TIME_CAST, TIMESTAMP_TIME_RULE, TO_BOOLEAN_RULE, TO_DOUBLE_PAIR, TO_NUMBER_PAIR,
-    TO_VARCHAR_PAIR, TO_VARIANT_RULE, VARIANT_CAST, VARIANT_KIND_CAST, VARIANT_NAME,
-    VARIANT_TEXT_FUNCTION, VARIANT_TO_VARCHAR,
+    FLOAT_TO_DOUBLE, GROUPED_NUMBER, GROUPED_NUMBER_MASK, KEEP_NULL_CONSTRUCTOR, KIND_CAST_TARGETS,
+    MICROSECOND_DIGITS, OBJECT_CONSTRUCTOR, OBJECT_TYPE_NAME, TARGET_FACET, TEXT_TYPE_PAIR,
+    TEXT_TYPE_SPELLINGS, TIME_CAST, TIMESTAMP_TIME_RULE, TO_BOOLEAN_RULE, TO_DOUBLE_PAIR,
+    TO_NUMBER_PAIR, TO_VARCHAR_PAIR, TO_VARIANT_RULE, VARIANT_CAST, VARIANT_KIND_CAST,
+    VARIANT_NAME, VARIANT_TEXT_FUNCTION, VARIANT_TO_VARCHAR,
 };
 use crate::snowflake::text_formats::constants::NTZ_OUTPUT_PATTERN;
 use sqlbabel_policy::policy::constants::{
@@ -132,6 +133,13 @@ pub(crate) fn convert_cast(
         return Ok(Emitted::new(bounded(sql, target, log), target.data_type));
     }
     let trying = matches!(construct.name.as_str(), "try_cast");
+    if target.data_type == SnowflakeType::Varchar
+        && !trying
+        && target.max_length.is_none()
+        && let Some(sql) = ip_text(operand_node, site)?
+    {
+        return Ok(Emitted::new(sql, SnowflakeType::Varchar));
+    }
     if target.data_type == SnowflakeType::Varchar
         && !trying
         && let Some(written) = written_array(operand_node, None, site)
@@ -578,6 +586,15 @@ pub(crate) fn to_number_call(
     let [value, sizes @ ..] = arguments else {
         return Err(refuse(format!("{name} without an argument")));
     };
+    let (format, sizes) = match sizes {
+        [mask, _, _] => {
+            let Some(Literal::Text(mask)) = convert_expression(mask, site)?.literal else {
+                return Err(refuse(format!("{name} with a non-literal format")));
+            };
+            (Some(mask), &sizes[1..])
+        }
+        _ => (None, sizes),
+    };
     let mut digits: Vec<String> = Vec::with_capacity(sizes.len());
     for size in sizes {
         match number_literal_text(size) {
@@ -598,6 +615,38 @@ pub(crate) fn to_number_call(
     let target = cast_target(&type_name, &ProvenanceLog::default()).map_err(refuse)?;
     let operand = convert_expression(value, site)?;
     let trying = name.starts_with("TRY_");
+    if let Some(mask) = format {
+        if trying {
+            return Err(refuse(format!(
+                "{name} with a format cannot distinguish unrecorded spellings from invalid input"
+            )));
+        }
+        let log = site.context.log;
+        let _rule = log.rule(GROUPED_NUMBER);
+        if mask != GROUPED_NUMBER_MASK {
+            return Err(refuse(format!("{name} with an unsupported number format")));
+        }
+        if !matches!(
+            operand.data_type,
+            SnowflakeType::Varchar | SnowflakeType::Null
+        ) {
+            return Err(refuse(format!(
+                "{name} with a format on a non-text operand"
+            )));
+        }
+        let outside = raised("Number text outside the recorded grouped format");
+        let normalized = format!(
+            "list_transform([{}], lambda s: CASE WHEN s IS NULL THEN NULL WHEN regexp_full_match(s, '[0-9],[0-9]{{3}}[.][0-9]') THEN replace(s, ',', '') ELSE CAST({outside} AS VARCHAR) END)[1]",
+            operand.sql
+        );
+        let sql = text_to_number(
+            &normalized,
+            NumberText::Typed(target.data_type, text_failure(trying)),
+            log,
+        )
+        .map_err(refuse)?;
+        return Ok(Emitted::new(sql, target.data_type));
+    }
     if operand.data_type == SnowflakeType::SemiStructured && !operand.is_variant_held() && !trying {
         let sql = variant_cast(
             &operand,
@@ -661,6 +710,12 @@ pub(crate) fn to_boolean_call(
         return Err(refuse(format!("{name} with these arguments")));
     };
     let operand = convert_expression(value, site)?;
+    if matches!(operand.data_type, SnowflakeType::Number { .. }) && !name.starts_with("TRY_") {
+        return Ok(Emitted::new(
+            format!("({} <> 0)", operand.sql),
+            SnowflakeType::Boolean,
+        ));
+    }
     if !matches!(
         operand.data_type,
         SnowflakeType::Varchar | SnowflakeType::Null
@@ -680,6 +735,9 @@ pub(crate) fn to_varchar_call(
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    if let Some(sql) = ip_text(value, site)? {
+        return Ok(Emitted::new(sql, SnowflakeType::Varchar));
+    }
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let operand = convert_held(value, site)?;
     if operand.is_variant_held() && name == VARIANT_TEXT_FUNCTION {

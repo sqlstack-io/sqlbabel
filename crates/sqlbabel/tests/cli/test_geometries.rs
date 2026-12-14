@@ -1,5 +1,29 @@
-use crate::helpers::databricks_column;
+use crate::helpers::{converted_first_value, databricks_column};
 use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
+
+#[test]
+fn given_snowflake_ewkb_when_reading_the_srid_then_all_four_bytes_survive() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "the little-endian reference uses all four bytes",
+            sql: "SELECT ST_SRID(ST_GEOMFROMEWKB('010100002004030201000000000000F03F0000000000000040'))::VARCHAR AS r",
+            expected_value: "16909060",
+        },
+        ChainValueTestCase {
+            description: "without the flag the first coordinate does not supply an SRID",
+            sql: "SELECT ST_SRID(ST_GEOMFROMEWKB('0101000000000000000000F03F0000000000000040'))::VARCHAR AS r",
+            expected_value: "0",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_recorded_shapes_and_srids_when_running_then_duckdb_returns_what_databricks_returned() {

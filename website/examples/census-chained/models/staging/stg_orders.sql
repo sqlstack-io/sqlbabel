@@ -1,1 +1,1 @@
-SELECT order_id, customer_id, WEEKISO(ordered_at) AS order_week FROM orders
+SELECT order_id, customer_id, UUID_STRING() AS order_token FROM orders

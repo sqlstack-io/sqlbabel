@@ -15,6 +15,7 @@ use sqlbabel_diagnostics::refusals::main::unresolved::unresolved;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::snowflake::conversion::_helpers::expressions::conditionals::ordering_case;
 use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::order_checked;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_held;
 use crate::snowflake::conversion::_helpers::expressions::windows::canonical_variant;
@@ -27,7 +28,7 @@ use crate::snowflake::conversion::_helpers::queries::output_names::{
     recorded_name_shape, variant_key_text,
 };
 use crate::snowflake::conversion::_helpers::queries::set_operations::convert_set_operation;
-use crate::snowflake::conversion::_helpers::queries::sources::convert_from;
+use crate::snowflake::conversion::_helpers::queries::sources::{convert_from, sequence_input};
 use crate::snowflake::conversion::_helpers::support::locations::Locator;
 use crate::snowflake::conversion::_helpers::support::scope::read_column;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Scope};
@@ -35,7 +36,7 @@ use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_DATE, LITERAL_NUMBER, LITERAL_STRING, LITERAL_TIMESTAMP, Payload, field, flag,
     function_construct, identifier_name, list, node_construct, node_kind, payload_object,
-    require_understood,
+    require_understood, unexpected_fields,
 };
 use crate::snowflake::conversion::constants::UNALIASED_QUOTED_KINDS;
 use crate::snowflake::conversion::constants::WINDOW_MARKER;
@@ -104,6 +105,8 @@ pub(crate) struct Output {
     pub(crate) written: bool,
     /// The select-list positions, as bits, whose integer literals a UNION ALL casts once around itself.
     pub(crate) bare: u64,
+    /// The last projection is read only as a window ordering key in the consuming SELECT.
+    pub(crate) order_only: bool,
 }
 
 /// The most digits of an integer literal written bare, so DuckDB reads it as at most a BIGINT.
@@ -153,6 +156,7 @@ pub(crate) fn convert_query(
         named,
         written: true,
         bare: 0,
+        order_only: false,
     };
     convert_output(node, outer, context, output)
 }
@@ -340,7 +344,8 @@ fn convert_select(
     let select = payload_object(payload, &construct)?;
     require_understood(select, SELECT_FIELDS, &construct)?;
     let _rule = context.log.rule(SELECT);
-    let (with_sql, context) = convert_with(select.get("with"), outer, context)?;
+    let (with_sql, mut context) = convert_with(select, outer, context)?;
+    context.sequence_input = sequence_input(select, &context);
     let walk;
     let (select, from_sql, relations) = match select.get("connect") {
         Some(connect) if !connect.is_null() => {
@@ -367,7 +372,7 @@ fn convert_select(
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut suffixed_item: Option<&Value> = None;
     let mut origins: Vec<&Value> = Vec::new();
-    for item in list(select, "expressions") {
+    for (index, item) in list(select, "expressions").iter().enumerate() {
         let site = Site {
             scope: &scope,
             context: &context,
@@ -377,7 +382,12 @@ fn convert_select(
                 ..Placement::PROJECTION
             },
         };
-        for (name, emitted) in convert_projection(item, site, output.named)? {
+        for (name, emitted) in convert_projection(
+            item,
+            site,
+            output.named,
+            output.order_only && index + 1 == list(select, "expressions").len(),
+        )? {
             if emitted.suffixed {
                 suffixed_item.get_or_insert(item);
             }
@@ -418,22 +428,7 @@ fn convert_select(
             &context,
         ));
     }
-    let plain = list(select, "joins").is_empty() && !scope.grouped;
-    let columns: Vec<ColumnSpec> = outputs
-        .iter()
-        .map(|(name, emitted)| ColumnSpec {
-            holding: emitted.held,
-            untainted: emitted.untainted,
-            sourced: emitted.sourced,
-            leaf_kind: emitted.leaf_kind,
-            utc_offset: emitted.utc_offset,
-            declared_offsets: emitted.declared.clone(),
-            not_null: plain && (emitted.not_null || emitted.literal.is_some()),
-            unordered: emitted.unordered,
-            suffixed: emitted.suffixed,
-            ..ColumnSpec::new(name.clone(), emitted.data_type)
-        })
-        .collect();
+    let columns = projected_columns(&outputs, select, scope.grouped);
     if output.named {
         let refused_because = match !context.free_projections && outer.is_none() {
             false => Some(NESTED_REPEAT),
@@ -518,6 +513,30 @@ fn convert_select(
         ),
         columns,
     ))
+}
+
+/// Types and provenance visible to a query reading these projections.
+fn projected_columns(
+    outputs: &[(String, Emitted)],
+    select: &Payload,
+    grouped: bool,
+) -> Vec<ColumnSpec> {
+    let plain = list(select, "joins").is_empty() && !grouped;
+    outputs
+        .iter()
+        .map(|(name, emitted)| ColumnSpec {
+            holding: emitted.held,
+            untainted: emitted.untainted,
+            sourced: emitted.sourced,
+            leaf_kind: emitted.leaf_kind,
+            utc_offset: emitted.utc_offset,
+            declared_offsets: emitted.declared.clone(),
+            not_null: plain && (emitted.not_null || emitted.literal.is_some()),
+            unordered: emitted.unordered,
+            suffixed: emitted.suffixed,
+            ..ColumnSpec::new(name.clone(), emitted.data_type)
+        })
+        .collect()
 }
 
 /// SELECT DISTINCT items where an unordered array of several distinct elements in a repeated row raises.
@@ -641,14 +660,100 @@ fn select_tail(
     Ok(sql)
 }
 
+/// Only the last alias of the final CTE can have no later readers in the WITH list or projection.
+fn window_key_only(select: &Payload, cte: &Payload, name: &str) -> bool {
+    let Some(body) = cte
+        .get("this")
+        .and_then(|node| node.get("select"))
+        .and_then(Value::as_object)
+    else {
+        return false;
+    };
+    let Some(alias) = list(body, "expressions")
+        .last()
+        .and_then(|item| item.get("alias"))
+    else {
+        return false;
+    };
+    if alias.pointer("/this/case").is_none()
+        || !list(cte, "columns").is_empty()
+        || !unexpected_fields(body, &["expressions", "from"]).is_empty()
+        || !unexpected_fields(
+            select,
+            &["expressions", "from", "with", "qualify", "order_by"],
+        )
+        .is_empty()
+    {
+        return false;
+    }
+    let Some(key) = alias.get("alias").and_then(identifier_name) else {
+        return false;
+    };
+    let Some(from) = select.get("from").and_then(Value::as_object) else {
+        return false;
+    };
+    let [table] = list(from, "expressions") else {
+        return false;
+    };
+    if table
+        .pointer("/table/name")
+        .and_then(identifier_name)
+        .as_deref()
+        != Some(name)
+    {
+        return false;
+    }
+    window_reads(select, &key)
+}
+
+/// Walk every consumer, skipping only direct references in a window's ORDER BY list.
+fn window_reads(select: &Payload, key: &str) -> bool {
+    let reads = |node: &Value| {
+        node.pointer("/column/name")
+            .and_then(identifier_name)
+            .as_deref()
+            == Some(key)
+    };
+    let mut pending: Vec<_> = ["expressions", "qualify", "order_by"]
+        .iter()
+        .filter_map(|field| select.get(*field))
+        .collect();
+    let mut seen = false;
+    while let Some(node) = pending.pop() {
+        if reads(node) || node.get("star").is_some() || node.get("select").is_some() {
+            return false;
+        }
+        if let Some(window) = node.get("window_function") {
+            pending.extend(window.get("this"));
+            let Some(over) = window.get("over").and_then(Value::as_object) else {
+                return false;
+            };
+            pending.extend(over.get("partition_by"));
+            pending.extend(over.get("frame"));
+            for item in list(over, "order_by") {
+                if item.get("this").is_some_and(reads) {
+                    seen = true;
+                } else {
+                    pending.push(item);
+                }
+            }
+        } else if let Some(fields) = node.as_object() {
+            pending.extend(fields.values());
+        } else if let Some(items) = node.as_array() {
+            pending.extend(items);
+        }
+    }
+    seen
+}
+
 /// WITH: each CTE converted in turn, each visible to the ones after it.
 pub(crate) fn convert_with<'a>(
-    with: Option<&Value>,
+    select: &Payload,
     outer: Option<&Scope<'_>>,
     context: &Context<'a>,
 ) -> Result<(String, Context<'a>), Refusal> {
     let mut extended = context.clone();
-    let Some(with) = with.filter(|with| !with.is_null()) else {
+    let Some(with) = select.get("with").filter(|with| !with.is_null()) else {
         return Ok((String::new(), extended));
     };
     let construct = node_construct("with");
@@ -669,20 +774,25 @@ pub(crate) fn convert_with<'a>(
     let only_fixture = names.iter().flatten().all(|name| fixture(name));
     let _rule = (!only_fixture).then(|| context.log.rule(COMMON_TABLE));
     let mut parts: Vec<String> = Vec::new();
-    for cte in list(with, "ctes") {
+    for (index, cte) in list(with, "ctes").iter().enumerate() {
         let cte = payload_object(cte, &construct)?;
         require_understood(cte, &["alias", "this", "columns"], &construct)?;
         let name = identifier_name(field(cte, "alias", &construct)?)
             .ok_or_else(|| missing(construct.clone(), "a CTE has no name".to_owned()))?;
         let _muted = fixture(&name).then(|| context.log.muted());
-        let (sql, mut columns) = convert_query(
+        let (sql, mut columns) = convert_output(
             field(cte, "this", &construct)?,
             outer,
             &Context {
                 fixture_body: extended.fixture_body || fixture(&name),
                 ..extended.projecting(true)
             },
-            true,
+            Output {
+                named: true,
+                written: true,
+                bare: 0,
+                order_only: index + 1 == names.len() && window_key_only(select, cte, &name),
+            },
         )?;
         let renamed = list(cte, "columns");
         let mut column_list = String::new();
@@ -732,6 +842,7 @@ fn convert_projection(
     item: &Value,
     site: Site<'_>,
     named: bool,
+    order_only: bool,
 ) -> Result<Vec<Projected>, Refusal> {
     match node_kind(item) {
         Some(("star", payload)) => star(payload, site),
@@ -740,8 +851,13 @@ fn convert_projection(
             let _rule = site.context.log.rule(COMMENT);
             let annotated = payload_object(payload, &construct)?;
             require_understood(annotated, &["this", "trailing_comments"], &construct)?;
-            convert_projection(field(annotated, "this", &construct)?, site, named)
-                .map_err(|refusal| site.context.locator.placed(refusal, item))
+            convert_projection(
+                field(annotated, "this", &construct)?,
+                site,
+                named,
+                order_only,
+            )
+            .map_err(|refusal| site.context.locator.placed(refusal, item))
         }
         Some(("alias", payload)) => {
             let _rule = site.context.log.rule(ALIAS);
@@ -757,7 +873,12 @@ fn convert_projection(
                     .locator
                     .placed(outside_conditions(construct, GLUED_ALIAS.to_owned()), item));
             }
-            let emitted = convert_held(this, site)?;
+            let emitted = if order_only {
+                ordering_case(this, site)
+            } else {
+                None
+            }
+            .unwrap_or_else(|| convert_held(this, site))?;
             Ok(vec![(Some(name), emitted)])
         }
         Some(("column", payload)) => {

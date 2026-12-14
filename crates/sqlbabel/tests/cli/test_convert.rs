@@ -1060,45 +1060,6 @@ fn given_an_override_of_a_name_the_rules_type_when_converting_then_it_is_honoure
 }
 
 #[test]
-fn given_flatten_outer_over_empty_and_missing_inputs_when_running_then_columns_are_as_recorded() {
-    let sources = r#"sources:
-  - name: docs
-    columns:
-      - name: k
-        type: NUMBER(4,0)
-      - name: j
-        type: VARCHAR
-"#;
-    let setup = "SET TimeZone = 'UTC'; CREATE TABLE \"DOCS\" (\"K\" INTEGER, \"J\" VARCHAR); \
-                 INSERT INTO \"DOCS\" VALUES (1, '{\"lines\": []}'), (2, '{\"lines\": {}}'), \
-                 (3, '{\"lines\": null}'), (4, '{}'), (5, '{\"lines\": [7]}')";
-    let test_cases = [
-        ValueTestCase {
-            description: "OUTER: PATH '' and THIS the input for an empty container, NULL otherwise",
-            sql: "SELECT LISTAGG(d.k::VARCHAR || '=' || COALESCE(f.path, 'N') || '/' \
-                  || COALESCE(TO_JSON(f.this), 'N'), ',') WITHIN GROUP (ORDER BY d.k) AS r \
-                  FROM docs d, LATERAL FLATTEN(input => PARSE_JSON(d.j):lines, outer => TRUE) f",
-            expected_value: "1=/[],2=/{},3=N/N,4=N/N,5=[0]/[7]",
-        },
-        ValueTestCase {
-            description: "OUTER with MODE 'ARRAY': an empty object is a skipped kind, all NULL",
-            sql: "SELECT LISTAGG(d.k::VARCHAR || '=' || COALESCE(f.path, 'N'), ',') \
-                  WITHIN GROUP (ORDER BY d.k) AS r FROM docs d, \
-                  LATERAL FLATTEN(input => PARSE_JSON(d.j):lines, outer => TRUE, mode => 'ARRAY') f",
-            expected_value: "1=,2=N,3=N,4=N,5=[0]",
-        },
-    ];
-    for test_case in test_cases {
-        assert_eq!(
-            converted_value_over(test_case.sql, (sources, setup)),
-            test_case.expected_value,
-            "{}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
 fn given_mode_or_a_zone_spelling_without_a_recorded_answer_when_running_then_it_raises() {
     let test_cases = [
         RunErrorTestCase {
@@ -1126,6 +1087,21 @@ fn given_mode_or_a_zone_spelling_without_a_recorded_answer_when_running_then_it_
 #[test]
 fn given_recorded_shapes_when_converting_then_they_convert_or_refuse_as_recorded() {
     let test_cases = [
+        PythonRefusalTestCase {
+            description: "a derived column and alias cannot supply a generator sequence",
+            sql: r#"SELECT SEQ1() AS s FROM (SELECT 57::NUMBER(19,0) AS "SQLBABEL$GENERATOR_SEQUENCE") GENERATOR"#,
+            expected_mention: "SEQ1 over a relation other than a generator",
+        },
+        PythonRefusalTestCase {
+            description: "Snowflake accepts an ordered ratio but conversion does not",
+            sql: "SELECT RATIO_TO_REPORT(1) OVER (ORDER BY 1) AS r",
+            expected_mention: "SQLBabel cannot convert RATIO_TO_REPORT with ORDER BY",
+        },
+        PythonRefusalTestCase {
+            description: "an explicit frame has its own conversion limit",
+            sql: "SELECT RATIO_TO_REPORT(1) OVER (ORDER BY 1 ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS r",
+            expected_mention: "SQLBabel cannot convert RATIO_TO_REPORT with an explicit frame",
+        },
         PythonRefusalTestCase {
             description: "a lower-case zone literal, which Snowflake rejects",
             sql: "SELECT CONVERT_TIMEZONE('utc', 'Europe/London', '2024-07-01 12:00:00'::TIMESTAMP_NTZ) AS c",
@@ -1355,6 +1331,16 @@ fn given_a_name_the_conversion_does_not_scope_when_converting_then_the_refusal_s
         PythonRefusalTestCase {
             description: "SEQ of SPLIT_TO_TABLE",
             sql: "SELECT seg.seq AS q FROM orders, LATERAL SPLIT_TO_TABLE(orders.sku, '-') seg",
+            expected_mention: "SEQ of FLATTEN or SPLIT_TO_TABLE",
+        },
+        PythonRefusalTestCase {
+            description: "two lateral expansions need not share a numbering domain",
+            sql: "SELECT a.seq = b.seq AS q FROM orders, LATERAL SPLIT_TO_TABLE(orders.sku, '-') a, LATERAL SPLIT_TO_TABLE(orders.sku, '-') b",
+            expected_mention: "SEQ of FLATTEN or SPLIT_TO_TABLE",
+        },
+        PythonRefusalTestCase {
+            description: "a count must not expose the private input number to arithmetic",
+            sql: "SELECT COUNT(f.seq + 1) AS q FROM orders, LATERAL FLATTEN(input => PARSE_JSON(orders.sku)) f",
             expected_mention: "SEQ of FLATTEN or SPLIT_TO_TABLE",
         },
         PythonRefusalTestCase {

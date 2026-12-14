@@ -18,6 +18,7 @@ use sqlbabel_semantics::snowflake::typing::main::unify::unify;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::calls::convert_aggregate;
+use crate::snowflake::conversion::_helpers::expressions::conditionals::ordering_case;
 use crate::snowflake::conversion::_helpers::expressions::intervals::interval_literal;
 use crate::snowflake::conversion::_helpers::expressions::named_aggregates::named_aggregate;
 use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::{
@@ -39,10 +40,11 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
 use crate::snowflake::conversion::constants::{
     ARRAY_AGG_NAME, CALL_KIND, DISTINCT_WINDOW_AGGREGATE, FRAME_FACET, FUNCTION_FACET, NEGATE_KIND,
-    NO_PARTITION, NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS,
-    UNORDERED_WINDOW_AGGREGATES, VARIANT_EQUALITY_BY_TEXT, VARIANT_ORDER_KEY, VARIANT_PARTITION,
-    WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING,
-    WINDOW_VALUE_FRAME, WINDOWED_NAMED_AGGREGATES,
+    NO_PARTITION, NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, REGR_COUNT,
+    SEVERAL_PARTITION_KEYS, UNORDERED_WINDOW_AGGREGATES, VARIANT_EQUALITY_BY_TEXT,
+    VARIANT_ORDER_KEY, VARIANT_PARTITION, WINDOW_AGGREGATE, WINDOW_FIRST_LAST,
+    WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING, WINDOW_VALUE_FRAME,
+    WINDOWED_NAMED_AGGREGATES,
 };
 
 /// Snowflake's frame for FIRST_VALUE and LAST_VALUE when none is written.
@@ -116,7 +118,13 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
     {
         return ratio_to_report(function_payload, payload, site);
     }
+    let distribution = matches!(function, "function" | "aggregate_function")
+        && matches!(
+            call_name(function_payload).as_str(),
+            "PERCENT_RANK" | "CUME_DIST"
+        );
     let rule = match function {
+        _ if distribution => WINDOW_RANKING,
         "row_number" | "rank" | "dense_rank" => WINDOW_RANKING,
         "function" if call_name(function_payload) == NTILE_NAME => WINDOW_RANKING,
         "lag" | "lead" => WINDOW_OFFSET,
@@ -171,6 +179,22 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
     );
     let site = site.placed(Placement::GROUPED);
     let converted = match function {
+        _ if distribution => {
+            let name = call_name(function_payload);
+            let construct = function_construct(&name);
+            let call = payload_object(function_payload, &construct)?;
+            require_understood(call, &["name", "args"], &construct)?;
+            if !list(call, "args").is_empty() || over.order.is_empty() || over.frame.is_some() {
+                return Err(outside_conditions(
+                    construct,
+                    format!("{name} needs no arguments, an ORDER BY and no frame"),
+                ));
+            }
+            Ok(Emitted::new(
+                format!("{name}() OVER ({})", over.clause(None, site)),
+                SnowflakeType::Float,
+            ))
+        }
         "row_number" | "rank" | "dense_rank" => ranking_window(function, &over, site),
         "function" if call_name(function_payload) == NTILE_NAME => {
             ntile_window(function_payload, &over, site)
@@ -204,6 +228,12 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
         "function" | "aggregate_function" => {
             let name = call_name(function_payload);
             let statistic = is_statistic(&name);
+            if name == REGR_COUNT && (!over.order.is_empty() || over.frame.is_some()) {
+                return Err(outside_conditions(
+                    function_construct(&name),
+                    format!("{name} requires an unordered partition without a frame"),
+                ));
+            }
             if over.frame.is_some_and(|frame| {
                 let running_count = name == COUNT_IF_NAME && is_running(frame);
                 let rows = frame.get("kind").and_then(Value::as_str) == Some(ROWS);
@@ -292,7 +322,7 @@ fn window_keys(
     let mut order: Vec<String> = Vec::new();
     let mut types: Vec<SnowflakeType> = Vec::new();
     for item in list(over, "order_by") {
-        let (sql, data_type) = typed_order_item(item, site)?;
+        let (sql, data_type) = typed_order_item(item, site, true)?;
         order.push(sql);
         types.push(data_type);
     }
@@ -359,11 +389,14 @@ fn ratio_to_report(call: &Value, window: &Payload, site: Site<'_>) -> Result<Emi
         return Err(refuse("RATIO_TO_REPORT of other than one argument"));
     };
     let over = field(window, "over", &construct)?;
-    if !list(payload_object(over, &construct)?, "order_by").is_empty()
-        || over.get("frame").is_some_and(|frame| !frame.is_null())
-    {
+    if over.get("frame").is_some_and(|frame| !frame.is_null()) {
         return Err(refuse(
-            "RATIO_TO_REPORT over an ordered or framed window, which Snowflake rejects",
+            "SQLBabel cannot convert RATIO_TO_REPORT with an explicit frame",
+        ));
+    }
+    if !list(payload_object(over, &construct)?, "order_by").is_empty() {
+        return Err(refuse(
+            "SQLBabel cannot convert RATIO_TO_REPORT with ORDER BY",
         ));
     }
     let _rule = site.context.log.rule(WINDOW_AGGREGATE);
@@ -742,14 +775,24 @@ fn partition_key(
 
 /// One ORDER BY item's key, as it is compared when sorting.
 pub(crate) fn order_key(item: &Value, site: Site<'_>) -> Result<String, Refusal> {
-    Ok(typed_order_key(item, site)?.0)
+    Ok(typed_order_key(item, site, false)?.0)
 }
 
 /// An ORDER BY item's sort key and the type of the key as written.
-fn typed_order_key(item: &Value, site: Site<'_>) -> Result<(String, SnowflakeType), Refusal> {
+fn typed_order_key(
+    item: &Value,
+    site: Site<'_>,
+    window: bool,
+) -> Result<(String, SnowflakeType), Refusal> {
     let construct = node_construct("ordered");
     let object = payload_object(item, &construct)?;
-    let key = convert_expression(field(object, "this", &construct)?, site)?;
+    let node = field(object, "this", &construct)?;
+    let key = (if window {
+        ordering_case(node, site)
+    } else {
+        None
+    })
+    .unwrap_or_else(|| convert_expression(node, site))?;
     let data_type = key.data_type;
     if data_type == SnowflakeType::SemiStructured && !key.is_variant_held() {
         let sql = variant_order_key(&key, &construct, site.context)?.sql;
@@ -775,15 +818,19 @@ pub(crate) fn variant_order_key(
 
 /// One ORDER BY item with Snowflake's NULL placement spelled out.
 pub(crate) fn order_item(item: &Value, site: Site<'_>) -> Result<String, Refusal> {
-    Ok(typed_order_item(item, site)?.0)
+    Ok(typed_order_item(item, site, false)?.0)
 }
 
 /// One ORDER BY item, and the type of its key as written.
-fn typed_order_item(item: &Value, site: Site<'_>) -> Result<(String, SnowflakeType), Refusal> {
+fn typed_order_item(
+    item: &Value,
+    site: Site<'_>,
+    window: bool,
+) -> Result<(String, SnowflakeType), Refusal> {
     let construct = node_construct("ordered");
     let object = payload_object(item, &construct)?;
     require_understood(object, &["this", "desc", "nulls_first"], &construct)?;
-    let (key, data_type) = typed_order_key(item, site)?;
+    let (key, data_type) = typed_order_key(item, site, window)?;
     let sql = explicit_null_order(
         &key,
         flag(object, "desc"),

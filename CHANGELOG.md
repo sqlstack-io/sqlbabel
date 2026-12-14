@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.83.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.82.0...v0.83.0) (2026-12-14)
+
+
+### Features
+
+* **snowflake:** convert calendar, period, spatial, vector and IP expressions ([#722](https://github.com/sqlstack-io/sqlbabel/issues/722)) ([fb46ddd](https://github.com/sqlstack-io/sqlbabel/commit/fb46ddd5e3d40f55da61c88572f596af3d4ee51c))
+
+## [0.82.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.81.0...v0.82.0) (2026-12-14)
+
+
+### Features
+
+* **snowflake:** convert numeric, text and encoding functions with exact rounding ([#719](https://github.com/sqlstack-io/sqlbabel/issues/719)) ([a0f2b8b](https://github.com/sqlstack-io/sqlbabel/commit/a0f2b8bca73d5ef43446df19e44d701614feb9ae))
+
+
+### Bug Fixes
+
+* **snowflake:** preserve window key precision and nested FLOATs through IFF ([#721](https://github.com/sqlstack-io/sqlbabel/issues/721)) ([2f7bd2c](https://github.com/sqlstack-io/sqlbabel/commit/2f7bd2c25f714ac8859ceb2b8928f3fa1cb77e18))
+
+## [0.81.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.80.0...v0.81.0) (2026-12-14)
+
+
+### Features
+
+* **snowflake:** preserve lateral input identity and convert array and variant operations ([#717](https://github.com/sqlstack-io/sqlbabel/issues/717)) ([8dfc03c](https://github.com/sqlstack-io/sqlbabel/commit/8dfc03ca79a250b770cdc5ad9b622c1b8256cfef))
+
+## [0.80.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.79.0...v0.80.0) (2026-12-14)
+
+
+### Features
+
+* **bigquery:** convert named unions, pipe joins, ML transforms and array operations ([#711](https://github.com/sqlstack-io/sqlbabel/issues/711)) ([1a1d36d](https://github.com/sqlstack-io/sqlbabel/commit/1a1d36da53300caafd73709fcf51188d8a22015d))
+* **databricks:** build initial AUTO CDC tables and preserve parser policies and nanosecond reads ([#713](https://github.com/sqlstack-io/sqlbabel/issues/713)) ([1c10543](https://github.com/sqlstack-io/sqlbabel/commit/1c1054344adf3a317f40481fba2a605dd868d7ba))
+* **duckdb:** convert literal VALUES fixtures with column aliases to BigQuery ([#714](https://github.com/sqlstack-io/sqlbabel/issues/714)) ([8d2003c](https://github.com/sqlstack-io/sqlbabel/commit/8d2003c1d25f2f06b652db7e31664c7b53dd6076))
+
+
+### Bug Fixes
+
+* **databricks:** match Unicode session gaps and verify window rejections ([#710](https://github.com/sqlstack-io/sqlbabel/issues/710)) ([9d60f27](https://github.com/sqlstack-io/sqlbabel/commit/9d60f27dc7a90b9c5ce54dada2f60aab1f9df9fd))
+
 ## [0.79.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.78.0...v0.79.0) (2026-12-14)
 
 

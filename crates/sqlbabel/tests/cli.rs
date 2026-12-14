@@ -46,6 +46,8 @@ mod test_error_check;
 mod test_evidence_commands;
 #[path = "cli/test_explain.rs"]
 mod test_explain;
+#[path = "cli/test_flatten.rs"]
+mod test_flatten;
 #[path = "cli/test_function.rs"]
 mod test_function;
 #[path = "cli/test_geometries.rs"]
@@ -58,6 +60,8 @@ mod test_jaro_winkler;
 mod test_joins;
 #[path = "cli/test_json_variant.rs"]
 mod test_json_variant;
+#[path = "cli/test_math_functions.rs"]
+mod test_math_functions;
 #[path = "cli/test_maths_ulps.rs"]
 mod test_maths_ulps;
 #[path = "cli/test_output_names.rs"]

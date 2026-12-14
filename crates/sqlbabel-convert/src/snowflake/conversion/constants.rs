@@ -25,6 +25,10 @@ pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
     "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
+    "BOOLXOR_AGG",
+    "BITAND_AGG",
+    "BITOR_AGG",
+    "BITXOR_AGG",
     "OBJECT_AGG",
     "MAX_BY",
     "MIN_BY",
@@ -83,12 +87,24 @@ pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
     "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
+    "BOOLXOR_AGG",
+    "BITAND_AGG",
+    "BITOR_AGG",
+    "BITXOR_AGG",
     "MEDIAN",
     "HASH_AGG",
 ];
 /// Window aggregates Snowflake accepts only over an unordered window.
-pub const UNORDERED_WINDOW_AGGREGATES: &[&str] =
-    &["BOOLOR_AGG", "BOOLAND_AGG", "MEDIAN", "HASH_AGG"];
+pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
+    "BOOLOR_AGG",
+    "BOOLAND_AGG",
+    "BOOLXOR_AGG",
+    "BITAND_AGG",
+    "BITOR_AGG",
+    "BITXOR_AGG",
+    "MEDIAN",
+    "HASH_AGG",
+];
 /// Fractional digits DuckDB's TIMESTAMP and TIMESTAMPTZ hold.
 pub const MICROSECOND_DIGITS: u8 = 6;
 /// The first date every DuckDB nanosecond timestamp on it can hold (DuckDB's range starts 1677-09-21).
@@ -153,7 +169,7 @@ pub(crate) const HIERARCHY_NESTED_QUERIES: &[&str] = &[
 pub const PIVOT_RULE: &str = "rule.pivot";
 /// The aggregates a PIVOT converts, each as itself over the rows of one key.
 pub(crate) const PIVOT_AGGREGATES: &[&str] = &["SUM", "MAX"];
-/// TABLE(GENERATOR(ROWCOUNT => n)) and SEQ4 / SEQ8 over it.
+/// TABLE(GENERATOR(ROWCOUNT => n)) and its sequence functions.
 pub const GENERATOR_RULE: &str = "rule.generator";
 /// The table function GENERATOR.
 pub(crate) const GENERATOR_NAME: &str = "GENERATOR";
@@ -163,13 +179,15 @@ pub(crate) const CHR_NAME: &str = "CHR";
 pub(crate) const SYSDATE_NAME: &str = "SYSDATE";
 /// The fewest values a tuple IN compares; one value is a plain IN.
 pub(crate) const TUPLE_IN_MINIMUM_VALUES: usize = 2;
-/// The column a generator's rows carry their sequence number in, read only by SEQ4 and SEQ8.
+/// The column a generator's rows carry their sequence number in, read only by sequence functions.
 pub(crate) const GENERATOR_SEQUENCE_COLUMN: &str = "SQLBABEL$GENERATOR_SEQUENCE";
+/// An input row identity for counting lateral SEQs, never exposed as their values.
+pub(crate) const LATERAL_INPUT_ID: &str = "SQLBABEL$LATERAL_INPUT_ID";
 /// The largest ROWCOUNT whose sequence numbers a recording shows gap-free.
 pub(crate) const GENERATOR_MAX_ROWS: u64 = 100_000;
 /// LATERAL SPLIT_TO_TABLE.
 pub const SPLIT_TO_TABLE_RULE: &str = "rule.split_to_table";
-/// The columns SPLIT_TO_TABLE brings into scope; SEQ is not converted.
+/// The columns SPLIT_TO_TABLE brings into scope; SEQ is read separately in null tests and counts.
 pub const SPLIT_TO_TABLE_COLUMNS: &[(&str, SnowflakeType)] = &[
     (
         "INDEX",
@@ -182,7 +200,7 @@ pub const SPLIT_TO_TABLE_COLUMNS: &[(&str, SnowflakeType)] = &[
 ];
 /// The serialised name of a LATERAL source.
 pub const LATERAL_KEY: &str = "lateral";
-/// The columns FLATTEN brings into scope; SEQ is not converted.
+/// The columns FLATTEN brings into scope; SEQ is read separately in null tests and counts.
 pub const FLATTEN_COLUMNS: &[(&str, SnowflakeType)] = &[
     (
         "INDEX",
@@ -372,10 +390,32 @@ pub const ROUNDING: &str = "rule.rounding";
 pub const SIGN_RULE: &str = "rule.sign";
 /// TO_CHAR and TO_VARCHAR of a NUMBER with a fixed-point format.
 pub const NUMBER_TEXT_FORMAT: &str = "rule.number_text_format";
+/// Parsing grouped decimal text using a literal format.
+pub const GROUPED_NUMBER: &str = "rule.grouped_number";
+/// Recorded comma-separated decimal format.
+pub const GROUPED_NUMBER_MASK: &str = "9,999.9";
 /// REPEAT of text.
 pub const TEXT_REPEAT: &str = "rule.text_repeat";
+/// Binary encodings and text digests.
+pub const ENCODING_RULE: &str = "rule.encoding";
+/// Character codes, text editing, tokenization and phonetic keys.
+pub const TEXT_SCALAR: &str = "rule.text_scalar";
+/// The range of exact factorials fits NUMBER(37,0).
+pub const FACTORIAL_RULE: &str = "rule.factorial";
+/// Number of digits in 33!, the largest factorial Snowflake accepts.
+pub(crate) const FACTORIAL_PRECISION: u8 = 37;
+/// Numbered equal-width intervals with overflow buckets on either side.
+pub const BUCKET_RULE: &str = "rule.width_bucket";
 /// BITAND, BITOR and BITXOR.
 pub const BITWISE: &str = "rule.bitwise";
+/// Boolean functions round before testing for zero, unlike their aggregate counterparts.
+pub const BOOL_SCALAR: &str = "rule.boolean_scalar";
+/// Positions per Snowflake bitmap bucket.
+pub(crate) const BITMAP_WIDTH: i32 = 32_768;
+/// Precision of the relative position in a bitmap.
+pub(crate) const POSITION_PRECISION: u8 = 5;
+/// Precision Snowflake reports for BITMAP_ABSOLUTE_POSITION with a literal NULL bucket.
+pub(crate) const NULL_BUCKET_PRECISION: u8 = 23;
 /// TRY_TO_DATE with a literal format.
 pub const DATE_FORMAT_RULE: &str = "rule.date_format";
 /// TRY_TO_TIMESTAMP_NTZ with a literal format.
@@ -667,6 +707,9 @@ pub const VARIANCE_RULE: &str = "rule.variance";
 pub const VARIANCE_FLOAT_RULE: &str = "rule.variance_float";
 /// COVAR_SAMP and COVAR_POP of NUMBER or FLOAT pairs, with exact sums.
 pub const COVARIANCE_RULE: &str = "rule.covariance";
+/// Regression inputs are counted or read only as complete pairs.
+pub const REGRESSION_PAIR: &str = "rule.regression_pair";
+pub(crate) const REGR_COUNT: &str = "REGR_COUNT";
 /// ADD_MONTHS of a DATE or timestamp: DATEADD of the rounded months, a month's last day kept.
 pub const ADD_MONTHS_RULE: &str = "rule.add_months";
 /// MONTHS_BETWEEN of DATEs and naive timestamps.
@@ -1356,12 +1399,17 @@ pub(crate) const DAY_UNIT: &str = "DAY";
 pub const NULL_IF_ZERO_RULE: &str = "rule.null_if_zero";
 /// LN and EXP of a NUMBER or FLOAT.
 pub const LOGARITHM: &str = "rule.logarithm";
-/// POWER(10, n) of a whole exponent.
+/// Elementary functions that compute in double precision.
+pub const FLOAT_MATH: &str = "rule.float_math";
+/// Scalar metrics over explicitly cast vectors.
+pub const VECTOR_METRIC: &str = "rule.vector_metric";
+/// Scalar readers of constructed planar geometries.
+pub const GEOMETRY_READER: &str = "rule.geometry_reader";
+/// Read an address as text or test for NULL.
+pub const IP_TEXT: &str = "rule.ip_text";
+pub(crate) const VECTOR_DIMENSION_LIMIT: u64 = 4096;
+/// Numeric exponentiation.
 pub const POWER_RULE: &str = "rule.power";
-/// The base POWER converts as the FLOAT nearest the power, as its literal is written.
-pub(crate) const POWER_BASE: &str = "10";
-/// The other POWER base converted: 2, whose whole powers a double holds exactly.
-pub(crate) const POWER_BASE_TWO: &str = "2";
 /// The natural logarithm's name, beside EXP.
 pub(crate) const LN_NAME: &str = "LN";
 /// ARRAY_SORT of one array.
@@ -1370,6 +1418,12 @@ pub const ARRAY_SORT_RULE: &str = "rule.array_sort";
 pub const ARRAY_FLATTEN_RULE: &str = "rule.array_flatten";
 /// TO_ARRAY.
 pub const TO_ARRAY_RULE: &str = "rule.to_array";
+/// AS functions that keep values of the requested kind without coercing strings.
+pub const AS_VARIANT_RULE: &str = "rule.as_variant";
+/// ARRAY_REMOVE_AT.
+pub const ARRAY_REMOVE_AT_RULE: &str = "rule.array_remove_at";
+/// ARRAYS_ZIP.
+pub const ARRAYS_ZIP_RULE: &str = "rule.arrays_zip";
 /// ARRAY_REVERSE.
 pub const ARRAY_REVERSE_RULE: &str = "rule.array_reverse";
 /// ARRAY_MAX and ARRAY_MIN.
@@ -1401,9 +1455,16 @@ pub(crate) const SHA2_DEFAULT_BITS: u64 = 256;
 pub(crate) const TRYING_HEX_DECODE: &str = "TRY_HEX_DECODE_STRING";
 /// Snowflake's message for HEX_DECODE_STRING of text that is not hexadecimal UTF-8.
 pub(crate) const HEX_DECODE_MESSAGE: &str = "The following string is not a legal hex-encoded value";
-/// DAYNAME.
+/// DAYNAME and MONTHNAME.
 pub const DAY_NAME_RULE: &str = "rule.day_name";
-/// LAST_DAY of a DATE or TIMESTAMP_NTZ in its month.
+/// NEXT_DAY and PREVIOUS_DAY.
+pub const WEEKDAY_RULE: &str = "rule.weekday";
+/// Half-open periods consumed by a predicate or endpoint selector.
+pub const PERIOD_RULE: &str = "rule.period";
+pub(crate) const PERIOD_CONSTRUCT: &str = "PERIOD_CONSTRUCT";
+pub(crate) const PERIOD_BEGIN: &str = "PERIOD_BEGIN";
+pub(crate) const PERIOD_CONTAINS: &str = "PERIOD_CONTAINS";
+/// LAST_DAY of a DATE or TIMESTAMP_NTZ in its calendar period.
 pub const LAST_DAY_RULE: &str = "rule.last_day";
 /// SQRT's name, beside LN and EXP.
 pub(crate) const SQRT_NAME: &str = "SQRT";

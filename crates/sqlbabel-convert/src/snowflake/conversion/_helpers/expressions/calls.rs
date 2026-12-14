@@ -24,6 +24,7 @@ use sqlbabel_semantics::snowflake::typing::main::sum::sum;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::arrays::array_function;
+use crate::snowflake::conversion::_helpers::expressions::atoms::lateral_sequence;
 use crate::snowflake::conversion::_helpers::expressions::casts::zoned_text;
 use crate::snowflake::conversion::_helpers::expressions::casts::{
     to_boolean_call, to_double_call, to_number_call, to_varchar_call,
@@ -32,10 +33,13 @@ use crate::snowflake::conversion::_helpers::expressions::conditionals::unified;
 use crate::snowflake::conversion::_helpers::expressions::conditionals::{
     decode, div0, null_if_zero, nvl2, zero_if_null,
 };
+use crate::snowflake::conversion::_helpers::expressions::encodings::encoding;
+use crate::snowflake::conversion::_helpers::expressions::geometry::geometry_reader;
 use crate::snowflake::conversion::_helpers::expressions::hashing::hash_call;
 use crate::snowflake::conversion::_helpers::expressions::lambdas::{lambda_call, reduce_call};
 use crate::snowflake::conversion::_helpers::expressions::numeric_functions::{
-    absolute, bitwise, logarithm, power, rounding, sign,
+    absolute, bit_position, bitwise, boolean_scalar, factorial, float_math, logarithm, power,
+    rounding, sign, vector_metric, width_bucket,
 };
 use crate::snowflake::conversion::_helpers::expressions::objects::{
     object_construct, object_delete, object_insert,
@@ -43,6 +47,7 @@ use crate::snowflake::conversion::_helpers::expressions::objects::{
 use crate::snowflake::conversion::_helpers::expressions::operators::{
     comparable, equal_null, mod_call,
 };
+use crate::snowflake::conversion::_helpers::expressions::periods::period_call;
 use crate::snowflake::conversion::_helpers::expressions::project_functions::{
     override_call, project_call,
 };
@@ -50,6 +55,7 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::convert_express
 use crate::snowflake::conversion::_helpers::expressions::semi_structured::{
     parse_json, variant_get, variant_inspect,
 };
+use crate::snowflake::conversion::_helpers::expressions::statistics::regression_value;
 use crate::snowflake::conversion::_helpers::expressions::strings::{
     bytes_as_text, chr, concatenate, concatenate_with_separator, edit_distance, hex_encode,
     initcap, jaro_winkler, repeat, text_contains, text_md5, text_operand, text_sha2, trim_call,
@@ -57,64 +63,76 @@ use crate::snowflake::conversion::_helpers::expressions::strings::{
 };
 use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
-    add_months, convert_timezone, current_time, date_add, date_diff_call, date_from_parts_call,
-    date_part, date_trunc, day_name, last_day, months_between, temporal_text,
-    timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz,
+    add_months, calendar_name, convert_timezone, current_time, date_add, date_diff_call,
+    date_from_parts_call, date_part, date_trunc, last_day, months_between, temporal_text,
+    time_from_parts, time_slice, timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz,
+    weekday,
 };
 use crate::snowflake::conversion::_helpers::expressions::text_functions::{
-    left_right, pad, regexp, replace, split_part, stripped_type_name, suffixed_column,
+    left_right, like_call, pad, regexp, replace, split_part, stripped_type_name, suffixed_column,
     system_typeof_call, translate, type_name,
 };
+use crate::snowflake::conversion::_helpers::expressions::text_scalars::text_scalar;
 use crate::snowflake::conversion::_helpers::expressions::text_search::charindex_call;
 use crate::snowflake::conversion::_helpers::expressions::variants::variant_function;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
+use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, SequenceInput};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
-    Payload, field, flag, function_construct, list, node_construct, node_kind, payload_object,
-    require_understood,
+    Payload, field, flag, function_construct, integer_literal, list, node_construct, node_kind,
+    payload_object, require_understood,
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
 use crate::snowflake::conversion::constants::MAX_KIND;
 use crate::snowflake::conversion::constants::{
-    AVERAGE, AVG_NAME, COUNT, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN, LEAST_GREATEST,
-    LOCAL_ZONE_SUFFIX, MIN_MAX, MIN_MAX_FLOAT, NOT_SNOWFLAKE_FUNCTIONS, NULLIF,
-    PART_FUNCTIONS_PAIR, REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND, SUM,
-    SUM_FLOAT, TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX,
-    VARIANT_MAX,
+    AVERAGE, AVG_NAME, COUNT, ENCODING_RULE, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN,
+    LATERAL_INPUT_ID, LEAST_GREATEST, LOCAL_ZONE_SUFFIX, MIN_MAX, MIN_MAX_FLOAT,
+    NOT_SNOWFLAKE_FUNCTIONS, NULLIF, PART_FUNCTIONS_PAIR, PERIOD_BEGIN, PERIOD_CONTAINS,
+    REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND, SUM, SUM_FLOAT, TEXT_SCALAR,
+    TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX, VARIANT_MAX,
 };
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 
 /// The suffix of LEAST and GREATEST forms that skip NULL arguments.
 const IGNORE_NULLS_SUFFIX: &str = "_IGNORE_NULLS";
 
-/// SEQ4() or SEQ8() in a query level reading only a generator: the row's number from 0.
+/// A generator's zero-based sequence, wrapping to zero or the signed minimum.
 fn generator_sequence(
     name: &str,
+    arguments: &[Value],
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let log = site.context.log;
     let _rule = log.rule(GENERATOR_RULE);
+    let signed = match arguments {
+        [] => false,
+        [sign] if integer_literal(sign) == Some(0) => false,
+        [sign] if integer_literal(sign) == Some(1) => true,
+        _ => {
+            return Err(outside_conditions(
+                construct.clone(),
+                format!("{name} needs a literal sign of 0 or 1"),
+            ));
+        }
+    };
     let [relation] = site.scope.relations.as_slice() else {
         return Err(outside_conditions(
             construct.clone(),
             format!("{name} in a query level not reading only a generator"),
         ));
     };
-    let Some(column) = relation
-        .columns
-        .iter()
-        .find(|column| column.name == GENERATOR_SEQUENCE_COLUMN)
-    else {
+    if site.context.sequence_input != Some(SequenceInput::Generator) {
         return Err(outside_conditions(
             construct.clone(),
             format!("{name} over a relation other than a generator"),
         ));
-    };
-    let precision = match name {
-        "SEQ4" => 10,
-        _ => 19,
+    }
+    let (precision, wrap) = match name {
+        "SEQ1" => (3, Some(i32::from(i8::MAX) + 1)),
+        "SEQ2" => (5, Some(i32::from(i16::MAX) + 1)),
+        "SEQ4" => (10, None),
+        _ => (19, None),
     };
     let data_type = SnowflakeType::Number {
         precision,
@@ -123,8 +141,13 @@ fn generator_sequence(
     let read = format!(
         "{}.{}",
         quoted_identifier(&relation.alias, log),
-        quoted_identifier(&column.name, log)
+        quoted_identifier(GENERATOR_SEQUENCE_COLUMN, log)
     );
+    let read = match wrap {
+        Some(bound) if signed => format!("(({read} + {bound}) % {} - {bound})", bound * 2),
+        Some(bound) => format!("({read} % {bound})"),
+        None => read,
+    };
     Ok(Emitted::new(
         cast(&read, data_type, log)
             .map_err(|reason| outside_conditions(construct.clone(), reason))?,
@@ -186,9 +209,34 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         }
         ("CONCAT_WS", parts) => concatenate_with_separator(parts, &construct, site),
         ("CONTAINS", parts) => text_contains(parts, &construct, site),
+        ("LIKE" | "ILIKE", parts) => like_call(&name, parts, &construct, site),
+        (
+            "ASCII" | "UNICODE" | "BIT_LENGTH" | "OCTET_LENGTH" | "REVERSE" | "SPACE"
+            | "RTRIMMED_LENGTH" | "INSERT" | "STRTOK" | "STRTOK_TO_ARRAY" | "SOUNDEX"
+            | "SOUNDEX_P123",
+            parts,
+        ) => {
+            let _rule = site.context.log.rule(TEXT_SCALAR);
+            text_scalar(&name, parts, &construct, site)
+        }
         ("EDITDISTANCE", parts) => edit_distance(parts, &construct, site),
         ("JAROWINKLER_SIMILARITY", parts) => jaro_winkler(parts, &construct, site),
         ("CHARINDEX" | "POSITION", parts) => charindex_call(&name, parts, &construct, site),
+        (
+            "MD5_HEX"
+            | "MD5_NUMBER_LOWER64"
+            | "MD5_NUMBER_UPPER64"
+            | "SHA1"
+            | "SHA1_HEX"
+            | "SHA2_HEX"
+            | "BASE64_ENCODE"
+            | "BASE64_DECODE_STRING"
+            | "TRY_BASE64_DECODE_STRING",
+            parts,
+        ) => {
+            let _rule = site.context.log.rule(ENCODING_RULE);
+            encoding(&name, parts, &construct, site)
+        }
         ("MD5", parts) => text_md5(parts, &construct, site),
         ("MOD", parts) => mod_call(parts, &construct, site),
         ("FILTER" | "TRANSFORM", parts) => lambda_call(&name, parts, &construct, site),
@@ -196,7 +244,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("INITCAP", parts) => initcap(parts, &construct, site),
         ("CHR", parts) => chr(parts, &construct, site),
         ("REPEAT", parts) => repeat(parts, &construct, site),
-        ("SEQ4" | "SEQ8", []) => generator_sequence(&name, &construct, site),
+        ("SEQ1" | "SEQ2" | "SEQ4" | "SEQ8", parts) => {
+            generator_sequence(&name, parts, &construct, site)
+        }
         ("HEX_ENCODE", parts) => hex_encode(parts, &construct, site),
         ("TRY_HEX_DECODE_STRING" | "HEX_DECODE_STRING", parts) => {
             try_hex_decode(&name, parts, &construct, site)
@@ -227,17 +277,51 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("SIGN", parts) => sign(parts, &construct, site),
         ("DECODE", parts) => decode(parts, &construct, site),
         ("HASH", parts) => hash_call(parts, &construct, site),
+        ("REGR_VALX" | "REGR_VALY", [y, x]) => regression_value(
+            &name,
+            (convert_expression(y, site)?, convert_expression(x, site)?),
+            &construct,
+            site.context,
+        ),
+        ("ST_ASWKT" | "ST_SRID", [value]) => geometry_reader(&name, value, &construct, site),
         ("ZEROIFNULL", parts) => zero_if_null(parts, &construct, site),
         ("DIV0", parts) => div0(parts, false, &construct, site),
         ("DIV0NULL", parts) => div0(parts, true, &construct, site),
         ("NULLIFZERO", parts) => null_if_zero(parts, &construct, site),
         ("LN" | "EXP" | "SQRT", parts) => logarithm(&name, parts, &construct, site),
-        ("POWER", parts) => power(parts, &construct, site),
+        (
+            "PI" | "ACOS" | "ACOSH" | "ASIN" | "ASINH" | "ATAN" | "ATANH" | "ATAN2" | "COS"
+            | "COSH" | "COT" | "SIN" | "SINH" | "TAN" | "TANH" | "DEGREES" | "RADIANS" | "CBRT"
+            | "SQUARE" | "LOG" | "HAVERSINE",
+            parts,
+        ) => float_math(&name, parts, &construct, site),
+        (
+            "VECTOR_INNER_PRODUCT"
+            | "VECTOR_COSINE_SIMILARITY"
+            | "VECTOR_L1_DISTANCE"
+            | "VECTOR_L2_DISTANCE",
+            [left, right],
+        ) => vector_metric(&name, (left, right), &construct, site),
+        ("FACTORIAL", [arg]) => factorial(arg, &construct, site),
+        ("WIDTH_BUCKET", parts) => width_bucket(parts, &construct, site),
+        ("POWER" | "POW", parts) => power(parts, &construct, site),
         ("EQUAL_NULL", parts) => equal_null(parts, &construct, site),
         ("ROUND" | "CEIL" | "FLOOR" | "TRUNC" | "TRUNCATE", parts) => {
             rounding(&name, parts, &construct, site)
         }
         ("BITAND" | "BITOR" | "BITXOR", parts) => bitwise(&name, parts, &construct, site),
+        ("BOOLAND" | "BOOLOR" | "BOOLXOR" | "BOOLNOT", parts) => {
+            boolean_scalar(&name, parts, &construct, site)
+        }
+        (
+            "BITNOT"
+            | "GETBIT"
+            | "BITSHIFTRIGHT"
+            | "BITMAP_BUCKET_NUMBER"
+            | "BITMAP_BIT_POSITION"
+            | "BITMAP_ABSOLUTE_POSITION",
+            parts,
+        ) => bit_position(&name, parts, &construct, site),
         ("LEFT" | "RIGHT", [text, length]) => left_right(&name, (text, length), &construct, site),
         ("REPLACE", parts) if (2..=3).contains(&parts.len()) => replace(parts, &construct, site),
         ("TRANSLATE", parts) => translate(parts, &construct, site),
@@ -261,7 +345,12 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             site.context.log.equivalence(RLIKE_PAIR);
             regexp(REGEXP_LIKE_NAME, parts, &construct, site)
         }
-        ("DATE_PART", [unit, value]) => date_part(unit, value, &construct, site),
+        ("DATE_PART" | "EXTRACT", [unit, value]) => date_part(unit, value, &construct, site),
+        (
+            "DAYOFMONTH" | "DAYOFWEEK" | "DAYOFYEAR" | "WEEK" | "WEEKISO" | "WEEKOFYEAR"
+            | "YEAROFWEEK" | "YEAROFWEEKISO",
+            [value],
+        ) => date_part(&Value::String(name), value, &construct, site),
         ("DAYOFWEEKISO", [value]) => {
             site.context.log.equivalence(PART_FUNCTIONS_PAIR);
             let unit = serde_json::json!({ "var": { "this": "DAYOFWEEKISO" } });
@@ -274,12 +363,29 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         }
         ("TO_TIME" | "TRY_TO_TIME" | "TIME", parts) => to_time(&name, parts, &construct, site),
         ("DATE_FROM_PARTS", parts) => date_from_parts_call(parts, &construct, site),
+        ("TIME_FROM_PARTS", parts) => time_from_parts(parts, &construct, site),
         ("TIMESTAMP_NTZ_FROM_PARTS", parts) => timestamp_from_parts_call(parts, &construct, site),
         ("CURRENT_DATE" | "CURRENT_TIMESTAMP" | "SYSDATE", parts) => {
             current_time(&name, parts, &construct, site)
         }
         ("DATE_TRUNC", [unit, value]) => date_trunc(unit, value, &construct, site),
-        ("DAYNAME", parts) => day_name(parts, &construct, site),
+        ("TIME_SLICE", parts) => time_slice(parts, &construct, site),
+        ("DAYNAME", [value]) => calendar_name(value, "%a", &construct, site),
+        ("MONTHNAME", [value]) => calendar_name(value, "%b", &construct, site),
+        (PERIOD_BEGIN | "PERIOD_END", [_])
+        | (
+            PERIOD_CONTAINS
+            | "PERIOD_EQUALS"
+            | "PERIOD_MEETS"
+            | "PERIOD_OVERLAPS"
+            | "PERIOD_PRECEDES"
+            | "PERIOD_SUCCEEDS"
+            | "PERIOD_IMMEDIATELY_PRECEDES"
+            | "PERIOD_IMMEDIATELY_SUCCEEDS",
+            [_, _],
+        ) => period_call(&name, arguments, &construct, site),
+        ("NEXT_DAY", [value, day]) => weekday((value, day), "+", &construct, site),
+        ("PREVIOUS_DAY", [value, day]) => weekday((value, day), "-", &construct, site),
         ("LAST_DAY", parts) => last_day(parts, &construct, site),
         ("ADD_MONTHS", parts) => add_months(parts, &construct, site),
         ("MONTHS_BETWEEN", parts) => months_between(parts, &construct, site),
@@ -308,6 +414,14 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "SPLIT"
             | "PARSE_URL"
             | "TO_VARIANT"
+            | "AS_ARRAY"
+            | "AS_OBJECT"
+            | "AS_BOOLEAN"
+            | "AS_CHAR"
+            | "AS_VARCHAR"
+            | "AS_DOUBLE"
+            | "AS_REAL"
+            | "AS_INTEGER"
             | "IS_OBJECT"
             | "IS_ARRAY"
             | "IS_BOOLEAN"
@@ -470,6 +584,15 @@ impl AggregateCall<'_> {
         }
         let inner = match flag(self.payload, "star") {
             true => "*".to_owned(),
+            false
+                if self
+                    .payload
+                    .get("this")
+                    .is_some_and(|value| lateral_sequence(value, self.site)) =>
+            {
+                let input = quoted_identifier(&self.site.scope.relations[0].alias, log);
+                format!("{}{input}.\"{LATERAL_INPUT_ID}\"", self.distinct())
+            }
             false => {
                 let argument = self.argument("count")?;
                 match argument.data_type {

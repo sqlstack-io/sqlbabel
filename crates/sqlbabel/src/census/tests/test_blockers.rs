@@ -20,8 +20,8 @@ fn given_chained_models_when_tracing_refusals_then_each_root_counts_the_files_it
             names: true,
             expected_summary: BlockerSummary {
                 roots: vec![
-                    ("fn:STRTOK".to_owned(), [1, 3, 4, 3]),
-                    ("fn:SOUNDEX".to_owned(), [1, 1, 2, 1]),
+                    ("fn:COMPRESS".to_owned(), [1, 3, 4, 3]),
+                    ("fn:COLLATION".to_owned(), [1, 1, 2, 1]),
                     (
                         "relation:__SQLBABEL_RELATION__SHOP__RETURNS".to_owned(),
                         [1, 0, 1, 1],
@@ -29,13 +29,16 @@ fn given_chained_models_when_tracing_refusals_then_each_root_counts_the_files_it
                 ],
                 possibly_incomplete_files: 0,
                 pairs: vec![
-                    (owned(&["fn:SOUNDEX", "fn:STRTOK"]), 5),
+                    (owned(&["fn:COLLATION", "fn:COMPRESS"]), 5),
                     (
-                        owned(&["fn:STRTOK", "relation:__SQLBABEL_RELATION__SHOP__RETURNS"]),
+                        owned(&["fn:COMPRESS", "relation:__SQLBABEL_RELATION__SHOP__RETURNS"]),
                         4,
                     ),
                     (
-                        owned(&["fn:SOUNDEX", "relation:__SQLBABEL_RELATION__SHOP__RETURNS"]),
+                        owned(&[
+                            "fn:COLLATION",
+                            "relation:__SQLBABEL_RELATION__SHOP__RETURNS",
+                        ]),
                         2,
                     ),
                 ],
@@ -56,15 +59,15 @@ fn given_chained_models_when_tracing_refusals_then_each_root_counts_the_files_it
             names: false,
             expected_summary: BlockerSummary {
                 roots: vec![
-                    ("fn:STRTOK".to_owned(), [1, 3, 4, 3]),
-                    ("fn:SOUNDEX".to_owned(), [1, 1, 2, 1]),
+                    ("fn:COMPRESS".to_owned(), [1, 3, 4, 3]),
+                    ("fn:COLLATION".to_owned(), [1, 1, 2, 1]),
                     ("unknown relation".to_owned(), [1, 0, 1, 1]),
                 ],
                 possibly_incomplete_files: 0,
                 pairs: vec![
-                    (owned(&["fn:SOUNDEX", "fn:STRTOK"]), 5),
-                    (owned(&["fn:STRTOK", "unknown relation"]), 4),
-                    (owned(&["fn:SOUNDEX", "unknown relation"]), 2),
+                    (owned(&["fn:COLLATION", "fn:COMPRESS"]), 5),
+                    (owned(&["fn:COMPRESS", "unknown relation"]), 4),
+                    (owned(&["fn:COLLATION", "unknown relation"]), 2),
                 ],
                 single_root_files: 5,
                 files: vec![
@@ -114,11 +117,11 @@ fn given_chained_models_when_tracing_refusals_then_each_root_counts_the_files_it
             names: true,
             expected_summary: BlockerSummary {
                 roots: vec![
-                    ("fn:SOUNDEX".to_owned(), [1, 1, 2, 1]),
+                    ("fn:COLLATION".to_owned(), [1, 1, 2, 1]),
                     ("statement".to_owned(), [1, 0, 1, 0]),
                 ],
                 possibly_incomplete_files: 0,
-                pairs: vec![(owned(&["fn:SOUNDEX", "statement"]), 2)],
+                pairs: vec![(owned(&["fn:COLLATION", "statement"]), 2)],
                 single_root_files: 1,
                 files: vec![
                     ("a".to_owned(), owned(&[]), 0),
@@ -163,9 +166,9 @@ fn given_refused_files_when_reporting_then_each_refusal_has_its_line_and_column(
             expected_placed: (
                 vec![(
                     "a".to_owned(),
-                    vec!["2:42 missing rule: fn:SOUNDEX".to_owned()],
+                    vec!["2:42 missing rule: fn:COLLATION".to_owned()],
                 )],
-                vec!["  a  2:42  missing rule: fn:SOUNDEX".to_owned()],
+                vec!["  a  2:42  missing rule: fn:COLLATION".to_owned()],
             ),
         },
         PlacedTestCase {
@@ -175,9 +178,9 @@ fn given_refused_files_when_reporting_then_each_refusal_has_its_line_and_column(
             expected_placed: (
                 vec![(
                     "#1".to_owned(),
-                    vec!["2:42 missing rule: fn:SOUNDEX".to_owned()],
+                    vec!["2:42 missing rule: fn:COLLATION".to_owned()],
                 )],
-                vec!["  #1  2:42  missing rule: fn:SOUNDEX".to_owned()],
+                vec!["  #1  2:42  missing rule: fn:COLLATION".to_owned()],
             ),
         },
         PlacedTestCase {
@@ -188,21 +191,21 @@ fn given_refused_files_when_reporting_then_each_refusal_has_its_line_and_column(
                 vec![(
                     "a".to_owned(),
                     vec![
-                        "1:8 missing rule: fn:SOUNDEX".to_owned(),
-                        "2:8 missing rule: fn:SOUNDEX".to_owned(),
-                        "3:8 missing rule: fn:SOUNDEX".to_owned(),
-                        "4:8 missing rule: fn:SOUNDEX".to_owned(),
-                        "5:8 missing rule: fn:SOUNDEX".to_owned(),
-                        "6:8 missing rule: fn:SOUNDEX".to_owned(),
-                        "7:8 missing rule: fn:SOUNDEX".to_owned(),
+                        "1:8 missing rule: fn:COLLATION".to_owned(),
+                        "2:8 missing rule: fn:COLLATION".to_owned(),
+                        "3:8 missing rule: fn:COLLATION".to_owned(),
+                        "4:8 missing rule: fn:COLLATION".to_owned(),
+                        "5:8 missing rule: fn:COLLATION".to_owned(),
+                        "6:8 missing rule: fn:COLLATION".to_owned(),
+                        "7:8 missing rule: fn:COLLATION".to_owned(),
                     ],
                 )],
                 vec![
-                    "  a  1:8  missing rule: fn:SOUNDEX".to_owned(),
-                    "  a  2:8  missing rule: fn:SOUNDEX".to_owned(),
-                    "  a  3:8  missing rule: fn:SOUNDEX".to_owned(),
-                    "  a  4:8  missing rule: fn:SOUNDEX".to_owned(),
-                    "  a  5:8  missing rule: fn:SOUNDEX".to_owned(),
+                    "  a  1:8  missing rule: fn:COLLATION".to_owned(),
+                    "  a  2:8  missing rule: fn:COLLATION".to_owned(),
+                    "  a  3:8  missing rule: fn:COLLATION".to_owned(),
+                    "  a  4:8  missing rule: fn:COLLATION".to_owned(),
+                    "  a  5:8  missing rule: fn:COLLATION".to_owned(),
                     "  a  +2 more".to_owned(),
                 ],
             ),
@@ -228,11 +231,11 @@ fn given_two_independent_blockers_when_one_is_fixed_then_the_file_stays_refused_
             expected_summary: BlockerSummary {
                 roots: vec![
                     ("fn:HASH".to_owned(), [1, 1, 2, 0]),
-                    ("fn:SOUNDEX".to_owned(), [1, 1, 2, 0]),
+                    ("fn:COLLATION".to_owned(), [1, 1, 2, 0]),
                 ],
                 single_root_files: 0,
                 possibly_incomplete_files: 0,
-                pairs: vec![(owned(&["fn:HASH", "fn:SOUNDEX"]), 2)],
+                pairs: vec![(owned(&["fn:HASH", "fn:COLLATION"]), 2)],
                 files: vec![
                     ("a".to_owned(), owned(&[]), 0),
                     ("b".to_owned(), owned(&["a"]), 0),
@@ -240,10 +243,10 @@ fn given_two_independent_blockers_when_one_is_fixed_then_the_file_stays_refused_
             },
         },
         FixedBlockerTestCase {
-            description: "with HASH allowed, SOUNDEX still refuses the file and its reader",
+            description: "with HASH allowed, COLLATION still refuses the file and its reader",
             conversion: hash_allowed(),
             expected_summary: BlockerSummary {
-                roots: vec![("fn:SOUNDEX".to_owned(), [1, 1, 2, 2])],
+                roots: vec![("fn:COLLATION".to_owned(), [1, 1, 2, 2])],
                 single_root_files: 2,
                 possibly_incomplete_files: 0,
                 pairs: vec![],

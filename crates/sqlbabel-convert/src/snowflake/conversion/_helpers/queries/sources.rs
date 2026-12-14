@@ -26,10 +26,11 @@ use crate::snowflake::conversion::_helpers::queries::pivot::pivot_subquery;
 use crate::snowflake::conversion::_helpers::queries::query::{
     NESTED_REPEAT, convert_query, repeated_name,
 };
+use crate::snowflake::conversion::_helpers::queries::split_to_table::STRTOK_TABLE_NAME;
 use crate::snowflake::conversion::_helpers::support::collecting::{
     collecting, events, opaque, record, recorded, replace_since, suspended, unresolved_since,
 };
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Scope};
+use crate::snowflake::conversion::_helpers::support::scope::{Context, Scope, SequenceInput};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, SET_QUANTIFIER, field, function_construct, identifier_name, integer_literal,
@@ -38,8 +39,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::constants::{
     ASOF_JOIN, ASOF_KIND, CORRELATED_DERIVED, FROM_RELATION, FROM_SUBQUERY, GENERATOR_MAX_ROWS,
     GENERATOR_NAME, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN, JOIN_CROSS, JOIN_ON, JOIN_USING,
-    LATERAL_KEY, LATERAL_SUBQUERY, OPAQUE_ALIAS_PREFIX, PIVOT_RULE, PROJECT_TABLE_FUNCTION,
-    TABLE_WRAPPER, UNALIASED_SUBQUERY_PREFIX, USING_ALIAS_PREFIX,
+    LATERAL_INPUT_ID, LATERAL_KEY, LATERAL_SUBQUERY, OPAQUE_ALIAS_PREFIX, PIVOT_RULE,
+    PROJECT_TABLE_FUNCTION, SEQUENCE_COLUMN, TABLE_WRAPPER, UNALIASED_SUBQUERY_PREFIX,
+    USING_ALIAS_PREFIX,
 };
 use crate::snowflake::conversion::constants::{
     FULL_JOIN_KEYWORD, INNER_JOIN_KEYWORD, NEGATE_KIND, NULL_KIND,
@@ -63,6 +65,46 @@ const PAREN_KIND: &str = "paren";
 const ADD_KIND: &str = "add";
 const SUB_KIND: &str = "sub";
 const MUL_KIND: &str = "mul";
+
+/// Identify the source before joins or hierarchy expansion can introduce another numbering domain.
+pub(crate) fn sequence_input(select: &Payload, context: &Context<'_>) -> Option<SequenceInput> {
+    fn reads_sequence(node: &Value) -> bool {
+        match node {
+            Value::Object(fields) if fields.contains_key("column") => {
+                node.pointer("/column/name")
+                    .and_then(identifier_name)
+                    .as_deref()
+                    == Some(SEQUENCE_COLUMN)
+            }
+            Value::Object(fields) => {
+                !fields.contains_key("select") && fields.values().any(reads_sequence)
+            }
+            Value::Array(items) => items.iter().any(reads_sequence),
+            _ => false,
+        }
+    }
+    let from = select.get("from")?.as_object()?;
+    if !list(select, "joins").is_empty() || select.get("connect").is_some_and(|v| !v.is_null()) {
+        return None;
+    }
+    match list(from, "expressions") {
+        [source] => {
+            let table = source.pointer("/alias/this").unwrap_or(source);
+            let name = table_call(table)?.get("name")?.as_str()?;
+            (name.eq_ignore_ascii_case(GENERATOR_NAME)
+                && !context.schema.functions.contains_key(GENERATOR_NAME))
+            .then_some(SequenceInput::Generator)
+        }
+        [table, lateral]
+            if table.get("table").is_some()
+                && lateral_payload(lateral).is_some()
+                && select.values().any(reads_sequence) =>
+        {
+            Some(SequenceInput::Lateral)
+        }
+        _ => None,
+    }
+}
 
 /// The FROM clause with its joins, and the relations it brings into scope.
 pub(crate) fn convert_from(
@@ -122,7 +164,22 @@ pub(crate) fn convert_from(
         if position > 0 {
             sql.push_str(separator);
         }
-        sql.push_str(&source_sql);
+        if position == 0 && context.sequence_input == Some(SequenceInput::Lateral) {
+            if relation
+                .columns
+                .iter()
+                .any(|column| column.name.eq_ignore_ascii_case(LATERAL_INPUT_ID))
+            {
+                return Err(outside_conditions(
+                    construct,
+                    "a lateral input already naming the private row identity".to_owned(),
+                ));
+            }
+            let alias = quoted_identifier(&relation.alias, context.log);
+            sql.push_str(&format!("(SELECT *, row_number() OVER () AS \"{LATERAL_INPUT_ID}\" FROM {source_sql}) AS {alias}"));
+        } else {
+            sql.push_str(&source_sql);
+        }
         relations.push(relation);
     }
     for join in list(select, "joins") {
@@ -584,16 +641,18 @@ fn lateral_payload(source: &Value) -> Option<Value> {
         return None;
     };
     let call = table_call(aliased.get("this")?)?;
-    let flatten = call
+    let correlated = call
         .get("name")
         .and_then(Value::as_str)
-        .is_some_and(|name| name.eq_ignore_ascii_case(FLATTEN_NAME));
+        .is_some_and(|name| {
+            name.eq_ignore_ascii_case(FLATTEN_NAME) || name.eq_ignore_ascii_case(STRTOK_TABLE_NAME)
+        });
     let alias = identifier_name(aliased.get("alias")?)?;
     let unlisted = aliased
         .get("column_aliases")
         .and_then(Value::as_array)
         .is_none_or(Vec::is_empty);
-    (flatten && unlisted && alias == alias.to_ascii_uppercase())
+    (correlated && unlisted && alias == alias.to_ascii_uppercase())
         .then(|| json!({ "this": { "function": call }, "alias": alias }))
 }
 

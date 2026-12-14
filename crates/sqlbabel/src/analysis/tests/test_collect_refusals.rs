@@ -8,10 +8,10 @@ fn given_independent_blockers_when_collecting_refusals_then_every_one_is_listed(
     let test_cases = [
         CollectedRefusalsTestCase {
             description: "two refused functions in different select items",
-            sql: "SELECT SOUNDEX(note) AS label, STRTOK(note, 'gift') AS score \
+            sql: "SELECT COLLATION(note) AS label, COMPRESS(note, 'GZIP') AS score \
                   FROM customers",
             expected_summary: CollectedSummary {
-                constructs: vec!["fn:SOUNDEX".to_owned(), "fn:STRTOK".to_owned()],
+                constructs: vec!["fn:COLLATION".to_owned(), "fn:COMPRESS".to_owned()],
                 possibly_incomplete: false,
             },
         },
@@ -25,28 +25,28 @@ fn given_independent_blockers_when_collecting_refusals_then_every_one_is_listed(
         },
         CollectedRefusalsTestCase {
             description: "a refused function in the select list and another in WHERE",
-            sql: "SELECT SOUNDEX(note) AS label FROM customers \
-                  WHERE STRTOK(note, 'gift') > 0.5",
+            sql: "SELECT COLLATION(note) AS label FROM customers \
+                  WHERE COMPRESS(note, 'GZIP') IS NOT NULL",
             expected_summary: CollectedSummary {
-                constructs: vec!["fn:SOUNDEX".to_owned(), "fn:STRTOK".to_owned()],
+                constructs: vec!["fn:COLLATION".to_owned(), "fn:COMPRESS".to_owned()],
                 possibly_incomplete: false,
             },
         },
         CollectedRefusalsTestCase {
             description: "a refused function inside a typed parent: the cast keeps its target type",
-            sql: "SELECT CAST(SOUNDEX(note) AS VARCHAR) || 'x' AS label, \
-                  STRTOK(note, 'gift') AS score FROM customers",
+            sql: "SELECT CAST(COLLATION(note) AS VARCHAR) || 'x' AS label, \
+                  COMPRESS(note, 'GZIP') AS score FROM customers",
             expected_summary: CollectedSummary {
-                constructs: vec!["fn:SOUNDEX".to_owned(), "fn:STRTOK".to_owned()],
+                constructs: vec!["fn:COLLATION".to_owned(), "fn:COMPRESS".to_owned()],
                 possibly_incomplete: false,
             },
         },
         CollectedRefusalsTestCase {
             description: "an unknown relation, and a refused function over its columns",
-            sql: "SELECT SOUNDEX(r.reason) AS reason, c.note FROM customers AS c \
+            sql: "SELECT COLLATION(r.reason) AS reason, c.note FROM customers AS c \
                   JOIN returns AS r ON r.customer_id = c.customer_id",
             expected_summary: CollectedSummary {
-                constructs: vec!["fn:SOUNDEX".to_owned(), "statement".to_owned()],
+                constructs: vec!["fn:COLLATION".to_owned(), "statement".to_owned()],
                 possibly_incomplete: false,
             },
         },
@@ -80,7 +80,7 @@ fn given_converting_statements_when_collecting_refusals_elsewhere_then_their_sql
             "SELECT customer_id, CASE WHEN amount > 10 THEN 'big' ELSE 'small' END AS size \
              FROM orders ORDER BY customer_id",
         ],
-        refused: "SELECT SOUNDEX(note) AS label, STRTOK(note, 'gift') AS score \
+        refused: "SELECT COLLATION(note) AS label, COMPRESS(note, 'GZIP') AS score \
                   FROM customers",
         expected_outcome: (3, 2, true),
     }];
