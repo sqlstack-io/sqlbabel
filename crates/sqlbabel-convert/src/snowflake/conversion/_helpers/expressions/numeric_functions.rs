@@ -24,15 +24,97 @@ use crate::snowflake::conversion::_helpers::expressions::temporal_functions::dat
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
-use crate::snowflake::conversion::_helpers::support::tree::{identifier_name, node_kind};
+use crate::snowflake::conversion::_helpers::support::tree::{
+    field, identifier_name, node_kind, payload_object, require_understood,
+};
 
 use crate::snowflake::conversion::constants::{
     BITMAP_WIDTH, BITWISE, BOOL_SCALAR, BUCKET_RULE, FACTORIAL_PRECISION, FACTORIAL_RULE,
     FLOAT_MATH, HALF_AWAY_FROM_ZERO, HALF_TO_EVEN, LN_NAME, LOGARITHM, NULL_BUCKET_PRECISION,
     NUMERIC_FUNCTION, POSITION_PRECISION, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS,
-    ROUNDING, SIGN_RULE, SQRT_NAME,
+    ROUNDING, SIGN_RULE, SQRT_NAME, VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
 };
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
+
+/// Narrow to the source element width before accumulating the metric in DOUBLE.
+pub(crate) fn vector_metric(
+    name: &str,
+    (left, right): (&Value, &Value),
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(VECTOR_METRIC);
+    let invalid = || {
+        outside_conditions(
+            construct.clone(),
+            "expected matching VECTOR casts from arrays".to_owned(),
+        )
+    };
+    let vector = |node: &Value| {
+        let Some(("cast", payload)) = node_kind(node) else {
+            return Err(invalid());
+        };
+        let payload = payload_object(payload, construct)?;
+        require_understood(payload, &["this", "to"], construct)?;
+        let target = field(payload, "to", construct)?;
+        let Some(dimension @ 1..=VECTOR_DIMENSION_LIMIT) =
+            target.get("dimension").and_then(Value::as_u64)
+        else {
+            return Err(invalid());
+        };
+        if !matches!(
+            target.get("data_type").and_then(Value::as_str),
+            Some("vector")
+        ) {
+            return Err(invalid());
+        }
+        let (width, guard) = match target
+            .pointer("/element_type/data_type")
+            .and_then(Value::as_str)
+        {
+            Some("int") => (
+                "INTEGER",
+                "json_type(x) IN ('BIGINT','UBIGINT') AND try_cast(x AS INTEGER) IS NOT NULL",
+            ),
+            Some("float") => (
+                "FLOAT",
+                "json_type(x) IN ('BIGINT','UBIGINT','DOUBLE') AND isfinite(try_cast(x AS FLOAT))",
+            ),
+            _ => return Err(invalid()),
+        };
+        let operand = convert_expression(field(payload, "this", construct)?, site)?;
+        if operand.data_type != SnowflakeType::SemiStructured || operand.is_variant_held() {
+            return Err(invalid());
+        }
+        let error =
+            raised("VECTOR requires the declared number of finite numeric elements in range");
+        let sql = format!(
+            "list_transform([{}], lambda a: CASE WHEN a IS NULL THEN NULL \
+            WHEN json_type(a) = 'ARRAY' AND json_array_length(a) = {dimension} \
+            AND list_count(list_filter(CAST(a AS JSON[]), lambda x: {guard})) = {dimension} \
+            THEN CAST(CAST(a AS {width}[]) AS DOUBLE[]) ELSE {error} END)[1]",
+            operand.sql
+        );
+        Ok((sql, width, dimension))
+    };
+    let (a, width, dimension) = vector(left)?;
+    let (b, other, size) = vector(right)?;
+    if width != other || dimension != size {
+        return Err(invalid());
+    }
+    let sql = match name {
+        "VECTOR_INNER_PRODUCT" => format!("list_inner_product({a}, {b})"),
+        "VECTOR_L2_DISTANCE" => format!("list_distance({a}, {b})"),
+        "VECTOR_L1_DISTANCE" => format!(
+            "list_transform([row({a}, {b})], lambda p: CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL ELSE list_sum(list_transform(p[1], lambda x, i: abs(x - p[2][i]))) END)[1]"
+        ),
+        _ => format!(
+            "list_transform([row({a}, {b})], lambda p: CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL WHEN list_inner_product(p[1],p[1]) = 0 OR list_inner_product(p[2],p[2]) = 0 THEN {} ELSE list_cosine_similarity(p[1], p[2]) END)[1]",
+            raised("Cosine similarity requires nonzero vectors")
+        ),
+    };
+    Ok(Emitted::new(sql, SnowflakeType::Float))
+}
 
 /// ABS of a NUMBER or FLOAT, of the operand's type.
 pub(crate) fn absolute(

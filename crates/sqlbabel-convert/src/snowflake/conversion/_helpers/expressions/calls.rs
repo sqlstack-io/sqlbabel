@@ -34,11 +34,12 @@ use crate::snowflake::conversion::_helpers::expressions::conditionals::{
     decode, div0, null_if_zero, nvl2, zero_if_null,
 };
 use crate::snowflake::conversion::_helpers::expressions::encodings::encoding;
+use crate::snowflake::conversion::_helpers::expressions::geometry::geometry_reader;
 use crate::snowflake::conversion::_helpers::expressions::hashing::hash_call;
 use crate::snowflake::conversion::_helpers::expressions::lambdas::{lambda_call, reduce_call};
 use crate::snowflake::conversion::_helpers::expressions::numeric_functions::{
     absolute, bit_position, bitwise, boolean_scalar, factorial, float_math, logarithm, power,
-    rounding, sign, width_bucket,
+    rounding, sign, vector_metric, width_bucket,
 };
 use crate::snowflake::conversion::_helpers::expressions::objects::{
     object_construct, object_delete, object_insert,
@@ -258,6 +259,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("SIGN", parts) => sign(parts, &construct, site),
         ("DECODE", parts) => decode(parts, &construct, site),
         ("HASH", parts) => hash_call(parts, &construct, site),
+        ("ST_ASWKT" | "ST_SRID", [value]) => geometry_reader(&name, value, &construct, site),
         ("ZEROIFNULL", parts) => zero_if_null(parts, &construct, site),
         ("DIV0", parts) => div0(parts, false, &construct, site),
         ("DIV0NULL", parts) => div0(parts, true, &construct, site),
@@ -269,6 +271,13 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "SQUARE" | "LOG" | "HAVERSINE",
             parts,
         ) => float_math(&name, parts, &construct, site),
+        (
+            "VECTOR_INNER_PRODUCT"
+            | "VECTOR_COSINE_SIMILARITY"
+            | "VECTOR_L1_DISTANCE"
+            | "VECTOR_L2_DISTANCE",
+            [left, right],
+        ) => vector_metric(&name, (left, right), &construct, site),
         ("FACTORIAL", [arg]) => factorial(arg, &construct, site),
         ("WIDTH_BUCKET", parts) => width_bucket(parts, &construct, site),
         ("POWER" | "POW", parts) => power(parts, &construct, site),

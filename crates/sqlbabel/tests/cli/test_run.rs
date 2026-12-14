@@ -206,6 +206,30 @@ fn given_a_parquet_fixture_when_running_then_its_columns_fill_the_declared_table
 }
 
 #[test]
+fn given_half_open_periods_when_reading_then_touching_is_not_overlap() {
+    let test_cases = [
+        ValueTestCase {
+            description: "a right endpoint is not contained",
+            sql: "SELECT PERIOD_CONTAINS(PERIOD(DATE) '[2024-02-28, 2024-02-29)', DATE '2024-02-29')::VARCHAR AS r",
+            expected_value: "false",
+        },
+        ValueTestCase {
+            description: "adjacent periods have no intersection",
+            sql: "SELECT (PERIOD_BEGIN(PERIOD_INTERSECT(PERIOD(DATE) '[2024-02-28, 2024-02-29)', PERIOD(DATE) '[2024-02-29, 2024-03-01)')) IS NULL)::VARCHAR AS r",
+            expected_value: "true",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_date_part_with_from_or_a_comma_when_converting_then_both_read_the_same_part() {
     let test_cases = [
         ValueTestCase {

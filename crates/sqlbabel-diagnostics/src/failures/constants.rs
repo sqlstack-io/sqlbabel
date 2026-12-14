@@ -165,6 +165,16 @@ pub const INVALID_WEEKDAY: SnowflakeCode = SnowflakeCode {
     errno: 100_059,
     sqlstate: "22007",
 };
+/// Malformed well-known text.
+pub const INVALID_WKT: SnowflakeCode = SnowflakeCode {
+    errno: 100_255,
+    sqlstate: "P0000",
+};
+/// Malformed well-known binary.
+pub const INVALID_WKB: SnowflakeCode = SnowflakeCode {
+    errno: 100_254,
+    sqlstate: "P0000",
+};
 /// A period whose end does not follow its beginning.
 pub const INVALID_PERIOD: SnowflakeCode = SnowflakeCode {
     errno: 100_574,
@@ -233,6 +243,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_BUCKET, ErrorKind::InvalidArgument),
     (INVALID_WEEKDAY, ErrorKind::InvalidArgument),
     (INVALID_PERIOD, ErrorKind::InvalidArgument),
+    (INVALID_WKT, ErrorKind::InvalidArgument),
+    (INVALID_WKB, ErrorKind::InvalidArgument),
     (BASE64_DECODE_FAILED, ErrorKind::InvalidArgument),
     (FLATTEN_ELEMENT_NOT_ARRAY, ErrorKind::InvalidArgument),
     (ZERO_RANGE_STEP, ErrorKind::InvalidArgument),

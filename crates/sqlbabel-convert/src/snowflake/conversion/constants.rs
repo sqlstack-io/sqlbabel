@@ -1398,6 +1398,11 @@ pub const NULL_IF_ZERO_RULE: &str = "rule.null_if_zero";
 pub const LOGARITHM: &str = "rule.logarithm";
 /// Elementary functions that compute in double precision.
 pub const FLOAT_MATH: &str = "rule.float_math";
+/// Scalar metrics over explicitly cast vectors.
+pub const VECTOR_METRIC: &str = "rule.vector_metric";
+/// Scalar readers of constructed planar geometries.
+pub const GEOMETRY_READER: &str = "rule.geometry_reader";
+pub(crate) const VECTOR_DIMENSION_LIMIT: u64 = 4096;
 /// Numeric exponentiation.
 pub const POWER_RULE: &str = "rule.power";
 /// The natural logarithm's name, beside EXP.

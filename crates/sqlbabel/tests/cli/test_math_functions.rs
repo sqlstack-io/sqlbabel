@@ -5,6 +5,11 @@ use crate::test_types::{ChainValueTestCase, RunErrorTestCase, ValueTestCase};
 fn given_snowflake_math_boundaries_when_running_then_values_match_the_recordings() {
     let test_cases = [
         ChainValueTestCase {
+            description: "L1 distance widens before subtracting opposite signed INT endpoints",
+            sql: "SELECT VECTOR_L1_DISTANCE(PARSE_JSON('[-2147483648,2]')::ARRAY::VECTOR(INT,2), PARSE_JSON('[2147483647,-3]')::ARRAY::VECTOR(INT,2))::VARCHAR AS r",
+            expected_value: "4294967300",
+        },
+        ChainValueTestCase {
             description: "ATAN2 gives positive pi on the negative axis even for negative zero",
             sql: "SELECT (ATAN2('-0'::FLOAT, -1) = PI())::VARCHAR AS r",
             expected_value: "true",

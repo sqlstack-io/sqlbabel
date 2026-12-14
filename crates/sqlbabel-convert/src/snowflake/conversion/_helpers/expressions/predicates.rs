@@ -9,6 +9,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::atoms::lateral_sequence;
+use crate::snowflake::conversion::_helpers::expressions::geometry::geometry;
 use crate::snowflake::conversion::_helpers::expressions::operators::{
     comparable, same_family, temporal_text_literal,
 };
@@ -47,13 +48,16 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
             SnowflakeType::Boolean,
         ));
     }
-    let inner = convert_expression(value, site)?;
+    let inner = match geometry(value, site)? {
+        Some(sql) => sql,
+        None => convert_expression(value, site)?.sql,
+    };
     let test = match flag(payload, "not") {
         true => "IS NOT NULL",
         false => "IS NULL",
     };
     Ok(Emitted::new(
-        format!("({} {test})", inner.sql),
+        format!("({inner} {test})"),
         SnowflakeType::Boolean,
     ))
 }

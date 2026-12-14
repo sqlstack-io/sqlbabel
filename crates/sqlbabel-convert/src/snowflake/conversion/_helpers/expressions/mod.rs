@@ -4,6 +4,7 @@ pub(crate) mod calls;
 pub(crate) mod casts;
 pub(crate) mod conditionals;
 pub(crate) mod encodings;
+pub(crate) mod geometry;
 pub(crate) mod hashing;
 pub(crate) mod held;
 pub(crate) mod intervals;
