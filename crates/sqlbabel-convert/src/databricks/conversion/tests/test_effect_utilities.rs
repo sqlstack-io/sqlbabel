@@ -1079,6 +1079,51 @@ fn given_informational_keys_and_rejected_statements_when_converted_then_they_cha
             expected_refusal: "no rule reads this CREATE STREAMING TABLE",
         },
         EffectTestCase {
+            description: "AUTO CDC refuses delete rules rather than keeping deleted keys",
+            setup: &["CREATE TABLE src (id INT, revision INT, removed BOOLEAN)"],
+            statements: &[
+                "CREATE STREAMING TABLE st FLOW AUTO CDC FROM STREAM(src) KEYS (id) APPLY AS DELETE WHEN removed SEQUENCE BY revision",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule reads this CREATE STREAMING TABLE",
+        },
+        EffectTestCase {
+            description: "AUTO CDC refuses a text alias shadowing the integer snapshot key",
+            setup: &["CREATE TABLE src (id INT, v STRING)"],
+            statements: &[
+                "CREATE STREAMING TABLE st FLOW AUTO CDC FROM SNAPSHOT (SELECT v AS id, id FROM src) KEYS (id)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "AUTO CDC needs unique projected column names",
+        },
+        EffectTestCase {
+            description: "AUTO CDC keeps a distinct text alias alongside the integer snapshot key",
+            setup: &[
+                "CREATE TABLE src (id INT, v STRING)",
+                "CREATE TABLE log (id INT, label STRING)",
+                "CREATE STREAMING TABLE st FLOW AUTO CDC FROM SNAPSHOT (SELECT v AS label, id FROM src) KEYS (id)",
+            ],
+            statements: &["INSERT INTO log SELECT id, label FROM st"],
+            expected_statements: &[
+                "INSERT INTO \"log\" SELECT \"id\" AS \"id\", \"label\" AS \"label\" FROM \"st\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "AUTO CDC refuses a snapshot read after a source write",
+            setup: &[
+                "CREATE TABLE src (id INT)",
+                "CREATE TABLE log (id INT)",
+                "CREATE STREAMING TABLE st FLOW AUTO CDC FROM SNAPSHOT (SELECT id FROM src) KEYS (id)",
+            ],
+            statements: &[
+                "INSERT INTO src VALUES (2)",
+                "INSERT INTO log SELECT id FROM st",
+            ],
+            expected_statements: &[],
+            expected_refusal: "after a write to a table it read",
+        },
+        EffectTestCase {
             description: "REFRESH MATERIALIZED VIEW of a streaming table is refused",
             setup: &[
                 "CREATE TABLE t (a INT, b STRING)",

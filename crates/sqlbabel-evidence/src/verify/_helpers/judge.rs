@@ -181,14 +181,13 @@ fn judge_stored(
             reasons,
             constructs,
         } => {
+            let snowflake_rejected =
+                rejected_at_compile_time(case, stored.metadata.error.as_ref(), &reasons);
             return (
                 Verdict::Refused {
                     reasons,
                     constructs,
-                    snowflake_rejected: rejected_at_compile_time(
-                        case,
-                        stored.metadata.error.as_ref(),
-                    ),
+                    snowflake_rejected,
                 },
                 None,
                 None,

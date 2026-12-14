@@ -25,6 +25,7 @@ use crate::bigquery::conversion::_helpers::functions::json::json_call;
 use crate::bigquery::conversion::_helpers::functions::net::net_call;
 use crate::bigquery::conversion::_helpers::functions::normalization::normalize_call;
 use crate::bigquery::conversion::_helpers::functions::parses::parse_call;
+use crate::bigquery::conversion::_helpers::functions::preprocessing::preprocess;
 use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
 use crate::bigquery::conversion::_helpers::functions::strings::string_call;
 use crate::bigquery::conversion::_helpers::functions::strings::utf8_replaced;
@@ -40,7 +41,7 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 };
 use crate::bigquery::conversion::constants::{
     COLLATE_NAME, CONDITIONAL_RULE, DOMAIN_ERROR, DOUBLE_ONE, DOUBLE_ZERO, LEAST_NAME, MATH_RULE,
-    MOD_NAME, NAMED_ARGUMENTS, NET_QUALIFIER, NUMBER_TEXT_ERROR, NUMERIC_PATTERN,
+    ML_QUALIFIER, MOD_NAME, NAMED_ARGUMENTS, NET_QUALIFIER, NUMBER_TEXT_ERROR, NUMERIC_PATTERN,
     ROUND_EXTRA_ARGUMENTS, SAFE_PREFIX, SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR, STRING_RULE,
     STRUCT_NAME,
 };
@@ -140,6 +141,9 @@ pub(crate) fn function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         [qualifier, name] if identifier(qualifier)?.eq_ignore_ascii_case(NET_QUALIFIER) => {
             (format!("{NET_QUALIFIER}.{}", identifier(name)?), false)
         }
+        [qualifier, name] if identifier(qualifier)?.eq_ignore_ascii_case(ML_QUALIFIER) => {
+            (format!("{ML_QUALIFIER}.{}", identifier(name)?), false)
+        }
         [safe, qualifier, name]
             if identifier(safe)?.eq_ignore_ascii_case(SAFE_QUALIFIER)
                 && identifier(qualifier)?.eq_ignore_ascii_case(NET_QUALIFIER) =>
@@ -205,7 +209,7 @@ pub(crate) fn call(
         return collate(arguments, safe, false, site);
     }
     if name == STRUCT_NAME && !safe {
-        return struct_call(arguments, site);
+        return struct_call(arguments, site, false);
     }
     let values: Vec<Emitted> = arguments
         .iter()
@@ -245,6 +249,9 @@ pub(crate) fn call(
             let _rule = site.log.rule(MATH_RULE);
             if let Some(result) = distance_call(&name, &values) {
                 return result;
+            }
+            if let Some(result) = preprocess(&name, &values) {
+                return Ok(result);
             }
             maths(&name, &values, safe, site.log)
         }

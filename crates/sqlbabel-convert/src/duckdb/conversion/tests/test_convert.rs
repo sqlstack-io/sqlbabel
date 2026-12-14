@@ -829,6 +829,11 @@ fn given_rows_of_literals_when_converted_then_they_read_as_unnest_of_structs_whi
             expected_sql: "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, CAST('-0' AS FLOAT64) AS x1), STRUCT(2, 0.0)])) SELECT x1 AS r FROM input",
         },
         ConvertTestCase {
+            description: "an input fixture written as VALUES under a column list, as the PostgreSQL and Databricks conversions write it, reads as the same rows",
+            query: r#"WITH "input" AS (SELECT * FROM (VALUES (1, CAST('-0.0' AS DOUBLE)), (2, CAST(NULL AS DOUBLE)), (3, CAST('0.0' AS DOUBLE))) AS "input"("ordinal", "x1")) SELECT "x1" AS "r" FROM "input" ORDER BY "ordinal" ASC NULLS LAST"#,
+            expected_sql: "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, CAST('-0' AS FLOAT64) AS x1), STRUCT(2, CAST(NULL AS FLOAT64)), STRUCT(3, 0.0)])) SELECT x1 AS r FROM input ORDER BY ordinal",
+        },
+        ConvertTestCase {
             description: "VALUES rows of 0.0, NULL and -0.0",
             query: "SELECT r FROM (VALUES (CAST('0.0' AS DOUBLE)), (CAST(NULL AS DOUBLE)), (CAST('-0.0' AS DOUBLE))) AS v(r)",
             expected_sql: "SELECT v.r FROM (SELECT * FROM UNNEST([STRUCT(0.0 AS r), STRUCT(CAST(NULL AS FLOAT64)), STRUCT(CAST('-0' AS FLOAT64))])) AS v",
@@ -881,6 +886,18 @@ fn given_rows_of_literals_when_converted_then_they_read_as_unnest_of_structs_whi
             converted.sql, test_case.expected_sql,
             "{}",
             test_case.description
+        );
+    }
+    for query in [
+        "WITH input AS (SELECT * FROM (VALUES (1, random())) AS input(ordinal, x1)) SELECT x1 AS r FROM input",
+        "WITH input AS (SELECT * FROM (VALUES (1, 2)) AS input(ordinal)) SELECT ordinal AS r FROM input",
+    ] {
+        let refusal = analyze(query, DuckdbOptions::default())
+            .expect_err("a VALUES fixture of a computed cell or a short column list refuses");
+        assert!(
+            refusal.reason.contains("is no input fixture"),
+            "{query}: {}",
+            refusal.reason
         );
     }
 }

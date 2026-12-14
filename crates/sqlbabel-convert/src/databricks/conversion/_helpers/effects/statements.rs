@@ -26,6 +26,7 @@ use crate::databricks::conversion::_helpers::effects::namespaces::{drop_schema, 
 use crate::databricks::conversion::_helpers::effects::objects::{
     alter_view, comment, create_table, create_view, drop_table, drop_view,
 };
+use crate::databricks::conversion::_helpers::effects::parser_policy::under_policy;
 use crate::databricks::conversion::_helpers::effects::rejected::{
     atomic_block, cache_table, missing_raise, rejected_insert,
 };
@@ -43,7 +44,9 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::main::statement_keys::statement_keys;
 use crate::databricks::conversion::models::{DatabricksType, SearchPath};
-use crate::databricks::settings::constants::{ANSI_SETTING, SEARCH_PATH_STATEMENTS};
+use crate::databricks::settings::constants::{
+    ANSI_SETTING, PARSER_SETTING, SEARCH_PATH_STATEMENTS,
+};
 use crate::databricks::statement_keys::main::_refusal_keys::refusal_keys;
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -145,9 +148,20 @@ pub(crate) fn effect_node(
             .unreset
             .iter()
             .all(|(setting, _)| setting == ANSI_SETTING);
-    let node = match (catalog.unreset.first(), session_statement) {
-        (Some((_, key)), false) if without_ansi_mode => without_ansi(node, key)?,
-        _ => node,
+    let (node, parser_error) = match (catalog.unreset.as_slice(), session_statement) {
+        ([(setting, _)], false) if setting == PARSER_SETTING => {
+            under_policy(node, catalog.parser_policy.as_deref())?
+        }
+        ([(_, key)], false) if without_ansi_mode => (without_ansi(node, key)?, None),
+        ([(setting, key), ..], false) => {
+            return Err(refused_syntax(
+                key,
+                format!(
+                    "no rule converts a statement after SET {setting} changed how Databricks evaluates it"
+                ),
+            ));
+        }
+        _ => (node, None),
     };
     let Some((kind, payload)) = node_kind(&node) else {
         return Err(refused(
@@ -155,17 +169,6 @@ pub(crate) fn effect_node(
             "the statement is no single node".to_owned(),
         ));
     };
-    if let Some((setting, key)) = catalog.unreset.first()
-        && !session_statement
-        && !without_ansi_mode
-    {
-        return Err(refused_syntax(
-            key,
-            format!(
-                "no rule converts a statement after SET {setting} changed how Databricks evaluates it"
-            ),
-        ));
-    }
     if let Some(key) = catalog.foreign_key
         && !(FOREIGN_KEYED_STATEMENTS.contains(&kind)
             && payload.get("or_replace") != Some(&Value::Bool(true)))
@@ -253,7 +256,8 @@ pub(crate) fn effect_node(
             None => own_key(refused(kind, reason), kind, &node),
         });
     }
-    convert(payload, (catalog, log)).map_err(|refusal| own_key(refusal, kind, &node))
+    let sql = convert(payload, (catalog, log)).map_err(|refusal| own_key(refusal, kind, &node))?;
+    Ok(parser_error.unwrap_or(sql))
 }
 
 /// A refusal of the whole statement `node`, of kind `kind`, under the statement's own key, so it counts against that statement's form alone and not every form the node kind covers; any other refusal as it is. The own key is the first statement key `refusal_keys` holds: an ALTER TABLE's actions or a SET's items parse only as one kind repeated, so they share it. Each of those keys has a `syntax:` link or a `[[no_form]]` entry in coverage/translation-databricks/form-links.toml.

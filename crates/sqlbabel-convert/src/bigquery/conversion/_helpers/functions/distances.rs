@@ -13,7 +13,10 @@ use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// `name(values)` where `name` is a distance function; `None` otherwise.
 pub(crate) fn distance_call(name: &str, values: &[Emitted]) -> Option<Result<Emitted, Refusal>> {
-    if !matches!(name, "EUCLIDEAN_DISTANCE" | "COSINE_DISTANCE") {
+    if !matches!(
+        name,
+        "EUCLIDEAN_DISTANCE" | "COSINE_DISTANCE" | "ML.DISTANCE"
+    ) {
         return None;
     }
     let [a, b] = values else {
@@ -68,7 +71,7 @@ pub(crate) fn distance_call(name: &str, values: &[Emitted]) -> Option<Result<Emi
         ),
     ];
     let result = match name {
-        "EUCLIDEAN_DISTANCE" => {
+        "EUCLIDEAN_DISTANCE" | "ML.DISTANCE" => {
             let square = "(p[1] - p[2]) * (p[1] - p[2])";
             let result = format!(
                 "sqrt({})",

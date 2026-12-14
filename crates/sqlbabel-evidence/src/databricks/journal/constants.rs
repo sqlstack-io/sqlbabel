@@ -45,10 +45,13 @@ pub const RECORDABLE_UNCLASSED_MESSAGES: &[(&str, ErrorKind)] = &[
         ErrorKind::Unsupported,
     ),
 ];
+/// The analyzer's rejection of a nonliteral WINDOW duration, up to the source position.
+pub const WINDOW_LITERAL_OPENING: &str =
+    "The duration and time inputs to window must be an integer, long or string literal.; line ";
 /// How Databricks error messages open that name no error class or SQLSTATE but that the case's own SQL raises, each followed by the SQL's own text or position, or, for a connector `GET` of a file the case's volume does not hold, the Files API's answer.
 pub const RECORDABLE_UNCLASSED_OPENINGS: &[&str] = &[
     "Invalid XPath '",
-    "The duration and time inputs to window must be an integer, long or string literal.; line ",
+    WINDOW_LITERAL_OPENING,
     "Unrecognized token '",
     "Invalid UTF-8 start byte ",
     "Staging operation over HTTP was unsuccessful: 404-",

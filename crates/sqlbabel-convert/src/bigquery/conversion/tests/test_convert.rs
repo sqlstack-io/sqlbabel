@@ -71,6 +71,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "(SELECT \"x1\" AS \"x1\" FROM \"input\") EXCEPT (SELECT \"ordinal\" AS \"ordinal\" FROM \"input\")",
         },
         ConvertTestCase {
+            description: "UNION ALL BY NAME compares types by name even in reverse order",
+            query: "SELECT x1, f FROM input UNION ALL BY NAME SELECT f, x1 FROM input",
+            expected_select: "(SELECT \"x1\" AS \"x1\", \"f\" AS \"f\" FROM \"input\") UNION ALL BY NAME (SELECT \"f\" AS \"f\", \"x1\" AS \"x1\" FROM \"input\")",
+        },
+        ConvertTestCase {
             description: "GENERATE_ARRAY raises for a step of 0 only when its bounds are not NULL, as BigQuery checks them first",
             query: "SELECT GENERATE_ARRAY(1, x1, x1) AS r FROM input",
             expected_select: "WHEN \"x1\" IS NOT NULL AND \"x1\" = 0 THEN error('argument rejected: GENERATE_ARRAY step cannot be 0') ELSE generate_series(1, \"x1\", \"x1\") END)",
@@ -431,6 +436,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT 0 AS \"r\"",
         },
         ConvertTestCase {
+            description: "TYPEOF keeps captures anonymous even though the result schema names them",
+            query: "SELECT TYPEOF(REGEXP_EXTRACT_GROUPS('abc', '(a)(b)')) AS r FROM input",
+            expected_select: "SELECT 'STRUCT<STRING, STRING>' AS \"r\"",
+        },
+        ConvertTestCase {
             description: "STRUCT equality compares field by field, so a NULL field gives NULL as in BigQuery and not DuckDB's struct equality",
             query: "SELECT STRUCT(x1, 'a') = STRUCT(1, 'a') AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT ((struct_extract(struct_pack(f1 := \"x1\", f2 := 'a'), 'f1') = struct_extract(struct_pack(f1 := CAST(1 AS BIGINT), f2 := 'a'), 'f1')) AND (struct_extract(struct_pack(f1 := \"x1\", f2 := 'a'), 'f2') = struct_extract(struct_pack(f1 := CAST(1 AS BIGINT), f2 := 'a'), 'f2'))) AS \"r\"",
@@ -696,6 +706,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT CAST(NULL AS JSON) AS \"r\"",
         },
         ConvertTestCase {
+            description: "JSON_FLATTEN visits nested arrays in order but stops at objects",
+            query: r#"SELECT JSON_FLATTEN(JSON '[[1], {"a": [2]}, null, []]') AS r FROM input"#,
+            expected_select: "WHERE type <> 'ARRAY' AND NOT contains(fullkey, '.') ORDER BY id",
+        },
+        ConvertTestCase {
             description: "JSON_EXTRACT and JSON_QUERY of a JSON-formatted STRING are SQL NULL where the path selects a JSON null",
             query: "SELECT JSON_EXTRACT(CAST(x1 AS STRING), '$') AS r, JSON_QUERY('{\"a\": null}', '$.a') AS s FROM input ORDER BY ordinal",
             expected_select: "ELSE NULLIF(CAST(json_extract('{\"a\": null}', '$.a') AS VARCHAR), 'null') END) AS \"s\"",
@@ -865,6 +880,30 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT x1 FROM input UNION ALL SELECT f FROM input",
             expected_construct: "node:union",
             expected_reason: "differ in number or type",
+        },
+        RefuseTestCase {
+            description: "UNION ALL BY NAME cannot pad missing columns with NULL",
+            query: "SELECT x1 FROM input UNION ALL BY NAME SELECT ordinal FROM input",
+            expected_construct: "node:union",
+            expected_reason: "same unique names",
+        },
+        RefuseTestCase {
+            description: "UNION BY NAME cannot reuse a matching right column for two left columns",
+            query: "SELECT x1, x1 FROM input UNION ALL BY NAME SELECT x1, ordinal FROM input",
+            expected_construct: "node:union",
+            expected_reason: "same unique names",
+        },
+        RefuseTestCase {
+            description: "UNPIVOT cannot widen an INT64 column to match a FLOAT64 column",
+            query: "SELECT * FROM input UNPIVOT (v FOR k IN (x1, f))",
+            expected_construct: "node:unpivot",
+            expected_reason: "identical column types",
+        },
+        RefuseTestCase {
+            description: "PIVOT cannot drop DISTINCT from the sum",
+            query: "SELECT * FROM (SELECT x1, 'a' AS k FROM input) PIVOT (SUM(DISTINCT x1) FOR k IN ('a'))",
+            expected_construct: "node:pivot",
+            expected_reason: "one built-in SUM",
         },
         RefuseTestCase {
             description: "a cast between arrays of other element types, which BigQuery rejects",
@@ -1051,6 +1090,30 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT EXP(CAST(1 AS NUMERIC)) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:EXP",
             expected_reason: "NUMERIC in decimal",
+        },
+        RefuseTestCase {
+            description: "an unordered set of split points has no bin numbering",
+            query: "SELECT ML.BUCKETIZE(x1, [5, 1]) AS r FROM input",
+            expected_construct: "fn:ML.BUCKETIZE",
+            expected_reason: "no rule converts ML.BUCKETIZE",
+        },
+        RefuseTestCase {
+            description: "the scaler cannot silently discard a partition",
+            query: "SELECT ML.MIN_MAX_SCALER(x1) OVER (PARTITION BY x1) AS r FROM input",
+            expected_construct: "fn:ML.MIN_MAX_SCALER",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "a range of n-gram widths cannot be treated as a single width",
+            query: "SELECT ML.NGRAMS(['a', 'b'], [1, 2]) AS r FROM input",
+            expected_construct: "fn:ML.NGRAMS",
+            expected_reason: "no rule converts ML.NGRAMS",
+        },
+        RefuseTestCase {
+            description: "a distance with an explicit metric cannot default to Euclidean distance",
+            query: "SELECT ML.DISTANCE([1.0], [2.0], 'COSINE') AS r FROM input",
+            expected_construct: "fn:ML.DISTANCE",
+            expected_reason: "with 3 arguments",
         },
         RefuseTestCase {
             description: "DuckDB's cbrt is not correctly rounded and no C library bound allows a ULP",

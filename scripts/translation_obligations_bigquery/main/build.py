@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from scripts.obligation_ids._helpers.ids import committed_rows, retired_ids
+from scripts.obligation_ids._helpers.receipts import source_outcomes
 from scripts.translation_obligations_bigquery._helpers.obligations import (
     family_entries,
     family_text,
@@ -15,6 +16,7 @@ from scripts.translation_obligations_bigquery._helpers.obligations import (
     set_aside_statements,
 )
 from scripts.translation_obligations_bigquery.constants import (
+    CASES_PREFIX,
     DEFAULT_CATALOGUE,
     DEFAULT_DECLARED,
     DEFAULT_OUT,
@@ -41,6 +43,8 @@ def run_build(argv: list[str] | None = None) -> int:
     """Write every family's obligations, or with --check fail when a committed file differs."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=Path, required=True, help="the published cases' root")
+    parser.add_argument("--hashes", type=Path, required=True, help="the pending case hash list")
+    parser.add_argument("--receipts", type=Path, required=True, help="the BigQuery results")
     parser.add_argument("--catalogue", type=Path, default=DEFAULT_CATALOGUE)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--declared", type=Path, default=DEFAULT_DECLARED)
@@ -56,10 +60,14 @@ def run_build(argv: list[str] | None = None) -> int:
         set_aside=set_aside_statements(declared=arguments.declared, review=arguments.review),
     )
     retired: set[str] = retired_ids(retired=arguments.retired)
+    sources: dict[str, str] = source_outcomes(
+        hashes=arguments.hashes, receipts=arguments.receipts, prefix=CASES_PREFIX
+    )
     texts: dict[Path, str] = {
         arguments.out / f"{family}.toml": family_text(
             family=family,
             entries=entries,
+            sources=sources,
             history=(committed_rows(path=arguments.out / f"{family}.toml"), retired),
         )
         for family, entries in sorted(families.items())

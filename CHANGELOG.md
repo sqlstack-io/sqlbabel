@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.79.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.78.0...v0.79.0) (2026-12-14)
+
+
+### Features
+
+* **bigquery:** convert clock calls, preserve SQL nulls and add DuckDB JavaScript helpers ([#707](https://github.com/sqlstack-io/sqlbabel/issues/707)) ([b26dc35](https://github.com/sqlstack-io/sqlbabel/commit/b26dc35de11eb58890f731cee7a6b528fbca151c))
+* **databricks:** convert SESSION_WINDOW per row and as a GROUP BY key ([#708](https://github.com/sqlstack-io/sqlbabel/issues/708)) ([62eebef](https://github.com/sqlstack-io/sqlbabel/commit/62eebeff004009f3e7dffd9b80df4a59de1bbd68))
+
 ## [0.78.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.77.1...v0.78.0) (2026-12-13)
 
 
