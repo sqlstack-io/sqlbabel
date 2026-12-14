@@ -18,7 +18,7 @@ pub fn date_trunc_value(
     let clock = matches!(source, SnowflakeType::TimestampNtz { .. });
     let unit = match unit {
         "YEAR" | "QUARTER" | "MONTH" | "WEEK" | "DAY" => unit.to_ascii_lowercase(),
-        "HOUR" | "MINUTE" | "SECOND" if clock => unit.to_ascii_lowercase(),
+        "HOUR" | "MINUTE" | "SECOND" | "MILLISECOND" if clock => unit.to_ascii_lowercase(),
         other => {
             return Err(format!(
                 "DATE_TRUNC to {other} of {source} has no proven conversion"

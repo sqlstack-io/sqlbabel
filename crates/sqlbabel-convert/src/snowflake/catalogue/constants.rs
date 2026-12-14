@@ -5,11 +5,12 @@ use sqlbabel_diagnostics::failures::constants::{
     ARGUMENT_OUT_OF_RANGE, BASE64_DECODE_FAILED, BOOLEAN_NOT_RECOGNIZED, CHARACTER_CODE_FAILURES,
     DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO, DIVISION_FAILURES,
     FLATTEN_FAILURES, HEX_DECODE_FAILED, HEX_DECODE_FAILURES, INVALID_BUCKET,
-    INVALID_PARAMETER_VALUE, INVALID_POWER, INVALID_UTF8_FAILURES, JSON_NOT_PARSED,
-    KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES,
-    NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS,
-    RANGE_STEP_FAILURES, REGEXP_PARAMETER_FAILURES, STRING_TOO_LONG, TIME_TEXT_FAILURES,
-    TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED, VARIANT_NOT_CAST, ZONE_FAILURES,
+    INVALID_PARAMETER_VALUE, INVALID_POWER, INVALID_UTF8_FAILURES, INVALID_WEEKDAY,
+    JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT,
+    NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE,
+    OBJECT_KEY_EXISTS, RANGE_STEP_FAILURES, REGEXP_PARAMETER_FAILURES, STRING_TOO_LONG,
+    TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED, VARIANT_NOT_CAST,
+    ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
@@ -55,9 +56,9 @@ use crate::snowflake::conversion::constants::{
     VALUES_ROWS, VARIANCE_FLOAT_RULE, VARIANCE_RULE, VARIANT_CAST, VARIANT_COMPUTED_GET,
     VARIANT_EQUALITY, VARIANT_EQUALITY_BY_TEXT, VARIANT_INSPECT, VARIANT_KIND_CAST,
     VARIANT_KIND_RULE, VARIANT_MAX, VARIANT_ORDER_KEY, VARIANT_PARTITION, VARIANT_PATH,
-    VARIANT_TEXT_BRANCHES, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK, WHERE,
-    WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_OFFSET, WINDOW_RANKING, WINDOW_VALUE_FRAME,
-    ZERO_IF_NULL_RULE, ZONE_COLUMNS, ZONED_PARTS,
+    VARIANT_TEXT_BRANCHES, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
+    WEEKDAY_RULE, WHERE, WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_OFFSET, WINDOW_RANKING,
+    WINDOW_VALUE_FRAME, ZERO_IF_NULL_RULE, ZONE_COLUMNS, ZONED_PARTS,
 };
 use crate::snowflake::conversion::models::RuleSpec;
 
@@ -579,6 +580,15 @@ pub const RULES: &[RuleSpec] = &[
         id: DATE_PART_RULE,
         constructs: &[
             "fn:DATE_PART",
+            "fn:EXTRACT",
+            "fn:DAYOFMONTH",
+            "fn:DAYOFWEEK",
+            "fn:DAYOFYEAR",
+            "fn:WEEK",
+            "fn:WEEKISO",
+            "fn:WEEKOFYEAR",
+            "fn:YEAROFWEEK",
+            "fn:YEAROFWEEKISO",
             "node:extract",
             "fn:YEAR",
             "fn:QUARTER",
@@ -595,13 +605,14 @@ pub const RULES: &[RuleSpec] = &[
         id: DATE_ARITHMETIC,
         constructs: &[
             "fn:DATE_TRUNC",
+            "fn:TIME_SLICE",
             "fn:DATEADD",
             "fn:TIMESTAMPADD",
             "fn:DATEDIFF",
             "fn:TIMEDIFF",
             "fn:TIMESTAMPDIFF",
         ],
-        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, and for timestamps HOUR, MINUTE or SECOND, keeping the type. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; other units of such values refuse, as Snowflake counts DAY boundaries in each value's own offset.",
+        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; other units of such values refuse, as Snowflake counts DAY boundaries in each value's own offset.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1091,6 +1102,7 @@ pub const RULES: &[RuleSpec] = &[
         id: FLOAT_MATH,
         constructs: &[
             "fn:PI",
+            "fn:HAVERSINE",
             "fn:ACOS",
             "fn:ACOSH",
             "fn:ASIN",
@@ -1111,7 +1123,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:SQUARE",
             "fn:LOG",
         ],
-        conditions: "PI() or NUMBER and FLOAT arguments, returning FLOAT. ATAN2 also reads text as FLOAT and treats either sign of zero as positive. LOG rejects a nonpositive argument or base one with 100043. ACOS, ASIN, ACOSH and ATANH outside their domains raise 100044; ATANH at either endpoint returns signed infinity.",
+        conditions: "PI() or NUMBER and FLOAT arguments, returning FLOAT. HAVERSINE takes two latitude and longitude pairs in degrees and returns kilometres on a sphere of radius 6371 km. ATAN2 also reads text as FLOAT and treats either sign of zero as positive. LOG rejects a nonpositive argument or base one with 100043. ACOS, ASIN, ACOSH and ATANH outside their domains raise 100044; ATANH at either endpoint returns signed infinity.",
         failures: LOGARITHM_FAILURES,
     },
     RuleSpec {
@@ -1447,7 +1459,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEMPORAL_TEXT_FORMAT,
         constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
-        conditions: "A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields, truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
+        conditions: "A TIME and a format of only HH24, MI, SS and FF1 to FF6 or FF9 fields, truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
         failures: &[],
     },
     RuleSpec {
@@ -1649,14 +1661,23 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: DAY_NAME_RULE,
-        constructs: &["fn:DAYNAME"],
-        conditions: "A DATE or TIMESTAMP_NTZ, or a TIMESTAMP_TZ known to hold UTC: the day's three-letter English name, Mon to Sun, as recorded; NULL for NULL.",
+        constructs: &["fn:DAYNAME", "fn:MONTHNAME"],
+        conditions: "A DATE or TIMESTAMP_NTZ, or a TIMESTAMP_TZ known to hold UTC: the day or month's three-letter English name; NULL for NULL.",
         failures: &[],
+    },
+    RuleSpec {
+        id: WEEKDAY_RULE,
+        constructs: &["fn:NEXT_DAY", "fn:PREVIOUS_DAY"],
+        conditions: "The DATE strictly after or before the given date or naive timestamp matching the first two letters of a weekday, ignoring case and leading spaces. NULL for NULL.",
+        failures: &[FailureMode {
+            kind: ErrorKind::InvalidArgument,
+            snowflake: &[INVALID_WEEKDAY],
+        }],
     },
     RuleSpec {
         id: LAST_DAY_RULE,
         constructs: &["fn:LAST_DAY"],
-        conditions: "A DATE or TIMESTAMP_NTZ, or a TIMESTAMP_TZ known to hold UTC, with no unit or MONTH: the last DATE of its month, as recorded; NULL for NULL.",
+        conditions: "A DATE or TIMESTAMP_NTZ, or a TIMESTAMP_TZ known to hold UTC: the last DATE of its month (default), year, quarter or Monday-based week; NULL for NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -1748,8 +1769,12 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: FROM_PARTS,
-        constructs: &["fn:DATE_FROM_PARTS", "fn:TIMESTAMP_NTZ_FROM_PARTS"],
-        conditions: "NUMBER or FLOAT parts rounded half away from zero to integers; DATE_FROM_PARTS is January 1 of the year moved by the months and days past the first, so overflow carries. TIMESTAMP_NTZ_FROM_PARTS of a DATE and a TIME, or of six parts with hours, minutes and seconds carried, is a TIMESTAMP_NTZ(9) under timestamp_range.",
+        constructs: &[
+            "fn:DATE_FROM_PARTS",
+            "fn:TIME_FROM_PARTS",
+            "fn:TIMESTAMP_NTZ_FROM_PARTS",
+        ],
+        conditions: "NUMBER or FLOAT parts rounded half away from zero to integers; DATE_FROM_PARTS is January 1 of the year moved by the months and days past the first, so overflow carries. TIME_FROM_PARTS wraps hours, minutes, seconds and optional nanoseconds at midnight. TIMESTAMP_NTZ_FROM_PARTS of a DATE and a TIME, or of six or seven parts with hours, minutes, seconds and optional nanoseconds carried, is a TIMESTAMP_NTZ(9) under timestamp_range.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],

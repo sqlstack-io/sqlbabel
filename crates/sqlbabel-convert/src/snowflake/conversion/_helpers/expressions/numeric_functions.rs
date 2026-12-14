@@ -122,6 +122,16 @@ pub(crate) fn float_math(
     let domain_error = |code| raised(&tagged_message(code, "Invalid floating point operation"));
     let sql = match (name, arguments) {
         ("PI", []) => "pi()".to_owned(),
+        ("HAVERSINE", [lat1, lon1, lat2, lon2]) => format!(
+            "list_transform([row(radians({}), radians({}), radians({}), radians({}))], lambda p: \
+            CASE WHEN p[1] IS NULL OR p[2] IS NULL OR p[3] IS NULL OR p[4] IS NULL THEN NULL \
+            ELSE 2 * 6371 * asin(sqrt(least(1.0, greatest(0.0, \
+            pow(sin((p[3] - p[1]) / 2), 2) + cos(p[1]) * cos(p[3]) * pow(sin((p[4] - p[2]) / 2), 2))))) END)[1]",
+            number(lat1)?,
+            number(lon1)?,
+            number(lat2)?,
+            number(lon2)?
+        ),
         ("ATAN2", [y, x]) => format!(
             "atan2({} + 0.0::DOUBLE, {} + 0.0::DOUBLE)",
             number(y)?,
@@ -138,7 +148,7 @@ pub(crate) fn float_math(
                 number(value)?
             )
         }
-        (_, [arg]) if !matches!(name, "PI" | "ATAN2" | "LOG") => {
+        (_, [arg]) if !matches!(name, "PI" | "ATAN2" | "LOG" | "HAVERSINE") => {
             let value = number(arg)?;
             match name {
                 "ACOS" | "ASIN" | "ACOSH" | "ATANH" => {

@@ -160,6 +160,11 @@ pub const INVALID_BUCKET: SnowflakeCode = SnowflakeCode {
     errno: 100_150,
     sqlstate: "22000",
 };
+/// NEXT_DAY or PREVIOUS_DAY with an unrecognized weekday.
+pub const INVALID_WEEKDAY: SnowflakeCode = SnowflakeCode {
+    errno: 100_059,
+    sqlstate: "22007",
+};
 /// An invalid Base64 sequence.
 pub const BASE64_DECODE_FAILED: SnowflakeCode = SnowflakeCode {
     errno: 100_114,
@@ -221,6 +226,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (ARGUMENT_OUT_OF_RANGE, ErrorKind::NumericOverflow),
     (INVALID_POWER, ErrorKind::InvalidArgument),
     (INVALID_BUCKET, ErrorKind::InvalidArgument),
+    (INVALID_WEEKDAY, ErrorKind::InvalidArgument),
     (BASE64_DECODE_FAILED, ErrorKind::InvalidArgument),
     (FLATTEN_ELEMENT_NOT_ARRAY, ErrorKind::InvalidArgument),
     (ZERO_RANGE_STEP, ErrorKind::InvalidArgument),

@@ -1445,9 +1445,11 @@ pub(crate) const SHA2_DEFAULT_BITS: u64 = 256;
 pub(crate) const TRYING_HEX_DECODE: &str = "TRY_HEX_DECODE_STRING";
 /// Snowflake's message for HEX_DECODE_STRING of text that is not hexadecimal UTF-8.
 pub(crate) const HEX_DECODE_MESSAGE: &str = "The following string is not a legal hex-encoded value";
-/// DAYNAME.
+/// DAYNAME and MONTHNAME.
 pub const DAY_NAME_RULE: &str = "rule.day_name";
-/// LAST_DAY of a DATE or TIMESTAMP_NTZ in its month.
+/// NEXT_DAY and PREVIOUS_DAY.
+pub const WEEKDAY_RULE: &str = "rule.weekday";
+/// LAST_DAY of a DATE or TIMESTAMP_NTZ in its calendar period.
 pub const LAST_DAY_RULE: &str = "rule.last_day";
 /// SQRT's name, beside LN and EXP.
 pub(crate) const SQRT_NAME: &str = "SQRT";

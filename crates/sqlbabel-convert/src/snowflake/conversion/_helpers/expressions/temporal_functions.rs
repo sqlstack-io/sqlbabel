@@ -7,6 +7,7 @@ use sqlbabel_blocks::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::blocks::models::TextFailure;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::temporal::constants::DATE_FORMATS;
 use sqlbabel_blocks::temporal::main::date_add_amount::date_add_amount;
 use sqlbabel_blocks::temporal::main::date_add_value::date_add_value;
@@ -26,7 +27,7 @@ use sqlbabel_blocks::temporal::main::utc_wall_time::utc_wall_time;
 use sqlbabel_blocks::temporal::main::zone_checked::zone_checked;
 use sqlbabel_blocks::temporal::main::zone_to_zone::zone_to_zone;
 use sqlbabel_blocks::temporal::models::TimestampField;
-use sqlbabel_blocks::times::constants::NANOS_PER_SECOND;
+use sqlbabel_blocks::times::constants::{NANOS_PER_DAY, NANOS_PER_SECOND};
 use sqlbabel_blocks::times::main::text_to_time::text_to_time;
 use sqlbabel_blocks::times::main::time_add_value::time_add_value;
 use sqlbabel_blocks::times::main::time_diff_value::time_diff_value;
@@ -35,6 +36,8 @@ use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_blocks::zones::main::text_to_zoned::text_to_zoned;
 use sqlbabel_blocks::zones::main::utc_zoned::utc_zoned;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::failures::constants::INVALID_WEEKDAY;
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -67,8 +70,8 @@ use crate::snowflake::conversion::constants::{
     NULL_BRANCHES, NUMBER_TEXT_FORMAT, OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES, SCALE_DIGITS,
     SYSDATE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC,
     TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE,
-    TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, ZONE_COLUMNS,
-    ZONED_PARTS,
+    TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE,
+    ZONE_COLUMNS, ZONED_PARTS,
 };
 use crate::snowflake::text_formats::main::_clock_format::clock_format;
 use crate::snowflake::text_formats::main::_strftime_pattern::strftime_pattern;
@@ -295,7 +298,20 @@ pub(crate) fn date_trunc(
     let _rule = site.context.log.rule(DATE_ARITHMETIC);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let unit = unit_name(unit).ok_or_else(|| refuse("an unreadable unit".to_owned()))?;
-    let (operand, zoned) = temporal_operand(value, construct, site)?;
+    let operand = convert_expression(value, site)?;
+    if matches!(operand.data_type, SnowflakeType::Time { .. })
+        && matches!(unit.as_str(), "HOUR" | "MINUTE")
+    {
+        let sql = format!(
+            "CAST(CAST(date_trunc('{unit}', make_timestamp_ns(epoch_ns({}))) AS TIMESTAMP_NS) AS TIME_NS)",
+            operand.sql
+        );
+        return Ok(Emitted::new(
+            cast(&sql, operand.data_type, site.context.log).map_err(refuse)?,
+            operand.data_type,
+        ));
+    }
+    let (operand, zoned) = temporal_or_refused(operand, construct, site.context)?;
     let sql = date_trunc_value(&operand.sql, &unit, operand.data_type, site.context.log)
         .map_err(refuse)?;
     Ok(rezoned(
@@ -308,28 +324,130 @@ pub(crate) fn date_trunc(
     ))
 }
 
-/// DAYNAME of a DATE or TIMESTAMP_NTZ: the day's three-letter English name.
-pub(crate) fn day_name(
+/// TIME_SLICE buckets start at the epoch, or the Monday of its week. END is exclusive.
+pub(crate) fn time_slice(
     arguments: &[Value],
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let _rule = site.context.log.rule(DAY_NAME_RULE);
-    let [value] = arguments else {
-        return Err(outside_conditions(
-            construct.clone(),
-            "DAYNAME takes one argument".to_owned(),
-        ));
+    let log = site.context.log;
+    let _rule = log.rule(DATE_ARITHMETIC);
+    let refuse = |reason: String| outside_conditions(construct.clone(), reason);
+    let (value, length, unit, end) = match arguments {
+        [value, length, unit] => (value, length, unit, false),
+        [value, length, unit, side] => {
+            let end = match unit_name(side).as_deref() {
+                Some("START") => false,
+                Some("END") => true,
+                _ => return Err(refuse("TIME_SLICE needs START or END".to_owned())),
+            };
+            (value, length, unit, end)
+        }
+        _ => {
+            return Err(refuse(
+                "TIME_SLICE needs three or four arguments".to_owned(),
+            ));
+        }
     };
-    let (operand, _) =
-        temporal_or_refused(convert_expression(value, site)?, construct, site.context)?;
+    let value = convert_expression(value, site)?;
+    let length = convert_expression(length, site)?;
+    if matches!(&length.literal, Some(Literal::Number(text)) if !text.parse::<i32>().is_ok_and(|n| n > 0))
+    {
+        return Err(refuse(
+            "TIME_SLICE requires a positive slice length".to_owned(),
+        ));
+    }
+    if !matches!(length.data_type, SnowflakeType::Number { scale: 0, .. }) {
+        return Err(refuse("TIME_SLICE needs a whole slice length".to_owned()));
+    }
+    let clock = matches!(value.data_type, SnowflakeType::TimestampNtz { .. });
+    let base = match value.data_type {
+        SnowflakeType::Date => value.sql,
+        SnowflakeType::TimestampNtz { .. } => {
+            date_trunc_value(&value.sql, "SECOND", value.data_type, log).map_err(refuse)?
+        }
+        _ => {
+            return Err(refuse(
+                "TIME_SLICE needs a DATE or TIMESTAMP_NTZ".to_owned(),
+            ));
+        }
+    };
+    let unit = unit_name(unit).ok_or_else(|| refuse("an unreadable TIME_SLICE unit".to_owned()))?;
+    let origin = match unit.as_str() {
+        "WEEK" => "1969-12-29",
+        "YEAR" | "QUARTER" | "MONTH" | "DAY" => "1970-01-01",
+        "HOUR" | "MINUTE" | "SECOND" if clock => "1970-01-01",
+        _ => {
+            return Err(refuse(format!(
+                "TIME_SLICE of {} by {unit}",
+                value.data_type
+            )));
+        }
+    };
+    let interval = format!("INTERVAL (CAST({} AS INTEGER)) {unit}", length.sql);
+    let start = format!("time_bucket({interval}, {base}, DATE '{origin}')");
+    let sql = if end {
+        format!("{start} + {interval}")
+    } else {
+        start
+    };
     Ok(Emitted::new(
-        format!("strftime({}, '%a')", operand.sql),
+        cast(&sql, value.data_type, log).map_err(refuse)?,
+        value.data_type,
+    ))
+}
+
+/// DAYNAME or MONTHNAME as a three-letter English name.
+pub(crate) fn calendar_name(
+    value: &Value,
+    pattern: &str,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(DAY_NAME_RULE);
+    let (operand, _) = temporal_operand(value, construct, site)?;
+    Ok(Emitted::new(
+        format!("strftime({}, '{pattern}')", operand.sql),
         SnowflakeType::Varchar,
     ))
 }
 
-/// LAST_DAY of a DATE or TIMESTAMP_NTZ at the default MONTH unit: the month's last DATE.
+/// NEXT_DAY and PREVIOUS_DAY always move at least one day, even on the requested weekday.
+pub(crate) fn weekday(
+    (value, day): (&Value, &Value),
+    direction: &str,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(WEEKDAY_RULE);
+    let (operand, _) = temporal_operand(value, construct, site)?;
+    let day = convert_expression(day, site)?;
+    if !matches!(day.data_type, SnowflakeType::Varchar | SnowflakeType::Null) {
+        return Err(outside_conditions(
+            construct.clone(),
+            "a non-text weekday".to_owned(),
+        ));
+    }
+    let date = match operand.data_type {
+        SnowflakeType::TimestampNtz { precision } => {
+            truncate_timestamp_to_date(&operand.sql, precision, site.context.log)
+        }
+        _ => operand.sql,
+    };
+    let invalid = raised(&tagged_message(
+        INVALID_WEEKDAY,
+        "Weekday is not recognized",
+    ));
+    let sql = format!(
+        "list_transform([struct_pack(d := {date}, w := lower(left(ltrim({}), 2)))], lambda a: \
+        CASE WHEN a['d'] IS NULL OR a['w'] IS NULL THEN NULL ELSE a['d'] {direction} CAST(1 + \
+        ((6 {direction} (coalesce(list_position(['mo','tu','we','th','fr','sa','su'], a['w']), {invalid}) - isodow(a['d']))) % 7) AS INTEGER) END)[1]",
+        day.sql
+    );
+    Ok(Emitted::new(sql, SnowflakeType::Date))
+}
+
+/// LAST_DAY of a DATE or TIMESTAMP_NTZ in a calendar period.
 pub(crate) fn last_day(
     arguments: &[Value],
     construct: &Construct,
@@ -337,22 +455,31 @@ pub(crate) fn last_day(
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(LAST_DAY_RULE);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
-    let value = match arguments {
-        [value] => value,
-        [value, unit] if unit_name(unit).as_deref() == Some("MONTH") => value,
-        _ => return Err(refuse("LAST_DAY of a unit other than MONTH".to_owned())),
+    let (value, unit) = match arguments {
+        [value] => (value, MONTH_UNIT.to_owned()),
+        [value, unit] => (
+            value,
+            unit_name(unit).ok_or_else(|| refuse("an unreadable LAST_DAY unit".to_owned()))?,
+        ),
+        _ => return Err(refuse("LAST_DAY needs a date and optional unit".to_owned())),
     };
-    let (operand, _) =
-        temporal_or_refused(convert_expression(value, site)?, construct, site.context)?;
+    let (operand, _) = temporal_operand(value, construct, site)?;
     let date = match operand.data_type {
         SnowflakeType::TimestampNtz { precision } => {
             truncate_timestamp_to_date(&operand.sql, precision, site.context.log)
         }
         _ => operand.sql.clone(),
     };
+    let sql = match unit.as_str() {
+        "MONTH" => format!("last_day({date})"),
+        "YEAR" | "QUARTER" | "WEEK" => {
+            format!("CAST(date_trunc('{unit}', {date}) + INTERVAL 1 {unit} AS DATE) - 1")
+        }
+        _ => return Err(refuse(format!("LAST_DAY of {unit}"))),
+    };
     Ok(Emitted {
         declared: operand.declared,
-        ..Emitted::new(format!("last_day({date})"), SnowflakeType::Date)
+        ..Emitted::new(sql, SnowflakeType::Date)
     })
 }
 
@@ -1075,16 +1202,10 @@ pub(crate) fn temporal_text(
         }
         let pattern = strftime_pattern(&written, Some(precision))
             .ok_or_else(|| refuse(format!("the format '{written}', which no recording shows")))?;
-        let micros = match precision > MICROSECOND_DIGITS {
-            true => format!(
-                "(CAST('00:00:00' AS TIME) + to_microseconds(epoch_ns({}) // 1000))",
-                operand.sql
-            ),
-            false => format!("CAST({} AS TIME)", operand.sql),
-        };
         return Ok(Emitted::new(
             format!(
-                "strftime(CAST('1970-01-01' AS DATE) + {micros}, {})",
+                "strftime(make_timestamp_ns(epoch_ns({})), {})",
+                operand.sql,
                 string_literal(&pattern, site.context.log)
             ),
             SnowflakeType::Varchar,
@@ -1384,7 +1505,48 @@ pub(crate) fn date_from_parts_call(
     ))
 }
 
-/// TIMESTAMP_NTZ_FROM_PARTS(date, time), or of six numbers with overflowing parts carried.
+/// TIME_FROM_PARTS carries signed parts through midnight without losing fractional seconds.
+pub(crate) fn time_from_parts(
+    arguments: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(FROM_PARTS);
+    let total = clock_nanos(arguments, construct, site)?;
+    let nanos = format!("((({total}) % {NANOS_PER_DAY} + {NANOS_PER_DAY}) % {NANOS_PER_DAY})");
+    Ok(Emitted::new(
+        format!("CAST(make_timestamp_ns(CAST({nanos} AS BIGINT)) AS TIME_NS)"),
+        SnowflakeType::Time {
+            precision: NANOSECOND_DIGITS,
+        },
+    ))
+}
+
+/// Signed clock offset before TIME wraps or a timestamp carries into the next date.
+fn clock_nanos(
+    arguments: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    let (hour, minute, second, fraction) = match arguments {
+        [h, m, s] => (h, m, s, "0".to_owned()),
+        [h, m, s, n] => (h, m, s, whole_part(n, construct, site)?),
+        _ => {
+            return Err(outside_conditions(
+                construct.clone(),
+                "a clock needs three or four parts".to_owned(),
+            ));
+        }
+    };
+    Ok(format!(
+        "(CAST({} AS HUGEINT) * 3600 + CAST({} AS HUGEINT) * 60 + {}) * {NANOS_PER_SECOND} + {fraction}",
+        whole_part(hour, construct, site)?,
+        whole_part(minute, construct, site)?,
+        whole_part(second, construct, site)?
+    ))
+}
+
+/// TIMESTAMP_NTZ_FROM_PARTS(date, time), or six or seven numbers with overflowing parts carried.
 pub(crate) fn timestamp_from_parts_call(
     arguments: &[Value],
     construct: &Construct,
@@ -1414,7 +1576,7 @@ pub(crate) fn timestamp_from_parts_call(
             }
             timestamp_from_parts(&date.sql, &format!("epoch_ns({})", time.sql), log)
         }
-        [year, month, day, hour, minute, second] => {
+        [year, month, day, clock @ ..] => {
             let date = date_from_parts(
                 (
                     &whole_part(year, construct, site)?,
@@ -1423,12 +1585,7 @@ pub(crate) fn timestamp_from_parts_call(
                 ),
                 log,
             );
-            let nanos = format!(
-                "({} * 3600 + {} * 60 + {}) * {NANOS_PER_SECOND}",
-                whole_part(hour, construct, site)?,
-                whole_part(minute, construct, site)?,
-                whole_part(second, construct, site)?
-            );
+            let nanos = format!("CAST({} AS BIGINT)", clock_nanos(clock, construct, site)?);
             timestamp_from_parts(&date, &nanos, log)
         }
         _ => {

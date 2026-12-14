@@ -60,9 +60,10 @@ use crate::snowflake::conversion::_helpers::expressions::strings::{
 };
 use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
-    add_months, convert_timezone, current_time, date_add, date_diff_call, date_from_parts_call,
-    date_part, date_trunc, day_name, last_day, months_between, temporal_text,
-    timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz,
+    add_months, calendar_name, convert_timezone, current_time, date_add, date_diff_call,
+    date_from_parts_call, date_part, date_trunc, last_day, months_between, temporal_text,
+    time_from_parts, time_slice, timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz,
+    weekday,
 };
 use crate::snowflake::conversion::_helpers::expressions::text_functions::{
     left_right, like_call, pad, regexp, replace, split_part, stripped_type_name, suffixed_column,
@@ -264,7 +265,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         (
             "PI" | "ACOS" | "ACOSH" | "ASIN" | "ASINH" | "ATAN" | "ATANH" | "ATAN2" | "COS"
             | "COSH" | "COT" | "SIN" | "SINH" | "TAN" | "TANH" | "DEGREES" | "RADIANS" | "CBRT"
-            | "SQUARE" | "LOG",
+            | "SQUARE" | "LOG" | "HAVERSINE",
             parts,
         ) => float_math(&name, parts, &construct, site),
         ("FACTORIAL", [arg]) => factorial(arg, &construct, site),
@@ -310,7 +311,12 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             site.context.log.equivalence(RLIKE_PAIR);
             regexp(REGEXP_LIKE_NAME, parts, &construct, site)
         }
-        ("DATE_PART", [unit, value]) => date_part(unit, value, &construct, site),
+        ("DATE_PART" | "EXTRACT", [unit, value]) => date_part(unit, value, &construct, site),
+        (
+            "DAYOFMONTH" | "DAYOFWEEK" | "DAYOFYEAR" | "WEEK" | "WEEKISO" | "WEEKOFYEAR"
+            | "YEAROFWEEK" | "YEAROFWEEKISO",
+            [value],
+        ) => date_part(&Value::String(name), value, &construct, site),
         ("DAYOFWEEKISO", [value]) => {
             site.context.log.equivalence(PART_FUNCTIONS_PAIR);
             let unit = serde_json::json!({ "var": { "this": "DAYOFWEEKISO" } });
@@ -323,12 +329,17 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         }
         ("TO_TIME" | "TRY_TO_TIME" | "TIME", parts) => to_time(&name, parts, &construct, site),
         ("DATE_FROM_PARTS", parts) => date_from_parts_call(parts, &construct, site),
+        ("TIME_FROM_PARTS", parts) => time_from_parts(parts, &construct, site),
         ("TIMESTAMP_NTZ_FROM_PARTS", parts) => timestamp_from_parts_call(parts, &construct, site),
         ("CURRENT_DATE" | "CURRENT_TIMESTAMP" | "SYSDATE", parts) => {
             current_time(&name, parts, &construct, site)
         }
         ("DATE_TRUNC", [unit, value]) => date_trunc(unit, value, &construct, site),
-        ("DAYNAME", parts) => day_name(parts, &construct, site),
+        ("TIME_SLICE", parts) => time_slice(parts, &construct, site),
+        ("DAYNAME", [value]) => calendar_name(value, "%a", &construct, site),
+        ("MONTHNAME", [value]) => calendar_name(value, "%b", &construct, site),
+        ("NEXT_DAY", [value, day]) => weekday((value, day), "+", &construct, site),
+        ("PREVIOUS_DAY", [value, day]) => weekday((value, day), "-", &construct, site),
         ("LAST_DAY", parts) => last_day(parts, &construct, site),
         ("ADD_MONTHS", parts) => add_months(parts, &construct, site),
         ("MONTHS_BETWEEN", parts) => months_between(parts, &construct, site),
