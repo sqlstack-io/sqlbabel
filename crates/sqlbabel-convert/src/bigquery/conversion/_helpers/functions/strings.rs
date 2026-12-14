@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::expressions::literals::text_value;
 use crate::bigquery::conversion::_helpers::functions::case_sets::{LOWER_SPECIAL, UPPER_SPECIAL};
-use crate::bigquery::conversion::_helpers::functions::regexps::extracted;
+use crate::bigquery::conversion::_helpers::functions::regexps::{extracted, extracted_groups};
 use crate::bigquery::conversion::_helpers::functions::text_format::text_format;
 use crate::bigquery::conversion::_helpers::support::guards::{
     Conditions, conditions, guarded, part, quoted_text, typed,
@@ -70,6 +70,35 @@ pub(crate) fn string_call(
         ("UPPER" | "LOWER", [Bytes], [x]) => Ok(bytes_case(name, x)),
         ("REVERSE", [Text], [x]) => Ok(text_reverse(x)),
         ("SOUNDEX", [Text], [x]) => Ok(soundex(x)),
+        ("SPLIT", [Text], [x]) => Ok(typed(
+            format!("string_split({}, ',')", x.sql),
+            BigqueryType::ArrayString,
+        )),
+        ("SPLIT", [Text, Text] | [Bytes, Bytes], [x, delimiter]) => {
+            let (parts, kind) = if x.data_type == Bytes {
+                (
+                    format!(
+                        "list_transform(string_split({}, {}), lambda piece: {})",
+                        latin1(x),
+                        latin1(delimiter),
+                        from_latin1("piece".to_owned())
+                    ),
+                    BigqueryType::ArrayBytes,
+                )
+            } else {
+                (
+                    format!("string_split({}, {})", x.sql, delimiter.sql),
+                    BigqueryType::ArrayString,
+                )
+            };
+            Ok(typed(
+                format!(
+                    "(CASE WHEN {} IS NULL THEN NULL ELSE {parts} END)",
+                    delimiter.sql
+                ),
+                kind,
+            ))
+        }
         ("REVERSE", [Bytes], [x]) => Ok(from_pairs(format!("list_reverse({})", pairs(&x.sql)))),
         ("STARTS_WITH" | "ENDS_WITH", [Text, Text], [x, y]) => Ok(typed(
             format!("{}({}, {})", name.to_ascii_lowercase(), x.sql, y.sql),
@@ -87,6 +116,9 @@ pub(crate) fn string_call(
         ("STRPOS", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
         ("CONCAT", _, _) if !values.is_empty() => concatenated(name, values),
         ("FORMAT", [Text, ..], _) => text_format(values),
+        ("REGEXP_EXTRACT_GROUPS", [Text, Text] | [Bytes, Bytes], [x, p]) => {
+            extracted_groups(x, p).map_or_else(arity, Ok)
+        }
         (
             "REGEXP_EXTRACT" | "REGEXP_SUBSTR" | "REGEXP_INSTR" | "REGEXP_EXTRACT_ALL",
             [Text, Text, rest @ ..] | [Bytes, Bytes, rest @ ..],

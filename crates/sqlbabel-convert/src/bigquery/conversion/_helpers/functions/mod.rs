@@ -13,6 +13,7 @@ pub(crate) mod net;
 pub(crate) mod normalization;
 pub(crate) mod parses;
 pub(crate) mod percentiles;
+pub(crate) mod preprocessing;
 pub(crate) mod quick_check_sets;
 pub(crate) mod range_values;
 pub(crate) mod ranges;

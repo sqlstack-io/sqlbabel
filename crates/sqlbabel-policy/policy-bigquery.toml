@@ -141,7 +141,7 @@ reason = "BigQuery matches a BYTES regular expression byte by byte in RE2's Lati
 native_errors = ["Invalid Input Error: bytes_case_folding: *"]
 
 [divergences.json_text_form]
-constructs = ["fn:JSON_QUERY", "fn:JSON_VALUE", "fn:JSON_EXTRACT", "fn:JSON_EXTRACT_SCALAR", "fn:JSON_QUERY_ARRAY", "fn:JSON_EXTRACT_ARRAY", "fn:JSON_VALUE_ARRAY", "fn:JSON_EXTRACT_STRING_ARRAY", "fn:LAX_INT64", "fn:LAX_FLOAT64", "fn:PARSE_JSON", "fn:TO_JSON", "fn:TO_JSON_STRING", "fn:JSON_OBJECT", "fn:JSON_ARRAY", "fn:JSON_SET", "fn:JSON_REMOVE", "fn:JSON_STRIP_NULLS", "fn:JSON_ARRAY_APPEND", "fn:JSON_ARRAY_INSERT", "node:subscript"]
+constructs = ["fn:JSON_QUERY", "fn:JSON_VALUE", "fn:JSON_EXTRACT", "fn:JSON_EXTRACT_SCALAR", "fn:JSON_FLATTEN", "fn:JSON_QUERY_ARRAY", "fn:JSON_EXTRACT_ARRAY", "fn:JSON_VALUE_ARRAY", "fn:JSON_EXTRACT_STRING_ARRAY", "fn:LAX_INT64", "fn:LAX_FLOAT64", "fn:PARSE_JSON", "fn:TO_JSON", "fn:TO_JSON_STRING", "fn:JSON_OBJECT", "fn:JSON_ARRAY", "fn:JSON_SET", "fn:JSON_REMOVE", "fn:JSON_STRIP_NULLS", "fn:JSON_ARRAY_APPEND", "fn:JSON_ARRAY_INSERT", "node:subscript"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -191,4 +191,4 @@ replay = "warn"
 default = "allow"
 failure = "value"
 float64_ulps = 16
-reason = "BigQuery computes the statistical aggregates of INT64 or FLOAT64 from running sums whose algorithm and order of rows it does not publish; DuckDB sums in its own order, so the FLOAT64 results can differ in their last bits. The converted SQL computes each with DuckDB's aggregate of the same name, NaN where a FLOAT64 input is infinite or NaN as BigQuery documents; a result differs by at most 16 units in the last place in every recorded case, and is never counted as an exact match. AVG, whose recordings match a FLOAT64 running mean that can differ further, and every aggregate of NUMERIC, which BigQuery sums exactly, are refused."
+reason = "BigQuery computes the statistical aggregates of INT64 or FLOAT64 from running sums whose algorithm and order of rows it does not publish; DuckDB sums in its own order, so the FLOAT64 results can differ in their last bits. The converted SQL computes each with DuckDB's aggregate of the same name, NaN where a FLOAT64 input is infinite or NaN as BigQuery documents; a result differs by at most 16 units in the last place in every recorded case, and is never counted as an exact match. This allowance does not apply to AVG. Integer window averages round the exact sum before division. Conversion refuses plain AVG and floating-point window averages."

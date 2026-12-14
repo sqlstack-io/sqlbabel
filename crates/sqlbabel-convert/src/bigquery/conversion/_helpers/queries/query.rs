@@ -19,6 +19,7 @@ use crate::bigquery::conversion::_helpers::queries::grouping::{
     group_by, groups_under_all, keyable,
 };
 use crate::bigquery::conversion::_helpers::queries::pipe::pipe;
+use crate::bigquery::conversion::_helpers::queries::pivot::rotated;
 use crate::bigquery::conversion::_helpers::queries::relations::{cross_unnested, joined, unnested};
 use crate::bigquery::conversion::_helpers::queries::sessions::sessionized;
 use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site, UserFunction};
@@ -28,7 +29,7 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 use crate::bigquery::conversion::constants::{
     FIXTURE_RULE, NAN_ORDER_RULE, PIPE_ORDERED, QUERY_RULE,
 };
-use crate::bigquery::conversion::models::{BigqueryType, Emitted};
+use crate::bigquery::conversion::models::{BigqueryType, Emitted, StructShape};
 
 /// A table a query may read by name: the input fixture or a common table after it.
 pub(crate) type Relation = (String, Columns);
@@ -91,7 +92,18 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
         outer: None,
         top: true,
     };
-    let (sql, columns) = query(&node, cx)?;
+    let (sql, mut columns) = query(&node, cx)?;
+    for (_, data_type) in &mut columns {
+        if let BigqueryType::Struct(shape) = data_type {
+            let fields = (1..).zip(&shape.fields).map(|(i, (name, kind))| {
+                (
+                    Some(name.clone().unwrap_or_else(|| format!("_field_{i}"))),
+                    *kind,
+                )
+            });
+            *data_type = StructShape::of(fields.collect());
+        }
+    }
     Ok((format!("{prefix}{sql}"), columns))
 }
 
@@ -236,23 +248,10 @@ pub(crate) fn select(
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
-    if cx.top
-        && let Some((_, emitted)) = outputs
-            .iter()
-            .find(|(_, emitted)| matches!(emitted.data_type, BigqueryType::Struct(_)))
-    {
-        return Err(refused(
-            "select",
-            format!(
-                "no rule writes a {} result column as BigQuery returns it",
-                emitted.data_type.name()
-            ),
-        ));
-    }
     let items: Vec<String> = outputs
         .iter()
-        .map(|(name, emitted)| format!("{} AS {}", output(emitted, cx.top), quoted(name)))
-        .collect();
+        .map(|(name, emitted)| Ok(format!("{} AS {}", output(emitted, cx.top)?, quoted(name))))
+        .collect::<Result<_, Refusal>>()?;
     let distinct = flag(select, "distinct");
     if distinct {
         for (_, emitted) in &outputs {
@@ -706,14 +705,37 @@ fn result_type(data_type: BigqueryType) -> BigqueryType {
 }
 
 /// A result column's DuckDB SQL, typed as BigQuery types the column.
-fn output(emitted: &Emitted, top: bool) -> String {
+fn output(emitted: &Emitted, top: bool) -> Result<String, Refusal> {
     let data_type = result_type(emitted.data_type);
-    match (emitted.data_type, emitted.constant.is_some()) {
+    Ok(match (emitted.data_type, emitted.constant.is_some()) {
         (BigqueryType::Null, _) => format!("CAST(NULL AS {})", data_type.duckdb_name()),
         (array, _) if top && array.array_element().is_some() => written(emitted),
+        (BigqueryType::Struct(shape), _) if top => {
+            if !shape
+                .fields
+                .iter()
+                .all(|field| matches!(field, (None, BigqueryType::String | BigqueryType::Bytes)))
+            {
+                return Err(refused(
+                    "select",
+                    format!(
+                        "no rule writes a {} result column as BigQuery returns it",
+                        data_type.name()
+                    ),
+                ));
+            }
+            let fields = (1..=shape.fields.len())
+                .map(|i| format!("_field_{i} := struct_extract(s, 'f{i}')"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!(
+                "list_transform([{}], lambda s: CASE WHEN s IS NOT NULL THEN struct_pack({fields}) END)[1]",
+                emitted.sql
+            )
+        }
         (_, true) => rendered(emitted),
         _ => emitted.sql.clone(),
-    }
+    })
 }
 
 /// A clause's expression, `None` when the clause is absent.
@@ -727,6 +749,11 @@ fn clause<'a>(select: &'a Payload, name: &str) -> Result<Option<&'a Value>, Refu
 /// The relation FROM reads: a table the statement's WITH names, aliased or not, or GAP_FILL over the input fixture.
 pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal> {
     let payload = understood(from, "from", &["expressions"])?;
+    if let [source] = list(payload, "expressions")
+        && matches!(node_kind(source), Some(("pivot" | "unpivot", _)))
+    {
+        return rotated(source, None, cx);
+    }
     if let [source] = list(payload, "expressions")
         && let Some(source) = unnested(source, cx)?
     {
@@ -828,6 +855,22 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
     }
 }
 
+/// DuckDB fills absent names with NULL. BigQuery requires each name exactly once on both sides.
+fn aligned(left: &Columns, right: &Columns) -> bool {
+    for (index, (name, data_type)) in left.iter().enumerate() {
+        if left[..index]
+            .iter()
+            .any(|(prior, _)| prior.eq_ignore_ascii_case(name))
+            || !right
+                .iter()
+                .any(|(other, kind)| other.eq_ignore_ascii_case(name) && kind == data_type)
+        {
+            return false;
+        }
+    }
+    left.len() == right.len()
+}
+
 /// `left UNION ALL right`, or `UNION`, `EXCEPT` or `INTERSECT` `DISTINCT`, named and typed as the left query.
 fn set_operation(
     kind: &str,
@@ -838,7 +881,7 @@ fn set_operation(
         payload,
         kind,
         &[
-            "left", "right", "all", "distinct", "order_by", "limit", "offset",
+            "left", "right", "all", "distinct", "by_name", "order_by", "limit", "offset",
         ],
     )?;
     let all = flag(node, "all");
@@ -858,15 +901,47 @@ fn set_operation(
     let branch = Context { top: false, ..cx };
     let (left, columns) = query(field(node, "left"), branch)?;
     let (right, other) = query(field(node, "right"), branch)?;
-    let alike = columns.len() == other.len()
-        && columns
-            .iter()
-            .zip(&other)
-            .all(|((_, left), (_, right))| left == right);
+    let by_name = flag(node, "by_name");
+    if by_name {
+        for side in ["left", "right"] {
+            let Some(("select", select)) = node_kind(field(node, side)) else {
+                return Err(outside(kind, "BY NAME needs two SELECT blocks".to_owned()));
+            };
+            if !matches!(kind, "union")
+                || !select
+                    .get("expressions")
+                    .and_then(Value::as_array)
+                    .is_some_and(|items| {
+                        items
+                            .iter()
+                            .all(|item| matches!(node_kind(item), Some(("alias" | "column", _))))
+                    })
+            {
+                return Err(outside(
+                    kind,
+                    "only UNION BY NAME with named columns converts".to_owned(),
+                ));
+            }
+        }
+    }
+    let alike = if by_name {
+        aligned(&columns, &other)
+    } else {
+        columns.len() == other.len()
+            && columns
+                .iter()
+                .zip(&other)
+                .all(|((_, left), (_, right))| left == right)
+    };
     if !alike {
         return Err(outside(
             kind,
-            "no rule combines queries whose columns differ in number or type".to_owned(),
+            if by_name {
+                "UNION BY NAME needs the same unique names and matching types"
+            } else {
+                "no rule combines queries whose columns differ in number or type"
+            }
+            .to_owned(),
         ));
     }
     if !all {
@@ -874,19 +949,20 @@ fn set_operation(
             keyable(*data_type)?;
         }
     }
-    let sql = format!("({left}) {operator} ({right})");
+    let alignment = if by_name { " BY NAME" } else { "" };
+    let sql = format!("({left}) {operator}{alignment} ({right})");
     let clauses: Vec<&str> = ["order_by", "limit", "offset"]
         .into_iter()
         .filter(|clause| !field(node, clause).is_null())
         .collect();
-    let arrays = cx.top
-        && columns
-            .iter()
-            .any(|(_, data_type)| data_type.array_element().is_some());
+    let needs_projection = cx.top
+        && columns.iter().any(|(_, data_type)| {
+            data_type.array_element().is_some() || matches!(data_type, BigqueryType::Struct(_))
+        });
     for column in (0..columns.len()).filter(|_| cx.top) {
         cx.log.column_divergences(0..usize::MAX, column);
     }
-    if clauses.is_empty() && !arrays {
+    if clauses.is_empty() && !needs_projection {
         return Ok((sql, columns));
     }
     let mut outer = serde_json::Map::new();
