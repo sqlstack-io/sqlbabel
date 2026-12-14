@@ -13,16 +13,20 @@ use crate::duckdb::conversion::_helpers::support::scope::{Scope, Site};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, refused, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::{LAMBDA_RULE, LIST_REDUCE_REASON};
+use crate::duckdb::conversion::constants::{
+    INTEGER_OVERFLOW_ERROR, LAMBDA_RULE, LIST_REDUCE_REASON,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// What a lambda does with each element.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Apply {
+enum Apply<'a> {
     /// Keeps the lambda's value of each element.
     Transform,
     /// Keeps the elements for which the lambda is true.
     Filter,
+    /// Adds the elements to the initial value.
+    Reduce(&'a Value),
 }
 
 /// A call of `name` with a lambda among `args`, the unconverted argument nodes; `None` where no argument is a lambda.
@@ -40,7 +44,10 @@ pub(crate) fn lambda_call(
         }
         "list_filter" | "array_filter" | "filter" => Apply::Filter,
         "list_reduce" | "array_reduce" | "reduce" => {
-            return Some(Err(refused_function(name, LIST_REDUCE_REASON.to_owned())));
+            let [_, _, seed] = args else {
+                return Some(Err(refused_function(name, LIST_REDUCE_REASON.to_owned())));
+            };
+            Apply::Reduce(seed)
         }
         _ => {
             return Some(Err(refused_function(
@@ -49,7 +56,7 @@ pub(crate) fn lambda_call(
             )));
         }
     };
-    let [list, function] = args else {
+    if !matches!(apply, Apply::Reduce(_)) && !matches!(args, [_, _]) {
         return Some(Err(refused_function(
             name,
             format!("no rule converts {name} with {} arguments", args.len()),
@@ -61,18 +68,18 @@ pub(crate) fn lambda_call(
             format!("{name} takes its lambda second"),
         )));
     }
-    Some(applied(name, (list, function), apply, site))
+    Some(applied(name, args, apply, site))
 }
 
 /// `name(list, lambda)`: the lambda applied to each element, or used to keep elements, in the list's order.
 fn applied(
     name: &str,
-    (items, function): (&Value, &Value),
-    apply: Apply,
+    args: &[Value],
+    apply: Apply<'_>,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let items = expression(items, site)?;
-    let Some(("lambda", lambda)) = node_kind(function) else {
+    let items = expression(&args[0], site)?;
+    let Some(("lambda", lambda)) = node_kind(&args[1]) else {
         return Err(refused_function(name, format!("{name} takes a lambda")));
     };
     let lambda = understood(
@@ -93,11 +100,70 @@ fn applied(
         .iter()
         .map(identifier)
         .collect::<Result<_, _>>()?;
+    let body = field(lambda, "body");
     let (body, filter) = match apply {
-        Apply::Transform => (Some(field(lambda, "body")), None),
-        Apply::Filter => (None, Some(field(lambda, "body"))),
+        Apply::Transform => (Some(body), None),
+        Apply::Filter => (None, Some(body)),
+        Apply::Reduce(seed) => return reduced(name, (&items, seed), (&names, body), site),
     };
     mapped(name, (&items, &names), (body, filter), site)
+}
+
+/// A bare lambda or comprehension variable, never a qualified column.
+fn variable(value: &Value) -> Result<String, Refusal> {
+    match node_kind(value) {
+        Some(("column", column)) => {
+            identifier(field(understood(column, "column", &["name"])?, "name"))
+        }
+        _ => Err(refused(
+            "lambda",
+            "expected an unqualified variable".to_owned(),
+        )),
+    }
+}
+
+/// Each prefix before the first NULL must fit INTEGER, even if a later term cancels the overflow.
+fn reduced(
+    name: &str,
+    (items, seed): (&Emitted, &Value),
+    (names, body): (&[String], &Value),
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let unsupported = || refused_function(name, LIST_REDUCE_REASON.to_owned());
+    let ([a, b], Some(("add", add))) = (names, node_kind(body)) else {
+        return Err(unsupported());
+    };
+    let pair = understood(add, "add", &["left", "right"])?;
+    if list_element(name, items)? != DuckdbType::INTEGER
+        || a.eq_ignore_ascii_case(b)
+        || !variable(field(pair, "left")).is_ok_and(|x| x.eq_ignore_ascii_case(a))
+        || !variable(field(pair, "right")).is_ok_and(|x| x.eq_ignore_ascii_case(b))
+    {
+        return Err(unsupported());
+    }
+    let _rule = site.log.rule(LAMBDA_RULE);
+    let seed = expression(seed, site)?;
+    let (DuckdbType::INTEGER, Some(Constant::Int(initial))) = (seed.data_type, seed.constant)
+    else {
+        return Err(unsupported());
+    };
+    let rows = Rows::at(site);
+    let from = rows.from(items);
+    let Rows {
+        element: e,
+        position: o,
+    } = rows;
+    let sql = format!(
+        "(SELECT CASE WHEN COUNTIF(n = 0 AND s NOT BETWEEN -2147483648 AND 2147483647) > 0 \
+         THEN ERROR('{INTEGER_OVERFLOW_ERROR} in INT32 addition') WHEN MAX(n) > 0 THEN NULL \
+         ELSE IFNULL(MAX_BY(s, {o}), {initial}) END FROM (SELECT {o}, {initial} + SUM({e}) OVER w AS s, \
+         COUNTIF({e} IS NULL) OVER w AS n {from} WINDOW w AS (ORDER BY {o} ROWS UNBOUNDED PRECEDING)))"
+    );
+    Ok(unless_null(
+        &[items],
+        computed(sql, DuckdbType::INTEGER, true),
+        site,
+    ))
 }
 
 /// A list comprehension `[body FOR x[, i] IN list IF condition]`.
@@ -107,15 +173,6 @@ pub(crate) fn comprehension(payload: &Value, site: Site<'_>) -> Result<Emitted, 
         "comprehension",
         &["this", "expression", "position", "iterator", "condition"],
     )?;
-    let variable = |value: &Value| match node_kind(value) {
-        Some(("column", column)) => {
-            identifier(field(understood(column, "column", &["name"])?, "name"))
-        }
-        _ => Err(refused(
-            "comprehension",
-            "a comprehension names its variables".to_owned(),
-        )),
-    };
     let names: Vec<String> = match field(node, "position") {
         Value::Null => vec![variable(field(node, "expression"))?],
         position => vec![variable(field(node, "expression"))?, variable(position)?],

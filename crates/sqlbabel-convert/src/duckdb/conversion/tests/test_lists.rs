@@ -35,6 +35,11 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             expected_sql: null_transform.leak(),
         },
         ConvertTestCase {
+            description: "a seeded sum checks each prefix through the first NULL and keeps the seed on empty input",
+            query: "SELECT array_reduce(n, lambda total, x: total + x, 7) AS r FROM input",
+            expected_sql: "SELECT IF(n IS NULL, NULL, (SELECT CASE WHEN COUNTIF(n = 0 AND s NOT BETWEEN -2147483648 AND 2147483647) > 0 THEN ERROR('Integer Overflow in INT32 addition') WHEN MAX(n) > 0 THEN NULL ELSE IFNULL(MAX_BY(s, o), 7) END FROM (SELECT o, 7 + SUM(e1) OVER w AS s, COUNTIF(e1 IS NULL) OVER w AS n FROM UNNEST(n) AS e1 WITH OFFSET AS o WINDOW w AS (ORDER BY o ROWS UNBOUNDED PRECEDING)))) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "a lambda parameter hides the column of its name, and the element's alias hides no column",
             query: "SELECT list_transform(l, lambda e: e > 1) AS r FROM input",
             expected_sql: "SELECT ARRAY(SELECT e1 > 1 FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o) AS r FROM input",
@@ -184,8 +189,23 @@ fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
             expected_reason: "may match empty text",
         },
         RefuseTestCase {
-            description: "list_reduce refuses, as BigQuery has no fold",
+            description: "an unseeded fold can raise on an empty list",
             query: "SELECT list_reduce(l, lambda a, b: a + b) AS r FROM input",
+            expected_reason: "no fold",
+        },
+        RefuseTestCase {
+            description: "a running FLOAT64 sum need not add in DuckDB's order",
+            query: "SELECT list_reduce(d, lambda a, b: a + b, 100) AS r FROM input",
+            expected_reason: "no fold",
+        },
+        RefuseTestCase {
+            description: "an addition ignoring the accumulator is not a sum",
+            query: "SELECT reduce(l, lambda a, b: b + b, 100) AS r FROM input",
+            expected_reason: "no fold",
+        },
+        RefuseTestCase {
+            description: "a wider seed changes the accumulator's bounds",
+            query: "SELECT array_reduce(l, lambda a, b: a + b, CAST(1 AS BIGINT)) AS r FROM input",
             expected_reason: "no fold",
         },
         RefuseTestCase {
