@@ -408,6 +408,26 @@ fn field_access(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     }
 }
 
+/// `qualifier.name` read as the field `name` of the struct column `qualifier`, as Databricks reads it when no relation it reads has that column: the one field whose name matches in any case. `None` for any other column.
+fn struct_field_read(qualifier: &str, name: &str, site: Site<'_>) -> Option<Emitted> {
+    let Ok((_, value)) = site.scope.read(None, qualifier) else {
+        return None;
+    };
+    let DatabricksType::Struct(fields) = value.data_type else {
+        return None;
+    };
+    let mut named = fields
+        .iter()
+        .filter(|field| field.name.eq_ignore_ascii_case(name));
+    match (named.next(), named.next()) {
+        (Some(found), None) => Some(typed(
+            format!("struct_extract({}, {})", value.sql, quoted_text(found.name)),
+            found.data_type,
+        )),
+        _ => None,
+    }
+}
+
 /// A column of the relation the block reads, or in `ORDER BY` one of the block's outputs.
 fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let column = understood(payload, "column", &["name", "table"])?;
@@ -422,7 +442,10 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     }
     let (input, unread) = match (site.scope.read(qualifier.as_deref(), &name), &qualifier) {
         (Ok((_, emitted)), _) => (Some(emitted), String::new()),
-        (Err(reason), Some(_)) => return Err(refused("column", reason)),
+        (Err(reason), Some(qualifier)) => {
+            return struct_field_read(qualifier, &name, site)
+                .ok_or_else(|| refused("column", reason));
+        }
         (Err(reason), None) => (None, reason),
     };
     let output = match (site.outputs, &qualifier) {
