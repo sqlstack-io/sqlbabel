@@ -36,7 +36,7 @@ use crate::snowflake::conversion::_helpers::expressions::conditionals::{
 use crate::snowflake::conversion::_helpers::expressions::hashing::hash_call;
 use crate::snowflake::conversion::_helpers::expressions::lambdas::{lambda_call, reduce_call};
 use crate::snowflake::conversion::_helpers::expressions::numeric_functions::{
-    absolute, bitwise, logarithm, power, rounding, sign,
+    absolute, bitwise, float_math, logarithm, power, rounding, sign,
 };
 use crate::snowflake::conversion::_helpers::expressions::objects::{
     object_construct, object_delete, object_insert,
@@ -233,6 +233,12 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("DIV0NULL", parts) => div0(parts, true, &construct, site),
         ("NULLIFZERO", parts) => null_if_zero(parts, &construct, site),
         ("LN" | "EXP" | "SQRT", parts) => logarithm(&name, parts, &construct, site),
+        (
+            "PI" | "ACOS" | "ACOSH" | "ASIN" | "ASINH" | "ATAN" | "ATANH" | "ATAN2" | "COS"
+            | "COSH" | "COT" | "SIN" | "SINH" | "TAN" | "TANH" | "DEGREES" | "RADIANS" | "CBRT"
+            | "SQUARE" | "LOG",
+            parts,
+        ) => float_math(&name, parts, &construct, site),
         ("POWER", parts) => power(parts, &construct, site),
         ("EQUAL_NULL", parts) => equal_null(parts, &construct, site),
         ("ROUND" | "CEIL" | "FLOOR" | "TRUNC" | "TRUNCATE", parts) => {

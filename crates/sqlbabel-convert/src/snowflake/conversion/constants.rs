@@ -1358,6 +1358,8 @@ pub(crate) const DAY_UNIT: &str = "DAY";
 pub const NULL_IF_ZERO_RULE: &str = "rule.null_if_zero";
 /// LN and EXP of a NUMBER or FLOAT.
 pub const LOGARITHM: &str = "rule.logarithm";
+/// Elementary functions that compute in double precision.
+pub const FLOAT_MATH: &str = "rule.float_math";
 /// POWER(10, n) of a whole exponent.
 pub const POWER_RULE: &str = "rule.power";
 /// The base POWER converts as the FLOAT nearest the power, as its literal is written.

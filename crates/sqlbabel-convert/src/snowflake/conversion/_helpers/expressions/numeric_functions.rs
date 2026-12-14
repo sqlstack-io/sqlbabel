@@ -6,13 +6,16 @@ use sqlbabel_blocks::floats::main::exponential::exponential;
 use sqlbabel_blocks::floats::main::natural_logarithm::natural_logarithm;
 use sqlbabel_blocks::floats::main::power_of_ten::power_of_ten;
 use sqlbabel_blocks::floats::main::square_root::square_root;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::failures::constants::{INVALID_FLOAT_OPERATION, SQUARE_ROOT_OF_NEGATIVE};
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::snowflake::conversion::_helpers::expressions::casts::number_literal_text;
+use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, number_literal_text};
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::date_trunc;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
@@ -20,9 +23,9 @@ use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 
 use crate::snowflake::conversion::constants::{
-    BITWISE, HALF_AWAY_FROM_ZERO, HALF_TO_EVEN, LN_NAME, LOGARITHM, NUMERIC_FUNCTION, POWER_BASE,
-    POWER_BASE_TWO, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING, SIGN_RULE,
-    SQRT_NAME,
+    BITWISE, FLOAT_MATH, HALF_AWAY_FROM_ZERO, HALF_TO_EVEN, LN_NAME, LOGARITHM, NUMERIC_FUNCTION,
+    POWER_BASE, POWER_BASE_TWO, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING,
+    SIGN_RULE, SQRT_NAME,
 };
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 
@@ -82,6 +85,76 @@ pub(crate) fn logarithm(
         _ => {
             diverge(site.context, NUMERIC_RANGE, construct)?;
             exponential(&operand.sql, site.context.log)
+        }
+    };
+    Ok(Emitted::new(sql, SnowflakeType::Float))
+}
+
+/// Elementary functions read numeric arguments as doubles. Bind repeated operands once, including those checked for a domain error.
+pub(crate) fn float_math(
+    name: &str,
+    arguments: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(FLOAT_MATH);
+    let number = |arg: &Value| {
+        let value = convert_expression(arg, site)?;
+        match (name, value.data_type) {
+            ("ATAN2", SnowflakeType::Varchar) => {
+                cast_to(&value, "FLOAT", false, (site.context, construct))
+                    .map_err(|reason| outside_conditions(construct.clone(), reason))
+            }
+            (_, SnowflakeType::Float | SnowflakeType::Number { .. } | SnowflakeType::Null) => {
+                Ok(format!("CAST({} AS DOUBLE)", value.sql))
+            }
+            (_, other) => Err(outside_conditions(
+                construct.clone(),
+                format!("{name} of {other}"),
+            )),
+        }
+    };
+    let domain_error = |code| raised(&tagged_message(code, "Invalid floating point operation"));
+    let sql = match (name, arguments) {
+        ("PI", []) => "pi()".to_owned(),
+        ("ATAN2", [y, x]) => format!(
+            "atan2({} + 0.0::DOUBLE, {} + 0.0::DOUBLE)",
+            number(y)?,
+            number(x)?
+        ),
+        ("LOG", [base, value]) => {
+            let invalid = domain_error(INVALID_FLOAT_OPERATION);
+            format!(
+                "list_transform([row({}, {})], lambda p: CASE \
+                     WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL \
+                     WHEN p[1] <= 0 OR p[1] = 1 OR p[2] <= 0 THEN CAST({invalid} AS DOUBLE) \
+                     ELSE ln(p[2]) / ln(p[1]) END)[1]",
+                number(base)?,
+                number(value)?
+            )
+        }
+        (_, [arg]) if !matches!(name, "PI" | "ATAN2" | "LOG") => {
+            let value = number(arg)?;
+            match name {
+                "ACOS" | "ASIN" | "ACOSH" | "ATANH" => {
+                    let outside = match name {
+                        "ACOSH" => "x < 1",
+                        _ => "abs(x) > 1",
+                    };
+                    let invalid = domain_error(SQUARE_ROOT_OF_NEGATIVE);
+                    format!(
+                        "list_transform([{value}], lambda x: CASE WHEN {outside} THEN CAST({invalid} AS DOUBLE) ELSE {name}(x) END)[1]"
+                    )
+                }
+                "SQUARE" => format!("list_transform([{value}], lambda x: x * x)[1]"),
+                _ => format!("{name}({value})"),
+            }
+        }
+        _ => {
+            return Err(outside_conditions(
+                construct.clone(),
+                format!("{name} with these arguments"),
+            ));
         }
     };
     Ok(Emitted::new(sql, SnowflakeType::Float))
