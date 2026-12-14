@@ -1372,6 +1372,12 @@ pub const ARRAY_SORT_RULE: &str = "rule.array_sort";
 pub const ARRAY_FLATTEN_RULE: &str = "rule.array_flatten";
 /// TO_ARRAY.
 pub const TO_ARRAY_RULE: &str = "rule.to_array";
+/// AS functions that keep values of the requested kind without coercing strings.
+pub const AS_VARIANT_RULE: &str = "rule.as_variant";
+/// ARRAY_REMOVE_AT.
+pub const ARRAY_REMOVE_AT_RULE: &str = "rule.array_remove_at";
+/// ARRAYS_ZIP.
+pub const ARRAYS_ZIP_RULE: &str = "rule.arrays_zip";
 /// ARRAY_REVERSE.
 pub const ARRAY_REVERSE_RULE: &str = "rule.array_reverse";
 /// ARRAY_MAX and ARRAY_MIN.

@@ -16,6 +16,10 @@ pub const JSON_ARRAYS_OVERLAP: &str = "duckdb.json_arrays_overlap";
 pub const JSON_ARRAY_DISTINCT: &str = "duckdb.json_array_distinct";
 /// ARRAY_REMOVE: `duckdb.json_array_remove`.
 pub const JSON_ARRAY_REMOVE: &str = "duckdb.json_array_remove";
+/// ARRAY_REMOVE_AT by signed index.
+pub const JSON_ARRAY_REMOVE_AT: &str = "duckdb.json_array_remove_at";
+/// ARRAYS_ZIP with JSON null padding.
+pub const JSON_ARRAYS_ZIP: &str = "duckdb.json_arrays_zip";
 /// ARRAY_SLICE: `duckdb.json_array_slice`.
 pub const JSON_ARRAY_SLICE: &str = "duckdb.json_array_slice";
 /// ARRAY_GENERATE_RANGE: `duckdb.json_array_range`.
