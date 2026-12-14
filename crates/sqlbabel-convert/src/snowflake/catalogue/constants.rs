@@ -360,7 +360,7 @@ pub const RULES: &[RuleSpec] = &[
         constructs: &[
             "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte",
         ],
-        conditions: "A TIMESTAMP_NTZ above microseconds compared with a string literal, or a CAST of one to such a type, whose day lies wholly outside DuckDB's nanosecond range (before 1677-09-21 or after 2262-04-11), such as a far-future sentinel. Against a value held as TIMESTAMP_NTZ above microseconds, which DuckDB holds inside that range, the comparison is constant for each operator, NULL for a NULL operand: after the range =, > and >= are FALSE and <>, < and <= TRUE, before it the mirror, as recorded. Against a TIMESTAMP_NTZ of microseconds or fewer, the literal is that microsecond TIMESTAMP, refused when it has a sub-microsecond part. COALESCE, CASE and other sites mixing the literal with a nanosecond value stay refused.",
+        conditions: "A TIMESTAMP_NTZ above microseconds compared with a string literal, or a CAST of one to such a type, whose day lies wholly outside DuckDB's nanosecond range (before 1677-09-21 or after 2262-04-11), such as a far-future sentinel. Against a value held as TIMESTAMP_NTZ above microseconds, which DuckDB holds inside that range, the comparison is constant for each operator, NULL for a NULL operand: after the range =, > and >= are FALSE and <>, < and <= TRUE, before it the mirror, as recorded. Against a TIMESTAMP_NTZ of microseconds or fewer, the literal is that microsecond TIMESTAMP, refused when it has a sub-microsecond part. COALESCE and CASE returning such a timestamp stay refused. A window ordering key may use the CASE rule.",
         failures: &[],
     },
     RuleSpec {
@@ -398,7 +398,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CASE,
         constructs: &["node:case"],
-        conditions: "BOOLEAN conditions, or a simple CASE whose values compare with the operand; results unify. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
+        conditions: "BOOLEAN conditions, or a simple CASE whose values compare with the operand; results unify. A searched CASE used only as a window ordering key may have one THEN cast to a far-future TIMESTAMP_NTZ above microseconds beside nanosecond timestamps or NULL. It sorts above finite values without changing their precision, inline or as the last alias of a final CTE with a single direct reader. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
         failures: &[],
     },
     RuleSpec {

@@ -119,7 +119,7 @@ pub(crate) fn convert_set_operation(
         }
     };
     let context = &context.projecting(context.free_projections && keyword == UNION_ALL);
-    let (with_sql, context) = convert_with(operation.get("with"), outer, context)?;
+    let (with_sql, context) = convert_with(operation, outer, context)?;
     let ordered = ["order_by", "limit", "offset"]
         .iter()
         .any(|clause| operation.get(*clause).is_some_and(|value| !value.is_null()));
@@ -153,6 +153,7 @@ pub(crate) fn convert_set_operation(
         Output {
             named: false,
             written: by_name,
+            order_only: false,
             bare,
         },
     )?;

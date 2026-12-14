@@ -1,5 +1,85 @@
-use crate::analysis::tests::helpers::shop_first_outcome;
-use crate::analysis::tests::test_types::{BuiltFirstValueTestCase, FirstValueTestCase};
+use crate::analysis::tests::helpers::{shop_first_outcome, shop_result, sorted_rows};
+use crate::analysis::tests::test_types::{
+    BuiltFirstValueTestCase, FirstValueTestCase, SetResultTestCase,
+};
+
+#[test]
+fn given_a_far_window_key_when_ranking_then_nanoseconds_and_ties_are_preserved() {
+    let items = "WITH items AS (SELECT column1::INT AS grp, column2::VARCHAR AS id,
+        column3::BOOLEAN AS known, column4::TIMESTAMP_NTZ(9) AS t FROM VALUES
+        (1,'a',FALSE,NULL),(1,'b',FALSE,'2024-05-01'),
+        (2,'a',FALSE,'2024-05-01'),(2,'b',TRUE,NULL),
+        (3,'a',TRUE,'2024-06-01 00:00:00.000000002'),
+        (3,'b',TRUE,'2024-06-01 00:00:00.000000001'),
+        (4,'b',FALSE,NULL),(4,'a',FALSE,NULL))";
+    let key = "CASE WHEN known THEN COALESCE(t,'2024-01-01'::TIMESTAMP_NTZ(9))
+        WHEN t IS NULL THEN '3000-01-01'::TIMESTAMP_NTZ(9)
+        ELSE GREATEST(t,'2024-04-01'::TIMESTAMP_NTZ(9)) END";
+    let keyed = format!("{items}, keyed AS (SELECT grp, id, {key} AS k FROM items)");
+    let ranked = |prefix: &str, source: &str, sort: &str| {
+        let over = format!("OVER (PARTITION BY grp ORDER BY {sort}, id)");
+        format!(
+            "{prefix} SELECT grp, FIRST_VALUE(id) {over} AS chosen FROM {source}
+            QUALIFY ROW_NUMBER() {over} = 1 ORDER BY grp"
+        )
+    };
+    let rows = sorted_rows(&[&["1", "b"], &["2", "b"], &["3", "b"], &["4", "a"]]);
+    let test_cases = [
+        SetResultTestCase {
+            description: "inline CASE in both windows",
+            sql: ranked(items, "items", key),
+            expected_columns: vec!["GRP DECIMAL(38,0)", "CHOSEN VARCHAR"],
+            expected_rows: rows.clone(),
+        },
+        SetResultTestCase {
+            description: "CTE alias used only for ordering",
+            sql: ranked(&keyed, "keyed", "k"),
+            expected_columns: vec!["GRP DECIMAL(38,0)", "CHOSEN VARCHAR"],
+            expected_rows: rows,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_result(&test_case.sql),
+            Ok((
+                test_case
+                    .expected_columns
+                    .into_iter()
+                    .map(str::to_owned)
+                    .collect(),
+                test_case.expected_rows
+            )),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_far_window_key_when_read_as_a_value_then_conversion_refuses() {
+    let read = |expr: &str| {
+        format!(
+            "WITH keyed AS (SELECT CASE WHEN TRUE THEN '3000-01-01'::TIMESTAMP_NTZ END AS k) SELECT {expr}, ROW_NUMBER() OVER (ORDER BY k) AS n FROM keyed"
+        )
+    };
+    let test_cases = [
+        BuiltFirstValueTestCase {description:"projected key", sql:read("k"),expected_outcome:Err("nanosecond timestamp range")},
+        BuiltFirstValueTestCase {description:"star exposes the key", sql:read("*"),expected_outcome:Err("nanosecond timestamp range")},
+        BuiltFirstValueTestCase {description:"function reads the key", sql:read("YEAR(k) AS y"),expected_outcome:Err("nanosecond timestamp range")},
+        BuiltFirstValueTestCase {description:"distinct future timestamps must not tie",sql:"SELECT ROW_NUMBER() OVER (ORDER BY CASE WHEN TRUE THEN '3000-01-01'::TIMESTAMP_NTZ ELSE '4000-01-01'::TIMESTAMP_NTZ END) AS n".to_owned(),expected_outcome:Err("nanosecond timestamp range")},
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_first_outcome(&test_case.sql, test_case.expected_outcome),
+            test_case
+                .expected_outcome
+                .map(str::to_owned)
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_text_searches_when_converting_then_positions_count_characters_from_one() {

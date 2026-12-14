@@ -344,7 +344,7 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         "in" => in_predicate(payload, site),
         "between" => between(payload, site),
         "exists" => exists(payload, site),
-        "case" => case_expression(payload, site),
+        "case" => case_expression(payload, site, None),
         "coalesce" => coalesce(payload, site),
         "nvl" => nvl(payload, site),
         "if_func" => iff(payload, site),

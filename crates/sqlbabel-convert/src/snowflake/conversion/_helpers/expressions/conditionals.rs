@@ -12,10 +12,10 @@ use sqlbabel_semantics::snowflake::typing::main::text_reading::text_reading;
 use sqlbabel_semantics::snowflake::typing::main::unify::unify;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
+use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, literal_cast};
 use crate::snowflake::conversion::_helpers::expressions::operators::{boolean_operand, comparable};
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
-use crate::snowflake::conversion::_helpers::expressions::temporal::unified_cast;
+use crate::snowflake::conversion::_helpers::expressions::temporal::{far_timestamp, unified_cast};
 use crate::snowflake::conversion::_helpers::support::declared::declared_of;
 use crate::snowflake::conversion::_helpers::support::divergence::require_widening_range;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Literal};
@@ -275,8 +275,27 @@ pub(crate) fn nvl2(
     ))
 }
 
+/// A single future sentinel sorts above every finite TIMESTAMP_NS. It cannot be read as a value.
+pub(crate) fn ordering_case(node: &Value, site: Site<'_>) -> Option<Result<Emitted, Refusal>> {
+    let payload = node.get("case")?;
+    if payload.get("operand").is_some_and(|value| !value.is_null()) {
+        return None;
+    }
+    let index = payload.get("whens")?.as_array()?.iter().position(|when| {
+        when.get(1)
+            .and_then(literal_cast)
+            .and_then(|(text, to)| far_timestamp(&text, to))
+            .is_some_and(|sentinel| sentinel.future)
+    })?;
+    Some(case_expression(payload, site, Some(index)))
+}
+
 /// Searched and simple CASE.
-pub(crate) fn case_expression(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+pub(crate) fn case_expression(
+    payload: &Value,
+    site: Site<'_>,
+    sentinel: Option<usize>,
+) -> Result<Emitted, Refusal> {
     let construct = node_construct("case");
     let _rule = site.context.log.rule(CASE);
     let payload = payload_object(payload, &construct)?;
@@ -307,11 +326,11 @@ pub(crate) fn case_expression(payload: &Value, site: Site<'_>) -> Result<Emitted
         }
         Some(node) => {
             let operand = convert_expression(node, site)?;
-            let (conditions, results) = case_whens(whens, Some(&operand), site)?;
+            let (conditions, results) = case_whens(whens, Some(&operand), site, None)?;
             (String::new(), conditions, results)
         }
         None => {
-            let (conditions, results) = case_whens(whens, None, site)?;
+            let (conditions, results) = case_whens(whens, None, site, sentinel)?;
             (String::new(), conditions, results)
         }
     };
@@ -324,6 +343,19 @@ pub(crate) fn case_expression(payload: &Value, site: Site<'_>) -> Result<Emitted
         None => None,
     };
     branches.extend(otherwise.iter().cloned());
+    if sentinel.is_some()
+        && branches.iter().any(|branch| {
+            !matches!(
+                branch.data_type,
+                SnowflakeType::TimestampNtz { precision: 7..=9 } | SnowflakeType::Null
+            )
+        })
+    {
+        return Err(outside_conditions(
+            construct,
+            "a far ordering sentinel beside a value not held as a nanosecond timestamp".to_owned(),
+        ));
+    }
     let (cast_branches, target) = unified_reading_lazily(&branches, &construct, site.context)?;
     let mut sql = format!("(CASE{subject}");
     for (condition, result) in conditions.iter().zip(&cast_branches) {
@@ -496,11 +528,12 @@ fn case_whens(
     whens: &[Value],
     operand: Option<&Emitted>,
     site: Site<'_>,
+    sentinel: Option<usize>,
 ) -> Result<(Vec<String>, Vec<Emitted>), Refusal> {
     let construct = node_construct("case");
     let mut conditions: Vec<String> = Vec::new();
     let mut results: Vec<Emitted> = Vec::new();
-    for when in whens {
+    for (index, when) in whens.iter().enumerate() {
         let [condition, result] = when.as_array().map_or(&[][..], Vec::as_slice) else {
             return Err(missing(
                 construct,
@@ -516,7 +549,14 @@ fn case_whens(
             None => boolean_operand(condition, site)?,
         };
         conditions.push(condition);
-        results.push(convert_expression(result, site)?);
+        results.push(if sentinel == Some(index) {
+            Emitted::new(
+                "CAST('infinity' AS TIMESTAMP_NS)".to_owned(),
+                SnowflakeType::TimestampNtz { precision: 9 },
+            )
+        } else {
+            convert_expression(result, site)?
+        });
     }
     if conditions.is_empty() {
         return Err(missing(construct, "CASE without WHEN".to_owned()));
