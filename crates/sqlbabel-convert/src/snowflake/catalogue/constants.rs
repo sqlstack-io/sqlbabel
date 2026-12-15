@@ -619,7 +619,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TIMEDIFF",
             "fn:TIMESTAMPDIFF",
         ],
-        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; DAY and YEAR between two explicit offset literals count boundaries on their respective local clocks. Other units of unknown-offset values refuse.",
+        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; explicit offset literals, directly or through one simple CTE including VALUES, count DAY and YEAR boundaries on their respective local clocks and MINUTE and NANOSECOND boundaries between instants, also HOUR when starting at UTC. Other units of unknown-offset values refuse.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -662,7 +662,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_TYPE_NAME,
         constructs: &["fn:TYPEOF"],
-        conditions: "A VARIANT: INTEGER, DECIMAL, VARCHAR, BOOLEAN, OBJECT, ARRAY or NULL_VALUE. A proven uniform string leaf kind yields DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ instead of VARCHAR.",
+        conditions: "A VARIANT: INTEGER, DECIMAL, VARCHAR, BOOLEAN, OBJECT, ARRAY or NULL_VALUE. A proven uniform string leaf kind yields DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ instead of VARCHAR. An immediate TO_VARIANT read of a projected explicit clock returns TIMESTAMP_TZ, or SQL NULL for SQL NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -777,8 +777,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: TO_VARIANT_RULE,
-        constructs: &["fn:TO_VARIANT", "node:cast"],
-        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,0), stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. Other types are refused.",
+        constructs: &["fn:TO_VARIANT", "fn:AS_TIMESTAMP_TZ", "node:cast"],
+        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,0), stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. An explicit offset projected once from literal text or VALUES can pass directly through TO_VARIANT to AS_TIMESTAMP_TZ, TYPEOF or a TIMESTAMP_TZ(9) cast without storing JSON. Other types are refused.",
         failures: &[],
     },
     RuleSpec {
@@ -1513,13 +1513,13 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEMPORAL_TEXT_FORMAT,
         constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
-        conditions: "A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
+        conditions: "An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME or a TIME cast of a projected explicit clock), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
         failures: &[],
     },
     RuleSpec {
         id: CAST_TEXT_TIMESTAMP,
         constructs: &["node:cast", "node:try_cast"],
-        conditions: "CAST of non-literal VARCHAR to TIMESTAMP_NTZ(p): the text read as rule.to_timestamp reads it without a format, then cast from TIMESTAMP_NTZ(9) to the precision; relies on timestamp_range. TRY_CAST reads it as TRY_TO_TIMESTAMP_NTZ does, NULL where that is NULL.",
+        conditions: "A simple CTE may defer a TIMESTAMP_TZ(9) cast of explicit offset literals or a VALUES column of such strings and NULLs to the consuming SELECT, preserving local fields without changing stored timestamps. CAST of non-literal VARCHAR to TIMESTAMP_NTZ(p): the text read as rule.to_timestamp reads it without a format, then cast from TIMESTAMP_NTZ(9) to the precision; relies on timestamp_range. TRY_CAST reads it as TRY_TO_TIMESTAMP_NTZ does, NULL where that is NULL.",
         failures: &[FailureMode {
             kind: ErrorKind::TimestampText,
             snowflake: &[TIMESTAMP_NOT_RECOGNIZED],
@@ -1528,7 +1528,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_UTC_ZONED,
         constructs: &["node:cast"],
-        conditions: "A TIMESTAMP_TZ known to hold the UTC offset, +00:00, cast to TIMESTAMP_NTZ, DATE or TIME(9) (TIME as TO_TIME of its UTC wall time): from CONVERT_TIMEZONE('UTC', x) of two arguments or a cast of a DATE or naive timestamp in the UTC session, carried through columns, CTEs, subqueries, set operations and stored models, and chosen by COALESCE, NVL, IFF, CASE, MIN, MAX, LAG, LEAD, FIRST_VALUE or LAST_VALUE from such values or NULL; and a TIMESTAMP_LTZ, whose session zone is UTC, cast to TIMESTAMP_NTZ: its UTC wall time, then as a TIMESTAMP_NTZ cast; precision 7-9 relies on timestamp_range. A TIMESTAMP_TZ straight from CONVERT_TIMEZONE(zone, x) of two arguments, whose offset is its zone's at each instant, cast to TIMESTAMP_NTZ or DATE: its wall time in that zone, as CONVERT_TIMEZONE computes it. Direct TIMESTAMP_TZ literals with explicit offsets also cast to DATE, TIME(9) or TIMESTAMP_NTZ using their local clocks. Other zoned values of unknown offset are refused, since DuckDB keeps instants without their offsets.",
+        conditions: "A TIMESTAMP_TZ known to hold the UTC offset, +00:00, cast to TIMESTAMP_NTZ, DATE or TIME(9) (TIME as TO_TIME of its UTC wall time): from CONVERT_TIMEZONE('UTC', x) of two arguments or a cast of a DATE or naive timestamp in the UTC session, carried through columns, CTEs, subqueries, set operations and stored models, and chosen by COALESCE, NVL, IFF, CASE, MIN, MAX, LAG, LEAD, FIRST_VALUE or LAST_VALUE from such values or NULL; and a TIMESTAMP_LTZ, whose session zone is UTC, cast to TIMESTAMP_NTZ: its UTC wall time, then as a TIMESTAMP_NTZ cast; precision 7-9 relies on timestamp_range. A TIMESTAMP_TZ straight from CONVERT_TIMEZONE(zone, x) of two arguments, whose offset is its zone's at each instant, cast to TIMESTAMP_NTZ or DATE: its wall time in that zone, as CONVERT_TIMEZONE computes it. TIMESTAMP_TZ literals with explicit offsets, directly or through one simple CTE including VALUES, also cast to DATE, TIME(9) or TIMESTAMP_NTZ using their local clocks. Other zoned values of unknown offset are refused, since DuckDB keeps instants without their offsets.",
         failures: &[],
     },
     RuleSpec {
@@ -1838,7 +1838,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TIMESTAMP_TIME_RULE,
         constructs: &["fn:TO_TIME", "fn:TIME"],
-        conditions: "TO_TIME or TIME of a TIMESTAMP_NTZ, or of an explicit TIMESTAMP_TZ literal at its own offset, or of a TIMESTAMP_TZ known to hold the UTC offset (read as its UTC wall time), without a format: its wall-clock time of day with every fractional digit it holds, as TIME(9); NULL for NULL. TRY_TO_TIME of a timestamp and other zoned timestamps are refused.",
+        conditions: "TO_TIME or TIME of a TIMESTAMP_NTZ, or of an explicit TIMESTAMP_TZ literal at its own offset directly or through one simple CTE including VALUES, or of a TIMESTAMP_TZ known to hold the UTC offset (read as its UTC wall time), without a format: its wall-clock time of day with every fractional digit it holds, as TIME(9); NULL for NULL. TRY_TO_TIME of a timestamp and other zoned timestamps are refused.",
         failures: &[],
     },
     RuleSpec {
@@ -1969,7 +1969,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ZONED_PARTS,
         constructs: &["fn:DATE_PART", "fn:EXTRACT", "fn:HOUR", "fn:YEAR"],
-        conditions: "TIMESTAMP_TZ and TIMESTAMP_LTZ operands: EPOCH_SECOND and EPOCH_MILLISECOND of the instant, floored; other parts of a TIMESTAMP_LTZ, or of a TIMESTAMP_TZ known to hold the UTC offset, from its UTC wall time in the UTC session. Direct TIMESTAMP_TZ literals with explicit offsets supply local clock fields. Other parts of a TIMESTAMP_TZ, whose own offset DuckDB does not keep, refuse.",
+        conditions: "TIMESTAMP_TZ and TIMESTAMP_LTZ operands: EPOCH_SECOND and EPOCH_MILLISECOND of the instant, floored; other parts of a TIMESTAMP_LTZ, or of a TIMESTAMP_TZ known to hold the UTC offset, from its UTC wall time in the UTC session. TIMESTAMP_TZ literals with explicit offsets, directly or through one simple CTE including VALUES, supply local clock fields. Other parts of a TIMESTAMP_TZ, whose own offset DuckDB does not keep, refuse.",
         failures: &[],
     },
     RuleSpec {

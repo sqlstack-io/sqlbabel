@@ -17,8 +17,73 @@ const ORDERED: &str = "SELECT id, amount * 2 AS doubled FROM raw.shop.orders ORD
 const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
 
 #[test]
+fn given_a_projected_offset_literal_when_running_in_both_modes_then_exact_reads_need_no_permissions()
+ {
+    let test_cases = [
+        ValueTestCase {
+            description: "local year",
+            sql: "YEAR(z)",
+            expected_value: "2025",
+        },
+        ValueTestCase {
+            description: "zoned instant",
+            sql: "z",
+            expected_value: "2025-01-01 00:15:00+00",
+        },
+        ValueTestCase {
+            description: "local time",
+            sql: "TO_TIME(z)",
+            expected_value: "00:15:00",
+        },
+        ValueTestCase {
+            description: "instant comparison",
+            sql: "z = z",
+            expected_value: "true",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!(
+            "WITH t AS (SELECT '2025-01-01 00:15:00 +00:00'::TIMESTAMP_TZ AS z) \
+             SELECT {} AS v FROM t",
+            test_case.sql
+        );
+        for flags in [&["--no-config"][..], &["--no-config", "--strict"]] {
+            let outcome = project_run(&[], &sql, flags);
+            assert_eq!(
+                outcome.exit_code,
+                Some(0),
+                "{} {flags:?}: {}",
+                test_case.description,
+                outcome.stderr
+            );
+            assert_eq!(
+                outcome.stdout,
+                format!("V\n{}\n", test_case.expected_value),
+                "{} {flags:?}",
+                test_case.description
+            );
+            assert!(
+                !outcome.stderr.contains("known difference"),
+                "{} {flags:?}: {}",
+                test_case.description,
+                outcome.stderr
+            );
+        }
+    }
+}
+
+#[test]
 fn given_fixtures_when_running_a_query_then_it_prints_the_rows_and_checks_them_against_expect() {
     let test_cases = [
+        RunTestCase {
+            description: "strict mode refuses a projected instant one nanosecond past the second",
+            files: &[],
+            sql: "WITH t AS (SELECT '2025-01-01 00:15:00.000000001 +00:00'::TIMESTAMP_TZ AS z) SELECT z AS v FROM t",
+            flags: &["--no-config", "--strict"],
+            expected_exit: Some(1),
+            expected_stdout: "",
+            expected_stderr_mention: "Zoned timestamps finer than a microsecond",
+        },
         RunTestCase {
             description: "a projected nullable constant set needs both permissions",
             files: &[ProjectFile {

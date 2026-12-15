@@ -83,6 +83,7 @@ fn collected_conversion(
         options,
         ctes: Vec::new(),
         cte_sql: Vec::new(),
+        clock_columns: Vec::new(),
         table_calls: &tracks.table_calls,
         locator: &locator,
         typed: &typed,

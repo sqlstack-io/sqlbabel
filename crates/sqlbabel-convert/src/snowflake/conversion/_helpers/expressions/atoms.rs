@@ -13,7 +13,7 @@ use sqlbabel_semantics::snowflake::typing::main::literal_digits::literal_digits;
 use sqlbabel_semantics::snowflake::typing::main::number_literal::number_literal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
+use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, explicit_clock};
 use crate::snowflake::conversion::_helpers::expressions::scalar::{
     convert_expression, convert_held,
 };
@@ -56,6 +56,9 @@ pub(crate) fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
             site.context
                 .typed
                 .read((emitted.untainted, emitted.sourced));
+            if let Some((_, clock)) = site.context.clock_columns.iter().find(|(column, _)| *column == name) {
+                return explicit_clock(emitted, clock, site.context);
+            }
             if emitted.data_type == SnowflakeType::Null && collecting() {
                 guessed();
             }
