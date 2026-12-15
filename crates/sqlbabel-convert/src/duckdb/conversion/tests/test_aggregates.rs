@@ -10,6 +10,55 @@ const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST('a' AS VARCHAR) 
 const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, 'a' AS g, 3 AS x, 1.5 AS d), STRUCT(2, 'a', CAST(NULL AS INT64), CAST(NULL AS FLOAT64)), STRUCT(3, 'b', -7, 0.5)])) ";
 
 #[test]
+fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contribute() {
+    let options = DuckdbOptions {
+        statistic_rounding: true,
+        ..DuckdbOptions::default()
+    };
+    let test_cases = [
+        ConvertTestCase {
+            description: "a NULL response removes the corresponding predictor from the variance",
+            query: "SELECT regr_slope(d, ordinal) AS r FROM input",
+            expected_sql: "SELECT IEEE_DIVIDE(COVAR_POP(d, CAST(ordinal AS FLOAT64)), VAR_POP(IF((d) IS NULL, NULL, CAST(ordinal AS FLOAT64)))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "sem divides the population standard deviation by the square root of the non-null count",
+            query: "SELECT sem(d) AS r FROM input",
+            expected_sql: "SELECT SAFE_DIVIDE(STDDEV_POP(d), SQRT(COUNT(d))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "compensated sums use the target's ordinary sum only when allowed",
+            query: "SELECT fsum(d) AS r FROM input",
+            expected_sql: "SELECT SUM(d) AS r FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{FIXTURE}{}", test_case.query);
+        assert!(
+            analyze(&sql, DuckdbOptions::default()).is_err(),
+            "{}",
+            test_case.description
+        );
+        let converted = analyze(&sql, options)
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            converted
+                .provenance
+                .divergences
+                .contains_key("statistic_rounding"),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_keep_duckdbs_rows() {
     let test_cases = [
         ConvertTestCase {

@@ -274,6 +274,10 @@ impl DuckdbType {
 /// What the caller lets a DuckDB conversion rely on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct DuckdbOptions {
+    /// Accept any order for unordered list aggregates and list set operations.
+    pub list_any_order: bool,
+    /// Accept BigQuery's floating-point accumulation for statistical aggregates.
+    pub statistic_rounding: bool,
     /// Write `lower` and `upper` as BigQuery's LOWER and UPPER with no guard, accepting BigQuery's case for the rare characters the engines map differently.
     pub case_mapping: bool,
     /// Read JSON numbers with the text they are stored as, where DuckDB re-prints them.

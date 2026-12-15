@@ -80,7 +80,8 @@ use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
 use sqlbabel_convert::duckdb::conversion::constants::{
     CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
-    JSON_NUMBER_TEXT_DIVERGENCE, LOWER_DIFFERENT_CHARACTERS, UPPER_DIFFERENT_CHARACTERS,
+    JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, STATISTIC_ROUNDING,
+    UPPER_DIFFERENT_CHARACTERS,
 };
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
@@ -1036,6 +1037,8 @@ pub(crate) fn duckdb_report(
         ),
     )?;
     let options = DuckdbOptions {
+        list_any_order: !choices.refused.contains(LIST_ANY_ORDER),
+        statistic_rounding: !choices.refused.contains(STATISTIC_ROUNDING),
         case_mapping: !choices.refused.contains(CASE_MAPPING_DIVERGENCE),
         json_number_text: !choices.refused.contains(JSON_NUMBER_TEXT_DIVERGENCE),
         view: arguments.view,

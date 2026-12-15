@@ -375,6 +375,8 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [JSON number reads raise on a few doubles BigQuery cannot print as DuckDB does](#json_number_raise) | `json_number_raise` | allowed | an error |
 | [Plain JSON reads keep each number's text as stored](#json_number_text) | `json_number_text` | refused | a different value |
 | [lower and upper raise on a few rare characters](#case_raise) | `case_raise` | allowed | an error |
+| [BigQuery chooses the order of list elements](#list_any_order) | `list_any_order` | refused | a different value |
+| [Grouped statistics use BigQuery's rounding](#statistic_rounding) | `statistic_rounding` | refused | a different value |
 | [Plain LOWER and UPPER map a few rare characters differently](#case_mapping) | `case_mapping` | refused | a different value |
 | [A few DOUBLE values raise when written as text](#double_text_raise) | `double_text_raise` | allowed | an error |
 | [Grapheme functions and reverse raise on joined characters](#grapheme_raise) | `grapheme_raise` | allowed | an error |
@@ -562,6 +564,24 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Fine when:** The text holds none of the rare characters, as most text does not.
 - **Wrong when:** The text holds one: the converted SQL raises an error where DuckDB returns a value, never a different value.
 - **Details:** The guard tests a short class of code points that holds every character the engines map differently; the few extra characters it holds only raise and never change a value. Set case_mapping = true under [allow] in sqlbabel.toml to write BigQuery's LOWER and UPPER instead.
+
+### `list_any_order`
+
+**BigQuery chooses the order of list elements.** Refused by default.
+
+- **What differs:** DuckDB collects rows in input order and reads distinct or shared elements in hash table order. BigQuery can return those elements in any order.
+- **Fine when:** Only membership matters or you sort the result before reading it.
+- **Wrong when:** You read an element by position: BigQuery can return a different element, with no error.
+- **Details:** Set list_any_order = true under [allow] for list and array_agg without ORDER BY, list_distinct and list_intersect. An explicit ORDER BY still applies.
+
+### `statistic_rounding`
+
+**Grouped statistics use BigQuery's rounding.** Refused by default.
+
+- **What differs:** BigQuery can combine rows in a different order. It uses ordinary SUM and AVG where DuckDB's fsum and favg compensate for rounding.
+- **Fine when:** The inputs are well scaled and the calculation tolerates rounding.
+- **Wrong when:** Large values cancel or the variance is tiny: BigQuery can return a different value, with no error.
+- **Details:** Set statistic_rounding = true under [allow] to use BigQuery's statistics. Regression uses only pairs where both inputs are present. With extreme inputs, intermediate products can overflow and raise an error.
 
 ### `case_mapping`
 

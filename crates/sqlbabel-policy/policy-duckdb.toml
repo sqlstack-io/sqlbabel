@@ -310,6 +310,20 @@ reason = "DuckDB's lower and upper map a few rare characters differently from Bi
 kept_under_strict = true
 native_errors = ["DuckDB and BigQuery lowercase this character differently*", "DuckDB and BigQuery uppercase this character differently*"]
 
+[divergences.list_any_order]
+constructs = ["fn:list", "fn:array_agg", "fn:list_distinct", "fn:array_distinct", "fn:list_intersect", "fn:array_intersect"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "Allowed, BigQuery chooses the element order for list and array_agg without ORDER BY and for distinct and intersect on lists. DuckDB uses input order or hash table order instead."
+
+[divergences.statistic_rounding]
+constructs = ["fn:corr", "fn:covar_pop", "fn:covar_samp", "fn:stddev", "fn:stddev_pop", "fn:stddev_samp", "fn:variance", "fn:var_pop", "fn:var_samp", "fn:sem", "fn:fsum", "fn:sumkahan", "fn:kahan_sum", "fn:favg", "fn:geomean", "fn:geometric_mean", "fn:regr_slope", "fn:regr_intercept", "fn:regr_r2", "fn:regr_sxx", "fn:regr_syy", "fn:regr_sxy"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "Allowed, grouped statistics use BigQuery's floating-point aggregates. The order of addition can change results, especially where large values cancel. BigQuery uses ordinary SUM and AVG in place of DuckDB's compensated sums and averages."
+
 [divergences.case_mapping]
 constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
 replay = "warn"

@@ -300,6 +300,28 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "list_any_order",
+        title: "BigQuery chooses the order of list elements",
+        differs: "DuckDB collects rows in input order and reads distinct or shared elements in hash table order. BigQuery can return those elements in any order.",
+        details: Some(
+            "Set list_any_order = true under [allow] for list and array_agg without ORDER BY, list_distinct and list_intersect. An explicit ORDER BY still applies.",
+        ),
+        fine_when: "Only membership matters or you sort the result before reading it.",
+        wrong_when: "You read an element by position: BigQuery can return a different element, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "statistic_rounding",
+        title: "Grouped statistics use BigQuery's rounding",
+        differs: "BigQuery can combine rows in a different order. It uses ordinary SUM and AVG where DuckDB's fsum and favg compensate for rounding.",
+        details: Some(
+            "Set statistic_rounding = true under [allow] to use BigQuery's statistics. Regression uses only pairs where both inputs are present. With extreme inputs, intermediate products can overflow and raise an error.",
+        ),
+        fine_when: "The inputs are well scaled and the calculation tolerates rounding.",
+        wrong_when: "Large values cancel or the variance is tiny: BigQuery can return a different value, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "case_mapping",
         title: "Plain LOWER and UPPER map a few rare characters differently",
         differs: "Allowed, lower and upper convert to BigQuery's LOWER and UPPER with no guard. \

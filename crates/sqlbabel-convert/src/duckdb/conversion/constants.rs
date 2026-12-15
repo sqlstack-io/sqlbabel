@@ -196,7 +196,11 @@ pub const IN_KIND: &str = "in";
 pub const CURRENT_ROW_BOUND: &str = "CurrentRow";
 /// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
-/// The statistics DuckDB accumulates in floating point in an order of its own, also as `list_` and `array_` functions of a list's elements; BigQuery publishes no order for its counterparts, so no rule converts them.
+/// The caller accepts any order for lists without explicit ordering.
+pub const LIST_ANY_ORDER: &str = "list_any_order";
+/// The caller accepts BigQuery's floating-point accumulation for grouped statistics.
+pub const STATISTIC_ROUNDING: &str = "statistic_rounding";
+/// Statistics with engine-specific accumulation, including their list and array variants.
 pub const STATISTICS: &[&str] = &[
     "corr",
     "covar_pop",
