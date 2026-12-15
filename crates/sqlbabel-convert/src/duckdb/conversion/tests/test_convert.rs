@@ -1274,6 +1274,12 @@ fn given_a_function_bigquery_computes_only_in_javascript_when_converted_then_set
             expected_helpers: &["sqlbabel_json_members"],
         },
         JavascriptTestCase {
+            description: "a merge keeps a NULL left document and containment returns a boolean",
+            query: r#"SELECT json_merge_patch(NULL, CAST('{"a":null}' AS JSON)) AS r, json_contains(CAST('[1]' AS JSON), CAST('1.0' AS JSON)) AS s FROM input"#,
+            expected_sql: r#"SELECT sqlbabel_json_pair(CAST(NULL AS STRING), '{"a":null}', 'merge_patch') AS r, CAST(sqlbabel_json_pair('[1]', '1.0', 'contains') AS BOOL) AS s FROM input"#,
+            expected_helpers: &["sqlbabel_json_pair"],
+        },
+        JavascriptTestCase {
             description: "gcd and its alias over INTEGER and BIGINT columns call one helper, defined once",
             query: "SELECT gcd(i, b) AS r, greatest_common_divisor(b, i) AS s FROM input",
             expected_sql: "SELECT sqlbabel_gcd(i, b) AS r, sqlbabel_gcd(b, i) AS s FROM input",
