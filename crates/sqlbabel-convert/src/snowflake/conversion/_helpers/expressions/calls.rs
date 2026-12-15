@@ -655,12 +655,30 @@ impl AggregateCall<'_> {
                 "AVG(DISTINCT) of a NUMBER, which Snowflake types with 3 more decimal places, not 6, and no recording shows how it rounds".to_owned(),
             ));
         }
-        let total = sum_type(argument.data_type, self.site.context, "avg").map_err(refuse)?;
         let data_type = match self.framed {
             true => framed_average(argument.data_type, log),
             false => average(argument.data_type, log),
         }
         .map_err(refuse)?;
+        if argument.data_type == SnowflakeType::Float {
+            if flag(self.payload, "distinct") {
+                return Err(refuse(
+                    "AVG(DISTINCT) of a FLOAT has no proven conversion".to_owned(),
+                ));
+            }
+            diverge(
+                self.site.context,
+                FLOAT_SUM_ORDER,
+                &function_construct(AVG_NAME),
+            )?;
+            let total = exact_float_sum(&argument.sql, "", &self.over, log);
+            let count = format!("count({}){}", argument.sql, self.over);
+            return Ok(Emitted::new(
+                format!("({total} / nullif({count}, 0))"),
+                data_type,
+            ));
+        }
+        let total = sum_type(argument.data_type, self.site.context, "avg").map_err(refuse)?;
         let SnowflakeType::Number { precision, scale } = total else {
             return Err(refuse(format!(
                 "AVG of {} has no exact conversion",
@@ -770,9 +788,6 @@ fn sum_type(
             .map_err(|refusal| refusal.reason)?;
             sum(argument, context.log)
         }
-        SnowflakeType::Float => Err(
-            "SUM of FLOAT depends on summation order, which the engines do not share".to_owned(),
-        ),
         other => sum(other, context.log),
     }
 }

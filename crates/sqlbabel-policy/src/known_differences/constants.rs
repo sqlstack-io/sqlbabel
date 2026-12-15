@@ -374,7 +374,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "Snowflake gives 0.1 + 0.2 + 0.3 as 0.6 and 1e16 + 1 - 1e16 as 0, neither \
                        in input order nor exactly. The converted SQL sums only where every order \
                        gives the exact total: values that are whole multiples of one power of \
-                       two, with a small enough total. SUM, VARIANCE, STDDEV and the COVAR \
+                       two, with a small enough total. SUM, AVG, VARIANCE, STDDEV and the COVAR \
                        functions are affected.",
         ),
         fine_when: "Every order of addition gives the exact total.",

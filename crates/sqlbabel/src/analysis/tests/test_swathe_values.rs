@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "AVG skips NULLs in both the exact sum and the count",
+            sql: "SELECT AVG(column1::FLOAT) AS a FROM VALUES (1),(NULL),(3)",
+            expected_outcome: Ok("2.0"),
+        },
+        FirstValueTestCase {
+            description: "an order-dependent average cannot decide a threshold predicate",
+            sql: "SELECT AVG(column1::FLOAT) > 0.2::FLOAT AS a FROM VALUES (0.1),(0.2),(0.3)",
+            expected_outcome: Err("float_sum_order"),
+        },
+        FirstValueTestCase {
+            description: "a running average counts only rows in its frame",
+            sql: "SELECT AVG(column1::FLOAT) OVER (ORDER BY column1 ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS a FROM VALUES (1),(2),(4) ORDER BY column1 DESC",
+            expected_outcome: Ok("3.0"),
+        },
+        FirstValueTestCase {
             description: "SUM of FLOAT multiples of a power of two adds exactly in any order",
             sql: "SELECT SUM(x) AS s FROM (SELECT 1.5::FLOAT AS x UNION ALL SELECT 2.25::FLOAT \
                   UNION ALL SELECT -0.5::FLOAT) AS t",
