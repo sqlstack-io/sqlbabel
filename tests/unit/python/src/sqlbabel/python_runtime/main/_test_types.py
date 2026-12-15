@@ -62,3 +62,17 @@ class RuntimeExtraTestCase:
     description: str
     extra: str
     expected_requirements: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class PartitionTestCase:
+    description: str
+    lines: str
+    expected_keys: list[str | None]
+
+
+@dataclass(frozen=True)
+class TableErrorTestCase:
+    description: str
+    expected_cause: type[Exception]
+    expected_columns: str

@@ -13,6 +13,7 @@ import sqlbabel
 from sqlbabel import Conversion, ConvertOptions, Diagnostic
 from tests.unit.python.src.sqlbabel.api.main._test_types import (
     AllowTestCase,
+    AverageTestCase,
     BindCheckTestCase,
     BoundSqliteTestCase,
     CommandLineTestCase,
@@ -739,38 +740,36 @@ def test_given_an_outer_column_in_a_join_condition_when_converted_then_it_keeps_
     assert typed(connection.execute(conversion.sql).fetchall()) == typed(test_case.expected_rows)
 
 
-def test_decimal_average_binds_aggregates_before_the_quotient_lambda() -> None:
-    # DuckDB #27720: putting this COUNT inside the SUM's lambda fails during optimization.
-    with duckdb.connect() as connection:
-        assert connection.execute("""
-            SELECT list_transform([struct_pack(n := sum(i),
-                   d := count(list_transform([i], lambda k: k)[1]))],
-                   lambda a: a['n'] // a['d'])[1] AS v FROM range(3) t(i)
-        """).fetchall() == [(1,)]
-
-
 @pytest.mark.parametrize(
-    ("tail", "expected"),
-    [
-        ("", [(Decimal("1.87500000"),)]),
-        ("WHERE column1 IS NULL", [(None,)]),
-        ("WHERE FALSE", [(None,)]),
-        ("GROUP BY column1 IS NULL ORDER BY a NULLS LAST", [(Decimal("1.87500000"),), (None,)]),
-    ],
+    "test_case",
+    (
+        AverageTestCase(
+            description="decimal quotient", tail="", expected_rows=[(Decimal("1.87500000"),)]
+        ),
+        AverageTestCase(
+            description="all null", tail="WHERE column1 IS NULL", expected_rows=[(None,)]
+        ),
+        AverageTestCase(description="empty", tail="WHERE FALSE", expected_rows=[(None,)]),
+        AverageTestCase(
+            description="grouped",
+            tail="GROUP BY column1 IS NULL ORDER BY a NULLS LAST",
+            expected_rows=[(Decimal("1.87500000"),), (None,)],
+        ),
+    ),
+    ids=lambda case: case.description,
 )
-def test_conditional_decimal_average_with_a_lambda_conversion(
-    tail: str,
-    expected: list[tuple[Decimal | None]],
+def test_given_conditional_decimal_average_when_executed_then_bind_aggregates_before_lambdas(
+    test_case: AverageTestCase,
 ) -> None:
-    conversion = sqlbabel.convert(
+    conversion: Conversion = sqlbabel.convert(
         sql=f"""SELECT AVG(CASE WHEN column1 IS NOT NULL THEN TO_NUMBER(column1,10,2) END) AS a
-                FROM VALUES ('1.25'),('2.50'),(NULL) {tail}""",
+                FROM VALUES ('1.25'),('2.50'),(NULL) {test_case.tail}""",
         options=ConvertOptions(no_config=True),
     )
     assert conversion.converted, conversion.rendered
     with duckdb.connect() as connection:
         for macro in conversion.macros:
             connection.execute(macro)
-        rows = connection.execute(conversion.sql).fetchall()
-        assert rows == expected
+        rows: list[tuple[Decimal | None]] = connection.execute(conversion.sql).fetchall()
+        assert rows == test_case.expected_rows
         assert all(value is None or value.as_tuple().exponent == -8 for (value,) in rows)

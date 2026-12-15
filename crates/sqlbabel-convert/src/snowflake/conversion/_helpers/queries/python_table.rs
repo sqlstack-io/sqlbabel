@@ -31,13 +31,14 @@ pub(super) fn unsupported(reason: &str) -> Refusal {
 
 pub(super) struct Partitioned<'a> {
     name: String,
-    join: &'a Value,
+    join: &'a Payload,
     alias: &'a Value,
     over: Option<&'a Payload>,
     call: &'a Payload,
 }
 
 pub(super) fn partitioned<'a>(join: &'a Value, context: &Context<'_>) -> Option<Partitioned<'a>> {
+    let join = join.as_object()?;
     let source = join.get("this")?;
     let alias = source.get("alias").unwrap_or(source);
     let wrapper = alias.get("this").unwrap_or(source).get("function")?;
@@ -59,7 +60,8 @@ pub(super) fn partitioned<'a>(join: &'a Value, context: &Context<'_>) -> Option<
             call,
             (context.schema, context.options.current_database.as_ref()),
         )?;
-        (key.ok()?, call)
+        let Ok(key) = key else { return None };
+        (key, call)
     } else {
         let call = body.get("function")?.as_object()?;
         (call.get("name")?.as_str()?.to_ascii_uppercase(), call)
@@ -101,15 +103,15 @@ impl Partitioned<'_> {
             .over
             .ok_or_else(|| unsupported("missing OVER (PARTITION BY ...)"))?;
         let keys = list(over, "partition_by");
-        if self.join["kind"] != "Cross"
+        if !matches!(self.join.get("kind").and_then(Value::as_str), Some("Cross"))
+            || self
+                .alias
+                .get("column_aliases")
+                .and_then(Value::as_array)
+                .is_some_and(|names| !names.is_empty())
             || keys.is_empty()
             || require_understood(over, &["partition_by"], &construct).is_err()
-            || require_understood(
-                self.join.as_object().unwrap(),
-                &["kind", "this"],
-                &construct,
-            )
-            .is_err()
+            || require_understood(self.join, &["kind", "this"], &construct).is_err()
         {
             return Err(unsupported(
                 "expected CROSS JOIN with a simple PARTITION BY",
@@ -120,6 +122,9 @@ impl Partitioned<'_> {
             .get("alias")
             .and_then(identifier_name)
             .ok_or_else(|| unsupported("expected a table alias"))?;
+        if alias.eq_ignore_ascii_case(&relations[0].alias) {
+            return Err(unsupported("expected distinct table aliases"));
+        }
         let args = list(self.call, "args");
         if keys
             .iter()
@@ -136,9 +141,9 @@ impl Partitioned<'_> {
             context,
             placement: Placement::ROW,
         };
-        let mut partition_keys = Vec::new();
-        let mut columns = Vec::new();
-        let mut selected = Vec::new();
+        let mut partition_keys: Vec<String> = Vec::new();
+        let mut columns: Vec<ColumnSpec> = Vec::new();
+        let mut selected: Vec<String> = Vec::new();
         for (index, key) in keys.iter().enumerate() {
             let emitted = convert_expression(key, site).map_err(|e| unsupported(&e.reason))?;
             let column = identifier_name(&key["column"]["name"])
@@ -166,7 +171,6 @@ impl Partitioned<'_> {
         let arguments = signature(&spec.arguments)?;
         let returns = signature(outputs)?;
         rely_on_python(&name, &construct, context)?;
-        // Later sibling CTEs must not change the identity of the same lifted input.
         let input = source
             .get("table")
             .ok_or_else(|| unsupported("expected a table or CTE"))?;
@@ -203,7 +207,7 @@ impl Partitioned<'_> {
             relation
         };
         let input = &mut relations[0];
-        let mut projected = Vec::new();
+        let mut projected: Vec<String> = Vec::new();
         for col in &mut input.columns {
             let value = if let Some(index) = partition_keys.iter().position(|key| key == &col.name)
             {

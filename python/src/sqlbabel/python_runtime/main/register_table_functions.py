@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from sqlbabel.python_runtime._helpers.crossing import is_whole_number, scalar_result
+from sqlbabel.python_runtime._helpers.crossing import is_whole_number
+from sqlbabel.python_runtime._helpers.table_rows import table_rows
 from sqlbabel.python_runtime.constants import PINNED_DUCKDB_VERSION
 from sqlbabel.python_runtime.exceptions import (
     RegistrationError,
-    TableColumnsError,
     TableHandlerError,
 )
 from sqlbabel.python_runtime.types import Handler
@@ -32,10 +31,10 @@ def register_table_functions(
         arguments: list[tuple[str, str]] = function["arguments"]
         returns: list[tuple[str, str]] = function["returns"]
         keys: list[str] = function["partition_keys"]
-        result = connection.execute(function["argument_query"])
+        result: Any = connection.execute(function["argument_query"])
         partitions: dict[tuple[Any, ...], dict[str, list[Any]]] = {}
         for row in result.fetchall():
-            key = row[: len(keys)]
+            key: tuple[Any, ...] = row[: len(keys)]
             if key not in partitions:
                 partitions[key] = {column: [] for column, _ in arguments}
             for (column, kind), value in zip(arguments, row[len(keys) :], strict=True):
@@ -44,39 +43,19 @@ def register_table_functions(
                 )
 
         output: list[tuple[Any, ...]] = []
-        expected = [column for column, _ in returns]
         for key, columns in partitions.items():
             try:
-                frame = handlers[name](columns)
+                frame: Any = handlers[name](columns)
             except Exception as error:
                 raise TableHandlerError(f"function {name}: {error}") from error
-            actual = list(frame.columns)
-            if Counter(actual) != Counter(expected):
-                missing = [column for column in expected if column not in actual]
-                extra = [column for column in actual if column not in expected]
-                repeated = [column for column, count in Counter(actual).items() if count > 1]
-                raise TableColumnsError(
-                    f"function {name}: missing {missing}, extra {extra}, repeated {repeated}"
-                )
-            ordered = frame[expected]
-            rows = (
-                ordered.iter_rows()
-                if hasattr(ordered, "iter_rows")
-                else ordered.itertuples(index=False, name=None)
-            )
-            for values in rows:
-                checked = tuple(
-                    scalar_result(result=value, returns=kind)
-                    for value, (_, kind) in zip(values, returns, strict=True)
-                )
-                output.append(key + checked)
+            output.extend(key + row for row in table_rows(name=name, frame=frame, returns=returns))
 
-        relation = '"' + function["relation"].replace('"', '""') + '"'
-        fields = [f'"__key_{i}" {result.description[i][1]}' for i in range(len(keys))]
+        relation: str = '"' + function["relation"].replace('"', '""') + '"'
+        fields: list[str] = [f'"__key_{i}" {result.description[i][1]}' for i in range(len(keys))]
         for column, kind in returns:
-            identifier = column.replace('"', '""')
+            identifier: str = column.replace('"', '""')
             fields.append(f'"{identifier}" {duckdb.sqltype(kind)}')
-        connection.execute(f"CREATE TEMP TABLE {relation} ({', '.join(fields)})")
+        connection.execute(f"CREATE OR REPLACE TEMP TABLE {relation} ({', '.join(fields)})")
         if output:
-            placeholders = ", ".join("?" for _ in fields)
+            placeholders: str = ", ".join("?" for _ in fields)
             connection.executemany(f"INSERT INTO {relation} VALUES ({placeholders})", output)

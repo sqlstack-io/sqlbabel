@@ -662,6 +662,7 @@ impl AggregateCall<'_> {
         Ok(Emitted::new(sql, data_type))
     }
 
+    /// Bind SUM and COUNT outside quotient lambdas so their arguments can contain lambdas.
     fn average(&self) -> Result<Emitted, Refusal> {
         let log = self.site.context.log;
         let _rule = log.rule(AVERAGE);
@@ -700,8 +701,6 @@ impl AggregateCall<'_> {
             log,
         )
         .map_err(refuse)?;
-        // DuckDB #27720: an aggregate inside a lambda cannot itself contain a lambda.
-        // Bind both aggregates together before the quotient introduces its own lambdas.
         let (divided, guarded) = exact_decimal_divide(
             ("a['n']", precision, scale),
             ("a['d']", COUNT_PRECISION, 0),

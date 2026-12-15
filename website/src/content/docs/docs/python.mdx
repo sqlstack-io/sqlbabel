@@ -170,6 +170,35 @@ describes. DuckDB reports it as an invalid input error:
 Invalid Input Error: Python exception occurred while executing the UDF: CrossingError: 'python_value_crossing: a Python int 7 returned as VARCHAR'
 ```
 
+### Running a table function per partition
+
+Declare `returns` as ordered column pairs, such as `[["group_id", "STRING"], ["total", "INTEGER"]]`,
+and set `python_runtime=True` in `ConvertOptions`. Use one input table or CTE and pass its columns
+directly to the function and `PARTITION BY`:
+
+```sql
+SELECT t.group_id, t.total
+FROM lines l CROSS JOIN TABLE(totals(l.group_id, l.qty) OVER (PARTITION BY l.group_id)) t
+```
+
+After installing the scalar functions and macros, run this before executing `conversion.sql`:
+
+```python
+sqlbabel.register_table_functions(
+    connection=connection,
+    functions=conversion.report["python_table_functions"],
+    handlers={"TOTALS": totals},
+)
+```
+
+`totals` receives a dictionary of lists keyed by the declared argument names. Return a pandas or
+Polars frame with each declared column exactly once. SQLBabel calls the handler once per partition,
+including a NULL key, and skips empty inputs. Sort the frame yourself if order matters. In the
+joined rows, only partition keys keep their input values. Other input columns are NULL.
+
+`TableColumnsError` lists missing, extra and repeated columns. `TableHandlerError` keeps the
+handler's exception in `__cause__`.
+
 ## Diagnostics
 
 `Diagnostic` has `code`, `name`, `alias`, `severity`, `message`, `span`, `label`, `notes` and
