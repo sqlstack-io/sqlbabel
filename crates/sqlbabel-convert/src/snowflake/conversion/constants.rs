@@ -464,6 +464,8 @@ pub const STORAGE_SUFFIX_PATTERN: &str = r"\[.*\]$";
 pub const VARIANT_INSPECT: &str = "rule.variant_inspect";
 /// Casts of a VARIANT to scalar types.
 pub const VARIANT_CAST: &str = "rule.variant_cast";
+/// A direct scalar read of a structured JSON cast.
+pub const STRUCTURED_READ: &str = "rule.structured_read";
 /// TO_VARCHAR of a VARIANT.
 pub const VARIANT_TO_VARCHAR: &str = "rule.variant_to_varchar";
 /// The one text function recordings show writing a VARIANT.

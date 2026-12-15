@@ -9,8 +9,9 @@ use sqlbabel_diagnostics::failures::constants::{
     INVALID_WEEKDAY, INVALID_WKB, INVALID_WKT, JSON_NOT_PARSED, KEY_EXISTS_FAILURES,
     LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED,
     NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, RANGE_STEP_FAILURES,
-    REGEXP_PARAMETER_FAILURES, STRING_TOO_LONG, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH,
-    TIMESTAMP_NOT_RECOGNIZED, VARIANT_NOT_CAST, ZONE_FAILURES,
+    REGEXP_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES, TIME_TEXT_FAILURES,
+    TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST,
+    ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
@@ -46,12 +47,12 @@ use crate::snowflake::conversion::constants::{
     PERCENTILE_RULE, PERIOD_RULE, PIVOT_RULE, POSITIONAL_COLUMN, POWER_RULE, PROJECT_FUNCTION_CALL,
     PROJECT_TABLE_FUNCTION, QUALIFY, REDUCE_RULE, REGEXP, REGEXP_COLUMN_PATTERN, REGEXP_COUNTING,
     REGEXP_PARAMETERS, REGEXP_POSIX_SPACE, REGRESSION_PAIR, ROUNDING, SCALAR_SUBQUERY, SELECT,
-    SET_OPERATION, SIGN_RULE, SPLIT_RULE, SPLIT_TO_TABLE_RULE, STAR, SUM, SUM_FLOAT,
-    SYSTEM_TYPE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_AFFIX, TEXT_BRANCHES, TEXT_CHR, TEXT_CONTAINS,
-    TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_NUMBER_COMPARISON, TEXT_PAD,
-    TEXT_POSITION, TEXT_REPEAT, TEXT_REPLACE, TEXT_SCALAR, TEXT_SEARCH_POSITION, TEXT_SHA2,
-    TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TEXT_TRANSLATE, TIME_ARITHMETIC, TIME_CAST,
-    TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_TIME_RULE, TO_ARRAY_RULE,
+    SET_OPERATION, SIGN_RULE, SPLIT_RULE, SPLIT_TO_TABLE_RULE, STAR, STRUCTURED_READ, SUM,
+    SUM_FLOAT, SYSTEM_TYPE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_AFFIX, TEXT_BRANCHES, TEXT_CHR,
+    TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_NUMBER_COMPARISON,
+    TEXT_PAD, TEXT_POSITION, TEXT_REPEAT, TEXT_REPLACE, TEXT_SCALAR, TEXT_SEARCH_POSITION,
+    TEXT_SHA2, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TEXT_TRANSLATE, TIME_ARITHMETIC,
+    TIME_CAST, TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_TIME_RULE, TO_ARRAY_RULE,
     TO_BOOLEAN_RULE, TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, TO_VARIANT_RULE, TRIM, UNARY_PLUS,
     UNION_BY_NAME, USER_OVERRIDE_RULE, UTC_OFFSET_ARITHMETIC, VALUE_AT_EXTREME_KEY, VALUES_ROWS,
     VARIANCE_FLOAT_RULE, VARIANCE_RULE, VARIANT_CAST, VARIANT_COMPUTED_GET, VARIANT_EQUALITY,
@@ -859,23 +860,22 @@ pub const RULES: &[RuleSpec] = &[
         failures: &[],
     },
     RuleSpec {
+        id: STRUCTURED_READ,
+        constructs: &[
+            "node:cast",
+            "node:subscript",
+            "node:j_s_o_n_extract",
+            "fn:ARRAY_SIZE",
+            "fn:MAP_SIZE",
+        ],
+        conditions: "Direct reads of PARSE_JSON cast to structured ARRAY, MAP or OBJECT with VARCHAR or NUMBER(38,0) leaves. A literal key or index returns a typed scalar, JSON null becomes SQL NULL and size counts null elements. All values must fit the cast, including unselected fields. ARRAY(VARCHAR) through ARRAY to VARCHAR writes undefined for SQL NULL. Unverified number spellings raise json_fidelity. Structured results cannot cross a projection.",
+        failures: STRUCTURED_FAILURES,
+    },
+    RuleSpec {
         id: VARIANT_CAST,
         constructs: &["node:cast"],
         conditions: "A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
-        failures: &[
-            FailureMode {
-                kind: ErrorKind::VariantCast,
-                snowflake: &[VARIANT_NOT_CAST],
-            },
-            FailureMode {
-                kind: ErrorKind::NumericOverflow,
-                snowflake: &[NUMBER_OUT_OF_RANGE],
-            },
-            FailureMode {
-                kind: ErrorKind::StringTooLong,
-                snowflake: &[STRING_TOO_LONG],
-            },
-        ],
+        failures: VARIANT_CAST_FAILURES,
     },
     RuleSpec {
         id: DECIMAL_EPOCH_RULE,

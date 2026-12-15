@@ -24,6 +24,7 @@ pub(crate) mod semi_structured;
 pub(crate) mod spellings;
 pub(crate) mod statistics;
 pub(crate) mod strings;
+pub(crate) mod structured;
 pub(crate) mod temporal;
 pub(crate) mod temporal_functions;
 pub(crate) mod text_functions;

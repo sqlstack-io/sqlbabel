@@ -98,6 +98,16 @@ pub const VARIANT_NOT_CAST: SnowflakeCode = SnowflakeCode {
     errno: 100_071,
     sqlstate: "22000",
 };
+/// An element of a structured array violates NOT NULL.
+pub const NULL_ELEMENT: SnowflakeCode = SnowflakeCode {
+    errno: 100_072,
+    sqlstate: "22000",
+};
+/// The JSON value does not fit the structured target schema.
+pub const STRUCTURED_MISMATCH: SnowflakeCode = SnowflakeCode {
+    errno: 220_000,
+    sqlstate: "22000",
+};
 /// String is too long and would be truncated.
 pub const STRING_TOO_LONG: SnowflakeCode = SnowflakeCode {
     errno: 100_078,
@@ -249,6 +259,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (JSON_NOT_PARSED, ErrorKind::JsonParse),
     (XML_NOT_PARSED, ErrorKind::XmlParse),
     (VARIANT_NOT_CAST, ErrorKind::VariantCast),
+    (NULL_ELEMENT, ErrorKind::VariantCast),
+    (STRUCTURED_MISMATCH, ErrorKind::VariantCast),
     (STRING_TOO_LONG, ErrorKind::StringTooLong),
     (NOT_AN_ARRAY_ARGUMENT, ErrorKind::InvalidArgument),
     (OBJECT_KEY_EXISTS, ErrorKind::InvalidArgument),
@@ -462,3 +474,31 @@ pub const ZONE_FAILURES: &[FailureMode] = &[FailureMode {
     kind: ErrorKind::InvalidArgument,
     snowflake: &[UNKNOWN_TIME_ZONE],
 }];
+
+/// Structured casts check every value and enforce element nullability.
+pub const STRUCTURED_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::VariantCast,
+        snowflake: &[NULL_ELEMENT, STRUCTURED_MISMATCH],
+    },
+    FailureMode {
+        kind: ErrorKind::NumberText,
+        snowflake: &[NUMBER_NOT_RECOGNIZED],
+    },
+];
+
+/// Failures of casts from VARIANT to scalar types.
+pub const VARIANT_CAST_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::VariantCast,
+        snowflake: &[VARIANT_NOT_CAST],
+    },
+    FailureMode {
+        kind: ErrorKind::NumericOverflow,
+        snowflake: &[NUMBER_OUT_OF_RANGE],
+    },
+    FailureMode {
+        kind: ErrorKind::StringTooLong,
+        snowflake: &[STRING_TOO_LONG],
+    },
+];

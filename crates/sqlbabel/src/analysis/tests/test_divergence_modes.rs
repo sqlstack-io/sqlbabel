@@ -9,6 +9,26 @@ use crate::analysis::tests::test_types::{
 fn given_a_known_divergence_when_converting_then_default_mode_warns_and_strict_mode_refuses() {
     let test_cases = [
         DivergenceModeTestCase {
+            description: "a structured read retains the JSON parser's fidelity warning",
+            sql: "SELECT PARSE_JSON(note)::ARRAY(NUMBER)[0] AS n FROM customers",
+            strict: false,
+            expected_outcome: DivergenceModeOutcome {
+                converted: true,
+                divergences: vec![("json_fidelity".to_owned(), vec!["fn:PARSE_JSON".to_owned()])],
+                categories: vec![],
+            },
+        },
+        DivergenceModeTestCase {
+            description: "a structured read cannot bypass the JSON parser's strict veto",
+            sql: "SELECT PARSE_JSON(note)::ARRAY(NUMBER)[0] AS n FROM customers",
+            strict: true,
+            expected_outcome: DivergenceModeOutcome {
+                converted: false,
+                divergences: vec![],
+                categories: vec![RefusalCategory::DivergenceRefused],
+            },
+        },
+        DivergenceModeTestCase {
             description: "comparing NUMBER(38,0) with NUMBER(10,2) relies on numeric_range by default",
             sql: "SELECT customer_id = amount AS same FROM orders",
             strict: false,
