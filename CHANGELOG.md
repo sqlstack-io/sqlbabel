@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.85.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.84.0...v0.85.0) (2026-12-15)
+
+
+### Features
+
+* **databricks:** preserve stable ARRAY_SORT comparator order for integers and strings ([#726](https://github.com/sqlstack-io/sqlbabel/issues/726)) ([cc48419](https://github.com/sqlstack-io/sqlbabel/commit/cc48419c6e3786503ed55f402f459de97404a61a))
+
 ## [0.84.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.83.0...v0.84.0) (2026-12-14)
 
 
