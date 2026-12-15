@@ -16,7 +16,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "Only direct result columns qualify. Recorded comparisons allow up to 16 units in the last place on those columns alone.",
         ),
         fine_when: "You display a rounded result well away from a rounding boundary.",
-        wrong_when: "You need the exact DOUBLE value.",
+        wrong_when: "You need the exact DOUBLE value: BigQuery can round it differently, with no error.",
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
@@ -27,7 +27,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "Use an unseeded row count to draw up to that many rows. A percentage gives each row that chance of appearing and can return a different number of rows.",
         ),
         fine_when: "You want a fresh sample for exploration.",
-        wrong_when: "You need the same rows or the same sampling groups.",
+        wrong_when: "You need the same rows or groups: BigQuery can select others, with no error.",
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
@@ -38,7 +38,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "Only a direct result qualifies. You cannot use this text to calculate, group or sort by the number.",
         ),
         fine_when: "You display the digits or read them into an arbitrary-precision integer.",
-        wrong_when: "Your application expects a numeric column.",
+        wrong_when: "Your application expects a number: BigQuery returns text, with no error.",
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
@@ -49,7 +49,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "Only direct output qualifies. You cannot compare, combine, join, group or sort by this result.",
         ),
         fine_when: "You display the sequence of zeros and ones.",
-        wrong_when: "Your application expects a BIT column.",
+        wrong_when: "Your application expects a BIT column: BigQuery returns text, with no error.",
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
@@ -60,7 +60,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "Only direct output qualifies. You cannot compare, combine, join, group or sort by this result. Use HH:MM:SS with optional fractional seconds and a signed HH or HH:MM offset. Other formats raise an error.",
         ),
         fine_when: "You display the local time and offset together.",
-        wrong_when: "Your application expects a time value or compares instants.",
+        wrong_when: "Your application compares instants: BigQuery returns text, with no error.",
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
@@ -95,7 +95,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "DuckDB sums DECIMAL values with up to 38 digits and returns 12 decimal places for decimal_division on DECIMAL(9,2) inputs. The converted query raises if storing the result would lose digits.",
         ),
         fine_when: "Sums fit in 29 whole digits and quotients need at most nine fractional digits.",
-        wrong_when: "A sum exceeds the range or a quotient needs more fractional digits.",
+        wrong_when: "A sum or quotient needs more digits: the converted SQL raises an error, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
@@ -645,7 +645,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "For interpolation, order keys must be between −1,000,000 and 1,000,000 and the two known keys must differ by a power of two. Values must be multiples of 1/1024 between −500,000 and 500,000.",
         ),
         fine_when: "The closest row is unique and interpolation stays within the exact range.",
-        wrong_when: "Two rows tie for nearest or interpolation falls outside the exact range. The query raises instead of guessing.",
+        wrong_when: "Two rows tie for nearest or interpolation leaves the exact range: the converted SQL raises an error, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
