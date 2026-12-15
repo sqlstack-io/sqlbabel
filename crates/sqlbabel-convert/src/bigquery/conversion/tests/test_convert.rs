@@ -1234,7 +1234,7 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             description: "a derived input has no proven upper bound for discrete quartiles",
             query: ", expanded AS (SELECT x1 FROM input UNION ALL SELECT x1 FROM input) SELECT ML.ROBUST_SCALER(x1) OVER () AS r FROM expanded",
             expected_construct: "fn:ML.ROBUST_SCALER",
-            expected_reason: "qualified window call",
+            expected_reason: "allow estimate",
         },
         RefuseTestCase {
             description: "a third quantile bucket needs additional boundaries",

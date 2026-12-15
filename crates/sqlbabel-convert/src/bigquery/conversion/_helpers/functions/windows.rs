@@ -9,13 +9,16 @@ use crate::bigquery::conversion::_helpers::functions::percentiles::percentile;
 use crate::bigquery::conversion::_helpers::functions::preprocessing::transform;
 use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
 use crate::bigquery::conversion::_helpers::queries::query::key_order;
+use crate::bigquery::conversion::_helpers::support::bigquery_options;
 use crate::bigquery::conversion::_helpers::support::guards::typed;
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, outside_function, quoted, refused,
     refused_function, understood,
 };
-use crate::bigquery::conversion::constants::{ML_QUALIFIER, WINDOW_PARTS, WINDOW_RULE};
+use crate::bigquery::conversion::constants::{
+    ESTIMATE, ML_QUALIFIER, SMALL_QUANTILE_ROWS, WINDOW_PARTS, WINDOW_RULE,
+};
 use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
 /// A converted window: the DuckDB text after `OVER`, and whether it orders and frames its rows.
@@ -67,7 +70,23 @@ pub(crate) fn window_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
                 .iter()
                 .map(|arg| expression(arg, site))
                 .collect::<Result<Vec<_>, _>>()?;
-            if let Some(result) = transform(&function, &column, &options, site.scope.input_rows) {
+            if let Some(result) = transform(&function, &column, &options) {
+                if matches!(function.as_str(), "QUANTILE_BUCKETIZE" | "ROBUST_SCALER")
+                    && site
+                        .scope
+                        .input_rows
+                        .is_none_or(|n| n > SMALL_QUANTILE_ROWS)
+                {
+                    if !bigquery_options::current().estimate {
+                        return Err(outside_function(
+                            &name,
+                            format!(
+                                "the input may exceed {SMALL_QUANTILE_ROWS} rows and BigQuery can approximate quantiles; allow estimate to use discrete quantiles"
+                            ),
+                        ));
+                    }
+                    site.log.divergence(ESTIMATE, &format!("fn:{name}"));
+                }
                 return Ok(result);
             }
         }

@@ -4,7 +4,7 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::int_constant;
 use crate::bigquery::conversion::_helpers::support::guards::{guarded, typed};
 use crate::bigquery::conversion::_helpers::support::tree::fresh;
 use crate::bigquery::conversion::constants::{
-    DISTANCE_NULL_ERROR, LABEL_ENCODER, ML_BAG_OF_WORDS, MULTI_HOT_ENCODER, SMALL_QUANTILE_ROWS,
+    DISTANCE_NULL_ERROR, LABEL_ENCODER, ML_BAG_OF_WORDS, MULTI_HOT_ENCODER,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
 
@@ -153,12 +153,7 @@ fn features(name: &str, input: &Emitted) -> Option<Emitted> {
 }
 
 /// BigQuery takes discrete quantiles on small inputs but sketches large ones.
-pub(crate) fn transform(
-    name: &str,
-    column: &Emitted,
-    options: &[Emitted],
-    rows: Option<usize>,
-) -> Option<Emitted> {
+pub(crate) fn transform(name: &str, column: &Emitted, options: &[Emitted]) -> Option<Emitted> {
     let x = &column.sql;
     if let ("IMPUTER", BigqueryType::String, [strategy]) = (name, column.data_type, options)
         && matches!(&strategy.constant, Some(Constant::Text(mode)) if mode == "most_frequent")
@@ -172,10 +167,9 @@ pub(crate) fn transform(
         return encode(name, column, options);
     }
     let x = format!("CAST({} AS DOUBLE)", column.sql);
-    let small = rows.is_some_and(|n| n <= SMALL_QUANTILE_ROWS);
     let quantile = |q: &str| format!("quantile_disc({x}, {q}) OVER ()");
     let (numerator, denominator) = match (name, options) {
-        ("QUANTILE_BUCKETIZE", [bins]) if small && int_constant(bins) == Some(2) => {
+        ("QUANTILE_BUCKETIZE", [bins]) if int_constant(bins) == Some(2) => {
             let median = quantile("0.5");
             let split = format!(
                 "CASE WHEN {median} = min({x}) OVER () THEN max({x}) OVER () ELSE {median} END"
@@ -187,7 +181,7 @@ pub(crate) fn transform(
                 BigqueryType::String,
             ));
         }
-        ("ROBUST_SCALER", []) if small => (
+        ("ROBUST_SCALER", []) => (
             format!("({x} - {})", quantile("0.5")),
             format!("({} - {})", quantile("0.75"), quantile("0.25")),
         ),

@@ -116,6 +116,33 @@ fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute() 
 }
 
 #[test]
+fn given_quantile_windows_when_input_exceeds_the_limit_then_estimate_is_required() {
+    let options = BigqueryOptions {
+        estimate: true,
+        ..BigqueryOptions::default()
+    };
+    for rows in [64, 65] {
+        let mut input = "SELECT 1 AS ordinal, CAST(1 AS INT64) AS x1".to_owned();
+        for n in 2..=rows {
+            input.push_str(&format!(" UNION ALL SELECT {n}, {n}"));
+        }
+        for call in ["ML.QUANTILE_BUCKETIZE(x1, 2)", "ML.ROBUST_SCALER(x1)"] {
+            let query = format!("WITH input AS ({input}) SELECT {call} OVER () AS r FROM input");
+            let result = with_bigquery_options(options, || analyze(&query)).expect(call);
+            assert!(result.sql.contains("quantile_disc"));
+            assert_eq!(
+                result.provenance.divergences.contains_key("estimate"),
+                rows > 64
+            );
+            assert_eq!(analyze(&query).is_ok(), rows <= 64);
+        }
+    }
+    let unsupported =
+        format!("{FIXTURE} SELECT ML.QUANTILE_BUCKETIZE(x1, 3) OVER () AS r FROM input");
+    assert!(with_bigquery_options(options, || analyze(&unsupported)).is_err());
+}
+
+#[test]
 fn given_array_agg_any_order_when_converting_then_the_float_guard_still_applies() {
     let options = BigqueryOptions {
         array_agg_any_order: true,
