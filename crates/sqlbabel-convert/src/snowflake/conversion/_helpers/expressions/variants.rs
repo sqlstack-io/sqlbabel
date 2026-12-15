@@ -90,7 +90,11 @@ pub(crate) fn array_construct(
     let (values, held) = leaves(values, construct, site.context)?;
     let sql = match compact {
         true => json_array_construct_compact(&values, log),
-        false => json_array_construct(&values, false, log),
+        false => {
+            let nulls =
+                !values.is_empty() && allows(site.context, "array_undefined_as_null", construct);
+            json_array_construct(&values, nulls, log)
+        }
     };
     Ok(Emitted {
         leaf_kind,

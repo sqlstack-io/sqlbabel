@@ -5,7 +5,7 @@ use crate::macros::_helpers::guards::{
     site_fidelity_error, unreadable, zero_fractions_whole,
 };
 use crate::macros::constants::{
-    DATABRICKS_JSON_READ_V1, DATABRICKS_JSON_READ_V2, JSON_READ_V1, JSON_READ_V2,
+    DATABRICKS_JSON_READ_V1, DATABRICKS_JSON_READ_V2, JSON_CHECKED_V2, JSON_READ_V1, JSON_READ_V2,
     OBJECTS_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER, TRYING_PARAMETER, VALUES_PARAMETER,
 };
 use crate::macros::main::helper_call::helper_call;
@@ -51,6 +51,23 @@ pub(crate) fn checked_body() -> String {
 /// `json_checked_v2`'s body, falling back to `json_read_v2`.
 pub(crate) fn checked_body_v2() -> String {
     fast_read(JSON_READ_V2)
+}
+
+/// Bare words starting with F, I, N or T can be booleans, null, Infinity or NaN.
+pub(crate) fn checked_body_v3() -> String {
+    let text = format!(
+        r"CASE WHEN {TRYING_PARAMETER} THEN regexp_replace({TEXT_PARAMETER}, '(?i)^\s*[a-eghj-mo-su-z][a-z0-9_-]*\s*$', '') ELSE {TEXT_PARAMETER} END"
+    );
+    helper_call(
+        JSON_CHECKED_V2,
+        &[
+            SITE_PARAMETER,
+            &text,
+            TRYING_PARAMETER,
+            OBJECTS_PARAMETER,
+            VALUES_PARAMETER,
+        ],
+    )
 }
 
 /// `databricks_json_checked_v1`'s body, falling back to `databricks_json_read_v1`.

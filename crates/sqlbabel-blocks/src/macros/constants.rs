@@ -56,6 +56,8 @@ pub const JSON_CHECKED_V1: &str = "json_checked_v1";
 pub const JSON_READ_V2: &str = "json_read_v2";
 /// The fast read check of JSON text, falling back to `json_read_v2`.
 pub const JSON_CHECKED_V2: &str = "json_checked_v2";
+/// The fast read check with bare invalid tokens handled by TRY_PARSE_JSON.
+pub const JSON_CHECKED_V3: &str = "json_checked_v3";
 /// The full read check of JSON text for Databricks's reader.
 pub const DATABRICKS_JSON_READ_V1: &str = "databricks_json_read_v1";
 /// The fast read check of JSON text, falling back to `databricks_json_read_v1`.

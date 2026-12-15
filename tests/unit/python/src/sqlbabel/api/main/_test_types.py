@@ -164,3 +164,12 @@ class ConfiguredAllowTestCase:
     config_text: str
     options: ConvertOptions
     expected_helps: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class VariantTestCase:
+    description: str
+    sql: str
+    expected_rows: list[tuple[object, ...]]
+    difference: str = ""
+    guard: str = ""

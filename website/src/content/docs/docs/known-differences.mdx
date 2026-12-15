@@ -28,6 +28,8 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 | [TIMESTAMP_TZ source columns are trusted to hold their declared offset](#declared_offset) | `declared_offset` | allowed |
 | [Results that depend on the session time zone need UTC](#session_timezone_utc) | `session_timezone_utc` | allowed |
 | [CONVERT_TIMEZONE reads a region name by DuckDB's tz database release](#zone_rules) | `zone_rules` | allowed |
+| [Undefined array elements become JSON nulls](#array_undefined_as_null) | `array_undefined_as_null` | refused |
+| [Timestamps in a VARIANT can lose digits beyond milliseconds](#variant_timestamp_millis) | `variant_timestamp_millis` | refused |
 | [NOT IN can drop rows when a set branch has no FROM](#not_in_constant_set) | `not_in_constant_set` | refused |
 | [NOT IN can return a result where Snowflake rejects the query](#not_in_nullable) | `not_in_nullable` | refused |
 | [FLOAT aggregates can change with the order of addition](#float_sum_any_order) | `float_sum_any_order` | refused |
@@ -92,6 +94,22 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 - **What differs:** Snowflake reads a region name such as Asia/Tokyo by the rules of its own tz database release, and DuckDB by the release its ICU carries. Releases change a region's rules when its government changes them.
 - **Fine when:** Every zone is UTC or another name always at offset zero, or the region's rules for the instants the query reads are the same in both releases, as they are for most regions.
 - **Wrong when:** A region changed its rules between the two releases, such as America/Havana from 2026-11-01: DuckDB returns a value an hour or more from Snowflake's, with no error.
+
+### `array_undefined_as_null`
+
+**Undefined array elements become JSON nulls.** Refused by default.
+
+- **What differs:** ARRAY_CONSTRUCT and bracket literals store SQL NULL as undefined in Snowflake. DuckDB writes JSON null at the same index.
+- **Fine when:** You need stable array positions and treat undefined and JSON null alike.
+- **Wrong when:** FLATTEN emits a NULL_VALUE row for each position Snowflake skips, changing counts and joins, with no error.
+
+### `variant_timestamp_millis`
+
+**Timestamps in a VARIANT can lose digits beyond milliseconds.** Refused by default.
+
+- **What differs:** Snowflake renders TIMESTAMP_NTZ in a VARIANT to milliseconds but retains finer digits internally. DuckDB stores only the rendered text.
+- **Fine when:** You only need the JSON text or millisecond precision.
+- **Wrong when:** Reading the timestamp back or comparing values can lose finer differences, with no error.
 
 ### `not_in_constant_set`
 

@@ -524,8 +524,19 @@ fn nullif(left: &Value, right: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     };
     let empty_test =
         array(right) == Some(0) && array(left).is_some() && !calls_volatile(left, site.context);
+    let column_test = array(right) == Some(0) && left.get("column").is_some();
     let left = convert_expression(left, site)?;
     let right = convert_expression(right, site)?;
+    if column_test && left.data_type == SnowflakeType::SemiStructured {
+        return Ok(Emitted {
+            sql: format!(
+                r"CASE WHEN regexp_full_match(CAST({0} AS VARCHAR), '\s*\[\s*\]\s*') THEN NULL ELSE {0} END",
+                left.sql
+            ),
+            not_null: false,
+            ..left
+        });
+    }
     if empty_test {
         return Ok(Emitted {
             sql: format!("NULLIF({}, {})", left.sql, right.sql),
