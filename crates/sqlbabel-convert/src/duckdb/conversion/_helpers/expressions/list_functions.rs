@@ -66,6 +66,59 @@ const ORDER_BLIND: &[&str] = &[
     "array_has_all",
 ];
 
+/// Read the length without generating positions. Restrict this to two column arguments so no fill is skipped or size expression duplicated.
+pub(crate) fn sequence_length(
+    name: &str,
+    args: &[Value],
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let [arg] = args else { return None };
+    if !matches!(name, "length" | "len" | "array_length") {
+        return None;
+    }
+    let inner = arg.get(FUNCTION_KIND)?;
+    let name = inner.get("name")?.as_str()?.to_ascii_lowercase();
+    let repeat = match name.as_str() {
+        "repeat" => true,
+        "list_resize" | "array_resize" => false,
+        _ => return None,
+    };
+    let Ok(inner) = understood(inner, FUNCTION_KIND, &["name", "args", "set_quantifier"]) else {
+        return None;
+    };
+    let [list, size] = items(inner, "args") else {
+        return None;
+    };
+    if !matches!(field(inner, "set_quantifier").as_str(), None | Some("none"))
+        || list.get("column").is_none()
+        || size.get("column").is_none()
+    {
+        return None;
+    }
+    let Ok(list) = expression(list, site) else {
+        return None;
+    };
+    if !matches!(list.data_type, DuckdbType::List(_)) {
+        return None;
+    }
+    let converted = || {
+        let size = integer(&name, &expression(size, site)?, 64)?;
+        let _rule = site.log.rule(LIST_RULE);
+        let n = size.operand();
+        let sql = if repeat {
+            format!("ARRAY_LENGTH({}) * GREATEST({n}, 0)", list.sql)
+        } else {
+            format!(
+                "CASE WHEN {n} < 0 THEN ERROR({}) WHEN {} IS NULL THEN NULL ELSE IFNULL({n}, 0) END",
+                string_literal(RESIZE_NEGATIVE_ERROR),
+                list.operand()
+            )
+        };
+        Ok(computed(sql, DuckdbType::BIGINT, false))
+    };
+    Some(converted())
+}
+
 /// `name(list_distinct(list), ...)` of the unconverted argument nodes `args`, where `name` reads no order; `None` for any other call.
 pub(crate) fn distinct_within(
     name: &str,

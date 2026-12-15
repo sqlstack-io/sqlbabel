@@ -118,6 +118,16 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             expected_sql: "SELECT IF(IFNULL(ARRAY_LENGTH(l), 0) <= IFNULL(ARRAY_LENGTH(d), 0), ARRAY(SELECT (l[SAFE_OFFSET(o)], d[SAFE_OFFSET(o)]) FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o), ARRAY(SELECT (l[SAFE_OFFSET(o)], d[SAFE_OFFSET(o)]) FROM UNNEST(d) AS e1 WITH OFFSET AS o ORDER BY o)) AS r FROM input",
         },
         ConvertTestCase {
+            description: "repeat length counts every element without generating positions",
+            query: "SELECT length(repeat(l, e)) AS r FROM input",
+            expected_sql: "SELECT ARRAY_LENGTH(l) * GREATEST(e, 0) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "resize checks the size before a NULL list and treats a NULL size as zero",
+            query: "SELECT length(list_resize(n, e)) AS r FROM input",
+            expected_sql: "SELECT CASE WHEN e < 0 THEN ERROR('Conversion Error: list_resize cannot take a negative size') WHEN n IS NULL THEN NULL ELSE IFNULL(e, 0) END AS r FROM input",
+        },
+        ConvertTestCase {
             description: "list_resize to a size known within GENERATE_ARRAY's limit builds the list with no raise",
             query: "SELECT list_resize(l, 3) AS r FROM input",
             expected_sql: "SELECT ARRAY(SELECT l[SAFE_OFFSET(o)] FROM UNNEST(GENERATE_ARRAY(0, 2)) AS o ORDER BY o) AS r FROM input",
@@ -331,6 +341,11 @@ fn given_duckdb_list_sizes_when_converted_then_only_sizes_past_generate_arrays_l
         ListSizeTestCase {
             description: "a count known past the limit",
             query: "SELECT repeat([1], 2000000) AS r FROM input",
+            expected_raise: true,
+        },
+        ListSizeTestCase {
+            description: "a supplied fill must still be evaluated when only the length is read",
+            query: "SELECT length(list_resize(l, e, 2)) AS r FROM input",
             expected_raise: true,
         },
         ListSizeTestCase {
