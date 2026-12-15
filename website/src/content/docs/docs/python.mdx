@@ -90,7 +90,8 @@ Two fields have no flag, for a tool that keeps SQLBabel's settings in its own co
 - `allow` allows (`True`) or refuses (`False`) [known differences](/docs/policy/), as
   `[allow]` in `sqlbabel.toml` does, over the configuration's own `[allow]`. A name that is no
   known difference raises `SqlBabelError`, and so does `project_udf`, which `python_runtime`
-  allows instead.
+  allows instead. `allow={"all": True, "hash": False}` allows every known difference except
+  `hash` and any others explicitly refused in the file.
 - `allow_location` names where the tool keeps those allowances, such as
   `"[testing.local] allow in project.toml"`. Help and the report's `allowed_by` name it instead of
   the configuration file.

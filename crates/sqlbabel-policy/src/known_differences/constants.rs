@@ -366,6 +366,17 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "float_sum_any_order",
+        title: "FLOAT sums and averages can change with the order of addition",
+        differs: "DuckDB uses its own addition order for SUM and AVG of FLOAT values.",
+        details: Some(
+            "This option removes the order check for those two functions. The average of 0.1, 0.2 and 0.3 can fall on either side of 0.2.",
+        ),
+        fine_when: "The result does not depend on the order of addition.",
+        wrong_when: "Rounding or cancellation changes a result, a comparison or a grouping key, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "float_sum_order",
         title: "Sums of FLOAT values raise an error unless every order gives the same total",
         differs: "Snowflake adds FLOAT values in an order DuckDB does not share, so totals can \
@@ -374,7 +385,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "Snowflake gives 0.1 + 0.2 + 0.3 as 0.6 and 1e16 + 1 - 1e16 as 0, neither \
                        in input order nor exactly. The converted SQL sums only where every order \
                        gives the exact total: values that are whole multiples of one power of \
-                       two, with a small enough total. SUM, VARIANCE, STDDEV and the COVAR \
+                       two, with a small enough total. SUM, AVG, VARIANCE, STDDEV and the COVAR \
                        functions are affected.",
         ),
         fine_when: "Every order of addition gives the exact total.",

@@ -20,12 +20,14 @@ use sqlbabel_policy::postgres::main::postgres_policy::postgres_policy;
 use sqlbabel_policy::sqlite::main::sqlite_policy::sqlite_policy;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 
-use crate::cli::_helpers::evidence::conversion_choices;
+use crate::cli::_helpers::evidence::{allowances, conversion_choices};
 use crate::cli::constants::{ALLOW_OPTION, CONSTRUCT_FAMILIES, PYTHON_RUNTIME_OPTION};
 use crate::cli::models::{DeclaredSetting, DialectChoices, PolicyArguments, ProjectChoices};
 use crate::project::constants::OVERRIDES_FOLDER;
 use crate::project::main::project_folder::project_folder;
 use crate::project::main::project_schema::project_schema;
+use sqlbabel_policy::config::constants::ALLOW_ALL;
+use sqlbabel_policy::config::main::expand_allow::expand_allow;
 
 /// The project choices of `conversion.project` and its configuration, under the caller's flags.
 pub(crate) fn project_choices(
@@ -151,13 +153,17 @@ pub(crate) fn dialect_choices(
         Some(path) => path.display().to_string(),
         None => format!("the project's {CONFIG_FILE_NAME}"),
     });
-    let mut allow: BTreeMap<String, bool> = config.allow;
-    allow.extend(conversion.allow.clone());
+    let (allow, location) = allowances(conversion, config.allow);
+    let allow = expand_allow(allow, policy);
     let mut allowed: BTreeMap<String, String> = BTreeMap::new();
     for (name, allowance) in &allow {
-        let place = match conversion.allow.contains_key(name) {
-            true => Some(place.to_owned()),
-            false => shown.clone(),
+        let place = if conversion.allow_differences
+            || conversion.allow.contains_key(name)
+            || conversion.allow.get(ALLOW_ALL) == Some(&true)
+        {
+            location.clone()
+        } else {
+            shown.clone()
         };
         if *allowance && let Some(place) = place {
             allowed.insert(name.clone(), place);
