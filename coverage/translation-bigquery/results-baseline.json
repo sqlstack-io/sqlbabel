@@ -4875,6 +4875,8 @@
     "bq.functions.aggregate.array-agg.t005": "met",
     "bq.functions.aggregate.array-agg.t006": "met",
     "bq.functions.aggregate.array-agg.t007": "met",
+    "bq.functions.aggregate.array-agg.t009": "met",
+    "bq.functions.aggregate.array-agg.t010": "met",
     "bq.functions.aggregate.array-concat-agg.t001": "met",
     "bq.functions.aggregate.array-concat-agg.t002": "met",
     "bq.functions.aggregate.avg.t003": "unmet",
