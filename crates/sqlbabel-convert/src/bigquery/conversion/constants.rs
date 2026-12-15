@@ -66,7 +66,7 @@ pub const WINDOW_PARTS: [&str; 3] = ["partition_by", "order_by", "frame"];
 /// BigQuery's approximate aggregates, whose results are estimates from sketches BigQuery does not publish.
 pub const APPROXIMATE_AGGREGATES: [&str; 4] = [
     "APPROX_COUNT_DISTINCT",
-    "APPROX_QUANTILES",
+    APPROX_QUANTILES_NAME,
     "APPROX_TOP_COUNT",
     "APPROX_TOP_SUM",
 ];
@@ -76,7 +76,7 @@ pub const ESTIMATE_REFUSAL: &str = "BigQuery returns an estimate from a sketch w
 pub const AGGREGATE_FUNCTIONS: &[&str] = &[
     "ANY_VALUE",
     "APPROX_COUNT_DISTINCT",
-    "APPROX_QUANTILES",
+    APPROX_QUANTILES_NAME,
     "APPROX_TOP_COUNT",
     "APPROX_TOP_SUM",
     "ARRAY_AGG",
@@ -702,6 +702,8 @@ pub const STRING_AGG_NAME: &str = "STRING_AGG";
 pub const MAX_BY_NAME: &str = "MAX_BY";
 /// The aggregate taking `HAVING MAX` or `HAVING MIN`.
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
+/// The approximate aggregate with explicit NULL treatment.
+pub const APPROX_QUANTILES_NAME: &str = "APPROX_QUANTILES";
 /// The function setting a STRING's collation.
 pub const COLLATE_NAME: &str = "COLLATE";
 /// The function building a STRUCT from its arguments.

@@ -110,7 +110,8 @@ fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute() 
     }
     let query =
         "SELECT APPROX_QUANTILES(x, 2 RESPECT NULLS) AS r FROM UNNEST([NULL, NULL, 1, 2]) AS x";
-    let refusal = with_aggregate_options(options, || analyze(query)).unwrap_err();
+    let refusal = with_aggregate_options(options, || analyze(query))
+        .expect_err("quantile_disc cannot retain NULLs");
     assert!(refusal.reason.contains("RESPECT NULLS"));
 }
 
