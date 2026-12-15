@@ -1231,6 +1231,18 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "qualified window call",
         },
         RefuseTestCase {
+            description: "a derived input has no proven upper bound for discrete quartiles",
+            query: ", expanded AS (SELECT x1 FROM input UNION ALL SELECT x1 FROM input) SELECT ML.ROBUST_SCALER(x1) OVER () AS r FROM expanded",
+            expected_construct: "fn:ML.ROBUST_SCALER",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "a third quantile bucket needs additional boundaries",
+            query: "SELECT ML.QUANTILE_BUCKETIZE(x1, 3) OVER () AS r FROM input",
+            expected_construct: "fn:ML.QUANTILE_BUCKETIZE",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
             description: "a zero vocabulary limit is not the default",
             query: ", labels AS (SELECT CAST(x1 AS STRING) AS s FROM input) SELECT ML.LABEL_ENCODER(s, 0) OVER () AS r FROM labels",
             expected_construct: "fn:ML.LABEL_ENCODER",

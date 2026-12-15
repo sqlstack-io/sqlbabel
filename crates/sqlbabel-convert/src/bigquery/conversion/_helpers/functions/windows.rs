@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::functions::aggregates::windowed_aggregate;
 use crate::bigquery::conversion::_helpers::functions::percentiles::percentile;
-use crate::bigquery::conversion::_helpers::functions::preprocessing::{encode, scale};
+use crate::bigquery::conversion::_helpers::functions::preprocessing::transform;
 use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
 use crate::bigquery::conversion::_helpers::queries::query::key_order;
 use crate::bigquery::conversion::_helpers::support::guards::typed;
@@ -67,13 +67,8 @@ pub(crate) fn window_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
                 .iter()
                 .map(|arg| expression(arg, site))
                 .collect::<Result<Vec<_>, _>>()?;
-            if options.is_empty()
-                && let Some(scaled) = scale(&function, &column)
-            {
-                return Ok(scaled);
-            }
-            if let Some(encoded) = encode(&function, &column, &options) {
-                return Ok(encoded);
+            if let Some(result) = transform(&function, &column, &options, site.scope.input_rows) {
+                return Ok(result);
             }
         }
         return Err(refused_function(

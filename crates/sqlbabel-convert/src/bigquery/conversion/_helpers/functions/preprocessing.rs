@@ -4,7 +4,7 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::int_constant;
 use crate::bigquery::conversion::_helpers::support::guards::{guarded, typed};
 use crate::bigquery::conversion::_helpers::support::tree::fresh;
 use crate::bigquery::conversion::constants::{
-    DISTANCE_NULL_ERROR, LABEL_ENCODER, MULTI_HOT_ENCODER,
+    DISTANCE_NULL_ERROR, LABEL_ENCODER, ML_BAG_OF_WORDS, MULTI_HOT_ENCODER, SMALL_QUANTILE_ROWS,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
 
@@ -20,11 +20,11 @@ fn pairs(first: (&str, BigqueryType), second: (&str, BigqueryType)) -> Option<Bi
 }
 
 /// Rank by document frequency to cut the vocabulary, then assign indices alphabetically from one.
-pub(crate) fn encode(name: &str, column: &Emitted, options: &[Emitted]) -> Option<Emitted> {
+fn encode(name: &str, column: &Emitted, options: &[Emitted]) -> Option<Emitted> {
     let x = &column.sql;
     let options = match (name, column.data_type, options) {
         (LABEL_ENCODER, BigqueryType::String, _)
-        | (MULTI_HOT_ENCODER, BigqueryType::ArrayString, _)
+        | (MULTI_HOT_ENCODER | ML_BAG_OF_WORDS, BigqueryType::ArrayString, _)
         | ("ONE_HOT_ENCODER", BigqueryType::String, []) => options,
         ("ONE_HOT_ENCODER", BigqueryType::String, [drop, rest @ ..]) if matches!(&drop.constant, Some(Constant::Text(mode)) if mode == "none") => {
             rest
@@ -40,7 +40,7 @@ pub(crate) fn encode(name: &str, column: &Emitted, options: &[Emitted]) -> Optio
     if !(1..1000000).contains(&limit) || threshold < 0 {
         return None;
     }
-    let multi = name == MULTI_HOT_ENCODER;
+    let multi = column.data_type == BigqueryType::ArrayString;
     let frequencies = if multi {
         format!("list_histogram(flatten(list(list_distinct({x})) OVER ()))")
     } else {
@@ -58,21 +58,25 @@ pub(crate) fn encode(name: &str, column: &Emitted, options: &[Emitted]) -> Optio
     if name == LABEL_ENCODER {
         return Some(typed(index, BigqueryType::Int64));
     }
-    let indices = if multi {
+    let vector = if multi {
         let vocab = fresh(&x.to_ascii_lowercase(), "vocab");
         let mapped = format!(
             "list_transform([{vocabulary}], lambda {vocab}: list_transform({x}, lambda token: coalesce(list_position({vocab}, token), 0::BIGINT)))[1]"
         );
-        format!(
-            "list_transform([{mapped}], lambda ids: list_filter(ids, lambda id, pos: list_position(ids, id) = pos))[1]"
-        )
+        if name == ML_BAG_OF_WORDS {
+            format!(
+                "list_transform([{mapped}], lambda ids: CASE WHEN ids IS NOT NULL THEN list_transform(coalesce(map_entries(list_histogram(ids)), []), lambda e: struct_pack(f1 := struct_extract(e, 'key'), f2 := CAST(struct_extract(e, 'value') AS DOUBLE))) END)[1]"
+            )
+        } else {
+            format!(
+                "list_transform([{mapped}], lambda ids: list_transform(list_filter(ids, lambda id, pos: list_position(ids, id) = pos), lambda id: struct_pack(f1 := id, f2 := CAST(1 AS DOUBLE))))[1]"
+            )
+        }
     } else {
-        format!("[{index}]")
+        format!("[struct_pack(f1 := {index}, f2 := CAST(1 AS DOUBLE))]")
     };
     Some(typed(
-        format!(
-            "list_transform({indices}, lambda id: struct_pack(f1 := id, f2 := CAST(1 AS DOUBLE)))"
-        ),
+        vector,
         pairs(
             ("index", BigqueryType::Int64),
             ("value", BigqueryType::Float64),
@@ -148,15 +152,47 @@ fn features(name: &str, input: &Emitted) -> Option<Emitted> {
     ))
 }
 
-/// The scalers convert each input to FLOAT64 before computing the extrema, even above 2^53.
-pub(crate) fn scale(name: &str, column: &Emitted) -> Option<Emitted> {
+/// BigQuery takes discrete quantiles on small inputs but sketches large ones.
+pub(crate) fn transform(
+    name: &str,
+    column: &Emitted,
+    options: &[Emitted],
+    rows: Option<usize>,
+) -> Option<Emitted> {
+    let x = &column.sql;
+    if let ("IMPUTER", BigqueryType::String, [strategy]) = (name, column.data_type, options)
+        && matches!(&strategy.constant, Some(Constant::Text(mode)) if mode == "most_frequent")
+    {
+        return Some(typed(
+            format!("coalesce({x}, mode({x} ORDER BY {x} DESC) OVER ())"),
+            BigqueryType::String,
+        ));
+    }
     if column.data_type != BigqueryType::Int64 {
-        return None;
+        return encode(name, column, options);
     }
     let x = format!("CAST({} AS DOUBLE)", column.sql);
-    let (numerator, denominator) = match name {
-        "MAX_ABS_SCALER" => (x.clone(), format!("max(abs({x})) OVER ()")),
-        "MIN_MAX_SCALER" => {
+    let small = rows.is_some_and(|n| n <= SMALL_QUANTILE_ROWS);
+    let quantile = |q: &str| format!("quantile_disc({x}, {q}) OVER ()");
+    let (numerator, denominator) = match (name, options) {
+        ("QUANTILE_BUCKETIZE", [bins]) if small && int_constant(bins) == Some(2) => {
+            let median = quantile("0.5");
+            let split = format!(
+                "CASE WHEN {median} = min({x}) OVER () THEN max({x}) OVER () ELSE {median} END"
+            );
+            return Some(typed(
+                format!(
+                    "CASE WHEN {x} IS NULL THEN NULL WHEN {x} < {split} THEN 'bin_1' ELSE 'bin_2' END"
+                ),
+                BigqueryType::String,
+            ));
+        }
+        ("ROBUST_SCALER", []) if small => (
+            format!("({x} - {})", quantile("0.5")),
+            format!("({} - {})", quantile("0.75"), quantile("0.25")),
+        ),
+        ("MAX_ABS_SCALER", []) => (x.clone(), format!("max(abs({x})) OVER ()")),
+        ("MIN_MAX_SCALER", []) => {
             let minimum = format!("min({x}) OVER ()");
             (
                 format!("({x} - {minimum})"),

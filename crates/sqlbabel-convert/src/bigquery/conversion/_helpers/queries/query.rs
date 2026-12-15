@@ -81,9 +81,9 @@ impl Source {
 /// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
 pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let mut node = node.clone();
-    let (prefix, relations) = match leading_with(&mut node) {
+    let (prefix, relations, rows) = match leading_with(&mut node) {
         Some(with) if !with.is_null() => common_tables(&with, log)?,
-        _ => (String::new(), Vec::new()),
+        _ => (String::new(), Vec::new(), None),
     };
     let cx = Context {
         log,
@@ -93,7 +93,10 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
         outer: None,
         top: true,
     };
-    let (sql, mut columns) = query(&node, cx)?;
+    let (sql, mut columns) = match node_kind(&node) {
+        Some(("select", payload)) => select(payload, None, cx, rows)?,
+        _ => query(&node, cx)?,
+    };
     for (_, data_type) in &mut columns {
         if let BigqueryType::Struct(shape) = data_type {
             let fields = (1..).zip(&shape.fields).map(|(i, (name, kind))| {
@@ -167,7 +170,7 @@ fn leading_with(node: &mut Value) -> Option<Value> {
 /// A query: one block, a pipe of operators, or a set operation of two queries.
 pub(crate) fn query(node: &Value, cx: Context<'_>) -> Result<(String, Columns), Refusal> {
     match node_kind(node) {
-        Some(("select", payload)) => select(payload, None, cx),
+        Some(("select", payload)) => select(payload, None, cx, None),
         Some(("pipe_operator", _)) => pipe(node, cx),
         Some((kind @ ("union" | "except" | "intersect"), payload)) => {
             set_operation(kind, payload, cx)
@@ -188,6 +191,7 @@ pub(crate) fn select(
     payload: &Value,
     source: Option<Source>,
     cx: Context<'_>,
+    input_rows: Option<usize>,
 ) -> Result<(String, Columns), Refusal> {
     let log = cx.log;
     let select = understood(
@@ -232,6 +236,16 @@ pub(crate) fn select(
         variables: cx.parameters.to_vec(),
         ..Scope::default()
     };
+    if joins.is_empty()
+        && field(select, "group_by").is_null()
+        && let Some([table]) = field(select, "from")
+            .get("expressions")
+            .and_then(Value::as_array)
+            .map(Vec::as_slice)
+        && matches!(node_kind(table), Some(("table", _)))
+    {
+        scope.input_rows = input_rows;
+    }
     if let Some(source) = &source {
         scope.columns = source.columns.clone();
         scope.qualifier = source.qualifier.clone();
@@ -1009,6 +1023,7 @@ fn set_operation(
         &Value::Object(outer),
         Some(Source::subquery(&sql, columns)),
         cx,
+        None,
     )
 }
 
@@ -1079,7 +1094,10 @@ pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal>
 }
 
 /// The statement's leading WITH: the input fixture, then tables each defined by a query over those before it.
-fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relation>), Refusal> {
+fn common_tables(
+    with: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, Vec<Relation>, Option<usize>), Refusal> {
     let with = understood(with, "with", &["ctes", "alias_first", "recursive"])?;
     if flag(with, "recursive") {
         let (cte, inputs) = list(with, "ctes")
@@ -1087,13 +1105,14 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
             .ok_or_else(|| refused("with", "the WITH clause names no table".to_owned()))?;
         let (series, relation) = counter(cte)?;
         match inputs {
-            [] => return Ok((format!("WITH {series} "), vec![relation])),
+            [] => return Ok((format!("WITH {series} "), vec![relation], None)),
             [fixture] => {
-                let (sql, name, columns) = input_fixture(fixture, log)?;
+                let (sql, (name, columns), _) = input_fixture(fixture, log)?;
                 if !name.eq_ignore_ascii_case(&relation.0) {
                     return Ok((
                         format!("WITH {sql}, {series} "),
                         vec![(name, columns), relation],
+                        None,
                     ));
                 }
             }
@@ -1108,9 +1127,9 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
     let [fixture, rest @ ..] = list(with, "ctes") else {
         return Err(refused("with", "the WITH clause names no table".to_owned()));
     };
-    let (sql, name, columns) = input_fixture(fixture, log)?;
+    let (sql, input, rows) = input_fixture(fixture, log)?;
     let mut tables = vec![sql];
-    let mut relations = vec![(name, columns)];
+    let mut relations = vec![input];
     for cte in rest {
         let cx = Context {
             log,
@@ -1124,7 +1143,11 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
         tables.push(sql);
         relations.push(relation);
     }
-    Ok((format!("WITH {} ", tables.join(", ")), relations))
+    Ok((
+        format!("WITH {} ", tables.join(", ")),
+        relations,
+        rest.is_empty().then_some(rows),
+    ))
 }
 
 /// `name AS (query)`, its query reading the tables before it.
@@ -1136,7 +1159,7 @@ pub(crate) fn common_table(cte: &Value, cx: Context<'_>) -> Result<(String, Rela
 }
 
 /// The input fixture `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL SELECT 2, ...)` as DuckDB `VALUES`, each column of its one BigQuery type.
-fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, String, Columns), Refusal> {
+fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, Relation, usize), Refusal> {
     let cte = understood(cte, "cte", &["alias", "this", "alias_first"])?;
     let name = identifier(field(cte, "alias"))?;
     let _rule = log.rule(FIXTURE_RULE);
@@ -1196,8 +1219,8 @@ fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, String, Co
             quoted_names.join(", "),
             values.join(", ")
         ),
-        name,
-        columns,
+        (name, columns),
+        rows.len(),
     ))
 }
 

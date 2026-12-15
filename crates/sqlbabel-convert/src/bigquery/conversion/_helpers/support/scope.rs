@@ -54,6 +54,8 @@ pub(crate) fn macro_name(dataset: Option<&str>, name: &str) -> String {
 /// The columns a query block reads, its outputs and the variables around an expression.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Scope {
+    /// Upper bound for a direct read of a literal table, unknown after joins or reshaping.
+    pub(crate) input_rows: Option<usize>,
     /// The columns of the one relation the block reads, in order.
     pub(crate) columns: Columns,
     /// The block's own output names and expressions, which `ORDER BY` may name.
