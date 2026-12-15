@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.86.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.85.0...v0.86.0) (2026-12-15)
+
+
+### Features
+
+* **bigquery:** convert numeric pictures and JSON object operations ([#728](https://github.com/sqlstack-io/sqlbabel/issues/728)) ([dbf7e41](https://github.com/sqlstack-io/sqlbabel/commit/dbf7e4106825df159f7a4db1bec3130c265f1849))
+
 ## [0.85.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.84.0...v0.85.0) (2026-12-15)
 
 
