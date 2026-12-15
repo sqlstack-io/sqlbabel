@@ -68,6 +68,11 @@ fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_co
             expected_outcome: Ok("00:15:00.123456789"),
         },
         FirstValueTestCase {
+            description: "a cast to TIME reads the literal's own midnight",
+            sql: "SELECT '2025-01-01 00:00:00 +14:00'::TIMESTAMP_TZ::TIME AS v",
+            expected_outcome: Ok("00:00:00"),
+        },
+        FirstValueTestCase {
             description: "equal instants can cross a local day backwards",
             sql: "SELECT DATEDIFF('day', '2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ, \
                   '2024-12-31 22:15:00 +00:00'::TIMESTAMP_TZ) AS v",

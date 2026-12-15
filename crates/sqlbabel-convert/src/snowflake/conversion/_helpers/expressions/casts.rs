@@ -289,11 +289,7 @@ fn cast_sql(
     let log = context.log;
     let to = target.data_type;
     let local = match to {
-        SnowflakeType::Date
-        | SnowflakeType::TimestampNtz { .. }
-        | SnowflakeType::Time { precision: 9 }
-            if !trying =>
-        {
+        SnowflakeType::Date | SnowflakeType::TimestampNtz { .. } if !trying => {
             operand.local_literal()
         }
         _ => None,
@@ -449,17 +445,17 @@ fn cast_sql(
             )
         }
         (SnowflakeType::TimestampTz { precision }, SnowflakeType::Time { precision: 9 }, _)
-            if operand.utc_offset =>
+            if operand.utc_offset || (!trying && operand.literal_clock.is_some()) =>
         {
             let _rule = cast_rule(CAST_UTC_ZONED, log);
             let _time = log.rule(TIMESTAMP_TIME_RULE);
             rely_on_declared(&operand.declared, construct, context)
                 .map_err(|refusal| refusal.reason)?;
-            Ok(timestamp_time(
-                &utc_wall_time(&operand.sql, log),
-                precision > MICROSECOND_DIGITS,
-                log,
-            ))
+            let clock = operand
+                .literal_clock
+                .clone()
+                .unwrap_or_else(|| utc_wall_time(&operand.sql, log));
+            Ok(timestamp_time(&clock, precision > MICROSECOND_DIGITS, log))
         }
         (
             SnowflakeType::TimestampTz { precision },
