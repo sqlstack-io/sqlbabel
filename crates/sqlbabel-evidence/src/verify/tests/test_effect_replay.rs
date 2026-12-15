@@ -42,9 +42,8 @@ fn given_unrepresentable_returning_when_replaying_then_export_failure_stops_the_
             format!("INSERT INTO t VALUES (1) RETURNING {}", test_case.returning),
             "SELECT count(*) FROM t".to_owned(),
         ];
-        let error = replay_effect((&setup, &statements, &[]), &settings)
-            .err()
-            .expect(test_case.description);
+        let error =
+            replay_effect((&setup, &statements, &[]), &settings).expect_err(test_case.description);
         assert!(
             error.contains(test_case.expected_error),
             "{}: {error}",
@@ -103,8 +102,8 @@ fn given_unsigned_high_bits_when_replaying_then_signed_wraps_do_not_match() {
             "{}",
             test_case.description
         );
-        let effect = replay_effect((&[], &[probe.to_owned()], &[probe.to_owned()]), &settings)
-            .expect("effect runs");
+        let probes = [probe];
+        let effect = replay_effect((&[], &probes, &probes), &settings).expect("effect runs");
         for result in [
             &effect.before[0],
             effect.returned[0].as_ref().expect("statement returns rows"),
