@@ -365,21 +365,21 @@ pub(crate) fn variant_cast(
                 (context, construct),
             )
         }
-        (SnowflakeType::Varchar, None) if operand.held == Holding::Xml => {
-            let name = crate::snowflake::conversion::constants::XML_TEXT;
-            super::xml::xml_handler(name, construct, context).map_err(|e| e.reason)?;
-            Ok(format!(
-                "CASE WHEN json_type({0}) = 'OBJECT' THEN \"{name}\"(CAST({0} AS VARCHAR)) ELSE {1} END",
-                operand.sql,
-                json_text(&operand.sql, context.log)
-            ))
+        (SnowflakeType::Varchar, max_length) => {
+            let mut text = json_text(&operand.sql, context.log);
+            if operand.held == Holding::Xml {
+                let name = crate::snowflake::conversion::constants::XML_TEXT;
+                super::xml::xml_handler(name, construct, context).map_err(|e| e.reason)?;
+                text = format!(
+                    "CASE WHEN json_type({0}) = 'OBJECT' THEN \"{name}\"(CAST({0} AS VARCHAR)) ELSE {text} END",
+                    operand.sql
+                );
+            }
+            Ok(match max_length {
+                Some(limit) => varchar_length_check(&text, limit, context.log),
+                None => text,
+            })
         }
-        (SnowflakeType::Varchar, Some(max_length)) => Ok(varchar_length_check(
-            &json_text(&operand.sql, context.log),
-            max_length,
-            context.log,
-        )),
-        (SnowflakeType::Varchar, None) => Ok(json_text(&operand.sql, context.log)),
         (to, _) => json_scalar(&operand.sql, to, context.log),
     }
 }

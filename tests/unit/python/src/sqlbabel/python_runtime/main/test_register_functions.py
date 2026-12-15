@@ -321,6 +321,14 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
             ),
         ),
         QualifiedCallTestCase(
+            description="bounded XML casts measure the rendered markup",
+            sql="""SELECT PARSE_XML('<x>1</x>')::VARCHAR(8) AS exact_width,
+                          PARSE_XML('<x>1</x>')::VARCHAR(100) AS wider""",
+            session={},
+            bind_check=True,
+            expected_rows=(("<x>1</x>", "<x>1</x>"),),
+        ),
+        QualifiedCallTestCase(
             description="XML results retain decimal scale while TO_JSON normalizes it",
             sql="""SELECT XMLGET(PARSE_XML(STR => '<a><b>1.50</b></a>'), 'b') AS child,
                           TO_JSON(PARSE_XML('<b>1.50</b>')) AS doc""",

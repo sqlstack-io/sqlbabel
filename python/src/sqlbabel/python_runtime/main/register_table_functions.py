@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from sqlbabel.python_runtime._helpers.crossing import is_whole_number
-from sqlbabel.python_runtime._helpers.table_rows import table_rows
+from sqlbabel.python_runtime._helpers.table_rows import partition_key, table_rows
 from sqlbabel.python_runtime.constants import PINNED_DUCKDB_VERSION
 from sqlbabel.python_runtime.exceptions import (
     RegistrationError,
@@ -34,7 +34,7 @@ def register_table_functions(
         result: Any = connection.execute(function["argument_query"])
         partitions: dict[tuple[Any, ...], dict[str, list[Any]]] = {}
         for row in result.fetchall():
-            key: tuple[Any, ...] = row[: len(keys)]
+            key: tuple[Any, ...] = partition_key(row[: len(keys)])
             if key not in partitions:
                 partitions[key] = {column: [] for column, _ in arguments}
             for (column, kind), value in zip(arguments, row[len(keys) :], strict=True):
@@ -55,7 +55,7 @@ def register_table_functions(
         for column, kind in returns:
             identifier: str = column.replace('"', '""')
             fields.append(f'"{identifier}" {duckdb.sqltype(kind)}')
-        connection.execute(f"CREATE OR REPLACE TEMP TABLE {relation} ({', '.join(fields)})")
+        connection.execute(f"CREATE TEMP TABLE {relation} ({', '.join(fields)})")
         if output:
             placeholders: str = ", ".join("?" for _ in fields)
             connection.executemany(f"INSERT INTO {relation} VALUES ({placeholders})", output)

@@ -11,6 +11,8 @@ dev = [
   "duckdb==2.0.0",
   # DuckDB's Python functions need numpy; the guard measurement's raise hook is one.
   "numpy==2.5.4",
+  # Partitioned Python table function tests return pandas frames.
+  "pandas==2.3.3",
   "fensu>=0.29.3",
   # The BigQuery referee's authenticated transport to the BigQuery API.
   "google-auth[requests]==2.62.1",

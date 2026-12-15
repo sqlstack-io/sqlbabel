@@ -69,6 +69,7 @@ class PartitionTestCase:
     description: str
     lines: str
     expected_keys: list[str | None]
+    call: str | None = None
 
 
 @dataclass(frozen=True)

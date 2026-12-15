@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from collections.abc import Iterator
 from typing import Any
@@ -10,6 +11,13 @@ from sqlbabel.python_runtime._helpers.crossing import scalar_result
 from sqlbabel.python_runtime.exceptions import (
     TableColumnsError,
 )
+
+
+def partition_key(values: tuple[Any, ...]) -> tuple[Any, ...]:
+    """Share one NaN object so tuple keys group NaNs together without turning them into NULLs."""
+    return tuple(
+        math.nan if isinstance(value, float) and math.isnan(value) else value for value in values
+    )
 
 
 def table_rows(

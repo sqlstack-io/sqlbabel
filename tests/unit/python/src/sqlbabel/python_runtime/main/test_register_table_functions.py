@@ -43,7 +43,19 @@ OVER (PARTITION BY l.group_id)) t"""
 
 @pytest.mark.parametrize(
     "test_case",
-    (PartitionTestCase(description="repeated CTEs", lines=_LINES, expected_keys=["a", "b", None]),),
+    (
+        PartitionTestCase(
+            description="repeated CTEs", lines=_LINES, expected_keys=["a", "b", None]
+        ),
+        PartitionTestCase(
+            description="NaN keys group together within each group id",
+            lines=_LINES + ", keyed AS (SELECT *, 'NaN'::FLOAT AS k FROM lines)",
+            call=_CALL.replace("FROM lines", "FROM keyed").replace(
+                "PARTITION BY l.group_id", "PARTITION BY l.group_id, l.k"
+            ),
+            expected_keys=["a", "b", None],
+        ),
+    ),
     ids=lambda case: case.description,
 )
 def test_given_repeated_calls_when_registered_then_each_partition_runs_once(
@@ -58,8 +70,9 @@ def test_given_repeated_calls_when_registered_then_each_partition_runs_once(
         total: pd.Series = frame["qty"].astype("Int64").fillna(0).cumsum().astype("int64")
         return frame.assign(total=total)[["total", "group_id", "seq"]]
 
+    call: str = test_case.call or _CALL
     result: sqlbabel.Conversion = sqlbabel.convert(
-        sql=f"{test_case.lines}, x AS ({_CALL}), y AS ({_CALL}) SELECT * FROM x UNION ALL SELECT * FROM y",
+        sql=f"{test_case.lines}, x AS ({call}), y AS ({call}) SELECT * FROM x UNION ALL SELECT * FROM y",
         options=_OPTIONS,
     )
     assert result.converted, result.rendered
@@ -184,3 +197,14 @@ def test_given_invalid_handlers_when_registered_then_distinguish_frame_errors(
                     )
                 },
             )
+        relation: str = functions[0]["relation"]
+        connection.execute(f"CREATE TEMP TABLE {relation} AS SELECT 'keep' AS value")
+        with pytest.raises(duckdb.CatalogException, match="already exists"):
+            sqlbabel.register_table_functions(
+                connection=connection,
+                functions=functions,
+                handlers={
+                    _NAME: lambda _: pd.DataFrame(columns=pd.Index(["group_id", "seq", "total"]))
+                },
+            )
+        assert connection.table(relation).fetchall() == [("keep",)]
