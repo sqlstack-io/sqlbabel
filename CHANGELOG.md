@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.88.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.87.0...v0.88.0) (2026-12-15)
+
+
+### Features
+
+* configure known differences and guard Snowflake FLOAT averages ([#740](https://github.com/sqlstack-io/sqlbabel/issues/740)) ([ad12588](https://github.com/sqlstack-io/sqlbabel/commit/ad125889cbdbdca3caa935a12e931be07b40c652))
+* guard aggregate ties and offer explicit rounding and ordering choices ([#739](https://github.com/sqlstack-io/sqlbabel/issues/739)) ([805ebf2](https://github.com/sqlstack-io/sqlbabel/commit/805ebf2885b49ce401908627c6551cb88408b085))
+* **snowflake:** use checked non-null outputs for NOT IN subqueries ([#741](https://github.com/sqlstack-io/sqlbabel/issues/741)) ([c77735f](https://github.com/sqlstack-io/sqlbabel/commit/c77735f152c7fc76789b086e32d298beff596b01))
+
 ## [0.87.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.86.1...v0.87.0) (2026-12-15)
 
 
