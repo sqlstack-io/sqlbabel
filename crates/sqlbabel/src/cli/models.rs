@@ -659,6 +659,9 @@ pub struct ConvertReport {
     pub warnings: Vec<String>,
     /// The Python functions the SQL calls, which the caller registers before running it.
     pub python_functions: Vec<PythonSignature>,
+    /// Partitioned calls materialized by the Python runtime.
+    pub python_table_functions:
+        Vec<sqlbabel_convert::snowflake::conversion::models::PythonTableCall>,
     /// The helper macros, then the override macros, the SQL calls: run them first, in order.
     pub macros: Vec<String>,
     /// The temporary functions the SQL calls, each defined once: run them first, in the same script.

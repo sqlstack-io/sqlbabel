@@ -520,7 +520,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NULLIF,
         constructs: &["fn:NULLIF"],
-        conditions: "Arguments unify to a comparable type.",
+        conditions: "Arguments unify to a comparable type, or a nonvolatile JSON-held ARRAY_CONSTRUCT or ARRAY_CONSTRUCT_COMPACT is compared with an empty array from either constructor.",
         failures: &[],
     },
     RuleSpec {
@@ -605,7 +605,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:MINUTE",
             "fn:SECOND",
         ],
-        conditions: "A DATE or TIMESTAMP_NTZ value under WEEK_START 0 and WEEK_OF_YEAR_POLICY 0: YEAR, QUARTER, MONTH, WEEK and WEEKISO (ISO weeks), DAY, DAYOFWEEK (Sunday 0), DAYOFWEEKISO, DAYOFYEAR, YEAROFWEEK and YEAROFWEEKISO (ISO years), EPOCH_SECOND and EPOCH_MILLISECOND (toward the past), and for timestamps HOUR, MINUTE, SECOND and NANOSECOND; typed NUMBER(p,0) as recorded.",
+        conditions: "A DATE or TIMESTAMP_NTZ value under WEEK_START 0 and WEEK_OF_YEAR_POLICY 0: YEAR, QUARTER, MONTH, WEEK and WEEKISO (ISO weeks), DAY, DAYOFWEEK (Sunday 0), DAYOFWEEKISO, DAYOFYEAR, YEAROFWEEK and YEAROFWEEKISO (ISO years), EPOCH_SECOND and EPOCH_MILLISECOND (toward the past), and for timestamps EPOCH_MICROSECOND (toward the past), EPOCH_NANOSECOND, HOUR, MINUTE, SECOND and NANOSECOND; typed NUMBER(p,0) as recorded.",
         failures: &[],
     },
     RuleSpec {
@@ -619,7 +619,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TIMEDIFF",
             "fn:TIMESTAMPDIFF",
         ],
-        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; other units of such values refuse, as Snowflake counts DAY boundaries in each value's own offset.",
+        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; DAY and YEAR between two explicit offset literals count boundaries on their respective local clocks. Other units of unknown-offset values refuse.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -631,6 +631,7 @@ pub const RULES: &[RuleSpec] = &[
         conditions: "Literal zone names recorded as accepted, spelled exactly, case included (UTC, Etc/UTC, GMT and recorded IANA names); others refuse, as Snowflake rejects 'utc' and 'europe/london'. Three arguments on TIMESTAMP_NTZ, giving the wall time in the target zone at the same precision, a repeated source wall time read as its earlier instant and a skipped one with the offset before the transition; two arguments on any timestamp, giving the same instant as TIMESTAMP_TZ, with the target zone checked. Precision 7-9 relies on timestamp_range or timestamp_tz_submicro.",
         failures: &[],
     },
+    crate::snowflake::conversion::constants::XML_SPEC,
     RuleSpec {
         id: PARSE_JSON_RULE,
         constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON"],
@@ -655,7 +656,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SYSTEM_TYPE_NAME,
         constructs: &["fn:SYSTEM$TYPEOF"],
-        conditions: "SYSTEM$TYPEOF(x) only where REGEXP_REPLACE(..., '\\\\[.*\\\\]$', '') removes the storage suffix Snowflake's plan decides, around the call or around a column of its text: until then the text passes only through projections, CTE and FROM subquery columns, UNION ALL branches and, as a SELECT's sole output, its own ORDER BY key, and refuses anywhere else that reads it. x's Snowflake type as text, NUMBER(p,s), FLOAT, BOOLEAN, DATE, TIME(p), TIMESTAMP_NTZ(p), TIMESTAMP_LTZ(p), TIMESTAMP_TZ(p) or NULL, as recorded; x is typed, not evaluated, so a cast whose conversion is unproven is typed as its target. Text and semi-structured types refuse, as their length and kind are not tracked; so do DATEADD of a timestamp below nanoseconds, which Snowflake was recorded widening to TIMESTAMP_NTZ(9), and a BOOLEAN predicate other than ILIKE with a NULL operand, which it was recorded typing NULL for ILIKE.",
+        conditions: "SYSTEM$TYPEOF(x) includes [LOB] for known VARCHAR declarations and nonempty ASCII literals and [DOUBLE] for nonaggregate FLOAT expressions. Other types convert only where REGEXP_REPLACE(..., '\\\\[.*\\\\]$', '') removes the storage suffix Snowflake's plan decides, around the call or around a column of its text: until then the text passes only through projections, CTE and FROM subquery columns, UNION ALL branches and, as a SELECT's sole output, its own ORDER BY key, and refuses anywhere else that reads it. x's Snowflake type as text, NUMBER(p,s), FLOAT, BOOLEAN, DATE, TIME(p), TIMESTAMP_NTZ(p), TIMESTAMP_LTZ(p), TIMESTAMP_TZ(p) or NULL, as recorded; x is typed, not evaluated, so a cast whose conversion is unproven is typed as its target. Text without a known width or default declaration and semi-structured types refuse, as their length and kind are not tracked; so do DATEADD of a timestamp below nanoseconds, which Snowflake was recorded widening to TIMESTAMP_NTZ(9), and a BOOLEAN predicate other than ILIKE with a NULL operand, which it was recorded typing NULL for ILIKE.",
         failures: &[],
     },
     RuleSpec {
@@ -1395,7 +1396,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:REGEXP_SUBSTR",
             "node:regexp_like",
         ],
-        conditions: "A literal pattern without lookarounds, group modifiers, lazy quantifiers (except +?, *? and ?? in REGEXP_SUBSTR, recorded reading as optional greedy repetitions, so as *, * and ?), POSIX classes or escapes other than \\d \\s \\w (ASCII, as recorded), their negations, escaped punctuation and, in REGEXP_SUBSTR and REGEXP_SUBSTR_ALL, \\n, \\t and \\r; in those and REGEXP_LIKE, outside a bracket expression, the ASCII word boundary \\b, as recorded beside digits, underscores, punctuation and non-ASCII letters, with and without the parameters c and i. REGEXP_LIKE matches the whole text; REGEXP_REPLACE replaces every match, or only the first, from position 1, case-sensitively or with 'i', with group references only; REGEXP_SUBSTR from position 1, any occurrence, with parameters of c, i, m, s and e and a group, which implies e (1 with e and without one, 0 without either), NULL when there is no match or the group is past the pattern's last; a position, occurrence or group from a NUMBER column is read as recorded: NULL gives NULL, a position or occurrence below 1 or a negative group raises 100050, a start position past the end gives NULL and ^ anchors at the start position (a pattern with \\b and such a position is not converted); a pattern matching empty text, at occurrence 1 and group 0, gives its first match from the start position, empty text one past the end and NULL beyond, as recorded, and raises regexp_pattern_syntax with another occurrence or group, its matches unrecorded; REGEXP_SUBSTR_ALL the same, every match as an ARRAY of strings, empty without one. A ':' opening a bracket expression is literal, and ']' first in one is literal. REGEXP_LIKE also takes a VARCHAR pattern from a column, with or without literal parameters, relying on regexp_pattern_syntax: it runs only where the pattern is literal characters, '.', groups, alternation, plain bracket expressions, single '*', '+' or '?' and anchors at its ends, and raises otherwise.",
+        conditions: "A literal pattern without lookarounds, group modifiers, lazy quantifiers (except +?, *? and ?? in REGEXP_SUBSTR, recorded reading as optional greedy repetitions, so as *, * and ?, and .*? between two escaped punctuation delimiters in REGEXP_REPLACE, which spans to the last delimiter), POSIX classes or escapes other than \\d \\s \\w (ASCII, as recorded), their negations, escaped punctuation and, in REGEXP_SUBSTR and REGEXP_SUBSTR_ALL, \\n, \\t and \\r; in those and REGEXP_LIKE, outside a bracket expression, the ASCII word boundary \\b, as recorded beside digits, underscores, punctuation and non-ASCII letters, with and without the parameters c and i. REGEXP_LIKE matches the whole text; REGEXP_REPLACE replaces every match, or only the first, from position 1, case-sensitively or with 'i', with group references only; REGEXP_SUBSTR from position 1, any occurrence, with parameters of c, i, m, s and e and a group, which implies e (1 with e and without one, 0 without either), NULL when there is no match or the group is past the pattern's last; a position, occurrence or group from a NUMBER column is read as recorded: NULL gives NULL, a position or occurrence below 1 or a negative group raises 100050, a start position past the end gives NULL and ^ anchors at the start position (a pattern with \\b and such a position is not converted); a pattern matching empty text, at occurrence 1 and group 0, gives its first match from the start position, empty text one past the end and NULL beyond, as recorded, and raises regexp_pattern_syntax with another occurrence or group, its matches unrecorded; REGEXP_SUBSTR_ALL the same, every match as an ARRAY of strings, empty without one. A ':' opening a bracket expression is literal, and ']' first in one is literal. REGEXP_LIKE also takes a VARCHAR pattern from a column, with or without literal parameters, relying on regexp_pattern_syntax: it runs only where the pattern is literal characters, '.', groups, alternation, plain bracket expressions, [0-9] repeated a fixed 1 to 99 times, single '*', '+' or '?' and anchors at its ends, and raises otherwise.",
         failures: REGEXP_PARAMETER_FAILURES,
     },
     RuleSpec {
@@ -1436,7 +1437,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:REGEXP_COUNT",
             "fn:REGEXP_INSTR",
         ],
-        conditions: "A pattern from a VARCHAR column, raising regexp_pattern_syntax at run time for syntax REGEXP_LIKE's column form does not accept and for a pattern matching empty text. REGEXP_REPLACE replaces every match with a literal replacement, or removes them; REGEXP_SUBSTR from position 1 takes literal occurrence, parameters (c, e, i, m, s) and group as with a literal pattern, the match or NULL; NULL text or pattern gives NULL, as recorded.",
+        conditions: "A pattern from a VARCHAR column, raising regexp_pattern_syntax at run time for syntax REGEXP_LIKE's column form does not accept and for a pattern matching empty text. REGEXP_REPLACE replaces every match with a literal or computed text replacement (only single-digit group escapes), or removes them; REGEXP_SUBSTR from position 1 takes literal occurrence, parameters (c, e, i, m, s) and group as with a literal pattern, the match or NULL; NULL text or pattern gives NULL, as recorded.",
         failures: &[],
     },
     RuleSpec {
@@ -1527,7 +1528,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_UTC_ZONED,
         constructs: &["node:cast"],
-        conditions: "A TIMESTAMP_TZ known to hold the UTC offset, +00:00, cast to TIMESTAMP_NTZ, DATE or TIME(9) (TIME as TO_TIME of its UTC wall time): from CONVERT_TIMEZONE('UTC', x) of two arguments or a cast of a DATE or naive timestamp in the UTC session, carried through columns, CTEs, subqueries, set operations and stored models, and chosen by COALESCE, NVL, IFF, CASE, MIN, MAX, LAG, LEAD, FIRST_VALUE or LAST_VALUE from such values or NULL; and a TIMESTAMP_LTZ, whose session zone is UTC, cast to TIMESTAMP_NTZ: its UTC wall time, then as a TIMESTAMP_NTZ cast; precision 7-9 relies on timestamp_range. A TIMESTAMP_TZ straight from CONVERT_TIMEZONE(zone, x) of two arguments, whose offset is its zone's at each instant, cast to TIMESTAMP_NTZ or DATE: its wall time in that zone, as CONVERT_TIMEZONE computes it. Other zoned values of unknown offset are refused, since DuckDB keeps instants without their offsets.",
+        conditions: "A TIMESTAMP_TZ known to hold the UTC offset, +00:00, cast to TIMESTAMP_NTZ, DATE or TIME(9) (TIME as TO_TIME of its UTC wall time): from CONVERT_TIMEZONE('UTC', x) of two arguments or a cast of a DATE or naive timestamp in the UTC session, carried through columns, CTEs, subqueries, set operations and stored models, and chosen by COALESCE, NVL, IFF, CASE, MIN, MAX, LAG, LEAD, FIRST_VALUE or LAST_VALUE from such values or NULL; and a TIMESTAMP_LTZ, whose session zone is UTC, cast to TIMESTAMP_NTZ: its UTC wall time, then as a TIMESTAMP_NTZ cast; precision 7-9 relies on timestamp_range. A TIMESTAMP_TZ straight from CONVERT_TIMEZONE(zone, x) of two arguments, whose offset is its zone's at each instant, cast to TIMESTAMP_NTZ or DATE: its wall time in that zone, as CONVERT_TIMEZONE computes it. Direct TIMESTAMP_TZ literals with explicit offsets also cast to DATE, TIME(9) or TIMESTAMP_NTZ using their local clocks. Other zoned values of unknown offset are refused, since DuckDB keeps instants without their offsets.",
         failures: &[],
     },
     RuleSpec {
@@ -1837,7 +1838,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TIMESTAMP_TIME_RULE,
         constructs: &["fn:TO_TIME", "fn:TIME"],
-        conditions: "TO_TIME or TIME of a TIMESTAMP_NTZ, or of a TIMESTAMP_TZ known to hold the UTC offset (read as its UTC wall time), without a format: its wall-clock time of day with every fractional digit it holds, as TIME(9); NULL for NULL. TRY_TO_TIME of a timestamp and other zoned timestamps are refused.",
+        conditions: "TO_TIME or TIME of a TIMESTAMP_NTZ, or of an explicit TIMESTAMP_TZ literal at its own offset, or of a TIMESTAMP_TZ known to hold the UTC offset (read as its UTC wall time), without a format: its wall-clock time of day with every fractional digit it holds, as TIME(9); NULL for NULL. TRY_TO_TIME of a timestamp and other zoned timestamps are refused.",
         failures: &[],
     },
     RuleSpec {
@@ -1968,7 +1969,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ZONED_PARTS,
         constructs: &["fn:DATE_PART", "fn:EXTRACT", "fn:HOUR", "fn:YEAR"],
-        conditions: "TIMESTAMP_TZ and TIMESTAMP_LTZ operands: EPOCH_SECOND and EPOCH_MILLISECOND of the instant, floored; other parts of a TIMESTAMP_LTZ, or of a TIMESTAMP_TZ known to hold the UTC offset, from its UTC wall time in the UTC session. Other parts of a TIMESTAMP_TZ, whose own offset DuckDB does not keep, refuse.",
+        conditions: "TIMESTAMP_TZ and TIMESTAMP_LTZ operands: EPOCH_SECOND and EPOCH_MILLISECOND of the instant, floored; other parts of a TIMESTAMP_LTZ, or of a TIMESTAMP_TZ known to hold the UTC offset, from its UTC wall time in the UTC session. Direct TIMESTAMP_TZ literals with explicit offsets supply local clock fields. Other parts of a TIMESTAMP_TZ, whose own offset DuckDB does not keep, refuse.",
         failures: &[],
     },
     RuleSpec {

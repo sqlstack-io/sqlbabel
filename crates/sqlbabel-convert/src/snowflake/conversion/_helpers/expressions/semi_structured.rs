@@ -28,6 +28,7 @@ use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::schemas::models::Holding;
 use sqlbabel_semantics::snowflake::typing::models::{CastTarget, SnowflakeType};
 
 use crate::snowflake::conversion::_helpers::expressions::held::read_json;
@@ -149,7 +150,7 @@ pub(crate) fn variant_subscript(payload: &Value, site: Site<'_>) -> Result<Emitt
         Ok(step) => located(&base, &[step], &construct, site.context),
         Err(refusal) if negative_literal(index) => Err(refusal),
         Err(refusal) => {
-            let got = computed_get((base, key), refusal, &construct, site)?;
+            let got = computed_get((base, key), refusal, site)?;
             site.context.log.equivalence(SUBSCRIPT_PAIR);
             Ok(got)
         }
@@ -180,7 +181,7 @@ pub(crate) fn variant_get(
             let key = convert_expression(key, site)?;
             match step_of(&key, construct) {
                 Ok(step) => located(&base, &[step], construct, site.context),
-                Err(refusal) => computed_get((base, key), refusal, construct, site),
+                Err(refusal) => computed_get((base, key), refusal, site),
             }
         }
         "GET_PATH" => {
@@ -205,7 +206,6 @@ pub(crate) fn variant_get(
 fn computed_get(
     (base, step): (Emitted, Emitted),
     refusal: Refusal,
-    construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     if step.literal.is_some() {
@@ -217,12 +217,12 @@ fn computed_get(
         _ => return Err(refusal),
     };
     let _computed = site.context.log.rule(VARIANT_COMPUTED_GET);
-    let base = json_only(base, construct)?;
-    Ok(semi_structured(json_get_computed(
-        &base,
+    let sql = json_get_computed(
+        &read_json(&base, site.context),
         (&step.sql, index),
         site.context.log,
-    )))
+    );
+    Ok(extracted(&base, sql))
 }
 
 /// Whether `node` is a negated number literal, a constant Snowflake checks when it compiles.
@@ -255,6 +255,16 @@ pub(crate) fn variant_inspect(
     match name {
         "TYPEOF" => {
             let _rule = log.rule(VARIANT_TYPE_NAME);
+            if base.held == Holding::Xml {
+                return Ok(Emitted::new(
+                    format!(
+                        "CASE WHEN json_type({}) = 'OBJECT' THEN 'XML' ELSE {} END",
+                        base.sql,
+                        json_type_name(&base.sql, false, log)
+                    ),
+                    SnowflakeType::Varchar,
+                ));
+            }
             site.context
                 .typed
                 .inspect((base.data_type, base.untainted), construct);
@@ -310,6 +320,11 @@ pub(crate) fn variant_inspect(
             let _rule = log.rule(VARIANT_INSPECT);
             diverge(site.context, JSON_FIDELITY, construct)?;
             let sql = match held {
+                false if base.held == Holding::Xml => {
+                    let name = crate::snowflake::conversion::constants::XML_JSON;
+                    super::xml::xml_handler(name, construct, site.context)?;
+                    format!("\"{name}\"(CAST({} AS VARCHAR))", base.sql)
+                }
                 true if base.root == VariantRoot::Double => double_written(&base.sql, log),
                 true => variant_written(&base.sql, log),
                 false => json_serialized(&base.sql, log),
@@ -350,12 +365,21 @@ pub(crate) fn variant_cast(
                 (context, construct),
             )
         }
-        (SnowflakeType::Varchar, Some(max_length)) => Ok(varchar_length_check(
-            &json_text(&operand.sql, context.log),
-            max_length,
-            context.log,
-        )),
-        (SnowflakeType::Varchar, None) => Ok(json_text(&operand.sql, context.log)),
+        (SnowflakeType::Varchar, max_length) => {
+            let mut text = json_text(&operand.sql, context.log);
+            if operand.held == Holding::Xml {
+                let name = crate::snowflake::conversion::constants::XML_TEXT;
+                super::xml::xml_handler(name, construct, context).map_err(|e| e.reason)?;
+                text = format!(
+                    "CASE WHEN json_type({0}) = 'OBJECT' THEN \"{name}\"(CAST({0} AS VARCHAR)) ELSE {text} END",
+                    operand.sql
+                );
+            }
+            Ok(match max_length {
+                Some(limit) => varchar_length_check(&text, limit, context.log),
+                None => text,
+            })
+        }
         (to, _) => json_scalar(&operand.sql, to, context.log),
     }
 }
@@ -464,10 +488,20 @@ fn located(
 ) -> Result<Emitted, Refusal> {
     let sql = json_path(&read_json(base, context), steps, context.log)
         .map_err(|reason| outside_conditions(construct.clone(), reason))?;
-    Ok(match base.is_variant_held() {
+    Ok(extracted(base, sql))
+}
+
+/// Both literal and computed paths can select a typed FLOAT from a held container.
+fn extracted(base: &Emitted, sql: String) -> Emitted {
+    match base.is_variant_held() {
         true => Emitted::variant_held(sql, VariantRoot::Element),
+        false if base.held == Holding::Xml => Emitted {
+            held: Holding::Xml,
+            untainted: true,
+            ..semi_structured(sql)
+        },
         false => semi_structured(sql),
-    })
+    }
 }
 
 /// The JSON operand of a reader that has no rule for VARIANT-held values.

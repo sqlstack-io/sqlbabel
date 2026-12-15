@@ -6968,6 +6968,17 @@ cases = ["cases/translation/functions/json-functions.json-structure.toml#t002_nu
 required = true
 
 [[obligation]]
+id = "dd.functions.json-functions.json-transform.t005"
+form = "dd.functions.json-functions.json-transform"
+kind = "type_combination"
+target = "JSON"
+note = "JSON to VARCHAR uses scalar exponent notation only for floating values, not integers or nested JSON. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json-functions.json-transform.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.json-functions.json-transform.t001"
 form = "dd.functions.json-functions.json-transform"
 kind = "type_combination"

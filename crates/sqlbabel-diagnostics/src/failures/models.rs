@@ -26,6 +26,8 @@ pub enum ErrorKind {
     DivisionByZero,
     /// Text that is not JSON.
     JsonParse,
+    /// Text that is not XML.
+    XmlParse,
     /// A VARIANT value that cannot be cast to the target type.
     VariantCast,
     /// Text longer than its VARCHAR(n) type.
@@ -59,6 +61,7 @@ impl ErrorKind {
             Self::TimeText => "time_text",
             Self::DivisionByZero => "division_by_zero",
             Self::JsonParse => "json_parse",
+            Self::XmlParse => "xml_parse",
             Self::VariantCast => "variant_cast",
             Self::StringTooLong => "string_too_long",
             Self::InvalidArgument => "invalid_argument",

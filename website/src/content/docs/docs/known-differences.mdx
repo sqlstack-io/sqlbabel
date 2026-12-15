@@ -414,6 +414,8 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [A split by a regular expression raises on text holding NUL](#nul_text_raise) | `nul_text_raise` | allowed | an error |
 | [DOUBLE sums and vector products raise unless every order gives the same total](#float_sum_order) | `float_sum_order` | allowed | an error |
 | [Integer and DECIMAL averages raise from 2,048 values or a sum of magnitude 2^53](#average_rounding_raise) | `average_rounding_raise` | allowed | an error |
+| [JSON transforms can raise when reading integers from strings](#json_integer_text_raise) | `json_integer_text_raise` | allowed | an error |
+| [json_normalize raises on repeated object keys](#json_key_order_raise) | `json_key_order_raise` | allowed | an error |
 | [BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates](#json_syntax_raise) | `json_syntax_raise` | allowed | an error |
 | [JSON number reads raise on a few doubles BigQuery cannot print as DuckDB does](#json_number_raise) | `json_number_raise` | allowed | an error |
 | [Plain JSON reads keep each number's text as stored](#json_number_text) | `json_number_text` | refused | a different value |
@@ -431,7 +433,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [regexp_full_match raises for a column pattern that quotes or escapes past its end](#pattern_quote_raise) | `pattern_quote_raise` | allowed | an error |
 | [min and max of DOUBLE values raise where zeros of both signs tie](#zero_sign_ties) | `zero_sign_ties` | allowed | an error |
 | [arg_max and arg_min raise where tied rows hold several values](#arg_max_ties) | `arg_max_ties` | allowed | an error |
-| [json_group_array and json_group_object raise where a group's values differ](#row_order_raise) | `row_order_raise` | allowed | an error |
+| [JSON aggregates can raise when row order affects the result](#row_order_raise) | `row_order_raise` | allowed | an error |
 | [reservoir_quantile raises past its sample size](#reservoir_raise) | `reservoir_raise` | allowed | an error |
 
 ### `gamma_rounding`
@@ -553,6 +555,23 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Fine when:** Every averaged list or group has fewer than 2,048 values, fewer than 2,048 / 5^s for a DECIMAL with s places that is not rewritten, and a sum whose scaled magnitude is below 2^53.
 - **Wrong when:** A list or group is longer or its sum larger: the converted SQL raises an error where DuckDB returns a value, never a different value.
 - **Details:** The two roundings agree for fewer than 2,048 values whose sum lies between -2^53 and 2^53, so the converted SQL divides there. A DECIMAL average with no GROUP BY, FILTER, DISTINCT, ORDER BY or window is rewritten, and BigQuery repeats its steps at any count. Any other is not, and converts only below 2,048 / 5^s values for s places, and in a grouped query only as its one aggregate, since the optimizer rewrites an avg beside another; an average of a DECIMAL with more than 4 places is refused. Every DECIMAL sum, scaled to a whole number, stays below 2^53.
+
+### `json_integer_text_raise`
+
+**JSON transforms can raise when reading integers from strings.** Allowed by default.
+
+- **What differs:** DuckDB accepts different number formats in json_transform and json_transform_strict.
+- **Fine when:** Strings containing digits use decimal integers without a plus sign, spaces or leading zeros.
+- **Wrong when:** Other strings contain digits: the converted SQL raises an error where DuckDB can return an integer, never a different value.
+- **Details:** For example, json_transform reads the string 1e2 as 100. The converted SQL raises on that string.
+
+### `json_key_order_raise`
+
+**json_normalize raises on repeated object keys.** Allowed by default.
+
+- **What differs:** DuckDB sorts the keys of each JSON object without specifying the order of equal keys.
+- **Fine when:** Each object has distinct keys, including objects inside arrays.
+- **Wrong when:** An object repeats a key: the converted SQL raises an error where DuckDB returns an object, never a different value.
 
 ### `json_syntax_raise`
 
@@ -707,12 +726,12 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 ### `row_order_raise`
 
-**json_group_array and json_group_object raise where a group's values differ.** Allowed by default.
+**JSON aggregates can raise when row order affects the result.** Allowed by default.
 
 - **What differs:** json_group_array and json_group_object write a group's values in the order DuckDB reads rows, which BigQuery does not keep, and take no ORDER BY.
 - **Fine when:** Each group holds one row, or values that are all alike.
-- **Wrong when:** A group's values differ: the converted SQL raises an error where DuckDB returns JSON, never a different value.
-- **Details:** The converted SQL raises "DuckDB writes a group's values in the order rows arrive" where a group of several rows holds different values.
+- **Wrong when:** A group's values differ: the converted SQL can raise an error where DuckDB returns JSON, never a different value.
+- **Details:** The converted SQL raises "DuckDB writes a group's values in the order rows arrive" where a group holds different values. For json_group_structure, it raises only if the result also contains object fields. DuckDB lists those fields in the order it first sees them.
 
 ### `reservoir_raise`
 

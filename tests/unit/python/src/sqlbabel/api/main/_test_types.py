@@ -9,6 +9,13 @@ from sqlbabel import ConvertOptions, Span
 
 
 @dataclass(frozen=True)
+class AverageTestCase:
+    description: str
+    tail: str
+    expected_rows: list[tuple[object, ...]]
+
+
+@dataclass(frozen=True)
 class CheckTestCase:
     description: str
     sql: str

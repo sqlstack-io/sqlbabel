@@ -35,6 +35,10 @@ pub const PYTHON_RUNTIME_FILES: &[(&str, &str)] = &[
         include_str!("python/python_runtime/_helpers/crossing.py"),
     ),
     (
+        "sqlbabel/python_runtime/_helpers/xml_values.py",
+        include_str!("python/python_runtime/_helpers/xml_values.py"),
+    ),
+    (
         "sqlbabel/python_runtime/main/__init__.py",
         include_str!("python/python_runtime/main/__init__.py"),
     ),

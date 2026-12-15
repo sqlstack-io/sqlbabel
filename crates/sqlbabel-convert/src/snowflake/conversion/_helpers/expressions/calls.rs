@@ -52,7 +52,9 @@ use crate::snowflake::conversion::_helpers::expressions::periods::period_call;
 use crate::snowflake::conversion::_helpers::expressions::project_functions::{
     override_call, project_call,
 };
-use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+use crate::snowflake::conversion::_helpers::expressions::scalar::{
+    calls_volatile, convert_expression,
+};
 use crate::snowflake::conversion::_helpers::expressions::semi_structured::{
     parse_json, variant_get, variant_inspect,
 };
@@ -332,7 +334,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         {
             stripped_type_name((typed, pattern, replacement), site)
         }
-        ("SYSTEM$TYPEOF", [operand]) => type_name(operand, site),
+        ("SYSTEM$TYPEOF", [operand]) => type_name(operand, false, site),
         ("SYSTEM$TYPEOF", _) => Err(outside_conditions(
             construct,
             "SYSTEM$TYPEOF with these arguments".to_owned(),
@@ -394,6 +396,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             date_add((unit, amount, value), &construct, site)
         }
         ("CONVERT_TIMEZONE", parts) => convert_timezone(parts, &construct, site),
+        ("PARSE_XML" | "CHECK_XML" | "XMLGET", parts) => {
+            super::xml::xml_call(parts, &construct, site)
+        }
         ("PARSE_JSON" | "TRY_PARSE_JSON", parts) => parse_json(parts, &construct, site),
         ("GET" | "GET_PATH" | "GET_IGNORE_CASE", parts) => {
             variant_get(&name, parts, &construct, site)
@@ -505,11 +510,29 @@ fn least_greatest(
     Ok(Emitted::new(sql, target))
 }
 
+/// Array constructors write an empty array exactly as `[]`, so testing for it compares no elements.
 fn nullif(left: &Value, right: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = function_construct("NULLIF");
     let _rule = site.context.log.rule(NULLIF);
+    let array = |node: &Value| {
+        let call = node.get("function")?.as_object()?;
+        let name = call.get("name")?.as_str()?.to_ascii_uppercase();
+        (matches!(name.as_str(), "ARRAY_CONSTRUCT" | "ARRAY_CONSTRUCT_COMPACT")
+            && !site.context.schema.functions.contains_key(&name)
+            && !site.context.options.overrides.contains_key(&name))
+        .then(|| list(call, "args").len())
+    };
+    let empty_test =
+        array(right) == Some(0) && array(left).is_some() && !calls_volatile(left, site.context);
     let left = convert_expression(left, site)?;
     let right = convert_expression(right, site)?;
+    if empty_test {
+        return Ok(Emitted {
+            sql: format!("NULLIF({}, {})", left.sql, right.sql),
+            not_null: false,
+            ..left
+        });
+    }
     comparable(left.clone(), right.clone(), &construct, site.context)?;
     let (branches, target) = unified(&[left, right], &construct, site.context)?;
     Ok(Emitted::new(
@@ -664,6 +687,7 @@ impl AggregateCall<'_> {
         Ok(Emitted::new(sql, data_type))
     }
 
+    /// Bind SUM and COUNT outside quotient lambdas so their arguments can contain lambdas.
     fn average(&self) -> Result<Emitted, Refusal> {
         let log = self.site.context.log;
         let _rule = log.rule(AVERAGE);
@@ -714,8 +738,8 @@ impl AggregateCall<'_> {
         )
         .map_err(refuse)?;
         let (divided, guarded) = exact_decimal_divide(
-            (&total_sql, precision, scale),
-            (&counted, COUNT_PRECISION, 0),
+            ("a['n']", precision, scale),
+            ("a['d']", COUNT_PRECISION, 0),
             (data_type, self.framed, Divisor::Guarded),
             log,
         )
@@ -728,7 +752,10 @@ impl AggregateCall<'_> {
             )?;
         }
         Ok(Emitted::new(
-            format!("(CASE WHEN {counted} = 0 THEN NULL ELSE {divided} END)"),
+            format!(
+                "list_transform([struct_pack(n := {total_sql}, d := {counted})], \
+                 lambda a: CASE WHEN a['d'] = 0 THEN NULL ELSE {divided} END)[1]"
+            ),
             data_type,
         ))
     }

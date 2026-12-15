@@ -183,6 +183,12 @@ fn zoned_part_operand(
         SnowflakeType::TimestampTz { precision } => (precision, operand.utc_offset),
         _ => return Ok(ZonedPart::Clock(operand)),
     };
+    if !utc
+        && !unit.starts_with("EPOCH_")
+        && let Some(local) = operand.local_literal()
+    {
+        return Ok(ZonedPart::Clock(local));
+    }
     if utc && !matches!(unit, "EPOCH_SECOND" | "EPOCH_MILLISECOND") {
         rely_on_declared(&operand.declared, construct, site.context)
             .map_err(|refusal| refusal.reason)?;
@@ -741,6 +747,11 @@ fn date_diff_of(
     let log = site.context.log;
     let zoned = |emitted: &Emitted| matches!(emitted.data_type, SnowflakeType::TimestampTz { .. });
     let (start, end) = match (start.utc_offset, end.utc_offset) {
+        _ if matches!(unit.as_str(), "DAY" | "YEAR")
+            && let (Some(a), Some(b)) = (start.local_literal(), end.local_literal()) =>
+        {
+            (a, b)
+        }
         _ if zoned(&start) && zoned(&end) && OFFSET_FREE_UNITS.contains(&unit.as_str()) => {
             (utc_wall(start, log), utc_wall(end, log))
         }
@@ -1436,6 +1447,9 @@ pub(crate) fn to_time(
         _ => return Err(refuse(format!("{name} with these arguments"))),
     };
     let mut operand = convert_expression(text, site)?;
+    if let Some(local) = operand.local_literal() {
+        operand = local;
+    }
     if let (SnowflakeType::TimestampTz { precision }, true) =
         (operand.data_type, operand.utc_offset)
     {

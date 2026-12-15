@@ -82,3 +82,4 @@ SBL0409 sqlite_row_value_misused
 SBL0348 postgres_missing_from_item
 SBL0349 postgres_bytea_trim_without_bytes
 SBL0410 sqlite_unknown_column
+SBL0010 python_table_call

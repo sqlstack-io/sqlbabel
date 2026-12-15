@@ -41,6 +41,7 @@ def replay(request: Mapping[str, Any]) -> None:
     handlers: dict[str, Handler] = {
         function["name"]: handler_from_source(function["source"], function["handler"])
         for function in functions
+        if function["handler"]
     }
     connection = duckdb.connect(request["database"])
     try:
