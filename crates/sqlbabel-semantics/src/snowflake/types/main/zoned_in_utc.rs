@@ -6,7 +6,7 @@ use crate::snowflake::typing::models::SnowflakeType;
 pub fn zoned_in_utc((from, utc_offset): (SnowflakeType, bool), to: SnowflakeType) -> bool {
     matches!(to, SnowflakeType::TimestampTz { .. })
         && match from {
-            SnowflakeType::Date | SnowflakeType::TimestampNtz { .. } => true,
+            SnowflakeType::Null | SnowflakeType::Date | SnowflakeType::TimestampNtz { .. } => true,
             SnowflakeType::TimestampTz { .. } => utc_offset,
             _ => false,
         }
