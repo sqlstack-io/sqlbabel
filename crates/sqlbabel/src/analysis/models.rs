@@ -113,7 +113,7 @@ impl PipelineConverter {
                 }
             }
         }
-        let functions = match case_functions(&case.functions, &options) {
+        let mut functions = match case_functions(&case.functions, &options) {
             Ok(functions) => functions,
             Err(reasons) => {
                 return Err(Conversion::Refused {
@@ -122,6 +122,35 @@ impl PipelineConverter {
                 });
             }
         };
+        let analysis = analyze(
+            &case.source_sql,
+            &builtin_catalogue(),
+            (&functions.schema, &options),
+        );
+        if let [converted] = analysis.conversions.as_slice() {
+            let signatures = crate::analysis::main::python_functions::python_functions(
+                &converted.provenance.divergences,
+                &functions.schema,
+            )
+            .map_err(|reason| Conversion::Refused {
+                reasons: vec![reason],
+                constructs: vec![STATEMENT_REFUSAL.to_owned()],
+            })?;
+            for signature in signatures {
+                if !functions.schema.functions.contains_key(&signature.name) {
+                    functions.python.push(PythonFunction {
+                        name: signature.name,
+                        abi: signature.abi,
+                        arguments: signature.arguments,
+                        returns: signature.returns,
+                        volatility: signature.volatility,
+                        null_input: signature.null_input,
+                        handler: String::new(),
+                        source: String::new(),
+                    });
+                }
+            }
+        }
         let python = match (&self.python, functions.python.is_empty()) {
             (_, true) => None,
             (Some(interpreter), false) => Some(Box::new(PythonReplay {
@@ -135,11 +164,6 @@ impl PipelineConverter {
                 });
             }
         };
-        let analysis = analyze(
-            &case.source_sql,
-            &builtin_catalogue(),
-            (&functions.schema, &options),
-        );
         Ok(SnowflakeCase {
             analysis,
             functions,

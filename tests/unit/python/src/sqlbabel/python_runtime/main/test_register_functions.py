@@ -305,6 +305,21 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
             bind_check=False,
             expected_rows=(("COMPLETED!",), (None,)),
         ),
+        QualifiedCallTestCase(
+            description="XML helpers coexist with project handlers and leave JSON objects alone",
+            sql="""SELECT analytics.dev.shout(status) AS loud,
+                          TYPEOF(PARSE_JSON('{"@":"line","$":7}')) AS ordinary,
+                          TYPEOF(XMLGET(PARSE_XML('<a><b/><b>7</b></a>'), 'b', 1)) AS child,
+                          CHECK_XML('<b/>') AS diagnostic,
+                          XMLGET(PARSE_XML('<a/>'), 'missing') IS NULL AS absent
+                   FROM orders ORDER BY status NULLS LAST""",
+            session={},
+            bind_check=True,
+            expected_rows=(
+                ("COMPLETED!", "OBJECT", "XML", None, True),
+                (None, "OBJECT", "XML", None, True),
+            ),
+        ),
     ),
     ids=lambda case: case.description,
 )

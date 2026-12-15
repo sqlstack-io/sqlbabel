@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use sqlbabel_convert::snowflake::conversion::constants::XML_SIGNATURES;
 use sqlbabel_policy::policy::constants::PROJECT_UDF;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 
@@ -26,6 +27,15 @@ pub fn python_functions(
             )
         {
             signatures.push(python_signature(name, spec)?);
+        } else if let Some((_, arguments)) = XML_SIGNATURES.iter().find(|(key, _)| *key == name) {
+            signatures.push(PythonSignature {
+                name: name.to_owned(),
+                abi: "xml-v1".to_owned(),
+                arguments: arguments.iter().map(|s| (*s).to_owned()).collect(),
+                returns: "VARCHAR".to_owned(),
+                volatility: "immutable".to_owned(),
+                null_input: "returns_null".to_owned(),
+            });
         }
     }
     Ok(signatures)

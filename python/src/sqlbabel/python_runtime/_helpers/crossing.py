@@ -20,6 +20,7 @@ from sqlbabel.python_runtime.constants import (
     VARCHAR_TYPE,
     VARIANT_ABI,
     WHOLE_SCALE_SUFFIX,
+    XML_ABI,
 )
 from sqlbabel.python_runtime.exceptions import CrossingError
 from sqlbabel.python_runtime.types import Handler
@@ -34,6 +35,8 @@ def wrapped(*, handler: Handler, abi: str, arguments: Sequence[str], returns: st
             int(value) if is_whole and value is not None else value
             for value, is_whole in zip(values, whole, strict=True)
         ]
+        if abi == XML_ABI and any(value is None for value in passed):
+            return None
         result: Any = handler(*passed)
         if abi == VARIANT_ABI:
             return variant_text(result)

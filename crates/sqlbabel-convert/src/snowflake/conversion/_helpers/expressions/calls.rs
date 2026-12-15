@@ -395,6 +395,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             date_add((unit, amount, value), &construct, site)
         }
         ("CONVERT_TIMEZONE", parts) => convert_timezone(parts, &construct, site),
+        ("PARSE_XML" | "CHECK_XML" | "XMLGET", parts) => {
+            super::xml::xml_call(parts, &construct, site)
+        }
         ("PARSE_JSON" | "TRY_PARSE_JSON", parts) => parse_json(parts, &construct, site),
         ("GET" | "GET_PATH" | "GET_IGNORE_CASE", parts) => {
             variant_get(&name, parts, &construct, site)

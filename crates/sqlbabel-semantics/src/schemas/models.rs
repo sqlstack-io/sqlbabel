@@ -92,6 +92,8 @@ pub enum Holding {
     /// DuckDB `JSON`: values parsed from text, base-table columns, and builds without a FLOAT.
     #[default]
     Json,
+    /// XML content held in JSON, whose objects are XML elements.
+    Xml,
     /// A DuckDB `VARIANT` built from typed SQL scalars, FLOAT among them, which keeps their types.
     Variant,
     /// A column another model wrote from a VARIANT-held value, read back as JSON: types are lost.

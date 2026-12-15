@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from sqlbabel.python_runtime._helpers.crossing import wrapped
+from sqlbabel.python_runtime._helpers.xml_values import check_xml, parse_xml, xml_get, xml_text
 from sqlbabel.python_runtime.constants import (
     DOUBLE_TYPE,
     IMMUTABLE,
@@ -14,6 +15,7 @@ from sqlbabel.python_runtime.constants import (
     SCALAR_ABI,
     TEXT_HOLDING,
     VARIANT_ABI,
+    XML_ABI,
 )
 from sqlbabel.python_runtime.exceptions import RegistrationError
 from sqlbabel.python_runtime.types import Handler
@@ -25,6 +27,13 @@ def register_functions(
     """Register `python_functions` by handler; none if one has an unknown ABI or no handler."""
     import duckdb
 
+    xml_handlers: dict[str, Handler] = {
+        "__SQLBABEL_CHECK_XML": check_xml,
+        "__SQLBABEL_PARSE_XML": lambda doc, flag: parse_xml(document=doc, literal=flag),
+        "__SQLBABEL_XMLGET": lambda doc, tag, index: xml_get(document=doc, tag=tag, instance=index),
+        "__SQLBABEL_XML_TEXT": xml_text,
+    }
+
     if duckdb.__version__ != PINNED_DUCKDB_VERSION:
         raise RegistrationError(
             f"duckdb {duckdb.__version__} is installed; SQLBabel's runtime needs "
@@ -33,6 +42,8 @@ def register_functions(
     for function in functions:
         name: str = function["name"]
         abi: str = function["abi"]
+        if abi == XML_ABI and name in xml_handlers:
+            continue
         if abi not in (SCALAR_ABI, VARIANT_ABI):
             raise RegistrationError(f"function {name}: unknown ABI `{abi}`")
         if name not in handlers:
@@ -47,10 +58,17 @@ def register_functions(
         )
         connection.create_function(
             name,
-            wrapped(handler=handlers[name], abi=abi, arguments=arguments, returns=declared),
+            wrapped(
+                handler=xml_handlers[name] if abi == XML_ABI else handlers[name],
+                abi=abi,
+                arguments=arguments,
+                returns=declared,
+            ),
             [duckdb.sqltype(argument) for argument in arguments],
             duckdb.sqltype(returns),
             type="native",
-            null_handling="default" if function["null_input"] == RETURNS_NULL else "special",
+            null_handling="default"
+            if abi != XML_ABI and function["null_input"] == RETURNS_NULL
+            else "special",
             side_effects=function["volatility"] != IMMUTABLE,
         )

@@ -155,7 +155,7 @@ the name. Each entry of `python_functions` has these fields:
 | Field | Meaning |
 |-------|---------|
 | `name` | The function's name, as the converted SQL calls it. |
-| `abi` | How values cross: `scalar-v1`, or `variant-json-v1` for a `VARIANT` result, which crosses as JSON text. |
+| `abi` | `scalar-v1` for scalar values, `variant-json-v1` for a `VARIANT` result as JSON text, or `xml-v1` for built-in XML functions. |
 | `arguments` | The DuckDB types of its arguments. |
 | `returns` | The DuckDB type of its result. |
 | `volatility` | `volatile` or `immutable`. |
@@ -169,6 +169,18 @@ describes. DuckDB reports it as an invalid input error:
 ```text
 Invalid Input Error: Python exception occurred while executing the UDF: CrossingError: 'python_value_crossing: a Python int 7 returned as VARCHAR'
 ```
+
+### Reading XML
+
+Set `python_runtime=True` to convert `PARSE_XML`, `XMLGET` and `CHECK_XML`. Pass the report's
+`python_functions` to `register_functions` as above. SQLBabel supplies the `xml-v1` handlers,
+so pass `handlers={}` when your query uses no project functions.
+
+`XMLGET` counts children with the requested tag from zero. For example,
+`GET(XMLGET(PARSE_XML('<a><b>1</b><b>2</b></a>'), 'b', 1), '$')::INT` returns `2`.
+Use `PARSE_XML(doc, TRUE)` to keep numbers and booleans as text. The runtime rejects document
+type declarations. For malformed documents, `CHECK_XML` reports a diagnostic and `PARSE_XML`
+raises an error. The wording and position can differ from Snowflake's.
 
 ### Running a table function per partition
 

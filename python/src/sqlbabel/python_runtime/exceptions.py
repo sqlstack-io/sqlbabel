@@ -22,3 +22,7 @@ class TableHandlerError(RuntimeError):
 
 class TableColumnsError(ValueError):
     """A returned frame differs from the declared table columns."""
+
+
+class XmlError(ValueError):
+    """An XML document the runtime cannot read."""

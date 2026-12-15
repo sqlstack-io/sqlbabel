@@ -109,9 +109,10 @@ fn output_variants(sql: String, columns: &[ColumnSpec], log: &ProvenanceLog) -> 
                     "CAST({} AS JSON) AS {name}",
                     variant_written(&name, log)
                 )),
-                (SnowflakeType::SemiStructured, Holding::Json | Holding::Chained) => {
-                    Some(format!("{} AS {name}", json_output(&name, log)))
-                }
+                (
+                    SnowflakeType::SemiStructured,
+                    Holding::Json | Holding::Xml | Holding::Chained,
+                ) => Some(format!("{} AS {name}", json_output(&name, log))),
                 (SnowflakeType::Null, _) => {
                     let _rule = log.rule(NULL_BRANCHES);
                     Some(format!("CAST({name} AS VARCHAR) AS {name}"))
