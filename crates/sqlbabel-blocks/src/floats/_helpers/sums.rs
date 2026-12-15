@@ -1,6 +1,20 @@
 //! The two ways of summing FLOATs whose order of addition cannot change the result.
 
-use crate::floats::constants::{DOMINANCE_MARGIN, EXACT_SUM_SCALES, EXACT_SUM_UNITS};
+use crate::blocks::constants::INLINE_ARGUMENT_LIMIT;
+use crate::floats::constants::{
+    DOMINANCE_MARGIN, EXACT_SUM_SCALES, EXACT_SUM_UNITS, FLOAT_SUM_ORDER,
+};
+use crate::raises::main::raised::raised;
+
+pub(crate) fn guarded_sum(value: &str, distinct: &str, over: &str, operation: &str) -> String {
+    let raise = raised(&format!(
+        "{FLOAT_SUM_ORDER}: {operation} whose value depends on the order of addition"
+    ));
+    match value.len() > INLINE_ARGUMENT_LIMIT {
+        true => listed_sum(value, !distinct.is_empty(), over, &raise),
+        false => aggregated_sum(value, distinct, over, &raise),
+    }
+}
 
 /// The sum from aggregates over `value`, which each repeats.
 pub(crate) fn aggregated_sum(value: &str, distinct: &str, over: &str, raise: &str) -> String {

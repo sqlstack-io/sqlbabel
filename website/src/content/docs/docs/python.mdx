@@ -90,7 +90,8 @@ Two fields have no flag, for a tool that keeps SQLBabel's settings in its own co
 - `allow` allows (`True`) or refuses (`False`) [known differences](/docs/policy/), as
   `[allow]` in `sqlbabel.toml` does, over the configuration's own `[allow]`. A name that is no
   known difference raises `SqlBabelError`, and so does `project_udf`, which `python_runtime`
-  allows instead.
+  allows instead. `allow={"all": True, "hash": False}` allows every known difference except
+  `hash` and any others explicitly refused in the file.
 - `allow_location` names where the tool keeps those allowances, such as
   `"[testing.local] allow in project.toml"`. Help and the report's `allowed_by` name it instead of
   the configuration file.
@@ -106,12 +107,19 @@ options = sqlbabel.ConvertOptions(
 `bind_check=False` is `--no-bind-check`: conversion skips DuckDB's parse and bind of its output,
 for callers that run the SQL themselves and handle DuckDB's errors. It defaults to `True`.
 
-`schema` declares tables in memory, beside the project's, as a mapping of table names to
-`[column, Snowflake type]` pairs:
+`schema` declares tables in memory alongside the project's tables. Map each table name to a
+list of `[column, Snowflake type]` pairs or column objects:
 
 ```python
 options = sqlbabel.ConvertOptions(schema={"ORDERS": [["ORDER_ID", "NUMBER(38,0)"]]})
 ```
+
+For a `NOT IN` subquery, SQLBabel can use a checked column such as
+`{"name": "ORDER_ID", "type": "INTEGER", "not_null": True}`. Set `not_null` only when a check
+proved the output from verified inputs or a blocking audit ruled out NULLs in the exact rows
+the query reads. SQLBabel trusts the caller. Use `declared_not_null: True` for a declaration
+alone, or omit both keys if you don't know. Neither supplies proof. A plain projection keeps
+the proof, but joins and grouping discard it.
 
 `project` takes a [project](/docs/project/) folder, as `--project` does: its sources, functions,
 overrides and settings apply, and its `sqlbabel.toml` is read unless `config` or `no_config`

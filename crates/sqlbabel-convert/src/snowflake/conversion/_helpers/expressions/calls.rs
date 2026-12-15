@@ -9,6 +9,7 @@ use sqlbabel_blocks::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
 use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
+use sqlbabel_blocks::floats::main::exact_float_average::exact_float_average;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
@@ -77,7 +78,7 @@ use crate::snowflake::conversion::_helpers::expressions::text_functions::{
 use crate::snowflake::conversion::_helpers::expressions::text_scalars::text_scalar;
 use crate::snowflake::conversion::_helpers::expressions::text_search::charindex_call;
 use crate::snowflake::conversion::_helpers::expressions::variants::variant_function;
-use crate::snowflake::conversion::_helpers::support::divergence::diverge;
+use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, SequenceInput};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
@@ -638,19 +639,40 @@ impl AggregateCall<'_> {
         Ok(Emitted::new(sql, data_type))
     }
 
+    fn float_aggregate(&self, argument: &str, name: &str) -> Result<String, Refusal> {
+        let context = self.site.context;
+        let construct = function_construct(name);
+        if allows(
+            context,
+            crate::snowflake::conversion::constants::FLOAT_SUM_ANY_ORDER,
+            &construct,
+        ) {
+            return Ok(format!(
+                "{name}({}{argument}){}",
+                self.distinct(),
+                self.over
+            ));
+        }
+        diverge(context, FLOAT_SUM_ORDER, &construct)?;
+        if name == AVG_NAME {
+            return Ok(exact_float_average(argument, &self.over, context.log));
+        }
+        Ok(exact_float_sum(
+            argument,
+            self.distinct(),
+            &self.over,
+            context.log,
+        ))
+    }
+
     fn sum(&self) -> Result<Emitted, Refusal> {
         let log = self.site.context.log;
         let refuse = |reason: String| outside_conditions(node_construct("sum"), reason);
         let argument = self.argument("sum")?;
         if argument.data_type == SnowflakeType::Float {
             let _float = log.rule(SUM_FLOAT);
-            diverge(
-                self.site.context,
-                FLOAT_SUM_ORDER,
-                &function_construct("SUM"),
-            )?;
             return Ok(Emitted::new(
-                exact_float_sum(&argument.sql, self.distinct(), &self.over, log),
+                self.float_aggregate(&argument.sql, "SUM")?,
                 SnowflakeType::Float,
             ));
         }
@@ -679,12 +701,23 @@ impl AggregateCall<'_> {
                 "AVG(DISTINCT) of a NUMBER, which Snowflake types with 3 more decimal places, not 6, and no recording shows how it rounds".to_owned(),
             ));
         }
-        let total = sum_type(argument.data_type, self.site.context, "avg").map_err(refuse)?;
         let data_type = match self.framed {
             true => framed_average(argument.data_type, log),
             false => average(argument.data_type, log),
         }
         .map_err(refuse)?;
+        if argument.data_type == SnowflakeType::Float {
+            if flag(self.payload, "distinct") {
+                return Err(refuse(
+                    "AVG(DISTINCT) of a FLOAT has no proven conversion".to_owned(),
+                ));
+            }
+            return Ok(Emitted::new(
+                self.float_aggregate(&argument.sql, AVG_NAME)?,
+                data_type,
+            ));
+        }
+        let total = sum_type(argument.data_type, self.site.context, "avg").map_err(refuse)?;
         let SnowflakeType::Number { precision, scale } = total else {
             return Err(refuse(format!(
                 "AVG of {} has no exact conversion",
@@ -797,9 +830,6 @@ fn sum_type(
             .map_err(|refusal| refusal.reason)?;
             sum(argument, context.log)
         }
-        SnowflakeType::Float => Err(
-            "SUM of FLOAT depends on summation order, which the engines do not share".to_owned(),
-        ),
         other => sum(other, context.log),
     }
 }

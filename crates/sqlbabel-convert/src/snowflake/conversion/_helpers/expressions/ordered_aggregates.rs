@@ -15,7 +15,7 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::{
 };
 use crate::snowflake::conversion::_helpers::expressions::strings::text_operand;
 use crate::snowflake::conversion::_helpers::expressions::windows::{order_item, order_key};
-use crate::snowflake::conversion::_helpers::support::divergence::diverge;
+use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
 use crate::snowflake::conversion::_helpers::support::scope::{
     Context, Emitted, Literal, VariantRoot,
 };
@@ -27,8 +27,8 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::_helpers::support::typed_leaves::{built_kind, compared_value};
 use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
 use crate::snowflake::conversion::constants::{
-    ARRAY_AGG_RULE, LISTAGG_RULE, PERCENTILE_DECIMALS, PERCENTILE_EXTRA_DIGITS,
-    PERCENTILE_FRACTION_DIGITS, PERCENTILE_MAX_PRECISION, PERCENTILE_RULE,
+    ARRAY_AGG_ANY_ORDER, ARRAY_AGG_RULE, LISTAGG_ANY_ORDER, LISTAGG_RULE, PERCENTILE_DECIMALS,
+    PERCENTILE_EXTRA_DIGITS, PERCENTILE_FRACTION_DIGITS, PERCENTILE_MAX_PRECISION, PERCENTILE_RULE,
 };
 use sqlbabel_policy::policy::constants::{
     ARRAY_AGG_ORDER, LISTAGG_ORDER, PERCENTILE_INTERPOLATION,
@@ -172,7 +172,7 @@ impl Ordered<'_> {
             keys.join(", "),
             self.over
         );
-        if by_value {
+        if by_value || allows(self.site.context, LISTAGG_ANY_ORDER, &construct) {
             return Ok(Emitted::new(listed, SnowflakeType::Varchar));
         }
         diverge(self.site.context, LISTAGG_ORDER, &construct)?;
@@ -245,9 +245,16 @@ impl Ordered<'_> {
         };
         let array = format!(
             "coalesce(CAST(to_json(list({distinct}{element}{order}) \
-             FILTER (WHERE {present} IS NOT NULL)) AS JSON), CAST('[]' AS JSON))"
+             FILTER (WHERE {present} IS NOT NULL){}) AS JSON), CAST('[]' AS JSON))",
+            self.over
         );
         let array = match self.by {
+            Ordering::Unordered | Ordering::Written
+                if (self.by == Ordering::Unordered || distinct.is_empty())
+                    && allows(self.site.context, ARRAY_AGG_ANY_ORDER, &construct) =>
+            {
+                array
+            }
             Ordering::Unordered if !held && !variant_element => {
                 diverge(self.site.context, ARRAY_AGG_ORDER, &construct)?;
                 let sorted = format!(

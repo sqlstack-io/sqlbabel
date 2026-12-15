@@ -25,6 +25,7 @@ pub fn configured_choices(
     session.extend(parameters.clone());
     let choices = ConversionChoices {
         config_file: Some(CONFIG_FILE_NAME.to_owned()),
+        file_choices: config.allow.keys().cloned().collect(),
         allow: config.allow,
         allow_location: None,
         strict,

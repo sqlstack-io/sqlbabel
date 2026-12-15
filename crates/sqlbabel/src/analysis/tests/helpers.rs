@@ -1024,6 +1024,7 @@ fn everyday_arguments(root: &std::path::Path, no_config: bool) -> ConvertArgumen
             config: Some(repository_root().join(CONFIG_FILE_NAME)),
             no_config,
             strict: false,
+            allow_differences: false,
             python_runtime: false,
             allow: std::collections::BTreeMap::new(),
             allow_location: None,

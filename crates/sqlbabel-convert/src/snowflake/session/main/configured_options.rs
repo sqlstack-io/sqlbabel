@@ -4,6 +4,7 @@ use crate::snowflake::analysis::main::confirm_assumption::confirm_assumption;
 use crate::snowflake::analysis::models::ConversionChoices;
 use crate::snowflake::conversion::models::{ConversionBudget, ConversionOptions};
 use crate::snowflake::session::main::builtin_conversion_options::builtin_conversion_options;
+use sqlbabel_policy::config::main::expand_allow::expand_allow;
 use sqlbabel_policy::policy::constants::PROJECT_UDF;
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 
@@ -29,7 +30,8 @@ pub fn configured_options(choices: &ConversionChoices) -> ConversionOptions {
             });
         return options;
     }
-    for (id, allowed) in &choices.allow {
+    let allow = expand_allow(choices.allow.clone(), evidence);
+    for (id, allowed) in &allow {
         options = match allowed {
             true => confirm_assumption(options, evidence, id),
             false => {

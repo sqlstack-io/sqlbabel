@@ -182,6 +182,11 @@ pub(crate) fn convert_from(
         }
         relations.push(relation);
     }
+    let mut cleared = 0;
+    if sources.len() > 1 || select.get("group_by").is_some_and(|group| !group.is_null()) {
+        clear_not_null(&mut relations);
+        cleared = relations.len();
+    }
     for join in list(select, "joins") {
         if let Some(call) = super::python_table::partitioned(join, context) {
             if sources.len() != 1 || list(select, "joins").len() != 1 || outer.is_some() {
@@ -209,9 +214,20 @@ pub(crate) fn convert_from(
             }
             relations.extend(relation);
         }
+        clear_not_null(&mut relations[cleared..]);
+        cleared = relations.len();
     }
     require_distinct_aliases(&relations)?;
     Ok((sql, relations))
+}
+
+/// Discard input proofs before a correlated subquery in a later ON or SELECT reads the rows.
+fn clear_not_null(relations: &mut [ScopeRelation]) {
+    for relation in relations {
+        for column in &mut relation.columns {
+            column.not_null = false;
+        }
+    }
 }
 
 fn require_distinct_aliases(relations: &[ScopeRelation]) -> Result<(), Refusal> {
