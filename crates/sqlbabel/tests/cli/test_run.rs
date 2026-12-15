@@ -20,6 +20,58 @@ const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
 fn given_fixtures_when_running_a_query_then_it_prints_the_rows_and_checks_them_against_expect() {
     let test_cases = [
         RunTestCase {
+            description: "a projected nullable constant set needs both permissions",
+            files: &[ProjectFile {
+                path: "sqlbabel.toml",
+                repository: &[],
+                text: "[allow]\nall = true\nnot_in_nullable = false\n",
+            }],
+            sql: "SELECT 2 NOT IN (SELECT 1 UNION ALL SELECT NULL) AS v",
+            flags: &[],
+            expected_exit: Some(1),
+            expected_stdout: "",
+            expected_stderr_mention: "error 2031",
+        },
+        RunTestCase {
+            description: "allowing both NOT IN differences exposes DuckDB's NULL result",
+            files: &[],
+            sql: "SELECT 2 NOT IN (SELECT 1 UNION ALL SELECT NULL) AS v",
+            flags: &["--no-config", "--allow-differences"],
+            expected_exit: Some(0),
+            expected_stdout: "V\nNULL\n",
+            expected_stderr_mention: "not_in_constant_set, not_in_nullable",
+        },
+        RunTestCase {
+            description: "allowing ties keeps written keys, skips NULL strings and warns",
+            files: &[],
+            sql: "SELECT ARRAY_AGG(column1) WITHIN GROUP (ORDER BY column2 DESC) AS a, \
+                  LISTAGG(column1, ',') WITHIN GROUP (ORDER BY column2) AS l \
+                  FROM VALUES ('a',1),('b',3),(NULL,2)",
+            flags: &["--no-config", "--allow-differences"],
+            expected_exit: Some(0),
+            expected_stdout: "A          L\n[\"b\",\"a\"]  a,b\n",
+            expected_stderr_mention: "listagg_any_order: DuckDB can concatenate",
+        },
+        RunTestCase {
+            description: "allowing FLOAT order keeps only complete covariance pairs",
+            files: &[],
+            sql: "SELECT COVAR_POP(column1::FLOAT, column2::FLOAT) AS c \
+                  FROM VALUES (1,2),(3,6),(99,NULL),(NULL,10)",
+            flags: &["--no-config", "--allow-differences"],
+            expected_exit: Some(0),
+            expected_stdout: "C\n2.0\n",
+            expected_stderr_mention: "float_sum_any_order: DuckDB",
+        },
+        RunTestCase {
+            description: "FLOAT order warns about changed rows even without verbose output",
+            files: &[],
+            sql: "SELECT AVG(column1::FLOAT) AS m FROM VALUES (1),(3)",
+            flags: &["--no-config", "--allow-differences"],
+            expected_exit: Some(0),
+            expected_stdout: "M\n2.0\n",
+            expected_stderr_mention: "a threshold comparison or HAVING filter can flip, and grouping or joining on a FLOAT total can change row counts",
+        },
+        RunTestCase {
             description: "list rows fill columns in order, and NUMBER(10,2) keeps its scale",
             files: &[SOURCES],
             sql: ORDERED,

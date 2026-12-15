@@ -55,6 +55,7 @@ fn divergence_help(
     let allowances: String = choices
         .allow_location
         .clone()
+        .filter(|_| !choices.file_choices.contains(id))
         .unwrap_or_else(|| format!("[allow] in {file}"));
     if choices.allow.get(id) == Some(&false) {
         return format!("{id} = false under {allowances} refuses it");

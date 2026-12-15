@@ -429,7 +429,7 @@ fn convert_select(
             &context,
         ));
     }
-    let columns = projected_columns(&outputs, select, scope.grouped);
+    let columns = projected_columns(&outputs, &scope);
     if output.named {
         let refused_because = match !context.free_projections && outer.is_none() {
             false => Some(NESTED_REPEAT),
@@ -517,12 +517,8 @@ fn convert_select(
 }
 
 /// Types and provenance visible to a query reading these projections.
-fn projected_columns(
-    outputs: &[(String, Emitted)],
-    select: &Payload,
-    grouped: bool,
-) -> Vec<ColumnSpec> {
-    let plain = list(select, "joins").is_empty() && !grouped;
+fn projected_columns(outputs: &[(String, Emitted)], scope: &Scope<'_>) -> Vec<ColumnSpec> {
+    let plain = scope.relations.len() <= 1 && !scope.grouped;
     outputs
         .iter()
         .map(|(name, emitted)| ColumnSpec {

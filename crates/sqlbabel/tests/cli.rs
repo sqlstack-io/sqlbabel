@@ -30,6 +30,8 @@ mod test_coverage;
 mod test_decimal_text;
 #[path = "cli/test_dialect.rs"]
 mod test_dialect;
+#[path = "cli/test_discovered_config.rs"]
+mod test_discovered_config;
 #[path = "cli/test_divergence.rs"]
 mod test_divergence;
 #[path = "cli/test_division.rs"]

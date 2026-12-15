@@ -520,6 +520,9 @@ pub struct PolicyArguments {
     /// Refuse every known difference, whatever `[allow]` says; a UTC session and declared offsets still count.
     #[arg(long)]
     pub strict: bool,
+    /// Allow all known differences for this run, overriding the project's `[allow]`.
+    #[arg(long, conflicts_with = "strict")]
+    pub allow_differences: bool,
     /// Confirm a Python runtime registers the project's Python functions with SQLBabel's runtime.
     #[arg(long)]
     pub python_runtime: bool,

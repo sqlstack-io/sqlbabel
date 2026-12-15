@@ -1,6 +1,10 @@
 //! `convert_report`: what `sqlbabel convert` reports for some SQL, for the command line and Python.
 
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
+use sqlbabel_convert::snowflake::conversion::constants::{
+    ARRAY_AGG_ANY_ORDER, FLOAT_SUM_ANY_ORDER, LISTAGG_ANY_ORDER, NOT_IN_CONSTANT_SET,
+    NOT_IN_NULLABLE,
+};
 
 use crate::cli::_helpers::convert_command::{
     analysis_report, bigquery_report, chosen_options, databricks_report, duckdb_report,
@@ -79,5 +83,26 @@ fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertRe
         (&schema, &options),
         (&choices, &parameters, profile),
     )?;
-    Ok(ConvertReport { warnings, ..report })
+    Ok(with_warnings(report, warnings))
+}
+
+/// Warn once per opt-in even when several expressions use it.
+fn with_warnings(report: ConvertReport, mut warnings: Vec<String>) -> ConvertReport {
+    for name in [
+        FLOAT_SUM_ANY_ORDER,
+        ARRAY_AGG_ANY_ORDER,
+        LISTAGG_ANY_ORDER,
+        NOT_IN_CONSTANT_SET,
+        NOT_IN_NULLABLE,
+    ] {
+        if let Some(reason) = report
+            .known_differences
+            .iter()
+            .find(|used| used.name == name)
+            .and_then(|used| used.reason.as_deref())
+        {
+            warnings.push(format!("{name}: {reason}"));
+        }
+    }
+    ConvertReport { warnings, ..report }
 }

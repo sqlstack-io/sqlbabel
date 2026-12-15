@@ -639,6 +639,12 @@ pub const CAST_UTC_ZONED: &str = "rule.cast_utc_zoned";
 
 /// SUM of FLOAT.
 pub const SUM_FLOAT: &str = "rule.sum_float";
+/// Accept the target's order for unspecified or tied array elements.
+pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
+/// Accept the target's order for tied strings.
+pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
+/// Accept the target's arithmetic for FLOAT aggregates.
+pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
 
 /// SELECT with its FROM, WHERE and projection.
 pub const SELECT: &str = "rule.select";
@@ -686,6 +692,10 @@ pub const IN_LIST: &str = "rule.in_list";
 pub const IN_SUBQUERY: &str = "rule.in_subquery";
 /// NOT IN with a subquery.
 pub const NOT_IN_SUBQUERY: &str = "rule.not_in_subquery";
+/// Accept DuckDB's NULL propagation in constant set branches.
+pub const NOT_IN_CONSTANT_SET: &str = "not_in_constant_set";
+/// Accept a result where Snowflake may reject a nullable subquery.
+pub const NOT_IN_NULLABLE: &str = "not_in_nullable";
 /// EXISTS.
 pub const EXISTS: &str = "rule.exists";
 /// Scalar subqueries.

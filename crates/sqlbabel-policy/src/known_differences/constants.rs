@@ -366,6 +366,37 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "not_in_constant_set",
+        title: "NOT IN can drop rows when a set branch has no FROM",
+        differs: "DuckDB propagates a NULL that Snowflake can ignore in a set operation with a branch without FROM.",
+        details: Some(
+            "For example, Snowflake can keep 2 under WHERE x NOT IN (SELECT 1 UNION ALL SELECT NULL). DuckDB drops it.",
+        ),
+        fine_when: "The set contains no NULLs.",
+        wrong_when: "A nonmatching value yields NULL instead of TRUE, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "not_in_nullable",
+        title: "NOT IN can return a result where Snowflake rejects the query",
+        differs: "Snowflake can reject a NOT IN subquery with error 2031 when it cannot prove that the column excludes NULLs.",
+        details: None,
+        fine_when: "Snowflake accepts the subquery and both engines apply the same NULL rules.",
+        wrong_when: "DuckDB returns rows for a query Snowflake rejects, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "float_sum_any_order",
+        title: "FLOAT aggregates can change with the order of addition",
+        differs: "DuckDB uses its own addition order for FLOAT sums and averages and its own calculation for variance, standard deviation and covariance. More than the last digit can change.",
+        details: Some(
+            "The average of 0.1, 0.2 and 0.3 can fall on either side of 0.2. Adding 1 between 1e16 and -1e16 can lose the 1 entirely.",
+        ),
+        fine_when: "The result does not depend on the order of addition.",
+        wrong_when: "A threshold comparison or HAVING filter flips, or grouping or joining on a FLOAT total changes row counts, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "float_sum_order",
         title: "Sums of FLOAT values raise an error unless every order gives the same total",
         differs: "Snowflake adds FLOAT values in an order DuckDB does not share, so totals can \
@@ -374,7 +405,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "Snowflake gives 0.1 + 0.2 + 0.3 as 0.6 and 1e16 + 1 - 1e16 as 0, neither \
                        in input order nor exactly. The converted SQL sums only where every order \
                        gives the exact total: values that are whole multiples of one power of \
-                       two, with a small enough total. SUM, VARIANCE, STDDEV and the COVAR \
+                       two, with a small enough total. SUM, AVG, VARIANCE, STDDEV and the COVAR \
                        functions are affected.",
         ),
         fine_when: "Every order of addition gives the exact total.",
@@ -408,6 +439,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "array_agg_any_order",
+        title: "ARRAY_AGG can return a different order",
+        differs: "DuckDB can return array elements in a different order without WITHIN GROUP or when order keys tie.",
+        details: None,
+        fine_when: "The result does not depend on the order of tied or unordered values.",
+        wrong_when: "Reading an element by position can return another value, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "array_agg_order",
         title: "ARRAY_AGG raises an error where an undefined order could show",
         differs: "ARRAY_AGG without WITHIN GROUP, or with ties on its keys, returns values in an \
@@ -423,6 +463,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         wrong_when: "The order of different values could show: DuckDB raises an error where \
                      Snowflake returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "listagg_any_order",
+        title: "LISTAGG can return a different order",
+        differs: "DuckDB can concatenate different strings in a different order when WITHIN GROUP keys tie.",
+        details: None,
+        fine_when: "The result does not depend on the order of tied or unordered values.",
+        wrong_when: "Comparing the joined string can select different rows, with no error.",
+        failure: DivergenceFailure::Value,
     },
     KnownDifference {
         name: "listagg_order",
