@@ -841,6 +841,13 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(0, true),
         },
         ConvertTestCase {
+            description: "allowing estimates does not let discrete quantiles drop explicit NULL ranks",
+            sql: "SELECT APPROX_QUANTILES(x, 2 RESPECT NULLS) AS q FROM UNNEST([1,2,3,NULL]) AS x",
+            flags: &["--dialect", "bigquery", "--allow-differences"],
+            mention: "help: even with estimate, DuckDB skips NULLs when ranking values; use IGNORE NULLS only if those rows should not count",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
             description: "BigQuery NUMERIC logarithms, which DuckDB rounds otherwise, are refused",
             sql: "SELECT LN(NUMERIC '2') AS r",
             flags: &["--dialect", "bigquery"],
