@@ -425,6 +425,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT DATETIME '2016-07-30 12:34:56.123456' AS r FROM input",
         },
         ConvertTestCase {
+            description: "BigQuery must not return a timestamp past DuckDB's last nanosecond",
+            query: "SELECT TIMESTAMP_NS '2262-04-11 23:47:16.854776' AS r FROM input",
+            expected_sql: "SELECT WITH(ns_value AS DATETIME '2262-04-11 23:47:16.854776', IF(ns_value NOT BETWEEN DATETIME '1677-09-21 00:12:43.145225' AND DATETIME '2262-04-11 23:47:16.854775', DATETIME(CAST(ERROR('Timestamp outside the nanosecond range') AS TIMESTAMP)), ns_value)) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "a timestamp with a half-hour offset keeps it",
             query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+0530' AS r FROM input",
             expected_sql: "SELECT TIMESTAMP '2016-07-30 12:34:56+05:30' AS r FROM input",
