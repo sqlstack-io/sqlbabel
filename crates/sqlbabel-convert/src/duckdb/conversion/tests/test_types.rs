@@ -72,6 +72,14 @@ pub(crate) struct GammaTestCase {
     pub(crate) expected_columns: &'static [usize],
 }
 
+/// A result whose representation may differ only in the outermost projection.
+pub(crate) struct DirectTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) value: &'static str,
+    pub(crate) expected_difference: &'static str,
+    pub(crate) expected_by_default: bool,
+}
+
 /// A helper call refused for its inputs or the view restriction.
 pub(crate) struct HelperRefusalTestCase {
     pub(crate) description: &'static str,

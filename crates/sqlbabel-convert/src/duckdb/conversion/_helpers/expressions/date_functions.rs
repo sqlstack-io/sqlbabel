@@ -1173,6 +1173,18 @@ fn bucketed(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     {
         return Ok(constant(Constant::Null, x.data_type));
     }
+    if let Some(z) = third
+        && matches!(z.constant, Some(Constant::Text(_)))
+        && x.data_type == DuckdbType::TimestampTz
+        && !months
+        && span.days == 1
+        && span.micros == 0
+    {
+        let zone = zone(name, z, site)?;
+        site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, name);
+        let midnight = format!("DATETIME_TRUNC({}, DAY)", wall_in(&x.sql, &zone));
+        return Ok(computed(zoned_instant(&midnight, &zone), x.data_type, true));
+    }
     let base = match months {
         true => MONTH_ORIGIN_MICROS,
         false => DAY_ORIGIN_MICROS,

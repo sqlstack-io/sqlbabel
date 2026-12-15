@@ -2,6 +2,7 @@
 
 use std::process::{Command, Stdio};
 
+use crate::replay::_helpers::query::query;
 use duckdb::Connection;
 use serde_json::json;
 use sqlbabel_compare::values::models::ResultSet;
@@ -62,13 +63,8 @@ pub(crate) fn python_replay(
         return Err(message);
     }
     let connection = Connection::open(&database).map_err(|error| error.to_string())?;
-    let mut statement = connection
-        .prepare(&format!("SELECT * FROM {PYTHON_REPLAY_RESULT}"))
-        .map_err(|error| error.to_string())?;
-    let arrow = statement
-        .query_arrow([])
-        .map_err(|error| error.to_string())?;
-    let schema = arrow.get_schema();
-    let batches: Vec<arrow::record_batch::RecordBatch> = arrow.collect();
-    Ok(ResultSet { schema, batches })
+    query(
+        &connection,
+        &format!("SELECT * FROM {PYTHON_REPLAY_RESULT}"),
+    )
 }

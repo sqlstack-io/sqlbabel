@@ -2,5 +2,6 @@
 
 mod _helpers;
 pub mod constants;
+mod errors;
 pub mod main;
 pub mod models;

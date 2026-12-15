@@ -19,9 +19,9 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::duckdb::conversion::constants::{
     BASE_DIGITS, BINARY_DIGIT_ERROR, BINARY_UNITS, DECIMAL_UNITS, DOUBLE_FORMAT_REASON,
-    INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, MAX_FORMAT_WIDTH, TEXT_RULE,
-    TO_BASE_LENGTH_ERROR, TO_BASE_LENGTHS, TO_BASE_NUMBER_ERROR, TO_BASE_RADIX_ERROR,
-    TO_BASE_RADIXES,
+    INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR, MAX_FORMAT_WIDTH, NAN_SIGN_DIVERGENCE,
+    NAN_SIGN_ERROR, TEXT_RULE, TO_BASE_LENGTH_ERROR, TO_BASE_LENGTHS, TO_BASE_NUMBER_ERROR,
+    TO_BASE_RADIX_ERROR, TO_BASE_RADIXES,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -54,6 +54,7 @@ type Rule = fn(&str, &[Emitted], Site<'_>) -> Result<Emitted, Refusal>;
 enum Kind {
     Text,
     Integer,
+    Fixed(u8),
 }
 
 /// A format string as BigQuery's FORMAT reads it, and the argument and kind each of its fields writes, in order.
@@ -117,14 +118,11 @@ fn written(
             "no rule converts a format string known only when it runs".to_owned(),
         ));
     };
-    if values
-        .iter()
-        .any(|value| value.data_type == DuckdbType::Double)
-    {
-        return Err(outside_function(name, DOUBLE_FORMAT_REASON.to_owned()));
-    }
     let types: Vec<DuckdbType> = values.iter().map(|value| value.data_type).collect();
     let Fields { spec, written } = fields(pattern, &types).ok_or_else(|| {
+        if types.contains(&DuckdbType::Double) {
+            return outside_function(name, DOUBLE_FORMAT_REASON.to_owned());
+        }
         outside_function(
             name,
             "no rule converts this format string: only fields of text and integers, with flags, alignment and widths, convert".to_owned(),
@@ -135,6 +133,18 @@ fn written(
         let value = &values[index];
         let value = match (kind, value.data_type) {
             (Kind::Text, DuckdbType::Varchar) => value.clone(),
+            (Kind::Fixed(places), DuckdbType::Double) => {
+                site.log.divergence(NAN_SIGN_DIVERGENCE, name);
+                computed(
+                    format!(
+                        "IF(IS_NAN({0}), ERROR({1}), sqlbabel_fixed({0}, {places}))",
+                        value.sql,
+                        string_literal(NAN_SIGN_ERROR)
+                    ),
+                    DuckdbType::Varchar,
+                    true,
+                )
+            }
             (Kind::Integer, data_type) if data_type.is_integer() => integer(name, value, 64)?,
             (_, data_type) => {
                 return Err(outside_function(
@@ -177,8 +187,12 @@ fn printf_fields(pattern: &str) -> Option<Fields> {
         if (has('-') && has('0')) || (has('+') && has(' ')) {
             return None;
         }
-        let width = width(&mut characters)?;
+        let width = self::width(&mut characters)?;
         let (kind, conversion) = match characters.next()? {
+            '.' if flags.is_empty() && width.is_empty() => (
+                fixed(self::width(&mut characters)?, characters.next()?)?,
+                's',
+            ),
             's' if flags.chars().all(|flag| flag == '-') => (Kind::Text, 's'),
             'd' | 'i' => (Kind::Integer, 'd'),
             _ => return None,
@@ -235,10 +249,17 @@ fn fmt_fields(pattern: &str, types: &[DuckdbType]) -> Option<Fields> {
 /// The BigQuery specifier of one fmt field's format of a value of `data_type`: text aligns left and integers right unless told otherwise.
 fn fmt_specifier(format: &str, data_type: DuckdbType) -> Option<(String, Kind)> {
     let mut characters = format.chars().peekable();
+    if data_type == DuckdbType::Double && characters.next_if_eq(&'.').is_some() {
+        let kind = fixed(self::width(&mut characters)?, characters.next()?)?;
+        return characters
+            .next()
+            .is_none()
+            .then_some(("%s".to_owned(), kind));
+    }
     let align = characters.next_if(|c| matches!(c, '<' | '>'));
     let sign = characters.next_if(|c| matches!(c, '+' | '-' | ' '));
     let zero = characters.next_if_eq(&'0').is_some();
-    let width = width(&mut characters)?;
+    let width = self::width(&mut characters)?;
     let conversion = characters.next();
     if characters.next().is_some() {
         return None;
@@ -264,6 +285,14 @@ fn fmt_specifier(format: &str, data_type: DuckdbType) -> Option<(String, Kind)> 
         }
         _ => None,
     }
+}
+
+/// The precision and trailing `f` of an unpadded fixed-point field.
+fn fixed(digits: String, suffix: char) -> Option<Kind> {
+    let Ok(places) = digits.parse::<u8>() else {
+        return None;
+    };
+    (suffix == 'f').then_some(Kind::Fixed(places))
 }
 
 /// The digits of a field's width, empty when it has none; `None` past [`MAX_FORMAT_WIDTH`].
