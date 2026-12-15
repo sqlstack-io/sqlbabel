@@ -469,3 +469,9 @@ subject = "declared-convert-refusal:approx-top-sum"
 sha256 = "799150b2fa076ffbfc240817357b52ad094f31a57cdf3d3c5fff6ad0e5ace723"
 scope = "full"
 reviewed_utc = "2026-12-12T03:27:33Z"
+
+[[signoff]]
+subject = "declared-refusal:float-sum-order"
+sha256 = "aa8382c06b17dbd0f69d05b6c1dc07eb680672116b8e5d7d4455e76feaf8aab3"
+scope = "full"
+reviewed_utc = "2026-12-15T08:09:24Z"

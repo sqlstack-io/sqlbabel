@@ -236,6 +236,26 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT (CASE WHEN NOT ((TIMESTAMP '9999-12-31 00:00:00' + to_months(1)) BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') OR NOT (((TIMESTAMP '9999-12-31 00:00:00' + to_months(1)) + to_days(-40)) BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') THEN error('Overflow: date or time value out of BigQuery''s range') ELSE (CASE WHEN NOT ((TIMESTAMP '9999-12-31 00:00:00' + INTERVAL '1 months -40 days') BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') THEN error('Overflow: date or time value out of BigQuery''s range') ELSE (TIMESTAMP '9999-12-31 00:00:00' + INTERVAL '1 months -40 days') END) END) AS \"r\"",
         },
         ConvertTestCase {
+            description: "an empty array needs no sort and preserves its column type",
+            query: "SELECT ARRAY(SELECT x1 FROM input WHERE FALSE) AS r",
+            expected_select: "ARRAY(SELECT \"x1\" AS \"x1\" FROM \"input\" WHERE FALSE)",
+        },
+        ConvertTestCase {
+            description: "an ordered array of rows restores field names only at the result boundary",
+            query: "SELECT ARRAY(SELECT AS STRUCT x1 AS n, ordinal FROM input WHERE x1 IS NULL ORDER BY ordinal) AS r",
+            expected_select: "struct_pack(\"n\" := struct_extract(s, 'f1'), \"ordinal\" := struct_extract(s, 'f2'))",
+        },
+        ConvertTestCase {
+            description: "a scalar row reads its named field by position",
+            query: "SELECT (SELECT AS STRUCT 1 AS a, 'b' AS b).b AS r",
+            expected_select: "struct_extract((SELECT struct_pack(f1 := \"a\", f2 := \"b\") AS packed",
+        },
+        ConvertTestCase {
+            description: "casting a duration keeps calendar fields separate from elapsed microseconds",
+            query: "SELECT CAST('P1M-2DT-0.5S' AS INTERVAL) AS r",
+            expected_select: "to_months(v['months']::INT) + to_days(v['days']::INT) + to_microseconds(v['micros']::BIGINT)",
+        },
+        ConvertTestCase {
             description: "YEAR TO SECOND keeps months, days and time apart, each section signed on its own",
             query: "SELECT INTERVAL '1-2 -3 4:5:6.7' YEAR TO SECOND AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT INTERVAL '14 months -3 days 04:05:06.7' AS \"r\"",
@@ -776,8 +796,45 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 }
 
 #[test]
+fn given_a_recursive_counter_when_converted_then_the_last_step_can_cross_the_bound() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "the predicate tests the previous value, not the next one",
+            query: "WITH RECURSIVE r AS (SELECT 2 AS n UNION ALL SELECT n + 3 FROM r WHERE n < 6) SELECT n FROM r ORDER BY n",
+            expected_select: "generate_series(2, 8, 3)",
+        },
+        ConvertTestCase {
+            description: "the seed remains when the first step fails its predicate",
+            query: "WITH RECURSIVE ids AS (SELECT 9 AS id UNION ALL SELECT id + 1 FROM ids WHERE id < 3) SELECT id FROM ids",
+            expected_select: "generate_series(9, 9, 1)",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(test_case.query).expect(test_case.description);
+        assert!(
+            converted.sql.contains(test_case.expected_select),
+            "{}: {}",
+            test_case.description,
+            converted.sql
+        );
+    }
+}
+
+#[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a filter that keeps rows cannot establish their array order",
+            query: "SELECT ARRAY(SELECT x1 FROM input WHERE TRUE) AS r",
+            expected_construct: "node:subquery",
+            expected_reason: "without ORDER BY",
+        },
+        RefuseTestCase {
+            description: "a row with ambiguous field names cannot rely on DuckDB renaming them",
+            query: "SELECT ARRAY(SELECT AS STRUCT x1 AS n, ordinal AS N FROM input ORDER BY ordinal) AS r",
+            expected_construct: "node:select",
+            expected_reason: "distinct scalar fields",
+        },
         RefuseTestCase {
             description: "a JSON_KEYS depth of zero is not unlimited",
             query: "SELECT JSON_KEYS(JSON '{}', 0) AS r FROM input",
@@ -935,12 +992,6 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "orders its rows",
         },
         RefuseTestCase {
-            description: "a FLOAT64 SUM, whose rounding follows the order of its additions",
-            query: "SELECT SUM(f) AS r FROM input",
-            expected_construct: "fn:SUM",
-            expected_reason: "rounds as the engine orders",
-        },
-        RefuseTestCase {
             description: "STRING_AGG ordered by a constant, which the engines need not read alike",
             query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY 1) AS r FROM input",
             expected_construct: "node:ordered",
@@ -1025,8 +1076,8 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "BigQuery casts no STRING to JSON",
         },
         RefuseTestCase {
-            description: "a STRING cast to INTERVAL names the INTERVAL type's cast key",
-            query: "SELECT CAST(CAST(x1 AS STRING) AS INTERVAL) AS r FROM input ORDER BY ordinal",
+            description: "a STRING SAFE_CAST to INTERVAL names the INTERVAL type's cast key",
+            query: "SELECT SAFE_CAST(CAST(x1 AS STRING) AS INTERVAL) AS r FROM input ORDER BY ordinal",
             expected_construct: "cast:INTERVAL",
             expected_reason: "no rule casts STRING to INTERVAL",
         },

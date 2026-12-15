@@ -1,6 +1,7 @@
 //! The statistical aggregates: DuckDB's aggregate of the same name, whose FLOAT64 last bits may differ, and only the result columns that read one relying on that.
 
 use crate::bigquery::analysis::main::analyze::analyze;
+use crate::bigquery::conversion::main::with_float_sum_any_order::with_float_sum_any_order;
 use crate::bigquery::conversion::tests::test_types::{
     ColumnDivergenceTestCase, ConvertTestCase, RefuseTestCase,
 };
@@ -62,25 +63,67 @@ fn given_a_statistical_aggregate_when_converted_then_duckdb_computes_it_guarded_
 }
 
 #[test]
-fn given_an_average_or_an_aggregate_of_numeric_when_converted_then_it_is_refused() {
+fn given_a_floating_total_when_any_order_is_allowed_then_only_that_conversion_drops_the_guard() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "FLOAT64 sum",
+            query: "SELECT SUM(f) AS r FROM input",
+            expected_select: "SELECT SUM(\"f\") AS \"r\" FROM",
+        },
+        ConvertTestCase {
+            description: "INT64 average preserves DISTINCT",
+            query: "SELECT AVG(DISTINCT x1) AS r FROM input",
+            expected_select: "SELECT AVG(DISTINCT \"x1\") AS \"r\" FROM",
+        },
+        ConvertTestCase {
+            description: "FLOAT64 average preserves its frame",
+            query: "SELECT AVG(f) OVER (ORDER BY ordinal) AS r FROM input",
+            expected_select: "SELECT AVG(\"f\") OVER (ORDER BY \"ordinal\" NULLS FIRST) AS \"r\" FROM",
+        },
+    ];
+    for test_case in test_cases {
+        let query = format!("{FIXTURE}{}", test_case.query);
+        let approximate =
+            with_float_sum_any_order(true, || analyze(&query)).expect(test_case.description);
+        assert!(
+            approximate.sql.contains(test_case.expected_select),
+            "{}: {}",
+            test_case.description,
+            approximate.sql
+        );
+        assert!(
+            approximate
+                .provenance
+                .divergences
+                .contains_key("float_sum_any_order"),
+            "{}",
+            test_case.description
+        );
+        let guarded = analyze(&query).expect(test_case.description);
+        assert!(
+            guarded.sql.contains("float_sum_order:"),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            guarded
+                .provenance
+                .divergences
+                .contains_key("float_sum_order"),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_aggregate_of_numeric_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
             description: "AVG of NUMERIC returns an exact NUMERIC, whose rounding no recording shows",
             query: "SELECT AVG(CAST(x1 AS NUMERIC)) AS r FROM input",
             expected_construct: "fn:AVG",
             expected_reason: "no rule converts AVG of NUMERIC",
-        },
-        RefuseTestCase {
-            description: "AVG of INT64, which BigQuery's recordings show as a FLOAT64 running mean",
-            query: "SELECT AVG(x1) AS r FROM input",
-            expected_construct: "fn:AVG",
-            expected_reason: "running mean",
-        },
-        RefuseTestCase {
-            description: "AVG of FLOAT64, whose running mean no recording tells apart from DuckDB's average",
-            query: "SELECT AVG(f) OVER (ORDER BY ordinal) AS r FROM input",
-            expected_construct: "fn:AVG",
-            expected_reason: "running mean",
         },
         RefuseTestCase {
             description: "VAR_POP of NUMERIC, which BigQuery sums exactly and DuckDB as doubles",

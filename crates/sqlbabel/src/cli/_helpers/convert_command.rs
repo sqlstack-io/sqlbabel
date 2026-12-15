@@ -70,6 +70,8 @@ use crate::cli::constants::{
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
 use sqlbabel_convert::bigquery::analysis::main::analyze_effect::analyze_effect as analyze_bigquery_effect;
+use sqlbabel_convert::bigquery::conversion::constants::FLOAT_SUM_ANY_ORDER;
+use sqlbabel_convert::bigquery::conversion::main::with_float_sum_any_order::with_float_sum_any_order;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
 use sqlbabel_convert::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
@@ -1008,8 +1010,20 @@ pub(crate) fn bigquery_report(
     arguments: &ConvertArguments,
     sql: &str,
 ) -> Result<ConvertReport, String> {
+    let choices = dialect_choices(
+        &arguments.conversion,
+        &arguments.session,
+        (
+            BIGQUERY_REPORTING.dialect,
+            (BIGQUERY_REPORTING.policy)(),
+            BIGQUERY_REPORTING.declared,
+        ),
+    )?;
+    let any_order = !choices.refused.contains(FLOAT_SUM_ANY_ORDER);
     dialect_report(arguments, sql, &BIGQUERY_REPORTING, || {
-        Ok(script_conversion(sql, &BIGQUERY_SCRIPTS))
+        Ok(with_float_sum_any_order(any_order, || {
+            script_conversion(sql, &BIGQUERY_SCRIPTS)
+        }))
     })
 }
 

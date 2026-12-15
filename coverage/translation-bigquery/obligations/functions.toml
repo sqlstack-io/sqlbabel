@@ -149,39 +149,6 @@ cases = ["cases/translation/functions/aggregate.array-concat-agg.toml#t002_type"
 required = true
 
 [[obligation]]
-id = "bq.functions.aggregate.avg.t007"
-form = "bq.functions.aggregate.avg"
-kind = "type_combination"
-target = "INT64"
-note = "AVG of INT64 values whose running mean in row order differs from sum over count. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.avg.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "bq.functions.aggregate.avg.t001"
-form = "bq.functions.aggregate.avg"
-kind = "type_combination"
-target = "INT64"
-note = "AVG(x1) over INT64 rows with a NULL."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.avg.toml#t001_type"]
-required = true
-
-[[obligation]]
-id = "bq.functions.aggregate.avg.t002"
-form = "bq.functions.aggregate.avg"
-kind = "type_combination"
-target = "FLOAT64"
-note = "AVG(x1) over FLOAT64 rows with a NULL."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.avg.toml#t002_type"]
-required = true
-
-[[obligation]]
 id = "bq.functions.aggregate.avg.t003"
 form = "bq.functions.aggregate.avg"
 kind = "type_combination"
@@ -212,17 +179,6 @@ note = "AVG(x1) over only NULL values."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregate.avg.toml#t005_null"]
-required = true
-
-[[obligation]]
-id = "bq.functions.aggregate.avg.t006"
-form = "bq.functions.aggregate.avg"
-kind = "type_combination"
-target = "INT64"
-note = "AVG(DISTINCT x1) with repeated values."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.avg.toml#t007_type"]
 required = true
 
 [[obligation]]

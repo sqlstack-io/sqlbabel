@@ -74,6 +74,10 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         "Error in SUM aggregation: numeric overflow",
         ErrorKind::NumericOverflow,
     ),
+    (
+        "Error in AVERAGE aggregation: floating point overflow",
+        ErrorKind::NumericOverflow,
+    ),
     ("Array index ", ErrorKind::InvalidArgument),
     (
         "Array cannot have a null element",

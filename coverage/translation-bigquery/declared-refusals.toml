@@ -325,3 +325,17 @@ statements = [
   "translation/functions/json.json-query.hand.toml#h001",
   "translation/functions/json.parse-json.hand.toml#h001",
 ]
+
+[[declared]]
+id = "float-sum-order"
+divergence = "float_sum_order"
+reason = "BigQuery rounds a running mean. For -55, 74, 99, -19 and -98 the mean differs from the exact sum divided by five. DuckDB raises when a FLOAT64 or INT64 average cannot be proven independent of the evaluation order. These cases include cancellation, repeated values, DISTINCT and decimal fractions."
+statements = [
+  "translation/functions/aggregate.avg.hand.toml#h001",
+  "translation/functions/aggregate.avg.hand.toml#h002",
+  "translation/functions/aggregate.avg.hand.toml#h003",
+  "translation/functions/aggregate.avg.hand.toml#h005",
+  "translation/functions/aggregate.avg.toml#t001_type",
+  "translation/functions/aggregate.avg.toml#t002_type",
+  "translation/functions/aggregate.avg.toml#t007_type",
+]

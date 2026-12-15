@@ -266,6 +266,8 @@ divergence = "null_list_raise"
 reason = "BigQuery returns a NULL array in a result column as an empty one, so the converted SQL raises where a returned list is NULL, where DuckDB returns NULL; a list never NULL returns unchanged and a NULL list inside the query stays NULL."
 statements = [
   "translation/expressions/array.array-type.toml#t002_null",
+  "translation/expressions/data-types.array.toml#t002_null",
+  "translation/expressions/data-types.list.toml#t002_null",
   "translation/expressions/lambda.lambda-expression.toml#t002_null",
   "translation/expressions/lambda.lambda-expression.toml#t006_null",
   "translation/expressions/list.list-comprehension.toml#t003_null",
@@ -295,13 +297,13 @@ statements = [
   "translation/functions/lambda.list-transform.toml#t013_null",
   "translation/functions/list.array-pop-back.toml#t004_null",
   "translation/functions/list.array-pop-front.toml#t004_null",
+  "translation/functions/list.flatten.toml#t002_null",
   "translation/functions/list.list-distinct.toml#t010_null",
   "translation/functions/list.list-filter.toml#t003_null",
   "translation/functions/list.list-filter.toml#t008_null",
   "translation/functions/list.list-grade-up.toml#t004_null",
   "translation/functions/list.list-grade-up.toml#t009_null",
   "translation/functions/list.list-intersect.toml#t011_null",
-  "translation/functions/list.list-intersect.toml#t012_null",
   "translation/functions/list.list-resize.toml#t002_null",
   "translation/functions/list.list-resize.toml#t007_null",
   "translation/functions/list.list-reverse-sort.toml#t004_null",
@@ -382,6 +384,7 @@ statements = [
   "translation/functions/list.array-push-front.toml#t005_null",
   "translation/functions/list.array-push-front.toml#t007_boundary",
   "translation/functions/list.concat.toml#t007_boundary",
+  "translation/functions/list.flatten.toml#t003_boundary",
   "translation/functions/list.list-append.toml#t005_null",
   "translation/functions/list.list-append.toml#t007_boundary",
   "translation/functions/list.list-append.toml#t012_null",
@@ -418,14 +421,6 @@ statements = [
   "translation/functions/list.unpivot-list.toml#t003_null",
 ]
 
-[[declared]]
-id = "list-size-raise"
-divergence = "list_size_raise"
-reason = "The converted list_resize and repeat of a list build positions with GENERATE_ARRAY, which raises past 1,048,576 elements, where DuckDB builds the longer list; every shorter list is the same."
-statements = [
-  "translation/functions/list.list-resize.toml#t011_boundary",
-  "translation/functions/list.repeat.toml#t007_boundary",
-]
 
 [[declared]]
 id = "nul-text-raise"
