@@ -20,6 +20,28 @@ const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
 fn given_fixtures_when_running_a_query_then_it_prints_the_rows_and_checks_them_against_expect() {
     let test_cases = [
         RunTestCase {
+            description: "a projected nullable constant set needs both permissions",
+            files: &[ProjectFile {
+                path: "sqlbabel.toml",
+                repository: &[],
+                text: "[allow]\nall = true\nnot_in_nullable = false\n",
+            }],
+            sql: "SELECT 2 NOT IN (SELECT 1 UNION ALL SELECT NULL) AS v",
+            flags: &[],
+            expected_exit: Some(1),
+            expected_stdout: "",
+            expected_stderr_mention: "error 2031",
+        },
+        RunTestCase {
+            description: "allowing both NOT IN differences exposes DuckDB's NULL result",
+            files: &[],
+            sql: "SELECT 2 NOT IN (SELECT 1 UNION ALL SELECT NULL) AS v",
+            flags: &["--no-config", "--allow-differences"],
+            expected_exit: Some(0),
+            expected_stdout: "V\nNULL\n",
+            expected_stderr_mention: "not_in_constant_set, not_in_nullable",
+        },
+        RunTestCase {
             description: "allowing ties keeps written keys, skips NULL strings and warns",
             files: &[],
             sql: "SELECT ARRAY_AGG(column1) WITHIN GROUP (ORDER BY column2 DESC) AS a, \

@@ -366,6 +366,26 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "not_in_constant_set",
+        title: "NOT IN can drop rows when a set branch has no FROM",
+        differs: "DuckDB propagates a NULL that Snowflake can ignore in a set operation with a branch without FROM.",
+        details: Some(
+            "For example, Snowflake can keep 2 under WHERE x NOT IN (SELECT 1 UNION ALL SELECT NULL). DuckDB drops it.",
+        ),
+        fine_when: "The set contains no NULLs.",
+        wrong_when: "A nonmatching value yields NULL instead of TRUE, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "not_in_nullable",
+        title: "NOT IN can return a result where Snowflake rejects the query",
+        differs: "Snowflake can reject a NOT IN subquery with error 2031 when it cannot prove that the column excludes NULLs.",
+        details: None,
+        fine_when: "Snowflake accepts the subquery and both engines apply the same NULL rules.",
+        wrong_when: "DuckDB returns rows for a query Snowflake rejects, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "float_sum_any_order",
         title: "FLOAT aggregates can change with the order of addition",
         differs: "DuckDB uses its own addition order for FLOAT sums and averages and its own calculation for variance, standard deviation and covariance. More than the last digit can change.",
