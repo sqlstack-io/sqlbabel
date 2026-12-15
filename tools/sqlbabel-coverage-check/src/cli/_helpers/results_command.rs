@@ -22,7 +22,7 @@ use crate::results::main::microsecond_receipt_problems::microsecond_receipt_prob
 use crate::results::main::results_baseline::results_baseline;
 use crate::results::main::unfitted_cases::unfitted_cases;
 use crate::results::models::{
-    FormTally, ResultsBaseline, ResultsDiff, ResultsReport, StatementsFile,
+    Classification, FormTally, ResultsBaseline, ResultsDiff, ResultsReport, StatementsFile,
 };
 use crate::translation::constants::TRANSLATION_DIR;
 
@@ -105,7 +105,7 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
         format!(
             "forms: {} of {} translatable catalogue forms translate to DuckDB with results matching \
              the recordings ({}), and {} more whose floats' last digits may differ; {} \
-             syntax only, {} refused, {} differ, {} with no recorded statement",
+             syntax only, {} refused, {} differ, {} unmeasured",
             report.forms.matching,
             report.forms.translatable,
             percent(report.forms.matching, report.forms.translatable),
@@ -153,6 +153,20 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
         ),
         tally_line("total", &report.forms, converting),
     ];
+    for form in &report.form_results {
+        match &form.classification {
+            Some(Classification::DocumentedLimit { evidence }) => {
+                for (reference, reason) in evidence {
+                    lines.push(format!(
+                        "documented limit: {}: {reference}: {reason}",
+                        form.id
+                    ));
+                }
+            }
+            Some(Classification::Unclassified) => lines.push(format!("unclassified: {}", form.id)),
+            None => {}
+        }
+    }
     if !report.uncredited_cases.is_empty() {
         lines[0].push_str(&format!(
             "; {} recorded cases uncredited, counting neither for nor against a form",
@@ -429,6 +443,11 @@ pub(crate) fn results(
         None => Vec::new(),
     };
     problems.extend(signoffs);
+    for form in &report.form_results {
+        if matches!(form.classification, Some(Classification::Unclassified)) {
+            problems.push(format!("{}: unclassified translation limit", form.id));
+        }
+    }
     let baseline_path = directory.join(BASELINE_FILE);
     if write_baseline {
         let text = serde_json::to_string_pretty(&head).unwrap_or_default() + "\n";

@@ -2,8 +2,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::results::constants::OBLIGATION_CASES_PREFIX;
 use crate::results::models::{
-    FormResult, FormTally, RecordedStatement, ResultState, StatementOutcome, StatementTally,
+    Classification, FormResult, FormTally, RecordedStatement, ResultState, ResultsFiles,
+    StatementOutcome, StatementTally,
 };
 
 /// A form's state: listed, differs, refused or pending, then matching only with every obligation met; `declared` says some statement of a signed-off declared-refusal group was set aside from `outcomes`, which turns an exact match into `MatchingWithDeclaredRefusals`; a match within ULPs stays `MatchingWithinUlps`, so it never passes for exact.
@@ -75,6 +77,7 @@ pub(crate) fn form_result(
     FormResult {
         id: id.to_owned(),
         family: family.to_owned(),
+        classification: None,
         state: form_state(
             listed,
             (&counted, refusing || counted.len() < outcomes.len()),
@@ -154,4 +157,95 @@ pub(crate) fn statement_tally(
         );
     }
     tally
+}
+
+/// Only statements set aside by the signed-group checks can leave a linked form unmeasured.
+pub(crate) fn classify(
+    files: &ResultsFiles,
+    statements: &[RecordedStatement],
+    results: &mut [FormResult],
+) -> Vec<String> {
+    let Some(limits) = &files.review.limits else {
+        return Vec::new();
+    };
+    let mut reasons: BTreeMap<&String, (String, String)> = BTreeMap::new();
+    let mut problems: Vec<String> = Vec::new();
+    for (id, limit) in limits {
+        if let Some(control) = &limit.control {
+            let Some(form) = results.iter_mut().find(|form| {
+                form.id == control.form
+                    && form.state == ResultState::Unmeasured
+                    && form.statements == 0
+                    && form.unmet_obligations.is_empty()
+                    && form.classification.is_none()
+            }) else {
+                problems.push(format!("{id}: stale source control"));
+                continue;
+            };
+            let key = format!("{id}: {}", limit.hash);
+            let reason = format!(
+                "{} {}: {} {}",
+                control.code, control.construct, limit.reason, control.documentation
+            );
+            form.classification = Some(Classification::DocumentedLimit {
+                evidence: BTreeMap::from([(key, reason)]),
+            });
+            continue;
+        }
+        let current = results.iter().any(|form| {
+            matches!(
+                form.state,
+                ResultState::Unmeasured | ResultState::UnmetObligations
+            ) && form.unmet_obligations.contains(id)
+        });
+        let Some(item) = files
+            .obligations
+            .iter()
+            .find(|item| current && item.id == *id)
+        else {
+            problems.push(format!("{id}: limit needs a current unmet obligation"));
+            continue;
+        };
+        let receipt = statements.iter().find(|statement| {
+            statement.outcome == StatementOutcome::Refused
+                && statement.hash == limit.hash
+                && item
+                    .cases
+                    .contains(&format!("{OBLIGATION_CASES_PREFIX}{}", statement.reference))
+        });
+        if let Some(statement) = receipt.filter(|_| !limit.reason.trim().is_empty()) {
+            reasons.insert(id, (statement.reference.clone(), limit.reason.clone()));
+        } else {
+            problems.push(format!(
+                "{id}: limit needs its cited refused recording and reason"
+            ));
+        }
+    }
+    for form in results {
+        if !matches!(
+            form.state,
+            ResultState::Unmeasured | ResultState::UnmetObligations
+        ) {
+            continue;
+        }
+        let mut evidence: BTreeMap<String, String> = BTreeMap::new();
+        if let Some(Classification::DocumentedLimit { evidence: signed }) =
+            form.classification.take()
+        {
+            evidence = signed;
+        }
+        let complete = form.unmet_obligations.iter().all(|id| {
+            let Some((reference, reason)) = reasons.get(id) else {
+                return false;
+            };
+            evidence.insert(format!("{id}: {reference}"), reason.clone());
+            true
+        });
+        form.classification = Some(if complete && !evidence.is_empty() {
+            Classification::DocumentedLimit { evidence }
+        } else {
+            Classification::Unclassified
+        });
+    }
+    problems
 }

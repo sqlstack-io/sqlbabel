@@ -340,6 +340,39 @@ pub struct DeclaredConvertRefusal {
 pub struct ResultsReviewFile {
     #[serde(default, rename = "signoff")]
     pub signoffs: Vec<ResultsSignoff>,
+    /// When present, require evidence for every unmeasured or unmet form.
+    pub limits: Option<BTreeMap<String, ReviewedLimit>>,
+}
+
+/// A review of one translation obligation, bound to the refused recording.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewedLimit {
+    pub hash: String,
+    pub reason: String,
+    /// Validated source control, absent for a translation case.
+    #[serde(skip)]
+    pub control: Option<LimitControl>,
+}
+
+/// A source observation and the converter's first refusal. This is not a row match.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LimitControl {
+    pub form: String,
+    pub sql: String,
+    pub code: String,
+    pub construct: String,
+    pub documentation: String,
+    pub control: serde_json::Value,
+}
+
+/// Supplemental reporting only. Never changes the state used by regression checks.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "snake_case", tag = "status")]
+pub enum Classification {
+    DocumentedLimit { evidence: BTreeMap<String, String> },
+    Unclassified,
 }
 
 /// `subject` is `form-links`, `function-links`, `not-translatable:<id>` or `declared-refusal:<id>`.
@@ -750,6 +783,8 @@ pub struct FormResult {
     pub id: String,
     pub family: String,
     pub state: ResultState,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub classification: Option<Classification>,
     pub statements: usize,
     pub matching_statements: usize,
     /// Its required obligations that are not met, by id.

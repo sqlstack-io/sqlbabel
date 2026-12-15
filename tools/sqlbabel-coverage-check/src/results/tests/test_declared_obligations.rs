@@ -1,9 +1,71 @@
-use crate::results::models::{ObligationState, RecordedStatement, ResultState, StatementOutcome};
+use crate::results::models::{
+    Classification, ObligationState, RecordedStatement, ResultState, StatementOutcome,
+};
 use crate::results::tests::helpers::{
     COUNT_IF_CASE, DIVERGED, DIVERGENCE, declared, declared_signoff, measure_declared_citing,
     statement,
 };
-use crate::results::tests::test_types::DeclaredObligationTestCase;
+use crate::results::tests::test_types::{DeclaredObligationTestCase, LimitTestCase};
+
+#[test]
+fn given_only_a_signed_guard_when_classifying_then_the_limit_stays_unmeasured() {
+    let recorded = RecordedStatement {
+        codes: vec![format!("divergence:{DIVERGENCE}")],
+        ..statement(
+            DIVERGED,
+            StatementOutcome::DeclaredDivergence,
+            &["fn:COUNT_IF"],
+        )
+    };
+    let group = declared(DIVERGENCE, &[DIVERGED]);
+    let signed = declared_signoff(DIVERGENCE, &[DIVERGED]);
+    let test_cases = [
+        LimitTestCase {
+            description: "without classification the raw report is unchanged",
+            review: signed.clone(),
+            expected_limit: false,
+        },
+        LimitTestCase {
+            description: "a signed raise documents a limit, but not an unrelated gap",
+            review: format!("{signed}\n[limits]\n"),
+            expected_limit: true,
+        },
+    ];
+    for test_case in test_cases {
+        let report = measure_declared_citing(
+            vec![recorded.clone()],
+            (&group, &test_case.review),
+            &[DIVERGED],
+        )
+        .expect(test_case.description);
+        let form = report
+            .form_results
+            .iter()
+            .find(|form| form.id == "sf.functions.count-if")
+            .expect("COUNT_IF");
+        assert_eq!(
+            form.state,
+            ResultState::Unmeasured,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            matches!(&form.classification, Some(Classification::DocumentedLimit { evidence }) if evidence.contains_key(DIVERGED)),
+            test_case.expected_limit,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            report
+                .form_results
+                .iter()
+                .any(|form| matches!(form.classification, Some(Classification::Unclassified))),
+            test_case.expected_limit,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_an_obligation_citing_a_declared_divergence_when_measuring_then_only_a_signed_group_makes_it_a_declared_refusal_never_matching()

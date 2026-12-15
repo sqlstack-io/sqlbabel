@@ -7,7 +7,7 @@ use crate::results::_helpers::files::{
     cited_forms, convert_refusal_sha256, declared_sha256, exempt_forms, group_sha256, shell_forms,
     signed, subjects,
 };
-use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
+use crate::results::_helpers::forms::{classify, family_tallies, form_result, statement_tally};
 use crate::results::_helpers::links::{FunctionIndex, arity_findings, link_statement};
 use crate::results::_helpers::no_overload::no_overload_citations;
 use crate::results::_helpers::obligations::{proved_by_rejection, uncited_cases};
@@ -19,8 +19,9 @@ use crate::results::constants::{
     OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
 };
 use crate::results::models::{
-    FormResult, ObligationKind, ObligationState, ObligationTally, RecordedStatement, ResultState,
-    ResultsFiles, ResultsReport, StatementOutcome, TranslationObligation,
+    Classification, FormResult, ObligationKind, ObligationState, ObligationTally,
+    RecordedStatement, ResultState, ResultsFiles, ResultsReport, StatementOutcome,
+    TranslationObligation,
 };
 use crate::translation::main::catalogued_forms::catalogued_forms;
 
@@ -395,13 +396,35 @@ pub(crate) fn form_results(
             ));
         }
         let unmet_here = unmet.get(id).cloned().unwrap_or_default();
-        results.push(form_result(
+        let mut result = form_result(
             (id, family),
             is_listed,
             (statements, accepted),
             (unmet_here, declared.contains(id), refusing.contains(id)),
-        ));
+        );
+        if files.review.limits.is_some()
+            && result.state == ResultState::Unmeasured
+            && !statements.is_empty()
+        {
+            let groups = &files.declared_refusals;
+            let mut evidence: BTreeMap<String, String> = BTreeMap::new();
+            for (refs, reason) in groups
+                .groups
+                .iter()
+                .map(|g| (&g.statements, &g.reason))
+                .chain(groups.refused.iter().map(|g| (&g.statements, &g.reason)))
+            {
+                for statement in statements {
+                    if refs.contains(&statement.reference) {
+                        evidence.insert(statement.reference.clone(), reason.clone());
+                    }
+                }
+            }
+            result.classification = Some(Classification::DocumentedLimit { evidence });
+        }
+        results.push(result);
     }
+    problems.extend(classify(files, statements, &mut results));
     match problems.is_empty() {
         true => Ok(results),
         false => Err(problems),
