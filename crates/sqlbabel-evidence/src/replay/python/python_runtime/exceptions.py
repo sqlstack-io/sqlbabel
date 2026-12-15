@@ -14,3 +14,11 @@ class CrossingError(ValueError):
 
 class RegistrationError(ValueError):
     """A function the runtime can't register: an unknown ABI or another duckdb release."""
+
+
+class TableHandlerError(RuntimeError):
+    """A Python table handler raised while evaluating a partition."""
+
+
+class TableColumnsError(ValueError):
+    """A returned frame differs from the declared table columns."""
