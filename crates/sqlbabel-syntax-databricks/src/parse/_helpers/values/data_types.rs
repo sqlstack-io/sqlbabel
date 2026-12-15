@@ -13,18 +13,22 @@ use crate::parse::constants::{
 use crate::scan::models::{NumberKind, TokenKind};
 
 impl Parser<'_> {
-    /// `dataType` where no collation descriptor holds a collation: a string type written with one reads as the custom type `STRING COLLATE name`, so no reader takes it for a plain string.
+    /// Where no separate field holds the collation, keep it and any width in the custom type name.
     pub(crate) fn data_type(&mut self) -> Parsing<DataType> {
         Ok(match self.collated_type()? {
             (data_type, None) => data_type,
             (data_type, Some(collation)) => {
-                let word: &str = match data_type {
-                    DataType::Char { .. } => "CHAR",
-                    DataType::VarChar { .. } => "VARCHAR",
-                    _ => "STRING",
+                let (word, length) = match data_type {
+                    DataType::Char { length, .. } => ("CHAR", length),
+                    DataType::VarChar { length, .. } => ("VARCHAR", length),
+                    _ => ("STRING", None),
                 };
+                let collation = collation.name.to_ascii_uppercase();
                 DataType::Custom {
-                    name: format!("{word} COLLATE {}", collation.name.to_ascii_uppercase()),
+                    name: match length {
+                        Some(width) => format!("{word}({width}) COLLATE {collation}"),
+                        None => format!("{word} COLLATE {collation}"),
+                    },
                 }
             }
         })
