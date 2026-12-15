@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::blocks::constants::DATE_PART;
+use crate::blocks::constants::{DATE_PART, NANOSECOND_DIGITS};
 use crate::temporal::_helpers::timestamps::{
     epoch_units, floor_units, microsecond_base, stored_digits,
 };
@@ -44,13 +44,16 @@ pub fn date_part_value(
         "SECOND" if clock => calendar("second"),
         "NANOSECOND" if clock => {
             let modulus = 10_i64.pow(u32::from(digits));
-            let scale = 10_i64.pow(u32::from(9 - digits));
+            let scale = 10_i64.pow(u32::from(NANOSECOND_DIGITS - digits));
             Ok(format!(
                 "((({instant}) % {modulus} + {modulus}) % {modulus}) * {scale}"
             ))
         }
         "EPOCH_SECOND" => Ok(floor_units(&instant, digits, 0)),
         "EPOCH_MILLISECOND" => Ok(floor_units(&instant, digits, 3)),
+        "EPOCH_MICROSECOND" if clock => Ok(floor_units(&instant, digits, 6)),
+        "EPOCH_NANOSECOND" if clock && digits == NANOSECOND_DIGITS => Ok(instant),
+        "EPOCH_NANOSECOND" if clock => Ok(format!("(CAST({instant} AS HUGEINT) * 1000)")),
         other => Err(format!(
             "DATE_PART {other} of {source} has no proven conversion"
         )),

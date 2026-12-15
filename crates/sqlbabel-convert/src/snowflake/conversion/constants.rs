@@ -585,6 +585,8 @@ pub const DATE_PARTS: &[(&str, u8)] = &[
     ("NANOSECOND", 9),
     ("EPOCH_SECOND", 18),
     ("EPOCH_MILLISECOND", 38),
+    ("EPOCH_MICROSECOND", 38),
+    ("EPOCH_NANOSECOND", 38),
 ];
 /// LEAST and GREATEST.
 pub const LEAST_GREATEST: &str = "rule.least_greatest";
@@ -776,6 +778,8 @@ pub const EQUALITY_KIND: &str = "eq";
 pub const METHOD_CALL_KIND: &str = "method_call";
 /// The call the RLIKE operator is converted as, proven by recorded RLIKE and REGEXP_LIKE pairs.
 pub const REGEXP_LIKE_NAME: &str = "REGEXP_LIKE";
+/// The replacement call whose delimited spans and replacement references have recorded semantics.
+pub const REGEXP_REPLACE_NAME: &str = "REGEXP_REPLACE";
 /// The node kind of an aggregate call.
 pub const AGGREGATE_CALL_KIND: &str = "aggregate_function";
 /// The node kinds holding expressions that do not aggregate the query around them: a window, a subquery, and the query of `IN (SELECT ...)`.

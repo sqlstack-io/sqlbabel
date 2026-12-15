@@ -15,7 +15,7 @@ use crate::snowflake::conversion::_helpers::expressions::operators::{
     comparable, same_family, temporal_text_literal,
 };
 use crate::snowflake::conversion::_helpers::expressions::scalar::{
-    calls_volatile, convert_expression,
+    calls_volatile, convert_expression, convert_held,
 };
 use crate::snowflake::conversion::_helpers::queries::query::convert_query;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
@@ -55,7 +55,7 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
     } else if let Some(sql) = ip_text(value, site)? {
         sql
     } else {
-        convert_expression(value, site)?.sql
+        convert_held(value, site)?.sql
     };
     let test = match flag(payload, "not") {
         true => "IS NOT NULL",

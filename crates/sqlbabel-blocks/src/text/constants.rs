@@ -99,8 +99,7 @@ pub const INVALID_UTF8_MESSAGE: &str = "Invalid UTF8 detected while decoding byt
 pub const REGEXP_PATTERN_SYNTAX: &str = "regexp_pattern_syntax";
 
 /// Regular expression syntax RE2 and Snowflake were recorded reading alike, anchors only at the ends.
-pub const RECORDED_PATTERN_SYNTAX: &str =
-    r"\^?(?:(?:[^\\.\[\](){}*+?|^$]|\.|\)|\[\^?[^\]\[\\:][^\]\[\\:]*\])[*+?]?|\(|\|)*\$?";
+pub const RECORDED_PATTERN_SYNTAX: &str = r"\^?(?:(?:[^\\.\[\](){}*+?|^$]|\.|\)|\[\^?[^\]\[\\:][^\]\[\\:]*\])[*+?]?|\[0-9\]\{[1-9][0-9]?\}|\(|\|)*\$?";
 
 /// A REGEXP pattern from a column checked against the recorded syntax: `duckdb.guarded_pattern`.
 pub const GUARDED_PATTERN: &str = "duckdb.guarded_pattern";

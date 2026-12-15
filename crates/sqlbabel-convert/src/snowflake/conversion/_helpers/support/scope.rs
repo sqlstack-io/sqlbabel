@@ -30,6 +30,8 @@ pub(crate) struct Emitted {
     pub(crate) literal: Option<Literal>,
     /// For TIMESTAMP_TZ values: whether every value's offset is known to be +00:00.
     pub(crate) utc_offset: bool,
+    /// The wall clock of a direct TIMESTAMP_TZ literal, before DuckDB drops its offset.
+    pub(crate) literal_clock: Option<String>,
     /// The schema columns whose declared offset the UTC mark relies on, as `RELATION.COLUMN`.
     pub(crate) declared: Vec<String>,
     /// For a TIMESTAMP_TZ from CONVERT_TIMEZONE of two arguments: its target zone's DuckDB SQL.
@@ -50,6 +52,8 @@ pub(crate) struct Emitted {
     pub(crate) unordered: bool,
     /// Whether the value is SYSTEM$TYPEOF text whose plan-dependent storage suffix is still on.
     pub(crate) suffixed: bool,
+    /// The proven VARCHAR declaration, including its width when specified.
+    pub(crate) varchar_name: Option<String>,
 }
 
 /// What a VARIANT-held value's root is known to be, which decides how it is written as text.
@@ -74,12 +78,23 @@ pub(crate) enum Literal {
 }
 
 impl Emitted {
+    pub(crate) fn local_literal(&self) -> Option<Self> {
+        let SnowflakeType::TimestampTz { precision } = self.data_type else {
+            return None;
+        };
+        Some(Self::new(
+            self.literal_clock.clone()?,
+            SnowflakeType::TimestampNtz { precision },
+        ))
+    }
+
     pub(crate) fn new(sql: String, data_type: SnowflakeType) -> Self {
         Self {
             sql,
             data_type,
             literal: None,
             utc_offset: false,
+            literal_clock: None,
             declared: Vec::new(),
             zone: None,
             held: Holding::Json,
@@ -90,6 +105,7 @@ impl Emitted {
             not_null: false,
             unordered: false,
             suffixed: false,
+            varchar_name: None,
         }
     }
 
@@ -131,6 +147,7 @@ pub(crate) fn resolve(
             not_null: column.not_null,
             unordered: column.unordered,
             suffixed: column.suffixed,
+            varchar_name: column.varchar_name.clone(),
             ..Emitted::new(
                 format!(
                     "{}.{}",
