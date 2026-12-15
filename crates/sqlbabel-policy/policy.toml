@@ -478,11 +478,11 @@ failure = "loud"
 reason = "A REGEXP_LIKE pattern from a column cannot be checked before it runs. Snowflake and RE2 were recorded reading literal characters, '.', groups, alternation, plain bracket expressions, single '*', '+' and '?' and anchors at the ends alike; the converted SQL raises for a pattern with any other syntax, such as escapes, counted repetition, POSIX classes or lazy quantifiers. REGEXP_COUNT and REGEXP_INSTR, and REGEXP_REPLACE and REGEXP_SUBSTR of a column pattern, raise for a pattern that matches empty text, whose empty matches no recording shows; column patterns for REGEXP_REPLACE and REGEXP_SUBSTR are checked as REGEXP_LIKE's are. The failure is loud, never a wrong value."
 
 [divergences.float_sum_any_order]
-constructs = ["fn:SUM", "fn:AVG"]
+constructs = ["fn:SUM", "fn:AVG", "fn:VARIANCE", "fn:VAR_SAMP", "fn:VAR_POP", "fn:VARIANCE_POP", "fn:STDDEV", "fn:STDDEV_SAMP", "fn:STDDEV_POP", "fn:COVAR_SAMP", "fn:COVAR_POP"]
 replay = "refuse"
 default = "refuse"
 failure = "value"
-reason = "DuckDB adds FLOAT values in its own order for SUM and AVG. More than the last digit can change: a threshold comparison or HAVING filter can flip, and grouping or joining on a FLOAT total can change row counts."
+reason = "DuckDB uses its own order for FLOAT sums and averages and its own calculation for variance, standard deviation and covariance. More than the last digit can change: a threshold comparison or HAVING filter can flip, and grouping or joining on a FLOAT total can change row counts."
 
 [divergences.float_sum_order]
 constructs = ["fn:SUM", "fn:AVG", "fn:VARIANCE", "fn:VAR_SAMP", "fn:VAR_POP", "fn:VARIANCE_POP", "fn:STDDEV", "fn:STDDEV_SAMP", "fn:STDDEV_POP", "fn:COVAR_SAMP", "fn:COVAR_POP"]
@@ -505,12 +505,26 @@ default = "allow"
 failure = "loud"
 reason = "MODE returns one of the values tied for most frequent, and no recording shows which; DuckDB may choose another, and both engines count -0 and 0 as one value whose sign either may keep. The converted SQL returns the most frequent value where exactly one value is, and raises where several tie or a FLOAT group holds both -0 and 0. The failure is loud, never a wrong value."
 
+[divergences.array_agg_any_order]
+constructs = ["fn:ARRAY_AGG"]
+replay = "refuse"
+default = "refuse"
+failure = "value"
+reason = "DuckDB can return array elements in a different order without WITHIN GROUP or when order keys tie. Reading an element by position can return another value."
+
 [divergences.array_agg_order]
 constructs = ["fn:ARRAY_AGG"]
 replay = "warn"
 default = "allow"
 failure = "loud"
 reason = "ARRAY_AGG without WITHIN GROUP returns its values in an order neither engine defines, as WITHIN GROUP does among rows tied on its keys. The converted SQL returns the array where it holds at most one distinct value, or where tied rows hold equal values, and raises otherwise; an unordered ARRAY_AGG of scalars passes sorted where its order cannot show (through CTE and FROM-subquery columns, UNION ALL, IFF and searched CASE, into ARRAY_SIZE, ARRAY_SORT, ARRAY_MAX, ARRAY_MIN, ARRAY_CONTAINS, ARRAYS_OVERLAP, the array set functions and FLATTEN's VALUE), since rows compare as unordered sets; anywhere its order can show, including as an ORDER BY or GROUP BY key, it raises. The failure is loud, never a wrong value."
+
+[divergences.listagg_any_order]
+constructs = ["fn:LISTAGG"]
+replay = "refuse"
+default = "refuse"
+failure = "value"
+reason = "DuckDB can concatenate different strings in a different order when WITHIN GROUP keys tie. Comparing the joined string can select different rows."
 
 [divergences.listagg_order]
 constructs = ["fn:LISTAGG"]
