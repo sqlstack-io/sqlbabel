@@ -76,10 +76,14 @@ fn converted(
         ),
         false => field(month_group),
     };
+    let padded = match format.snowflake {
+        "YYYY-MM-DD" => r"| \d{4}-\d\d-\d\d ",
+        _ => "",
+    };
     let rejected = match (trying, format.null_pattern) {
         (true, Some(rejected)) => format!(
             "WHEN NOT regexp_full_match({sql}, '{pattern}') \
-             AND regexp_full_match({sql}, '{rejected}') THEN NULL "
+             AND regexp_full_match({sql}, '{rejected}{padded}') THEN NULL "
         ),
         _ => String::new(),
     };
