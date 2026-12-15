@@ -236,6 +236,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT (CASE WHEN NOT ((TIMESTAMP '9999-12-31 00:00:00' + to_months(1)) BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') OR NOT (((TIMESTAMP '9999-12-31 00:00:00' + to_months(1)) + to_days(-40)) BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') THEN error('Overflow: date or time value out of BigQuery''s range') ELSE (CASE WHEN NOT ((TIMESTAMP '9999-12-31 00:00:00' + INTERVAL '1 months -40 days') BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') THEN error('Overflow: date or time value out of BigQuery''s range') ELSE (TIMESTAMP '9999-12-31 00:00:00' + INTERVAL '1 months -40 days') END) END) AS \"r\"",
         },
         ConvertTestCase {
+            description: "an ordered array of rows restores field names only at the result boundary",
+            query: "SELECT ARRAY(SELECT AS STRUCT x1 AS n, ordinal FROM input WHERE x1 IS NULL ORDER BY ordinal) AS r",
+            expected_select: "struct_pack(\"n\" := struct_extract(s, 'f1'), \"ordinal\" := struct_extract(s, 'f2'))",
+        },
+        ConvertTestCase {
+            description: "a scalar row reads its named field by position",
+            query: "SELECT (SELECT AS STRUCT 1 AS a, 'b' AS b).b AS r",
+            expected_select: "struct_extract((SELECT struct_pack(f1 := \"a\", f2 := \"b\") AS packed",
+        },
+        ConvertTestCase {
             description: "casting a duration keeps calendar fields separate from elapsed microseconds",
             query: "SELECT CAST('P1M-2DT-0.5S' AS INTERVAL) AS r",
             expected_select: "to_months(v['months']::INT) + to_days(v['days']::INT) + to_microseconds(v['micros']::BIGINT)",
@@ -783,6 +793,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 #[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a row with ambiguous field names cannot rely on DuckDB renaming them",
+            query: "SELECT ARRAY(SELECT AS STRUCT x1 AS n, ordinal AS N FROM input ORDER BY ordinal) AS r",
+            expected_construct: "node:select",
+            expected_reason: "distinct scalar fields",
+        },
         RefuseTestCase {
             description: "a JSON_KEYS depth of zero is not unlimited",
             query: "SELECT JSON_KEYS(JSON '{}', 0) AS r FROM input",

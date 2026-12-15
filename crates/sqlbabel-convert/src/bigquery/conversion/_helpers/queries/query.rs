@@ -709,6 +709,22 @@ fn output(emitted: &Emitted, top: bool) -> Result<String, Refusal> {
     let data_type = result_type(emitted.data_type);
     Ok(match (emitted.data_type, emitted.constant.is_some()) {
         (BigqueryType::Null, _) => format!("CAST(NULL AS {})", data_type.duckdb_name()),
+        (BigqueryType::ArrayStruct(shape), _) if top => {
+            let fields = (1..)
+                .zip(&shape.fields)
+                .map(|(i, (name, _))| {
+                    let name = name.as_deref().ok_or_else(|| {
+                        outside("select", "an array of rows needs named fields".to_owned())
+                    })?;
+                    Ok(format!("{} := struct_extract(s, 'f{i}')", quoted(name)))
+                })
+                .collect::<Result<Vec<_>, Refusal>>()?
+                .join(", ");
+            format!(
+                "list_transform({}, lambda s: struct_pack({fields}))",
+                written(emitted)
+            )
+        }
         (array, _) if top && array.array_element().is_some() => written(emitted),
         (BigqueryType::Struct(shape), _) if top => {
             if !shape
