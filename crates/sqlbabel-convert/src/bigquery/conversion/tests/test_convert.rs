@@ -296,6 +296,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT {'lo': DATE '2020-01-01', 'hi': CAST(NULL AS DATE)} AS \"r\"",
         },
         ConvertTestCase {
+            description: "SAFE_CAST of a reversed range returns a NULL struct",
+            query: "SELECT SAFE_CAST('[2020-02-01, 2020-01-01)' AS RANGE<DATE>) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(NULL AS STRUCT(lo DATE, hi DATE)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "SAFE_CAST rejects a second space before the upper bound",
+            query: "SELECT SAFE_CAST('[2020-01-01,  2020-02-01)' AS RANGE<DATE>) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(NULL AS STRUCT(lo DATE, hi DATE)) AS \"r\"",
+        },
+        ConvertTestCase {
             description: "RANGE of a column raises where its start is not before its end",
             query: "SELECT RANGE(DATE_FROM_UNIX_DATE(x1), DATE '2020-01-01') AS r FROM input ORDER BY ordinal",
             expected_select: ">= DATE '2020-01-01' THEN error('argument rejected: Range start element must be smaller than range end element')",
@@ -1050,6 +1060,12 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT INTERVAL 3660001 DAY AS r FROM input ORDER BY ordinal",
             expected_construct: "node:interval",
             expected_reason: "more than 3660000 Days",
+        },
+        RefuseTestCase {
+            description: "a range literal requires a space after its comma",
+            query: "SELECT RANGE<DATE> '[2020-01-01,2020-02-01)' AS r FROM input ORDER BY ordinal",
+            expected_construct: "cast:UNKNOWN",
+            expected_reason: "is not a RANGE<DATE> BigQuery reads",
         },
         RefuseTestCase {
             description: "timestamp bounds ordered as text but not in UTC: 10:00 UTC is after 11:00+05:00",

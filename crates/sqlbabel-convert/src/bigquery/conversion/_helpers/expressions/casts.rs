@@ -400,7 +400,7 @@ pub(crate) fn cast_value(
     }
     if let (Some(Constant::Text(text)), Some(kind)) = (&value.constant, temporal_kind(target)) {
         return match target.range_element() {
-            Some(_) => range_literal(text, target, at),
+            Some(_) => range_literal(text, target, safe, at),
             None => temporal_literal(kind, text, at),
         };
     }
