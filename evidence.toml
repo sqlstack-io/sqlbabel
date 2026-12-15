@@ -4,8 +4,8 @@
 repository = "https://github.com/sqlstack-io/sqlbabel-evidence.git"
 
 [pins.bigquery]
-commit = "394717c706b65f0d4ec51ccfd75366571d5cc3a7"
-content_sha256 = "4a7dfc0bf29180def280e87c24352774848d37cdefb31e5e21c23a7bf5057d68"
+commit = "a445adf794dfb0a1a5556c1c43337aea177d7c46"
+content_sha256 = "97d8343c1464f19a1333e32af994c5f282f6f462f765ed7e849bc399a9eb8353"
 
 [pins.clickhouse]
 commit = "e3d9df5fd74e52a700cb39cd8e13a158065bd9b6"
@@ -16,8 +16,8 @@ commit = "e0e0c2e0039d2656f13e117b9b59c4572f0b7dc7"
 content_sha256 = "f228db24e3d3b160e7a5da559f82631afc282fc9439bff08737b3efc7bdfa493"
 
 [pins.duckdb]
-commit = "044a80975454336b6975061081f3e043236a6142"
-content_sha256 = "5b6b179e2f6e09188843f453540f91e0549d3d79c99d1f458e297371f1af592d"
+commit = "a445adf794dfb0a1a5556c1c43337aea177d7c46"
+content_sha256 = "97d8343c1464f19a1333e32af994c5f282f6f462f765ed7e849bc399a9eb8353"
 
 [pins.postgres]
 commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"

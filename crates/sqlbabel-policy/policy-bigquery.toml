@@ -227,11 +227,11 @@ failure = "value"
 reason = "Without ORDER BY, DuckDB can concatenate strings in a different order. A comparison can flip, a join can match different rows and LIMIT can select different values."
 
 [divergences.estimate]
-constructs = ["fn:APPROX_COUNT_DISTINCT", "fn:APPROX_QUANTILES", "fn:APPROX_TOP_COUNT", "fn:APPROX_TOP_SUM"]
+constructs = ["fn:APPROX_COUNT_DISTINCT", "fn:APPROX_QUANTILES", "fn:APPROX_TOP_COUNT", "fn:APPROX_TOP_SUM", "fn:ML.QUANTILE_BUCKETIZE", "fn:ML.ROBUST_SCALER"]
 replay = "warn"
 default = "refuse"
 failure = "value"
-reason = "DuckDB computes distinct counts, discrete quantiles and top groups from all rows instead of BigQuery's sketches. A threshold comparison can flip and different groups can make the top list. Exact aggregation can use more memory."
+reason = "DuckDB computes distinct counts, discrete quantiles and top groups from all rows instead of BigQuery's sketches. A threshold comparison can flip and different groups can make the top list. For windows that may exceed 64 rows, different quantiles can switch a row between two bins or change its scaled value. No numeric error bound is guaranteed. Exact aggregation can use more memory."
 
 [divergences.float_format]
 constructs = ["fn:FORMAT"]
@@ -239,6 +239,13 @@ replay = "warn"
 default = "refuse"
 failure = "value"
 reason = "DuckDB's printf can round FLOAT64 values differently or spell special values differently for %f, %e, %g and their uppercase forms. For example, %.2f writes 0.125 as 0.12 instead of 0.13. Comparisons and grouping on the resulting text can change."
+
+[divergences.geography_as_text]
+constructs = ["cast:GEOGRAPHY", "fn:ST_GEOGPOINT", "fn:ST_GEOGFROM", "fn:ST_GEOGFROMTEXT"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "DuckDB returns well-known text (WKT) as VARCHAR instead of BigQuery GEOGRAPHY. Text comparisons and sorting do not have spatial meaning. Use ST_ASTEXT explicitly if you need text in both engines."
 
 [divergences.float_sum_any_order]
 constructs = ["fn:SUM", "fn:AVG", "fn:VARIANCE", "fn:VAR_POP", "fn:VAR_SAMP", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR"]

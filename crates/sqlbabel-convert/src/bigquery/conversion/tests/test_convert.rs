@@ -15,6 +15,58 @@ const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME 
      UNION ALL SELECT 2, DATETIME '2020-01-01 03:00:00', 1, 4.0, 'b') ";
 
 #[test]
+fn given_a_point_when_projecting_its_internal_text_then_conversion_refuses() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "a star cannot expose the point as VARCHAR",
+            query: "SELECT * FROM input",
+            expected_construct: "node:star",
+            expected_reason: "use ST_ASTEXT",
+        },
+        RefuseTestCase {
+            description: "a function cannot read a point as a string",
+            query: "SELECT LENGTH(p) AS r FROM input",
+            expected_construct: "node:expression",
+            expected_reason: "use ST_ASTEXT",
+        },
+        RefuseTestCase {
+            description: "longitude beyond the antimeridian needs wrapping",
+            query: "SELECT ST_ASTEXT(ST_GEOGPOINT(181, 0)) AS r",
+            expected_construct: "fn:ST_GEOGPOINT",
+            expected_reason: "longitude",
+        },
+        RefuseTestCase {
+            description: "a seventh decimal place cannot be silently rounded away",
+            query: "SELECT ST_ASTEXT(ST_GEOGPOINT(1.0000001, 2)) AS r",
+            expected_construct: "fn:ST_GEOGPOINT",
+            expected_reason: "six decimal places",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!(
+            "WITH input AS (SELECT ST_GEOGPOINT(-122.35, 47.62) AS p) {}",
+            test_case.query
+        );
+        let refusal = analyze(&sql).expect_err(test_case.description);
+        assert_eq!(
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
+
+#[test]
 fn given_float_format_when_converting_then_only_the_opted_in_call_uses_printf() {
     let test_cases = [
         ConvertTestCase {
@@ -1245,6 +1297,42 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT ML.MIN_MAX_SCALER(x1) OVER (PARTITION BY x1) AS r FROM input",
             expected_construct: "fn:ML.MIN_MAX_SCALER",
             expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "a derived input has no proven upper bound for discrete quartiles",
+            query: ", expanded AS (SELECT x1 FROM input UNION ALL SELECT x1 FROM input) SELECT ML.ROBUST_SCALER(x1) OVER () AS r FROM expanded",
+            expected_construct: "fn:ML.ROBUST_SCALER",
+            expected_reason: "allow estimate",
+        },
+        RefuseTestCase {
+            description: "a third quantile bucket needs additional boundaries",
+            query: "SELECT ML.QUANTILE_BUCKETIZE(x1, 3) OVER () AS r FROM input",
+            expected_construct: "fn:ML.QUANTILE_BUCKETIZE",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "a zero vocabulary limit is not the default",
+            query: ", labels AS (SELECT CAST(x1 AS STRING) AS s FROM input) SELECT ML.LABEL_ENCODER(s, 0) OVER () AS r FROM labels",
+            expected_construct: "fn:ML.LABEL_ENCODER",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "dropping the most frequent label would change the indices",
+            query: ", labels AS (SELECT CAST(x1 AS STRING) AS s FROM input) SELECT ML.ONE_HOT_ENCODER(s, 'most_frequent') OVER () AS r FROM labels",
+            expected_construct: "fn:ML.ONE_HOT_ENCODER",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "a degree-three polynomial needs additional terms",
+            query: "SELECT ML.POLYNOMIAL_EXPAND(STRUCT(x1 AS a, ordinal AS b), 3) AS r FROM input",
+            expected_construct: "fn:ML.POLYNOMIAL_EXPAND",
+            expected_reason: "no rule converts ML.POLYNOMIAL_EXPAND",
+        },
+        RefuseTestCase {
+            description: "a generated square cannot reuse an input field name",
+            query: "SELECT ML.POLYNOMIAL_EXPAND(STRUCT(x1 AS a, ordinal AS a_a), 2) AS r FROM input",
+            expected_construct: "fn:ML.POLYNOMIAL_EXPAND",
+            expected_reason: "no rule converts ML.POLYNOMIAL_EXPAND",
         },
         RefuseTestCase {
             description: "a range of n-gram widths cannot be treated as a single width",

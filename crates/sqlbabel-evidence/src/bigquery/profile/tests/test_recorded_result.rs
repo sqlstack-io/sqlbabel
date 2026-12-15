@@ -67,6 +67,12 @@ fn given_a_clocked_unsigned_result_when_compared_then_only_exact_digits_match() 
 fn given_bigquery_cell_text_when_read_then_each_column_holds_its_type_or_fails() {
     let test_cases = [
         RecordedCellsTestCase {
+            description: "GEOGRAPHY keeps the exact WKT spelling and SQL NULL",
+            type_name: "GEOGRAPHY",
+            cells: &[Some("POINT(0 1e-06)"), None, Some("POINT(-180 90)")],
+            expected_values: Some(&["POINT(0 1e-06)", "", "POINT(-180 90)"]),
+        },
+        RecordedCellsTestCase {
             description: "INT64 cells are 64-bit, NULL beside them",
             type_name: "INT64",
             cells: &[Some("43"), None, Some("-9223372036854775808")],
