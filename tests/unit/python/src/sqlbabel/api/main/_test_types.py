@@ -140,3 +140,26 @@ class ConfiguredAllowTestCase:
     config_text: str
     options: ConvertOptions
     expected_helps: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ChainRowsTestCase:
+    description: str
+    sql: str
+    expected_rows: list[tuple[object, ...]]
+
+
+@dataclass(frozen=True)
+class ChainReasonTestCase:
+    description: str
+    sql: str
+    expected_construct: str
+    expected_code: str
+    expected_reason: str
+
+
+@dataclass(frozen=True)
+class ChainGuardTestCase:
+    description: str
+    sql: str
+    expected_guard: str
