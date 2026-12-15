@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::functions::aggregates::windowed_aggregate;
 use crate::bigquery::conversion::_helpers::functions::percentiles::percentile;
-use crate::bigquery::conversion::_helpers::functions::preprocessing::scale;
+use crate::bigquery::conversion::_helpers::functions::preprocessing::{encode, scale};
 use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
 use crate::bigquery::conversion::_helpers::queries::query::key_order;
 use crate::bigquery::conversion::_helpers::support::guards::typed;
@@ -58,14 +58,23 @@ pub(crate) fn window_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
         if let [qualifier, function] = list(call, "qualified_name")
             && identifier(qualifier)?.eq_ignore_ascii_case(ML_QUALIFIER)
             && matches!(window.sql.as_str(), "()")
-            && let [column] = args
+            && let [column, options @ ..] = args
             && matches!(node_kind(column), Some(("column", _)))
-            && let Some(scaled) = scale(
-                &identifier(function)?.to_ascii_uppercase(),
-                &expression(column, site)?,
-            )
         {
-            return Ok(scaled);
+            let function = identifier(function)?.to_ascii_uppercase();
+            let column = expression(column, site)?;
+            let options = options
+                .iter()
+                .map(|arg| expression(arg, site))
+                .collect::<Result<Vec<_>, _>>()?;
+            if options.is_empty()
+                && let Some(scaled) = scale(&function, &column)
+            {
+                return Ok(scaled);
+            }
+            if let Some(encoded) = encode(&function, &column, &options) {
+                return Ok(encoded);
+            }
         }
         return Err(refused_function(
             &name,

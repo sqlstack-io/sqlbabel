@@ -1458,6 +1458,28 @@ cases = ["cases/translation/functions/bqml.ml-distance.hand.toml#h001"]
 required = true
 
 [[obligation]]
+id = "bq.functions.bqml.ml-feature-cross.t001"
+form = "bq.functions.bqml.ml-feature-cross"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "Cross two named strings in field order, including missing and empty values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-feature-cross.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bqml.ml-label-encoder.t001"
+form = "bq.functions.bqml.ml-label-encoder"
+kind = "type_combination"
+target = "STRING"
+note = "Rank frequent labels alphabetically and encode a cut-off tie and NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-label-encoder.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.bqml.ml-lp-norm.t001"
 form = "bq.functions.bqml.ml-lp-norm"
 kind = "type_combination"
@@ -1491,6 +1513,17 @@ cases = ["cases/translation/functions/bqml.ml-min-max-scaler.hand.toml#h001"]
 required = true
 
 [[obligation]]
+id = "bq.functions.bqml.ml-multi-hot-encoder.t001"
+form = "bq.functions.bqml.ml-multi-hot-encoder"
+kind = "type_combination"
+target = "ARRAY<STRING>"
+note = "Count a token once per row and keep the first occurrence of each encoded index."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-multi-hot-encoder.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.bqml.ml-ngrams.t001"
 form = "bq.functions.bqml.ml-ngrams"
 kind = "type_combination"
@@ -1510,6 +1543,28 @@ note = "Normalize signed values by their L1 norm, including zero, empty and NULL
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/bqml.ml-normalizer.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bqml.ml-one-hot-encoder.t001"
+form = "bq.functions.bqml.ml-one-hot-encoder"
+kind = "type_combination"
+target = "STRING"
+note = "Keep categories at the threshold and map rare and NULL inputs to index zero."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-one-hot-encoder.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bqml.ml-polynomial-expand.t001"
+form = "bq.functions.bqml.ml-polynomial-expand"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "Expand two signed inputs to degree two, keeping NULL products and field order."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-polynomial-expand.hand.toml#h001"]
 required = true
 
 [[obligation]]
