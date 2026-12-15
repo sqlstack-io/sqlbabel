@@ -1372,7 +1372,16 @@ if (strict_mode && pairs.length !== 1) {
 }
 if (!pairs.length || pairs[0][1] === 'null') return {val:null};
 const v = pairs[0][1];
-if (!as_integer) return {val:v[0] === '"' ? JSON.parse(v) : write(v,'')};
+if (!as_integer) {
+  if (v[0] === '"') return {val:JSON.parse(v)};
+  // DuckDB casts a scalar DOUBLE to VARCHAR but serializes nested values as JSON.
+  if (typeof v === 'string' && /[.e]/.test(v)) {
+    const n = Number(v), magnitude = Math.abs(n);
+    if (Number.isFinite(n) && magnitude > 0 && (magnitude < 1e-4 || magnitude >= 1e16))
+      return {val:n.toExponential().replace(/e-([0-9])$/, 'e-0$1')};
+  }
+  return {val:write(v,'')};
+}
 let n = NaN;
 if (v === 'true' || v === 'false') n = Number(v === 'true');
 else if (v[0] === '"') {

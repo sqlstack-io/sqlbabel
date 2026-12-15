@@ -123,11 +123,18 @@ pub(crate) fn aggregate_node(
             format!("no rule converts the aggregate {name}"),
         ));
     }
+    let ignore_nulls = field(call, "ignore_nulls").as_bool();
+    if name == "APPROX_QUANTILES" && ignore_nulls == Some(false) {
+        return Err(outside_function(
+            &name,
+            "DuckDB's quantile_disc skips NULLs and cannot preserve RESPECT NULLS".to_owned(),
+        ));
+    }
     aggregate(
         &Call {
             distinct: field(call, "set_quantifier").as_str() == Some("distinct"),
             limit: Some(field(call, "limit")).filter(|limit| !limit.is_null()),
-            ignore_nulls: field(call, "ignore_nulls").as_bool() == Some(true),
+            ignore_nulls: ignore_nulls == Some(true),
             args: list(call, "args"),
             order,
             name,
