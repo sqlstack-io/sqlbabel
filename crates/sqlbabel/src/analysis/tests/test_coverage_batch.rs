@@ -256,6 +256,26 @@ fn given_extracting_regexps_when_converting_then_groups_lines_and_control_escape
 {
     let test_cases = [
         FirstValueTestCase {
+            description: "replacement consumes the entire delimited span and keeps the trailing space",
+            sql: r"SELECT REGEXP_REPLACE('A (x) B (y)', '\\(.*?\\)', '') AS v",
+            expected_outcome: Ok("A "),
+        },
+        FirstValueTestCase {
+            description: "a column pattern and replacement retain the captured digits",
+            sql: r"SELECT REGEXP_REPLACE(column1,column2,column3) AS v FROM VALUES ('012345','^0([0-9]{5})$','x\\1')",
+            expected_outcome: Ok("x12345"),
+        },
+        FirstValueTestCase {
+            description: "a replacement cannot name an absent group",
+            sql: r"SELECT REGEXP_REPLACE('ab','(a)',column1) AS v FROM VALUES ('\\2')",
+            expected_outcome: Err("Invalid replacement string"),
+        },
+        FirstValueTestCase {
+            description: "an unrecorded replacement escape raises rather than losing its backslash",
+            sql: r"SELECT REGEXP_REPLACE('ab','(a)',column1) AS v FROM VALUES ('\\x')",
+            expected_outcome: Err("regexp_pattern_syntax"),
+        },
+        FirstValueTestCase {
             description: "a group without e extracts the group",
             sql: "SELECT REGEXP_SUBSTR_ALL('/1/22', '/([0-9]+)', 1, 1, 'c', 1)::VARCHAR AS v",
             expected_outcome: Ok("[\"1\",\"22\"]"),
@@ -1459,8 +1479,29 @@ fn given_system_typeof_with_its_suffix_removed_when_converting_then_the_static_t
             expected_outcome: Err("storage suffix"),
         },
         BuiltFirstValueTestCase {
-            description: "text refuses, as its length is not tracked",
+            description: "a literal has its own width after stripping the suffix",
             sql: stripped("'x'"),
+            expected_outcome: Ok("VARCHAR(1)"),
+        },
+        BuiltFirstValueTestCase {
+            description: "the declared width survives a projection of a typed NULL",
+            sql: "WITH t AS (SELECT NULL::VARCHAR(12) AS s) SELECT SYSTEM$TYPEOF(s) AS v FROM t"
+                .to_owned(),
+            expected_outcome: Ok("VARCHAR(12)[LOB]"),
+        },
+        BuiltFirstValueTestCase {
+            description: "a numeric cast to default VARCHAR has no explicit width",
+            sql: "SELECT SYSTEM$TYPEOF(123::VARCHAR) AS v".to_owned(),
+            expected_outcome: Ok("VARCHAR[LOB]"),
+        },
+        BuiltFirstValueTestCase {
+            description: "the FLOAT storage suffix is DOUBLE",
+            sql: "SELECT SYSTEM$TYPEOF(1.5::FLOAT) AS v".to_owned(),
+            expected_outcome: Ok("FLOAT[DOUBLE]"),
+        },
+        BuiltFirstValueTestCase {
+            description: "a computed string of unknown width still refuses",
+            sql: stripped("UPPER('abc')"),
             expected_outcome: Err("length or kind is not tracked"),
         },
     ];

@@ -50,6 +50,8 @@ pub(crate) struct Emitted {
     pub(crate) unordered: bool,
     /// Whether the value is SYSTEM$TYPEOF text whose plan-dependent storage suffix is still on.
     pub(crate) suffixed: bool,
+    /// The proven VARCHAR declaration, including its width when specified.
+    pub(crate) varchar_name: Option<String>,
 }
 
 /// What a VARIANT-held value's root is known to be, which decides how it is written as text.
@@ -90,6 +92,7 @@ impl Emitted {
             not_null: false,
             unordered: false,
             suffixed: false,
+            varchar_name: None,
         }
     }
 
@@ -131,6 +134,7 @@ pub(crate) fn resolve(
             not_null: column.not_null,
             unordered: column.unordered,
             suffixed: column.suffixed,
+            varchar_name: column.varchar_name.clone(),
             ..Emitted::new(
                 format!(
                     "{}.{}",

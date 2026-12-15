@@ -534,6 +534,7 @@ fn projected_columns(
             not_null: plain && (emitted.not_null || emitted.literal.is_some()),
             unordered: emitted.unordered,
             suffixed: emitted.suffixed,
+            varchar_name: emitted.varchar_name.clone(),
             ..ColumnSpec::new(name.clone(), emitted.data_type)
         })
         .collect()
@@ -1077,6 +1078,7 @@ pub(crate) fn star(payload: &Value, site: Site<'_>) -> Result<Vec<Projected>, Re
                 not_null: column.not_null,
                 unordered: column.unordered,
                 suffixed: column.suffixed,
+                varchar_name: column.varchar_name.clone(),
                 ..Emitted::new(sql, column.data_type)
             };
             let emitted =

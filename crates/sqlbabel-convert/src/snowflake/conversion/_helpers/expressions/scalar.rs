@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 use sqlbabel_semantics::schemas::models::Volatility;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::atoms::{
     boolean_literal, column, commented, literal, negate, null_literal, parentheses,
@@ -15,7 +16,7 @@ use crate::snowflake::conversion::_helpers::expressions::atoms::{
 use crate::snowflake::conversion::_helpers::expressions::calls::{
     convert_aggregate, convert_function,
 };
-use crate::snowflake::conversion::_helpers::expressions::casts::convert_cast;
+use crate::snowflake::conversion::_helpers::expressions::casts::{convert_cast, data_type_name};
 use crate::snowflake::conversion::_helpers::expressions::conditionals::{
     case_expression, coalesce, iff, nvl,
 };
@@ -68,8 +69,8 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::constants::{
     AGGREGATE_CALL_KIND, ARRAY_LITERAL_KIND, CALL_KIND, IFF_NAME, LEAF_KIND_CALLS,
     METHOD_CALL_KIND, NONDETERMINISTIC_FUNCTIONS, OBJECT_CONSTANT_KIND, RLIKE_PAIR,
-    SUBQUERY_READS_LAMBDA, SYSTEM_TYPEOF_NAME, TYPE_SUFFIX_UNREMOVED, VARIANT_HELD_UNREAD,
-    VOLATILE_SUBQUERY_IN_LAMBDA,
+    SUBQUERY_READS_LAMBDA, SYSTEM_TYPEOF_NAME, TYPE_SUFFIX_UNREMOVED, VARCHAR_NAME,
+    VARIANT_HELD_UNREAD, VOLATILE_SUBQUERY_IN_LAMBDA,
 };
 use crate::snowflake::conversion::main::_qualified_call_key::qualified_call_key;
 
@@ -347,7 +348,16 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         "coalesce" => coalesce(payload, site),
         "nvl" => nvl(payload, site),
         "if_func" => iff(payload, site),
-        "cast" | "try_cast" => convert_cast(kind, payload, site),
+        "cast" | "try_cast" => {
+            let mut value = convert_cast(kind, payload, site)?;
+            if value.data_type == SnowflakeType::Varchar {
+                value.varchar_name = payload
+                    .get("to")
+                    .and_then(data_type_name)
+                    .filter(|name| name == VARCHAR_NAME || name.starts_with("VARCHAR("));
+            }
+            Ok(value)
+        }
         "upper" | "lower" => case_mapping(kind, payload, site),
         "trim" => trim(payload, site),
         "starts_with" | "ends_with" => text_affix(kind, payload, site),
