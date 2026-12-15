@@ -169,7 +169,7 @@ pub(crate) const HIERARCHY_NESTED_QUERIES: &[&str] = &[
 pub const PIVOT_RULE: &str = "rule.pivot";
 /// The aggregates a PIVOT converts, each as itself over the rows of one key.
 pub(crate) const PIVOT_AGGREGATES: &[&str] = &["SUM", "MAX"];
-/// TABLE(GENERATOR(ROWCOUNT => n)) and SEQ4 / SEQ8 over it.
+/// TABLE(GENERATOR(ROWCOUNT => n)) and its sequence functions.
 pub const GENERATOR_RULE: &str = "rule.generator";
 /// The table function GENERATOR.
 pub(crate) const GENERATOR_NAME: &str = "GENERATOR";
@@ -179,7 +179,7 @@ pub(crate) const CHR_NAME: &str = "CHR";
 pub(crate) const SYSDATE_NAME: &str = "SYSDATE";
 /// The fewest values a tuple IN compares; one value is a plain IN.
 pub(crate) const TUPLE_IN_MINIMUM_VALUES: usize = 2;
-/// The column a generator's rows carry their sequence number in, read only by SEQ4 and SEQ8.
+/// The column a generator's rows carry their sequence number in, read only by sequence functions.
 pub(crate) const GENERATOR_SEQUENCE_COLUMN: &str = "SQLBABEL$GENERATOR_SEQUENCE";
 /// An input row identity for counting lateral SEQs, never exposed as their values.
 pub(crate) const LATERAL_INPUT_ID: &str = "SQLBABEL$LATERAL_INPUT_ID";
@@ -707,6 +707,9 @@ pub const VARIANCE_RULE: &str = "rule.variance";
 pub const VARIANCE_FLOAT_RULE: &str = "rule.variance_float";
 /// COVAR_SAMP and COVAR_POP of NUMBER or FLOAT pairs, with exact sums.
 pub const COVARIANCE_RULE: &str = "rule.covariance";
+/// Regression inputs are counted or read only as complete pairs.
+pub const REGRESSION_PAIR: &str = "rule.regression_pair";
+pub(crate) const REGR_COUNT: &str = "REGR_COUNT";
 /// ADD_MONTHS of a DATE or timestamp: DATEADD of the rounded months, a month's last day kept.
 pub const ADD_MONTHS_RULE: &str = "rule.add_months";
 /// MONTHS_BETWEEN of DATEs and naive timestamps.

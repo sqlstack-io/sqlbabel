@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.84.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.83.0...v0.84.0) (2026-12-14)
+
+
+### Features
+
+* **snowflake:** convert regression pairs, window ranks and generator sequences ([#724](https://github.com/sqlstack-io/sqlbabel/issues/724)) ([c318685](https://github.com/sqlstack-io/sqlbabel/commit/c318685613c998a2b372dd6f24f50146f02c7d62))
+
+## [0.83.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.82.0...v0.83.0) (2026-12-14)
+
+
+### Features
+
+* **snowflake:** convert calendar, period, spatial, vector and IP expressions ([#722](https://github.com/sqlstack-io/sqlbabel/issues/722)) ([fb46ddd](https://github.com/sqlstack-io/sqlbabel/commit/fb46ddd5e3d40f55da61c88572f596af3d4ee51c))
+
 ## [0.82.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.81.0...v0.82.0) (2026-12-14)
 
 

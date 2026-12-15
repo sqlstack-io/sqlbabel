@@ -1009,7 +1009,7 @@ fn given_batch_two_constructs_when_converting_then_they_match_their_recordings()
         FirstValueTestCase {
             description: "RATIO_TO_REPORT over an ordered window refuses",
             sql: "SELECT RATIO_TO_REPORT(x) OVER (ORDER BY x) AS v FROM (VALUES (1), (2)) AS t(x)",
-            expected_outcome: Err("Snowflake rejects"),
+            expected_outcome: Err("SQLBabel cannot convert RATIO_TO_REPORT with ORDER BY"),
         },
         FirstValueTestCase {
             description: "IS_DECIMAL of a JSON fraction is true",

@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::functions::arrays::{captured, element, known};
+use crate::databricks::conversion::_helpers::functions::comparators::sorted;
 use crate::databricks::conversion::_helpers::functions::maps::{checked_keys, entry_types};
 use crate::databricks::conversion::_helpers::support::scope::{Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -29,6 +30,16 @@ struct Lambda<'a> {
 pub(crate) fn higher_order(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(LAMBDA_RULE);
     match (name, args) {
+        ("ARRAY_SORT", [array, lambda]) => {
+            let (array, element) = array_argument(name, array, site)?;
+            let lambda = parse(name, lambda)?;
+            let [left, right] = lambda.parameters.as_slice() else {
+                return Err(outside(name, "a comparator without exactly two parameters"));
+            };
+            bind(name, &[left, right], site)?;
+            sorted(lambda.body, [left, right], element, &array)
+                .ok_or_else(|| outside(name, "this comparator or element type"))
+        }
         ("TRANSFORM", [array, lambda]) => transform(name, array, lambda, site),
         ("FILTER", [array, lambda]) => filter(name, array, lambda, site),
         ("FORALL" | "EXISTS", [array, lambda]) => forall(name, array, lambda, site),

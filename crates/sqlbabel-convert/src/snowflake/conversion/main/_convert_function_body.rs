@@ -46,7 +46,7 @@ pub(in crate::snowflake) fn convert_function_body(
         qualifiers: &tracks.qualifiers,
         free_projections: false,
         fixture_body: false,
-        sequence_input: false,
+        sequence_input: None,
     };
     let (sql, columns) =
         converted_body(&tree, spec, &context).map_err(|refusal| locator.placed(refusal, &tree))?;

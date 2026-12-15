@@ -345,7 +345,7 @@ fn convert_select(
     require_understood(select, SELECT_FIELDS, &construct)?;
     let _rule = context.log.rule(SELECT);
     let (with_sql, mut context) = convert_with(select, outer, context)?;
-    context.sequence_input = sequence_input(select);
+    context.sequence_input = sequence_input(select, &context);
     let walk;
     let (select, from_sql, relations) = match select.get("connect") {
         Some(connect) if !connect.is_null() => {

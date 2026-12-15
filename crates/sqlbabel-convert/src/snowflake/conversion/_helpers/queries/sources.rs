@@ -30,7 +30,7 @@ use crate::snowflake::conversion::_helpers::queries::split_to_table::STRTOK_TABL
 use crate::snowflake::conversion::_helpers::support::collecting::{
     collecting, events, opaque, record, recorded, replace_since, suspended, unresolved_since,
 };
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Scope};
+use crate::snowflake::conversion::_helpers::support::scope::{Context, Scope, SequenceInput};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, SET_QUANTIFIER, field, function_construct, identifier_name, integer_literal,
@@ -66,8 +66,8 @@ const ADD_KIND: &str = "add";
 const SUB_KIND: &str = "sub";
 const MUL_KIND: &str = "mul";
 
-/// Only a single lateral expansion of a table has a one-to-one mapping from input rows to SEQs here. Joins may introduce NULLs or another numbering domain.
-pub(crate) fn sequence_input(select: &Payload) -> bool {
+/// Identify the source before joins or hierarchy expansion can introduce another numbering domain.
+pub(crate) fn sequence_input(select: &Payload, context: &Context<'_>) -> Option<SequenceInput> {
     fn reads_sequence(node: &Value) -> bool {
         match node {
             Value::Object(fields) if fields.contains_key("column") => {
@@ -83,13 +83,27 @@ pub(crate) fn sequence_input(select: &Payload) -> bool {
             _ => false,
         }
     }
-    let Some(from) = select.get("from").and_then(Value::as_object) else {
-        return false;
-    };
-    matches!(list(from, "expressions"), [table, lateral] if table.get("table").is_some() && lateral_payload(lateral).is_some())
-        && list(select, "joins").is_empty()
-        && select.get("connect").is_none_or(Value::is_null)
-        && select.values().any(reads_sequence)
+    let from = select.get("from")?.as_object()?;
+    if !list(select, "joins").is_empty() || select.get("connect").is_some_and(|v| !v.is_null()) {
+        return None;
+    }
+    match list(from, "expressions") {
+        [source] => {
+            let table = source.pointer("/alias/this").unwrap_or(source);
+            let name = table_call(table)?.get("name")?.as_str()?;
+            (name.eq_ignore_ascii_case(GENERATOR_NAME)
+                && !context.schema.functions.contains_key(GENERATOR_NAME))
+            .then_some(SequenceInput::Generator)
+        }
+        [table, lateral]
+            if table.get("table").is_some()
+                && lateral_payload(lateral).is_some()
+                && select.values().any(reads_sequence) =>
+        {
+            Some(SequenceInput::Lateral)
+        }
+        _ => None,
+    }
 }
 
 /// The FROM clause with its joins, and the relations it brings into scope.
@@ -150,7 +164,7 @@ pub(crate) fn convert_from(
         if position > 0 {
             sql.push_str(separator);
         }
-        if position == 0 && context.sequence_input {
+        if position == 0 && context.sequence_input == Some(SequenceInput::Lateral) {
             if relation
                 .columns
                 .iter()

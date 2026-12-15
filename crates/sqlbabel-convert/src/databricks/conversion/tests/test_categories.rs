@@ -216,8 +216,18 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             expected_key: "cast:OBJECT",
         },
         RefusedConstructTestCase {
-            description: "ARRAY_SORT with a comparator is fn:ARRAY_SORT, not the lambda other functions convert",
-            query: "SELECT array_sort(array(x1), (l, r) -> r - l) AS r FROM input",
+            description: "ARRAY_SORT with a comparator capturing a column is fn:ARRAY_SORT",
+            query: "SELECT array_sort(array(x1), (l, r) -> r - x1) AS r FROM input",
+            expected_key: "fn:ARRAY_SORT",
+        },
+        RefusedConstructTestCase {
+            description: "ARRAY_SORT cannot infer one key from two different comparisons",
+            query: "SELECT array_sort(array(s), (a, b) -> CASE WHEN length(a) < length(b) THEN -1 WHEN a > b THEN 1 ELSE 0 END) AS r FROM input",
+            expected_key: "fn:ARRAY_SORT",
+        },
+        RefusedConstructTestCase {
+            description: "ARRAY_SORT cannot infer a tie from a NULL result",
+            query: "SELECT array_sort(array(x1), (a, b) -> CASE WHEN a < b THEN -1 WHEN a > b THEN 1 ELSE NULL END) AS r FROM input",
             expected_key: "fn:ARRAY_SORT",
         },
         RefusedConstructTestCase {
