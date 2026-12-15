@@ -148,21 +148,15 @@ reviewed_utc = "2026-12-10T00:21:43Z"
 
 [[signoff]]
 subject = "declared-refusal:null-list-raise"
-sha256 = "611724d545575428a9b4f76bea5e5bf8df3c5b726e72234ad74e46568cfa343a"
+sha256 = "b5484a7a8373ea574a13d48cd75c8c4330d4ed1f3fa82bd168bc6683150b0e76"
 scope = "full"
-reviewed_utc = "2026-12-13T04:48:29Z"
+reviewed_utc = "2026-12-15T07:44:07Z"
 
 [[signoff]]
 subject = "declared-refusal:null-element-raise"
-sha256 = "2a5bfa85a5d2ecf4fa24f135b6db42bc814bdea19f8effd3b9272211c706724c"
+sha256 = "1969e5160e383f6f6b266bbc775e77beaef4ffab45a3aa7cde171b373d52d037"
 scope = "full"
-reviewed_utc = "2026-12-10T12:50:42Z"
-
-[[signoff]]
-subject = "declared-refusal:list-size-raise"
-sha256 = "80d856238183f26eabc9cfc1314bd4c553329138a74d99f1e876c895c2717f85"
-scope = "full"
-reviewed_utc = "2026-12-10T00:58:00Z"
+reviewed_utc = "2026-12-15T07:44:07Z"
 
 [[signoff]]
 subject = "declared-refusal:nul-text-raise"

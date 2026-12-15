@@ -14,6 +14,7 @@ use crate::bigquery::conversion::_helpers::functions::user_functions::{
     calls_aggregate, table_call,
 };
 use crate::bigquery::conversion::_helpers::functions::windows::{refined, specification};
+use crate::bigquery::conversion::_helpers::queries::counters::counter;
 use crate::bigquery::conversion::_helpers::queries::gap_fill::gap_fill;
 use crate::bigquery::conversion::_helpers::queries::grouping::{
     group_by, groups_under_all, keyable,
@@ -709,6 +710,22 @@ fn output(emitted: &Emitted, top: bool) -> Result<String, Refusal> {
     let data_type = result_type(emitted.data_type);
     Ok(match (emitted.data_type, emitted.constant.is_some()) {
         (BigqueryType::Null, _) => format!("CAST(NULL AS {})", data_type.duckdb_name()),
+        (BigqueryType::ArrayStruct(shape), _) if top => {
+            let fields = (1..)
+                .zip(&shape.fields)
+                .map(|(i, (name, _))| {
+                    let name = name.as_deref().ok_or_else(|| {
+                        outside("select", "an array of rows needs named fields".to_owned())
+                    })?;
+                    Ok(format!("{} := struct_extract(s, 'f{i}')", quoted(name)))
+                })
+                .collect::<Result<Vec<_>, Refusal>>()?
+                .join(", ");
+            format!(
+                "list_transform({}, lambda s: struct_pack({fields}))",
+                written(emitted)
+            )
+        }
         (array, _) if top && array.array_element().is_some() => written(emitted),
         (BigqueryType::Struct(shape), _) if top => {
             if !shape
@@ -1053,7 +1070,31 @@ pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal>
 
 /// The statement's leading WITH: the input fixture, then tables each defined by a query over those before it.
 fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relation>), Refusal> {
-    let with = understood(with, "with", &["ctes", "alias_first"])?;
+    let with = understood(with, "with", &["ctes", "alias_first", "recursive"])?;
+    if flag(with, "recursive") {
+        let (cte, inputs) = list(with, "ctes")
+            .split_last()
+            .ok_or_else(|| refused("with", "the WITH clause names no table".to_owned()))?;
+        let (series, relation) = counter(cte)?;
+        match inputs {
+            [] => return Ok((format!("WITH {series} "), vec![relation])),
+            [fixture] => {
+                let (sql, name, columns) = input_fixture(fixture, log)?;
+                if !name.eq_ignore_ascii_case(&relation.0) {
+                    return Ok((
+                        format!("WITH {sql}, {series} "),
+                        vec![(name, columns), relation],
+                    ));
+                }
+            }
+            _ => {}
+        }
+        return Err(refused(
+            "with",
+            "no rule converts a recursive counter with more than one input table or repeated names"
+                .to_owned(),
+        ));
+    }
     let [fixture, rest @ ..] = list(with, "ctes") else {
         return Err(refused("with", "the WITH clause names no table".to_owned()));
     };

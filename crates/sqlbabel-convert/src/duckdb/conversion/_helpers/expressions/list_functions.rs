@@ -25,7 +25,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     FUNCTION_KIND, GENERATE_ARRAY_LIMIT, INT64_RAISE_DIVERGENCE, LIST_HASH_ORDER_REASON, LIST_RULE,
-    LIST_SIZE_DIVERGENCE, NULL_MASK_ERROR, REPEAT_FOLD_LIMIT, RESIZE_NEGATIVE_ERROR,
+    LIST_SIZE_DIVERGENCE, MAX_VECTOR_SIZE, NULL_MASK_ERROR, REPEAT_FOLD_LIMIT,
+    RESIZE_NEGATIVE_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -65,6 +66,72 @@ const ORDER_BLIND: &[&str] = &[
     "list_has_all",
     "array_has_all",
 ];
+
+/// Read the length without generating positions. Restrict this to two column arguments so no fill is skipped or size expression duplicated.
+pub(crate) fn sequence_length(
+    name: &str,
+    args: &[Value],
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let [arg] = args else { return None };
+    if !matches!(name, "length" | "len" | "array_length") {
+        return None;
+    }
+    let inner = arg.get(FUNCTION_KIND)?;
+    let name = inner.get("name")?.as_str()?.to_ascii_lowercase();
+    let repeat = match name.as_str() {
+        "repeat" => true,
+        "list_resize" | "array_resize" => false,
+        _ => return None,
+    };
+    let Ok(inner) = understood(inner, FUNCTION_KIND, &["name", "args", "set_quantifier"]) else {
+        return None;
+    };
+    let [list, size] = items(inner, "args") else {
+        return None;
+    };
+    if !matches!(field(inner, "set_quantifier").as_str(), None | Some("none"))
+        || list.get("column").is_none()
+        || size.get("column").is_none()
+    {
+        return None;
+    }
+    if site.outputs || !site.scope.bound.is_empty() || !site.scope.sources.is_empty() {
+        return None;
+    }
+    let (Ok(list), Ok(size)) = (expression(list, site), expression(size, site)) else {
+        return None;
+    };
+    if !matches!(list.data_type, DuckdbType::List(_)) {
+        return None;
+    }
+    let bound = |value: &Emitted| {
+        site.scope
+            .sequence_bounds
+            .iter()
+            .find_map(|(column, n)| (column == &value.sql).then_some(*n))
+    };
+    let width = if repeat { bound(&list)? } else { 1 };
+    if bound(&size)?.checked_mul(width)? > MAX_VECTOR_SIZE {
+        return None;
+    }
+    let converted = || {
+        let size = integer(&name, &size, 64)?;
+        let _rule = site.log.rule(LIST_RULE);
+        let n = size.operand();
+        let sql = if repeat {
+            format!("ARRAY_LENGTH({}) * GREATEST({n}, 0)", list.sql)
+        } else {
+            format!(
+                "CASE WHEN {n} < 0 THEN ERROR({}) WHEN {} IS NULL THEN NULL ELSE IFNULL({n}, 0) END",
+                string_literal(RESIZE_NEGATIVE_ERROR),
+                list.operand()
+            )
+        };
+        Ok(computed(sql, DuckdbType::BIGINT, false))
+    };
+    Some(converted())
+}
 
 /// `name(list_distinct(list), ...)` of the unconverted argument nodes `args`, where `name` reads no order; `None` for any other call.
 pub(crate) fn distinct_within(
@@ -129,8 +196,15 @@ fn intersected(
     let element = common(name, list_element(name, left)?, list_element(name, right)?)?;
     let _rule = site.log.rule(LIST_RULE);
     let data_type = list_type(name, element)?;
-    if is_null(left) || is_null(right) {
+    if is_null(left) {
         return Ok(constant(Constant::Null, data_type));
+    }
+    if is_null(right) {
+        return Ok(unless_null(
+            &[left],
+            constant(Constant::List(Vec::new()), data_type),
+            site,
+        ));
     }
     let (e, f) = (site.scope.fresh("e"), site.scope.fresh("f"));
     let sql = format!(
@@ -140,7 +214,7 @@ fn intersected(
         joined_equal(&e, &f, element)
     );
     Ok(unless_null(
-        &[left, right],
+        &[left],
         never(computed(sql, data_type, true)),
         site,
     ))
@@ -190,6 +264,14 @@ pub(crate) fn list_function(
         return Some(converted);
     }
     let converted = match (name, args) {
+        ("list_zip", [left, right]) => zipped(left, right, false, site),
+        ("list_zip", [left, right, flag]) => match flag.constant {
+            Some(Constant::Bool(truncate)) => zipped(left, right, truncate, site),
+            _ => Err(refused_function(
+                name,
+                "only a constant boolean truncate flag is supported".to_owned(),
+            )),
+        },
         ("list_value" | "list_pack" | "unpivot_list", args) => listed(name, args, site),
         ("array_value", [_, ..]) => listed(name, args, site).map(|list| match list.data_type {
             DuckdbType::List(element) => Emitted {
@@ -269,6 +351,39 @@ pub(crate) fn list_function(
         _ => return None,
     };
     Some(converted)
+}
+
+/// Drive offsets from the longer list (shorter when truncating); a NULL list contributes no positions.
+fn zipped(
+    left: &Emitted,
+    right: &Emitted,
+    truncate: bool,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let (DuckdbType::List(a), DuckdbType::List(b)) = (left.data_type, right.data_type) else {
+        return Err(refused_function(
+            "list_zip",
+            "expected two lists".to_owned(),
+        ));
+    };
+    let _rule = site.log.rule(LIST_RULE);
+    let rows = Rows::at(site);
+    let o = &rows.position;
+    let pair = format!(
+        "({}[SAFE_OFFSET({o})], {}[SAFE_OFFSET({o})])",
+        left.operand(),
+        right.operand()
+    );
+    let data_type = DuckdbType::Pairs(a, b);
+    let comparison = if truncate { "<=" } else { ">=" };
+    let sql = format!(
+        "IF(IFNULL(ARRAY_LENGTH({}), 0) {comparison} IFNULL(ARRAY_LENGTH({}), 0), {}, {})",
+        left.sql,
+        right.sql,
+        rows.array(left, &pair, "", data_type).sql,
+        rows.array(right, &pair, "", data_type).sql
+    );
+    Ok(never(computed(sql, data_type, true)))
 }
 
 /// `length(list)`: its number of elements, NULLs among them.

@@ -16,6 +16,8 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
+use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
+use crate::duckdb::conversion::_helpers::queries::ordered_mode::ordered_mode;
 use crate::duckdb::conversion::_helpers::queries::relations::{
     holds_kind, relations, values, with_clause,
 };
@@ -38,7 +40,8 @@ pub(crate) fn statement(
     log: &ProvenanceLog,
     options: DuckdbOptions,
 ) -> Result<(String, Columns), Refusal> {
-    let (sql, columns) = query(node, log, options, None)?;
+    let normalized = normalized_lists(node).or_else(|| ordered_mode(node));
+    let (sql, columns) = query(normalized.as_ref().unwrap_or(node), log, options, None)?;
     if let Some((name, _)) = columns.iter().find(|(name, _)| name.contains(['(', ')'])) {
         return Err(outside(
             "alias",
@@ -452,6 +455,7 @@ pub(crate) fn distinct_columns(columns: &[(String, DuckdbType)]) -> Result<(), R
             data_type,
             DuckdbType::Double
                 | DuckdbType::List(_)
+                | DuckdbType::Pairs(..)
                 | DuckdbType::Array { .. }
                 | DuckdbType::Struct
                 | DuckdbType::Json
@@ -997,13 +1001,19 @@ fn keyed(
     for ordered in ordered_keys {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
         let key = expression(field(ordered, "this"), site)?;
-        if key.data_type == DuckdbType::Double {
-            return Err(outside(
-                "ordered",
-                "DuckDB sorts NaN above every DOUBLE and BigQuery below, so no rule orders DOUBLEs"
-                    .to_owned(),
-            ));
-        }
+        let data_type = match key.constant {
+            Some(Constant::Int(position))
+                if site.outputs && key.integer_literal && position > 0 =>
+            {
+                site.scope
+                    .outputs
+                    .get((position - 1) as usize)
+                    .filter(|(_, output)| matches!(output.data_type, DuckdbType::Pairs(..)))
+                    .map_or(key.data_type, |(_, output)| output.data_type)
+            }
+            _ => key.data_type,
+        };
+        orderable(data_type)?;
         let nulls_first = match field(ordered, "nulls_first") {
             Value::Bool(first) => *first,
             _ => false,
@@ -1120,6 +1130,7 @@ pub(crate) fn constant_relation(
     }
     let mut columns: Columns = Vec::new();
     let mut never_null: Vec<String> = Vec::new();
+    let mut sequence_bounds: Vec<(String, i128)> = Vec::new();
     let mut distinct: Vec<String> = Vec::new();
     let mut structs: Vec<(String, Vec<Field>)> = Vec::new();
     for (index, column) in names.iter().enumerate() {
@@ -1146,6 +1157,17 @@ pub(crate) fn constant_relation(
         if all_distinct(rows, index) {
             distinct.push(column.clone());
         }
+        let bound = rows
+            .iter()
+            .try_fold(0_i128, |bound, row| match &row[index].constant {
+                Some(Constant::Int(n)) => bound.checked_add((*n).max(0)),
+                Some(Constant::List(items)) => Some(bound.max(items.len() as i128)),
+                Some(Constant::Null) => Some(bound),
+                _ => None,
+            });
+        if let Some(bound) = bound {
+            sequence_bounds.push((quoted(column), bound));
+        }
         columns.push((column.clone(), data_type));
     }
     let cells: Vec<String> = rows
@@ -1163,6 +1185,7 @@ pub(crate) fn constant_relation(
     let scope = Scope {
         columns,
         never_null,
+        sequence_bounds,
         distinct,
         structs,
         ..Scope::default()
@@ -1559,17 +1582,27 @@ fn named_windows(select: &serde_json::Map<String, Value>) -> Result<Vec<(String,
         .collect()
 }
 
+/// Sort keys must have the same ordering on both engines, including positional keys.
+fn orderable(data_type: DuckdbType) -> Result<(), Refusal> {
+    match data_type {
+        DuckdbType::Pairs(..) => Err(outside(
+            "ordered",
+            "BigQuery cannot order arrays of pairs".to_owned(),
+        )),
+        DuckdbType::Double => Err(outside(
+            "ordered",
+            "DuckDB sorts NaN above every DOUBLE and BigQuery below, so no rule orders DOUBLEs"
+                .to_owned(),
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// `ORDER BY ALL`: every output by position, ascending with NULLs last as DuckDB sorts them.
 fn every_output(scope: &Scope) -> Result<String, Refusal> {
     let mut keys: Vec<String> = Vec::new();
     for (index, (name, emitted)) in scope.outputs.iter().enumerate() {
-        if emitted.data_type == DuckdbType::Double {
-            return Err(outside(
-                "ordered",
-                "DuckDB sorts NaN above every DOUBLE and BigQuery below, so no rule orders DOUBLEs"
-                    .to_owned(),
-            ));
-        }
+        orderable(emitted.data_type)?;
         let never_null = scope
             .never_null
             .iter()

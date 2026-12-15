@@ -1,6 +1,8 @@
 //! Aggregate calls: those with an exact DuckDB equivalent, the rest refused with the reason no rule can be exact.
 
 use serde_json::Value;
+use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
+use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, rendered};
@@ -8,6 +10,7 @@ use crate::bigquery::conversion::_helpers::expressions::literals::bytes;
 use crate::bigquery::conversion::_helpers::functions::windows::count;
 use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
 use crate::bigquery::conversion::_helpers::queries::query::key_order;
+use crate::bigquery::conversion::_helpers::support::float_order;
 use crate::bigquery::conversion::_helpers::support::guards::{quoted_text, typed};
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
@@ -16,7 +19,8 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 use crate::bigquery::conversion::constants::{
     AGGREGATE_RULE, ANY_VALUE_NAME, APPROXIMATE_AGGREGATES, CORR_ZERO_COVARIANCE_ERROR,
     ESTIMATE_REFUSAL, FLOAT_AGGREGATE_DIVERGENCE, FLOAT_AGGREGATE_OVERFLOW_ERROR,
-    INTEGER_OVERFLOW_ERROR, MAX_BY_NAME, STRING_AGG_NAME, SUM_RANGE_DIVERGENCE,
+    FLOAT_ORDER_ERROR, FLOAT_OVERFLOW_ERROR, FLOAT_SUM_ANY_ORDER, INTEGER_OVERFLOW_ERROR,
+    MAX_BY_NAME, STRING_AGG_NAME, SUM_RANGE_DIVERGENCE,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -288,7 +292,8 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
         ("ANY_VALUE", _, []) => Ok(typed(format!("any_value({argument}){over}"), data_type)),
         ("MAX_BY" | "MIN_BY", _, [by]) => Ok(extreme_by(value, by, name == MAX_BY_NAME, over)?),
         ("SUM", BigqueryType::Int64 | BigqueryType::Numeric, []) => {
-            site.log.divergence(SUM_RANGE_DIVERGENCE, &format!("fn:{name}"));
+            site.log
+                .divergence(SUM_RANGE_DIVERGENCE, &format!("fn:{name}"));
             Ok(match data_type {
                 BigqueryType::Int64 => summed(&argument, distinct, over),
                 _ => typed(
@@ -300,10 +305,6 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
                 ),
             })
         }
-        ("SUM", BigqueryType::Float64, []) => Err(outside_function(
-            name,
-            "a FLOAT64 sum rounds as the engine orders its additions, which differs".to_owned(),
-        )),
         ("MAX", BigqueryType::Float64, []) => {
             Ok(typed(format!("max({argument}){over}"), data_type))
         }
@@ -397,11 +398,10 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
             ),
             BigqueryType::Float64,
         )),
-        ("AVG", BigqueryType::Int64 | BigqueryType::Float64, []) => Err(outside_function(
-            name,
-            "BigQuery's AVG matches a FLOAT64 running mean, which can differ from DuckDB's average beyond the last digits"
-                .to_owned(),
-        )),
+        ("SUM", BigqueryType::Float64, [])
+        | ("AVG", BigqueryType::Int64 | BigqueryType::Float64, []) => {
+            Ok(floating_total(call, &argument, distinct, site))
+        }
         (
             "VARIANCE" | "VAR_POP" | "VAR_SAMP" | "STDDEV" | "STDDEV_POP" | "STDDEV_SAMP",
             BigqueryType::Int64 | BigqueryType::Float64,
@@ -490,6 +490,39 @@ fn extreme_by(value: &Emitted, by: &Emitted, max: bool, over: &str) -> Result<Em
         format!("{function}({x}, ({y}, {x} {preferred})) FILTER (WHERE {y} IS NOT NULL){over}"),
         value.data_type,
     ))
+}
+
+/// A running mean can round even for an exact sum; two multiples of 2^-16 bounded by 2^34 have an exact difference and midpoint in either order.
+fn floating_total(call: &Call<'_>, x: &str, distinct: &str, site: Site<'_>) -> Emitted {
+    let name = call.name.as_str();
+    let over = call.over;
+    let native = format!("{name}({distinct}{x}){over}");
+    if float_order::allowed() {
+        site.log
+            .divergence(FLOAT_SUM_ANY_ORDER, &format!("fn:{name}"));
+        return typed(native, BigqueryType::Float64);
+    }
+    site.log.divergence(FLOAT_SUM_ORDER, &format!("fn:{name}"));
+    let error = quoted_text(FLOAT_ORDER_ERROR);
+    let sql = match name {
+        "SUM" => {
+            let sum = exact_float_sum(&format!("({x})"), distinct, over, site.log);
+            format!("(CASE WHEN NOT isfinite({native}) THEN error({error}) ELSE {sum} END)")
+        }
+        _ => {
+            let value = format!("CAST({x} AS DOUBLE)");
+            let overflow = quoted_text(FLOAT_OVERFLOW_ERROR);
+            format!(
+                "(CASE WHEN count({x}){over} = 0 THEN NULL \
+                WHEN bool_and(isfinite({value})){over} AND NOT isfinite(max({value}){over} - min({value}){over}) THEN error({overflow}) \
+                WHEN max(abs({value})){over} <= 17179869184 AND min({x}){over} = max({x}){over} THEN min({value}){over} \
+                WHEN count({distinct}{x}){over} <= 2 AND max(abs({value})){over} <= 17179869184 \
+                AND bool_and({value} * 65536 = trunc({value} * 65536)){over} THEN {native} \
+                ELSE error({error}) END)"
+            )
+        }
+    };
+    typed(sql, BigqueryType::Float64)
 }
 
 /// Whether BigQuery's statistical aggregates read `kind` as a FLOAT64 computed from FLOAT64 sums; NUMERIC, which BigQuery sums exactly, is left out.
