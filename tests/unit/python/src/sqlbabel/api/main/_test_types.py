@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlbabel import ConvertOptions, Span
@@ -123,6 +123,23 @@ class BindCheckTestCase:
     description: str
     sql: str
     expected_converted: bool
+
+
+@dataclass(frozen=True)
+class MembershipTestCase:
+    description: str
+    sql: str
+    expected_rows: tuple[tuple[object, ...], ...]
+    allow: dict[str, bool] = field(default_factory=dict)
+    differences: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class MembershipRefusalTestCase:
+    description: str
+    sql: str
+    refusal: str
+    allow: dict[str, bool] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

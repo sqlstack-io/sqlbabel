@@ -14,7 +14,7 @@ use crate::snowflake::typing::types::{ColumnSpec, FunctionReturns, FunctionSpec}
 /// Columns and parameters as the schema file writes them.
 pub(crate) type RawColumns = Vec<RawColumn>;
 
-/// A name and Snowflake type pair, or an object that may also mark a VARIANT's typed leaves.
+/// A name and Snowflake type pair, or an object with additional column facts.
 #[derive(Deserialize)]
 #[serde(untagged)]
 pub(crate) enum RawColumn {
@@ -30,6 +30,12 @@ pub(crate) struct RawDescribedColumn {
     type_name: String,
     #[serde(default)]
     typed_leaves: bool,
+    /// The caller verified this output on the data being read.
+    #[serde(default)]
+    not_null: bool,
+    /// A declaration alone gives no proof about the rows being read.
+    #[serde(default, rename = "declared_not_null")]
+    _declared_not_null: bool,
     /// The offset every value of a TIMESTAMP_TZ source column holds: `+00:00` or `UTC`.
     #[serde(default)]
     offset: Option<String>,
@@ -121,15 +127,19 @@ pub(crate) fn typed_columns(
 ) -> Result<Option<Vec<ColumnSpec>>, String> {
     let mut typed: Vec<ColumnSpec> = Vec::with_capacity(columns.len());
     for column in columns {
-        let (name, type_name, typed_leaves, offset) = match column {
-            RawColumn::Pair(name, type_name) => (name, type_name, false, None),
+        let (name, type_name, typed_leaves, offset, not_null) = match column {
+            RawColumn::Pair(name, type_name) => (name, type_name, false, None, false),
             RawColumn::Described(column) => (
                 column.name,
                 column.type_name,
                 column.typed_leaves,
                 column.offset,
+                column.not_null,
             ),
         };
+        if not_null && relation.is_none() {
+            return Err(format!("{name}: not_null requires a relation column"));
+        }
         let Ok(target) = cast_target(&type_name, log) else {
             return Ok(None);
         };
@@ -143,6 +153,7 @@ pub(crate) fn typed_columns(
         };
         typed.push(ColumnSpec {
             typed_leaves,
+            not_null,
             utc_offset: !declared.is_empty(),
             declared_offsets: declared,
             ..ColumnSpec::new(name, target.data_type)
