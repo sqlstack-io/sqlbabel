@@ -586,6 +586,7 @@ pub const DATE_PARTS: &[(&str, u8)] = &[
     ("EPOCH_SECOND", 18),
     ("EPOCH_MILLISECOND", 38),
     ("EPOCH_MICROSECOND", 38),
+    ("EPOCH_NANOSECOND", 38),
 ];
 /// LEAST and GREATEST.
 pub const LEAST_GREATEST: &str = "rule.least_greatest";

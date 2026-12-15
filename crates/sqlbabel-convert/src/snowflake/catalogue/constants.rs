@@ -605,7 +605,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:MINUTE",
             "fn:SECOND",
         ],
-        conditions: "A DATE or TIMESTAMP_NTZ value under WEEK_START 0 and WEEK_OF_YEAR_POLICY 0: YEAR, QUARTER, MONTH, WEEK and WEEKISO (ISO weeks), DAY, DAYOFWEEK (Sunday 0), DAYOFWEEKISO, DAYOFYEAR, YEAROFWEEK and YEAROFWEEKISO (ISO years), EPOCH_SECOND and EPOCH_MILLISECOND (toward the past), and for timestamps EPOCH_MICROSECOND (toward the past), HOUR, MINUTE, SECOND and NANOSECOND; typed NUMBER(p,0) as recorded.",
+        conditions: "A DATE or TIMESTAMP_NTZ value under WEEK_START 0 and WEEK_OF_YEAR_POLICY 0: YEAR, QUARTER, MONTH, WEEK and WEEKISO (ISO weeks), DAY, DAYOFWEEK (Sunday 0), DAYOFWEEKISO, DAYOFYEAR, YEAROFWEEK and YEAROFWEEKISO (ISO years), EPOCH_SECOND and EPOCH_MILLISECOND (toward the past), and for timestamps EPOCH_MICROSECOND (toward the past), EPOCH_NANOSECOND, HOUR, MINUTE, SECOND and NANOSECOND; typed NUMBER(p,0) as recorded.",
         failures: &[],
     },
     RuleSpec {

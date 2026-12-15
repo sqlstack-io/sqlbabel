@@ -5,6 +5,16 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_convert() {
     let test_cases = [
         FirstValueTestCase {
+            description: "epoch nanoseconds retain the remainder before the epoch",
+            sql: "SELECT DATE_PART(EPOCH_NANOSECOND, '1969-12-31 23:59:59.999998999'::TIMESTAMP_NTZ) AS v",
+            expected_outcome: Ok("-1001"),
+        },
+        FirstValueTestCase {
+            description: "scaling microseconds to nanoseconds widens before multiplication",
+            sql: "SELECT DATE_PART(EPOCH_NANOSECOND, '9999-12-31 23:59:59.999999'::TIMESTAMP_NTZ(6)) AS v",
+            expected_outcome: Ok("253402300799999999000"),
+        },
+        FirstValueTestCase {
             description: "epoch microseconds floor negative nanoseconds toward the past",
             sql: "SELECT DATE_PART(EPOCH_MICROSECOND, '1969-12-31 23:59:59.999998999'::TIMESTAMP_NTZ) AS v",
             expected_outcome: Ok("-2"),

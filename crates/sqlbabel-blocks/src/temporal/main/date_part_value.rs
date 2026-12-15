@@ -52,6 +52,8 @@ pub fn date_part_value(
         "EPOCH_SECOND" => Ok(floor_units(&instant, digits, 0)),
         "EPOCH_MILLISECOND" => Ok(floor_units(&instant, digits, 3)),
         "EPOCH_MICROSECOND" if clock => Ok(floor_units(&instant, digits, 6)),
+        "EPOCH_NANOSECOND" if clock && digits == 9 => Ok(instant),
+        "EPOCH_NANOSECOND" if clock => Ok(format!("(CAST({instant} AS HUGEINT) * 1000)")),
         other => Err(format!(
             "DATE_PART {other} of {source} has no proven conversion"
         )),
