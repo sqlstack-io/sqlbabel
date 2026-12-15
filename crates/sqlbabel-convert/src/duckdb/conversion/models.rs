@@ -92,7 +92,10 @@ impl Element {
             DuckdbType::Interval => (13, 0, 0),
             DuckdbType::Null => (14, 0, 0),
             DuckdbType::Uuid => (15, 0, 0),
-            DuckdbType::List(_) | DuckdbType::Pairs(..) | DuckdbType::Array { .. } | DuckdbType::Struct => return None,
+            DuckdbType::List(_)
+            | DuckdbType::Pairs(..)
+            | DuckdbType::Array { .. }
+            | DuckdbType::Struct => return None,
         };
         Some(Self(u32::from_be_bytes([0, tag, a, b])))
     }

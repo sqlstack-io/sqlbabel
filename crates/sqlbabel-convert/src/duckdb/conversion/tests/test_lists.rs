@@ -100,6 +100,16 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             expected_sql: "SELECT ERROR('BigQuery splits text by a regular expression here only where the text holds no NUL character, and this text holds one') AS r FROM input",
         },
         ConvertTestCase {
+            description: "zipping pads to the longer input and preserves the order of nullable fields",
+            query: "SELECT list_zip(l, n) AS r FROM input",
+            expected_sql: "SELECT IF(IFNULL(ARRAY_LENGTH(l), 0) >= IFNULL(ARRAY_LENGTH(n), 0), ARRAY(SELECT (l[SAFE_OFFSET(o)], n[SAFE_OFFSET(o)]) FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o), ARRAY(SELECT (l[SAFE_OFFSET(o)], n[SAFE_OFFSET(o)]) FROM UNNEST(n) AS e1 WITH OFFSET AS o ORDER BY o)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "truncating takes offsets from the shorter input",
+            query: "SELECT list_zip(l, d, true) AS r FROM input",
+            expected_sql: "SELECT IF(IFNULL(ARRAY_LENGTH(l), 0) <= IFNULL(ARRAY_LENGTH(d), 0), ARRAY(SELECT (l[SAFE_OFFSET(o)], d[SAFE_OFFSET(o)]) FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o), ARRAY(SELECT (l[SAFE_OFFSET(o)], d[SAFE_OFFSET(o)]) FROM UNNEST(d) AS e1 WITH OFFSET AS o ORDER BY o)) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "list_resize to a size known within GENERATE_ARRAY's limit builds the list with no raise",
             query: "SELECT list_resize(l, 3) AS r FROM input",
             expected_sql: "SELECT ARRAY(SELECT l[SAFE_OFFSET(o)] FROM UNNEST(GENERATE_ARRAY(0, 2)) AS o ORDER BY o) AS r FROM input",
@@ -146,6 +156,68 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
             "{}",
             test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_nested_integer_lists_when_consumed_then_only_the_flat_values_reach_bigquery() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "recursive unnest consumes both levels",
+            query: "unnest(a, recursive := true) AS v",
+            expected_sql: "unnested AS v FROM t, UNNEST(a) AS unnested",
+        },
+        ConvertTestCase {
+            description: "depth two consumes both levels",
+            query: "unnest(a, max_depth := 2) AS v",
+            expected_sql: "unnested AS v FROM t, UNNEST(a) AS unnested",
+        },
+        ConvertTestCase {
+            description: "flatten keeps one list per row",
+            query: "flatten(a) AS v",
+            expected_sql: "a AS v FROM t",
+        },
+    ];
+    let input = "WITH t AS (SELECT CAST([[1, 2], [], [3]] AS INTEGER[][]) AS a)";
+    let flat = "WITH t AS (SELECT [1, 2, 3] AS a)";
+    for test_case in test_cases {
+        let sql = format!("{input} SELECT {} FROM t", test_case.query);
+        let converted = analyze(&sql, DuckdbOptions::default()).expect(test_case.description);
+        assert_eq!(
+            converted.sql,
+            format!("{flat} SELECT {}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_nested_lists_when_the_nested_value_escapes_then_conversion_refuses() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "depth one leaves the inner list",
+            query: "unnest(a, max_depth := 1) AS v",
+            expected_reason: "no array of arrays",
+        },
+        RefuseTestCase {
+            description: "another projection still needs the original column",
+            query: "flatten(a) AS v, a",
+            expected_reason: "no array of arrays",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!(
+            "WITH t AS (SELECT CAST([[1], [3]] AS INTEGER[][]) AS a) SELECT {} FROM t",
+            test_case.query
+        );
+        let refusal = analyze(&sql, DuckdbOptions::default()).expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
         );
     }
 }
