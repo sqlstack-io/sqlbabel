@@ -264,6 +264,16 @@ fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snow
             sql: "SELECT OBJECT_AGG('y', '-0.0'::FLOAT::VARIANT) AS v",
             expected_outcome: Err("json_fidelity"),
         },
+        FirstValueTestCase {
+            description: "a date-shaped string beside a DATE has no uniform leaf kind",
+            sql: "SELECT TYPEOF(OBJECT_CONSTRUCT('day','2025-01-01'::DATE,'s','2025-01-02'):s) AS v",
+            expected_outcome: Err("variant_typed_values"),
+        },
+        FirstValueTestCase {
+            description: "IFF does not coerce a held array and a JSON array to one storage type",
+            sql: "SELECT TO_JSON(IFF(TRUE,ARRAY_CONSTRUCT(1.5::FLOAT),ARRAY_CONSTRUCT(2))) AS v",
+            expected_outcome: Err("a VARIANT built from a FLOAT"),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

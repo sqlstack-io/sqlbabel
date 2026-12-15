@@ -60,6 +60,7 @@ sqlbabel explain variant_text_v2
 |-------|------------------|
 | `json_read_v2` | JSON text read as a VARIANT, raising `json_fidelity` where DuckDB might read it differently from Snowflake. |
 | `json_checked_v2` | The same read, faster: plain JSON is read as it is, anything else goes through `json_read_v2`. |
+| `json_checked_v3` | Like `json_checked_v2`, but `TRY_PARSE_JSON` returns NULL for bare words such as `broken` that cannot be JSON values. |
 | `json_read_v1` | What `json_read_v2` computes, except that `TRY_PARSE_JSON` of text without brackets can raise DuckDB's `list_reduce` error. Kept for SQL converted by 0.24.1 and earlier. |
 | `json_checked_v1` | What `json_checked_v2` computes, through `json_read_v1`. Kept for SQL converted by 0.24.1 and earlier. |
 | `databricks_json_read_v1` | JSON text read for Databricks's `FROM_JSON`: a number with an exponent or an all-zero fraction is read as DuckDB reads it, `-0.0` keeping its sign and an exponent past the largest double reading as infinity. Raises `json_fidelity` for an exponent below the least normal double, and where `json_read_v2` raises for anything else. |
