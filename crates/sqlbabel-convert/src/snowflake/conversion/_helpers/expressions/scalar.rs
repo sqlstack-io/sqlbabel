@@ -34,7 +34,7 @@ use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::{
     order_checked, unordered_array_agg, unordered_array_agg_call,
 };
 use crate::snowflake::conversion::_helpers::expressions::predicates::{
-    between, exists, in_predicate, null_test,
+    between, exists, in_predicate, null_test, paired_not_in,
 };
 use crate::snowflake::conversion::_helpers::expressions::project_functions::qualified_call;
 use crate::snowflake::conversion::_helpers::expressions::result_types::result_type;
@@ -61,7 +61,7 @@ use crate::snowflake::conversion::_helpers::support::scope::{
     Context, Emitted, SubqueryTrack, SubqueryValue,
 };
 use crate::snowflake::conversion::_helpers::support::shapes::{shape_argument, shape_construct};
-use crate::snowflake::conversion::_helpers::support::site::Site;
+use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     function_construct, node_construct, node_kind, payload_object, require_understood,
 };
@@ -337,6 +337,9 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         "mod" => modulo(payload, site),
         "eq" | "neq" | "lt" | "lte" | "gt" | "gte" => comparison_predicate(kind, payload, site),
         "null_safe_eq" | "null_safe_neq" => null_safe_comparison(kind, payload, site),
+        "or" if site.placement.filter && paired_not_in(node) => {
+            logic(kind, payload, site.placed(Placement::ROW))
+        }
         "and" | "or" => logic(kind, payload, site),
         "not" => negation(payload, site),
         "is_null" => null_test(payload, site),

@@ -17,6 +17,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::conditionals::ordering_case;
 use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::order_checked;
+use crate::snowflake::conversion::_helpers::expressions::predicates::paired_not_in;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_held;
 use crate::snowflake::conversion::_helpers::expressions::windows::canonical_variant;
 use crate::snowflake::conversion::_helpers::queries::clauses::{
@@ -844,6 +845,17 @@ fn convert_projection(
     named: bool,
     order_only: bool,
 ) -> Result<Vec<Projected>, Refusal> {
+    if paired_not_in(item) {
+        return Err(site.context.locator.placed(
+            outside_conditions(
+                node_construct("in"),
+                "projecting two NOT IN probes of the same subquery joined by OR can return FALSE \
+                 in Snowflake where DuckDB returns NULL"
+                    .to_owned(),
+            ),
+            item,
+        ));
+    }
     match node_kind(item) {
         Some(("star", payload)) => star(payload, site),
         Some(("annotated", payload)) => {
