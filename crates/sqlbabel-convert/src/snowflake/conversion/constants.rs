@@ -665,6 +665,10 @@ pub const IN_LIST: &str = "rule.in_list";
 pub const IN_SUBQUERY: &str = "rule.in_subquery";
 /// NOT IN with a subquery.
 pub const NOT_IN_SUBQUERY: &str = "rule.not_in_subquery";
+/// Accept DuckDB's NULL propagation in constant set branches.
+pub const NOT_IN_CONSTANT_SET: &str = "not_in_constant_set";
+/// Accept a result where Snowflake may reject a nullable subquery.
+pub const NOT_IN_NULLABLE: &str = "not_in_nullable";
 /// EXISTS.
 pub const EXISTS: &str = "rule.exists";
 /// Scalar subqueries.

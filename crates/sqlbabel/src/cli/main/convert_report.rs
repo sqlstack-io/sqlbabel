@@ -2,7 +2,8 @@
 
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 use sqlbabel_convert::snowflake::conversion::constants::{
-    ARRAY_AGG_ANY_ORDER, FLOAT_SUM_ANY_ORDER, LISTAGG_ANY_ORDER,
+    ARRAY_AGG_ANY_ORDER, FLOAT_SUM_ANY_ORDER, LISTAGG_ANY_ORDER, NOT_IN_CONSTANT_SET,
+    NOT_IN_NULLABLE,
 };
 
 use crate::cli::_helpers::convert_command::{
@@ -85,9 +86,15 @@ fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertRe
     Ok(with_warnings(report, warnings))
 }
 
-/// Warn once per order choice even when several aggregates use it.
+/// Warn once per opt-in even when several expressions use it.
 fn with_warnings(report: ConvertReport, mut warnings: Vec<String>) -> ConvertReport {
-    for name in [FLOAT_SUM_ANY_ORDER, ARRAY_AGG_ANY_ORDER, LISTAGG_ANY_ORDER] {
+    for name in [
+        FLOAT_SUM_ANY_ORDER,
+        ARRAY_AGG_ANY_ORDER,
+        LISTAGG_ANY_ORDER,
+        NOT_IN_CONSTANT_SET,
+        NOT_IN_NULLABLE,
+    ] {
         if let Some(reason) = report
             .known_differences
             .iter()
