@@ -5,6 +5,16 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_convert() {
     let test_cases = [
         FirstValueTestCase {
+            description: "epoch microseconds floor negative nanoseconds toward the past",
+            sql: "SELECT DATE_PART(EPOCH_MICROSECOND, '1969-12-31 23:59:59.999998999'::TIMESTAMP_NTZ) AS v",
+            expected_outcome: Ok("-2"),
+        },
+        FirstValueTestCase {
+            description: "epoch microseconds discard the final three positive digits",
+            sql: "SELECT DATE_PART(EPOCH_MICROSECOND, '1970-01-01 00:00:01.234567999'::TIMESTAMP_NTZ) AS v",
+            expected_outcome: Ok("1234567"),
+        },
+        FirstValueTestCase {
             description: "a UTC-offset value through a CTE casts to its UTC wall time",
             sql: "WITH z AS (SELECT CONVERT_TIMEZONE('UTC', \
                   '2024-03-10 22:30:00 -05:00'::TIMESTAMP_TZ) AS u) \
