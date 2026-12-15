@@ -100,6 +100,9 @@ pub const CASE_RAISE_DIVERGENCE: &str = "case_raise";
 pub const JSON_RULE: &str = "duckdb.json";
 /// The divergence of BigQuery's JSON parser rejecting a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels, which DuckDB's reads.
 pub const JSON_SYNTAX_RAISE_DIVERGENCE: &str = "json_syntax_raise";
+/// DuckDB JSON functions with special NULL handling.
+pub const JSON_GROUP_STRUCTURE: &str = "json_group_structure";
+pub const JSON_CONTAINS: &str = "json_contains";
 /// A guard's message where BigQuery cannot parse JSON text DuckDB reads.
 pub const JSON_SYNTAX_ERROR: &str = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels";
 /// A guard's message where JSON text escapes a surrogate, which BigQuery's reads of JSON text decode as a replacement character.
@@ -708,6 +711,13 @@ pub const JAVASCRIPT_RULE: &str = "duckdb.javascript";
 pub const GAMMA_DIVERGENCE: &str = "gamma_rounding";
 /// Each BigQuery temporary JavaScript function conversion may define, by name, with the statement defining it. Integers stay BigInt end to end, and text is compared as UTF-8 bytes, as DuckDB 2.0.0 compares it. A failure throws DuckDB's own message, which BigQuery reports after `Error: `.
 pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
+    ("sqlbabel_json_members", JSON_MEMBERS_HELPER),
+    ("sqlbabel_json_pair", JSON_PAIR_HELPER),
+    ("sqlbabel_json_structure", JSON_STRUCTURE_HELPER),
+    ("sqlbabel_json_normalize", JSON_NORMALIZE_HELPER),
+    ("sqlbabel_json_each", JSON_EACH_HELPER),
+    ("sqlbabel_json_tree", JSON_TREE_HELPER),
+    ("sqlbabel_json_transform", JSON_TRANSFORM_HELPER),
     ("sqlbabel_gcd", GCD_HELPER),
     ("sqlbabel_lcm", LCM_HELPER),
     ("sqlbabel_damerau_levenshtein", DAMERAU_LEVENSHTEIN_HELPER),
@@ -1051,3 +1061,293 @@ pub const GAMMA_NAME: &str = "sqlbabel_gamma";
 /// Largest signed and unsigned widths whose whole domains fit BIGINT.
 pub const BIGINT_BITS: u8 = 64;
 pub const UINT_BITS: u8 = 32;
+
+/// Preserve member order and duplicates. Parse strings independently and keep integer tokens as text.
+const JSON_MEMBERS_HELPER: &str = concat!(
+    r#"CREATE TEMP FUNCTION sqlbabel_json_members(doc STRING, op STRING, member_key STRING, replacement STRING) RETURNS STRING LANGUAGE js AS r"""
+if (doc === null || replacement === null) return null;
+"#,
+    include_str!("json/tokens.js"),
+    include_str!("json/scalars.js"),
+    include_str!("json/quote.js"),
+    r#"const root = read(0);
+if (op === 'keys') {
+  const pair = member_key === null ? [null, root] : (root.members || []).find(p => p[0] === member_key);
+  return pair ? JSON.stringify((pair[1].members || []).map(p => p[0])) : null;
+}
+if (root.members && member_key !== null) {
+  let seen = false;
+  root.members = root.members.filter(p => {
+    if (p[0] !== member_key) return true;
+    const first = !seen;
+    seen = true;
+    if (op === 'insert') return true;
+    if (op === 'remove' || !first) return false;
+    p[1] = replacement;
+    return true;
+  });
+  if (!seen && (op === 'insert' || op === 'set')) root.members.push([member_key, replacement]);
+}
+"#,
+    include_str!("json/writer.js"),
+    r#"return write(root, '');
+""""#
+);
+
+/// Merge or compare two documents without a round trip through BigQuery JSON.
+const JSON_PAIR_HELPER: &str = concat!(
+    r#"CREATE TEMP FUNCTION sqlbabel_json_pair(a STRING, b STRING, op STRING) RETURNS STRING LANGUAGE js AS r"""
+function parse(doc) {
+"#,
+    include_str!("json/tokens.js"),
+    include_str!("json/scalars.js"),
+    r#"return read(0);
+}
+"#,
+    include_str!("json/quote.js"),
+    include_str!("json/writer.js"),
+    r#"if (b === null || (a === null && op === 'contains')) return null;
+const x = a === null ? 'null' : parse(a), y = parse(b);
+function get(v,k) { return v.members.find(p => p[0] === k)?.[1]; }
+// Equality searches the right object cyclically, starting after the last match.
+// Containment instead reads the first occurrence of each key.
+function equal(u,v) {
+  if (u === v) return true;
+  if (u.items && v.items) return u.items.length === v.items.length && u.items.every((s,i) => equal(s,v.items[i]));
+  if (!u.members || !v.members || u.members.length !== v.members.length) return false;
+  let i = 0;
+  return u.members.every(([k,s]) => {
+    for (let n = 0; n < v.members.length; n++) {
+      const [key,t] = v.members[i++ % v.members.length];
+      if (key === k) return equal(s,t);
+    }
+    return false;
+  });
+}
+function subset(u,v) {
+  if (equal(u,v)) return true;
+  if (u.items && v.items) return v.items.every(t => u.items.some(s => subset(s,t)));
+  if (u.members && v.members) return v.members.every(([k,t]) => {const s = get(u,k); return s !== undefined && subset(s,t);});
+  return false;
+}
+function contains(u,v) {
+  return subset(u,v) || (u.items || []).some(s => contains(s,v)) || (u.members || []).some(p => contains(p[1],v));
+}
+function merge(u,v) {
+  if (deep && v === 'null') return u;
+  if (!u.members || !v.members) return v;
+  const members = [];
+  for (const [k,s] of u.members) {
+    const t = get(v,k);
+    if (t === undefined) members.push([k,diff ? 'null' : s]);
+    else if (deep && t === 'null') members.push([k,s]);
+  }
+  for (const [k,t] of v.members) {
+    if (!diff && t === 'null') continue;
+    const s = get(u,k);
+    if (diff && s !== undefined && !s.members && equal(s,t)) continue;
+    const r = merge(!deep && !diff && !s?.members ? {members:[]} : s ?? 'null', t);
+    if (diff && s?.members && r.members && !r.members.length) continue;
+    members.push([k,r]);
+  }
+  return {members};
+}
+const deep = op === 'deep_merge', diff = op === 'merge_patch_diff';
+return op === 'contains' ? String(contains(x,y)) : write(merge(x,y),'');
+""""#
+);
+
+/// Infer types before printing numbers: the integer token -0 is signed even though it prints as 0.
+const JSON_STRUCTURE_HELPER: &str = concat!(
+    r#"CREATE TEMP FUNCTION sqlbabel_json_structure(docs ARRAY<STRING>) RETURNS STRING LANGUAGE js AS r"""
+if (docs === null || !docs.length || docs[0] === null) return null;
+function parse(doc) {
+"#,
+    include_str!("json/tokens.js"),
+    r#"  return t;
+}
+return read(0);
+}
+"#,
+    include_str!("json/quote.js"),
+    r#"
+function shape(values) {
+  const types = new Set();
+  const fields = new Map(), children = [];
+  for (const v of values) {
+    if (v === 'null') continue;
+    if (v.members) {
+      types.add('OBJECT');
+      for (const [k,s] of v.members) {
+        if (!fields.has(k)) fields.set(k,[]);
+        fields.get(k).push(s);
+      }
+    } else if (v.items) {
+      types.add('ARRAY');
+      for (const child of v.items) children.push(child);
+    } else if (v[0] === '"') types.add('VARCHAR');
+    else if (v === 'true' || v === 'false') types.add('BOOLEAN');
+    else if (/[.eE]/.test(v) || BigInt(v) > 18446744073709551615n || BigInt(v) < -9223372036854775808n) types.add('DOUBLE');
+    else types.add(v[0] === '-' ? 'BIGINT' : 'UBIGINT');
+  }
+  if (!types.size) return '"NULL"';
+  if (types.size > 1) {
+    if (['ARRAY','OBJECT','BOOLEAN','VARCHAR'].some(t => types.has(t))) return '"JSON"';
+    return types.has('DOUBLE') ? '"DOUBLE"' : '"HUGEINT"';
+  }
+  if (types.has('ARRAY')) return '[' + shape(children) + ']';
+  if (!types.has('OBJECT')) return quote([...types][0]);
+  if (!fields.size) return '"JSON"';
+  return '{' + Array.from(fields, ([k,vs]) => quote(k) + ':' + shape(vs)).join(',') + '}';
+}
+const result = shape(docs.map(parse));
+// A mixed shape collapses to JSON. Only surviving object fields depend on row order.
+if (result.includes('{') && docs.some(doc => doc !== docs[0])) {
+  throw new Error("DuckDB writes a group's values in the order rows arrive, and these rows hold values that differ");
+}
+return result;
+""""#
+);
+
+/// UTF-8 sorts by code point, unlike JavaScript's default UTF-16 ordering.
+const JSON_NORMALIZE_HELPER: &str = concat!(
+    r#"CREATE TEMP FUNCTION sqlbabel_json_normalize(doc STRING) RETURNS STRING LANGUAGE js AS r"""
+if (doc === null) return null;
+const op = 'normalize';
+"#,
+    include_str!("json/tokens.js"),
+    include_str!("json/scalars.js"),
+    include_str!("json/quote.js"),
+    include_str!("json/writer.js"),
+    r#"function compare([a],[b]) {
+  for (let n = 0; n < Math.min(a.length,b.length); n++) {
+    const delta = a.codePointAt(n) - b.codePointAt(n);
+    if (delta) return delta;
+  }
+  return a.length - b.length;
+}
+function normalize(v) {
+  if (v.items) v.items.forEach(normalize);
+  if (!v.members) return;
+  v.members.sort(compare);
+  for (let n = 0; n < v.members.length; n++) {
+    const [key,child] = v.members[n];
+    if (n && key === v.members[n-1][0]) throw new Error('DuckDB does not specify the order of repeated keys in json_normalize');
+    normalize(child);
+  }
+}
+const root = read(0);
+normalize(root);
+return write(root, '');
+""""#
+);
+
+/// Number keys and values in traversal order, skipping closing delimiters.
+const JSON_EACH_HELPER: &str = concat!(
+    r#"CREATE TEMP FUNCTION sqlbabel_json_each(doc STRING, path STRING) RETURNS ARRAY<STRUCT<k STRING, val STRING, t STRING, atom STRING, idx STRING, full_path STRING, base_path STRING>> LANGUAGE js AS r"""
+if (doc === null) return [];
+const op = 'each';
+"#,
+    include_str!("json/tokens.js"),
+    include_str!("json/scalars.js"),
+    include_str!("json/quote.js"),
+    include_str!("json/writer.js"),
+    r#"
+"#,
+    include_str!("json/nodes.js"),
+    r#"function row(k,v,full) {
+  const t = kind(nodes[id]), text = write(v,'');
+  const atom = v.members || v.items || v === 'null' ? null : text;
+  const result = {k, val:text, t, atom, idx:String(id), full_path:full, base_path:path};
+  id += size(v);
+  return result;
+}
+if (root.items) {
+  id++;
+  return root.items.map((v,n) => row(String(n),v,path+'['+n+']'));
+}
+if (!root.members) return [row(null,root,path)];
+id++;
+return root.members.map(([k,v]) => {
+  id++;
+  const part = /^[A-Za-z][A-Za-z0-9_]*$/.test(k) ? k : '"' + k.replace(/["\\]/g,'\\$&') + '"';
+  return row(k,v,path+'.'+part);
+});
+""""#
+);
+
+/// A NULL document returns a NULL struct. A missing field in a non-strict read returns a struct holding NULL.
+const JSON_TRANSFORM_HELPER: &str = concat!(
+    r#"CREATE TEMP FUNCTION sqlbabel_json_transform(doc STRING, field_name STRING, as_integer BOOL, strict_mode BOOL) RETURNS STRUCT<val STRING> LANGUAGE js AS r"""
+if (doc === null) return null;
+const op = 'transform';
+"#,
+    include_str!("json/tokens.js"),
+    include_str!("json/scalars.js"),
+    include_str!("json/quote.js"),
+    include_str!("json/writer.js"),
+    r#"
+const root = read(0);
+if (root === 'null') return null;
+const pairs = (root.members || []).filter(p => p[0] === field_name);
+if (strict_mode && !root.members) throw new Error('Invalid Input Error: Expected OBJECT');
+if (strict_mode && pairs.length !== 1) {
+  const reason = pairs.length ? ' has duplicate key ' : ' does not have key ';
+  throw new Error('Invalid Input Error: Object ' + write(root,'') + reason + quote(field_name));
+}
+if (!pairs.length || pairs[0][1] === 'null') return {val:null};
+const v = pairs[0][1];
+if (!as_integer) {
+  if (v[0] === '"') return {val:JSON.parse(v)};
+  // DuckDB casts a scalar DOUBLE to VARCHAR but serializes nested values as JSON.
+  if (typeof v === 'string' && /[.e]/.test(v)) {
+    const n = Number(v), magnitude = Math.abs(n);
+    if (Number.isFinite(n) && magnitude > 0 && (magnitude < 1e-4 || magnitude >= 1e16))
+      return {val:n.toExponential().replace(/e-([0-9])$/, 'e-0$1')};
+  }
+  return {val:write(v,'')};
+}
+let n = NaN;
+if (v === 'true' || v === 'false') n = Number(v === 'true');
+else if (v[0] === '"') {
+  const s = JSON.parse(v);
+  if (/^-?(0|[1-9][0-9]*)$/.test(s)) n = Number(s);
+  else if (/[0-9]/.test(s)) throw new Error('JSON integer field has noncanonical numeric text');
+} else if (typeof v === 'string') {
+  const x = Number(v), lo = Math.floor(x);
+  n = x - lo === 0.5 ? lo + Math.abs(lo % 2) : Math.round(x);
+}
+if (n >= -2147483648 && n <= 2147483647) return {val:String(n)};
+if (strict_mode) throw new Error('Invalid Input Error: Failed to cast value to numerical: ' + write(v,''));
+return {val:null};
+""""#
+);
+
+/// A depth-first walk includes the selected node. Only its parent is NULL.
+const JSON_TREE_HELPER: &str = concat!(
+    r#"CREATE TEMP FUNCTION sqlbabel_json_tree(doc STRING, path STRING) RETURNS ARRAY<STRUCT<k STRING, val STRING, t STRING, atom STRING, idx STRING, parent_id STRING, full_path STRING, base_path STRING>> LANGUAGE js AS r"""
+if (doc === null) return [];
+const op = 'tree';
+"#,
+    include_str!("json/tokens.js"),
+    include_str!("json/scalars.js"),
+    include_str!("json/quote.js"),
+    include_str!("json/writer.js"),
+    include_str!("json/nodes.js"),
+    r#"
+const rows = [];
+function visit(k,v,full,base,parent_id) {
+  const t = kind(nodes[id]), val = write(v,''), idx = String(id++);
+  const atom = v.members || v.items || v === 'null' ? null : val;
+  rows.push({k,val,t,atom,idx,parent_id,full_path:full,base_path:base});
+  if (v.items) v.items.forEach((x,n) => visit(String(n),x,full+'['+n+']',full,idx));
+  if (v.members) for (const [key,x] of v.members) {
+    id++;
+    const part = /^[A-Za-z][A-Za-z0-9_]*$/.test(key) ? key : '"' + key.replace(/["\\]/g,'\\$&') + '"';
+    visit(key,x,full+'.'+part,full,idx);
+  }
+}
+visit(null,root,path,path,null);
+return rows;
+""""#
+);
