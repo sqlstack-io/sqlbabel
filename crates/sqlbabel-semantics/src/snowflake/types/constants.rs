@@ -7,7 +7,14 @@ pub const DECLARABLE_OFFSETS: &[&str] = &["+00:00", "UTC"];
 pub const SCHEMA_SECTIONS: [&str; 2] = ["relations", "functions"];
 
 /// The keys a column written as an object may hold.
-pub const COLUMN_KEYS: [&str; 4] = ["name", "type", "typed_leaves", "offset"];
+pub const COLUMN_KEYS: [&str; 6] = [
+    "name",
+    "type",
+    "typed_leaves",
+    "offset",
+    "not_null",
+    "declared_not_null",
+];
 
 /// The keys a column written as an object must give, as strings.
 pub const REQUIRED_COLUMN_KEYS: [&str; 2] = ["name", "type"];

@@ -23,6 +23,8 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     JoinGuardTestCase,
     JoinKeyTestCase,
     JoinRaiseTestCase,
+    MembershipRefusalTestCase,
+    MembershipTestCase,
     ProjectTestCase,
     TypedDiagnosticTestCase,
 )
@@ -391,6 +393,23 @@ def test_given_a_refusal_when_converting_then_the_diagnostic_is_typed(
             expected_message="the schema option is not a schema",
         ),
         FailureTestCase(
+            description="extra positional values cannot certify a column",
+            sql="SELECT 2 NOT IN (SELECT k FROM orders) AS v",
+            options=ConvertOptions(
+                no_config=True, schema={"ORDERS": [["K", "INTEGER", False, True]]}
+            ),
+            expected_message="must be .*two strings",
+        ),
+        FailureTestCase(
+            description="a string cannot certify a non-null column",
+            sql="SELECT 1",
+            options=ConvertOptions(
+                no_config=True,
+                schema={"IDS": [{"name": "ID", "type": "INTEGER", "not_null": "true"}]},
+            ),
+            expected_message="the schema option is not a schema",
+        ),
+        FailureTestCase(
             description="a bound value with a dialect other than SQLite",
             sql="SELECT 1 AS r",
             options=ConvertOptions(no_config=True, dialect="postgres", bindings={"?1": "1"}),
@@ -486,6 +505,147 @@ def test_given_a_project_folder_when_converting_then_its_sources_and_settings_ap
     assert conversion.converted is True
     assert conversion.report == command_report(sql, test_case.arguments, project)
     assert len(conversion.notes) == test_case.expected_notes
+
+
+PAIRED: str = "column1 NOT IN (SELECT id FROM ids) OR column2 NOT IN (SELECT id FROM ids)"
+PROBES: str = " FROM VALUES (NULL,1),(1,1),(2,1),(1,3)"
+MEMBERSHIP_OPTIONS: ConvertOptions = ConvertOptions(
+    no_config=True,
+    schema={
+        "ORDERS": [
+            {"name": "CHECKED_ID", "type": "INTEGER", "not_null": True},
+            {"name": "DECLARED_ID", "type": "INTEGER", "declared_not_null": True},
+            ["UNKNOWN_ID", "INTEGER"],
+        ]
+    },
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        MembershipTestCase(
+            description="a checked column survives a renamed projection and a paired filter",
+            sql="WITH ids AS (SELECT checked_id AS id FROM orders) SELECT column1 AS v"
+            + PROBES
+            + f" WHERE {PAIRED} ORDER BY v",
+            expected_rows=((1,), (2,)),
+        ),
+        MembershipTestCase(
+            description="a checked input makes a paired CASE safe without a difference",
+            sql="WITH ids AS (SELECT checked_id AS id FROM orders) "
+            f"SELECT CASE WHEN {PAIRED} THEN 1 ELSE 0 END AS v{PROBES} ORDER BY v",
+            expected_rows=((0,), (0,), (1,), (1,)),
+        ),
+        MembershipTestCase(
+            description="a declaration still needs an explicit allowance and reports it",
+            sql="SELECT 2 NOT IN (SELECT declared_id FROM orders) AS v",
+            allow={"not_in_nullable": True},
+            differences=("not_in_nullable",),
+            expected_rows=((None,),),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_column_proofs_when_converting_not_in_then_only_checked_outputs_are_trusted(
+    test_case: MembershipTestCase,
+) -> None:
+    options: ConvertOptions = replace(MEMBERSHIP_OPTIONS, allow=test_case.allow)
+    conversion: Conversion = sqlbabel.convert(sql=test_case.sql, options=options)
+    assert conversion.converted, conversion.rendered
+    assert (
+        tuple(use["name"] for use in conversion.report["known_differences"])
+        == test_case.differences
+    )
+    with duckdb.connect() as connection:
+        connection.execute(
+            "CREATE TABLE orders(checked_id INTEGER, declared_id INTEGER, unknown_id INTEGER)"
+        )
+        connection.execute("INSERT INTO orders VALUES (1, 1, 1), (1, NULL, NULL)")
+        assert tuple(connection.execute(conversion.sql).fetchall()) == test_case.expected_rows
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        MembershipRefusalTestCase(
+            description="the declaration is not proof even after filtering NULLs",
+            sql="WITH ids AS (SELECT declared_id AS id FROM orders WHERE declared_id IS NOT NULL) "
+            f"SELECT column1 AS v{PROBES} WHERE {PAIRED}",
+            expected_refusal="2031",
+        ),
+        MembershipRefusalTestCase(
+            description="comma joins discard the same proof as explicit cross joins",
+            sql="SELECT 2 NOT IN (SELECT a.checked_id FROM orders a, orders b) AS v",
+            expected_refusal="2031",
+        ),
+        MembershipRefusalTestCase(
+            description="a correlated read cannot inherit proof from a comma join",
+            sql="SELECT 2 NOT IN (SELECT a.checked_id) AS v FROM orders a, orders b",
+            expected_refusal="2031",
+        ),
+        MembershipRefusalTestCase(
+            description="an outer join can introduce NULL on the checked side",
+            sql="SELECT 2 NOT IN (SELECT b.checked_id FROM orders a LEFT JOIN orders b "
+            "ON a.declared_id = b.checked_id) AS v",
+            expected_refusal="2031",
+        ),
+        MembershipRefusalTestCase(
+            description="a correlated read sees the nullable side of the outer join",
+            sql="SELECT 2 NOT IN (SELECT b.checked_id) AS v FROM orders a LEFT JOIN orders b "
+            "ON a.declared_id = b.checked_id",
+            expected_refusal="2031",
+        ),
+        MembershipRefusalTestCase(
+            description="a later join condition sees the earlier nullable side",
+            sql="SELECT a.checked_id FROM orders a LEFT JOIN orders b ON a.declared_id = b.checked_id "
+            "JOIN orders c ON a.checked_id = c.checked_id AND CASE WHEN 2 NOT IN "
+            "(SELECT b.checked_id) THEN TRUE ELSE FALSE END",
+            expected_refusal="2031",
+        ),
+        MembershipRefusalTestCase(
+            description="a correlated read cannot use the grouped input proof",
+            sql="SELECT 2 NOT IN (SELECT o.checked_id) AS v FROM orders o GROUP BY o.checked_id",
+            expected_refusal="2031",
+        ),
+        MembershipRefusalTestCase(
+            description="grouping discards the input proof",
+            sql="SELECT 2 NOT IN (SELECT checked_id FROM orders GROUP BY checked_id) AS v",
+            expected_refusal="2031",
+        ),
+        MembershipRefusalTestCase(
+            description="an expression returning NULL cannot inherit proof",
+            sql="SELECT 2 NOT IN (SELECT NULLIF(checked_id, 1) FROM orders) AS v",
+            expected_refusal="2031",
+        ),
+        MembershipRefusalTestCase(
+            description="allowing nullable inputs does not allow a constant set branch",
+            sql="SELECT 2 NOT IN (SELECT checked_id FROM orders UNION ALL SELECT 1) AS v",
+            allow={"not_in_nullable": True},
+            expected_refusal="branch without FROM",
+        ),
+        MembershipRefusalTestCase(
+            description="even a checked column cannot make a direct paired projection safe",
+            sql=f"WITH ids AS (SELECT checked_id AS id FROM orders) SELECT ({PAIRED}) AS v{PROBES}",
+            allow={"all": True},
+            expected_refusal="FALSE",
+        ),
+        MembershipRefusalTestCase(
+            description="a named veto retains the nullable refusal for an unknown column",
+            sql="SELECT 2 NOT IN (SELECT unknown_id FROM orders) AS v",
+            allow={"all": True, "not_in_nullable": False},
+            expected_refusal="2031",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_insufficient_proof_when_converting_not_in_then_the_guard_still_refuses(
+    test_case: MembershipRefusalTestCase,
+) -> None:
+    options: ConvertOptions = replace(MEMBERSHIP_OPTIONS, allow=test_case.allow)
+    conversion: Conversion = sqlbabel.convert(sql=test_case.sql, options=options)
+    assert not conversion.converted
+    assert test_case.expected_refusal in conversion.rendered
 
 
 @pytest.mark.parametrize(
