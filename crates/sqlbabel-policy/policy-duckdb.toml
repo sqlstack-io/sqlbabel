@@ -159,6 +159,28 @@ snowflake = "JSON"
 duckdb = "VARCHAR"
 reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys sorted, numbers as BigQuery writes them and JSON null apart from SQL NULL, which the conversion writes."
 
+[divergences.math_last_digits]
+constructs = ["fn:CBRT", "fn:LOG2"]
+replay = "warn"
+default = "allow"
+failure = "value"
+float64_ulps = 16
+reason = "Only direct CBRT and LOG2 results may differ by up to 16 units in the last place. The conversion handles zero, negative logarithm arguments, infinities and NaN separately."
+
+[divergences.bit_as_text]
+constructs = ["node:literal"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "BigQuery returns a BIT literal as text, preserving leading zeros. Only direct results can use this representation."
+
+[divergences.time_with_offset_as_text]
+constructs = ["node:cast"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "BigQuery returns a time with its numeric offset as text. Only direct results can use this representation."
+
 [divergences.gamma_rounding]
 constructs = ["fn:GAMMA", "fn:LGAMMA"]
 replay = "warn"
@@ -196,12 +218,12 @@ reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a ti
 native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Bad BIGNUMERIC value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
 
 [divergences.int64_raise]
-constructs = ["fn:factorial", "fn:!", "fn:parse_formatted_bytes", "fn:md5_number_upper", "fn:md5_number_lower", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg", "fn:range", "fn:generate_series"]
+constructs = ["fn:binom", "fn:factorial", "fn:!", "fn:parse_formatted_bytes", "fn:md5_number_upper", "fn:md5_number_lower", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg", "fn:range", "fn:generate_series"]
 replay = "warn"
 default = "allow"
 failure = "loud"
 reason = "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's UBIGINT or HUGEINT holds the value. Every value within INT64 is the same. The failure is loud, never a wrong value."
-native_errors = ["Integer Overflow*", "int64 overflow*", "int64 out of range*"]
+native_errors = ["Error: Integer Overflow in binom*", "Integer Overflow*", "int64 overflow*", "int64 out of range*"]
 
 [divergences.size_raise]
 constructs = ["fn:repeat", "fn:lpad", "fn:rpad"]

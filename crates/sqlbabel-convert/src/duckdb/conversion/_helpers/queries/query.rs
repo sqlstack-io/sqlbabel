@@ -16,6 +16,7 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
+use crate::duckdb::conversion::_helpers::queries::direct::direct_result;
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
 use crate::duckdb::conversion::_helpers::queries::ordered_mode::ordered_mode;
 use crate::duckdb::conversion::_helpers::queries::relations::{
@@ -41,7 +42,11 @@ pub(crate) fn statement(
     options: DuckdbOptions,
 ) -> Result<(String, Columns), Refusal> {
     let normalized = normalized_lists(node).or_else(|| ordered_mode(node));
-    let (sql, columns) = query(normalized.as_ref().unwrap_or(node), log, options, None)?;
+    let node = normalized.as_ref().unwrap_or(node);
+    let (sql, columns) = match node_kind(node) {
+        Some(("select", payload)) => select(payload, (log, options), None, !options.view)?,
+        _ => query(node, log, options, None)?,
+    };
     if let Some((name, _)) = columns.iter().find(|(name, _)| name.contains(['(', ')'])) {
         return Err(outside(
             "alias",
@@ -59,7 +64,7 @@ pub(crate) fn query(
     fixture: Option<&Scope>,
 ) -> Result<(String, Columns), Refusal> {
     match node_kind(node) {
-        Some(("select", payload)) => select(payload, log, options, fixture),
+        Some(("select", payload)) => select(payload, (log, options), fixture, false),
         Some((kind @ ("union" | "except" | "intersect"), _))
             if fixture.is_some_and(|fixture| !fixture.names.is_empty()) =>
         {
@@ -93,9 +98,9 @@ pub(crate) fn query(
 /// One query block: `[WITH ...] SELECT ... [FROM ...] [WHERE ...] [ORDER BY ...]`, reading the relations its `WITH` defines after those `inherited` holds.
 fn select(
     payload: &Value,
-    log: &ProvenanceLog,
-    options: DuckdbOptions,
+    (log, options): (&ProvenanceLog, DuckdbOptions),
     inherited: Option<&Scope>,
+    final_output: bool,
 ) -> Result<(String, Columns), Refusal> {
     let select = understood(
         payload,
@@ -134,7 +139,7 @@ fn select(
         options,
         aggregates: true,
     };
-    let (outputs, keyed, unnested) = projection(select, payload, site)?;
+    let (outputs, keyed, unnested) = projection(select, payload, site, final_output)?;
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
@@ -550,7 +555,12 @@ type Projection = (
 );
 
 /// The select list's results with whether `GROUP BY ALL` keys each, `*` read as every column, and a select-list unnest's alias and `FROM` item.
-fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Projection, Refusal> {
+fn projection(
+    select: &Payload,
+    payload: &Value,
+    site: Site<'_>,
+    final_output: bool,
+) -> Result<Projection, Refusal> {
     let scope = site.scope;
     let mut lateral = Scope {
         lateral: true,
@@ -584,6 +594,11 @@ fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Proje
             scope: &lateral,
             ..site
         };
+        if final_output && let Some(result) = direct_result(select, item, outputs.len(), site)? {
+            outputs.push(result);
+            keyed.push(None);
+            continue;
+        }
         let (name, value) = match unnest_item(item) {
             Some(found) => {
                 let (name, value, from) = unnest_output(found, site, listed)?;

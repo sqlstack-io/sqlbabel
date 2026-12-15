@@ -19,7 +19,7 @@ use crate::duckdb::conversion::_helpers::expressions::literals::{
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::structs::struct_cast;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
-    temporal_text, unit_cast, unit_type,
+    temporal_text, unit_cast, unit_type, zoned_timestamp,
 };
 use crate::duckdb::conversion::_helpers::support::guards::{Bounds, Outside, bounded, doubled};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
@@ -319,11 +319,7 @@ pub(crate) fn converted(
         (DuckdbType::Varchar, target) if target.is_temporal() => match &value.constant {
             Some(Constant::Text(text)) => temporal_text(text, target, try_cast, site),
             _ if try_cast => Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned())),
-            _ if target == DuckdbType::TimestampTz => Err(refused(
-                "cast",
-                "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
-                    .to_owned(),
-            )),
+            _ if target == DuckdbType::TimestampTz => Ok(zoned_timestamp(&value.sql, false, site)),
             _ => {
                 site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
                 Ok(computed(

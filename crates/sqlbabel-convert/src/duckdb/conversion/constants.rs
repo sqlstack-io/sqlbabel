@@ -208,6 +208,10 @@ pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
 pub const LIST_ANY_ORDER: &str = "list_any_order";
 /// The caller accepts BigQuery's floating-point accumulation for grouped statistics.
 pub const STATISTIC_ROUNDING: &str = "statistic_rounding";
+/// Return a BIT literal as text instead of a bit string.
+pub const BIT_AS_TEXT: &str = "bit_as_text";
+/// Return a TIMETZ result as text instead of a time with an offset.
+pub const TIME_WITH_OFFSET_AS_TEXT: &str = "time_with_offset_as_text";
 /// Statistics with engine-specific accumulation, including their list and array variants.
 pub const STATISTICS: &[&str] = &[
     "corr",
@@ -732,6 +736,8 @@ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
     ("sqlbabel_json_each", JSON_EACH_HELPER),
     ("sqlbabel_json_tree", JSON_TREE_HELPER),
     ("sqlbabel_json_transform", JSON_TRANSFORM_HELPER),
+    ("sqlbabel_binom", BINOM_HELPER),
+    ("sqlbabel_remainder", REMAINDER_HELPER),
     ("sqlbabel_gcd", GCD_HELPER),
     ("sqlbabel_lcm", LCM_HELPER),
     ("sqlbabel_damerau_levenshtein", DAMERAU_LEVENSHTEIN_HELPER),
@@ -881,6 +887,24 @@ pub const JAVASCRIPT_VIEW_REFUSAL: &str = "BigQuery views cannot call temporary 
 /// Why an effect statement needing a temporary function is refused.
 pub const JAVASCRIPT_EFFECT_REFUSAL: &str =
     "no rule defines the temporary JavaScript function this statement needs within a script";
+/// DuckDB's DOUBLE % uses a truncating remainder, unlike its floor-based fmod function.
+const REMAINDER_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_remainder(x FLOAT64, y FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
+return x === null || y === null ? null : x % y;
+""""#;
+/// By symmetry each intermediate coefficient grows, so an overflow cannot be undone by a later division.
+const BINOM_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_binom(x INT64, y INT64) RETURNS INT64 LANGUAGE js AS r"""
+if (x === null || y === null) return null;
+const n = BigInt(x), k = BigInt(y);
+if (n < 0n || k < 0n) throw new Error('Out of Range Error: binom with negative input is undefined');
+if (k > n) return 0n;
+const limit = k < n-k ? k : n-k;
+let result = 1n;
+for (let i = 1n; i <= limit; ++i) {
+  result = result * (n - i + 1n) / i;
+  if (result >= 2n ** 63n) throw new Error('Integer Overflow in binom');
+}
+return result;
+""""#;
 /// DuckDB's gcd over BIGINT: Euclid's algorithm with C's truncating remainder, and abs raising for the minimum.
 const GCD_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_gcd(x INT64, y INT64) RETURNS INT64 LANGUAGE js AS r"""
 if (x === null || y === null) return null;

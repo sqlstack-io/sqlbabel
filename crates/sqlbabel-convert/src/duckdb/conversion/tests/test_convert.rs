@@ -1,8 +1,8 @@
 use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, GammaTestCase, HelperRefusalTestCase, JavascriptTestCase, RefuseTestCase,
-    SessionZoneTestCase,
+    ConvertTestCase, DirectTestCase, GammaTestCase, HelperRefusalTestCase, JavascriptTestCase,
+    RefuseTestCase, SessionZoneTestCase,
 };
 
 /// An INTEGER, a DOUBLE and a BIGINT column that may be NULL, as recorded cases write their input.
@@ -694,8 +694,8 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "DuckDB sorts NaN above every DOUBLE and BigQuery below",
         },
         RefuseTestCase {
-            description: "cube roots refuse, as C libraries round them differently",
-            query: "SELECT cbrt(d) AS r FROM input",
+            description: "a comparison cannot rely on cube root rounding",
+            query: "SELECT cbrt(d) > 1 AS r FROM input",
             expected_reason: "CBRT may differ from DuckDB's cbrt in the last place",
         },
         RefuseTestCase {
@@ -704,13 +704,13 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "BigQuery to 0.0 for some, such as ROUND(-0.4, -1)",
         },
         RefuseTestCase {
-            description: "a time with an offset refuses, as BigQuery has no TIMETZ",
-            query: "SELECT CAST('12:34:56+02' AS TIMETZ) AS r FROM input",
+            description: "a comparison cannot read the text representation of TIMETZ",
+            query: "SELECT CAST('12:34:56+02' AS TIMETZ) = TIMETZ '10:34:56+00' AS r FROM input",
             expected_reason: "TIMETZ is a time of day with an offset",
         },
         RefuseTestCase {
-            description: "a millisecond timestamp with digits it drops refuses, as DuckDB rounds them",
-            query: "SELECT TIMESTAMP_MS '2016-07-30 12:34:56.1234' AS r FROM input",
+            description: "a fallible millisecond cast cannot rely on the text guard",
+            query: "SELECT TRY_CAST('2016-07-30 12:34:56.1234' AS TIMESTAMP_MS) AS r FROM input",
             expected_reason: "no rule rounds a VARCHAR to 3 digits",
         },
         RefuseTestCase {
@@ -1234,6 +1234,75 @@ fn given_a_try_form_bigquery_can_match_when_converted_then_it_never_raises() {
 }
 
 #[test]
+fn given_direct_results_when_converted_then_only_the_named_columns_may_differ() {
+    let test_cases = [
+        DirectTestCase {
+            description: "cube root rounding",
+            value: "cbrt(d)",
+            expected_difference: "math_last_digits",
+            expected_by_default: true,
+        },
+        DirectTestCase {
+            description: "logarithm rounding",
+            value: "log2(i)",
+            expected_difference: "math_last_digits",
+            expected_by_default: true,
+        },
+        DirectTestCase {
+            description: "bit string with leading zeros",
+            value: "B'001'",
+            expected_difference: "bit_as_text",
+            expected_by_default: false,
+        },
+        DirectTestCase {
+            description: "local time with offset",
+            value: "TIMETZ '12:34:56+02'",
+            expected_difference: "time_with_offset_as_text",
+            expected_by_default: false,
+        },
+    ];
+    let options = DuckdbOptions {
+        bit_as_text: true,
+        time_with_offset_as_text: true,
+        ..DuckdbOptions::default()
+    };
+    for test_case in test_cases {
+        let value = test_case.value;
+        let query =
+            format!("{FIXTURE}SELECT i, {value} AS r, {value} AS s FROM input ORDER BY ordinal");
+        assert_eq!(
+            analyze(&query, DuckdbOptions::default()).is_ok(),
+            test_case.expected_by_default,
+            "{}",
+            test_case.description
+        );
+        let converted = analyze(&query, options).expect(test_case.description);
+        let uses = converted.provenance.column_divergences;
+        assert_eq!(
+            uses[test_case.expected_difference],
+            [1, 2].into_iter().collect(),
+            "{}",
+            test_case.description
+        );
+        for query in [
+            format!("SELECT DISTINCT {value} AS r FROM input"),
+            format!("SELECT {value} AS r FROM input ORDER BY r"),
+            format!("SELECT {value} AS r FROM input ORDER BY 1"),
+            format!("SELECT {value} AS r FROM input GROUP BY ALL"),
+            format!("SELECT {value} AS r, r = r AS same FROM input"),
+            format!("SELECT {value} + 1 AS r FROM input"),
+            format!("SELECT a.r FROM (SELECT {value} AS r FROM input) a JOIN input b ON a.r = b.i"),
+        ] {
+            assert!(
+                analyze(&format!("{FIXTURE}{query}"), options).is_err(),
+                "{}: {query}",
+                test_case.description
+            );
+        }
+    }
+}
+
+#[test]
 fn given_gamma_when_converted_then_only_direct_result_columns_rely_on_rounding() {
     let test_cases = [
         GammaTestCase {
@@ -1267,6 +1336,12 @@ fn given_gamma_when_converted_then_only_direct_result_columns_rely_on_rounding()
 fn given_a_function_bigquery_computes_only_in_javascript_when_converted_then_setup_defines_each_helper_called_once()
  {
     let test_cases = [
+        JavascriptTestCase {
+            description: "binomial coefficients use integer arithmetic and floating remainders truncate the quotient",
+            query: "SELECT binom(i, 2) AS r, d % i AS s FROM input",
+            expected_sql: "SELECT sqlbabel_binom(i, 2) AS r, sqlbabel_remainder(d, CAST(i AS FLOAT64)) AS s FROM input",
+            expected_helpers: &["sqlbabel_binom", "sqlbabel_remainder"],
+        },
         JavascriptTestCase {
             description: "JSON edits keep the original member order and pass a BIGINT as text",
             query: r#"SELECT json_set(CAST('{"a":1,"a":2}' AS JSON), '$.a', b) AS r, json_pretty(CAST('{}' AS JSON)) AS s FROM input"#,

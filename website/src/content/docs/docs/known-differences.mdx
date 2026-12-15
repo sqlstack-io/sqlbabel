@@ -368,6 +368,9 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 | Known difference | Name | Default | Fails with |
 |------------------|------|---------|------------|
+| [Cube roots and base-two logarithms can round differently](#math_last_digits) | `math_last_digits` | allowed | a different value |
+| [Bit strings come back as text](#bit_as_text) | `bit_as_text` | refused | a different value |
+| [Times with offsets come back as text](#time_with_offset_as_text) | `time_with_offset_as_text` | refused | a different value |
 | [Gamma and log gamma can differ in the last bits](#gamma_rounding) | `gamma_rounding` | allowed | a different value |
 | [BigQuery raises where DuckDB returns an infinity or NaN](#float_raise) | `float_raise` | allowed | an error |
 | [DECIMAL sums raise past NUMERIC's 29 digits](#numeric_range_raise) | `numeric_range_raise` | allowed | an error |
@@ -410,6 +413,33 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [arg_max and arg_min raise where tied rows hold several values](#arg_max_ties) | `arg_max_ties` | allowed | an error |
 | [JSON aggregates can raise when row order affects the result](#row_order_raise) | `row_order_raise` | allowed | an error |
 | [reservoir_quantile raises past its sample size](#reservoir_raise) | `reservoir_raise` | allowed | an error |
+
+### `math_last_digits`
+
+**Cube roots and base-two logarithms can round differently.** Allowed by default.
+
+- **What differs:** BigQuery can round CBRT and LOG2 differently from DuckDB.
+- **Fine when:** You display a rounded result well away from a rounding boundary.
+- **Wrong when:** You need the exact DOUBLE value.
+- **Details:** Only direct result columns qualify. Recorded comparisons allow up to 16 units in the last place on those columns alone.
+
+### `bit_as_text`
+
+**Bit strings come back as text.** Refused by default.
+
+- **What differs:** The result column for a BIT literal comes back as text, including leading zeros.
+- **Fine when:** You display the sequence of zeros and ones.
+- **Wrong when:** Your application expects a BIT column.
+- **Details:** Only direct output qualifies. You cannot compare, combine, join, group or sort by this result.
+
+### `time_with_offset_as_text`
+
+**Times with offsets come back as text.** Refused by default.
+
+- **What differs:** The TIMETZ column comes back as text with its numeric offset, such as 12:34:56+02.
+- **Fine when:** You display the local time and offset together.
+- **Wrong when:** Your application expects a time value or compares instants.
+- **Details:** Only direct output qualifies. You cannot compare, combine, join, group or sort by this result. Use HH:MM:SS with optional fractional seconds and a signed HH or HH:MM offset. Other formats raise an error.
 
 ### `gamma_rounding`
 

@@ -82,9 +82,9 @@ use sqlbabel_convert::databricks::zones::main::with_zone_rules::with_zone_rules;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
 use sqlbabel_convert::duckdb::conversion::constants::{
-    CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
+    BIT_AS_TEXT, CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
     JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, STATISTIC_ROUNDING,
-    UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS,
+    TIME_WITH_OFFSET_AS_TEXT, UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS,
 };
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
@@ -1051,6 +1051,8 @@ pub(crate) fn duckdb_report(
         float_sum_any_order: !choices.refused.contains(FLOAT_SUM_ANY_ORDER),
         uncompensated_sum: !choices.refused.contains(UNCOMPENSATED_SUM),
         statistic_rounding: !choices.refused.contains(STATISTIC_ROUNDING),
+        bit_as_text: !choices.refused.contains(BIT_AS_TEXT),
+        time_with_offset_as_text: !choices.refused.contains(TIME_WITH_OFFSET_AS_TEXT),
         case_mapping: !choices.refused.contains(CASE_MAPPING_DIVERGENCE),
         json_number_text: !choices.refused.contains(JSON_NUMBER_TEXT_DIVERGENCE),
         view: arguments.view,

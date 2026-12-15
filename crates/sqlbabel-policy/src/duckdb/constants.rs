@@ -9,6 +9,39 @@ pub const POLICY_TEXT: &str = include_str!("../../policy-duckdb.toml");
 /// One entry per `[divergences.<name>]` of `policy-duckdb.toml`, in its order.
 pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {
+        name: "math_last_digits",
+        title: "Cube roots and base-two logarithms can round differently",
+        differs: "BigQuery can round CBRT and LOG2 differently from DuckDB.",
+        details: Some(
+            "Only direct result columns qualify. Recorded comparisons allow up to 16 units in the last place on those columns alone.",
+        ),
+        fine_when: "You display a rounded result well away from a rounding boundary.",
+        wrong_when: "You need the exact DOUBLE value.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "bit_as_text",
+        title: "Bit strings come back as text",
+        differs: "The result column for a BIT literal comes back as text, including leading zeros.",
+        details: Some(
+            "Only direct output qualifies. You cannot compare, combine, join, group or sort by this result.",
+        ),
+        fine_when: "You display the sequence of zeros and ones.",
+        wrong_when: "Your application expects a BIT column.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "time_with_offset_as_text",
+        title: "Times with offsets come back as text",
+        differs: "The TIMETZ column comes back as text with its numeric offset, such as 12:34:56+02.",
+        details: Some(
+            "Only direct output qualifies. You cannot compare, combine, join, group or sort by this result. Use HH:MM:SS with optional fractional seconds and a signed HH or HH:MM offset. Other formats raise an error.",
+        ),
+        fine_when: "You display the local time and offset together.",
+        wrong_when: "Your application expects a time value or compares instants.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "gamma_rounding",
         title: "Gamma and log gamma can differ in the last bits",
         differs: "BigQuery uses a temporary function for gamma and lgamma that can round a \
