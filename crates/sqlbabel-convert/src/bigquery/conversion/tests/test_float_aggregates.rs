@@ -117,24 +117,52 @@ fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute() 
 
 #[test]
 fn given_quantile_windows_when_input_exceeds_the_limit_then_estimate_is_required() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "two buckets use a discrete median",
+            query: "ML.QUANTILE_BUCKETIZE(x1, 2)",
+            expected_select: "quantile_disc(CAST(\"x1\" AS DOUBLE), 0.5)",
+        },
+        ConvertTestCase {
+            description: "robust scaling uses discrete quartiles",
+            query: "ML.ROBUST_SCALER(x1)",
+            expected_select: "quantile_disc(CAST(\"x1\" AS DOUBLE), 0.75)",
+        },
+    ];
     let options = BigqueryOptions {
         estimate: true,
         ..BigqueryOptions::default()
     };
-    for rows in [64, 65] {
-        let mut input = "SELECT 1 AS ordinal, CAST(1 AS INT64) AS x1".to_owned();
-        for n in 2..=rows {
-            input.push_str(&format!(" UNION ALL SELECT {n}, {n}"));
-        }
-        for call in ["ML.QUANTILE_BUCKETIZE(x1, 2)", "ML.ROBUST_SCALER(x1)"] {
-            let query = format!("WITH input AS ({input}) SELECT {call} OVER () AS r FROM input");
-            let result = with_bigquery_options(options, || analyze(&query)).expect(call);
-            assert!(result.sql.contains("quantile_disc"));
+    for test_case in test_cases {
+        for rows in [64, 65] {
+            let mut input = "SELECT 1 AS ordinal, CAST(1 AS INT64) AS x1".to_owned();
+            for n in 2..=rows {
+                input.push_str(&format!(" UNION ALL SELECT {n}, {n}"));
+            }
+            let query = format!(
+                "WITH input AS ({input}) SELECT {} OVER () AS r FROM input",
+                test_case.query
+            );
+            let result =
+                with_bigquery_options(options, || analyze(&query)).expect(test_case.description);
+            assert!(
+                result.sql.contains(test_case.expected_select),
+                "{}: {}",
+                test_case.description,
+                result.sql
+            );
             assert_eq!(
                 result.provenance.divergences.contains_key("estimate"),
-                rows > 64
+                rows > 64,
+                "{}: {rows}",
+                test_case.description
             );
-            assert_eq!(analyze(&query).is_ok(), rows <= 64);
+            assert_eq!(
+                analyze(&query).is_ok(),
+                rows <= 64,
+                "{}: {rows}",
+                test_case.description
+            );
         }
     }
     let unsupported =
