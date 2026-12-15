@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::config::constants::ALLOW_ALL;
 use crate::policy::constants::{PROJECT_UDF, REMOVED_DIFFERENCES};
 use crate::policy::main::nearest_name::nearest_name;
 use crate::policy::models::Policy;
@@ -22,7 +23,7 @@ pub fn check_allow(
         .then(|| format!("{table} cannot allow `{PROJECT_UDF}`: {runtime_fix}"));
     let problems: Vec<String> = allow
         .keys()
-        .filter(|name| !known.contains(name.as_str()))
+        .filter(|name| name.as_str() != ALLOW_ALL && !known.contains(name.as_str()))
         .map(|name| {
             if REMOVED_DIFFERENCES.contains(&name.as_str()) {
                 return format!(

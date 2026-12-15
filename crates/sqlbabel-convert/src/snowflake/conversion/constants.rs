@@ -612,6 +612,8 @@ pub const CAST_UTC_ZONED: &str = "rule.cast_utc_zoned";
 
 /// SUM of FLOAT.
 pub const SUM_FLOAT: &str = "rule.sum_float";
+/// Accept the target's addition order for FLOAT sums and averages.
+pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
 
 /// SELECT with its FROM, WHERE and projection.
 pub const SELECT: &str = "rule.select";

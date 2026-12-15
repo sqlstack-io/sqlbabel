@@ -276,6 +276,20 @@ fn given_snowflake_sql_when_converting_then_duckdb_sql_or_named_refusals_are_pri
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
+            description: "allow-differences overrides a named refusal in the file",
+            sql: NAIVE_TO_ZONED,
+            flags: &["--config", REFUSE_FACTS, "--allow-differences"],
+            mention: "allowed: session_timezone_utc",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "strict and allow-differences conflict",
+            sql: NAIVE_TO_ZONED,
+            flags: &["--strict", "--allow-differences"],
+            mention: "cannot be used with",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
             description: "LAST_VALUE keeps the origin of every declared column it reads",
             sql: "SELECT DATEDIFF('day', placed_at, LAST_VALUE(paid_at) OVER (ORDER BY order_id)) AS days FROM orders",
             flags: &["--project", DECLARED_PROJECT],
