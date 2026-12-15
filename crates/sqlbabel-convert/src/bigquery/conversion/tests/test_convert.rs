@@ -706,6 +706,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT CAST(NULL AS JSON) AS \"r\"",
         },
         ConvertTestCase {
+            description: "JSON_KEYS stops at arrays and at the requested object depth",
+            query: r#"SELECT JSON_KEYS(JSON '{"a.b":{"x":1},"c":[{"y":2}]}', 2) AS r FROM input"#,
+            expected_select: "WHERE t.type = 'OBJECT' AND t.depth < 2) SELECT path FROM paths WHERE depth > 0) AS keys ORDER BY path",
+        },
+        ConvertTestCase {
             description: "JSON_FLATTEN visits nested arrays in order but stops at objects",
             query: r#"SELECT JSON_FLATTEN(JSON '[[1], {"a": [2]}, null, []]') AS r FROM input"#,
             expected_select: "WHERE type <> 'ARRAY' AND NOT contains(fullkey, '.') ORDER BY id",
@@ -773,6 +778,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 #[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a JSON_KEYS depth of zero is not unlimited",
+            query: "SELECT JSON_KEYS(JSON '{}', 0) AS r FROM input",
+            expected_construct: "fn:JSON_KEYS",
+            expected_reason: "positive constant",
+        },
         RefuseTestCase {
             description: "an unqualified name both joined relations have, which BigQuery rejects as ambiguous",
             query: "SELECT x1 AS r FROM input AS a JOIN input AS b ON a.ordinal = b.ordinal",
