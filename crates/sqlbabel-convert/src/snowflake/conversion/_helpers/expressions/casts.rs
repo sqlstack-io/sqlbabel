@@ -55,12 +55,15 @@ use crate::snowflake::conversion::_helpers::expressions::temporal::{
     is_temporal, literal_date, proven_time_text, temporal_cast, time_submicro, timestamp_literal,
     zoned_literal_clock,
 };
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
+    variant_clock, written_clock,
+};
 use crate::snowflake::conversion::_helpers::expressions::variants::{to_variant, written_array};
 use crate::snowflake::conversion::_helpers::support::declared::rely_on_declared;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::failure::text_failure;
 use crate::snowflake::conversion::_helpers::support::scope::{
-    Context, Emitted, Literal, VariantRoot,
+    Context, Emitted, Literal, ProjectedClock, VariantRoot,
 };
 use crate::snowflake::conversion::_helpers::support::shapes::type_family;
 use crate::snowflake::conversion::_helpers::support::site::Site;
@@ -133,6 +136,16 @@ pub(crate) fn convert_cast(
         return Ok(Emitted::new(bounded(sql, target, log), target.data_type));
     }
     let trying = matches!(construct.name.as_str(), "try_cast");
+    if !trying
+        && matches!(
+            target.data_type,
+            SnowflakeType::TimestampTz { precision: 9 }
+        )
+        && let Some(clock) = variant_clock(operand_node, site)
+    {
+        let _rule = cast_rule(TO_VARIANT_RULE, log);
+        return convert_expression(clock, site);
+    }
     if target.data_type == SnowflakeType::Varchar
         && !trying
         && target.max_length.is_none()
@@ -754,6 +767,13 @@ pub(crate) fn to_varchar_call(
     }
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let operand = convert_held(value, site)?;
+    if let (Some(local), Some(text)) = (operand.local_literal(), &operand.clock_text) {
+        let _rule = site
+            .context
+            .log
+            .rule(crate::snowflake::conversion::constants::TEMPORAL_TEXT_FORMAT);
+        return Ok(written_clock(&local.sql, text, false));
+    }
     if operand.is_variant_held() && name == VARIANT_TEXT_FUNCTION {
         let target = cast_target("VARCHAR", &ProvenanceLog::default()).map_err(refuse)?;
         return held_cast(
@@ -998,6 +1018,42 @@ fn built_object(node: &Value) -> bool {
         .is_some_and(|name| [OBJECT_CONSTRUCTOR, KEEP_NULL_CONSTRUCTOR].contains(&name))
 }
 
+/// A validated offset spelling keeps the clock digits a TIMESTAMPTZ instant cannot hold.
+pub(crate) fn explicit_clock(
+    mut operand: Emitted,
+    clock: &ProjectedClock,
+    context: &Context<'_>,
+) -> Result<Emitted, Refusal> {
+    let construct = node_construct("cast");
+    let log = context.log;
+    let target = SnowflakeType::TimestampTz { precision: 9 };
+    let utc_offset = match clock {
+        ProjectedClock::Literal(text) => {
+            operand.literal = Some(Literal::Text(text.clone()));
+            return zoned_text(&operand, target, false, (context, &construct))
+                .map_err(|reason| outside_conditions(construct, reason));
+        }
+        ProjectedClock::Values { utc } => *utc,
+    };
+    let _rule = cast_rule(CAST_TEXT_TIMESTAMP, log);
+    let text = operand.sql;
+    let instant = text_to_zoned(&text, text_failure(false), log);
+    let sql = temporal_cast(
+        &instant,
+        (SnowflakeType::TimestampNtz { precision: 9 }, target),
+        (context, &construct),
+    )
+    .map_err(|reason| outside_conditions(construct, reason))?;
+    Ok(Emitted {
+        utc_offset,
+        literal_clock: Some(format!(
+            "CAST(regexp_replace({text}, ' [+-][0-9:]+$', '') AS TIMESTAMP_NS)"
+        )),
+        clock_text: Some(text),
+        ..Emitted::new(sql, target)
+    })
+}
+
 /// Text to TIMESTAMP_TZ or _LTZ; a TIMESTAMP_TZ holds +00:00, raising for any other offset.
 pub(crate) fn zoned_text(
     operand: &Emitted,
@@ -1022,6 +1078,7 @@ pub(crate) fn zoned_text(
         };
         return Ok(Emitted {
             utc_offset: zoned && utc,
+            clock_text: literal_clock.as_ref().map(|_| operand.sql.clone()),
             literal_clock,
             ..Emitted::new(sql, to)
         });

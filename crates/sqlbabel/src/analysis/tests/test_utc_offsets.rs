@@ -113,8 +113,38 @@ fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_co
             expected_outcome: Ok("-1"),
         },
         FirstValueTestCase {
-            description: "a projected instant no longer has its literal offset",
+            description: "a projected explicit offset keeps its local year",
             sql: "WITH t AS (SELECT '2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ AS z) SELECT YEAR(z) AS v FROM t",
+            expected_outcome: Ok("2025"),
+        },
+        FirstValueTestCase {
+            description: "a qualified clock retains all nine digits through a typed variant read",
+            sql: "WITH t AS (SELECT column1::TIMESTAMP_TZ(9) AS z FROM VALUES ('2025-01-01 00:15:00.123456789 +05:30')) \
+                  SELECT TO_CHAR(AS_TIMESTAMP_TZ(TO_VARIANT(t.z)), 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM') AS v FROM t",
+            expected_outcome: Ok("2025-01-01 00:15:00.123456789 +05:30"),
+        },
+        FirstValueTestCase {
+            description: "instant differences cross the year without rounding nanoseconds",
+            sql: "WITH t AS (SELECT column1::TIMESTAMP_TZ AS z FROM VALUES ('2025-01-01 00:15:00.000000001 +02:00')) \
+                  SELECT DATEDIFF(nanosecond, '2024-12-31 22:15:00 +00:00'::TIMESTAMP_TZ, z) AS v FROM t",
+            expected_outcome: Ok("1"),
+        },
+        FirstValueTestCase {
+            description: "truncation keeps the offset at local midnight",
+            sql: "WITH t AS (SELECT '2024-12-31 23:59:59 -02:00'::TIMESTAMP_TZ AS z) \
+                  SELECT TO_CHAR(DATE_TRUNC('day',z),'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM') AS v FROM t",
+            expected_outcome: Ok("2024-12-31 00:00:00.000000000 -02:00"),
+        },
+        FirstValueTestCase {
+            description: "a zoned third argument is invalid even with a known clock",
+            sql: "WITH t AS (SELECT '2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ AS z) \
+                  SELECT CONVERT_TIMEZONE('UTC','America/New_York',z) AS v FROM t",
+            expected_outcome: Err("Snowflake error 1044"),
+        },
+        FirstValueTestCase {
+            description: "a second projection cannot recover a lost offset",
+            sql: "WITH t AS (SELECT '2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ AS z), \
+                  u AS (SELECT z FROM t) SELECT YEAR(z) AS v FROM u",
             expected_outcome: Err("reads the local time of an offset"),
         },
         FirstValueTestCase {

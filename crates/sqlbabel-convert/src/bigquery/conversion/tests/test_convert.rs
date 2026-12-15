@@ -1231,6 +1231,30 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "qualified window call",
         },
         RefuseTestCase {
+            description: "a zero vocabulary limit is not the default",
+            query: ", labels AS (SELECT CAST(x1 AS STRING) AS s FROM input) SELECT ML.LABEL_ENCODER(s, 0) OVER () AS r FROM labels",
+            expected_construct: "fn:ML.LABEL_ENCODER",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "dropping the most frequent label would change the indices",
+            query: ", labels AS (SELECT CAST(x1 AS STRING) AS s FROM input) SELECT ML.ONE_HOT_ENCODER(s, 'most_frequent') OVER () AS r FROM labels",
+            expected_construct: "fn:ML.ONE_HOT_ENCODER",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "a degree-three polynomial needs additional terms",
+            query: "SELECT ML.POLYNOMIAL_EXPAND(STRUCT(x1 AS a, ordinal AS b), 3) AS r FROM input",
+            expected_construct: "fn:ML.POLYNOMIAL_EXPAND",
+            expected_reason: "no rule converts ML.POLYNOMIAL_EXPAND",
+        },
+        RefuseTestCase {
+            description: "a generated square cannot reuse an input field name",
+            query: "SELECT ML.POLYNOMIAL_EXPAND(STRUCT(x1 AS a, ordinal AS a_a), 2) AS r FROM input",
+            expected_construct: "fn:ML.POLYNOMIAL_EXPAND",
+            expected_reason: "no rule converts ML.POLYNOMIAL_EXPAND",
+        },
+        RefuseTestCase {
             description: "a range of n-gram widths cannot be treated as a single width",
             query: "SELECT ML.NGRAMS(['a', 'b'], [1, 2]) AS r FROM input",
             expected_construct: "fn:ML.NGRAMS",

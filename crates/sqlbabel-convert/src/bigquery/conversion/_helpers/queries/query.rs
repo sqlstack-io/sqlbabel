@@ -728,10 +728,13 @@ fn output(emitted: &Emitted, top: bool) -> Result<String, Refusal> {
         }
         (array, _) if top && array.array_element().is_some() => written(emitted),
         (BigqueryType::Struct(shape), _) if top => {
-            if !shape
-                .fields
-                .iter()
-                .all(|field| matches!(field, (None, BigqueryType::String | BigqueryType::Bytes)))
+            let mut names: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+            let named = shape.fields.iter().all(|field| matches!(field,
+                (Some(name), BigqueryType::String | BigqueryType::Float64) if names.insert(name.to_ascii_lowercase())));
+            if !named
+                && !shape.fields.iter().all(|field| {
+                    matches!(field, (None, BigqueryType::String | BigqueryType::Bytes))
+                })
             {
                 return Err(refused(
                     "select",
@@ -741,8 +744,15 @@ fn output(emitted: &Emitted, top: bool) -> Result<String, Refusal> {
                     ),
                 ));
             }
-            let fields = (1..=shape.fields.len())
-                .map(|i| format!("_field_{i} := struct_extract(s, 'f{i}')"))
+            let fields = (1..)
+                .zip(&shape.fields)
+                .map(|(i, (name, _))| {
+                    let key = name
+                        .as_deref()
+                        .map(quoted)
+                        .unwrap_or_else(|| format!("_field_{i}"));
+                    format!("{key} := struct_extract(s, 'f{i}')")
+                })
                 .collect::<Vec<_>>()
                 .join(", ");
             format!(

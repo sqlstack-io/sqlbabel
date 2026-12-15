@@ -25,6 +25,7 @@ use crate::snowflake::conversion::_helpers::queries::clauses::{
 };
 use crate::snowflake::conversion::_helpers::queries::group_all::group_all_positions;
 use crate::snowflake::conversion::_helpers::queries::hierarchy::hierarchy;
+use crate::snowflake::conversion::_helpers::queries::local_clocks::delayed_clocks;
 use crate::snowflake::conversion::_helpers::queries::output_names::{
     recorded_name_shape, variant_key_text,
 };
@@ -778,8 +779,9 @@ pub(crate) fn convert_with<'a>(
         let name = identifier_name(field(cte, "alias", &construct)?)
             .ok_or_else(|| missing(construct.clone(), "a CTE has no name".to_owned()))?;
         let _muted = fixture(&name).then(|| context.log.muted());
+        let (delayed, clocks) = delayed_clocks(select).unzip();
         let (sql, mut columns) = convert_output(
-            field(cte, "this", &construct)?,
+            delayed.as_ref().unwrap_or(field(cte, "this", &construct)?),
             outer,
             &Context {
                 fixture_body: extended.fixture_body || fixture(&name),
@@ -792,6 +794,7 @@ pub(crate) fn convert_with<'a>(
                 order_only: index + 1 == names.len() && window_key_only(select, cte, &name),
             },
         )?;
+        extended.clock_columns = clocks.unwrap_or_default();
         let renamed = list(cte, "columns");
         let mut column_list = String::new();
         if !renamed.is_empty() {

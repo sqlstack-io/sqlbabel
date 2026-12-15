@@ -48,7 +48,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, literal_cast};
 use crate::snowflake::conversion::_helpers::expressions::operators::is_iso_date;
-use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
 use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
 use crate::snowflake::conversion::_helpers::expressions::temporal::{
     far_timestamp, proven_time_text, time_submicro, zoned_local,
@@ -61,17 +61,19 @@ use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
     field, function_construct, list, node_construct, payload_object, require_understood,
+    unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{
-    ADD_MONTHS_RULE, COALESCE, CURRENT_TIME_RULE, DATE_ARITHMETIC, DATE_FORMAT_RULE, DATE_NAME,
-    DATE_PART_RULE, DATE_PARTS, DAY_NAME_RULE, DAY_UNIT, DECIMAL_EPOCH_RULE,
-    FRACTIONAL_DATE_AMOUNT, FROM_PARTS, LAST_DAY_RULE, LEAST_GREATEST, MAX_FRACTION_DIGITS_U8,
-    MICROSECOND_DIGITS, MONTH_UNIT, MONTHS_BETWEEN_MONTH_NANOSECONDS, MONTHS_BETWEEN_RULE,
-    MONTHS_BETWEEN_TYPE, NULL_BRANCHES, NUMBER_TEXT_FORMAT, OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES,
-    SCALE_DIGITS, SYSDATE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE,
-    TIME_ARITHMETIC, TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME,
-    TIMESTAMP_TIME_RULE, TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE,
-    WEEKDAY_RULE, ZONE_COLUMNS, ZONED_PARTS,
+    ADD_MONTHS_RULE, CLOCK_NANOS_FORMAT, CLOCK_OFFSET_FORMAT, COALESCE, CURRENT_TIME_RULE,
+    DATE_ARITHMETIC, DATE_FORMAT_RULE, DATE_NAME, DATE_PART_RULE, DATE_PARTS, DAY_NAME_RULE,
+    DAY_UNIT, DECIMAL_EPOCH_RULE, FRACTIONAL_DATE_AMOUNT, FROM_PARTS, LAST_DAY_RULE,
+    LEAST_GREATEST, MAX_FRACTION_DIGITS_U8, MICROSECOND_DIGITS, MONTH_UNIT,
+    MONTHS_BETWEEN_MONTH_NANOSECONDS, MONTHS_BETWEEN_RULE, MONTHS_BETWEEN_TYPE, NULL_BRANCHES,
+    NUMBER_TEXT_FORMAT, OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES, SCALE_DIGITS, SYSDATE_NAME,
+    TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC,
+    TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE,
+    TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE,
+    ZONE_COLUMNS, ZONED_PARTS,
 };
 use crate::snowflake::text_formats::main::_clock_format::clock_format;
 use crate::snowflake::text_formats::main::_strftime_pattern::strftime_pattern;
@@ -768,6 +770,38 @@ fn date_diff_of(
     let end = date_diff_operand(end, construct, site)?;
     let log = site.context.log;
     let zoned = |emitted: &Emitted| matches!(emitted.data_type, SnowflakeType::TimestampTz { .. });
+    if matches!(
+        (unit.as_str(), start.utc_offset),
+        ("MINUTE" | "NANOSECOND", _) | ("HOUR", true)
+    ) && let (Some(a), Some(b)) = (&start.clock_text, &end.clock_text)
+    {
+        let instant = |text| text_to_zoned(text, TextFailure::Text, log);
+        let (a, b) = (instant(a), instant(b));
+        let ns = SnowflakeType::TimestampNtz {
+            precision: NANOSECOND_DIGITS,
+        };
+        let (sql, precision) = match unit.as_str() {
+            "NANOSECOND" => (
+                format!("(CAST(epoch_ns({b}) AS HUGEINT) - CAST(epoch_ns({a}) AS HUGEINT))"),
+                MAX_PRECISION,
+            ),
+            _ => (
+                date_diff_value((&a, &b), &unit, (ns, ns), log).map_err(refuse)?,
+                DATEDIFF_PRECISIONS
+                    .iter()
+                    .find(|(name, _)| *name == unit)
+                    .map_or(MAX_PRECISION, |(_, p)| *p),
+            ),
+        };
+        let target = SnowflakeType::Number {
+            precision,
+            scale: 0,
+        };
+        return Ok(Emitted::new(
+            cast(&sql, target, log).map_err(refuse)?,
+            target,
+        ));
+    }
     let (start, end) = match (start.utc_offset, end.utc_offset) {
         _ if matches!(unit.as_str(), "DAY" | "YEAR")
             && let (Some(a), Some(b)) = (start.local_literal(), end.local_literal()) =>
@@ -898,6 +932,11 @@ pub(crate) fn convert_timezone(
             let source = zone_operand(source, construct, site)?;
             let target = zone_operand(target, construct, site)?;
             let operand = convert_expression(value, site)?;
+            if matches!(operand.data_type, SnowflakeType::TimestampTz { .. }) {
+                return Err(refuse(
+                    "three-argument CONVERT_TIMEZONE requires TIMESTAMP_NTZ, not TIMESTAMP_TZ (Snowflake error 1044)",
+                ));
+            }
             let SnowflakeType::TimestampNtz { precision } = operand.data_type else {
                 return Err(refuse(
                     "a three-argument conversion of a value other than TIMESTAMP_NTZ",
@@ -1215,24 +1254,6 @@ fn formatted_date(
     ))
 }
 
-/// Only a plain built-in call can be consumed without going through function dispatch.
-fn builtin_args<'a>(node: &'a Value, name: &str, site: Site<'_>) -> Result<&'a [Value], Refusal> {
-    let Some(call) = node.get("function").and_then(Value::as_object) else {
-        return Ok(&[]);
-    };
-    if !call
-        .get("name")
-        .and_then(Value::as_str)
-        .is_some_and(|n| n.eq_ignore_ascii_case(name))
-        || site.context.schema.functions.contains_key(name)
-        || site.context.options.overrides.contains_key(name)
-    {
-        return Ok(&[]);
-    }
-    require_understood(call, &["name", "args"], &function_construct(name))?;
-    Ok(list(call, "args"))
-}
-
 /// A common future fallback can win only if both timestamps are NULL. Format it separately so the finite winner keeps its nanoseconds.
 fn least_fallback(
     value: &Value,
@@ -1242,9 +1263,9 @@ fn least_fallback(
     let nanos = SnowflakeType::TimestampNtz {
         precision: NANOSECOND_DIGITS,
     };
-    if let [left, right] = builtin_args(value, "LEAST", site)?
-        && let [x, a] = builtin_args(left, "COALESCE", site)?
-        && let [y, b] = builtin_args(right, "COALESCE", site)?
+    if let Some([left, right]) = builtin(value, "LEAST", site)
+        && let Some([x, a]) = builtin(left, "COALESCE", site)
+        && let Some([y, b]) = builtin(right, "COALESCE", site)
         && let Some((text, target)) = literal_cast(a)
         && target == nanos
         && let Some(sentinel) = far_timestamp(&text, target)
@@ -1292,6 +1313,31 @@ pub(crate) fn temporal_text(
     if let Some(result) = least_fallback(value, &written, site)? {
         return Ok(result);
     }
+    if written == CLOCK_OFFSET_FORMAT {
+        let (source, truncation) = match builtin(value, "DATE_TRUNC", site) {
+            Some([unit, source]) => (
+                source,
+                Some(unit_name(unit).ok_or_else(|| refuse("an unreadable unit".to_owned()))?),
+            ),
+            _ => (value, None),
+        };
+        let operand = convert_expression(source, site)?;
+        if let (Some(local), Some(text)) = (operand.local_literal(), &operand.clock_text) {
+            let sql = match truncation {
+                Some(unit) => {
+                    let _rule = site.context.log.rule(DATE_ARITHMETIC);
+                    date_trunc_value(&local.sql, &unit, local.data_type, site.context.log)
+                        .map_err(refuse)?
+                }
+                None => local.sql,
+            };
+            return Ok(written_clock(&sql, text, true));
+        }
+        return Err(refuse(zoned_local(
+            &format!("the format '{written}'"),
+            operand.data_type,
+        )));
+    }
     let operand = convert_expression(value, site)?;
     if let SnowflakeType::Time { precision } = operand.data_type {
         let from_parts = value
@@ -1308,7 +1354,13 @@ pub(crate) fn temporal_text(
                 .options
                 .overrides
                 .contains_key("TIME_FROM_PARTS");
-        if !clock_format(&written, from_parts) {
+        let clock = match builtin(value, "TO_TIME", site) {
+            Some([source]) => Some(source),
+            _ => value.pointer("/cast/this"),
+        };
+        let from_clock = written == CLOCK_NANOS_FORMAT
+            && clock.is_some_and(|source| projected_clock(source, site));
+        if !clock_format(&written, from_parts || from_clock) {
             return Err(refuse(format!(
                 "the TIME format '{written}', which no recording shows"
             )));
@@ -1349,6 +1401,51 @@ pub(crate) fn temporal_text(
         ),
         SnowflakeType::Varchar,
     ))
+}
+
+/// An ordinary built-in call, excluding user functions and replacements.
+pub(crate) fn builtin<'a>(node: &'a Value, name: &str, site: Site<'_>) -> Option<&'a [Value]> {
+    let call = node.get("function")?;
+    let fields = call.as_object()?;
+    (call_name(call) == name
+        && !site.context.schema.functions.contains_key(name)
+        && !site.context.options.overrides.contains_key(name)
+        && unexpected_fields(fields, &["name", "args"]).is_empty())
+    .then(|| list(fields, "args"))
+}
+
+/// Only cancel TO_VARIANT at a direct typed read. No JSON value crosses a projection.
+pub(crate) fn variant_clock<'a>(value: &'a Value, site: Site<'_>) -> Option<&'a Value> {
+    let [clock] = builtin(value, "TO_VARIANT", site)? else {
+        return None;
+    };
+    projected_clock(clock, site).then_some(clock)
+}
+
+fn projected_clock(clock: &Value, site: Site<'_>) -> bool {
+    clock
+        .pointer("/column/name")
+        .and_then(crate::snowflake::conversion::_helpers::support::tree::identifier_name)
+        .is_some_and(|name| {
+            site.context
+                .clock_columns
+                .iter()
+                .any(|(column, _)| *column == name)
+        })
+}
+
+/// Explicit TZH:TZM uses a colon; the default timestamp format uses compact offsets.
+pub(crate) fn written_clock(wall: &str, text: &str, formatted: bool) -> Emitted {
+    let (fraction, offset) = match formatted {
+        true => ("%n", "left(tz, 3) || ':' || right(tz, 2)"),
+        false => ("%g", "tz"),
+    };
+    Emitted::new(
+        format!(
+            "strftime({wall}, '%Y-%m-%d %H:%M:%S.{fraction}') || ' ' || list_transform([replace(split_part({text}, ' ', 3), ':', '')], lambda tz: CASE WHEN tz IN ('+0000','-0000') THEN 'Z' ELSE {offset} END)[1]"
+        ),
+        SnowflakeType::Varchar,
+    )
 }
 
 /// Fixed-point FM pictures keep the input sign even when the magnitude rounds to zero or overflows.

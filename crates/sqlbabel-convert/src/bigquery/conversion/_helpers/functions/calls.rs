@@ -263,7 +263,7 @@ pub(crate) fn call(
             if let Some(result) = distance_call(&name, &values) {
                 return result;
             }
-            if let Some(result) = preprocess(&name, &values) {
+            if !safe && let Some(result) = preprocess(&name, &values) {
                 return Ok(result);
             }
             maths(&name, &values, safe, site.log)
