@@ -386,11 +386,13 @@ pub(crate) fn returned(value: Emitted, site: Site<'_>) -> Emitted {
     let log = site.log;
     if !matches!(
         value.data_type,
-        DuckdbType::List(_) | DuckdbType::Array { .. }
+        DuckdbType::List(_) | DuckdbType::Array { .. } | DuckdbType::Pairs(..)
     ) {
         return value;
     }
-    if !matches!(&value.constant, Some(Constant::List(items)) if !items.contains(&Constant::Null)) {
+    if !matches!(value.data_type, DuckdbType::Pairs(..))
+        && !matches!(&value.constant, Some(Constant::List(items)) if !items.contains(&Constant::Null))
+    {
         log.divergence(NULL_ELEMENT_DIVERGENCE, "list");
     }
     let raise = format!("ERROR({})", string_literal(NULL_LIST_ERROR));

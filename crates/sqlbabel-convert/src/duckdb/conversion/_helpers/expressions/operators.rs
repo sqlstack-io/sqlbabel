@@ -427,6 +427,14 @@ pub(crate) fn compare(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(COMPARISON_RULE);
+    if matches!(left.data_type, DuckdbType::Pairs(..))
+        || matches!(right.data_type, DuckdbType::Pairs(..))
+    {
+        return Err(outside(
+            kind,
+            "BigQuery cannot compare arrays of pairs".to_owned(),
+        ));
+    }
     if left.data_type == DuckdbType::Struct || right.data_type == DuckdbType::Struct {
         return Err(outside(
             kind,

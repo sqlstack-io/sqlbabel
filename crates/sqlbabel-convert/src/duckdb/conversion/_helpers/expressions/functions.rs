@@ -16,7 +16,7 @@ use crate::duckdb::conversion::_helpers::expressions::json::json_function;
 use crate::duckdb::conversion::_helpers::expressions::json_builders::json_builder;
 use crate::duckdb::conversion::_helpers::expressions::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::expressions::list_functions::{
-    distinct_within, equatable, list_function,
+    distinct_within, equatable, list_function, sequence_length,
 };
 use crate::duckdb::conversion::_helpers::expressions::lists::equi_width_bins;
 use crate::duckdb::conversion::_helpers::expressions::operators::{
@@ -118,6 +118,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     if args.is_empty()
         && let Some(converted) = lambda_call(&name, list(node, "args"), site)
+            .or_else(|| sequence_length(&name, list(node, "args"), site))
             .or_else(|| distinct_within(&name, list(node, "args"), site))
     {
         return converted;

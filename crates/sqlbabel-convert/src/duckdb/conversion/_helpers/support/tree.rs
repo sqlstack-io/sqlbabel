@@ -156,3 +156,14 @@ pub(crate) fn identifier(node: &Value) -> Result<String, Refusal> {
         )),
     }
 }
+
+/// The name of an unqualified column without modifiers.
+pub(crate) fn bare_column(node: &Value) -> Option<String> {
+    let Ok(column) = understood(node.get("column")?, "column", &["name"]) else {
+        return None;
+    };
+    let Ok(name) = identifier(field(column, "name")) else {
+        return None;
+    };
+    Some(name)
+}
