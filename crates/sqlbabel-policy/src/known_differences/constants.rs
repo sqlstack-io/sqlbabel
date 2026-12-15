@@ -289,6 +289,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "variant_timestamp_millis",
+        title: "Timestamps in a VARIANT can lose digits beyond milliseconds",
+        differs: "Snowflake renders TIMESTAMP_NTZ in a VARIANT to milliseconds but retains finer digits internally. DuckDB stores only the rendered text.",
+        details: None,
+        fine_when: "You only need the JSON text or millisecond precision.",
+        wrong_when: "Reading the timestamp back or comparing values can lose finer differences, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "variant_typed_values",
         title: "Dates and times inside a VARIANT are stored as Snowflake's text",
         differs: "In Snowflake a date, timestamp or time inside a VARIANT keeps its type, which \

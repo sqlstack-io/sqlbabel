@@ -113,19 +113,21 @@ def lenient_attempt_case(projection: Projection) -> Case:
 
 
 def lenient_guard_cases() -> list[Case]:
-    """TYPEOF(TRY_PARSE_JSON(x)) of each lenient text the JSON guard raises for, alone."""
+    """TYPEOF(TRY_PARSE_JSON(x)) of each lenient spelling checked separately."""
     triggered: list[str] = [text for text in LENIENT_JSON_TEXTS if pattern_trigger(text)]
     return [
         Case(
             id=f"try_parse_json_lenient_guard_{index + 1}",
             description=(
-                f"TRY_PARSE_JSON of the text {text_literal(text)}, which the JSON guard raises for."
+                "TRY_PARSE_JSON of bare undefined returns SQL NULL."
+                if text == "undefined"
+                else f"TRY_PARSE_JSON of the text {text_literal(text)}, which the JSON guard raises for."
             ),
             columns=(Column("x", "VARCHAR"),),
             rows=((text_literal(text),),),
             expression="TYPEOF(TRY_PARSE_JSON(x))",
             tags=("invalid",),
-            expected_divergence=JSON_FIDELITY,
+            expected_divergence=None if text == "undefined" else JSON_FIDELITY,
         )
         for index, text in enumerate(triggered)
     ]

@@ -49,6 +49,8 @@ pub enum TypedSource {
     Timestamp,
     /// A TIMESTAMP_NTZ of seven to nine digits, held as TIMESTAMP_NS.
     TimestampNanos,
+    /// A TIMESTAMP_NTZ whose sub-millisecond digits the caller accepts losing.
+    Millis,
     /// A TIMESTAMP_LTZ, held as TIMESTAMPTZ.
     TimestampLocal,
 }

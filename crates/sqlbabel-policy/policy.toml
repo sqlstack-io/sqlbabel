@@ -441,6 +441,13 @@ default = "allow"
 failure = "loud"
 reason = "TRY_TO_DATE and TRY_CAST to DATE return NULL in Snowflake for text it cannot read, but Snowflake's AUTO detection reads more spellings than the recordings show. The converted SQL returns NULL only for empty text, impossible values in recorded spellings, and the spellings recorded returning NULL; any other spelling raises rather than return NULL where Snowflake might return a date. With a literal format, recordings show Snowflake also reading unpadded fields and, for some formats, surrounding spaces, so only text spelled exactly in the format's digits and separators converts and other text raises. The failure is loud, never a wrong value. Non-TRY casts and TO_DATE, TO_TIMESTAMP and TO_TIMESTAMP_NTZ of text in a spelling no recording shows raise this divergence rather than claim Snowflake's error, since Snowflake may read the text. Text read as a TIME, by a cast, TO_TIME or TRY_TO_TIME, follows the same pattern with the time spellings recordings show."
 
+[divergences.variant_timestamp_millis]
+constructs = ["fn:TO_VARIANT", "node:cast", "fn:OBJECT_CONSTRUCT", "fn:OBJECT_CONSTRUCT_KEEP_NULL", "fn:OBJECT_INSERT", "fn:ARRAY_CONSTRUCT", "node:map_func", "fn:ARRAY_AGG"]
+replay = "refuse"
+default = "refuse"
+failure = "value"
+reason = "Snowflake renders TIMESTAMP_NTZ in a VARIANT to milliseconds but retains finer digits internally. DuckDB stores only the rendered text, so reading the timestamp back can lose precision."
+
 [divergences.variant_typed_values]
 constructs = ["fn:TO_VARIANT", "node:cast", "fn:OBJECT_CONSTRUCT", "fn:OBJECT_CONSTRUCT_KEEP_NULL", "fn:OBJECT_INSERT", "fn:ARRAY_CONSTRUCT", "fn:TYPEOF", "fn:IS_DATE", "fn:IS_TIME", "fn:IS_TIMESTAMP_NTZ", "fn:IS_TIMESTAMP_LTZ", "fn:IS_TIMESTAMP_TZ", "fn:IS_BINARY", "node:map_func", "fn:ARRAY_AGG"]
 replay = "warn"
