@@ -721,6 +721,17 @@ cases = ["cases/translation/expressions/data-types.float64.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "bq.expressions.data-types.geography.t004"
+form = "bq.expressions.data-types.geography"
+kind = "type_combination"
+target = "GEOGRAPHY"
+note = "An explicit GEOGRAPHY cast preserves both a point's text and a missing point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.geography.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.data-types.geography.t003"
 form = "bq.expressions.data-types.geography"
 kind = "type_combination"
