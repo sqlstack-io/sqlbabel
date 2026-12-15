@@ -5713,7 +5713,7 @@
     "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_spelled": "matching",
     "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year": "declared_divergence",
     "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year_spelled": "matching",
-    "generated/temporal_texts/to_date_formats.toml#try_to_date_iso": "declared_divergence",
+    "generated/temporal_texts/to_date_formats.toml#try_to_date_iso": "matching",
     "generated/temporal_texts/to_date_formats.toml#try_to_date_iso_spelled": "matching",
     "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first": "declared_divergence",
     "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first_spelled": "matching",
