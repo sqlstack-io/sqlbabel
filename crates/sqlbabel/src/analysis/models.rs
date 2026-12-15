@@ -8,6 +8,7 @@ use sqlbabel_convert::sqlite::analysis::main::typed_calls::typed_calls as sqlite
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+use crate::analysis::errors::CasePreparationError;
 use serde::Serialize;
 use sqlbabel_blocks::layout::main::checked_layout::checked_layout;
 use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
@@ -80,14 +81,38 @@ pub struct CaseFunctions {
     pub python: Vec<PythonFunction>,
 }
 
+impl From<CasePreparationError> for Conversion {
+    fn from(error: CasePreparationError) -> Self {
+        let reasons = match error {
+            CasePreparationError::Invalid(reason) => vec![reason],
+            CasePreparationError::Body(name, refusals) => refusals
+                .iter()
+                .map(|refusal| format!("function {name}: {}: {}", refusal.category, refusal.reason))
+                .collect(),
+            CasePreparationError::MissingRuntime => {
+                return Conversion::Refused {
+                    reasons: vec![PYTHON_RUNTIME_MISSING.to_owned()],
+                    constructs: vec![format!("fn:{PROJECT_FUNCTION_CONSTRUCT}")],
+                };
+            }
+        };
+        Conversion::Refused {
+            reasons,
+            constructs: vec![STATEMENT_REFUSAL.to_owned()],
+        }
+    }
+}
+
 impl PipelineConverter {
     /// A Snowflake case analysed with its functions and overrides, or the conversion refusing it.
-    fn snowflake_case(&self, case: &LoadedCase) -> Result<SnowflakeCase, Conversion> {
+    pub(super) fn snowflake_case(
+        &self,
+        case: &LoadedCase,
+    ) -> Result<SnowflakeCase, CasePreparationError> {
         if !case.setup.is_empty() {
-            return Err(Conversion::Refused {
-                reasons: vec![CASE_SETUP_UNREPLAYED.to_owned()],
-                constructs: vec![STATEMENT_REFUSAL.to_owned()],
-            });
+            return Err(CasePreparationError::Invalid(
+                CASE_SETUP_UNREPLAYED.to_owned(),
+            ));
         }
         let mut options = ConversionOptions {
             fixture: Some(Fixture {
@@ -101,27 +126,11 @@ impl PipelineConverter {
             ..self.options.clone()
         };
         for definition in &case.overrides {
-            match load_override(&definition.name, &definition.definition) {
-                Ok((replaces, replacement)) => {
-                    options.overrides.insert(replaces, replacement);
-                }
-                Err(reason) => {
-                    return Err(Conversion::Refused {
-                        reasons: vec![reason],
-                        constructs: vec![STATEMENT_REFUSAL.to_owned()],
-                    });
-                }
-            }
+            let (replaces, replacement) = load_override(&definition.name, &definition.definition)
+                .map_err(CasePreparationError::Invalid)?;
+            options.overrides.insert(replaces, replacement);
         }
-        let mut functions = match case_functions(&case.functions, &options) {
-            Ok(functions) => functions,
-            Err(reasons) => {
-                return Err(Conversion::Refused {
-                    reasons,
-                    constructs: vec![STATEMENT_REFUSAL.to_owned()],
-                });
-            }
-        };
+        let mut functions = case_functions(&case.functions, &options)?;
         let analysis = analyze(
             &case.source_sql,
             &builtin_catalogue(),
@@ -132,10 +141,7 @@ impl PipelineConverter {
                 &converted.provenance.divergences,
                 &functions.schema,
             )
-            .map_err(|reason| Conversion::Refused {
-                reasons: vec![reason],
-                constructs: vec![STATEMENT_REFUSAL.to_owned()],
-            })?;
+            .map_err(CasePreparationError::Invalid)?;
             for signature in signatures {
                 if !functions.schema.functions.contains_key(&signature.name) {
                     functions.python.push(PythonFunction {
@@ -157,12 +163,7 @@ impl PipelineConverter {
                 interpreter: interpreter.clone(),
                 functions: functions.python.clone(),
             })),
-            (None, false) => {
-                return Err(Conversion::Refused {
-                    reasons: vec![PYTHON_RUNTIME_MISSING.to_owned()],
-                    constructs: vec![format!("fn:{PROJECT_FUNCTION_CONSTRUCT}")],
-                });
-            }
+            (None, false) => return Err(CasePreparationError::MissingRuntime),
         };
         Ok(SnowflakeCase {
             analysis,
@@ -175,9 +176,9 @@ impl PipelineConverter {
 
 /// A Snowflake case analysed: the pipeline's analysis, the case's functions, the options and the Python replay it needs.
 #[derive(Debug)]
-struct SnowflakeCase {
+pub(super) struct SnowflakeCase {
     /// The analysis of the case's statement.
-    analysis: Analysis,
+    pub(super) analysis: Analysis,
     /// The case's own functions, converted.
     functions: CaseFunctions,
     /// The options it converted under.
@@ -213,7 +214,7 @@ impl CaseConverter for PipelineConverter {
             python,
         } = match self.snowflake_case(case) {
             Ok(prepared) => prepared,
-            Err(refused) => return refused,
+            Err(refused) => return refused.into(),
         };
         let reasons: BTreeSet<String> = analysis
             .refusals
