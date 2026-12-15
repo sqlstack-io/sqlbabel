@@ -800,6 +800,8 @@
     "translation/functions/aggregate.any-value.toml#t001_type": "matching",
     "translation/functions/aggregate.any-value.toml#t002_boundary": "matching",
     "translation/functions/aggregate.array-agg.hand.toml#h001": "declared_divergence",
+    "translation/functions/aggregate.array-agg.hand.toml#h002": "matching",
+    "translation/functions/aggregate.array-agg.hand.toml#h003": "matching_error",
     "translation/functions/aggregate.array-agg.toml#t001_type": "matching",
     "translation/functions/aggregate.array-agg.toml#t002_type": "matching",
     "translation/functions/aggregate.array-agg.toml#t003_type": "matching",
