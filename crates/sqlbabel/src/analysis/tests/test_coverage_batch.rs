@@ -256,6 +256,21 @@ fn given_extracting_regexps_when_converting_then_groups_lines_and_control_escape
 {
     let test_cases = [
         FirstValueTestCase {
+            description: "an empty pattern matches nothing even with a computed replacement",
+            sql: "SELECT REGEXP_REPLACE('ab','',column1) AS v FROM VALUES ('X')",
+            expected_outcome: Ok("ab"),
+        },
+        FirstValueTestCase {
+            description: "an empty group matches each boundary",
+            sql: "SELECT REGEXP_REPLACE('ab','()',column1) AS v FROM VALUES ('X')",
+            expected_outcome: Ok("XaXbX"),
+        },
+        FirstValueTestCase {
+            description: "an empty pattern still propagates a NULL replacement",
+            sql: "SELECT REGEXP_REPLACE('ab','',column1) IS NULL AS v FROM VALUES (NULL::VARCHAR)",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "replacement consumes the entire delimited span and keeps the trailing space",
             sql: r"SELECT REGEXP_REPLACE('A (x) B (y)', '\\(.*?\\)', '') AS v",
             expected_outcome: Ok("A "),

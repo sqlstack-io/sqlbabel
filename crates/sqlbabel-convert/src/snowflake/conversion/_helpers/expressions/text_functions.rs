@@ -580,13 +580,17 @@ fn regexp_literal(
     if computed && matches!(name, "REGEXP_SUBSTR") {
         return regexp_substr_computed(text, pattern_text, &emitted, (construct, site));
     }
+    let replace = |replacement: &str, flags: &str| match pattern_text.is_empty() {
+        true => format!("replace({text}, '', {replacement})"),
+        false => format!("regexp_replace({text}, {pattern}, {replacement}, '{flags}')"),
+    };
     if computed
         && name == REGEXP_REPLACE_NAME
         && let [replacement] = emitted.as_slice()
     {
         let replacement = checked_replacement(replacement, construct, site)?;
         return Ok(Emitted::new(
-            format!("regexp_replace({text}, {pattern}, {replacement}, 'g')"),
+            replace(&replacement, "g"),
             SnowflakeType::Varchar,
         ));
     }
@@ -629,17 +633,11 @@ fn regexp_literal(
                 }
             };
             (
-                format!(
-                    "regexp_replace({text}, {pattern}, {}, '{flags}')",
-                    string_literal(replacement, log)
-                ),
+                replace(&string_literal(replacement, log), flags),
                 SnowflakeType::Varchar,
             )
         }
-        ("REGEXP_REPLACE", []) => (
-            format!("regexp_replace({text}, {pattern}, '', 'g')"),
-            SnowflakeType::Varchar,
-        ),
+        ("REGEXP_REPLACE", []) => (replace("''", "g"), SnowflakeType::Varchar),
         ("REGEXP_SUBSTR", options) => {
             let (occurrence, parameters, group) = match options {
                 [] | ["1"] => ("1", "", None),
