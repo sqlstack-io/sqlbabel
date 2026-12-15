@@ -187,20 +187,25 @@ pub(crate) fn named_aggregate(
                 SnowflakeType::SemiStructured => variant_order_key(key, &construct, site.context)?,
                 _ => key.clone(),
             };
-            compared_value(value, &construct, site.context)?;
+            if value.leaf_kind.is_none() {
+                compared_value(value, &construct, site.context)?;
+            }
             let value_type = match value.data_type {
                 SnowflakeType::SemiStructured => SEMI_STRUCTURED_HOLDING_TYPE.to_owned(),
                 other => column_type(other, log).map_err(refuse)?,
             };
-            Ok(Emitted::new(
-                value_at_extreme(
-                    (&value.sql, &key.sql),
-                    name == MAX_BY_FUNCTION,
-                    (&value_type, value.data_type == SnowflakeType::Float),
-                    log,
-                ),
-                value.data_type,
-            ))
+            Ok(Emitted {
+                leaf_kind: value.leaf_kind,
+                ..Emitted::new(
+                    value_at_extreme(
+                        (&value.sql, &key.sql),
+                        name == MAX_BY_FUNCTION,
+                        (&value_type, value.data_type == SnowflakeType::Float),
+                        log,
+                    ),
+                    value.data_type,
+                )
+            })
         }
         ("OBJECT_AGG", [key, value])
             if matches!(key.data_type, SnowflakeType::Varchar)

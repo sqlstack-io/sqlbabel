@@ -453,7 +453,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: IFF,
         constructs: &["fn:IFF"],
-        conditions: "A BOOLEAN condition; branches unify. With OBJECT_CONSTRUCT on the true branch and literal NULL on the false branch, the object keeps its FLOAT leaves and is built only when chosen. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
+        conditions: "A BOOLEAN condition; branches unify. Two held branches, or a held true branch with literal NULL otherwise, keep FLOAT leaves. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
         failures: &[],
     },
     RuleSpec {
@@ -520,7 +520,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NULLIF,
         constructs: &["fn:NULLIF"],
-        conditions: "Arguments unify to a comparable type, or a nonvolatile JSON-held ARRAY_CONSTRUCT or ARRAY_CONSTRUCT_COMPACT is compared with an empty array from either constructor.",
+        conditions: "Arguments unify to a comparable type, or a nonvolatile JSON-held ARRAY_CONSTRUCT, ARRAY_CONSTRUCT_COMPACT or VARIANT column is compared with an empty array from either constructor.",
         failures: &[],
     },
     RuleSpec {
@@ -635,7 +635,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: PARSE_JSON_RULE,
         constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON"],
-        conditions: "One VARCHAR argument. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
+        conditions: "One VARCHAR argument. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON of bare invalid words such as undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
         failures: &[FailureMode {
             kind: ErrorKind::JsonParse,
             snowflake: &[JSON_NOT_PARSED],
@@ -662,7 +662,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_TYPE_NAME,
         constructs: &["fn:TYPEOF"],
-        conditions: "A VARIANT: INTEGER, DECIMAL, VARCHAR, BOOLEAN, OBJECT, ARRAY or NULL_VALUE.",
+        conditions: "A VARIANT: INTEGER, DECIMAL, VARCHAR, BOOLEAN, OBJECT, ARRAY or NULL_VALUE. A proven uniform string leaf kind yields DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ instead of VARCHAR.",
         failures: &[],
     },
     RuleSpec {
@@ -766,7 +766,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ARRAY_CONSTRUCT_RULE,
         constructs: &["fn:ARRAY_CONSTRUCT", "node:array_func"],
-        conditions: "A bracket literal [a, b] builds as ARRAY_CONSTRUCT(a, b) does, as recorded. VARIANT, text, boolean or NUMBER(p,0) elements; a SQL NULL element, which Snowflake keeps as undefined, raises, relying on json_fidelity, except where an ARRAY_CONSTRUCT call is written directly in a cast to VARCHAR, which writes it as undefined, or in ARRAY_TO_STRING, which writes it as empty text, as recorded. NUMBER elements rely on json_fidelity.",
+        conditions: "A bracket literal [a, b] builds as ARRAY_CONSTRUCT(a, b) does, as recorded. VARIANT, text, boolean or NUMBER(p,0) elements; a SQL NULL element, which Snowflake keeps as undefined, raises, relying on json_fidelity, except where an ARRAY_CONSTRUCT call is written directly in a cast to VARCHAR, which writes it as undefined, or in ARRAY_TO_STRING, which writes it as empty text, as recorded. Allowing array_undefined_as_null writes JSON null at each undefined position, adding rows to FLATTEN. NUMBER elements rely on json_fidelity.",
         failures: &[],
     },
     RuleSpec {
@@ -778,7 +778,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TO_VARIANT_RULE,
         constructs: &["fn:TO_VARIANT", "node:cast"],
-        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,0), stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Other types are refused.",
+        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,0), stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. Other types are refused.",
         failures: &[],
     },
     RuleSpec {
@@ -1603,7 +1603,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VALUE_AT_EXTREME_KEY,
         constructs: &["fn:MAX_BY", "fn:MIN_BY"],
-        conditions: "MAX_BY(value, key) and MIN_BY(value, key) as aggregates, not over a window and without a count, with a key MIN and MAX order: the value of the row with the largest or smallest key, rows with a NULL key skipped and a NULL value kept; NULL without such rows. Rows tied on that key must hold one value, a FLOAT's -0 and 0 counted as different, or it raises, relying on extreme_key_ties, since which tied row Snowflake picks is unrecorded. A VARIANT value not proven free of DATEs and timestamps refuses where one entered the statement, as the tie check compares text; one read from a source table or schema relation relies on source_variant_json.",
+        conditions: "MAX_BY(value, key) and MIN_BY(value, key) as aggregates, not over a window and without a count, with a key MIN and MAX order: the value of the row with the largest or smallest key, rows with a NULL key skipped and a NULL value kept; NULL without such rows. Rows tied on that key must hold one value, a FLOAT's -0 and 0 counted as different, or it raises, relying on extreme_key_ties, since which tied row Snowflake picks is unrecorded. A VARIANT value with neither a proven uniform typed leaf kind nor proof it is free of DATEs and timestamps refuses where one entered the statement, as the tie check compares text; one read from a source table or schema relation relies on source_variant_json.",
         failures: &[],
     },
     RuleSpec {

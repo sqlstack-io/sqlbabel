@@ -27,6 +27,7 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     MembershipTestCase,
     ProjectTestCase,
     TypedDiagnosticTestCase,
+    VariantTestCase,
 )
 from tests.unit.python.src.sqlbabel.api.main.helpers import (
     SCHEMA,
@@ -668,22 +669,6 @@ def test_given_insufficient_proof_when_converting_not_in_then_the_guard_still_re
             expected_allowed_by=None,
         ),
         AllowTestCase(
-            description="all allows a difference refused by default",
-            options=ConvertOptions(no_config=True, schema=SCHEMA, allow={"all": True}),
-            expected_converted=True,
-            expected_help=None,
-            expected_allowed_by="the allow option",
-        ),
-        AllowTestCase(
-            description="a named refusal wins over all",
-            options=ConvertOptions(
-                no_config=True, schema=SCHEMA, allow={"hash": False, "all": True}
-            ),
-            expected_converted=False,
-            expected_help="hash = false under the allow option refuses it",
-            expected_allowed_by=None,
-        ),
-        AllowTestCase(
             description="refused by default, help names the configuration's [allow]",
             options=ConvertOptions(no_config=True, schema=SCHEMA),
             expected_converted=False,
@@ -965,3 +950,103 @@ def test_given_conditional_decimal_average_when_executed_then_bind_aggregates_be
         rows: list[tuple[Decimal | None]] = connection.execute(conversion.sql).fetchall()
         assert rows == test_case.expected_rows
         assert all(value is None or value.as_tuple().exponent == -8 for (value,) in rows)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        VariantTestCase(
+            description="first value keeps the winning object's float",
+            sql="WITH d AS (SELECT OBJECT_CONSTRUCT_KEEP_NULL('x',column1::FLOAT) AS doc, "
+            "column2 AS seq FROM VALUES (1.5,1),(2.5,2) QUALIFY ROW_NUMBER() OVER "
+            "(ORDER BY seq DESC)=1) SELECT TO_JSON(FIRST_VALUE(doc) IGNORE NULLS OVER "
+            "(ORDER BY seq)) AS v FROM d",
+            expected_rows=[('{"x":2.500000000000000e+00}',)],
+        ),
+        VariantTestCase(
+            description="both held array branches retain float text",
+            sql="SELECT TO_JSON(IFF(column1,ARRAY_CONSTRUCT(1.5::FLOAT),"
+            "ARRAY_CONSTRUCT(2.5::FLOAT))) AS v FROM VALUES (TRUE),(FALSE) ORDER BY v",
+            expected_rows=[("[1.500000000000000e+00]",), ("[2.500000000000000e+00]",)],
+        ),
+        VariantTestCase(
+            description="only string leaves take the proven date type",
+            sql="WITH d AS (SELECT OBJECT_CONSTRUCT('day',column1::DATE,'n',7) AS doc, "
+            "column2 AS id FROM VALUES ('2025-01-02',1),('2025-01-03',2)) "
+            "SELECT TYPEOF(MAX_BY(doc,id):day) AS a, TYPEOF(MIN_BY(doc,id):n) AS b, "
+            "TYPEOF(MAX_BY(doc,id):missing) AS c, "
+            "TYPEOF((ARRAY_AGG(doc) WITHIN GROUP (ORDER BY id))[0]:day) AS d FROM d",
+            expected_rows=[("DATE", "INTEGER", None, "DATE")],
+        ),
+        VariantTestCase(
+            description="a projected compact array can be empty",
+            sql="WITH d AS (SELECT ARRAY_CONSTRUCT_COMPACT(column1,column2) AS xs "
+            "FROM VALUES ('x',NULL),(NULL,NULL)) SELECT TO_JSON(NULLIF(xs,ARRAY_CONSTRUCT())) "
+            "AS v FROM d ORDER BY v NULLS LAST",
+            expected_rows=[('["x"]',), (None,)],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_variant_consumers_when_executed_then_leaf_types_survive(
+    test_case: VariantTestCase,
+) -> None:
+    conversion: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=ConvertOptions(no_config=True)
+    )
+    assert conversion.converted, conversion.rendered
+    with duckdb.connect() as connection:
+        for macro in conversion.macros:
+            connection.execute(macro)
+        assert connection.execute(conversion.sql).fetchall() == test_case.expected_rows
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        VariantTestCase(
+            description="a sparse array keeps indices but emits an extra JSON null",
+            sql="WITH d AS (SELECT ARRAY_CONSTRUCT(1,NULL,PARSE_JSON('null'),4) AS xs) "
+            "SELECT f.index AS pos, TYPEOF(f.value) AS kind FROM d, "
+            "LATERAL FLATTEN(INPUT=>d.xs) f ORDER BY pos",
+            expected_rows=[(0, "INTEGER"), (1, "NULL_VALUE"), (2, "NULL_VALUE"), (3, "INTEGER")],
+            difference="array_undefined_as_null",
+            guard="json_fidelity",
+        ),
+        VariantTestCase(
+            description="a timestamp next to a label only loses digits when allowed",
+            sql="WITH d AS (SELECT OBJECT_CONSTRUCT('t','2025-01-02 01:02:03.123456'::"
+            "TIMESTAMP_NTZ,'label','x')::VARIANT AS v) SELECT v:label::VARCHAR AS label, "
+            "TO_JSON(v:t) AS rendered FROM d",
+            expected_rows=[("x", '"2025-01-02 01:02:03.123"')],
+            difference="variant_timestamp_millis",
+            guard="variant_typed_values",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_variant_consumers_when_executed_then_only_allowed_changes_reach_rows(
+    test_case: VariantTestCase,
+) -> None:
+    name: str = test_case.difference
+    for allow in ({name: True}, {"all": True}):
+        conversion: Conversion = sqlbabel.convert(
+            sql=test_case.sql, options=ConvertOptions(no_config=True, allow=allow)
+        )
+        assert conversion.converted, conversion.rendered
+        assert name in {use["name"] for use in conversion.report["known_differences"]}
+        with duckdb.connect() as connection:
+            for macro in conversion.macros:
+                connection.execute(macro)
+            assert connection.execute(conversion.sql).fetchall() == test_case.expected_rows
+    for allow in ({}, {"all": True, name: False}):
+        conversion = sqlbabel.convert(
+            sql=test_case.sql, options=ConvertOptions(no_config=True, allow=allow)
+        )
+        assert conversion.converted, conversion.rendered
+        assert name not in {use["name"] for use in conversion.report["known_differences"]}
+        with duckdb.connect() as connection:
+            for macro in conversion.macros:
+                connection.execute(macro)
+            with pytest.raises(duckdb.Error, match=test_case.guard):
+                connection.execute(conversion.sql).fetchall()

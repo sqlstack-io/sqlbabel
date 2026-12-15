@@ -17,6 +17,8 @@ pub enum CanonicalValue {
         /// Digits after the decimal point.
         scale: i8,
     },
+    /// Exact integer digits outside the signed 128-bit range.
+    WideInteger(String),
     /// A 32-bit float's bits; every NaN has one representation.
     Float32(u32),
     /// A 64-bit float's bits; every NaN has one representation.

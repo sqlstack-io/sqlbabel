@@ -28,6 +28,8 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 | [TIMESTAMP_TZ source columns are trusted to hold their declared offset](#declared_offset) | `declared_offset` | allowed |
 | [Results that depend on the session time zone need UTC](#session_timezone_utc) | `session_timezone_utc` | allowed |
 | [CONVERT_TIMEZONE reads a region name by DuckDB's tz database release](#zone_rules) | `zone_rules` | allowed |
+| [Undefined array elements become JSON nulls](#array_undefined_as_null) | `array_undefined_as_null` | refused |
+| [Timestamps in a VARIANT can lose digits beyond milliseconds](#variant_timestamp_millis) | `variant_timestamp_millis` | refused |
 | [NOT IN can drop rows when a set branch has no FROM](#not_in_constant_set) | `not_in_constant_set` | refused |
 | [NOT IN can return a result where Snowflake rejects the query](#not_in_nullable) | `not_in_nullable` | refused |
 | [FLOAT aggregates can change with the order of addition](#float_sum_any_order) | `float_sum_any_order` | refused |
@@ -92,6 +94,22 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 - **What differs:** Snowflake reads a region name such as Asia/Tokyo by the rules of its own tz database release, and DuckDB by the release its ICU carries. Releases change a region's rules when its government changes them.
 - **Fine when:** Every zone is UTC or another name always at offset zero, or the region's rules for the instants the query reads are the same in both releases, as they are for most regions.
 - **Wrong when:** A region changed its rules between the two releases, such as America/Havana from 2026-11-01: DuckDB returns a value an hour or more from Snowflake's, with no error.
+
+### `array_undefined_as_null`
+
+**Undefined array elements become JSON nulls.** Refused by default.
+
+- **What differs:** ARRAY_CONSTRUCT and bracket literals store SQL NULL as undefined in Snowflake. DuckDB writes JSON null at the same index.
+- **Fine when:** You need stable array positions and treat undefined and JSON null alike.
+- **Wrong when:** FLATTEN emits a NULL_VALUE row for each position Snowflake skips, changing counts and joins, with no error.
+
+### `variant_timestamp_millis`
+
+**Timestamps in a VARIANT can lose digits beyond milliseconds.** Refused by default.
+
+- **What differs:** Snowflake renders TIMESTAMP_NTZ in a VARIANT to milliseconds but retains finer digits internally. DuckDB stores only the rendered text.
+- **Fine when:** You only need the JSON text or millisecond precision.
+- **Wrong when:** Reading the timestamp back or comparing values can lose finer differences, with no error.
 
 ### `not_in_constant_set`
 
@@ -414,9 +432,14 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 | Known difference | Name | Default | Fails with |
 |------------------|------|---------|------------|
+| [Cube roots and base-two logarithms can round differently](#math_last_digits) | `math_last_digits` | allowed | a different value |
+| [BigQuery samples different rows](#sample_different_rows) | `sample_different_rows` | refused | a different value |
+| [Oversized integers come back as text](#wide_integer_as_text) | `wide_integer_as_text` | refused | a different value |
+| [Bit strings come back as text](#bit_as_text) | `bit_as_text` | refused | a different value |
+| [Times with offsets come back as text](#time_with_offset_as_text) | `time_with_offset_as_text` | refused | a different value |
 | [Gamma and log gamma can differ in the last bits](#gamma_rounding) | `gamma_rounding` | allowed | a different value |
 | [BigQuery raises where DuckDB returns an infinity or NaN](#float_raise) | `float_raise` | allowed | an error |
-| [DECIMAL sums raise past NUMERIC's 29 digits](#numeric_range_raise) | `numeric_range_raise` | allowed | an error |
+| [DECIMAL results can exceed the range of NUMERIC](#numeric_range_raise) | `numeric_range_raise` | allowed | an error |
 | [BigQuery reads less text as a number or a boolean](#text_raise) | `text_raise` | allowed | an error |
 | [BigQuery raises beyond its one integer type](#int64_raise) | `int64_raise` | allowed | an error |
 | [BigQuery's REPEAT, LPAD and RPAD raise past 1 MB](#size_raise) | `size_raise` | allowed | an error |
@@ -449,13 +472,59 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [A time zone name known only when the query runs must be UTC or Area/Place](#zone_name_raise) | `zone_name_raise` | allowed | an error |
 | [Local dates, times and parts of a TIMESTAMPTZ read in UTC](#duckdb_session_zone_utc) | `duckdb_session_zone_utc` | allowed | a different value |
 | [first, last and any_value without ORDER BY can return another of the group's values](#row_choice) | `row_choice` | allowed | another of the group's values |
-| [signbit raises for a NaN](#nan_sign_raise) | `nan_sign_raise` | allowed | an error |
+| [signbit and fixed-point formatting raise for a NaN](#nan_sign_raise) | `nan_sign_raise` | allowed | an error |
 | [regexp_full_match raises for a column pattern that quotes or escapes past its end](#pattern_quote_raise) | `pattern_quote_raise` | allowed | an error |
 | [min and max of DOUBLE values raise where zeros of both signs tie](#zero_sign_ties) | `zero_sign_ties` | allowed | an error |
 | [MODE raises when distinct values tie for first place](#mode_ties) | `mode_ties` | allowed | an error |
 | [arg_max and arg_min raise where tied rows hold several values](#arg_max_ties) | `arg_max_ties` | allowed | an error |
+| [A nearest join or fill can raise on uncertain results](#neighbour_raise) | `neighbour_raise` | allowed | an error |
 | [JSON aggregates can raise when row order affects the result](#row_order_raise) | `row_order_raise` | allowed | an error |
 | [reservoir_quantile raises past its sample size](#reservoir_raise) | `reservoir_raise` | allowed | an error |
+
+### `math_last_digits`
+
+**Cube roots and base-two logarithms can round differently.** Allowed by default.
+
+- **What differs:** BigQuery can round CBRT and LOG2 differently from DuckDB.
+- **Fine when:** You display a rounded result well away from a rounding boundary.
+- **Wrong when:** You need the exact DOUBLE value: BigQuery can round it differently, with no error.
+- **Details:** Only direct result columns qualify. Recorded comparisons allow up to 16 units in the last place on those columns alone.
+
+### `sample_different_rows`
+
+**BigQuery samples different rows.** Refused by default.
+
+- **What differs:** BigQuery draws a new sample. A percentage samples individual rows even when DuckDB samples whole blocks.
+- **Fine when:** You want a fresh sample for exploration.
+- **Wrong when:** You need the same rows or groups: BigQuery can select others, with no error.
+- **Details:** Use an unseeded row count to draw up to that many rows. A percentage gives each row that chance of appearing and can return a different number of rows.
+
+### `wide_integer_as_text`
+
+**Oversized integers come back as text.** Refused by default.
+
+- **What differs:** A BIGNUM literal outside BigQuery's numeric range returns its exact decimal digits as text.
+- **Fine when:** You display the digits or read them into an arbitrary-precision integer.
+- **Wrong when:** Your application expects a number: BigQuery returns text, with no error.
+- **Details:** Only a direct result qualifies. You cannot use this text to calculate, group or sort by the number.
+
+### `bit_as_text`
+
+**Bit strings come back as text.** Refused by default.
+
+- **What differs:** The result column for a BIT literal comes back as text, including leading zeros.
+- **Fine when:** You display the sequence of zeros and ones.
+- **Wrong when:** Your application expects a BIT column: BigQuery returns text, with no error.
+- **Details:** Only direct output qualifies. You cannot compare, combine, join, group or sort by this result.
+
+### `time_with_offset_as_text`
+
+**Times with offsets come back as text.** Refused by default.
+
+- **What differs:** The TIMETZ column comes back as text with its numeric offset, such as 12:34:56+02.
+- **Fine when:** You display the local time and offset together.
+- **Wrong when:** Your application compares instants: BigQuery returns text, with no error.
+- **Details:** Only direct output qualifies. You cannot compare, combine, join, group or sort by this result. Use HH:MM:SS with optional fractional seconds and a signed HH or HH:MM offset. Other formats raise an error.
 
 ### `gamma_rounding`
 
@@ -476,11 +545,12 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 ### `numeric_range_raise`
 
-**DECIMAL sums raise past NUMERIC's 29 digits.** Allowed by default.
+**DECIMAL results can exceed the range of NUMERIC.** Allowed by default.
 
-- **What differs:** DuckDB sums DECIMAL values into a DECIMAL of up to 38 digits, where BigQuery's NUMERIC holds 29 digits before the point and raises beyond them.
-- **Fine when:** Every DECIMAL sum stays within 29 digits before the point.
-- **Wrong when:** A sum grows past them: the converted SQL raises an error where DuckDB returns a value, never a different value.
+- **What differs:** BigQuery NUMERIC holds 29 digits before the decimal point and nine after it.
+- **Fine when:** Sums fit in 29 whole digits and quotients need at most nine fractional digits.
+- **Wrong when:** A sum or quotient needs more digits: the converted SQL raises an error, never a different value.
+- **Details:** DuckDB sums DECIMAL values with up to 38 digits and returns 12 decimal places for decimal_division on DECIMAL(9,2) inputs. The converted query raises if storing the result would lose digits.
 
 ### `text_raise`
 
@@ -759,9 +829,9 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 ### `nan_sign_raise`
 
-**signbit raises for a NaN.** Allowed by default.
+**signbit and fixed-point formatting raise for a NaN.** Allowed by default.
 
-- **What differs:** DuckDB's signbit reads a NaN's sign bit, which depends on how the NaN arose, and BigQuery has no function that reads it.
+- **What differs:** DuckDB reads the sign bit of a NaN in signbit, printf and format, which depends on how the NaN arose, and BigQuery has no function that reads it.
 - **Fine when:** No value whose sign bit is read is NaN.
 - **Wrong when:** A value is NaN: the converted SQL raises an error where DuckDB returns a value, never a different value.
 - **Details:** The converted SQL raises "DuckDB reads the sign bit of a NaN" and returns DuckDB's answer for every other value, -0.0 included.
@@ -800,6 +870,15 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Fine when:** The rows tying on the deciding value hold one value.
 - **Wrong when:** Tied rows hold several values: the converted SQL raises an error where DuckDB returns a value, never a different value.
 - **Details:** The converted SQL raises "DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values". Rows tying on one value return it, a top-n list raises only where breaking ties by the value up or down lists different values, and a deciding column of distinct values never ties.
+
+### `neighbour_raise`
+
+**A nearest join or fill can raise on uncertain results.** Allowed by default.
+
+- **What differs:** DuckDB can choose any row tied for nearest. Its fill function can round differently across builds.
+- **Fine when:** The closest row is unique and interpolation stays within the exact range.
+- **Wrong when:** Two rows tie for nearest or interpolation leaves the exact range: the converted SQL raises an error, never a different value.
+- **Details:** For interpolation, order keys must be between −1,000,000 and 1,000,000 and the two known keys must differ by a power of two. Values must be multiples of 1/1024 between −500,000 and 500,000.
 
 ### `row_order_raise`
 

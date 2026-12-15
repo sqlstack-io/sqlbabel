@@ -39,7 +39,10 @@ pub(crate) fn compared_type(type_name: &str) -> String {
 }
 
 /// The result BigQuery's jobs API returned as one column of `cells` of `type_name`, read as evidence.
-fn recorded(type_name: &str, cells: &[Option<&str>]) -> Result<RecordedResult, EvidenceError> {
+pub(crate) fn recorded(
+    type_name: &str,
+    cells: &[Option<&str>],
+) -> Result<RecordedResult, EvidenceError> {
     let column = WarehouseColumn {
         name: "r".to_owned(),
         type_code: None,

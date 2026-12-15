@@ -2,11 +2,11 @@
 
 use arrow::array::{Array, ArrayRef, AsArray};
 use arrow::datatypes::{
-    ArrowPrimitiveType, DataType, Date32Type, Date64Type, Decimal128Type, Float32Type, Float64Type,
-    Int8Type, Int16Type, Int32Type, Int64Type, IntervalMonthDayNanoType, IntervalUnit,
-    Time32MillisecondType, Time32SecondType, Time64MicrosecondType, Time64NanosecondType, TimeUnit,
-    TimestampMicrosecondType, TimestampMillisecondType, TimestampNanosecondType,
-    TimestampSecondType, UInt8Type, UInt16Type, UInt32Type, UInt64Type,
+    ArrowPrimitiveType, DataType, Date32Type, Date64Type, Decimal128Type, Decimal256Type,
+    Float32Type, Float64Type, Int8Type, Int16Type, Int32Type, Int64Type, IntervalMonthDayNanoType,
+    IntervalUnit, Time32MillisecondType, Time32SecondType, Time64MicrosecondType,
+    Time64NanosecondType, TimeUnit, TimestampMicrosecondType, TimestampMillisecondType,
+    TimestampNanosecondType, TimestampSecondType, UInt8Type, UInt16Type, UInt32Type, UInt64Type,
 };
 
 use crate::values::models::CanonicalValue;
@@ -39,6 +39,12 @@ pub(crate) fn column_values(array: &dyn Array) -> Result<Vec<CanonicalValue>, St
         DataType::Decimal128(_, scale) => {
             primitive::<Decimal128Type>(array, |value| number(value, *scale))
         }
+        DataType::Decimal256(_, 0) => primitive::<Decimal256Type>(array, |value| {
+            value.to_i128().map_or_else(
+                || CanonicalValue::WideInteger(value.to_string()),
+                |small| number(small, 0),
+            )
+        }),
         DataType::Float32 => primitive::<Float32Type>(array, float32),
         DataType::Float64 => primitive::<Float64Type>(array, float64),
         DataType::Utf8 => texts(array.as_string::<i32>().iter()),
