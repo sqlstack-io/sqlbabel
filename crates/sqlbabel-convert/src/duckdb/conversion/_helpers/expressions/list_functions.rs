@@ -25,7 +25,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     FUNCTION_KIND, GENERATE_ARRAY_LIMIT, INT64_RAISE_DIVERGENCE, LIST_HASH_ORDER_REASON, LIST_RULE,
-    LIST_SIZE_DIVERGENCE, NULL_MASK_ERROR, REPEAT_FOLD_LIMIT, RESIZE_NEGATIVE_ERROR,
+    LIST_SIZE_DIVERGENCE, MAX_VECTOR_SIZE, NULL_MASK_ERROR, REPEAT_FOLD_LIMIT,
+    RESIZE_NEGATIVE_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -95,14 +96,27 @@ pub(crate) fn sequence_length(
     {
         return None;
     }
-    let Ok(list) = expression(list, site) else {
+    if site.outputs || !site.scope.bound.is_empty() || !site.scope.sources.is_empty() {
+        return None;
+    }
+    let (Ok(list), Ok(size)) = (expression(list, site), expression(size, site)) else {
         return None;
     };
     if !matches!(list.data_type, DuckdbType::List(_)) {
         return None;
     }
+    let bound = |value: &Emitted| {
+        site.scope
+            .sequence_bounds
+            .iter()
+            .find_map(|(column, n)| (column == &value.sql).then_some(*n))
+    };
+    let width = if repeat { bound(&list)? } else { 1 };
+    if bound(&size)?.checked_mul(width)? > MAX_VECTOR_SIZE {
+        return None;
+    }
     let converted = || {
-        let size = integer(&name, &expression(size, site)?, 64)?;
+        let size = integer(&name, &size, 64)?;
         let _rule = site.log.rule(LIST_RULE);
         let n = size.operand();
         let sql = if repeat {

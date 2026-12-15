@@ -383,6 +383,37 @@ fn given_duckdb_list_sizes_when_converted_then_only_sizes_past_generate_arrays_l
 }
 
 #[test]
+fn given_sequence_lengths_when_the_child_vector_could_overflow_then_keep_the_size_guard() {
+    let test_cases = [
+        ListSizeTestCase {
+            description: "a resize beyond DuckDB's vector limit cannot return a scalar size",
+            query: "WITH t AS (SELECT [1]::INTEGER[] AS a, 1099511627776::BIGINT AS n) SELECT length(list_resize(a,n)) AS r FROM t",
+            expected_raise: true,
+        },
+        ListSizeTestCase {
+            description: "repeat accounts for the list width as well as the count",
+            query: "WITH t AS (SELECT [1,2]::INTEGER[] AS a, 68719476737::BIGINT AS n) SELECT length(repeat(a,n)) AS r FROM t",
+            expected_raise: true,
+        },
+        ListSizeTestCase {
+            description: "a count beyond GENERATE_ARRAY still fits a DuckDB vector",
+            query: "WITH t AS (SELECT [1,2]::INTEGER[] AS a, 1048577::BIGINT AS n) SELECT length(repeat(a,n)) AS r FROM t",
+            expected_raise: false,
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(test_case.query, DuckdbOptions::default()).expect(test_case.description);
+        assert_eq!(
+            converted.sql.contains("GENERATE_ARRAY"),
+            test_case.expected_raise,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_duckdb_list_aggregates_when_converted_then_each_aggregates_the_unnested_elements() {
     let test_cases = [
         ConvertTestCase {

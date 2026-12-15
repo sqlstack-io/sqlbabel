@@ -1129,6 +1129,7 @@ pub(crate) fn constant_relation(
     }
     let mut columns: Columns = Vec::new();
     let mut never_null: Vec<String> = Vec::new();
+    let mut sequence_bounds: Vec<(String, i128)> = Vec::new();
     let mut distinct: Vec<String> = Vec::new();
     let mut structs: Vec<(String, Vec<Field>)> = Vec::new();
     for (index, column) in names.iter().enumerate() {
@@ -1155,6 +1156,17 @@ pub(crate) fn constant_relation(
         if all_distinct(rows, index) {
             distinct.push(column.clone());
         }
+        let bound = rows
+            .iter()
+            .try_fold(0_i128, |bound, row| match &row[index].constant {
+                Some(Constant::Int(n)) => bound.checked_add((*n).max(0)),
+                Some(Constant::List(items)) => Some(bound.max(items.len() as i128)),
+                Some(Constant::Null) => Some(bound),
+                _ => None,
+            });
+        if let Some(bound) = bound {
+            sequence_bounds.push((quoted(column), bound));
+        }
         columns.push((column.clone(), data_type));
     }
     let cells: Vec<String> = rows
@@ -1172,6 +1184,7 @@ pub(crate) fn constant_relation(
     let scope = Scope {
         columns,
         never_null,
+        sequence_bounds,
         distinct,
         structs,
         ..Scope::default()
