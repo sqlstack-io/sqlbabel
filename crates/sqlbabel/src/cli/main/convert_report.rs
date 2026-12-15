@@ -1,6 +1,7 @@
 //! `convert_report`: what `sqlbabel convert` reports for some SQL, for the command line and Python.
 
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
+use sqlbabel_convert::snowflake::conversion::constants::FLOAT_SUM_ANY_ORDER;
 
 use crate::cli::_helpers::convert_command::{
     analysis_report, bigquery_report, chosen_options, databricks_report, duckdb_report,
@@ -79,5 +80,18 @@ fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertRe
         (&schema, &options),
         (&choices, &parameters, profile),
     )?;
-    Ok(ConvertReport { warnings, ..report })
+    Ok(with_warnings(report, warnings))
+}
+
+/// Warn once per query even if several aggregates depend on addition order.
+fn with_warnings(report: ConvertReport, mut warnings: Vec<String>) -> ConvertReport {
+    if let Some(reason) = report
+        .known_differences
+        .iter()
+        .find(|used| used.name == FLOAT_SUM_ANY_ORDER)
+        .and_then(|used| used.reason.as_deref())
+    {
+        warnings.push(format!("{FLOAT_SUM_ANY_ORDER}: {reason}"));
+    }
+    ConvertReport { warnings, ..report }
 }

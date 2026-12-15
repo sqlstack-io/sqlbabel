@@ -1340,15 +1340,17 @@ fn convert_refusal((refusal, diagnostic): (&Refusal, Diagnostic)) -> ConvertRefu
 /// What allows the known difference `name`: the configuration file, the Python runtime, or the defaults.
 fn allowed_by(choices: &ConversionChoices, name: &str) -> String {
     use sqlbabel_policy::config::constants::ALLOW_ALL;
+    let key = if choices.allow.contains_key(name) || name == PROJECT_UDF {
+        name
+    } else {
+        ALLOW_ALL
+    };
     let allowances = choices
         .allow_location
         .as_ref()
+        .filter(|_| !choices.file_choices.contains(key))
         .or(choices.config_file.as_ref());
-    let allowed = choices
-        .allow
-        .get(name)
-        .or_else(|| choices.allow.get(ALLOW_ALL).filter(|_| name != PROJECT_UDF));
-    match (allowances, allowed) {
+    match (allowances, choices.allow.get(key)) {
         (Some(place), Some(true)) => place.clone(),
         _ if name == PROJECT_UDF && choices.python_runtime => ALLOWED_BY_RUNTIME.to_owned(),
         _ => ALLOWED_BY_DEFAULT.to_owned(),
