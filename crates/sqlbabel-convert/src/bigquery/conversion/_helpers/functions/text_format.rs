@@ -3,10 +3,12 @@
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
+use crate::bigquery::conversion::_helpers::support::bigquery_options;
 use crate::bigquery::conversion::_helpers::support::guards::{guarded, quoted_text, typed};
+use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::outside_function;
 use crate::bigquery::conversion::constants::{
-    FORMAT_CHARACTER_PARAMETER, FORMAT_FLOAT_REASON, FORMAT_INTEGER_CONVERSION,
+    FLOAT_FORMAT, FORMAT_CHARACTER_PARAMETER, FORMAT_FLOAT_REASON, FORMAT_INTEGER_CONVERSION,
     FORMAT_NEGATIVE_ERROR, FORMAT_PATTERN_ERROR, FORMAT_STRING_CONVERSION, FORMAT_TEXT_PARAMETER,
     FORMAT_TEXT_RUN, FORMAT_TOO_FEW_ERROR, FORMAT_TOO_MANY_ERROR, POSITION_PARAMETER, ZERO_FLAG,
 };
@@ -38,7 +40,7 @@ enum Written {
 }
 
 /// `FORMAT(pattern, values...)` where the pattern is known when converting; NULL where a value other than one `%t` or `%T` writes is NULL.
-pub(crate) fn text_format(values: &[Emitted]) -> Result<Emitted, Refusal> {
+pub(crate) fn text_format(values: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let Some((pattern, arguments)) = values.split_first() else {
         return Err(refused("FORMAT without a pattern, which BigQuery rejects"));
     };
@@ -72,7 +74,7 @@ pub(crate) fn text_format(values: &[Emitted]) -> Result<Emitted, Refusal> {
                 let Some((conversion, value)) = values.next() else {
                     break;
                 };
-                match converted(conversion, value)? {
+                match converted(conversion, value, site)? {
                     Some(Written::Text(text)) => written.push_str(&text.replace('%', "%%")),
                     Some(Written::Passed(spec, sql)) => {
                         written.push_str(&spec);
@@ -208,7 +210,11 @@ fn digits(characters: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Option<u
 }
 
 /// What `conversion` writes of `value`; `None` where BigQuery's result is NULL.
-fn converted(conversion: &Conversion, value: &Emitted) -> Result<Option<Written>, Refusal> {
+fn converted(
+    conversion: &Conversion,
+    value: &Emitted,
+    site: Site<'_>,
+) -> Result<Option<Written>, Refusal> {
     let Conversion {
         flags,
         width,
@@ -222,6 +228,18 @@ fn converted(conversion: &Conversion, value: &Emitted) -> Result<Option<Written>
     let width_text = width.map(|width| width.to_string()).unwrap_or_default();
     let left = if flags.contains('-') { "-" } else { "" };
     match (character, value.data_type) {
+        ('f' | 'F' | 'e' | 'E' | 'g' | 'G', BigqueryType::Float64)
+            if bigquery_options::current().float_format =>
+        {
+            site.log.divergence(FLOAT_FORMAT, "fn:FORMAT");
+            Ok(Some(Written::Passed(
+                format!(
+                    "%{flags}{width_text}{}{character}",
+                    precision_text(*precision)
+                ),
+                value.sql.clone(),
+            )))
+        }
         ('f' | 'F' | 'e' | 'E' | 'g' | 'G', _) => Err(refused(FORMAT_FLOAT_REASON)),
         ('d' | 'i' | 'x' | 'X' | 'o' | 's', Null) => Ok(None),
         ('d' | 'i' | 'x' | 'X' | 'o' | 's', _) if null => Ok(None),
