@@ -6235,7 +6235,7 @@
     "numeric/small_functions_batch3.toml#ln_values": 581,
     "numeric/small_functions_batch3.toml#ln_zero_and_negative": 432,
     "numeric/small_functions_batch3.toml#median_moderate_widths": 2336,
-    "numeric/small_functions_batch3.toml#median_of_38_digit_integers": 2170,
+    "numeric/small_functions_batch3.toml#median_of_38_digit_integers": 2401,
     "numeric/small_functions_batch3.toml#median_values": 1713,
     "numeric/small_functions_batch3.toml#median_wide_numbers": 2632,
     "numeric/small_functions_batch3.toml#nullifzero_and_logs": 1557,

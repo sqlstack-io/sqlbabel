@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "an odd wide MEDIAN keeps the exact middle integer",
+            sql: "SELECT MEDIAN(column1::NUMBER(38,0)) AS m FROM VALUES (0),(9007199254740993),(9007199254740995),(NULL)",
+            expected_outcome: Ok("9007199254740993.000"),
+        },
+        FirstValueTestCase {
+            description: "an even wide MEDIAN averages scaled integers in double precision",
+            sql: "SELECT MEDIAN(column1::NUMBER(38,0)) AS m FROM VALUES (-9007199254740993),(-9007199254740994)",
+            expected_outcome: Ok("-9007199254740994.048"),
+        },
+        FirstValueTestCase {
+            description: "wide MEDIAN still raises beyond the recorded range",
+            sql: "SELECT MEDIAN(column1::NUMBER(38,0)) AS m FROM VALUES (99999999999999999999999999999999999998),(99999999999999999999999999999999999999)",
+            expected_outcome: Err("percentile_interpolation"),
+        },
+        FirstValueTestCase {
             description: "FLOAT rounds its decimal spelling before the final digit",
             sql: "SELECT TO_CHAR('1.005'::FLOAT,'FM990.00') AS v",
             expected_outcome: Ok("1.01"),
