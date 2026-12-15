@@ -298,6 +298,10 @@ pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
 pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
 /// The divergence SUM of INT64 or NUMERIC relies on: it raises where a running total leaves the range in some order of the rows, or DuckDB's accumulator.
 pub const SUM_RANGE_DIVERGENCE: &str = "sum_range";
+/// Explicit permission to use DuckDB's own accumulation order for floating results.
+pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
+/// A running average may round even when the sum itself is exact.
+pub const FLOAT_ORDER_ERROR: &str = "float_sum_order: no exact finite result is guaranteed; allow float_sum_any_order to use DuckDB's result";
 /// The divergence the statistical aggregates rely on: FLOAT64 running sums BigQuery orders and rounds in a way it does not publish.
 pub const FLOAT_AGGREGATE_DIVERGENCE: &str = "float_aggregate_order";
 /// Raised where such an aggregate of finite FLOAT64 values is not finite: its sums overflowed, which DuckDB and BigQuery resolve apart.

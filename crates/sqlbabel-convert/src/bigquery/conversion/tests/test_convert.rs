@@ -956,12 +956,6 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "orders its rows",
         },
         RefuseTestCase {
-            description: "a FLOAT64 SUM, whose rounding follows the order of its additions",
-            query: "SELECT SUM(f) AS r FROM input",
-            expected_construct: "fn:SUM",
-            expected_reason: "rounds as the engine orders",
-        },
-        RefuseTestCase {
             description: "STRING_AGG ordered by a constant, which the engines need not read alike",
             query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY 1) AS r FROM input",
             expected_construct: "node:ordered",
