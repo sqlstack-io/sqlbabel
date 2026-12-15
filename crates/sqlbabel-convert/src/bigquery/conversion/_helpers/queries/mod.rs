@@ -1,3 +1,4 @@
+pub(crate) mod counters;
 pub(crate) mod gap_fill;
 pub(crate) mod grouping;
 pub(crate) mod pipe;

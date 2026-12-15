@@ -70,6 +70,8 @@ pub enum BigqueryType {
     ArrayJson,
     /// `STRUCT<...>`, a DuckDB struct whose fields are named `f1`, `f2` and on by position.
     Struct(&'static StructShape),
+    /// An ordered array of rows from SELECT AS STRUCT.
+    ArrayStruct(&'static StructShape),
 }
 
 /// A STRUCT type's fields in order and its names, interned once per distinct shape for the process.
@@ -83,6 +85,12 @@ pub struct StructShape {
     /// The BigQuery type, as a result's schema spells it.
     #[serde(skip)]
     name: String,
+    /// The DuckDB list type for this shape.
+    #[serde(skip)]
+    array_duckdb: String,
+    /// The BigQuery array type for this shape.
+    #[serde(skip)]
+    array_name: String,
 }
 
 impl StructShape {
@@ -108,9 +116,13 @@ impl StructShape {
                     None => data_type.name().to_owned(),
                 })
                 .collect();
+            let duckdb = format!("STRUCT({})", duckdb.join(", "));
+            let name = format!("STRUCT<{}>", name.join(", "));
             Box::leak(Box::new(StructShape {
-                duckdb: format!("STRUCT({})", duckdb.join(", ")),
-                name: format!("STRUCT<{}>", name.join(", ")),
+                array_duckdb: format!("{duckdb}[]"),
+                array_name: format!("ARRAY<{name}>"),
+                duckdb,
+                name,
                 fields,
             }))
         });
@@ -150,6 +162,7 @@ impl BigqueryType {
             Self::Json => "JSON",
             Self::ArrayJson => "JSON[]",
             Self::Struct(shape) => &shape.duckdb,
+            Self::ArrayStruct(shape) => &shape.array_duckdb,
         }
     }
 
@@ -172,7 +185,8 @@ impl BigqueryType {
             | Self::ArrayRangeDate
             | Self::ArrayRangeDatetime
             | Self::ArrayRangeTimestamp
-            | Self::ArrayJson => "ARRAY",
+            | Self::ArrayJson
+            | Self::ArrayStruct(_) => "ARRAY",
             Self::Struct(_) => "OBJECT",
             other => other.duckdb_name(),
         }
@@ -209,6 +223,7 @@ impl BigqueryType {
             Self::Json => "JSON",
             Self::ArrayJson => "ARRAY<JSON>",
             Self::Struct(shape) => &shape.name,
+            Self::ArrayStruct(shape) => &shape.array_name,
         }
     }
 
@@ -237,6 +252,7 @@ impl BigqueryType {
             Self::ArrayRangeDatetime => Some(Self::RangeDatetime),
             Self::ArrayRangeTimestamp => Some(Self::RangeTimestamp),
             Self::ArrayJson => Some(Self::Json),
+            Self::ArrayStruct(shape) => Some(Self::Struct(shape)),
             _ => None,
         }
     }

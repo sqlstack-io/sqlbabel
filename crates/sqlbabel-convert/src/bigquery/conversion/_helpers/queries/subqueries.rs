@@ -15,7 +15,7 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 use crate::bigquery::conversion::constants::{
     AGGREGATE_FUNCTIONS, SCALAR_SUBQUERY_ERROR, SUBQUERY_RULE,
 };
-use crate::bigquery::conversion::models::{BigqueryType, Emitted};
+use crate::bigquery::conversion::models::{BigqueryType, Emitted, StructShape};
 
 /// `(SELECT ...)` as a value, raising as BigQuery does when it returns more than one row.
 pub(crate) fn scalar_subquery(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -94,7 +94,7 @@ pub(crate) fn membership(payload: &Value, site: Site<'_>) -> Result<Emitted, Ref
 /// `ARRAY(SELECT ...)`: the subquery's one column as an array, in the subquery's order.
 pub(crate) fn array_subquery(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(SUBQUERY_RULE);
-    if !ordered_query(node) {
+    if !ordered_query(node) && !one_row(node) {
         return Err(outside(
             "subquery",
             "BigQuery's ARRAY(SELECT ...) without ORDER BY holds its rows in no stated order"
@@ -102,7 +102,11 @@ pub(crate) fn array_subquery(node: &Value, site: Site<'_>) -> Result<Emitted, Re
         ));
     }
     let (sql, _, element) = single_column(node, site)?;
-    let Some(data_type) = BigqueryType::array_of(element) else {
+    let data_type = match element {
+        BigqueryType::Struct(shape) if as_struct(node) => Some(BigqueryType::ArrayStruct(shape)),
+        _ => BigqueryType::array_of(element),
+    };
+    let Some(data_type) = data_type else {
         return Err(outside(
             "subquery",
             format!("no rule holds {} in an array", element.name()),
@@ -145,6 +149,9 @@ fn inner<'a>(site: Site<'a>) -> Context<'a> {
 
 /// A subquery of one column: its DuckDB SQL, the column's name and its type.
 fn single_column(node: &Value, site: Site<'_>) -> Result<(String, String, BigqueryType), Refusal> {
+    if as_struct(node) {
+        return struct_column(node, site);
+    }
     let (sql, columns) = query(node, inner(site))?;
     match columns.as_slice() {
         [(name, data_type)] => Ok((sql, name.clone(), *data_type)),
@@ -155,7 +162,58 @@ fn single_column(node: &Value, site: Site<'_>) -> Result<(String, String, Bigque
     }
 }
 
-/// Whether a query returns at most one row whatever it reads: a block without FROM or GROUP BY, or whose items are each an aggregate call.
+/// Whether the query returns its row as one STRUCT value.
+fn as_struct(node: &Value) -> bool {
+    node.get("select")
+        .and_then(|select| select.get("kind"))
+        .and_then(Value::as_str)
+        .is_some_and(|kind| kind.eq_ignore_ascii_case("STRUCT"))
+}
+
+/// Pack after the inner projection so ORDER BY and GROUP BY still see the original aliases and ordinals.
+fn struct_column(node: &Value, site: Site<'_>) -> Result<(String, String, BigqueryType), Refusal> {
+    let mut block = node.clone();
+    block["select"]["kind"] = Value::Null;
+    let items = block["select"]["expressions"].as_array();
+    if !items.is_some_and(|items| {
+        items
+            .iter()
+            .all(|item| matches!(node_kind(item), Some(("alias" | "column", _))))
+    }) {
+        return Err(outside(
+            "select",
+            "SELECT AS STRUCT needs named fields".to_owned(),
+        ));
+    }
+    let (sql, columns) = query(&block, inner(site))?;
+    let mut fields: Vec<(Option<String>, BigqueryType)> = Vec::new();
+    let mut values: Vec<String> = Vec::new();
+    for (index, (name, kind)) in columns.iter().enumerate() {
+        if columns[..index]
+            .iter()
+            .any(|(other, _)| other.eq_ignore_ascii_case(name))
+            || kind.array_element().is_some()
+            || matches!(kind, BigqueryType::Struct(_))
+        {
+            return Err(outside(
+                "select",
+                "SELECT AS STRUCT needs distinct scalar fields".to_owned(),
+            ));
+        }
+        fields.push((Some(name.clone()), *kind));
+        values.push(format!("f{} := {}", index + 1, quoted(name)));
+    }
+    Ok((
+        format!(
+            "SELECT struct_pack({}) AS packed FROM ({sql})",
+            values.join(", ")
+        ),
+        "packed".to_owned(),
+        StructShape::of(fields),
+    ))
+}
+
+/// A block without grouping returns at most one row with no input, a false filter, or only aggregate calls.
 fn one_row(node: &Value) -> bool {
     let Some(("select", select)) = node_kind(node) else {
         return false;
@@ -163,7 +221,9 @@ fn one_row(node: &Value) -> bool {
     if select.get("group_by").is_some_and(|group| !group.is_null()) {
         return false;
     }
-    if select.get("from").is_none_or(Value::is_null) {
+    if select.get("from").is_none_or(Value::is_null)
+        || select["where_clause"]["this"]["boolean"]["value"] == false
+    {
         return true;
     }
     let items = select.get("expressions").and_then(Value::as_array);

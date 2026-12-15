@@ -185,10 +185,35 @@ kept_under_strict = true
 reason = "BigQuery adds INT64 SUM inputs in the order rows arrive, which it does not define, and raises once a running total leaves INT64: [MAX, 1, -1] raises where [1, -1, MAX] returns MAX. The converted SQL raises wherever the positive or the negative inputs alone leave INT64, the inputs for which some order raises. DuckDB sums NUMERIC in a 38-digit accumulator and raises once its running total passes about 1.7e29, where BigQuery, recorded on [9e28, 9e28, -9e28], returns the total. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: Overflow: int64 overflow*", "Out of Range Error: Overflow in HUGEINT addition*"]
 
+[divergences.float_sum_order]
+constructs = ["fn:SUM", "fn:AVG"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "BigQuery can add FLOAT64 values in a different order and round a running average even when the sum is exact. DuckDB returns a finite order-independent sum or a proven average and raises otherwise. Set float_sum_any_order = true under [allow] to accept DuckDB's result instead."
+native_errors = ["Invalid Input Error: float_sum_order: *"]
+
+[divergences.float_sum_any_order]
+constructs = ["fn:SUM", "fn:AVG"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "DuckDB computes SUM of FLOAT64 and AVG of INT64 or FLOAT64 in its own order. Rounding, cancellation and overflow can change the result without an error. Integer window averages retain their existing sum and count rule. --strict keeps the guard."
+
 [divergences.float_aggregate_order]
 constructs = ["fn:VARIANCE", "fn:VAR_POP", "fn:VAR_SAMP", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR"]
 replay = "warn"
 default = "allow"
 failure = "value"
 float64_ulps = 16
-reason = "BigQuery computes the statistical aggregates of INT64 or FLOAT64 from running sums whose algorithm and order of rows it does not publish; DuckDB sums in its own order, so the FLOAT64 results can differ in their last bits. The converted SQL computes each with DuckDB's aggregate of the same name, NaN where a FLOAT64 input is infinite or NaN as BigQuery documents; a result differs by at most 16 units in the last place in every recorded case, and is never counted as an exact match. This allowance does not apply to AVG. Integer window averages round the exact sum before division. Conversion refuses plain AVG and floating-point window averages."
+reason = "BigQuery computes the statistical aggregates of INT64 or FLOAT64 from running sums whose algorithm and order of rows it does not publish; DuckDB sums in its own order, so the FLOAT64 results can differ in their last bits. The converted SQL computes each with DuckDB's aggregate of the same name, NaN where a FLOAT64 input is infinite or NaN as BigQuery documents; a result differs by at most 16 units in the last place in every recorded case, and is never counted as an exact match. This allowance does not apply to AVG. Integer window averages round the exact sum before division."
+
+[expected_divergences]
+"translation/functions/aggregate.avg.hand.toml#h001" = "float_sum_order"
+"translation/functions/aggregate.avg.hand.toml#h002" = "float_sum_order"
+"translation/functions/aggregate.avg.hand.toml#h003" = "float_sum_order"
+"translation/functions/aggregate.avg.hand.toml#h005" = "float_sum_order"
+"translation/functions/aggregate.avg.toml#t001_type" = "float_sum_order"
+"translation/functions/aggregate.avg.toml#t002_type" = "float_sum_order"
+"translation/functions/aggregate.avg.toml#t007_type" = "float_sum_order"

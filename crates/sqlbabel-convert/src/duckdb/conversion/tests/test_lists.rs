@@ -18,7 +18,15 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
         "SELECT IF(n IS NULL, {NULL_LIST}, ARRAY(SELECT WITH(v AS e1 + 1, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 addition'), v)) FROM UNNEST(n) AS e1 WITH OFFSET AS o ORDER BY o)) AS r FROM input"
     );
     let null_column = format!("SELECT IFNULL(n, {NULL_LIST}) AS r FROM input");
+    let nullable_zip = format!(
+        "SELECT IFNULL(CASE WHEN FALSE THEN IF(IFNULL(ARRAY_LENGTH(l), 0) >= IFNULL(ARRAY_LENGTH(n), 0), ARRAY(SELECT (l[SAFE_OFFSET(o)], n[SAFE_OFFSET(o)]) FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o), ARRAY(SELECT (l[SAFE_OFFSET(o)], n[SAFE_OFFSET(o)]) FROM UNNEST(n) AS e1 WITH OFFSET AS o ORDER BY o)) ELSE NULL END, {NULL_LIST}) AS r FROM input"
+    );
     let test_cases = [
+        ConvertTestCase {
+            description: "a NULL branch cannot silently return an empty list of pairs",
+            query: "SELECT CASE WHEN false THEN list_zip(l, n) ELSE NULL END AS r FROM input",
+            expected_sql: nullable_zip.leak(),
+        },
         ConvertTestCase {
             description: "a list the fixture never leaves NULL returns with no guard",
             query: "SELECT l AS r FROM input",
@@ -100,6 +108,36 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             expected_sql: "SELECT ERROR('BigQuery splits text by a regular expression here only where the text holds no NUL character, and this text holds one') AS r FROM input",
         },
         ConvertTestCase {
+            description: "zipping pads to the longer input and preserves the order of nullable fields",
+            query: "SELECT list_zip(l, n) AS r FROM input",
+            expected_sql: "SELECT IF(IFNULL(ARRAY_LENGTH(l), 0) >= IFNULL(ARRAY_LENGTH(n), 0), ARRAY(SELECT (l[SAFE_OFFSET(o)], n[SAFE_OFFSET(o)]) FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o), ARRAY(SELECT (l[SAFE_OFFSET(o)], n[SAFE_OFFSET(o)]) FROM UNNEST(n) AS e1 WITH OFFSET AS o ORDER BY o)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "truncating takes offsets from the shorter input",
+            query: "SELECT list_zip(l, d, true) AS r FROM input",
+            expected_sql: "SELECT IF(IFNULL(ARRAY_LENGTH(l), 0) <= IFNULL(ARRAY_LENGTH(d), 0), ARRAY(SELECT (l[SAFE_OFFSET(o)], d[SAFE_OFFSET(o)]) FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o), ARRAY(SELECT (l[SAFE_OFFSET(o)], d[SAFE_OFFSET(o)]) FROM UNNEST(d) AS e1 WITH OFFSET AS o ORDER BY o)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a NULL right column contributes no matches to the intersection",
+            query: "SELECT length(list_intersect(l, n)) AS r FROM input",
+            expected_sql: "SELECT ARRAY_LENGTH(ARRAY(SELECT DISTINCT e1 FROM UNNEST(l) AS e1 WHERE e1 IS NOT NULL AND EXISTS(SELECT 1 FROM UNNEST(n) AS f WHERE e1 = f))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a known NULL right list gives an empty intersection",
+            query: "SELECT length(list_intersect(l, NULL::INTEGER[])) AS r FROM input",
+            expected_sql: "SELECT 0 AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "repeat length counts every element without generating positions",
+            query: "SELECT length(repeat(l, e)) AS r FROM input",
+            expected_sql: "SELECT ARRAY_LENGTH(l) * GREATEST(e, 0) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "resize checks the size before a NULL list and treats a NULL size as zero",
+            query: "SELECT length(list_resize(n, e)) AS r FROM input",
+            expected_sql: "SELECT CASE WHEN e < 0 THEN ERROR('Conversion Error: list_resize cannot take a negative size') WHEN n IS NULL THEN NULL ELSE IFNULL(e, 0) END AS r FROM input",
+        },
+        ConvertTestCase {
             description: "list_resize to a size known within GENERATE_ARRAY's limit builds the list with no raise",
             query: "SELECT list_resize(l, 3) AS r FROM input",
             expected_sql: "SELECT ARRAY(SELECT l[SAFE_OFFSET(o)] FROM UNNEST(GENERATE_ARRAY(0, 2)) AS o ORDER BY o) AS r FROM input",
@@ -151,8 +189,161 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
 }
 
 #[test]
+fn given_nested_integer_lists_when_consumed_then_only_the_flat_values_reach_bigquery() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "recursive unnest consumes both levels",
+            query: "unnest(a, recursive := true) AS v",
+            expected_sql: "unnested AS v FROM t, UNNEST(a) AS unnested",
+        },
+        ConvertTestCase {
+            description: "depth two consumes both levels",
+            query: "unnest(a, max_depth := 2) AS v",
+            expected_sql: "unnested AS v FROM t, UNNEST(a) AS unnested",
+        },
+        ConvertTestCase {
+            description: "flatten keeps one list per row",
+            query: "flatten(a) AS v",
+            expected_sql: "a AS v FROM t",
+        },
+    ];
+    let input = "WITH t AS (SELECT CAST([[1, 2], [], [3]] AS INTEGER[][]) AS a)";
+    let flat = "WITH t AS (SELECT [1, 2, 3] AS a)";
+    for test_case in test_cases {
+        let sql = format!("{input} SELECT {} FROM t", test_case.query);
+        let converted = analyze(&sql, DuckdbOptions::default()).expect(test_case.description);
+        assert_eq!(
+            converted.sql,
+            format!("{flat} SELECT {}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_constant_lists_when_normalized_then_outer_nulls_raise_and_inner_nulls_keep_their_positions()
+ {
+    let guarded = format!("WITH t AS (SELECT CAST(NULL AS ARRAY<INT64>) AS a) SELECT IFNULL(a, {NULL_LIST}) AS r FROM t").leak();
+    let test_cases = [
+        ConvertTestCase {
+            description: "a NULL list stays NULL through flatten until the result guard",
+            query: "WITH t AS (SELECT NULL::INTEGER[][] AS a) SELECT flatten(a) AS r FROM t",
+            expected_sql: guarded,
+        },
+        ConvertTestCase {
+            description: "flatten skips a NULL sublist but preserves a NULL element for BigQuery to reject",
+            query: "WITH t AS (SELECT [[1, NULL], NULL]::INTEGER[][] AS a) SELECT flatten(a) AS r FROM t",
+            expected_sql: "WITH t AS (SELECT [1, NULL] AS a) SELECT a AS r FROM t",
+        },
+        ConvertTestCase {
+            description: "casting NULL text cannot yield an empty list",
+            query: "WITH t AS (SELECT NULL::VARCHAR AS a) SELECT a::INTEGER[] AS r FROM t",
+            expected_sql: guarded,
+        },
+        ConvertTestCase {
+            description: "a signed integer survives a fixed-width text cast",
+            query: "WITH t AS (SELECT '[0, -1, 7]'::VARCHAR AS a) SELECT a::INTEGER[3] AS r FROM t",
+            expected_sql: "WITH t AS (SELECT [0, -1, 7] AS a) SELECT a AS r FROM t",
+        },
+        ConvertTestCase {
+            description: "a separate scalar ordinal orders the rows",
+            query: "WITH t AS (SELECT '[2]'::VARCHAR AS a, 1 AS ord UNION ALL SELECT '[1]'::VARCHAR, 2) SELECT a::INTEGER[] AS r FROM t ORDER BY ord",
+            expected_sql: "WITH t AS (SELECT * FROM UNNEST([STRUCT([2] AS a, 1 AS ord), STRUCT([1], 2)])) SELECT a AS r FROM t ORDER BY ord",
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(test_case.query, DuckdbOptions::default()).expect(test_case.description);
+        assert_eq!(
+            converted.sql, test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_normalized_list_when_ordering_then_only_scalar_input_keys_are_supported() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "the alias resolves to the list even with different case",
+            query: "R",
+            expected_reason: "no rule converts a VARCHAR to INTEGER[]",
+        },
+        RefuseTestCase {
+            description: "ALL includes the projected list",
+            query: "ALL",
+            expected_reason: "no rule converts a VARCHAR to INTEGER[]",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!(
+            "WITH t AS (SELECT '[2]'::VARCHAR AS a UNION ALL SELECT '[1]'::VARCHAR) SELECT a::INTEGER[] AS r FROM t ORDER BY {}",
+            test_case.query
+        );
+        let refusal = analyze(&sql, DuckdbOptions::default()).expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_nested_lists_when_the_nested_value_escapes_then_conversion_refuses() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "depth one leaves the inner list",
+            query: "unnest(a, max_depth := 1) AS v",
+            expected_reason: "no array of arrays",
+        },
+        RefuseTestCase {
+            description: "another projection still needs the original column",
+            query: "flatten(a) AS v, a",
+            expected_reason: "no array of arrays",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!(
+            "WITH t AS (SELECT CAST([[1], [3]] AS INTEGER[][]) AS a) SELECT {} FROM t",
+            test_case.query
+        );
+        let refusal = analyze(&sql, DuckdbOptions::default()).expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
+
+#[test]
 fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "an array of pairs has no BigQuery equality operator",
+            query: "SELECT list_zip(l, n) = list_zip(l, n) AS v FROM input",
+            expected_reason: "cannot compare arrays of pairs",
+        },
+        RefuseTestCase {
+            description: "an alias cannot order an array of pairs",
+            query: "SELECT list_zip(l, n) AS v FROM input ORDER BY v",
+            expected_reason: "cannot order arrays of pairs",
+        },
+        RefuseTestCase {
+            description: "a position cannot order an array of pairs",
+            query: "SELECT l AS a, list_zip(l, n) AS v FROM input ORDER BY 2",
+            expected_reason: "cannot order arrays of pairs",
+        },
+        RefuseTestCase {
+            description: "ordering every output includes the list of pairs",
+            query: "SELECT list_zip(l, n) AS v FROM input ORDER BY ALL",
+            expected_reason: "cannot order arrays of pairs",
+        },
         RefuseTestCase {
             description: "a bare list_distinct refuses, as DuckDB's order follows its hash table",
             query: "SELECT list_distinct(l) AS r FROM input",
@@ -234,6 +425,11 @@ fn given_duckdb_list_sizes_when_converted_then_only_sizes_past_generate_arrays_l
             expected_raise: true,
         },
         ListSizeTestCase {
+            description: "a supplied fill must still be evaluated when only the length is read",
+            query: "SELECT length(list_resize(l, e, 2)) AS r FROM input",
+            expected_raise: true,
+        },
+        ListSizeTestCase {
             description: "a size read from a column",
             query: "SELECT list_resize(l, e) AS r FROM input",
             expected_raise: true,
@@ -250,6 +446,37 @@ fn given_duckdb_list_sizes_when_converted_then_only_sizes_past_generate_arrays_l
                 .provenance
                 .divergences
                 .contains_key("list_size_raise"),
+            test_case.expected_raise,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_sequence_lengths_when_the_child_vector_could_overflow_then_keep_the_size_guard() {
+    let test_cases = [
+        ListSizeTestCase {
+            description: "a resize beyond DuckDB's vector limit cannot return a scalar size",
+            query: "WITH t AS (SELECT [1]::INTEGER[] AS a, 1099511627776::BIGINT AS n) SELECT length(list_resize(a,n)) AS r FROM t",
+            expected_raise: true,
+        },
+        ListSizeTestCase {
+            description: "repeat accounts for the list width as well as the count",
+            query: "WITH t AS (SELECT [1,2]::INTEGER[] AS a, 68719476737::BIGINT AS n) SELECT length(repeat(a,n)) AS r FROM t",
+            expected_raise: true,
+        },
+        ListSizeTestCase {
+            description: "a count beyond GENERATE_ARRAY still fits a DuckDB vector",
+            query: "WITH t AS (SELECT [1,2]::INTEGER[] AS a, 1048577::BIGINT AS n) SELECT length(repeat(a,n)) AS r FROM t",
+            expected_raise: false,
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(test_case.query, DuckdbOptions::default()).expect(test_case.description);
+        assert_eq!(
+            converted.sql.contains("GENERATE_ARRAY"),
             test_case.expected_raise,
             "{}",
             test_case.description
