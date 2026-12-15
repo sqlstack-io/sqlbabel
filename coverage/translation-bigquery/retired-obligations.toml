@@ -36,3 +36,23 @@ id = "bq.expressions.functions-reference.named-arguments.t001"
 form = "bq.expressions.functions-reference.named-arguments"
 reason = "Its case functions-reference.named-arguments.toml#t001_type is a receipt of the signed declared-refusal group json-text-form, which sets the statement aside, so the generator cites it nowhere. The hand case h001 passes the same named argument over JSON BigQuery reads as written."
 replaced_by = ["bq.expressions.functions-reference.named-arguments.t002"]
+
+[[retired]]
+id = "bq.functions.aggregate.avg.t001"
+form = "bq.functions.aggregate.avg"
+reason = "The signed float-sum-order group sets aside aggregate.avg.toml#t001_type. Replay still checks the guard against its recorded result."
+
+[[retired]]
+id = "bq.functions.aggregate.avg.t002"
+form = "bq.functions.aggregate.avg"
+reason = "The signed float-sum-order group sets aside aggregate.avg.toml#t002_type. Replay still checks the guard against its recorded result."
+
+[[retired]]
+id = "bq.functions.aggregate.avg.t006"
+form = "bq.functions.aggregate.avg"
+reason = "The signed float-sum-order group sets aside aggregate.avg.toml#t007_type. Replay still checks the guard against its recorded result."
+
+[[retired]]
+id = "bq.functions.aggregate.avg.t007"
+form = "bq.functions.aggregate.avg"
+reason = "The signed float-sum-order group sets aside aggregate.avg.hand.toml#h001. Replay still checks the guard against its recorded result."
