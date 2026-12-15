@@ -38,6 +38,11 @@ duckdb = "DOUBLE"
 reason = "Both are IEEE 754 doubles; BigQuery's result text reads back to the same double."
 
 [[comparator.type_equality]]
+snowflake = "BIGNUMERIC"
+duckdb = "UHUGEINT"
+reason = "BigQuery holds every unsigned 128-bit integer exactly. Only whole result cells compare, with all 39 digits preserved."
+
+[[comparator.type_equality]]
 snowflake = "NUMERIC"
 duckdb = "DECIMAL(38,9)"
 reason = "BigQuery's NUMERIC is a decimal of 38 digits, 9 after the point."

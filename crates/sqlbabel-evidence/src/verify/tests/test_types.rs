@@ -12,6 +12,14 @@ use crate::verify::models::SessionCheck;
 use crate::verify::models::Verdict;
 use crate::verify::types::CaseConverter;
 
+/// An unsigned value and the signed value that would share its bits.
+pub(crate) struct UnsignedTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) digits: &'static str,
+    pub(crate) signed: i128,
+    pub(crate) expected_value: u128,
+}
+
 /// Test-only converter: replays the source SQL unchanged, valid only for SQL both dialects share.
 #[derive(Debug)]
 pub(crate) struct UnchangedSqlForTests;

@@ -1,5 +1,6 @@
 //! Running an effect case's probes and statements on one DuckDB connection, and reading what each statement reports.
 
+use crate::replay::_helpers::query::query;
 use arrow::array::{Array, Int64Array};
 use arrow::datatypes::DataType;
 use duckdb::Connection;
@@ -45,17 +46,6 @@ pub(crate) fn run_statement(
         },
         Err(error) => (ReplayedStatement::Raised(error), None),
     }
-}
-
-/// The rows of one statement, or DuckDB's error.
-fn query(connection: &Connection, sql: &str) -> Result<ResultSet, String> {
-    let mut statement = connection.prepare(sql).map_err(|error| error.to_string())?;
-    let arrow = statement
-        .query_arrow([])
-        .map_err(|error| error.to_string())?;
-    let schema = arrow.get_schema();
-    let batches: Vec<arrow::record_batch::RecordBatch> = arrow.collect();
-    Ok(ResultSet { schema, batches })
 }
 
 /// What a completed statement's result says: one `Count` row is its affected rows, an empty `Count` or a `Success` column reports none, and anything else is rows.

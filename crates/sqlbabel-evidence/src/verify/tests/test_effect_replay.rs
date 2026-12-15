@@ -1,3 +1,6 @@
+use sqlbabel_compare::values::main::canonical_rows::canonical_rows;
+use sqlbabel_compare::values::models::CanonicalValue;
+
 use crate::replay::main::replay_effect::replay_effect;
 use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
@@ -11,7 +14,76 @@ use crate::verify::tests::helpers::{
     receipt_returned_dropped, receipt_returned_swapped, receipt_setup_edited,
     receipt_shows_no_change, receipt_statements_edited, untouched, zone,
 };
-use crate::verify::tests::test_types::{EffectTestCase, SessionIsolationTestCase};
+use crate::verify::tests::test_types::{
+    EffectTestCase, SessionIsolationTestCase, UnsignedTestCase,
+};
+
+#[test]
+fn given_unsigned_high_bits_when_replaying_then_signed_wraps_do_not_match() {
+    let test_cases = [
+        UnsignedTestCase {
+            description: "the high bit alone is not the signed minimum",
+            digits: "170141183460469231731687303715884105728",
+            signed: i128::MIN,
+            expected_value: 1_u128 << 127,
+        },
+        UnsignedTestCase {
+            description: "all bits set is not minus one",
+            digits: "340282366920938463463374607431768211455",
+            signed: -1,
+            expected_value: u128::MAX,
+        },
+    ];
+    let settings = ReplaySettings {
+        time_zone: "UTC".to_owned(),
+        null_order: "nulls_last".to_owned(),
+    };
+    for test_case in test_cases {
+        let probe = format!(
+            "SELECT '{}'::UHUGEINT AS a, NULL::UHUGEINT AS c, -1::HUGEINT AS d",
+            test_case.digits
+        );
+        let signed = format!(
+            "SELECT '{}'::HUGEINT AS a, NULL::HUGEINT AS c, -1::HUGEINT AS d",
+            test_case.signed
+        );
+        let query = |sql: &str| replay_on_engine((&[], sql), None, &settings).expect("query runs");
+        let rows = canonical_rows(&query(&probe)).expect("unsigned rows decode");
+        assert_ne!(
+            rows,
+            canonical_rows(&query(&signed)).expect("signed rows decode"),
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            rows,
+            vec![vec![
+                CanonicalValue::WideInteger(test_case.expected_value.to_string()),
+                CanonicalValue::Null,
+                CanonicalValue::Number {
+                    unscaled: -1,
+                    scale: 0
+                }
+            ]],
+            "{}",
+            test_case.description
+        );
+        let effect = replay_effect((&[], &[probe.to_owned()], &[probe.to_owned()]), &settings)
+            .expect("effect runs");
+        for result in [
+            &effect.before[0],
+            effect.returned[0].as_ref().expect("statement returns rows"),
+            &effect.after[0],
+        ] {
+            assert_eq!(
+                canonical_rows(result).expect("rows decode"),
+                rows,
+                "{}",
+                test_case.description
+            );
+        }
+    }
+}
 
 #[test]
 fn given_effect_receipts_when_verifying_then_only_a_fresh_receipt_the_replay_matches_passes() {

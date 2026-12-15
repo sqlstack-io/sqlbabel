@@ -1,6 +1,13 @@
 use arrow::datatypes::DataType;
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
+/// BigQuery integer digits beside DuckDB's unsigned result.
+pub(crate) struct IntegerComparisonTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) digits: &'static str,
+    pub(crate) expected_match: bool,
+}
+
 /// A recorded BigQuery error's reason and message, and the kind it is read as.
 pub(crate) struct FailureKindTestCase {
     pub(crate) description: &'static str,
