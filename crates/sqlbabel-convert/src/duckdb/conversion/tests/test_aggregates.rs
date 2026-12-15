@@ -13,6 +13,16 @@ const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS
 fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_keep_duckdbs_rows() {
     let test_cases = [
         ConvertTestCase {
+            description: "ordered mode ranks non-NULL frequencies before breaking ties by descending value",
+            query: "SELECT mode() WITHIN GROUP (ORDER BY x DESC) AS r FROM input",
+            expected_sql: "SELECT ARRAY_AGG(x ORDER BY freq DESC, x DESC LIMIT 1)[SAFE_OFFSET(0)] AS r FROM (SELECT x, COUNT(x) AS freq FROM input GROUP BY x)",
+        },
+        ConvertTestCase {
+            description: "each group votes separately and retains its NULL bucket",
+            query: "SELECT g, mode() WITHIN GROUP (ORDER BY x) AS r FROM input GROUP BY g ORDER BY g",
+            expected_sql: "SELECT g, ARRAY_AGG(x ORDER BY freq DESC, x IS NULL, x LIMIT 1)[SAFE_OFFSET(0)] AS r FROM (SELECT g, x, COUNT(x) AS freq FROM input GROUP BY g, x) GROUP BY g ORDER BY g NULLS LAST",
+        },
+        ConvertTestCase {
             description: "GROUP BY, HAVING and ORDER BY over a group key keep their places",
             query: "SELECT g, sum(x) AS r FROM input GROUP BY g HAVING count(*) > 1 ORDER BY g",
             expected_sql: "SELECT g, SUM(x) AS r FROM input GROUP BY g HAVING COUNT(*) > 1 ORDER BY g",
@@ -187,8 +197,8 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "refuses an aggregate inside UNNEST",
         },
         RefuseTestCase {
-            description: "mode WITHIN GROUP, which BigQuery has no exact aggregate for",
-            query: "SELECT mode() WITHIN GROUP (ORDER BY x) AS r FROM input",
+            description: "a second aggregate still needs the original rows",
+            query: "SELECT count(*) AS n, mode() WITHIN GROUP (ORDER BY x) AS r FROM input",
             expected_reason: "no rule converts mode WITHIN GROUP",
         },
         RefuseTestCase {

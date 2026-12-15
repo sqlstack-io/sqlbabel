@@ -2,7 +2,9 @@
 
 use serde_json::{Value, json};
 
-use crate::duckdb::conversion::_helpers::support::tree::{field, identifier, list, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    bare_column, field, identifier, list, understood,
+};
 use crate::duckdb::conversion::constants::FUNCTION_KIND;
 
 /// Apply an integer-list cast or flatten to the sole input column it consumes before converting the query.
@@ -115,16 +117,6 @@ pub(crate) fn normalized_lists(node: &Value) -> Option<Value> {
         *projection = column.clone();
     }
     Some(query)
-}
-
-fn bare_column(node: &Value) -> Option<String> {
-    let Ok(column) = understood(node.get("column")?, "column", &["name"]) else {
-        return None;
-    };
-    let Ok(name) = identifier(field(column, "name")) else {
-        return None;
-    };
-    Some(name)
 }
 
 fn two_levels(option: &Value) -> bool {
