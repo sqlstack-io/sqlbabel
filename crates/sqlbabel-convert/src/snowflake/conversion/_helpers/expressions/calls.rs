@@ -69,7 +69,7 @@ use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
     add_months, calendar_name, convert_timezone, current_time, date_add, date_diff_call,
     date_from_parts_call, date_part, date_trunc, last_day, months_between, temporal_text,
     time_from_parts, time_slice, timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz,
-    weekday,
+    variant_clock, weekday,
 };
 use crate::snowflake::conversion::_helpers::expressions::text_functions::{
     left_right, like_call, pad, regexp, replace, split_part, stripped_type_name, suffixed_column,
@@ -88,11 +88,12 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
 use crate::snowflake::conversion::constants::MAX_KIND;
 use crate::snowflake::conversion::constants::{
-    AVERAGE, AVG_NAME, COUNT, ENCODING_RULE, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN,
-    LATERAL_INPUT_ID, LEAST_GREATEST, LOCAL_ZONE_SUFFIX, MIN_MAX, MIN_MAX_FLOAT,
-    NOT_SNOWFLAKE_FUNCTIONS, NULLIF, PART_FUNCTIONS_PAIR, PERIOD_BEGIN, PERIOD_CONTAINS,
-    REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND, SUM, SUM_FLOAT, TEXT_SCALAR,
-    TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX, VARIANT_MAX,
+    AS_TIMESTAMP_TZ, AVERAGE, AVG_NAME, COUNT, ENCODING_RULE, GENERATOR_RULE,
+    GENERATOR_SEQUENCE_COLUMN, LATERAL_INPUT_ID, LEAST_GREATEST, LOCAL_ZONE_SUFFIX, MIN_MAX,
+    MIN_MAX_FLOAT, NOT_SNOWFLAKE_FUNCTIONS, NULLIF, PART_FUNCTIONS_PAIR, PERIOD_BEGIN,
+    PERIOD_CONTAINS, REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND, SUM,
+    SUM_FLOAT, TEXT_SCALAR, TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM,
+    TRY_PREFIX, VARIANT_MAX,
 };
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 
@@ -192,6 +193,29 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         && let Some(converted) = array_function(&name, arguments, &construct, site)
     {
         return converted;
+    }
+    if let ("TYPEOF" | AS_TIMESTAMP_TZ, [value]) = (name.as_str(), arguments)
+        && let Some(clock) = variant_clock(value, site)
+    {
+        let _rule = site
+            .context
+            .log
+            .rule(crate::snowflake::conversion::constants::TO_VARIANT_RULE);
+        let operand = convert_expression(clock, site)?;
+        if name == AS_TIMESTAMP_TZ {
+            return Ok(operand);
+        }
+        let _inspect = site
+            .context
+            .log
+            .rule(crate::snowflake::conversion::constants::VARIANT_TYPE_NAME);
+        return Ok(Emitted::new(
+            format!(
+                "CASE WHEN {} IS NOT NULL THEN 'TIMESTAMP_TZ' END",
+                operand.clock_text.unwrap_or(operand.sql)
+            ),
+            SnowflakeType::Varchar,
+        ));
     }
     match (name.as_str(), arguments) {
         ("NULLIF", [left, right]) => nullif(left, right, site),
