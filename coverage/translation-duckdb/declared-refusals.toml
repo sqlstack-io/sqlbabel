@@ -437,6 +437,16 @@ statements = [
 ]
 
 [[declared]]
+id = "mode-ties"
+divergence = "mode_ties"
+reason = "DuckDB can return any of several distinct values tied for most frequent. The converted SQL counts non-NULL values and raises when the highest frequency has more than one winner. It returns the unique winner or NULL when no value votes."
+statements = [
+  "translation/functions/aggregates.mode.toml#t001_types",
+  "translation/functions/aggregates.mode.toml#t002_types",
+  "translation/functions/aggregates.mode.toml#t003_types",
+]
+
+[[declared]]
 id = "arg-max-ties"
 divergence = "arg_max_ties"
 reason = "arg_max, arg_min and their kin return the value of any one of the rows tying on the deciding value, or list tied rows in the order DuckDB reads them; the converted SQL raises where the tied rows hold several values, rather than pick one that may differ."

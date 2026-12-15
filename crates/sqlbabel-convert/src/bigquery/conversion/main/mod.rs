@@ -1,3 +1,3 @@
 pub(in crate::bigquery) mod _convert_effect;
 pub(in crate::bigquery) mod _convert_statement;
-pub mod with_float_sum_any_order;
+pub mod with_aggregate_options;

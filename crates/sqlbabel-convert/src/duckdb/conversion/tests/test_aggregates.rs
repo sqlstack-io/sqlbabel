@@ -10,6 +10,80 @@ const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST('a' AS VARCHAR) 
 const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, 'a' AS g, 3 AS x, 1.5 AS d), STRUCT(2, 'a', CAST(NULL AS INT64), CAST(NULL AS FLOAT64)), STRUCT(3, 'b', -7, 0.5)])) ";
 
 #[test]
+fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contribute() {
+    let options = DuckdbOptions {
+        statistic_rounding: true,
+        float_sum_any_order: true,
+        uncompensated_sum: true,
+        array_agg_any_order: true,
+        listagg_any_order: true,
+        ..DuckdbOptions::default()
+    };
+    let test_cases = [
+        ReliedTestCase {
+            description: "a NULL response removes the corresponding predictor from the variance",
+            query: "SELECT regr_slope(d, ordinal) AS r FROM input",
+            expected_sql: "SELECT IEEE_DIVIDE(COVAR_POP(d, CAST(ordinal AS FLOAT64)), VAR_POP(IF((d) IS NULL, NULL, CAST(ordinal AS FLOAT64)))) AS r FROM input",
+            expected_divergences: &["float_sum_any_order"],
+        },
+        ReliedTestCase {
+            description: "entropy keeps distinct large integer keys and filters before collecting them",
+            query: "SELECT entropy(x) FILTER (WHERE ordinal > 1) AS r FROM input",
+            expected_sql: "SELECT sqlbabel_entropy(ARRAY_AGG(CAST(IF(ordinal > 1, x, NULL) AS STRING) IGNORE NULLS)) AS r FROM input",
+            expected_divergences: &["statistic_rounding"],
+        },
+        ReliedTestCase {
+            description: "the upper endpoint takes the last sample without interpolating beyond it",
+            query: "SELECT quantile_cont(d, 1) AS r FROM input",
+            expected_sql: "SELECT sqlbabel_statistic(ARRAY_AGG(d IGNORE NULLS), 'quantile_cont', 1.0) AS r FROM input",
+            expected_divergences: &["statistic_rounding"],
+        },
+        ReliedTestCase {
+            description: "sem divides the population standard deviation by the square root of the non-null count",
+            query: "SELECT sem(d) AS r FROM input",
+            expected_sql: "SELECT SAFE_DIVIDE(STDDEV_POP(d), SQRT(COUNT(d))) AS r FROM input",
+            expected_divergences: &["statistic_rounding"],
+        },
+        ReliedTestCase {
+            description: "compensated sums use the target's ordinary sum only when allowed",
+            query: "SELECT fsum(d) AS r FROM input",
+            expected_sql: "SELECT SUM(d) AS r FROM input",
+            expected_divergences: &["uncompensated_sum"],
+        },
+        ReliedTestCase {
+            description: "an unordered string accepts concatenation order",
+            query: "SELECT string_agg(g) AS r FROM input",
+            expected_sql: "SELECT STRING_AGG(g, ',') AS r FROM input",
+            expected_divergences: &["listagg_any_order"],
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{FIXTURE}{}", test_case.query);
+        assert!(
+            analyze(&sql, DuckdbOptions::default()).is_err(),
+            "{}",
+            test_case.description
+        );
+        let converted = analyze(&sql, options)
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            converted
+                .provenance
+                .divergences
+                .contains_key(test_case.expected_divergences[0]),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_keep_duckdbs_rows() {
     let test_cases = [
         ConvertTestCase {
@@ -192,8 +266,8 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "at most 18 digits",
         },
         RefuseTestCase {
-            description: "mode and mad as aggregates, which need a second query level BigQuery's UNNEST cannot replace",
-            query: "SELECT mode(x) AS a, mad(d) AS b FROM input",
+            description: "mad stays refused without the rounding opt-in",
+            query: "SELECT mad(d) AS b FROM input",
             expected_reason: "refuses an aggregate inside UNNEST",
         },
         RefuseTestCase {
@@ -312,6 +386,12 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
             query: "SELECT min(d) AS r FROM input",
             expected_sql: "SELECT IF(IFNULL(MIN(IF(IS_NAN(d), NULL, d)), MAX(d)) = 0 AND MIN(IF(d = 0, IEEE_DIVIDE(1, d), NULL)) <> MAX(IF(d = 0, IEEE_DIVIDE(1, d), NULL)), ERROR('DuckDB returns either signed zero where min or max reaches a zero the values hold with both signs'), IFNULL(MIN(IF(IS_NAN(d), NULL, d)), MAX(d))) AS r FROM input",
             expected_divergences: &["zero_sign_ties"],
+        },
+        ReliedTestCase {
+            description: "unordered mode preserves BIGINT keys as text and raises on distinct tied winners",
+            query: "SELECT mode(x) AS r FROM input",
+            expected_sql: "SELECT CAST(sqlbabel_mode(ARRAY_AGG(CAST(x AS STRING) IGNORE NULLS)) AS INT64) AS r FROM input",
+            expected_divergences: &["mode_ties"],
         },
         ReliedTestCase {
             description: "arg_max skips a NULL value and arg_min_null keeps it, deciding by distinct values with no guard",

@@ -20,13 +20,15 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ACCUMULATION_ORDER_REASON, AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR,
-    AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE,
-    DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT, EXACT_SUM_LIMIT,
-    EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, JSON_GROUP_NULL_KEY_ERROR,
-    LAST_FUNCTION, MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR,
-    NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
-    RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE,
-    ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTICS, SUM_ORDER_ERROR,
+    ARRAY_AGG_ANY_ORDER, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE,
+    AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT,
+    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_SUM_ANY_ORDER, FUNCTION_KIND,
+    INT64_RAISE_DIVERGENCE, JAVASCRIPT_RULE, JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION,
+    LISTAGG_ANY_ORDER, MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR,
+    MEDIAN_ZERO_SIGN_ERROR, MODE_TIES_DIVERGENCE, NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE,
+    QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR,
+    RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE,
+    ROW_ORDER_ERROR, STATISTIC_ROUNDING, STATISTICS, SUM_ORDER_ERROR, UNCOMPENSATED_SUM,
     WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
@@ -104,7 +106,8 @@ pub(crate) fn statistic(name: &str) -> Option<Refusal> {
 
 /// Whether `name` is an aggregate this module converts.
 pub(crate) fn is_aggregate(name: &str) -> bool {
-    AGGREGATES.contains(&name.to_ascii_lowercase().as_str())
+    let name = name.to_ascii_lowercase();
+    AGGREGATES.contains(&name.as_str()) || STATISTICS.contains(&name.as_str())
 }
 
 /// Whether `node` computes an aggregate of a group outside any window, as `GROUP BY ALL` leaves such items out of the keys.
@@ -295,21 +298,111 @@ fn aggregated(
             "no rule converts ORDER BY in this aggregate, whose result it cannot change".to_owned(),
         ));
     }
+    if site.options.statistic_rounding && !modifiers.distinct && modifiers.over.is_empty() {
+        let helper = match (name.as_str(), args.as_slice()) {
+            ("entropy", [x])
+                if x.data_type == DuckdbType::Varchar || x.data_type.integer_range().is_some() =>
+            {
+                let value = filtered(x, &modifiers);
+                Some(format!(
+                    "sqlbabel_entropy(ARRAY_AGG(CAST({value} AS STRING) IGNORE NULLS))"
+                ))
+            }
+            ("product" | "kurtosis" | "kurtosis_pop" | "skewness" | "mad", [x])
+                if x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some() =>
+            {
+                let value = filtered(&doubled(&name, x)?, &modifiers);
+                Some(format!(
+                    "sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), '{name}', 0.5)"
+                ))
+            }
+            ("quantile_cont", [x, q])
+                if (x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some())
+                    && fraction(q).is_some_and(|ratio| ratio != HALF) =>
+            {
+                let value = filtered(&doubled(&name, x)?, &modifiers);
+                Some(format!(
+                    "sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), 'quantile_cont', {})",
+                    doubled(&name, q)?.sql
+                ))
+            }
+            _ => None,
+        };
+        if let Some(sql) = helper {
+            let _rule = site.log.rule(JAVASCRIPT_RULE);
+            site.log.divergence(STATISTIC_ROUNDING, &name);
+            return Ok(computed(sql, DuckdbType::Double, true));
+        }
+    }
     if let Some(refusal) = statistic(&name) {
+        let (allowed, difference) = match name.as_str() {
+            "fsum" | "sumkahan" | "kahan_sum" | "favg" => {
+                (site.options.uncompensated_sum, UNCOMPENSATED_SUM)
+            }
+            "sem" | "geomean" | "geometric_mean" => {
+                (site.options.statistic_rounding, STATISTIC_ROUNDING)
+            }
+            _ => (site.options.float_sum_any_order, FLOAT_SUM_ANY_ORDER),
+        };
+        if allowed
+            && STATISTICS.contains(&name.as_str())
+            && !modifiers.distinct
+            && modifiers.over.is_empty()
+        {
+            let sql = match args.as_slice() {
+                [y, x] => paired_statistic(
+                    &name,
+                    &filtered(&doubled(&name, y)?, &modifiers),
+                    &filtered(&doubled(&name, x)?, &modifiers),
+                )?,
+                [x] => {
+                    let x = filtered(&doubled(&name, x)?, &modifiers);
+                    match name.as_str() {
+                        "stddev" | "stddev_samp" => format!("STDDEV_SAMP({x})"),
+                        "variance" | "var_samp" => format!("VAR_SAMP({x})"),
+                        "var_pop" | "stddev_pop" => format!("{}({x})", name.to_ascii_uppercase()),
+                        "fsum" | "sumkahan" | "kahan_sum" => format!("SUM({x})"),
+                        "favg" => format!("AVG({x})"),
+                        "geomean" | "geometric_mean" => format!("EXP(AVG(LN({x})))"),
+                        "sem" => format!("SAFE_DIVIDE(STDDEV_POP({x}), SQRT(COUNT({x})))"),
+                        _ => return Err(refusal),
+                    }
+                }
+                _ => return Err(refusal),
+            };
+            site.log.divergence(difference, &name);
+            return Ok(computed(sql, DuckdbType::Double, true));
+        }
         return Err(refusal);
     }
     match name.as_str() {
         "grouping" | "grouping_id" => grouping(&name, &args, &modifiers),
         "countif" | "count_if" => counted_if(&name, &args, &modifiers),
-        "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
+        "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers, site),
         "json_group_array" | "json_group_object" | "json_group_structure" => json_grouped(&name, &args, &modifiers, site),
         "quantile_disc" | "quantile" | "percentile_disc" => {
             quantiled(&name, (&args, raw), &modifiers, inner)
         }
         "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
-        "list" | "array_agg" => collected(&name, &args, &modifiers),
+        "list" | "array_agg" => collected(&name, &args, &modifiers, site),
         "median" => interpolated(&name, args.first(), &modifiers, site),
-        "mode" | "mad" => Err(refused_function(
+        "mode" => {
+            let [x] = args.as_slice() else {
+                return Err(arity(&name, args.len()));
+            };
+            let integer = x.data_type.integer_range().is_some_and(|(low, high)| {
+                low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX)
+            });
+            if (!integer && x.data_type != DuckdbType::Varchar) || modifiers.distinct || !modifiers.over.is_empty() {
+                return Err(outside_function(&name, "unordered mode requires text or INT64 values without DISTINCT or a window".to_owned()));
+            }
+            let _rule = site.log.rule(JAVASCRIPT_RULE);
+            site.log.divergence(MODE_TIES_DIVERGENCE, &name);
+            let value = filtered(x, &modifiers);
+            let sql = format!("sqlbabel_mode(ARRAY_AGG(CAST({value} AS STRING) IGNORE NULLS))");
+            Ok(computed(if integer { format!("CAST({sql} AS INT64)") } else { sql }, x.data_type, true))
+        }
+        "mad" => Err(refused_function(
             &name,
             "no rule converts this aggregate: it computes over a group's values once collected, which BigQuery does only in a second query level, as it refuses an aggregate inside UNNEST, and no rule writes that level".to_owned(),
         )),
@@ -365,6 +458,28 @@ fn aggregated(
             _ => Err(arity(&name, args.len())),
         },
     }
+}
+
+/// Regression drops the whole pair when either coordinate is NULL, including in the marginal means and variances.
+fn paired_statistic(name: &str, y: &str, x: &str) -> Result<String, Refusal> {
+    let px = format!("IF(({y}) IS NULL, NULL, {x})");
+    let py = format!("IF(({x}) IS NULL, NULL, {y})");
+    let cov = format!("COVAR_POP({y}, {x})");
+    let slope = format!("IEEE_DIVIDE({cov}, VAR_POP({px}))");
+    Ok(match name {
+        "covar_pop" => cov,
+        "covar_samp" => format!("COVAR_SAMP({y}, {x})"),
+        "corr" => format!("IF(COUNT({px}) = 1, CAST('NaN' AS FLOAT64), CORR({y}, {x}))"),
+        "regr_sxx" => format!("(COUNT({px}) * VAR_POP({px}))"),
+        "regr_syy" => format!("(COUNT({py}) * VAR_POP({py}))"),
+        "regr_sxy" => format!("(COUNT({px}) * {cov})"),
+        "regr_slope" => slope,
+        "regr_intercept" => format!("IF(VAR_POP({px}) = 0, NULL, AVG({py}) - {slope} * AVG({px}))"),
+        "regr_r2" => format!(
+            "CASE WHEN VAR_POP({px}) = 0 THEN NULL WHEN VAR_POP({py}) = 0 THEN 1 ELSE POW(CORR({y}, {x}), 2) END"
+        ),
+        _ => return Err(arity(name, 2)),
+    })
 }
 
 /// `x` where the call's `FILTER` holds, else NULL, which every aggregate here skips.
@@ -454,7 +569,12 @@ fn grouping(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitt
 }
 
 /// `string_agg(x[, separator] ORDER BY ...)`: the text joined in an order ties cannot change.
-fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
+fn joined(
+    name: &str,
+    args: &[Emitted],
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let (x, separator) = match args {
         [x] => (x, DEFAULT_SEPARATOR.to_owned()),
         [x, separator] => match known_text(separator) {
@@ -474,15 +594,21 @@ fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted
             "no rule converts string_agg of DISTINCT or of a value other than VARCHAR".to_owned(),
         ));
     }
-    let Some(order) = &modifiers.order else {
-        return Err(refused_function(
-            name,
-            "DuckDB joins the text in the order rows arrive, which no rule fixes; add ORDER BY"
-                .to_owned(),
-        ));
-    };
+    let ordering =
+        match &modifiers.order {
+            Some(order) => format!(" ORDER BY {order}"),
+            None if site.options.listagg_any_order => {
+                site.log.divergence(LISTAGG_ANY_ORDER, name);
+                String::new()
+            }
+            None => return Err(refused_function(
+                name,
+                "DuckDB joins the text in the order rows arrive, which no rule fixes; add ORDER BY"
+                    .to_owned(),
+            )),
+        };
     let sql = format!(
-        "STRING_AGG({}, {} ORDER BY {order})",
+        "STRING_AGG({}, {}{ordering})",
         filtered(x, modifiers),
         string_literal(&separator)
     );
@@ -690,7 +816,12 @@ fn picked(
 }
 
 /// `list(x ORDER BY k)`: the group's values, NULLs among them, in an order ties cannot change; a result column's list raises on a NULL element, as BigQuery's arrays hold none.
-fn collected(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
+fn collected(
+    name: &str,
+    args: &[Emitted],
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let [x] = args else {
         return Err(arity(name, args.len()));
     };
@@ -709,6 +840,14 @@ fn collected(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emit
         ));
     };
     let Some(order) = &modifiers.order else {
+        if site.options.array_agg_any_order {
+            site.log.divergence(ARRAY_AGG_ANY_ORDER, name);
+            return Ok(computed(
+                format!("ARRAY_AGG({})", x.sql),
+                DuckdbType::List(element),
+                true,
+            ));
+        }
         return Err(refused_function(
             name,
             "DuckDB lists the values in the order rows arrive, which no rule fixes; add ORDER BY"
@@ -1163,6 +1302,15 @@ fn summed(
         .integer_range()
         .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
     let (scale, bound) = match x.data_type {
+        DuckdbType::Double if site.options.float_sum_any_order => {
+            site.log.divergence(FLOAT_SUM_ANY_ORDER, name);
+            let sql = if average {
+                format!("AVG({quantifier}{value}){over}")
+            } else {
+                sum
+            };
+            return Ok(computed(sql, DuckdbType::Double, true));
+        }
         DuckdbType::Double => {
             site.log.divergence(FLOAT_SUM_ORDER, name);
             let exact = format!(

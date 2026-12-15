@@ -10,19 +10,20 @@ use crate::bigquery::conversion::_helpers::expressions::literals::bytes;
 use crate::bigquery::conversion::_helpers::functions::windows::count;
 use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
 use crate::bigquery::conversion::_helpers::queries::query::key_order;
-use crate::bigquery::conversion::_helpers::support::float_order;
+use crate::bigquery::conversion::_helpers::support::aggregate_options;
 use crate::bigquery::conversion::_helpers::support::guards::{quoted_text, typed};
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
-    AGGREGATE_RULE, ANY_VALUE_NAME, APPROXIMATE_AGGREGATES, CORR_ZERO_COVARIANCE_ERROR,
-    ESTIMATE_REFUSAL, FLOAT_AGGREGATE_DIVERGENCE, FLOAT_AGGREGATE_OVERFLOW_ERROR,
-    FLOAT_ORDER_ERROR, FLOAT_OVERFLOW_ERROR, FLOAT_SUM_ANY_ORDER, INTEGER_OVERFLOW_ERROR,
-    MAX_BY_NAME, STRING_AGG_NAME, SUM_RANGE_DIVERGENCE,
+    AGGREGATE_RULE, ANY_VALUE_NAME, APPROX_QUANTILES_NAME, APPROXIMATE_AGGREGATES,
+    ARRAY_AGG_ANY_ORDER, ARRAY_AGG_ORDER, CORR_ZERO_COVARIANCE_ERROR, ESTIMATE, ESTIMATE_REFUSAL,
+    FLOAT_AGGREGATE_DIVERGENCE, FLOAT_AGGREGATE_OVERFLOW_ERROR, FLOAT_ORDER_ERROR,
+    FLOAT_OVERFLOW_ERROR, FLOAT_SUM_ANY_ORDER, INTEGER_OVERFLOW_ERROR, LISTAGG_ANY_ORDER,
+    LISTAGG_ORDER, MAX_BY_NAME, STRING_AGG_NAME, SUM_RANGE_DIVERGENCE,
 };
-use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
+use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
 
 /// One aggregate call as the parser writes it, its modifiers gathered from the nodes around it.
 struct Call<'a> {
@@ -43,10 +44,7 @@ pub(crate) fn plain_aggregate(
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
     let name = name.to_ascii_uppercase();
-    if let Some(refusal) = estimated(&name) {
-        return Some(Err(refusal));
-    }
-    known(&name).then(|| {
+    (known(&name) || APPROXIMATE_AGGREGATES.contains(&name.as_str())).then(|| {
         aggregate(
             &Call {
                 name,
@@ -92,13 +90,6 @@ pub(crate) fn windowed_aggregate(
     })
 }
 
-/// The refusal of an approximate aggregate, `None` for any other name.
-fn estimated(name: &str) -> Option<Refusal> {
-    APPROXIMATE_AGGREGATES
-        .contains(&name)
-        .then(|| outside_function(name, ESTIMATE_REFUSAL.to_owned()))
-}
-
 /// An `aggregate_function` node, or a `within_group` node holding one with its ORDER BY.
 pub(crate) fn aggregate_node(
     kind: &str,
@@ -126,20 +117,24 @@ pub(crate) fn aggregate_node(
         .as_str()
         .unwrap_or_default()
         .to_ascii_uppercase();
-    if let Some(refusal) = estimated(&name) {
-        return Err(refusal);
-    }
-    if !known(&name) {
+    if !known(&name) && !APPROXIMATE_AGGREGATES.contains(&name.as_str()) {
         return Err(refused_function(
             &name,
             format!("no rule converts the aggregate {name}"),
+        ));
+    }
+    let ignore_nulls = field(call, "ignore_nulls").as_bool();
+    if name == APPROX_QUANTILES_NAME && ignore_nulls == Some(false) {
+        return Err(outside_function(
+            &name,
+            "DuckDB's quantile_disc skips NULLs and cannot preserve RESPECT NULLS".to_owned(),
         ));
     }
     aggregate(
         &Call {
             distinct: field(call, "set_quantifier").as_str() == Some("distinct"),
             limit: Some(field(call, "limit")).filter(|limit| !limit.is_null()),
-            ignore_nulls: field(call, "ignore_nulls").as_bool() == Some(true),
+            ignore_nulls: ignore_nulls == Some(true),
             args: list(call, "args"),
             order,
             name,
@@ -183,10 +178,92 @@ fn known(name: &str) -> bool {
     )
 }
 
+/// Collect pairs before counting top groups to retain NULL keys inside each outer group.
+fn estimate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let name = call.name.as_str();
+    let unsupported = || outside_function(name, ESTIMATE_REFUSAL.to_owned());
+    if !aggregate_options::current().estimate
+        || call.limit.is_some()
+        || call.order.is_some()
+        || ((call.ignore_nulls || call.distinct) && name != APPROX_QUANTILES_NAME)
+    {
+        return Err(unsupported());
+    }
+    let (first, rest) = call.args.split_first().ok_or_else(unsupported)?;
+    let value = expression(first, site)?;
+    let x = sql_of(&value);
+    let kind = value.data_type;
+    keyable(kind)?;
+    let result = match (name, rest) {
+        ("APPROX_COUNT_DISTINCT", []) => typed(format!("count(DISTINCT {x})"), BigqueryType::Int64),
+        (APPROX_QUANTILES_NAME, [size])
+            if matches!(
+                kind,
+                BigqueryType::Int64 | BigqueryType::Float64 | BigqueryType::String
+            ) =>
+        {
+            let n = count(size)
+                .filter(|n| *n > 0 && *n < i64::MAX as u64)
+                .ok_or_else(unsupported)?;
+            let distinct = if call.distinct { "DISTINCT " } else { "" };
+            let array = BigqueryType::array_of(kind).ok_or_else(unsupported)?;
+            typed(
+                format!(
+                    "quantile_disc({distinct}{x}, list_transform(range({}), lambda i: i / {n}))",
+                    n + 1
+                ),
+                array,
+            )
+        }
+        ("APPROX_TOP_COUNT", [_]) | ("APPROX_TOP_SUM", [_, _]) => {
+            let n = rest
+                .last()
+                .and_then(count)
+                .filter(|n| *n > 0 && *n <= i64::MAX as u64)
+                .ok_or_else(unsupported)?;
+            let (field, pair, total) = match rest {
+                [weight, _] => {
+                    let weight = expression(weight, site)?;
+                    if weight.data_type != BigqueryType::Int64 {
+                        return Err(unsupported());
+                    }
+                    let w = sql_of(&weight);
+                    (
+                        "sum",
+                        format!(
+                            ", w := CASE WHEN ({w}) < 0 THEN error('APPROX_TOP_SUM requires nonnegative weights') ELSE {w} END"
+                        ),
+                        "CAST(sum(item.w) AS BIGINT)",
+                    )
+                }
+                _ => ("count", String::new(), "count(*)"),
+            };
+            let BigqueryType::Struct(shape) = StructShape::of(vec![
+                (Some("value".to_owned()), kind),
+                (Some(field.to_owned()), BigqueryType::Int64),
+            ]) else {
+                return Err(unsupported());
+            };
+            typed(
+                format!(
+                    "(SELECT list(struct_pack(f1 := v, f2 := total) ORDER BY total DESC NULLS LAST, v NULLS LAST)[:{n}] FROM (SELECT item.v AS v, {total} AS total FROM unnest(list(struct_pack(v := {x}{pair}))) AS entries(item) GROUP BY item.v))"
+                ),
+                BigqueryType::ArrayStruct(shape),
+            )
+        }
+        _ => return Err(unsupported()),
+    };
+    site.log.divergence(ESTIMATE, &format!("fn:{name}"));
+    Ok(result)
+}
+
 /// One aggregate call as DuckDB SQL: DuckDB's any_value skips NULLs as BigQuery's does, which value of several it returns being unspecified in both; DuckDB orders NaN above every number, so its FLOAT64 max is NaN for a NaN input as BigQuery's MIN and MAX are; BigQuery's LIMIT counts the values left once NULLs are skipped, and DuckDB's string_agg takes no BLOB.
 fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(AGGREGATE_RULE);
     let name = call.name.as_str();
+    if APPROXIMATE_AGGREGATES.contains(&name) {
+        return estimate(call, site);
+    }
     let collects = matches!(name, "ARRAY_AGG" | "ARRAY_CONCAT_AGG");
     let limit = match (call.limit, collects || name == STRING_AGG_NAME) {
         (None, _) => String::new(),
@@ -210,12 +287,6 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
         return Err(outside_function(
             name,
             format!("no rule converts {name} with IGNORE NULLS"),
-        ));
-    }
-    if call.order.is_none() && (collects || matches!(name, "STRING_AGG")) {
-        return Err(outside_function(
-            name,
-            format!("BigQuery's {name} without ORDER BY collects its values in no stated order"),
         ));
     }
     if call.order.is_some() && !collects && !matches!(name, "STRING_AGG") {
@@ -277,7 +348,7 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
         Some(keys) => format!(" ORDER BY {}", key_order(keys, site)?),
         None => String::new(),
     };
-    match (name, data_type, rest) {
+    let result = match (name, data_type, rest) {
         ("COUNT", _, []) => Ok(typed(
             format!("COUNT({distinct}{argument}){over}"),
             BigqueryType::Int64,
@@ -346,24 +417,25 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
                 _ => return Err(mismatch()),
             };
             if data_type == BigqueryType::String && limit.is_empty() {
-                return Ok(typed(
+                Ok(typed(
                     format!("string_agg({distinct}{argument}, {delimiter}{ordering})"),
                     data_type,
-                ));
+                ))
+            } else {
+                let values = collected(
+                    format!(
+                        "list({distinct}{argument}{ordering}) FILTER (WHERE {argument} IS NOT NULL)"
+                    ),
+                    &limit,
+                );
+                Ok(typed(
+                    match data_type {
+                        BigqueryType::String => format!("array_to_string({values}, {delimiter})"),
+                        _ => format!("list_reduce({values}, lambda a, b: a || {delimiter} || b)"),
+                    },
+                    data_type,
+                ))
             }
-            let values = collected(
-                format!(
-                    "list({distinct}{argument}{ordering}) FILTER (WHERE {argument} IS NOT NULL)"
-                ),
-                &limit,
-            );
-            Ok(typed(
-                match data_type {
-                    BigqueryType::String => format!("array_to_string({values}, {delimiter})"),
-                    _ => format!("list_reduce({values}, lambda a, b: a || {delimiter} || b)"),
-                },
-                data_type,
-            ))
         }
         ("ARRAY_AGG", element, []) if BigqueryType::array_of(element).is_some() => {
             let kept = match call.ignore_nulls {
@@ -432,7 +504,73 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
             Ok(typed(format!("GROUPING({argument})"), BigqueryType::Int64))
         }
         _ => Err(mismatch()),
+    }?;
+    if collects || name == STRING_AGG_NAME {
+        return collection_order(call, value, result, site);
     }
+    Ok(result)
+}
+
+/// Adding values to the order keys increases the distinct tuple count exactly when tied rows contribute different values. A row wrapper retains NULL elements.
+fn collection_order(
+    call: &Call<'_>,
+    value: &Emitted,
+    mut result: Emitted,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let x = sql_of(value);
+    let mut keys: Vec<String> = Vec::new();
+    if let Some(order) = call.order.and_then(Value::as_array) {
+        for key in order {
+            keys.push(sql_of(&expression(&key["this"], site)?));
+        }
+    }
+    let floating = matches!(
+        value.data_type,
+        BigqueryType::Float64 | BigqueryType::ArrayFloat64
+    );
+    if !floating && keys.contains(&x) {
+        return Ok(result);
+    }
+    let options = aggregate_options::current();
+    let (allowed, relaxed, guarded) = if call.name == STRING_AGG_NAME {
+        (options.listagg_any_order, LISTAGG_ANY_ORDER, LISTAGG_ORDER)
+    } else {
+        (
+            options.array_agg_any_order,
+            ARRAY_AGG_ANY_ORDER,
+            ARRAY_AGG_ORDER,
+        )
+    };
+    site.log.divergence(
+        if allowed { relaxed } else { guarded },
+        &format!("fn:{}", call.name),
+    );
+    if allowed {
+        return Ok(result);
+    }
+    let filter = if matches!(call.name.as_str(), "ARRAY_AGG") && !call.ignore_nulls {
+        String::new()
+    } else {
+        format!(" FILTER (WHERE {x} IS NOT NULL)")
+    };
+    let count = |fields: &str| format!("count(DISTINCT row({fields})){filter}{}", call.over);
+    let groups = if keys.is_empty() {
+        "1".to_owned()
+    } else {
+        count(&keys.join(", "))
+    };
+    keys.push(if floating {
+        format!("CAST({x} AS VARCHAR)")
+    } else {
+        x
+    });
+    let pairs = count(&keys.join(", "));
+    result.sql = format!(
+        "CASE WHEN {pairs} > {groups} THEN error('{guarded}: tied rows have different values; add a unique ORDER BY key or allow {relaxed}') ELSE {} END",
+        result.sql
+    );
+    Ok(result)
 }
 
 /// `ANY_VALUE(x HAVING MAX y)` or `HAVING MIN y`: `x` of a row where `y` is greatest or least, as MAX_BY and MIN_BY are.
@@ -497,7 +635,7 @@ fn floating_total(call: &Call<'_>, x: &str, distinct: &str, site: Site<'_>) -> E
     let name = call.name.as_str();
     let over = call.over;
     let native = format!("{name}({distinct}{x}){over}");
-    if float_order::allowed() {
+    if aggregate_options::current().float_sum_any_order {
         site.log
             .divergence(FLOAT_SUM_ANY_ORDER, &format!("fn:{name}"));
         return typed(native, BigqueryType::Float64);
@@ -538,8 +676,13 @@ fn float_aggregate(
     call: &Call<'_>,
 ) -> Emitted {
     let distinct = ["", "DISTINCT "][usize::from(call.distinct)];
+    let difference = if aggregate_options::current().float_sum_any_order {
+        FLOAT_SUM_ANY_ORDER
+    } else {
+        FLOAT_AGGREGATE_DIVERGENCE
+    };
     site.log
-        .divergence(FLOAT_AGGREGATE_DIVERGENCE, &format!("fn:{}", call.name));
+        .divergence(difference, &format!("fn:{}", call.name));
     let over = call.over;
     let values: Vec<String> = arguments.iter().map(|argument| sql_of(argument)).collect();
     let value = format!("{duckdb}({distinct}{}){over}", values.join(", "));
