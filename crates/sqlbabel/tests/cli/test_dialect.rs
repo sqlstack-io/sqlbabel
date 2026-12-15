@@ -19,6 +19,46 @@ fn given_a_sqlbabel_toml_in_the_folder_when_converting_any_dialect_then_each_app
  {
     let test_cases = [
         DiscoveredConfigTestCase {
+            description: "all enables a refused Snowflake difference and credits the file",
+            config: "[allow]\nall = true\n",
+            sql: "SELECT HASH(1) AS h",
+            flags: &["--json"],
+            mention: "\"allowed_by\": \"the project's sqlbabel.toml\"",
+            expected_exit_code: Some(0),
+        },
+        DiscoveredConfigTestCase {
+            description: "a named refusal before all still wins",
+            config: "[allow]\nhash = false\nall = true\n",
+            sql: "SELECT HASH(1) AS h",
+            flags: &[],
+            mention: "hash = false under [allow] in the project's sqlbabel.toml refuses it",
+            expected_exit_code: Some(1),
+        },
+        DiscoveredConfigTestCase {
+            description: "the command line overrides the veto and owns the reported allowance",
+            config: "[allow]\nall = true\nhash = false\n",
+            sql: "SELECT HASH(1) AS h",
+            flags: &["--allow-differences", "--json"],
+            mention: "\"allowed_by\": \"--allow-differences\"",
+            expected_exit_code: Some(0),
+        },
+        DiscoveredConfigTestCase {
+            description: "a Databricks veto wins over all",
+            config: "[allow]\nall = true\nsin_last_place = false\n",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "`sin_last_place`, which the policy refuses",
+            expected_exit_code: Some(1),
+        },
+        DiscoveredConfigTestCase {
+            description: "the flag overrides a Databricks veto and names its source",
+            config: SHARED_ALLOW,
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks", "--allow-differences", "--json"],
+            mention: "\"allowed_by\": \"--allow-differences\"",
+            expected_exit_code: Some(0),
+        },
+        DiscoveredConfigTestCase {
             description: "Databricks applies its own name from a shared [allow]",
             config: SHARED_ALLOW,
             sql: "SELECT sin(1.0) AS r",
