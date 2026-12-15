@@ -368,12 +368,12 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {
         name: "float_sum_any_order",
         title: "FLOAT sums and averages can change with the order of addition",
-        differs: "DuckDB uses its own addition order for SUM and AVG of FLOAT values.",
+        differs: "DuckDB uses its own addition order for SUM and AVG of FLOAT values. More than the last digit can change.",
         details: Some(
-            "This option removes the order check for those two functions. The average of 0.1, 0.2 and 0.3 can fall on either side of 0.2.",
+            "The average of 0.1, 0.2 and 0.3 can fall on either side of 0.2. Adding 1 between 1e16 and -1e16 can lose the 1 entirely.",
         ),
         fine_when: "The result does not depend on the order of addition.",
-        wrong_when: "Rounding or cancellation changes a result, a comparison or a grouping key, with no error.",
+        wrong_when: "A threshold comparison or HAVING filter flips, or grouping or joining on a FLOAT total changes row counts, with no error.",
         failure: DivergenceFailure::Value,
     },
     KnownDifference {

@@ -79,10 +79,24 @@ hash = true
 ```
 
 Use `all = true` under `[allow]` to allow every known difference except those you set to
-`false` by name. For example, `float_sum_any_order = false` keeps the guard that raises when
-the order of addition can change a FLOAT sum or average. With the guard off, even a comparison
-such as `AVG(x) >= 0.2` can give a different answer. SQLBabel warns when it uses the allowance.
-Python functions still need a Python runtime.
+`false` by name. Python functions still need a Python runtime.
+
+**FLOAT sums and averages can change which rows you get.** By default, SQLBabel raises an
+error when it can't guarantee the same total in every order. `float_sum_any_order = true`
+lets DuckDB add the values in its own order. SQLBabel warns when a query uses this option.
+Set `float_sum_any_order = false` to keep the guard even with `all = true`.
+
+More than the last digit can change. These two examples use synthetic data. The results show
+one run of each query. Neither engine guarantees that order of addition.
+
+- A threshold can flip. For the FLOAT values `0.1`, `0.2` and `0.3`, Snowflake returned
+  `0.19999999999999998` and DuckDB returned `0.20000000000000004` for `AVG(x)`.
+  `HAVING AVG(x) >= 0.2` would drop the group in Snowflake and keep it in DuckDB.
+- Grouping or joining on a FLOAT total can change row counts. Two groups contained
+  `(1e16, 1, -1e16)` and `(1e16, -1e16, 1)`. Snowflake returned totals of `0` and `1`.
+  DuckDB returned `1` for both. Grouping five totals by value produced **five rows in
+  Snowflake and four in DuckDB**. A join on `total = 1` would also match both groups in
+  DuckDB and only one in Snowflake.
 
 A name that isn't a known difference is an error that names the nearest one. Some known
 differences [can return a different value](/docs/known-differences/#can-return-a-different-value)

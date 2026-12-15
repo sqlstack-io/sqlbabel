@@ -60,6 +60,12 @@ pub(crate) fn conversion_choices(
     let (allow, location) = allowances(arguments, config.allow.clone());
     ConversionChoices {
         config_file: config_file.map(|path| path.display().to_string()),
+        file_choices: config
+            .allow
+            .keys()
+            .filter(|name| !arguments.allow_differences && !arguments.allow.contains_key(*name))
+            .cloned()
+            .collect(),
         allow,
         allow_location: location,
         strict: arguments.strict,

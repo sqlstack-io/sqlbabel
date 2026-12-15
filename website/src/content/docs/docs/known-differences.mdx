@@ -93,9 +93,9 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 
 **FLOAT sums and averages can change with the order of addition.** Refused by default.
 
-- **What differs:** DuckDB uses its own addition order for SUM and AVG of FLOAT values.
+- **What differs:** DuckDB uses its own addition order for SUM and AVG of FLOAT values. More than the last digit can change.
 - **Fine when:** The result does not depend on the order of addition.
-- **Wrong when:** Rounding or cancellation changes a result, a comparison or a grouping key, with no error.
+- **Wrong when:** A threshold comparison or HAVING filter flips, or grouping or joining on a FLOAT total changes row counts, with no error.
 
 ### `hash`
 

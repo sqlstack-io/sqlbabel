@@ -482,7 +482,7 @@ constructs = ["fn:SUM", "fn:AVG"]
 replay = "refuse"
 default = "refuse"
 failure = "value"
-reason = "DuckDB adds FLOAT values in its own order for SUM and AVG. Rounding and cancellation can change a total, average, comparison or group."
+reason = "DuckDB adds FLOAT values in its own order for SUM and AVG. More than the last digit can change: a threshold comparison or HAVING filter can flip, and grouping or joining on a FLOAT total can change row counts."
 
 [divergences.float_sum_order]
 constructs = ["fn:SUM", "fn:AVG", "fn:VARIANCE", "fn:VAR_SAMP", "fn:VAR_POP", "fn:VARIANCE_POP", "fn:STDDEV", "fn:STDDEV_SAMP", "fn:STDDEV_POP", "fn:COVAR_SAMP", "fn:COVAR_POP"]

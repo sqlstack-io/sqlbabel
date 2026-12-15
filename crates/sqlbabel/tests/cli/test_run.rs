@@ -20,6 +20,15 @@ const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
 fn given_fixtures_when_running_a_query_then_it_prints_the_rows_and_checks_them_against_expect() {
     let test_cases = [
         RunTestCase {
+            description: "FLOAT order warns about changed rows even without verbose output",
+            files: &[],
+            sql: "SELECT AVG(column1::FLOAT) AS m FROM VALUES (1),(3)",
+            flags: &["--no-config", "--allow-differences"],
+            expected_exit: Some(0),
+            expected_stdout: "M\n2.0\n",
+            expected_stderr_mention: "a threshold comparison or HAVING filter can flip, and grouping or joining on a FLOAT total can change row counts",
+        },
+        RunTestCase {
             description: "list rows fill columns in order, and NUMBER(10,2) keeps its scale",
             files: &[SOURCES],
             sql: ORDERED,

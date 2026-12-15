@@ -9,6 +9,7 @@ use sqlbabel_blocks::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
 use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
+use sqlbabel_blocks::floats::main::exact_float_average::exact_float_average;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
@@ -615,7 +616,7 @@ impl AggregateCall<'_> {
         Ok(Emitted::new(sql, data_type))
     }
 
-    fn float_total(&self, argument: &str, name: &str) -> Result<String, Refusal> {
+    fn float_aggregate(&self, argument: &str, name: &str) -> Result<String, Refusal> {
         let context = self.site.context;
         let construct = function_construct(name);
         if allows(
@@ -623,9 +624,16 @@ impl AggregateCall<'_> {
             crate::snowflake::conversion::constants::FLOAT_SUM_ANY_ORDER,
             &construct,
         ) {
-            return Ok(format!("sum({}{argument}){}", self.distinct(), self.over));
+            return Ok(format!(
+                "{name}({}{argument}){}",
+                self.distinct(),
+                self.over
+            ));
         }
         diverge(context, FLOAT_SUM_ORDER, &construct)?;
+        if name == AVG_NAME {
+            return Ok(exact_float_average(argument, &self.over, context.log));
+        }
         Ok(exact_float_sum(
             argument,
             self.distinct(),
@@ -641,7 +649,7 @@ impl AggregateCall<'_> {
         if argument.data_type == SnowflakeType::Float {
             let _float = log.rule(SUM_FLOAT);
             return Ok(Emitted::new(
-                self.float_total(&argument.sql, "SUM")?,
+                self.float_aggregate(&argument.sql, "SUM")?,
                 SnowflakeType::Float,
             ));
         }
@@ -680,10 +688,8 @@ impl AggregateCall<'_> {
                     "AVG(DISTINCT) of a FLOAT has no proven conversion".to_owned(),
                 ));
             }
-            let total = self.float_total(&argument.sql, AVG_NAME)?;
-            let count = format!("count({}){}", argument.sql, self.over);
             return Ok(Emitted::new(
-                format!("({total} / nullif({count}, 0))"),
+                self.float_aggregate(&argument.sql, AVG_NAME)?,
                 data_type,
             ));
         }
