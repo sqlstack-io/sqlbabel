@@ -190,6 +190,8 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             let _rule = log.rule(CONSTANT_LITERAL);
             Ok(Emitted {
                 literal: Some(Literal::Text(text.to_owned())),
+                varchar_name: (!text.is_empty() && text.is_ascii())
+                    .then(|| format!("VARCHAR({})", text.len())),
                 ..Emitted::new(string_literal(text, log), SnowflakeType::Varchar)
             })
         }

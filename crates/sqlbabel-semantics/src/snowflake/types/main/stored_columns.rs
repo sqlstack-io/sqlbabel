@@ -10,6 +10,7 @@ pub fn stored_columns(columns: Vec<ColumnSpec>) -> Vec<ColumnSpec> {
         .map(|column| ColumnSpec {
             holding: match column.holding {
                 Holding::Json => Holding::Json,
+                Holding::Xml => Holding::Xml,
                 Holding::Variant | Holding::Chained => Holding::Chained,
             },
             ..column

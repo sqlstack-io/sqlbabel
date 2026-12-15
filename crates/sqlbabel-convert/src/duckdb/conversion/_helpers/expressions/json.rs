@@ -9,14 +9,15 @@ use crate::duckdb::conversion::_helpers::expressions::json_numbers::json_text;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::text::{arity, text};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
-use crate::duckdb::conversion::_helpers::support::text::string_literal;
+use crate::duckdb::conversion::_helpers::support::text::{quoted, string_literal};
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::{
-    JSON_MALFORMED_ERROR, JSON_NUMBER_RAISE_DIVERGENCE, JSON_NUMBER_TEXT_DIVERGENCE,
-    JSON_ROOT_PATH, JSON_RULE, JSON_SURROGATE_ERROR, JSON_SURROGATE_PATTERN, JSON_SYNTAX_ERROR,
-    JSON_SYNTAX_PATTERN, JSON_SYNTAX_RAISE_DIVERGENCE, SERDE_DEPTH_ERROR, UBIGINT_MAX,
+    JAVASCRIPT_RULE, JSON_CONTAINS, JSON_GROUP_STRUCTURE, JSON_MALFORMED_ERROR,
+    JSON_NUMBER_RAISE_DIVERGENCE, JSON_NUMBER_TEXT_DIVERGENCE, JSON_ROOT_PATH, JSON_RULE,
+    JSON_SURROGATE_ERROR, JSON_SURROGATE_PATTERN, JSON_SYNTAX_ERROR, JSON_SYNTAX_PATTERN,
+    JSON_SYNTAX_RAISE_DIVERGENCE, SERDE_DEPTH_ERROR, UBIGINT_MAX,
 };
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, Field};
 
 /// Why literal JSON text nested past serde_json's 128 levels refuses.
 const TOO_DEEP: &str = "no rule here reads JSON nested past 128 levels, which DuckDB reads";
@@ -51,31 +52,211 @@ pub(crate) fn json_function(
         "json_exists" => exists(name, args, site),
         "json_array_length" => array_length(name, args, site),
         "json_valid" => valid(name, args, site),
-        "json_keys" => Err(refused_function(
-            name,
-            "DuckDB lists an object's keys in document order with every duplicate, where BigQuery's JSON type sorts them and keeps one of each".to_owned(),
-        )),
-        "json_strip_nulls" | "json_remove" | "json_set" | "json_insert" | "json_replace"
-        | "json_merge_patch" => Err(refused_function(
-            name,
-            "DuckDB writes the edited object's keys in its own order with every duplicate, where BigQuery's JSON type sorts them and keeps one of each".to_owned(),
-        )),
-        "json_contains" => Err(refused_function(
-            name,
-            "DuckDB searches the document's nested values to any depth for the needle, which BigQuery SQL cannot walk".to_owned(),
-        )),
+        "json_transform" | "from_json" | "json_transform_strict" | "from_json_strict" => {
+            transform(name, args, site)
+        }
+        "json_structure" => match args {
+            [doc] => structure(name, doc, site),
+            _ => Err(arity(name, args.len())),
+        },
+        "json_keys" | "json_strip_nulls" | "json_pretty" | "json_normalize" | "json_remove"
+        | "json_set" | "json_insert" | "json_replace" => ordered_members(name, args, site),
+        "json_merge_patch" | "json_deep_merge" | "json_merge_patch_diff" | "json_contains" => {
+            json_pair(name, args, site)
+        }
         "json" => match args {
             [x] => json_read(name, (x, None), Read::Json, site),
             _ => Err(arity(name, args.len())),
         },
         "json_extract" | "json_extract_path" => path_read(name, args, Read::Json, site),
-        "json_extract_string" | "json_extract_path_text" => {
-            path_read(name, args, Read::Text, site)
-        }
+        "json_extract_string" | "json_extract_path_text" => path_read(name, args, Read::Text, site),
         "json_value" => path_read(name, args, Read::Scalar, site),
         _ => return None,
     };
     Some(converted)
+}
+
+/// A flat schema with one scalar field. Reject repeated names before parsing the schema as a map.
+fn transform(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [doc, schema] = args else {
+        return Err(arity(name, args.len()));
+    };
+    let unsupported = || {
+        refused_function(
+            name,
+            "only a constant schema with one INTEGER or VARCHAR field converts".to_owned(),
+        )
+    };
+    let Some(Constant::Text(schema)) = &schema.constant else {
+        return Err(unsupported());
+    };
+    let Ok(Value::Object(fields)) = serde_json::from_str(schema) else {
+        return Err(unsupported());
+    };
+    let (field, kind) = fields.iter().next().ok_or_else(unsupported)?;
+    if schema.matches(':').count() != 1
+        || field.is_empty()
+        || !field.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    {
+        return Err(unsupported());
+    }
+    let ty = match kind.as_str().map(str::to_ascii_uppercase).as_deref() {
+        Some("INTEGER" | "INT") => DuckdbType::INTEGER,
+        Some("VARCHAR") => DuckdbType::Varchar,
+        _ => return Err(unsupported()),
+    };
+    let input = match document_at(name, doc, None, site)? {
+        Document::Null => "CAST(NULL AS STRING)".to_owned(),
+        Document::DuckdbOnly => unparsed(DuckdbType::Json).sql,
+        Document::At(x, _) => x.sql,
+    };
+    let _rule = site.log.rule(JAVASCRIPT_RULE);
+    let integer = ty == DuckdbType::INTEGER;
+    if integer {
+        site.log.divergence("json_integer_text_raise", name);
+    }
+    let strict = name.ends_with("_strict");
+    let key = string_literal(field);
+    let column = quoted(field);
+    let call = format!("sqlbabel_json_transform({input}, {key}, {integer}, {strict})");
+    let sql = format!("CAST({call} AS STRUCT<{column} {}>)", ty.bigquery_name());
+    let mut result = computed(sql, DuckdbType::Struct, true);
+    result.fields.push(Field {
+        name: field.clone(),
+        data_type: ty,
+        sql: format!("{}.{column}", result.sql),
+    });
+    Ok(result)
+}
+
+/// Group inference treats a SQL NULL row as JSON null, unlike scalar inference.
+pub(crate) fn structure(name: &str, doc: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let grouped = name == JSON_GROUP_STRUCTURE;
+    let input = match document_at(name, doc, None, site)? {
+        Document::Null if grouped => "CAST(NULL AS STRING)".to_owned(),
+        Document::Null => return Ok(constant(Constant::Null, DuckdbType::Json)),
+        Document::DuckdbOnly => return Ok(unparsed(DuckdbType::Json)),
+        Document::At(x, _) => x.sql,
+    };
+    let _rule = site.log.rule(JAVASCRIPT_RULE);
+    let docs = if grouped {
+        format!("ARRAY_AGG(IFNULL({input}, 'null'))")
+    } else {
+        format!("[{input}]")
+    };
+    Ok(computed(
+        format!("sqlbabel_json_structure({docs})"),
+        DuckdbType::Json,
+        true,
+    ))
+}
+
+/// A NULL left document starts a merge at the right document, but makes containment NULL.
+fn json_pair(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [left, right] = args else {
+        return Err(arity(name, args.len()));
+    };
+    let result = if name == JSON_CONTAINS {
+        DuckdbType::Boolean
+    } else {
+        DuckdbType::Json
+    };
+    let a = match document_at(name, left, None, site)? {
+        Document::Null if name != JSON_CONTAINS => "CAST(NULL AS STRING)".to_owned(),
+        Document::Null => return Ok(constant(Constant::Null, result)),
+        Document::DuckdbOnly => return Ok(unparsed(result)),
+        Document::At(x, _) => x.sql,
+    };
+    let b = match document_at(name, right, None, site)? {
+        Document::Null => return Ok(constant(Constant::Null, result)),
+        Document::DuckdbOnly => return Ok(unparsed(result)),
+        Document::At(x, _) => x.sql,
+    };
+    let _rule = site.log.rule(JAVASCRIPT_RULE);
+    let op = string_literal(name.trim_start_matches("json_"));
+    let call = format!("sqlbabel_json_pair({a}, {b}, {op})");
+    let sql = if name == JSON_CONTAINS {
+        format!("CAST({call} AS BOOL)")
+    } else {
+        call
+    };
+    Ok(computed(sql, result, true))
+}
+
+/// Operate on the original text: converting through a JSON object would discard duplicate keys.
+fn ordered_members(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (doc, path, replacement) = match (name, args) {
+        ("json_keys" | "json_strip_nulls" | "json_pretty" | "json_normalize", [doc]) => {
+            (doc, None, None)
+        }
+        ("json_keys" | "json_remove", [doc, path]) => (doc, Some(path), None),
+        ("json_insert" | "json_set" | "json_replace", [doc, path, value]) => {
+            (doc, Some(path), Some(value))
+        }
+        _ => return Err(arity(name, args.len())),
+    };
+    let key = if let Some(path) = path {
+        let member = match &path.constant {
+            Some(Constant::Text(path)) => path.strip_prefix("$."),
+            _ => None,
+        };
+        match member {
+            Some(s)
+                if !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') =>
+            {
+                string_literal(s)
+            }
+            _ => {
+                return Err(refused_function(
+                    name,
+                    "only a constant top-level JSON member path converts".to_owned(),
+                ));
+            }
+        }
+    } else {
+        "CAST(NULL AS STRING)".to_owned()
+    };
+    let value = match replacement {
+        None => "''".to_owned(),
+        Some(x)
+            if matches!(
+                x.data_type,
+                DuckdbType::Signed {
+                    bits: 8 | 16 | 32 | 64
+                }
+            ) && !x.integer_literal =>
+        {
+            format!("CAST({} AS STRING)", x.sql)
+        }
+        _ => {
+            return Err(refused_function(
+                name,
+                "only a typed signed integer replacement converts".to_owned(),
+            ));
+        }
+    };
+    let result = match name {
+        "json_keys" => DuckdbType::list_of(DuckdbType::Varchar),
+        "json_pretty" => DuckdbType::Varchar,
+        _ => DuckdbType::Json,
+    };
+    let input = match document_at(name, doc, None, site)? {
+        Document::Null => return Ok(constant(Constant::Null, result)),
+        Document::DuckdbOnly => return Ok(unparsed(result)),
+        Document::At(x, _) => x.sql,
+    };
+    let _rule = site.log.rule(JAVASCRIPT_RULE);
+    let op = string_literal(name.trim_start_matches("json_"));
+    let call = format!("sqlbabel_json_members({input}, {op}, {key}, {value})");
+    let sql = match name {
+        "json_normalize" => {
+            site.log.divergence("json_key_order_raise", name);
+            format!("sqlbabel_json_normalize({input})")
+        }
+        "json_keys" => format!("JSON_VALUE_ARRAY(PARSE_JSON({call}))"),
+        _ => call,
+    };
+    Ok(computed(sql, result, true))
 }
 
 /// What a JSON read returns: the value's JSON text, as `->`; its text, a string's content, as `->>`; or a scalar's JSON text and NULL for an array or object, as `json_value`.

@@ -47,6 +47,12 @@ fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_n
             expected_kind: Some(ErrorKind::NumericOverflow),
         },
         FailureKindTestCase {
+            description: "a strict JSON transform cannot find a required field",
+            reason: "invalidQuery",
+            message: r#"Error: Invalid Input Error: Object {} does not have key "a" at sqlbabel_json_transform"#,
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "an array position beyond the array is an invalid argument",
             reason: "invalidQuery",
             message: "Array index 3 is out of bounds (overflow)",

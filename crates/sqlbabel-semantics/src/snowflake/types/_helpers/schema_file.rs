@@ -79,6 +79,7 @@ pub(crate) enum RawLanguage {
 pub(crate) enum RawReturns {
     Scalar(String),
     Table { table: RawColumns },
+    Columns(RawColumns),
 }
 
 pub(crate) fn typed_function(
@@ -90,10 +91,15 @@ pub(crate) fn typed_function(
             Ok(target) => FunctionReturns::Scalar(target.data_type),
             Err(_) => return Ok(None),
         },
-        RawReturns::Table { table } => match typed_columns(table, None, log)? {
-            Some(columns) => FunctionReturns::Table(columns),
-            None => return Ok(None),
-        },
+        RawReturns::Columns(_) if matches!(function.language, RawLanguage::Sql) => {
+            return Err("SQL table returns require a table object".to_owned());
+        }
+        RawReturns::Table { table } | RawReturns::Columns(table) => {
+            match typed_columns(table, None, log)? {
+                Some(columns) => FunctionReturns::Table(columns),
+                None => return Ok(None),
+            }
+        }
     };
     let Some(arguments) = typed_columns(function.arguments, None, log)? else {
         return Ok(None);

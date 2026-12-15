@@ -6,6 +6,7 @@ import datetime
 import decimal
 
 SCALAR_ABI: str = "scalar-v1"
+XML_ABI: str = "xml-v1"
 VARIANT_ABI: str = "variant-json-v1"
 CROSSING_DIVERGENCE: str = "python_value_crossing"
 VARCHAR_TYPE: str = "VARCHAR"
@@ -21,3 +22,6 @@ IMMUTABLE: str = "immutable"
 RETURNS_NULL: str = "returns_null"
 LARGEST_EXACT_FLOAT_INTEGER: int = 2**53
 TEXT_ENCODING: str = "utf-8"
+
+XML_BOOLEANS: dict[str, bool] = {"true": True, "false": False}
+DECIMAL_POINT: str = "."

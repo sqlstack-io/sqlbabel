@@ -183,6 +183,16 @@ pub(crate) fn convert_from(
         relations.push(relation);
     }
     for join in list(select, "joins") {
+        if let Some(call) = super::python_table::partitioned(join, context) {
+            if sources.len() != 1 || list(select, "joins").len() != 1 || outer.is_some() {
+                return Err(super::python_table::unsupported(
+                    "expected one independent input",
+                ));
+            }
+            return call
+                .materialize((&sources[0], &sql), relations, context)
+                .map_err(|refusal| context.locator.placed(refusal, join));
+        }
         let before = events();
         let merging = RefCell::new(None);
         let joined = convert_join(join, &relations, (outer, &merging), context)

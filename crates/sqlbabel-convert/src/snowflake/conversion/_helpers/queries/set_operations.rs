@@ -241,6 +241,7 @@ pub(crate) fn convert_set_operation(
             let sql = quoted_identifier(&column.name, log);
             let emitted = Emitted {
                 suffixed: column.suffixed,
+                varchar_name: column.varchar_name.clone(),
                 ..Emitted::new(sql, column.data_type)
             };
             (column.name.clone(), emitted)
@@ -287,6 +288,14 @@ fn unified_columns(
             holding,
             unordered: left_column.unordered || right_column.unordered,
             suffixed: left_column.suffixed || right_column.suffixed,
+            varchar_name: match (left_column.data_type, right_column.data_type) {
+                (SnowflakeType::Null, _) => right_column.varchar_name.clone(),
+                (_, SnowflakeType::Null) => left_column.varchar_name.clone(),
+                _ if left_column.varchar_name == right_column.varchar_name => {
+                    left_column.varchar_name.clone()
+                }
+                _ => None,
+            },
             ..ColumnSpec::new(left_column.name.clone(), data_type)
         });
     }

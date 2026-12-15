@@ -122,6 +122,10 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("Out of Range Error", ErrorKind::NumericOverflow),
     ("Error: Out of Range Error", ErrorKind::NumericOverflow),
     (
+        "Error: Invalid Input Error: Object {",
+        ErrorKind::InvalidArgument,
+    ),
+    (
         "Conversion Error: Could not decode string as base64",
         ErrorKind::InvalidArgument,
     ),

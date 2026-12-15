@@ -31,3 +31,4 @@ pub(crate) mod text_scalars;
 pub(crate) mod text_search;
 pub(crate) mod variants;
 pub(crate) mod windows;
+pub(crate) mod xml;

@@ -305,6 +305,37 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
             bind_check=False,
             expected_rows=(("COMPLETED!",), (None,)),
         ),
+        QualifiedCallTestCase(
+            description="XML helpers coexist with project handlers and leave JSON objects alone",
+            sql="""SELECT analytics.dev.shout(status) AS loud,
+                          TYPEOF(PARSE_JSON('{"@":"line","$":7}')) AS ordinary,
+                          TYPEOF(XMLGET(PARSE_XML('<a><b/><b>7</b></a>'), 'b', 1)) AS child,
+                          CHECK_XML('<b/>') AS diagnostic,
+                          XMLGET(PARSE_XML('<a/>'), 'missing') IS NULL AS absent
+                   FROM orders ORDER BY status NULLS LAST""",
+            session={},
+            bind_check=True,
+            expected_rows=(
+                ("COMPLETED!", "OBJECT", "XML", None, True),
+                (None, "OBJECT", "XML", None, True),
+            ),
+        ),
+        QualifiedCallTestCase(
+            description="bounded XML casts measure the rendered markup",
+            sql="""SELECT PARSE_XML('<x>1</x>')::VARCHAR(8) AS exact_width,
+                          PARSE_XML('<x>1</x>')::VARCHAR(100) AS wider""",
+            session={},
+            bind_check=True,
+            expected_rows=(("<x>1</x>", "<x>1</x>"),),
+        ),
+        QualifiedCallTestCase(
+            description="XML results retain decimal scale while TO_JSON normalizes it",
+            sql="""SELECT XMLGET(PARSE_XML(STR => '<a><b>1.50</b></a>'), 'b') AS child,
+                          TO_JSON(PARSE_XML('<b>1.50</b>')) AS doc""",
+            session={},
+            bind_check=True,
+            expected_rows=(("<b>1.50</b>", '{"$":1.5,"@":"b"}'),),
+        ),
     ),
     ids=lambda case: case.description,
 )

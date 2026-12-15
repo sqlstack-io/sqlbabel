@@ -5,6 +5,26 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_convert() {
     let test_cases = [
         FirstValueTestCase {
+            description: "epoch nanoseconds retain the remainder before the epoch",
+            sql: "SELECT DATE_PART(EPOCH_NANOSECOND, '1969-12-31 23:59:59.999998999'::TIMESTAMP_NTZ) AS v",
+            expected_outcome: Ok("-1001"),
+        },
+        FirstValueTestCase {
+            description: "scaling microseconds to nanoseconds widens before multiplication",
+            sql: "SELECT DATE_PART(EPOCH_NANOSECOND, '9999-12-31 23:59:59.999999'::TIMESTAMP_NTZ(6)) AS v",
+            expected_outcome: Ok("253402300799999999000"),
+        },
+        FirstValueTestCase {
+            description: "epoch microseconds floor negative nanoseconds toward the past",
+            sql: "SELECT DATE_PART(EPOCH_MICROSECOND, '1969-12-31 23:59:59.999998999'::TIMESTAMP_NTZ) AS v",
+            expected_outcome: Ok("-2"),
+        },
+        FirstValueTestCase {
+            description: "epoch microseconds discard the final three positive digits",
+            sql: "SELECT DATE_PART(EPOCH_MICROSECOND, '1970-01-01 00:00:01.234567999'::TIMESTAMP_NTZ) AS v",
+            expected_outcome: Ok("1234567"),
+        },
+        FirstValueTestCase {
             description: "a UTC-offset value through a CTE casts to its UTC wall time",
             sql: "WITH z AS (SELECT CONVERT_TIMEZONE('UTC', \
                   '2024-03-10 22:30:00 -05:00'::TIMESTAMP_TZ) AS u) \
@@ -38,8 +58,44 @@ fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_co
             expected_outcome: Err("no recording shows Snowflake accepting"),
         },
         FirstValueTestCase {
-            description: "a zoned value of unknown offset is still refused",
+            description: "an explicit offset preserves the local clock when cast to NTZ",
             sql: "SELECT CAST('2024-03-10 22:30:00 -05:00'::TIMESTAMP_TZ AS TIMESTAMP_NTZ) AS v",
+            expected_outcome: Ok("2024-03-10 22:30:00"),
+        },
+        FirstValueTestCase {
+            description: "the local year starts before the UTC year",
+            sql: "SELECT YEAR('2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ) AS v",
+            expected_outcome: Ok("2025"),
+        },
+        FirstValueTestCase {
+            description: "the local date ends after the UTC year changes",
+            sql: "SELECT '2024-12-31 23:59:59 -02:00'::TIMESTAMP_TZ::DATE AS v",
+            expected_outcome: Ok("2024-12-31"),
+        },
+        FirstValueTestCase {
+            description: "TO_TIME keeps a half-hour offset's local clock and all nine digits",
+            sql: "SELECT TO_TIME('2025-01-01 00:15:00.123456789 +05:30'::TIMESTAMP_TZ) AS v",
+            expected_outcome: Ok("00:15:00.123456789"),
+        },
+        FirstValueTestCase {
+            description: "a typed NULL has no offset to lose",
+            sql: "SELECT YEAR(NULL::TIMESTAMP_TZ) IS NULL AND TO_TIME(NULL::TIMESTAMP_TZ) IS NULL AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a cast to TIME reads the literal's own midnight",
+            sql: "SELECT '2025-01-01 00:00:00 +14:00'::TIMESTAMP_TZ::TIME AS v",
+            expected_outcome: Ok("00:00:00"),
+        },
+        FirstValueTestCase {
+            description: "equal instants can cross a local day backwards",
+            sql: "SELECT DATEDIFF('day', '2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ, \
+                  '2024-12-31 22:15:00 +00:00'::TIMESTAMP_TZ) AS v",
+            expected_outcome: Ok("-1"),
+        },
+        FirstValueTestCase {
+            description: "a projected instant no longer has its literal offset",
+            sql: "WITH t AS (SELECT '2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ AS z) SELECT YEAR(z) AS v FROM t",
             expected_outcome: Err("reads the local time of an offset"),
         },
         FirstValueTestCase {

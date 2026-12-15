@@ -8,8 +8,14 @@ from sqlbabel.api.main.check import check
 from sqlbabel.api.main.convert import convert
 from sqlbabel.api.main.udf import udf
 from sqlbabel.api.models import CheckResult, Conversion, ConvertOptions, Diagnostic, Span
-from sqlbabel.python_runtime.exceptions import CrossingError, RegistrationError
+from sqlbabel.python_runtime.exceptions import (
+    CrossingError,
+    RegistrationError,
+    TableColumnsError,
+    TableHandlerError,
+)
 from sqlbabel.python_runtime.main.register_functions import register_functions
+from sqlbabel.python_runtime.main.register_table_functions import register_table_functions
 
 __all__ = [
     "CheckResult",
@@ -20,9 +26,12 @@ __all__ = [
     "RegistrationError",
     "Span",
     "SqlBabelError",
+    "TableColumnsError",
+    "TableHandlerError",
     "__version__",
     "check",
     "convert",
     "register_functions",
+    "register_table_functions",
     "udf",
 ]
