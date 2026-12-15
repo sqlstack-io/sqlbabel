@@ -2,13 +2,20 @@
 
 use crate::failures::constants::{
     CATALOG_ERROR_PREFIX, CATALOG_OBJECT_ENDINGS, CATALOG_OBJECT_MARKER, CONSTRAINT_ERROR_PREFIX,
-    DUCKDB_MESSAGE_KINDS, ERROR_FUNCTION_PREFIX, ERROR_TAG_PREFIX, RAISE_ID_MARKER,
-    RAISED_MARKER_KINDS, SNOWFLAKE_ERRORS, TIME_PARSER_DISAGREEMENT, USER_RAISED_PREFIX,
+    DUCKDB_MESSAGE_KINDS, EMPTY_REDUCTION, ERROR_FUNCTION_PREFIX, ERROR_TAG_PREFIX,
+    RAISE_ID_MARKER, RAISED_MARKER_KINDS, SNOWFLAKE_ERRORS, TIME_PARSER_DISAGREEMENT,
+    USER_RAISED_PREFIX,
 };
 use crate::failures::models::{DuckdbFailure, ErrorKind};
 
 /// A building block's tagged Snowflake error when the message has one, else DuckDB's own kind.
 pub fn engine_failure(message: &str) -> Option<DuckdbFailure> {
+    if message.strip_prefix("Parameter Not Allowed Error: ") == Some(EMPTY_REDUCTION) {
+        return Some(DuckdbFailure {
+            kind: ErrorKind::InvalidArgument,
+            snowflake: None,
+        });
+    }
     if message.starts_with(USER_RAISED_PREFIX) {
         return Some(DuckdbFailure {
             kind: ErrorKind::UserRaised,

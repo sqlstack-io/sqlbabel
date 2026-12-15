@@ -14,6 +14,8 @@ pub const RAISE_ID_DIGITS: usize = 12;
 pub const TAG_END: &str = ": ";
 /// What starts the message of an error converted SQL raises for an argument the source function rejects.
 pub const ARGUMENT_REJECTED: &str = "argument rejected";
+/// DuckDB needs a first element to start a reduction without a seed.
+pub const EMPTY_REDUCTION: &str = "Cannot perform list_reduce on an empty input list";
 /// What starts the message of an error converted SQL raises for a statement the source warehouse does not run where it was sent.
 pub const STATEMENT_UNSUPPORTED: &str = "statement unsupported";
 /// What starts the message of an error converted SQL raises where the source creates an object under a name one already has, which DuckDB holds no object for.

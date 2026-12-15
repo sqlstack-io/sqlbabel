@@ -68,7 +68,7 @@ pub const GENERATE_ARRAY_LIMIT: i128 = 1_048_576;
 /// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.
 pub const LAMBDA_RULE: &str = "duckdb.lambda";
 /// Why other reductions refuse.
-pub const LIST_REDUCE_REASON: &str = "BigQuery has no fold over an array; only INTEGER addition with a constant INTEGER seed converts through running sums";
+pub const LIST_REDUCE_REASON: &str = "BigQuery has no fold over an array; only INTEGER addition with an optional constant INTEGER seed converts through running sums";
 /// Why `list_distinct` and `list_intersect` refuse: DuckDB's docs leave their order to its hash.
 pub const LIST_HASH_ORDER_REASON: &str = "DuckDB's documentation leaves the order of the elements open (\"Does not preserve the original order\"), so no rule writes the order DuckDB returns; within list_sort, length, list_unique or a containment test it converts";
 /// DuckDB's error where `list_select` or `list_where` reads a NULL in its second list, which the converted SQL raises too.

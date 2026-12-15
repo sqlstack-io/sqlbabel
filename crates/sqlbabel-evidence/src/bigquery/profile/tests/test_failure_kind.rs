@@ -11,6 +11,18 @@ use crate::results::models::RecordedFailure;
 fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_name_the_kind() {
     let test_cases = [
         FailureKindTestCase {
+            description: "an unseeded fold rejects an empty list at runtime",
+            reason: "invalidQuery",
+            message: "Cannot perform list_reduce on an empty input list",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "a longer error sharing the reduction prefix has no known kind",
+            reason: "invalidQuery",
+            message: "Cannot perform list_reduce on an empty input list: unrelated failure",
+            expected_kind: None,
+        },
+        FailureKindTestCase {
             description: "an error the dry run raised does not compile, whatever its message",
             reason: "dryRun",
             message: "division by zero: 1 / 0",

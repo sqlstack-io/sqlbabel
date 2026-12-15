@@ -1,6 +1,7 @@
 //! DuckDB's lambdas and list comprehensions: each element bound to the lambda's parameters in an `UNNEST` of the list.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::failures::constants::EMPTY_REDUCTION;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
@@ -25,8 +26,8 @@ enum Apply<'a> {
     Transform,
     /// Keeps the elements for which the lambda is true.
     Filter,
-    /// Adds the elements to the initial value.
-    Reduce(&'a Value),
+    /// Adds the elements, starting with the seed or the first element.
+    Reduce(Option<&'a Value>),
 }
 
 /// A call of `name` with a lambda among `args`, the unconverted argument nodes; `None` where no argument is a lambda.
@@ -44,10 +45,10 @@ pub(crate) fn lambda_call(
         }
         "list_filter" | "array_filter" | "filter" => Apply::Filter,
         "list_reduce" | "array_reduce" | "reduce" => {
-            let [_, _, seed] = args else {
+            if !matches!(args, [_, _] | [_, _, _]) {
                 return Some(Err(refused_function(name, LIST_REDUCE_REASON.to_owned())));
-            };
-            Apply::Reduce(seed)
+            }
+            Apply::Reduce(args.get(2))
         }
         _ => {
             return Some(Err(refused_function(
@@ -125,7 +126,7 @@ fn variable(value: &Value) -> Result<String, Refusal> {
 /// Each prefix before the first NULL must fit INTEGER, even if a later term cancels the overflow.
 fn reduced(
     name: &str,
-    (items, seed): (&Emitted, &Value),
+    (items, seed): (&Emitted, Option<&Value>),
     (names, body): (&[String], &Value),
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
@@ -142,10 +143,15 @@ fn reduced(
         return Err(unsupported());
     }
     let _rule = site.log.rule(LAMBDA_RULE);
-    let seed = expression(seed, site)?;
-    let (DuckdbType::INTEGER, Some(Constant::Int(initial))) = (seed.data_type, seed.constant)
-    else {
-        return Err(unsupported());
+    let (initial, empty) = if let Some(seed) = seed {
+        let seed = expression(seed, site)?;
+        let (DuckdbType::INTEGER, Some(Constant::Int(initial))) = (seed.data_type, seed.constant)
+        else {
+            return Err(unsupported());
+        };
+        (initial, initial.to_string())
+    } else {
+        (0, format!("ERROR('{EMPTY_REDUCTION}')"))
     };
     let rows = Rows::at(site);
     let from = rows.from(items);
@@ -156,7 +162,7 @@ fn reduced(
     let sql = format!(
         "(SELECT CASE WHEN COUNTIF(n = 0 AND s NOT BETWEEN -2147483648 AND 2147483647) > 0 \
          THEN ERROR('{INTEGER_OVERFLOW_ERROR} in INT32 addition') WHEN MAX(n) > 0 THEN NULL \
-         ELSE IFNULL(MAX_BY(s, {o}), {initial}) END FROM (SELECT {o}, {initial} + SUM({e}) OVER w AS s, \
+         ELSE IFNULL(MAX_BY(s, {o}), {empty}) END FROM (SELECT {o}, {initial} + SUM({e}) OVER w AS s, \
          COUNTIF({e} IS NULL) OVER w AS n {from} WINDOW w AS (ORDER BY {o} ROWS UNBOUNDED PRECEDING)))"
     );
     Ok(unless_null(

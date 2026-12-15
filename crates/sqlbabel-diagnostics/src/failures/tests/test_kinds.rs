@@ -12,6 +12,16 @@ use crate::failures::tests::test_types::DuckdbMessageTestCase;
 fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
     let test_cases = [
         DuckdbMessageTestCase {
+            description: "an empty reduction without a seed rejects the list",
+            message: "Parameter Not Allowed Error: Cannot perform list_reduce on an empty input list".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "quoting a reduction failure in another error does not identify it",
+            message: "Invalid Input Error: Cannot perform list_reduce on an empty input list".to_owned(),
+            expected_failure: None,
+        },
+        DuckdbMessageTestCase {
             description: "a tagged message names its Snowflake error",
             message: format!(
                 "Invalid Input Error: {}",

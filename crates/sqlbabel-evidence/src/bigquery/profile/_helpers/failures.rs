@@ -1,5 +1,6 @@
 //! The kind of a BigQuery error: a statement the dry run refuses does not compile, a value a parameterized column's limit rejects violates a constraint, and another runtime error's kind is read from how its message starts.
 
+use sqlbabel_diagnostics::failures::constants::EMPTY_REDUCTION;
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 use crate::bigquery::profile::constants::{
@@ -13,6 +14,9 @@ pub(crate) fn bigquery_kind(failure: &RecordedFailure) -> Option<ErrorKind> {
         return Some(ErrorKind::Compilation);
     }
     let message = failure.message.as_deref()?;
+    if failure.sqlstate.as_deref() == Some("invalidQuery") && message == EMPTY_REDUCTION {
+        return Some(ErrorKind::InvalidArgument);
+    }
     if column_limit(message) {
         return Some(ErrorKind::ConstraintViolation);
     }
