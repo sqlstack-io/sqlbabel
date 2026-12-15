@@ -1000,7 +1000,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NUMBER_TEXT_FORMAT,
         constructs: &["fn:TO_CHAR", "fn:TO_VARCHAR"],
-        conditions: "TO_CHAR or TO_VARCHAR of a NUMBER with a literal format FM, nines, one zero, a point and one or more zeros, where the NUMBER's type keeps every value, rounded, within the format's whole digits: rounded half away from zero to the format's fraction digits, at least one whole digit, a minus sign for every negative value, including one rounding to zero. FLOAT operands, other formats and formats that might overflow are not converted.",
+        conditions: "TO_CHAR or TO_VARCHAR of a NUMBER with a literal format FM, nines, one zero, a point and one or more zeros. Formats that may overflow need at most 38 digits. FLOAT uses its 16-significant-digit spelling for FM9990.0, FM990.00, FM9999990.0 and FM9999990.0000. Round half away from zero, keep the sign even for negative zero, and replace digits with # on overflow, infinity or NaN.",
         failures: &[],
     },
     RuleSpec {

@@ -391,7 +391,7 @@ pub const ZERO_IF_NULL_RULE: &str = "rule.zeroifnull";
 pub const ROUNDING: &str = "rule.rounding";
 /// SIGN.
 pub const SIGN_RULE: &str = "rule.sign";
-/// TO_CHAR and TO_VARCHAR of a NUMBER with a fixed-point format.
+/// TO_CHAR and TO_VARCHAR of a NUMBER or FLOAT with a fixed-point format.
 pub const NUMBER_TEXT_FORMAT: &str = "rule.number_text_format";
 /// Parsing grouped decimal text using a literal format.
 pub const GROUPED_NUMBER: &str = "rule.grouped_number";

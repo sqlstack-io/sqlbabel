@@ -1240,8 +1240,8 @@ pub(crate) fn temporal_text(
         SnowflakeType::Date => None,
         SnowflakeType::TimestampNtz { precision } => Some(precision),
         SnowflakeType::Null => Some(NANOSECOND_DIGITS),
-        SnowflakeType::Number { precision, scale } => {
-            return number_text((&operand.sql, precision, scale), &written, construct, site);
+        SnowflakeType::Number { .. } | SnowflakeType::Float => {
+            return number_text(&operand, &written, construct, site);
         }
         zoned @ SnowflakeType::TimestampTz { .. } => {
             return Err(refuse(zoned_local(
@@ -1263,9 +1263,9 @@ pub(crate) fn temporal_text(
     ))
 }
 
-/// TO_CHAR of a NUMBER with a format `FM9...90.0...0` its whole digits always hold.
+/// Fixed-point FM pictures keep the input sign even when the magnitude rounds to zero or overflows.
 fn number_text(
-    (sql, precision, scale): (&str, u8, u8),
+    operand: &Emitted,
     written: &str,
     construct: &Construct,
     site: Site<'_>,
@@ -1282,9 +1282,22 @@ fn number_text(
             "the number format '{written}', whose {fraction} fraction digits DuckDB writes without the leading zero; there is no wider DECIMAL"
         )));
     }
+    let sql = &operand.sql;
+    let SnowflakeType::Number { precision, scale } = operand.data_type else {
+        if !matches!(
+            written.to_ascii_uppercase().as_str(),
+            "FM9990.0" | "FM990.00" | "FM9999990.0" | "FM9999990.0000"
+        ) {
+            return Err(refuse(format!("the unrecorded FLOAT format '{written}'")));
+        }
+        return Ok(fixed_picture(sql, whole, fraction, true));
+    };
     let carry = u8::from(scale > fraction);
     let needed = (precision - scale).saturating_add(carry);
     if needed > whole {
+        if whole <= MAX_PRECISION - fraction {
+            return Ok(fixed_picture(sql, whole, fraction, false));
+        }
         return Err(refuse(format!(
             "the number format '{written}' for NUMBER({precision},{scale}), whose values may need more than {whole} whole digits"
         )));
@@ -1299,6 +1312,28 @@ fn number_text(
         ),
         SnowflakeType::Varchar,
     ))
+}
+
+/// Snowflake rounds FLOAT's 16-significant-digit spelling, not its binary approximation.
+fn fixed_picture(sql: &str, whole: u8, fraction: u8, float: bool) -> Emitted {
+    let (negative, magnitude) = match float {
+        true => ("signbit(n) AND NOT isnan(n)", "printf('%.16g', abs(n))"),
+        false => ("n < 0", "abs(n)"),
+    };
+    let width = whole + fraction;
+    let overflow = format!(
+        "{}.{}",
+        "#".repeat(whole.into()),
+        "#".repeat(fraction.into())
+    );
+    Emitted::new(
+        format!(
+            "list_transform([{sql}], lambda n: CASE WHEN n IS NULL THEN NULL ELSE \
+             (CASE WHEN {negative} THEN '-' ELSE '' END) || \
+             coalesce(CAST(TRY_CAST({magnitude} AS DECIMAL({width},{fraction})) AS VARCHAR), '{overflow}') END)[1]"
+        ),
+        SnowflakeType::Varchar,
+    )
 }
 
 /// The whole digits and fraction digits of a format `FM`, nines, one zero, a point and zeros.
