@@ -149,7 +149,7 @@ pub(crate) fn variant_subscript(payload: &Value, site: Site<'_>) -> Result<Emitt
         Ok(step) => located(&base, &[step], &construct, site.context),
         Err(refusal) if negative_literal(index) => Err(refusal),
         Err(refusal) => {
-            let got = computed_get((base, key), refusal, &construct, site)?;
+            let got = computed_get((base, key), refusal, site)?;
             site.context.log.equivalence(SUBSCRIPT_PAIR);
             Ok(got)
         }
@@ -180,7 +180,7 @@ pub(crate) fn variant_get(
             let key = convert_expression(key, site)?;
             match step_of(&key, construct) {
                 Ok(step) => located(&base, &[step], construct, site.context),
-                Err(refusal) => computed_get((base, key), refusal, construct, site),
+                Err(refusal) => computed_get((base, key), refusal, site),
             }
         }
         "GET_PATH" => {
@@ -205,7 +205,6 @@ pub(crate) fn variant_get(
 fn computed_get(
     (base, step): (Emitted, Emitted),
     refusal: Refusal,
-    construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     if step.literal.is_some() {
@@ -217,12 +216,12 @@ fn computed_get(
         _ => return Err(refusal),
     };
     let _computed = site.context.log.rule(VARIANT_COMPUTED_GET);
-    let base = json_only(base, construct)?;
-    Ok(semi_structured(json_get_computed(
-        &base,
+    let sql = json_get_computed(
+        &read_json(&base, site.context),
         (&step.sql, index),
         site.context.log,
-    )))
+    );
+    Ok(extracted(&base, sql))
 }
 
 /// Whether `node` is a negated number literal, a constant Snowflake checks when it compiles.
@@ -464,10 +463,15 @@ fn located(
 ) -> Result<Emitted, Refusal> {
     let sql = json_path(&read_json(base, context), steps, context.log)
         .map_err(|reason| outside_conditions(construct.clone(), reason))?;
-    Ok(match base.is_variant_held() {
+    Ok(extracted(base, sql))
+}
+
+/// Both literal and computed paths can select a typed FLOAT from a held container.
+fn extracted(base: &Emitted, sql: String) -> Emitted {
+    match base.is_variant_held() {
         true => Emitted::variant_held(sql, VariantRoot::Element),
         false => semi_structured(sql),
-    })
+    }
 }
 
 /// The JSON operand of a reader that has no rule for VARIANT-held values.

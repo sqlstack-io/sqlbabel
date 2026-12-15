@@ -34,9 +34,9 @@ use crate::snowflake::conversion::constants::{
     LENGTH_TYPE, LIKE, LIKE_WILDCARDS, NEGATED_FACET, NO_QUANTIFIER, NULL_KIND, POSIX_SPACE_CLASS,
     QUANTIFIER_FACET, REGEXP, REGEXP_COLUMN_PATTERN, REGEXP_CONTROL_ESCAPES, REGEXP_COUNT_TYPE,
     REGEXP_COUNTING, REGEXP_EXTRACTING_FUNCTIONS, REGEXP_LIKE_NAME, REGEXP_PARAMETERS,
-    REGEXP_POSIX_SPACE, REGEXP_SHORTHANDS, STORAGE_SUFFIX_PATTERN, SYSTEM_TYPE_NAME,
-    SYSTEM_TYPEOF_NAME, TEXT_PAD, TEXT_POSITION, TEXT_POSITION_LIMIT, TEXT_REPLACE, TEXT_TRANSLATE,
-    TUPLE_KIND, UNAGGREGATING_KINDS, WIDENING_DATE_ADDS,
+    REGEXP_POSIX_SPACE, REGEXP_REPLACE_NAME, REGEXP_SHORTHANDS, STORAGE_SUFFIX_PATTERN,
+    SYSTEM_TYPE_NAME, SYSTEM_TYPEOF_NAME, TEXT_PAD, TEXT_POSITION, TEXT_POSITION_LIMIT,
+    TEXT_REPLACE, TEXT_TRANSLATE, TUPLE_KIND, UNAGGREGATING_KINDS, WIDENING_DATE_ADDS,
 };
 
 /// The quantifier LIKE ANY is written with.
@@ -553,6 +553,15 @@ fn regexp_literal(
     let log = site.context.log;
     let extracting = REGEXP_EXTRACTING_FUNCTIONS.contains(&name);
     let boundary = extracting || name == REGEXP_LIKE_NAME;
+    let greedy_span;
+    let pattern_text = if name == REGEXP_REPLACE_NAME
+        && matches!(pattern_text.as_bytes(), [b'\\', a, b'.', b'*', b'?', b'\\', b] if a.is_ascii_punctuation() && b.is_ascii_punctuation())
+    {
+        greedy_span = greedy(pattern_text);
+        &greedy_span
+    } else {
+        pattern_text
+    };
     let _posix = shared_pattern(pattern_text, (extracting, boundary))
         .map_err(|reason| refuse(&reason))?
         .then(|| log.rule(REGEXP_POSIX_SPACE));
@@ -570,6 +579,20 @@ fn regexp_literal(
         .any(|(index, argument)| index != PARAMETERS_INDEX && argument.literal.is_none());
     if computed && matches!(name, "REGEXP_SUBSTR") {
         return regexp_substr_computed(text, pattern_text, &emitted, (construct, site));
+    }
+    let replace = |replacement: &str, flags: &str| match pattern_text.is_empty() {
+        true => format!("replace({text}, '', {replacement})"),
+        false => format!("regexp_replace({text}, {pattern}, {replacement}, '{flags}')"),
+    };
+    if computed
+        && name == REGEXP_REPLACE_NAME
+        && let [replacement] = emitted.as_slice()
+    {
+        let replacement = checked_replacement(replacement, construct, site)?;
+        return Ok(Emitted::new(
+            replace(&replacement, "g"),
+            SnowflakeType::Varchar,
+        ));
     }
     let mut literals: Vec<String> = Vec::with_capacity(rest.len());
     for argument in emitted {
@@ -610,17 +633,11 @@ fn regexp_literal(
                 }
             };
             (
-                format!(
-                    "regexp_replace({text}, {pattern}, {}, '{flags}')",
-                    string_literal(replacement, log)
-                ),
+                replace(&string_literal(replacement, log), flags),
                 SnowflakeType::Varchar,
             )
         }
-        ("REGEXP_REPLACE", []) => (
-            format!("regexp_replace({text}, {pattern}, '', 'g')"),
-            SnowflakeType::Varchar,
-        ),
+        ("REGEXP_REPLACE", []) => (replace("''", "g"), SnowflakeType::Varchar),
         ("REGEXP_SUBSTR", options) => {
             let (occurrence, parameters, group) = match options {
                 [] | ["1"] => ("1", "", None),
@@ -1034,6 +1051,31 @@ fn regexp_like_column(
     ))
 }
 
+/// A computed replacement may contain ordinary text and single-digit group references only.
+fn checked_replacement(
+    value: &Emitted,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    if !matches!(
+        value.data_type,
+        SnowflakeType::Varchar | SnowflakeType::Null
+    ) {
+        return Err(outside_conditions(
+            construct.clone(),
+            "a replacement other than text".to_owned(),
+        ));
+    }
+    diverge(site.context, REGEXP_PATTERN_SYNTAX, construct)?;
+    let error = raised(&format!(
+        "{REGEXP_PATTERN_SYNTAX}: a replacement escape other than a group reference"
+    ));
+    Ok(format!(
+        r"list_transform([CAST({} AS VARCHAR)], lambda repl: CASE WHEN repl IS NULL OR regexp_full_match(repl, '([^\\]|\\[0-9])*') THEN repl ELSE CAST({error} AS VARCHAR) END)[1]",
+        value.sql
+    ))
+}
+
 /// REGEXP_REPLACE and two-argument REGEXP_SUBSTR with a column pattern, checked as REGEXP_LIKE's is.
 fn regexp_column(
     name: &str,
@@ -1045,14 +1087,26 @@ fn regexp_column(
     let log = site.context.log;
     let _rule = log.rule(REGEXP_COLUMN_PATTERN);
     let mut literals: Vec<String> = Vec::with_capacity(rest.len());
+    let mut replacement_field = String::new();
     for argument in rest {
-        match convert_expression(argument, site)?.literal {
+        let value = convert_expression(argument, site)?;
+        match value.literal {
             Some(Literal::Text(text) | Literal::Number(text)) => literals.push(text),
+            None if name == REGEXP_REPLACE_NAME && rest.len() == 1 => {
+                replacement_field = format!(
+                    ", replacement := {}",
+                    checked_replacement(&value, construct, site)?
+                );
+            }
             None => return Err(refuse("a REGEXP argument other than a literal")),
         }
     }
     let literals: Vec<&str> = literals.iter().map(String::as_str).collect();
     let (call, flags) = match (name, literals.as_slice()) {
+        ("REGEXP_REPLACE", []) if !replacement_field.is_empty() => (
+            "regexp_replace(r['t'], r['q'], r['replacement'], 'g')".to_owned(),
+            String::new(),
+        ),
         ("REGEXP_REPLACE", []) => (
             "regexp_replace(r['t'], r['q'], '', 'g')".to_owned(),
             String::new(),
@@ -1102,7 +1156,7 @@ fn regexp_column(
     ));
     Ok(Emitted::new(
         format!(
-            "list_transform([struct_pack(t := {text}, q := {})], lambda r: CASE WHEN r['q'] IS NULL \
+            "list_transform([struct_pack(t := {text}, q := {}{replacement_field})], lambda r: CASE WHEN r['q'] IS NULL \
              THEN NULL WHEN regexp_matches('', r['q']) THEN CAST({empty} AS VARCHAR) ELSE {call} END)[1]",
             guarded_pattern(pattern, &flags, log)
         ),
@@ -1320,6 +1374,11 @@ pub(crate) fn stripped_type_name(
         None => convert_expression(typed, site.suffix_free(true))?,
     };
     Ok(Emitted {
+        sql: format!(
+            "regexp_replace({}, {}, '')",
+            named.sql,
+            string_literal(STORAGE_SUFFIX_PATTERN, site.context.log)
+        ),
         suffixed: false,
         ..named
     })
@@ -1375,7 +1434,7 @@ fn holds_aggregate(node: &Value) -> bool {
     }
 }
 
-/// SYSTEM$TYPEOF(operand): the type name without its plan-decided suffix, marked as suffixed. Where the operand holds an aggregate the name is held in one, so the query still returns a row per group, as Snowflake's does.
+/// SYSTEM$TYPEOF with recorded storage suffixes for text and FLOAT; other suffixes must be stripped before reading the result.
 pub(crate) fn type_name(operand: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let log = site.context.log;
     let _rule = log.rule(SYSTEM_TYPE_NAME);
@@ -1387,9 +1446,9 @@ pub(crate) fn type_name(operand: &Value, site: Site<'_>) -> Result<Emitted, Refu
             "SYSTEM$TYPEOF of an aggregate where none may appear".to_owned(),
         ));
     }
-    let data_type = match convert_expression(operand, site) {
-        Ok(converted) => converted.data_type,
-        Err(refusal) => result_type(operand).ok_or(refusal)?,
+    let (data_type, varchar_name) = match convert_expression(operand, site) {
+        Ok(converted) => (converted.data_type, converted.varchar_name),
+        Err(refusal) => (result_type(operand).ok_or(refusal)?, None),
     };
     let widened = node_kind(operand).is_some_and(|(kind, call)| {
         kind == FUNCTION_KIND && WIDENING_DATE_ADDS.contains(&call_name(call).as_str())
@@ -1401,8 +1460,11 @@ pub(crate) fn type_name(operand: &Value, site: Site<'_>) -> Result<Emitted, Refu
                 .values()
                 .any(|child| node_kind(child).is_some_and(|(kind, _)| kind == NULL_KIND))
         });
-    let name = match data_type {
-        SnowflakeType::Varchar | SnowflakeType::SemiStructured => {
+    let mut name = match data_type {
+        SnowflakeType::Varchar => varchar_name.ok_or_else(|| {
+            refuse("SYSTEM$TYPEOF of VARCHAR, whose length or kind is not tracked".to_owned())
+        })?,
+        SnowflakeType::SemiStructured => {
             return Err(refuse(format!(
                 "SYSTEM$TYPEOF of {data_type}, whose length or kind is not tracked"
             )));
@@ -1423,13 +1485,21 @@ pub(crate) fn type_name(operand: &Value, site: Site<'_>) -> Result<Emitted, Refu
         }
         _ => data_type.to_string(),
     };
+    let suffix = match data_type {
+        SnowflakeType::Varchar => Some("[LOB]"),
+        SnowflakeType::Float => Some("[DOUBLE]"),
+        _ => None,
+    };
+    if let Some(suffix) = suffix {
+        name.push_str(suffix);
+    }
     let text = string_literal(&name, log);
     let sql = match aggregated {
         true => format!("(CASE WHEN count(*) >= 0 THEN {text} END)"),
         false => text,
     };
     Ok(Emitted {
-        suffixed: true,
+        suffixed: suffix.is_none(),
         ..Emitted::new(sql, SnowflakeType::Varchar)
     })
 }
