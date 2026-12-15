@@ -492,6 +492,22 @@ def test_given_a_project_folder_when_converting_then_its_sources_and_settings_ap
     "test_case",
     (
         AllowTestCase(
+            description="all allows a difference refused by default",
+            options=ConvertOptions(no_config=True, schema=SCHEMA, allow={"all": True}),
+            expected_converted=True,
+            expected_help=None,
+            expected_allowed_by="the allow option",
+        ),
+        AllowTestCase(
+            description="a named refusal wins over all",
+            options=ConvertOptions(
+                no_config=True, schema=SCHEMA, allow={"hash": False, "all": True}
+            ),
+            expected_converted=False,
+            expected_help="hash = false under the allow option refuses it",
+            expected_allowed_by=None,
+        ),
+        AllowTestCase(
             description="refused by default, help names the configuration's [allow]",
             options=ConvertOptions(no_config=True, schema=SCHEMA),
             expected_converted=False,

@@ -18,7 +18,7 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::{
     calls_volatile, convert_expression, convert_held,
 };
 use crate::snowflake::conversion::_helpers::queries::query::convert_query;
-use crate::snowflake::conversion::_helpers::support::divergence::diverge;
+use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
@@ -26,8 +26,8 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    BETWEEN, EXISTS, IN_LIST, IN_SUBQUERY, IS_NULL, NOT_IN_SUBQUERY, TUPLE_IN_MINIMUM_VALUES,
-    TUPLE_KIND, VARIANT_EQUALITY, VARIANT_HELD_UNREAD,
+    BETWEEN, EXISTS, IN_LIST, IN_SUBQUERY, IS_NULL, NOT_IN_CONSTANT_SET, NOT_IN_NULLABLE,
+    NOT_IN_SUBQUERY, TUPLE_IN_MINIMUM_VALUES, TUPLE_KIND, VARIANT_EQUALITY, VARIANT_HELD_UNREAD,
 };
 
 fn negated(payload: &serde_json::Map<String, Value>, keyword: &str) -> String {
@@ -309,7 +309,10 @@ fn in_subquery(
         Some(("subquery", inner)) => inner.get("this").unwrap_or(query),
         _ => query,
     };
-    if negated && has_constant_branch(query) {
+    if negated
+        && has_constant_branch(query)
+        && !allows(site.context, NOT_IN_CONSTANT_SET, &construct)
+    {
         return Err(outside_conditions(
             construct,
             "NOT IN a set operation with a branch without FROM, which recordings show \
@@ -329,7 +332,11 @@ fn in_subquery(
             "IN needs a one-column subquery".to_owned(),
         ));
     };
-    if negated && !site.placement.filter && !column.not_null {
+    if negated
+        && !site.placement.filter
+        && !column.not_null
+        && !allows(site.context, NOT_IN_NULLABLE, &construct)
+    {
         return Err(outside_conditions(
             construct,
             "NOT IN outside WHERE or paired with another NOT IN by OR needs a subquery proven \

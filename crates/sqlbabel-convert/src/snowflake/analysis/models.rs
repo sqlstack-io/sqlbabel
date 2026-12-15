@@ -1,6 +1,6 @@
 //! Pipeline results.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::snowflake::conversion::models::Converted;
 use serde::Serialize;
@@ -29,6 +29,8 @@ pub struct ConversionChoices {
     pub config_file: Option<String>,
     /// The configuration's `[allow]` with the caller's allowances over it: known differences allowed (`true`) or refused (`false`).
     pub allow: BTreeMap<String, bool>,
+    /// File choices that the caller did not override, for diagnostics with mixed sources.
+    pub file_choices: BTreeSet<String>,
     /// Where help and reports say the allowances are set, such as `[testing.local] allow in project.toml`; the configuration file's `[allow]` when absent.
     pub allow_location: Option<String>,
     /// Refuse every known difference.

@@ -28,6 +28,11 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 | [TIMESTAMP_TZ source columns are trusted to hold their declared offset](#declared_offset) | `declared_offset` | allowed |
 | [Results that depend on the session time zone need UTC](#session_timezone_utc) | `session_timezone_utc` | allowed |
 | [CONVERT_TIMEZONE reads a region name by DuckDB's tz database release](#zone_rules) | `zone_rules` | allowed |
+| [NOT IN can drop rows when a set branch has no FROM](#not_in_constant_set) | `not_in_constant_set` | refused |
+| [NOT IN can return a result where Snowflake rejects the query](#not_in_nullable) | `not_in_nullable` | refused |
+| [FLOAT aggregates can change with the order of addition](#float_sum_any_order) | `float_sum_any_order` | refused |
+| [ARRAY_AGG can return a different order](#array_agg_any_order) | `array_agg_any_order` | refused |
+| [LISTAGG can return a different order](#listagg_any_order) | `listagg_any_order` | refused |
 | [HASH gives a different value in DuckDB](#hash) | `hash` | refused |
 | [CURRENT_DATE and CURRENT_TIMESTAMP read DuckDB's clock](#current_time) | `current_time` | allowed |
 | [ANY_VALUE may return another of the group's values](#any_value_choice) | `any_value_choice` | allowed |
@@ -87,6 +92,46 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 - **What differs:** Snowflake reads a region name such as Asia/Tokyo by the rules of its own tz database release, and DuckDB by the release its ICU carries. Releases change a region's rules when its government changes them.
 - **Fine when:** Every zone is UTC or another name always at offset zero, or the region's rules for the instants the query reads are the same in both releases, as they are for most regions.
 - **Wrong when:** A region changed its rules between the two releases, such as America/Havana from 2026-11-01: DuckDB returns a value an hour or more from Snowflake's, with no error.
+
+### `not_in_constant_set`
+
+**NOT IN can drop rows when a set branch has no FROM.** Refused by default.
+
+- **What differs:** DuckDB propagates a NULL that Snowflake can ignore in a set operation with a branch without FROM.
+- **Fine when:** The set contains no NULLs.
+- **Wrong when:** A nonmatching value yields NULL instead of TRUE, with no error.
+
+### `not_in_nullable`
+
+**NOT IN can return a result where Snowflake rejects the query.** Refused by default.
+
+- **What differs:** Snowflake can reject a NOT IN subquery with error 2031 when it cannot prove that the column excludes NULLs.
+- **Fine when:** Snowflake accepts the subquery and both engines apply the same NULL rules.
+- **Wrong when:** DuckDB returns rows for a query Snowflake rejects, with no error.
+
+### `float_sum_any_order`
+
+**FLOAT aggregates can change with the order of addition.** Refused by default.
+
+- **What differs:** DuckDB uses its own addition order for FLOAT sums and averages and its own calculation for variance, standard deviation and covariance. More than the last digit can change.
+- **Fine when:** The result does not depend on the order of addition.
+- **Wrong when:** A threshold comparison or HAVING filter flips, or grouping or joining on a FLOAT total changes row counts, with no error.
+
+### `array_agg_any_order`
+
+**ARRAY_AGG can return a different order.** Refused by default.
+
+- **What differs:** DuckDB can return array elements in a different order without WITHIN GROUP or when order keys tie.
+- **Fine when:** The result does not depend on the order of tied or unordered values.
+- **Wrong when:** Reading an element by position can return another value, with no error.
+
+### `listagg_any_order`
+
+**LISTAGG can return a different order.** Refused by default.
+
+- **What differs:** DuckDB can concatenate different strings in a different order when WITHIN GROUP keys tie.
+- **Fine when:** The result does not depend on the order of tied or unordered values.
+- **Wrong when:** Comparing the joined string can select different rows, with no error.
 
 ### `hash`
 

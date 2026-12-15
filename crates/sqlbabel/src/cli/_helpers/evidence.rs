@@ -1,5 +1,8 @@
 //! Loading the evidence policy and cases for evidence commands, and the caller's conversion choices.
 
+use crate::cli::constants::ALLOW_OPTION;
+use sqlbabel_policy::config::constants::{ALLOW_ALL, ALLOW_DIFFERENCES_FLAG};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use sqlbabel_convert::snowflake::analysis::models::ConversionChoices;
@@ -54,17 +57,38 @@ pub(crate) fn conversion_choices(
     arguments: &PolicyArguments,
     (config, config_file): (&UserConfig, Option<&Path>),
 ) -> ConversionChoices {
+    let (allow, location) = allowances(arguments, config.allow.clone());
     ConversionChoices {
         config_file: config_file.map(|path| path.display().to_string()),
-        allow: config
+        file_choices: config
             .allow
-            .iter()
-            .chain(&arguments.allow)
-            .map(|(name, allowed)| (name.clone(), *allowed))
+            .keys()
+            .filter(|name| !arguments.allow_differences && !arguments.allow.contains_key(*name))
+            .cloned()
             .collect(),
-        allow_location: arguments.allow_location.clone(),
+        allow,
+        allow_location: location,
         strict: arguments.strict,
         python_runtime: arguments.python_runtime || config.project.python_runtime,
         max_call_depth: arguments.parse.max_call_depth,
     }
+}
+
+/// A command-line wildcard replaces the file. API choices override only the names supplied.
+pub(crate) fn allowances(
+    arguments: &PolicyArguments,
+    mut allow: BTreeMap<String, bool>,
+) -> (BTreeMap<String, bool>, Option<String>) {
+    if arguments.allow_differences {
+        return (
+            BTreeMap::from([(ALLOW_ALL.to_owned(), true)]),
+            Some(ALLOW_DIFFERENCES_FLAG.to_owned()),
+        );
+    }
+    allow.extend(arguments.allow.clone());
+    let location = arguments
+        .allow_location
+        .clone()
+        .or_else(|| (!arguments.allow.is_empty()).then(|| ALLOW_OPTION.to_owned()));
+    (allow, location)
 }
