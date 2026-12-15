@@ -137,7 +137,6 @@ VARIANT_EXTREME_DIVERGENCES: dict[str, str] = {
 }
 VARIANT_SPELLING_DIVERGENCE: str = "json_fidelity"
 VARIANT_AGGREGATED_DIVERGENCES: dict[str, str] = {
-    "date": "variant_typed_values",
     "ntz": "variant_typed_values",
 }
 ZONED_SUBMICRO_COMPARISONS: frozenset[str] = frozenset(
