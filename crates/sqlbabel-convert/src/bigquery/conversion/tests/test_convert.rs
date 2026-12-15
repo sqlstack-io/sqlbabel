@@ -236,6 +236,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT (CASE WHEN NOT ((TIMESTAMP '9999-12-31 00:00:00' + to_months(1)) BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') OR NOT (((TIMESTAMP '9999-12-31 00:00:00' + to_months(1)) + to_days(-40)) BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') THEN error('Overflow: date or time value out of BigQuery''s range') ELSE (CASE WHEN NOT ((TIMESTAMP '9999-12-31 00:00:00' + INTERVAL '1 months -40 days') BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') THEN error('Overflow: date or time value out of BigQuery''s range') ELSE (TIMESTAMP '9999-12-31 00:00:00' + INTERVAL '1 months -40 days') END) END) AS \"r\"",
         },
         ConvertTestCase {
+            description: "casting a duration keeps calendar fields separate from elapsed microseconds",
+            query: "SELECT CAST('P1M-2DT-0.5S' AS INTERVAL) AS r",
+            expected_select: "to_months(v['months']::INT) + to_days(v['days']::INT) + to_microseconds(v['micros']::BIGINT)",
+        },
+        ConvertTestCase {
             description: "YEAR TO SECOND keeps months, days and time apart, each section signed on its own",
             query: "SELECT INTERVAL '1-2 -3 4:5:6.7' YEAR TO SECOND AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT INTERVAL '14 months -3 days 04:05:06.7' AS \"r\"",
@@ -1025,8 +1030,8 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "BigQuery casts no STRING to JSON",
         },
         RefuseTestCase {
-            description: "a STRING cast to INTERVAL names the INTERVAL type's cast key",
-            query: "SELECT CAST(CAST(x1 AS STRING) AS INTERVAL) AS r FROM input ORDER BY ordinal",
+            description: "a STRING SAFE_CAST to INTERVAL names the INTERVAL type's cast key",
+            query: "SELECT SAFE_CAST(CAST(x1 AS STRING) AS INTERVAL) AS r FROM input ORDER BY ordinal",
             expected_construct: "cast:INTERVAL",
             expected_reason: "no rule casts STRING to INTERVAL",
         },
