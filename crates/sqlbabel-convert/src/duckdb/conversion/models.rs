@@ -52,6 +52,8 @@ pub enum DuckdbType {
     Null,
     /// A list of one scalar element type, which BigQuery holds as an ARRAY; BigQuery holds no array of arrays.
     List(Element),
+    /// A list of anonymous pairs. Neither field need have the other's type.
+    Pairs(Element, Element),
     /// A STRUCT of scalar fields, whose names and types the value carries in `Emitted::fields`.
     Struct,
     /// A fixed-size array, such as `DOUBLE[3]`: every value holds `size` elements of one scalar type, which BigQuery holds as an ARRAY of that length.
@@ -90,7 +92,7 @@ impl Element {
             DuckdbType::Interval => (13, 0, 0),
             DuckdbType::Null => (14, 0, 0),
             DuckdbType::Uuid => (15, 0, 0),
-            DuckdbType::List(_) | DuckdbType::Array { .. } | DuckdbType::Struct => return None,
+            DuckdbType::List(_) | DuckdbType::Pairs(..) | DuckdbType::Array { .. } | DuckdbType::Struct => return None,
         };
         Some(Self(u32::from_be_bytes([0, tag, a, b])))
     }
@@ -165,6 +167,7 @@ impl DuckdbType {
             Self::Interval => "INTERVAL".to_owned(),
             Self::Null => "NULL".to_owned(),
             Self::List(element) => format!("{}[]", element.get().name()),
+            Self::Pairs(a, b) => format!("STRUCT({}, {})[]", a.get().name(), b.get().name()),
             Self::Array { element, size } => format!("{}[{size}]", element.get().name()),
             Self::Struct => "STRUCT".to_owned(),
         }
@@ -208,6 +211,7 @@ impl DuckdbType {
                 _ => "ARRAY<INT64>",
             },
             Self::Struct => "STRUCT",
+            Self::Pairs(..) => "ARRAY<STRUCT>",
         }
     }
 

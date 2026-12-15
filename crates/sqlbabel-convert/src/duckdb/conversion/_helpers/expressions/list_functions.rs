@@ -190,6 +190,11 @@ pub(crate) fn list_function(
         return Some(converted);
     }
     let converted = match (name, args) {
+        ("list_zip", [left, right]) => zipped(left, right, false, site),
+        ("list_zip", [left, right, flag]) => match flag.constant {
+            Some(Constant::Bool(truncate)) => zipped(left, right, truncate, site),
+            _ => Err(refused_function(name, "only a constant boolean truncate flag is supported".to_owned())),
+        },
         ("list_value" | "list_pack" | "unpivot_list", args) => listed(name, args, site),
         ("array_value", [_, ..]) => listed(name, args, site).map(|list| match list.data_type {
             DuckdbType::List(element) => Emitted {
@@ -269,6 +274,25 @@ pub(crate) fn list_function(
         _ => return None,
     };
     Some(converted)
+}
+
+/// Drive the pair offsets from the longer list (shorter when truncating), without
+/// generating a separate array of indices. A NULL list contributes no positions.
+fn zipped(left: &Emitted, right: &Emitted, truncate: bool, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (DuckdbType::List(a), DuckdbType::List(b)) = (left.data_type, right.data_type) else {
+        return Err(refused_function("list_zip", "expected two lists".to_owned()));
+    };
+    let _rule = site.log.rule(LIST_RULE);
+    let rows = Rows::at(site);
+    let o = &rows.position;
+    let pair = format!("({}[SAFE_OFFSET({o})], {}[SAFE_OFFSET({o})])", left.operand(), right.operand());
+    let data_type = DuckdbType::Pairs(a, b);
+    let comparison = if truncate { "<=" } else { ">=" };
+    let sql = format!(
+        "IF(IFNULL(ARRAY_LENGTH({}), 0) {comparison} IFNULL(ARRAY_LENGTH({}), 0), {}, {})",
+        left.sql, right.sql, rows.array(left, &pair, "", data_type).sql, rows.array(right, &pair, "", data_type).sql
+    );
+    Ok(never(computed(sql, data_type, true)))
 }
 
 /// `length(list)`: its number of elements, NULLs among them.
