@@ -646,6 +646,21 @@ fn given_ordered_array_agg_when_rows_tie_on_its_keys_then_only_equal_tied_values
 fn given_arrays_built_with_sql_nulls_when_sizing_them_then_undefined_elements_count() {
     let test_cases = [
         FirstValueTestCase {
+            description: "a compact array compared with an empty array keeps its values",
+            sql: "SELECT NULLIF(ARRAY_CONSTRUCT_COMPACT('a'), ARRAY_CONSTRUCT()) AS v",
+            expected_outcome: Ok(r#"["a"]"#),
+        },
+        FirstValueTestCase {
+            description: "an array emptied by compaction becomes SQL NULL",
+            sql: "SELECT NULLIF(ARRAY_CONSTRUCT_COMPACT(NULL), ARRAY_CONSTRUCT()) IS NULL AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "comparing array elements still needs a type-aware comparison",
+            sql: "SELECT NULLIF(ARRAY_CONSTRUCT(1), ARRAY_CONSTRUCT(1)) AS v",
+            expected_outcome: Err("comparing VARIANT with VARIANT"),
+        },
+        FirstValueTestCase {
             description: "ARRAY_APPEND of a SQL NULL adds one element",
             sql: "SELECT ARRAY_SIZE(ARRAY_APPEND(SPLIT('a,b', ','), NULL::NUMBER)) AS v",
             expected_outcome: Ok("3"),

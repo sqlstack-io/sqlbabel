@@ -70,6 +70,31 @@ fn given_a_conditional_object_when_flattened_then_float_keys_keep_their_exact_te
 fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snowflake_json() {
     let test_cases = [
         FirstValueTestCase {
+            description: "a FLOAT read from a held object is present",
+            sql: "SELECT OBJECT_CONSTRUCT_KEEP_NULL('n',1.5::FLOAT):n IS NULL AS v",
+            expected_outcome: Ok("false"),
+        },
+        FirstValueTestCase {
+            description: "a missing field is SQL NULL, a retained null is JSON null",
+            sql: "WITH t AS (SELECT OBJECT_CONSTRUCT_KEEP_NULL('n',1.5::FLOAT,'k',NULL) AS o) SELECT o:missing IS NULL AND GET(o,'k') IS NOT NULL AND IS_NULL_VALUE(o:k) AS v FROM t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a computed object key preserves a whole-valued FLOAT's type",
+            sql: "SELECT TYPEOF(GET(OBJECT_CONSTRUCT('n',2::FLOAT),column1)) AS v FROM VALUES ('n')",
+            expected_outcome: Ok("DOUBLE"),
+        },
+        FirstValueTestCase {
+            description: "a computed subscript keeps the FLOAT through a projection",
+            sql: "WITH t AS (SELECT ARRAY_CONSTRUCT(2,1.5::FLOAT)[column1] AS n FROM VALUES (1)) SELECT TO_JSON(n) AS v FROM t",
+            expected_outcome: Ok("1.500000000000000e+00"),
+        },
+        FirstValueTestCase {
+            description: "an out-of-range computed index gives SQL NULL",
+            sql: "SELECT GET(ARRAY_CONSTRUCT(1.5::FLOAT),column1) IS NULL AS v FROM VALUES (1)",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "an array holding a FLOAT is written with the double as %.15e",
             sql: "SELECT ARRAY_CONSTRUCT(1.5::FLOAT, 2) AS v",
             expected_outcome: Ok("[1.500000000000000e+00,2]"),

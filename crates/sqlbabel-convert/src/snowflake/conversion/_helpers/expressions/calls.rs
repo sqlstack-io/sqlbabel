@@ -51,7 +51,9 @@ use crate::snowflake::conversion::_helpers::expressions::periods::period_call;
 use crate::snowflake::conversion::_helpers::expressions::project_functions::{
     override_call, project_call,
 };
-use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+use crate::snowflake::conversion::_helpers::expressions::scalar::{
+    calls_volatile, convert_expression,
+};
 use crate::snowflake::conversion::_helpers::expressions::semi_structured::{
     parse_json, variant_get, variant_inspect,
 };
@@ -504,11 +506,29 @@ fn least_greatest(
     Ok(Emitted::new(sql, target))
 }
 
+/// Array constructors write an empty array exactly as `[]`, so testing for it compares no elements.
 fn nullif(left: &Value, right: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = function_construct("NULLIF");
     let _rule = site.context.log.rule(NULLIF);
+    let array = |node: &Value| {
+        let call = node.get("function")?.as_object()?;
+        let name = call.get("name")?.as_str()?.to_ascii_uppercase();
+        (matches!(name.as_str(), "ARRAY_CONSTRUCT" | "ARRAY_CONSTRUCT_COMPACT")
+            && !site.context.schema.functions.contains_key(&name)
+            && !site.context.options.overrides.contains_key(&name))
+        .then(|| list(call, "args").len())
+    };
+    let empty_test =
+        array(right) == Some(0) && array(left).is_some() && !calls_volatile(left, site.context);
     let left = convert_expression(left, site)?;
     let right = convert_expression(right, site)?;
+    if empty_test {
+        return Ok(Emitted {
+            sql: format!("NULLIF({}, {})", left.sql, right.sql),
+            not_null: false,
+            ..left
+        });
+    }
     comparable(left.clone(), right.clone(), &construct, site.context)?;
     let (branches, target) = unified(&[left, right], &construct, site.context)?;
     Ok(Emitted::new(

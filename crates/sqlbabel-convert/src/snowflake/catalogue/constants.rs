@@ -520,7 +520,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NULLIF,
         constructs: &["fn:NULLIF"],
-        conditions: "Arguments unify to a comparable type.",
+        conditions: "Arguments unify to a comparable type, or a nonvolatile JSON-held ARRAY_CONSTRUCT or ARRAY_CONSTRUCT_COMPACT is compared with an empty array from either constructor.",
         failures: &[],
     },
     RuleSpec {
