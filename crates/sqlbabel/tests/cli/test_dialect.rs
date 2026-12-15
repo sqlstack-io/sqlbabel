@@ -855,6 +855,20 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
+            description: "USING refuses implicit geography equality by default",
+            sql: "WITH input AS (SELECT ST_GEOGPOINT(1, 2) AS p) SELECT 1 AS r FROM input a JOIN input b USING (p)",
+            flags: &["--dialect", "bigquery"],
+            mention: "SBL0003",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "geography_as_text cannot compare geography keys implicitly in USING",
+            sql: "WITH input AS (SELECT ST_GEOGPOINT(1, 2) AS p) SELECT 1 AS r FROM input a JOIN input b USING (p)",
+            flags: &["--dialect", "bigquery", "--allow-differences"],
+            mention: "BigQuery does not compare GEOGRAPHY keys",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
             description: "BigQuery converts with the BigQuery rules and relies on no difference",
             sql: "SELECT CAST(0.1 + 0.2 AS STRING) AS r",
             flags: &["--dialect", "bigquery", "--strict"],
