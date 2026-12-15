@@ -133,6 +133,9 @@ pub(crate) fn lateral_flatten(
             sourced: input.sourced,
             holding: match (*data_type, input.is_variant_held()) {
                 (SnowflakeType::SemiStructured, true) => Holding::Variant,
+                (SnowflakeType::SemiStructured, false) if input.held == Holding::Xml => {
+                    Holding::Xml
+                }
                 _ => Holding::Json,
             },
             unordered: input.unordered && FLATTEN_ORDERED_COLUMNS.contains(column),

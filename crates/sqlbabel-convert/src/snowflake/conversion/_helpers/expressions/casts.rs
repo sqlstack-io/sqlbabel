@@ -53,7 +53,7 @@ use crate::snowflake::conversion::_helpers::expressions::semi_structured::{
 };
 use crate::snowflake::conversion::_helpers::expressions::temporal::{
     is_temporal, literal_date, proven_time_text, temporal_cast, time_submicro, timestamp_literal,
-    zoned_literal_utc,
+    zoned_literal_clock,
 };
 use crate::snowflake::conversion::_helpers::expressions::variants::{to_variant, written_array};
 use crate::snowflake::conversion::_helpers::support::declared::rely_on_declared;
@@ -254,7 +254,14 @@ pub(crate) fn convert_cast(
         return Ok(Emitted::new(sql, target.data_type));
     }
     let sql = cast_sql(&operand, target, trying, (site.context, &construct)).map_err(refuse)?;
+    let literal_clock = match (operand.data_type, target.data_type) {
+        (SnowflakeType::Null, SnowflakeType::TimestampTz { precision }) => {
+            Some(cast("NULL", SnowflakeType::TimestampNtz { precision }, log).map_err(refuse)?)
+        }
+        _ => None,
+    };
     Ok(Emitted {
+        literal_clock,
         utc_offset: zoned_in_utc((operand.data_type, operand.utc_offset), target.data_type),
         declared: operand.declared.clone(),
         not_null: (operand.not_null || operand.literal.is_some()) && !trying,
@@ -288,6 +295,13 @@ fn cast_sql(
 ) -> Result<String, String> {
     let log = context.log;
     let to = target.data_type;
+    let local = match to {
+        SnowflakeType::Date | SnowflakeType::TimestampNtz { .. } if !trying => {
+            operand.local_literal()
+        }
+        _ => None,
+    };
+    let operand = local.as_ref().unwrap_or(operand);
     match (operand.data_type, to, &operand.literal) {
         (SnowflakeType::Null, _, _) => {
             let _rule = cast_rule(CAST_SAME_TYPE, log);
@@ -438,17 +452,17 @@ fn cast_sql(
             )
         }
         (SnowflakeType::TimestampTz { precision }, SnowflakeType::Time { precision: 9 }, _)
-            if operand.utc_offset =>
+            if operand.utc_offset || (!trying && operand.literal_clock.is_some()) =>
         {
             let _rule = cast_rule(CAST_UTC_ZONED, log);
             let _time = log.rule(TIMESTAMP_TIME_RULE);
             rely_on_declared(&operand.declared, construct, context)
                 .map_err(|refusal| refusal.reason)?;
-            Ok(timestamp_time(
-                &utc_wall_time(&operand.sql, log),
-                precision > MICROSECOND_DIGITS,
-                log,
-            ))
+            let clock = operand
+                .literal_clock
+                .clone()
+                .unwrap_or_else(|| utc_wall_time(&operand.sql, log));
+            Ok(timestamp_time(&clock, precision > MICROSECOND_DIGITS, log))
         }
         (
             SnowflakeType::TimestampTz { precision },
@@ -994,12 +1008,21 @@ pub(crate) fn zoned_text(
     let log = context.log;
     let zoned = matches!(to, SnowflakeType::TimestampTz { .. });
     if let Some(Literal::Text(text)) = &operand.literal
-        && let Some(utc) = zoned_literal_utc(text)
+        && let Some((utc, clock)) = zoned_literal_clock(text)
     {
         let _rule = cast_rule(CAST_TEXT_LITERAL, log);
         let sql = timestamp_literal(text, to, (context, construct))?;
+        let literal_clock = match (to, clock) {
+            (SnowflakeType::TimestampTz { precision }, Some(local)) => Some(timestamp_literal(
+                local,
+                SnowflakeType::TimestampNtz { precision },
+                (context, construct),
+            )?),
+            _ => None,
+        };
         return Ok(Emitted {
             utc_offset: zoned && utc,
+            literal_clock,
             ..Emitted::new(sql, to)
         });
     }

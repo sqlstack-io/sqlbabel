@@ -470,6 +470,31 @@ pub const OBJECT_CONSTANT_KIND: &str = "map_func";
 pub const ARRAY_LITERAL_KIND: &str = "array_func";
 /// A call to a scalar project function.
 pub const PROJECT_FUNCTION_CALL: &str = "rule.project_function_call";
+/// Python runtime XML functions, returning text in DuckDB.
+pub const XML_RULE: &str = "rule.xml";
+/// XML parsing is the only XML operation that raises for malformed documents.
+pub const XML_SPEC: crate::snowflake::conversion::models::RuleSpec =
+    crate::snowflake::conversion::models::RuleSpec {
+        id: XML_RULE,
+        constructs: &["fn:CHECK_XML", "fn:PARSE_XML", "fn:XMLGET"],
+        conditions: "Python runtime. An XML document in text, with optional auto-conversion disabled, or a child element by tag and zero-based instance. Document type declarations are unsupported.",
+        failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
+            kind: sqlbabel_diagnostics::failures::models::ErrorKind::XmlParse,
+            snowflake: &[sqlbabel_diagnostics::failures::constants::XML_NOT_PARSED],
+        }],
+    };
+pub const XML_CHECK: &str = "__SQLBABEL_CHECK_XML";
+pub const XML_PARSE: &str = "__SQLBABEL_PARSE_XML";
+pub const XML_GET: &str = "__SQLBABEL_XMLGET";
+pub const XML_TEXT: &str = "__SQLBABEL_XML_TEXT";
+pub const XML_JSON: &str = "__SQLBABEL_XML_JSON";
+pub const XML_SIGNATURES: &[(&str, &[&str])] = &[
+    (XML_CHECK, &["VARCHAR"]),
+    (XML_PARSE, &["VARCHAR", "BOOLEAN"]),
+    (XML_GET, &["VARCHAR", "VARCHAR", "BIGINT"]),
+    (XML_TEXT, &["VARCHAR"]),
+    (XML_JSON, &["VARCHAR"]),
+];
 /// The relation a SQL function body reads its parameters from.
 pub const PARAMETERS_RELATION: &str = "__SQLBABEL_PARAMETERS";
 /// The alias of a converted function body in its macro.
@@ -585,6 +610,8 @@ pub const DATE_PARTS: &[(&str, u8)] = &[
     ("NANOSECOND", 9),
     ("EPOCH_SECOND", 18),
     ("EPOCH_MILLISECOND", 38),
+    ("EPOCH_MICROSECOND", 38),
+    ("EPOCH_NANOSECOND", 38),
 ];
 /// LEAST and GREATEST.
 pub const LEAST_GREATEST: &str = "rule.least_greatest";
@@ -776,6 +803,8 @@ pub const EQUALITY_KIND: &str = "eq";
 pub const METHOD_CALL_KIND: &str = "method_call";
 /// The call the RLIKE operator is converted as, proven by recorded RLIKE and REGEXP_LIKE pairs.
 pub const REGEXP_LIKE_NAME: &str = "REGEXP_LIKE";
+/// The replacement call whose delimited spans and replacement references have recorded semantics.
+pub const REGEXP_REPLACE_NAME: &str = "REGEXP_REPLACE";
 /// The node kind of an aggregate call.
 pub const AGGREGATE_CALL_KIND: &str = "aggregate_function";
 /// The node kinds holding expressions that do not aggregate the query around them: a window, a subquery, and the query of `IN (SELECT ...)`.

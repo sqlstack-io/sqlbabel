@@ -104,6 +104,11 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::InvalidArgument),
         },
         DuckdbMessageTestCase {
+            description: "a required field missing from a strict JSON transform",
+            message: r#"Invalid Input Error: Object {} does not have key "a""#.to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
             description: "a vector function given a NULL element",
             message: "Invalid Input Error: \"<->\": left argument can not contain NULL values".to_owned(),
             expected_failure: untagged(ErrorKind::InvalidArgument),

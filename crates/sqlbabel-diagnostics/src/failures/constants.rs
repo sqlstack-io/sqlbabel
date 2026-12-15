@@ -83,6 +83,11 @@ pub const DIVISION_BY_ZERO: SnowflakeCode = SnowflakeCode {
     errno: 100_051,
     sqlstate: "22012",
 };
+/// Error parsing XML.
+pub const XML_NOT_PARSED: SnowflakeCode = SnowflakeCode {
+    errno: 100_100,
+    sqlstate: "22P02",
+};
 /// Error parsing JSON.
 pub const JSON_NOT_PARSED: SnowflakeCode = SnowflakeCode {
     errno: 100_069,
@@ -242,6 +247,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (TIME_FORMAT_MISMATCH, ErrorKind::TimeText),
     (DIVISION_BY_ZERO, ErrorKind::DivisionByZero),
     (JSON_NOT_PARSED, ErrorKind::JsonParse),
+    (XML_NOT_PARSED, ErrorKind::XmlParse),
     (VARIANT_NOT_CAST, ErrorKind::VariantCast),
     (STRING_TOO_LONG, ErrorKind::StringTooLong),
     (NOT_AN_ARRAY_ARGUMENT, ErrorKind::InvalidArgument),
@@ -334,6 +340,7 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("JSON key cannot be NULL", ErrorKind::InvalidArgument),
+    ("} does not have key \"", ErrorKind::InvalidArgument),
     (
         "json_group_object key cannot be NULL",
         ErrorKind::InvalidArgument,
@@ -371,6 +378,7 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("Could not cast value", ErrorKind::NumericOverflow),
     ("Could not convert string", ErrorKind::NumberText),
     ("Malformed JSON", ErrorKind::JsonParse),
+    ("100100: Error parsing XML:", ErrorKind::XmlParse),
     ("Division by zero", ErrorKind::DivisionByZero),
     ("Unknown TimeZone", ErrorKind::InvalidArgument),
     ("Binder Error", ErrorKind::Compilation),

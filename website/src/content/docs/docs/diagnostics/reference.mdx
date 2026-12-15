@@ -22,6 +22,7 @@ renumbered. See [Reading diagnostics](/docs/diagnostics/overview/) for the outpu
 | [`SBL0007`](#sbl0007) | `session_parameters` | SQLBabel can't convert for these session settings |
 | [`SBL0008`](#sbl0008) | `divergence_refused` | This needs a known difference that isn't allowed |
 | [`SBL0009`](#sbl0009) | `unaliased_output_name` | This column needs an alias, because SQLBabel can't be sure of the name Snowflake gives it |
+| [`SBL0010`](#sbl0010) | `python_table_call` | SQLBabel can't isolate this Python table function's partitions |
 | [`SBL0101`](#sbl0101) | `input_too_large` | the input is larger than the parser accepts |
 | [`SBL0102`](#sbl0102) | `token_budget_exceeded` | the input has more tokens than the parser accepts |
 | [`SBL0103`](#sbl0103) | `nesting_depth_exceeded` | brackets nest deeper than the parser accepts |
@@ -211,6 +212,16 @@ Snowflake names an unaliased select item after its written text, upper-cased in 
 ```sh
 echo "SELECT 'café' || 'b'" | sqlbabel convert --no-config
 ```
+
+### SBL0010
+
+**SQLBabel can't isolate this Python table function's partitions** (`python_table_call`)
+
+The Python runtime reads the arguments before executing the converted SQL. Each partition must be available from the input alone, without references to outer rows.
+
+**Help:** use a CROSS JOIN with OVER (PARTITION BY ...) on one input relation
+
+**Example:** SELECT t.total FROM lines l CROSS JOIN TABLE(totals(l.qty)) t
 
 ## Input limits
 

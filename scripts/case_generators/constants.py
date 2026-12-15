@@ -585,8 +585,9 @@ FORMAT_TOKENS: tuple[str, ...] = (
     "SS",
     "AM",
 )
+ISO_DATE_FORMAT: str = "YYYY-MM-DD"
 DATE_FORMATS: tuple[TemporalFormat, ...] = (
-    TemporalFormat("iso", "YYYY-MM-DD"),
+    TemporalFormat("iso", ISO_DATE_FORMAT),
     TemporalFormat("day_first", "DD/MM/YYYY"),
     TemporalFormat("month_first", "MM/DD/YYYY"),
     TemporalFormat("compact", "YYYYMMDD"),
@@ -602,7 +603,7 @@ DATE_FORMATS: tuple[TemporalFormat, ...] = (
 SPELLED_DATE_FORMATS: frozenset[str] = frozenset(
     {
         "YYYYMMDD",
-        "YYYY-MM-DD",
+        ISO_DATE_FORMAT,
         "YYYY/MM/DD",
         "DD.MM.YY",
         "DD/MM/YYYY",

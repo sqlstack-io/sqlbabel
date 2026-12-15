@@ -72,15 +72,18 @@ pub(crate) fn far_timestamp(text: &str, to: SnowflakeType) -> Option<FarTimestam
     Some(FarTimestamp { future, micros })
 }
 
-/// For a zoned literal the literal path reads: whether its offset is zero and its date in range.
-pub(crate) fn zoned_literal_utc(text: &str) -> Option<bool> {
+/// A known UTC offset and the local spelling, when the clock fits a naive timestamp.
+pub(crate) fn zoned_literal_clock(text: &str) -> Option<(bool, Option<&str>)> {
     let parsed = parse_timestamp(text, true)?;
-    Some(
-        in_nanosecond_range(parsed.date)
-            && parsed
-                .offset
-                .is_none_or(|offset| ZERO_OFFSETS.contains(&offset_with_colon(offset).as_str())),
-    )
+    let in_range = in_nanosecond_range(parsed.date);
+    let utc = parsed
+        .offset
+        .is_none_or(|offset| ZERO_OFFSETS.contains(&offset_with_colon(offset).as_str()));
+    let clock = parsed
+        .offset
+        .filter(|_| in_range)
+        .map(|offset| &text[..text.len() - offset.len() - 1]);
+    Some((in_range && utc, clock))
 }
 
 /// The DuckDB SQL of a text literal cast to a timestamp type.

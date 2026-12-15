@@ -49,6 +49,9 @@ pub struct ColumnSpec<T: DialectType> {
     /// Whether the column holds SYSTEM$TYPEOF text whose plan-dependent storage suffix is still on.
     #[serde(skip)]
     pub suffixed: bool,
+    /// The proven VARCHAR declaration, including its width when specified.
+    #[serde(skip)]
+    pub varchar_name: Option<String>,
 }
 
 impl<T: DialectType> ColumnSpec<T> {
@@ -69,6 +72,7 @@ impl<T: DialectType> ColumnSpec<T> {
             declared_offsets: Vec::new(),
             widened: false,
             suffixed: false,
+            varchar_name: None,
         }
     }
 }
@@ -88,6 +92,8 @@ pub enum Holding {
     /// DuckDB `JSON`: values parsed from text, base-table columns, and builds without a FLOAT.
     #[default]
     Json,
+    /// XML content held in JSON, whose objects are XML elements.
+    Xml,
     /// A DuckDB `VARIANT` built from typed SQL scalars, FLOAT among them, which keeps their types.
     Variant,
     /// A column another model wrote from a VARIANT-held value, read back as JSON: types are lost.
