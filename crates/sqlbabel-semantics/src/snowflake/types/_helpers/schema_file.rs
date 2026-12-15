@@ -16,29 +16,26 @@ pub(crate) type RawColumns = Vec<RawColumn>;
 
 /// A name and Snowflake type pair, or an object with additional column facts.
 #[derive(Deserialize)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 pub(crate) enum RawColumn {
     Pair(String, String),
-    Described(RawDescribedColumn),
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct RawDescribedColumn {
-    name: String,
-    #[serde(rename = "type")]
-    type_name: String,
-    #[serde(default)]
-    typed_leaves: bool,
-    /// The caller verified this output on the data being read.
-    #[serde(default)]
-    not_null: bool,
-    /// A declaration alone gives no proof about the rows being read.
-    #[serde(default, rename = "declared_not_null")]
-    _declared_not_null: bool,
-    /// The offset every value of a TIMESTAMP_TZ source column holds: `+00:00` or `UTC`.
-    #[serde(default)]
-    offset: Option<String>,
+    /// Only a map can supply proof; a longer positional sequence is not a column pair.
+    Described {
+        name: String,
+        #[serde(rename = "type")]
+        type_name: String,
+        #[serde(default)]
+        typed_leaves: bool,
+        /// The caller verified this output on the data being read.
+        #[serde(default)]
+        not_null: bool,
+        /// A declaration alone gives no proof about the rows being read.
+        #[serde(default, rename = "declared_not_null")]
+        _declared_not_null: bool,
+        /// The offset every value of a TIMESTAMP_TZ source column holds: `+00:00` or `UTC`.
+        #[serde(default)]
+        offset: Option<String>,
+    },
 }
 
 /// The schema file: relations and functions, or relations alone as the top-level map.
@@ -129,13 +126,14 @@ pub(crate) fn typed_columns(
     for column in columns {
         let (name, type_name, typed_leaves, offset, not_null) = match column {
             RawColumn::Pair(name, type_name) => (name, type_name, false, None, false),
-            RawColumn::Described(column) => (
-                column.name,
-                column.type_name,
-                column.typed_leaves,
-                column.offset,
-                column.not_null,
-            ),
+            RawColumn::Described {
+                name,
+                type_name,
+                typed_leaves,
+                offset,
+                not_null,
+                ..
+            } => (name, type_name, typed_leaves, offset, not_null),
         };
         if not_null && relation.is_none() {
             return Err(format!("{name}: not_null requires a relation column"));

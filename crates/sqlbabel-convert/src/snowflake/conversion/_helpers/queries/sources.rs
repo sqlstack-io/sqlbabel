@@ -183,6 +183,10 @@ pub(crate) fn convert_from(
         relations.push(relation);
     }
     let mut cleared = 0;
+    if sources.len() > 1 || select.get("group_by").is_some_and(|group| !group.is_null()) {
+        clear_not_null(&mut relations);
+        cleared = relations.len();
+    }
     for join in list(select, "joins") {
         let before = events();
         let merging = RefCell::new(None);
@@ -202,9 +206,6 @@ pub(crate) fn convert_from(
         }
         clear_not_null(&mut relations[cleared..]);
         cleared = relations.len();
-    }
-    if select.get("group_by").is_some_and(|group| !group.is_null()) {
-        clear_not_null(&mut relations[cleared..]);
     }
     require_distinct_aliases(&relations)?;
     Ok((sql, relations))

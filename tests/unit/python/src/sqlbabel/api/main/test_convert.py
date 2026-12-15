@@ -392,6 +392,14 @@ def test_given_a_refusal_when_converting_then_the_diagnostic_is_typed(
             expected_message="the schema option is not a schema",
         ),
         FailureTestCase(
+            description="extra positional values cannot certify a column",
+            sql="SELECT 2 NOT IN (SELECT k FROM orders) AS v",
+            options=ConvertOptions(
+                no_config=True, schema={"ORDERS": [["K", "INTEGER", False, True]]}
+            ),
+            expected_message="must be .*two strings",
+        ),
+        FailureTestCase(
             description="a string cannot certify a non-null column",
             sql="SELECT 1",
             options=ConvertOptions(
@@ -563,6 +571,16 @@ def test_given_column_proofs_when_converting_not_in_then_only_checked_outputs_ar
             description="the declaration is not proof even after filtering NULLs",
             sql="WITH ids AS (SELECT declared_id AS id FROM orders WHERE declared_id IS NOT NULL) "
             f"SELECT column1 AS v{PROBES} WHERE {PAIRED}",
+            expected_refusal="2031",
+        ),
+        MembershipRefusalTestCase(
+            description="comma joins discard the same proof as explicit cross joins",
+            sql="SELECT 2 NOT IN (SELECT a.checked_id FROM orders a, orders b) AS v",
+            expected_refusal="2031",
+        ),
+        MembershipRefusalTestCase(
+            description="a correlated read cannot inherit proof from a comma join",
+            sql="SELECT 2 NOT IN (SELECT a.checked_id) AS v FROM orders a, orders b",
             expected_refusal="2031",
         ),
         MembershipRefusalTestCase(
