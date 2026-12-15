@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::casts::cast;
 use crate::bigquery::conversion::_helpers::expressions::conditionals::case;
 use crate::bigquery::conversion::_helpers::expressions::literals::{
-    boolean, float, literal, null, number, numeric,
+    boolean, float, literal, null, number, numeric, text_value,
 };
 use crate::bigquery::conversion::_helpers::expressions::operators::{
     arithmetic, between, bitwise, bitwise_not, comparison, division, logical, negated, not,
@@ -55,6 +55,15 @@ pub(crate) fn including_geography(node: &Value, site: Site<'_>) -> Result<Emitte
     };
     match kind {
         "column" => column(payload, site),
+        "parameter"
+            if field_text(payload, "style") == Some("DoubleAt")
+                && field_text(payload, "name")
+                    .is_some_and(|name| name.eq_ignore_ascii_case("time_zone")) =>
+        {
+            understood(payload, kind, &["style", "name"])?;
+            let _rule = site.log.rule(LITERAL_RULE);
+            Ok(text_value("UTC"))
+        }
         "literal" => {
             let _rule = site.log.rule(LITERAL_RULE);
             literal(payload, site.log)

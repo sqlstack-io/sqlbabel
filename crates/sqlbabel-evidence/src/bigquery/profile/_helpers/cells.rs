@@ -3,13 +3,14 @@
 use std::sync::Arc;
 
 use arrow::array::{
-    Array, ArrayRef, AsArray, BinaryArray, BooleanArray, Decimal128Array, Float64Array, Int64Array,
-    IntervalMonthDayNanoArray, ListArray, StringArray, StructArray, TimestampMicrosecondArray,
+    Array, ArrayRef, AsArray, BinaryArray, BooleanArray, Decimal128Array, Decimal256Array,
+    Float64Array, Int64Array, IntervalMonthDayNanoArray, ListArray, StringArray, StructArray,
+    TimestampMicrosecondArray,
 };
 use arrow::buffer::{NullBuffer, OffsetBuffer};
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
 use arrow::datatypes::{
-    DataType, Field, Fields, IntervalMonthDayNano, IntervalUnit, Schema, TimeUnit,
+    DataType, Field, Fields, IntervalMonthDayNano, IntervalUnit, Schema, TimeUnit, i256,
 };
 use arrow::record_batch::RecordBatch;
 use base64::Engine;
@@ -19,12 +20,12 @@ use sqlbabel_compare::comparison::models::{RecordedColumn, RecordedResult};
 use sqlbabel_compare::values::models::ResultSet;
 
 use crate::bigquery::profile::constants::{
-    ARRAY_START, BOOL_TYPE, BYTES_TYPE, DATE_TYPE, DATETIME_TYPE, FALSE_TEXT, FLOAT64_TYPE,
-    GEOGRAPHY_TYPE, INT64_TYPE, INTERVAL_FRACTION_DIGITS, INTERVAL_TYPE, JSON_TYPE, LIST_ITEM,
-    MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOS_PER_MICRO,
-    NUMERIC_PRECISION, NUMERIC_SCALE, NUMERIC_TYPE, RANGE_CLOSE, RANGE_FIELDS, RANGE_OPEN,
-    RANGE_SEPARATOR, RANGE_START, SECONDS_PER_MINUTE, SPECIAL_FLOATS, STRING_TYPE, STRUCT_START,
-    TIME_TYPE, TIMESTAMP_TYPE, TRUE_TEXT, UNBOUNDED_TEXT, UTC_ZONE,
+    ARRAY_START, BIGNUMERIC_TYPE, BOOL_TYPE, BYTES_TYPE, DATE_TYPE, DATETIME_TYPE, FALSE_TEXT,
+    FLOAT64_TYPE, GEOGRAPHY_TYPE, INT64_TYPE, INTERVAL_FRACTION_DIGITS, INTERVAL_TYPE, JSON_TYPE,
+    LIST_ITEM, MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR, MONTHS_PER_YEAR,
+    NANOS_PER_MICRO, NUMERIC_PRECISION, NUMERIC_SCALE, NUMERIC_TYPE, RANGE_CLOSE, RANGE_FIELDS,
+    RANGE_OPEN, RANGE_SEPARATOR, RANGE_START, SECONDS_PER_MINUTE, SPECIAL_FLOATS, STRING_TYPE,
+    STRUCT_START, TIME_TYPE, TIMESTAMP_TYPE, TRUE_TEXT, UNBOUNDED_TEXT, UTC_ZONE,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -38,6 +39,8 @@ enum Cells {
     Float64,
     /// `NUMERIC`: a decimal with at most nine digits after the point.
     Numeric,
+    /// A whole BIGNUMERIC returned by a direct integer projection.
+    WideInteger,
     /// `BOOL`: `true` or `false`.
     Bool,
     /// `BYTES`: standard base64.
@@ -80,7 +83,10 @@ pub(crate) fn cell_result(
     }
     let kinds: Vec<Shape> = columns
         .iter()
-        .map(|column| shape(&column.type_name))
+        .map(|column| match column.type_name.as_str() {
+            BIGNUMERIC_TYPE => Ok(Shape::Scalar(Cells::WideInteger)),
+            name => shape(name),
+        })
         .collect::<Result<_, _>>()
         .map_err(invalid)?;
     let fields: Vec<Field> = columns
@@ -405,6 +411,7 @@ fn data_type(kind: Cells) -> DataType {
         Cells::Int64 => DataType::Int64,
         Cells::Float64 => DataType::Float64,
         Cells::Numeric => DataType::Decimal128(NUMERIC_PRECISION, NUMERIC_SCALE),
+        Cells::WideInteger => DataType::Decimal256(39, 0),
         Cells::Bool => DataType::Boolean,
         Cells::Bytes => DataType::Binary,
         Cells::Date => DataType::Date32,
@@ -425,6 +432,11 @@ fn decoded(array: &dyn Array, kind: Cells) -> Result<ArrayRef, String> {
         Cells::Text => Arc::new(texts.clone()),
         Cells::Int64 => Arc::new(Int64Array::from(each(texts, int64)?)),
         Cells::Float64 => Arc::new(Float64Array::from(each(texts, float64)?)),
+        Cells::WideInteger => Arc::new(
+            Decimal256Array::from(each(texts, wide_integer)?)
+                .with_precision_and_scale(39, 0)
+                .map_err(|error| error.to_string())?,
+        ),
         Cells::Numeric => Arc::new(
             Decimal128Array::from(each(texts, numeric)?)
                 .with_precision_and_scale(NUMERIC_PRECISION, NUMERIC_SCALE)
@@ -458,6 +470,20 @@ fn each<T>(
         .iter()
         .map(|cell| cell.map(read).transpose())
         .collect()
+}
+
+/// BigQuery's signed 256-bit significand has 38 fractional places.
+fn wide_integer(text: &str) -> Result<i256, String> {
+    let invalid = || format!("not a whole BIGNUMERIC: {text}");
+    let value = text.parse::<i256>().map_err(|_| invalid())?;
+    if value.to_string() != text
+        || value
+            .checked_mul(i256::from_i128(10_i128.pow(38)))
+            .is_none()
+    {
+        return Err(invalid());
+    }
+    Ok(value)
 }
 
 /// An `INT64` cell.

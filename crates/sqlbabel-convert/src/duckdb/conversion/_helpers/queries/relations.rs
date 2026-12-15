@@ -15,7 +15,9 @@ use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{DEFAULT_CATALOG, RECURSION_DIVERGENCE};
+use crate::duckdb::conversion::constants::{
+    DEFAULT_CATALOG, RECURSION_DIVERGENCE, SAMPLE_DIFFERENT_ROWS,
+};
 use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType, Emitted, Field};
 
 /// The clauses a recursive CTE's first term may not hold, which would bind to the whole union.
@@ -274,7 +276,11 @@ pub(crate) fn relations(
         names: context.names.clone(),
         ..Scope::default()
     };
+    let sample = field(select, "sample");
     let from = match field(select, "from") {
+        Value::Null if !sample.is_null() => {
+            return Err(outside("sample", "sampling needs a relation".to_owned()));
+        }
         Value::Null => {
             return Ok(Relations {
                 scope: block,
@@ -289,12 +295,22 @@ pub(crate) fn relations(
     if let ([source], []) = (sources, joins)
         && let Some(scope) = one_relation(source, &block)?
     {
-        let sql = from_clause(&scope, payload);
+        let sql = if sample.is_null() {
+            from_clause(&scope, payload)
+        } else {
+            sampled(sample, &scope, log, options)?
+        };
         return Ok(Relations {
             scope,
             sql,
             filters: Vec::new(),
         });
+    }
+    if !sample.is_null() {
+        return Err(outside(
+            "sample",
+            "sampling needs one named relation without joins".to_owned(),
+        ));
     }
     let mut read = Relations {
         scope: block,
@@ -310,10 +326,146 @@ pub(crate) fn relations(
         });
         read.sql.push_str(&sql);
     }
+    if let ([left], [join]) = (sources, joins)
+        && !join["nearest_by"].is_null()
+        && let Some(scope) = one_relation(left, &read.scope)?
+        && let Some((id, _)) = scope.columns.iter().find(|(name, t)| {
+            scope.distinct.contains(name) && matches!(*t, DuckdbType::INTEGER | DuckdbType::BIGINT)
+        })
+        && let Some(alias) = scope.alias.or(scope.relation)
+    {
+        let key = format!("{}.{}", quoted(&alias), quoted(id));
+        return nearest((select, join), read, key, (log, options));
+    }
     for (index, node) in joins.iter().enumerate() {
         let later = &joins[index + 1..];
         read = join(node, read, later, (log, options))?;
     }
+    Ok(read)
+}
+
+/// Sample the relation before WHERE, grouping, ordering or limiting the query.
+fn sampled(
+    node: &Value,
+    scope: &Scope,
+    log: &ProvenanceLog,
+    options: DuckdbOptions,
+) -> Result<String, Refusal> {
+    if !options.sample_different_rows {
+        return Err(outside(
+            "sample",
+            format!("allow {SAMPLE_DIFFERENT_ROWS} to draw a new sample in BigQuery"),
+        ));
+    }
+    let sample = understood(
+        node,
+        "sample",
+        &[
+            "method",
+            "size",
+            "unit_after_size",
+            "explicit_method",
+            "method_before_size",
+            "is_using_sample",
+            "is_percent",
+        ],
+    )?;
+    let size = &field(sample, "size")["literal"];
+    let Ok(n) = size["value"].as_str().unwrap_or_default().parse::<u32>() else {
+        return Err(outside(
+            "sample",
+            "sampling needs a whole count or percentage".to_owned(),
+        ));
+    };
+    let draw = match (field(sample, "method").as_str(), flag(sample, "is_percent")) {
+        (Some("Row" | "Reservoir"), false) => format!("ORDER BY RAND() LIMIT {n}"),
+        (Some("Percent" | "Bernoulli" | "System"), true)
+            if n <= crate::duckdb::conversion::constants::FULL_SAMPLE_PERCENT =>
+        {
+            format!("WHERE RAND() < {n} / 100")
+        }
+        _ => {
+            return Err(outside(
+                "sample",
+                "use an unseeded row count or percentage from 0 to 100".to_owned(),
+            ));
+        }
+    };
+    let Some(name) = &scope.relation else {
+        return Err(outside(
+            "sample",
+            "sampling needs a named relation".to_owned(),
+        ));
+    };
+    log.divergence(SAMPLE_DIFFERENT_ROWS, "sample");
+    Ok(format!(
+        " FROM (SELECT * FROM {} {draw}) AS {}",
+        scope.path(name),
+        quoted(scope.alias.as_ref().unwrap_or(name))
+    ))
+}
+
+/// Rank only non-NULL distances in a projection that cannot change the candidate rows.
+fn nearest(
+    (select, node): (&Payload, &Value),
+    mut read: Relations,
+    key: String,
+    (log, options): (&ProvenanceLog, DuckdbOptions),
+) -> Result<Relations, Refusal> {
+    let join = understood(node, "join", &["this", "kind", "nearest_by"])?;
+    let spec = understood(
+        field(join, "nearest_by"),
+        "nearest_join",
+        &["by", "results", "unqualified"],
+    )?;
+    let count = field(spec, "results");
+    if !matches!(field(join, "kind").as_str(), Some("Inner"))
+        || !matches!(count["literal"]["literal_type"].as_str(), Some("number"))
+        || !matches!(count["literal"]["value"].as_str(), Some("1"))
+        || [
+            "where_clause",
+            "group_by",
+            "having",
+            "qualify",
+            "distinct",
+            "distinct_on",
+            "windows",
+        ]
+        .iter()
+        .any(|k| !is_empty(field(select, k)))
+        || list(select, "expressions").iter().any(|item| {
+            item.get("column").is_none()
+                && item["alias"]
+                    .get("this")
+                    .and_then(|v| v.get("column"))
+                    .is_none()
+        })
+        || holds_kind(field(select, "order_by"), &["window_function"])
+        || holds_aggregate(field(select, "order_by"))
+    {
+        return Err(outside("nearest_join", "a nearest join keeps any k right rows on ties; only a column projection of an inner NEAREST 1 BY DISTANCE join can guard them".to_owned()));
+    }
+    let (right, source) = source(field(join, "this"), &read.scope, (log, options))?;
+    read.scope = add_source(read.scope, source)?;
+    let distance = expression(
+        field(spec, "by"),
+        Site {
+            log,
+            options,
+            scope: &read.scope,
+            outputs: false,
+            aggregates: false,
+        },
+    )?;
+    if !matches!(distance.data_type, DuckdbType::INTEGER | DuckdbType::BIGINT) {
+        return Err(outside(
+            "nearest_join",
+            "ranking requires integer distances".to_owned(),
+        ));
+    }
+    log.divergence("neighbour_raise", "nearest_join");
+    let d = distance.operand();
+    read.sql.push_str(&format!(" CROSS JOIN {right} WHERE {d} IS NOT NULL QUALIFY IF(RANK() OVER (PARTITION BY {key} ORDER BY {d}) = 1, IF(COUNT(*) OVER (PARTITION BY {key}, {d}) = 1, TRUE, ERROR('Ambiguous nearest match')), FALSE)"));
     Ok(read)
 }
 

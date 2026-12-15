@@ -391,8 +391,9 @@ arguments = [
   { families = ["variant"] },
 ]
 template = "TRY_PARSE_JSON({0})"
+alone = ["0.variant.scalars"]
 category = "semi-structured"
-divergences = { "0.variant.number_spellings" = "json_fidelity", "0.variant.large_numbers" = "json_fidelity", "0.variant.scalars" = "json_fidelity" }
+divergences = { "0.variant.number_spellings" = "json_fidelity", "0.variant.large_numbers" = "json_fidelity" }
 
 [[rule]]
 id = "rule.variant_inspect"

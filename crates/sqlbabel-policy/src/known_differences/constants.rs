@@ -289,6 +289,24 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "array_undefined_as_null",
+        title: "Undefined array elements become JSON nulls",
+        differs: "ARRAY_CONSTRUCT and bracket literals store SQL NULL as undefined in Snowflake. DuckDB writes JSON null at the same index.",
+        details: None,
+        fine_when: "You need stable array positions and treat undefined and JSON null alike.",
+        wrong_when: "FLATTEN emits a NULL_VALUE row for each position Snowflake skips, changing counts and joins, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "variant_timestamp_millis",
+        title: "Timestamps in a VARIANT can lose digits beyond milliseconds",
+        differs: "Snowflake renders TIMESTAMP_NTZ in a VARIANT to milliseconds but retains finer digits internally. DuckDB stores only the rendered text.",
+        details: None,
+        fine_when: "You only need the JSON text or millisecond precision.",
+        wrong_when: "Reading the timestamp back or comparing values can lose finer differences, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "variant_typed_values",
         title: "Dates and times inside a VARIANT are stored as Snowflake's text",
         differs: "In Snowflake a date, timestamp or time inside a VARIANT keeps its type, which \

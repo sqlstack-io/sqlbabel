@@ -1,8 +1,8 @@
 //! The statistical aggregates: DuckDB's aggregate of the same name, whose FLOAT64 last bits may differ, and only the result columns that read one relying on that.
 
 use crate::bigquery::analysis::main::analyze::analyze;
-use crate::bigquery::conversion::main::with_aggregate_options::with_aggregate_options;
-use crate::bigquery::conversion::models::AggregateOptions;
+use crate::bigquery::conversion::main::with_bigquery_options::with_bigquery_options;
+use crate::bigquery::conversion::models::BigqueryOptions;
 use crate::bigquery::conversion::tests::test_types::{
     ColumnDivergenceTestCase, ConvertTestCase, RefuseTestCase,
 };
@@ -65,9 +65,9 @@ fn given_a_statistical_aggregate_when_converted_then_duckdb_computes_it_guarded_
 
 #[test]
 fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute() {
-    let options = AggregateOptions {
+    let options = BigqueryOptions {
         estimate: true,
-        ..AggregateOptions::default()
+        ..BigqueryOptions::default()
     };
     let test_cases = [
         ConvertTestCase {
@@ -94,7 +94,7 @@ fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute() 
     for test_case in test_cases {
         let query = format!("{FIXTURE}{}", test_case.query);
         let result =
-            with_aggregate_options(options, || analyze(&query)).expect(test_case.description);
+            with_bigquery_options(options, || analyze(&query)).expect(test_case.description);
         assert!(
             result.sql.contains(test_case.expected_select),
             "{}: {}",
@@ -110,17 +110,72 @@ fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute() 
     }
     let query =
         "SELECT APPROX_QUANTILES(x, 2 RESPECT NULLS) AS r FROM UNNEST([NULL, NULL, 1, 2]) AS x";
-    let refusal = with_aggregate_options(options, || analyze(query))
+    let refusal = with_bigquery_options(options, || analyze(query))
         .expect_err("quantile_disc cannot retain NULLs");
     assert!(refusal.reason.contains("RESPECT NULLS"));
 }
 
 #[test]
+fn given_quantile_windows_when_input_exceeds_the_limit_then_estimate_is_required() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "two buckets use a discrete median",
+            query: "ML.QUANTILE_BUCKETIZE(x1, 2)",
+            expected_select: "quantile_disc(CAST(\"x1\" AS DOUBLE), 0.5)",
+        },
+        ConvertTestCase {
+            description: "robust scaling uses discrete quartiles",
+            query: "ML.ROBUST_SCALER(x1)",
+            expected_select: "quantile_disc(CAST(\"x1\" AS DOUBLE), 0.75)",
+        },
+    ];
+    let options = BigqueryOptions {
+        estimate: true,
+        ..BigqueryOptions::default()
+    };
+    for test_case in test_cases {
+        for rows in [64, 65] {
+            let mut input = "SELECT 1 AS ordinal, CAST(1 AS INT64) AS x1".to_owned();
+            for n in 2..=rows {
+                input.push_str(&format!(" UNION ALL SELECT {n}, {n}"));
+            }
+            let query = format!(
+                "WITH input AS ({input}) SELECT {} OVER () AS r FROM input",
+                test_case.query
+            );
+            let result =
+                with_bigquery_options(options, || analyze(&query)).expect(test_case.description);
+            assert!(
+                result.sql.contains(test_case.expected_select),
+                "{}: {}",
+                test_case.description,
+                result.sql
+            );
+            assert_eq!(
+                result.provenance.divergences.contains_key("estimate"),
+                rows > 64,
+                "{}: {rows}",
+                test_case.description
+            );
+            assert_eq!(
+                analyze(&query).is_ok(),
+                rows <= 64,
+                "{}: {rows}",
+                test_case.description
+            );
+        }
+    }
+    let unsupported =
+        format!("{FIXTURE} SELECT ML.QUANTILE_BUCKETIZE(x1, 3) OVER () AS r FROM input");
+    assert!(with_bigquery_options(options, || analyze(&unsupported)).is_err());
+}
+
+#[test]
 fn given_array_agg_any_order_when_converting_then_the_float_guard_still_applies() {
-    let options = AggregateOptions {
+    let options = BigqueryOptions {
         array_agg_any_order: true,
         listagg_any_order: true,
-        ..AggregateOptions::default()
+        ..BigqueryOptions::default()
     };
     let test_cases = [
         ConvertTestCase {
@@ -137,7 +192,7 @@ fn given_array_agg_any_order_when_converting_then_the_float_guard_still_applies(
     for test_case in test_cases {
         let query = format!("{FIXTURE}{}", test_case.query);
         let result =
-            with_aggregate_options(options, || analyze(&query)).expect(test_case.description);
+            with_bigquery_options(options, || analyze(&query)).expect(test_case.description);
         assert!(
             result.sql.contains(test_case.expected_select),
             "{}: {}",
@@ -188,10 +243,10 @@ fn given_a_floating_total_when_any_order_is_allowed_then_only_that_conversion_dr
     ];
     for test_case in test_cases {
         let query = format!("{FIXTURE}{}", test_case.query);
-        let approximate = with_aggregate_options(
-            AggregateOptions {
+        let approximate = with_bigquery_options(
+            BigqueryOptions {
                 float_sum_any_order: true,
-                ..AggregateOptions::default()
+                ..BigqueryOptions::default()
             },
             || analyze(&query),
         )

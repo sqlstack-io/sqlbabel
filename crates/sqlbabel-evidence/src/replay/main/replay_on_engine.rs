@@ -1,5 +1,6 @@
 //! `replay_on_engine`: run SQL in a fresh DuckDB, through Python when it calls Python functions.
 
+use crate::replay::_helpers::query::query;
 use duckdb::Connection;
 use sqlbabel_compare::values::models::ResultSet;
 
@@ -28,11 +29,5 @@ pub fn replay_on_engine(
             .execute_batch(statement)
             .map_err(|error| error.to_string())?;
     }
-    let mut statement = connection.prepare(sql).map_err(|error| error.to_string())?;
-    let arrow = statement
-        .query_arrow([])
-        .map_err(|error| error.to_string())?;
-    let schema = arrow.get_schema();
-    let batches: Vec<arrow::record_batch::RecordBatch> = arrow.collect();
-    Ok(ResultSet { schema, batches })
+    query(&connection, sql)
 }

@@ -136,6 +136,14 @@ pub const SAFE_QUALIFIER: &str = "SAFE";
 pub const NET_QUALIFIER: &str = "NET";
 /// BigQuery ML preprocessing functions, without a model.
 pub const ML_QUALIFIER: &str = "ML";
+/// The encoder returning one integer rather than a sparse vector.
+pub const LABEL_ENCODER: &str = "LABEL_ENCODER";
+/// The encoder counting each distinct token once per row.
+pub const MULTI_HOT_ENCODER: &str = "MULTI_HOT_ENCODER";
+/// The encoder returning counts in vocabulary order.
+pub const ML_BAG_OF_WORDS: &str = "BAG_OF_WORDS";
+/// Largest literal input checked against BigQuery's discrete quartiles.
+pub const SMALL_QUANTILE_ROWS: usize = 64;
 /// The prefix of the functions that return NULL instead of raising.
 pub const SAFE_PREFIX: &str = "SAFE_";
 /// The syntax key of a refused CAST of a number to STRING with a FORMAT clause.
@@ -247,6 +255,7 @@ pub const STRING_FUNCTIONS: &[&str] = &[
     "LENGTH",
     "SOUNDEX",
     "SPLIT",
+    TEXT_ANALYZE,
     "CHAR_LENGTH",
     "CHARACTER_LENGTH",
     "BYTE_LENGTH",
@@ -389,8 +398,20 @@ pub const EDIT_ALPHABET: i64 = 127;
 pub const EDIT_ALPHABET_DIVERGENCE: &str = "edit_distance_alphabet";
 /// INITCAP's default word delimiters besides whitespace, escaped for a regular expression class.
 pub const INITCAP_DELIMITERS: &str = "\\[\\](){}/|\\\\<>!?@\"^#$&~_,.:;*%+\\-";
+/// The tokenization function and the two supported analyzers.
+pub const TEXT_ANALYZE: &str = "TEXT_ANALYZE";
+/// Keep one nonempty token without normalization.
+pub const NO_OP_ANALYZER: &str = "NO_OP_ANALYZER";
+/// Split on log delimiters and lowercase ASCII letters.
+pub const LOG_ANALYZER: &str = "LOG_ANALYZER";
 /// The named arguments a call takes, by function, name and position.
-pub const NAMED_ARGUMENTS: &[(&str, &str, usize)] = &[("EDIT_DISTANCE", "max_distance", 2)];
+pub const NAMED_ARGUMENTS: &[(&str, &str, usize)] = &[
+    ("EDIT_DISTANCE", "max_distance", 2),
+    (TEXT_ANALYZE, "analyzer", 1),
+];
+/// LOG_ANALYZER consumes the longest encoded delimiter before a bare percent sign.
+pub const LOG_DELIMITERS: &str =
+    r#"%(?:252[06]|2[01689bc]|3[abd]|7c|5[bd]|0a)|[\[\]<>(){}|!;,'"*&?+/:=@.$%\\_\n\r\t -]"#;
 /// The message of a guard raising for an INSTR position of 0.
 pub const POSITION_ERROR: &str = "argument rejected: Position must be non-zero";
 /// The message of a guard raising for an INSTR occurrence below 1.
@@ -423,6 +444,8 @@ pub const FORMAT_PATTERN_ERROR: &str = "statement unsupported: a FORMAT pattern 
 pub const FORMAT_NEGATIVE_ERROR: &str = "statement unsupported: %x, %X or %o of a negative INT64 in a FORMAT pattern known only as the query runs";
 /// The lambda parameter naming the escaped STRING `%T` then quotes.
 pub const FORMAT_TEXT_PARAMETER: &str = "e";
+/// The opt-in for DuckDB's floating-point printf conventions.
+pub const FLOAT_FORMAT: &str = "float_format";
 /// Why FORMAT's `%f`, `%e` and `%g` are refused.
 pub const FORMAT_FLOAT_REASON: &str = "%f, %e or %g, of any argument type, whose last digit BigQuery rounds otherwise than DuckDB's printf: FORMAT('%.2f', 0.125) is 0.13 in BigQuery and 0.12 in DuckDB";
 /// The most bytes BigQuery's LPAD, RPAD and REPEAT write.
@@ -502,6 +525,13 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARRAY_RULE, &[INVALID_ARGUMENT]),
     (ARITHMETIC_RULE, &[OVERFLOW, DIVISION_BY_ZERO]),
     (BITWISE_RULE, &[INVALID_ARGUMENT]),
+    (
+        CONDITIONAL_RULE,
+        &[FailureMode {
+            kind: ErrorKind::UserRaised,
+            snowflake: &[],
+        }],
+    ),
     (DML_RULE, &[CONSTRAINT, INVALID_ARGUMENT]),
     (JSON_RULE, &[JSON_TEXT]),
     (

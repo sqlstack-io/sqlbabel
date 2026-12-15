@@ -18,6 +18,7 @@ pub(crate) fn render_value(value: &CanonicalValue, declared_scale: Option<u8>) -
     match value {
         CanonicalValue::Null => "NULL".to_owned(),
         CanonicalValue::Boolean(value) => value.to_string(),
+        CanonicalValue::WideInteger(digits) => digits.clone(),
         CanonicalValue::Number { unscaled, scale } => match declared_scale {
             Some(declared) if i16::from(declared) > i16::from(*scale) && *scale >= 0 => decimal(
                 unscaled * 10_i128.pow(u32::from(declared) - u32::from(scale.unsigned_abs())),

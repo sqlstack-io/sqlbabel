@@ -208,6 +208,18 @@ pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
 pub const LIST_ANY_ORDER: &str = "list_any_order";
 /// The caller accepts BigQuery's floating-point accumulation for grouped statistics.
 pub const STATISTIC_ROUNDING: &str = "statistic_rounding";
+/// Return a BIT literal as text instead of a bit string.
+pub const BIT_AS_TEXT: &str = "bit_as_text";
+/// Maximum percentage for a sample.
+pub const FULL_SAMPLE_PERCENT: u32 = 100;
+/// Accept a fresh random sample drawn by BigQuery.
+pub const SAMPLE_DIFFERENT_ROWS: &str = "sample_different_rows";
+/// Return oversized BIGNUM literals as decimal text.
+pub const WIDE_INTEGER_AS_TEXT: &str = "wide_integer_as_text";
+/// Greatest integral magnitude in BigQuery’s signed 256-bit fixed-point type.
+pub const BIGNUMERIC_LIMIT: &str = "578960446186580977117854925043439539266";
+/// Return a TIMETZ result as text instead of a time with an offset.
+pub const TIME_WITH_OFFSET_AS_TEXT: &str = "time_with_offset_as_text";
 /// Statistics with engine-specific accumulation, including their list and array variants.
 pub const STATISTICS: &[&str] = &[
     "corr",
@@ -732,6 +744,10 @@ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
     ("sqlbabel_json_each", JSON_EACH_HELPER),
     ("sqlbabel_json_tree", JSON_TREE_HELPER),
     ("sqlbabel_json_transform", JSON_TRANSFORM_HELPER),
+    ("sqlbabel_binom", BINOM_HELPER),
+    ("sqlbabel_float32", FLOAT32_HELPER),
+    ("sqlbabel_fixed", FIXED_HELPER),
+    ("sqlbabel_remainder", REMAINDER_HELPER),
     ("sqlbabel_gcd", GCD_HELPER),
     ("sqlbabel_lcm", LCM_HELPER),
     ("sqlbabel_damerau_levenshtein", DAMERAU_LEVENSHTEIN_HELPER),
@@ -881,6 +897,66 @@ pub const JAVASCRIPT_VIEW_REFUSAL: &str = "BigQuery views cannot call temporary 
 /// Why an effect statement needing a temporary function is refused.
 pub const JAVASCRIPT_EFFECT_REFUSAL: &str =
     "no rule defines the temporary JavaScript function this statement needs within a script";
+/// Print the exact binary significand scaled by a power of ten, rounding ties to even.
+const FIXED_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_fixed(x FLOAT64, places FLOAT64) RETURNS STRING LANGUAGE js AS r"""
+if (x === null) return null;
+const sign = x < 0 || Object.is(x, -0) ? '-' : '';
+if (!Number.isFinite(x)) return sign + 'inf';
+const view = new DataView(new ArrayBuffer(8));
+view.setFloat64(0, Math.abs(x));
+const hi = view.getUint32(0), exponent = hi >>> 20;
+const mantissa = (BigInt(hi & 0xfffff) << 32n) + BigInt(view.getUint32(4)) + (exponent ? 1n << 52n : 0n);
+const shift = Math.max(1, exponent) - 1075;
+const a = (mantissa * 10n ** BigInt(places)) << BigInt(Math.max(shift, 0));
+const b = 1n << BigInt(Math.max(-shift, 0));
+let q = a / b;
+const twice = 2n * (a % b);
+if (twice > b || (twice === b && q % 2n)) ++q;
+const n = Number(places), digits = String(q).padStart(n + 1, '0');
+return sign + (n ? digits.slice(0,-n) + '.' + digits.slice(-n) : digits);
+""""#;
+/// Round the decimal ratio once, to a 24-bit significand. A DOUBLE intermediary can move a value onto a tie.
+const FLOAT32_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_float32(t STRING) RETURNS FLOAT64 LANGUAGE js AS r"""
+if (t === null) return null;
+const s = t.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
+const sign = s.startsWith('-') ? -1 : 1;
+if (/^[+-]?inf(inity)?$/i.test(s)) return sign * Infinity;
+if (/^[+-]?nan$/i.test(s)) return NaN;
+const m = /^[-+]?(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(s);
+if (!m || !(m[1] || m[2]) || s.length > 1024) throw new Error('Bad double value for FLOAT');
+const digits = (m[1] + (m[2] || '')).replace(/^0+/, '');
+const power = Number(m[3] || 0) - (m[2] || '').length;
+if (!digits || digits.length + power < -45) return sign * 0;
+if (digits.length + power > 39) return sign * Infinity;
+let a = BigInt(digits) * 10n ** BigInt(Math.max(0, power));
+let b = 10n ** BigInt(Math.max(0, -power));
+let e = a.toString(2).length - b.toString(2).length;
+if ((a << BigInt(Math.max(0, -e))) < (b << BigInt(Math.max(0, e)))) --e;
+const shift = Math.max(-149, e - 23);
+if (shift < 0) a <<= BigInt(-shift); else b <<= BigInt(shift);
+let q = a / b;
+const twice = 2n * (a % b);
+if (twice > b || (twice === b && q % 2n)) ++q;
+return sign * Math.fround(Number(q) * 2 ** shift);
+""""#;
+/// DuckDB's DOUBLE % uses a truncating remainder, unlike its floor-based fmod function.
+const REMAINDER_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_remainder(x FLOAT64, y FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
+return x === null || y === null ? null : x % y;
+""""#;
+/// By symmetry each intermediate coefficient grows, so an overflow cannot be undone by a later division.
+const BINOM_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_binom(x INT64, y INT64) RETURNS INT64 LANGUAGE js AS r"""
+if (x === null || y === null) return null;
+const n = BigInt(x), k = BigInt(y);
+if (n < 0n || k < 0n) throw new Error('Out of Range Error: binom with negative input is undefined');
+if (k > n) return 0n;
+const limit = k < n-k ? k : n-k;
+let result = 1n;
+for (let i = 1n; i <= limit; ++i) {
+  result = result * (n - i + 1n) / i;
+  if (result >= 2n ** 63n) throw new Error('Integer Overflow in binom');
+}
+return result;
+""""#;
 /// DuckDB's gcd over BIGINT: Euclid's algorithm with C's truncating remainder, and abs raising for the minimum.
 const GCD_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_gcd(x INT64, y INT64) RETURNS INT64 LANGUAGE js AS r"""
 if (x === null || y === null) return null;

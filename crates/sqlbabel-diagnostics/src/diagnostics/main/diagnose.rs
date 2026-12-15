@@ -9,10 +9,11 @@ use crate::diagnostics::_helpers::plain_keys::plain_keys;
 use crate::diagnostics::constants::{
     AMBIGUOUS_FUNCTION_SUFFIX, CASE_ONLY_MATCH, CASE_ONLY_MATCH_HELP, CONVERSION_BUDGET,
     DIVERGENCE_REFUSED, FUNCTION_NAME_HELP, FUNCTION_OPERAND_HELP, GUARD_PREFIX, JINJA_HELP,
-    MISSING_RULE, NOT_EXPRESSIBLE, PARSE_FIDELITY, REPEATED_RESULT_NAME, REPEATED_RESULT_NAME_HELP,
-    SUGGESTED_NAME_MAX_CHARS, TYPE_CONDITION, UNALIASED_OUTPUT_NAME, UNALIASED_QUOTED_NAME,
-    UNALIASED_QUOTED_NAME_HELP, UNKNOWN_FUNCTION_SUFFIX, UNPARSED_PREFIX, UNRESOLVED_NAME,
-    ZONED_LOCAL_TIME, ZONED_LOCAL_TIME_HELP, ZONED_LOCAL_TIME_NOTE,
+    MISSING_RULE, NOT_EXPRESSIBLE, PARSE_FIDELITY, QUANTILE_NULLS, QUANTILE_NULLS_HELP,
+    REPEATED_RESULT_NAME, REPEATED_RESULT_NAME_HELP, SUGGESTED_NAME_MAX_CHARS, TYPE_CONDITION,
+    UNALIASED_OUTPUT_NAME, UNALIASED_QUOTED_NAME, UNALIASED_QUOTED_NAME_HELP,
+    UNKNOWN_FUNCTION_SUFFIX, UNPARSED_PREFIX, UNRESOLVED_NAME, ZONED_LOCAL_TIME,
+    ZONED_LOCAL_TIME_HELP, ZONED_LOCAL_TIME_NOTE,
 };
 use crate::diagnostics::models::Diagnostic;
 use crate::refusals::models::{Refusal, RefusalCategory};
@@ -49,13 +50,13 @@ pub fn diagnose(refusals: &[Refusal], source: &str) -> Vec<Diagnostic> {
         {
             diagnostic.notes.push(ZONED_LOCAL_TIME_NOTE.to_owned());
             diagnostic.help = Some(ZONED_LOCAL_TIME_HELP.to_owned());
-        }
-        if code == TYPE_CONDITION
+        } else if refusal.reason == QUANTILE_NULLS {
+            diagnostic.help = Some(QUANTILE_NULLS_HELP.to_owned());
+        } else if code == TYPE_CONDITION
             && refusal
                 .construct
                 .as_ref()
                 .is_some_and(|construct| construct.family == ConstructFamily::Function)
-            && diagnostic.help.as_deref() != Some(ZONED_LOCAL_TIME_HELP)
         {
             diagnostic.help = Some(FUNCTION_OPERAND_HELP.to_owned());
         }

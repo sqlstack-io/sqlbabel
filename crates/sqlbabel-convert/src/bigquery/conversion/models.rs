@@ -8,9 +8,9 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
 
 use crate::bigquery::conversion::constants::JSON_CAST_KEY;
 
-/// The differences a caller accepts in aggregate results for one BigQuery script.
+/// The differences a caller accepts for one BigQuery script.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct AggregateOptions {
+pub struct BigqueryOptions {
     /// Accept DuckDB's floating accumulation order.
     pub float_sum_any_order: bool,
     /// Accept DuckDB's choice of row order where the call specifies none.
@@ -21,6 +21,8 @@ pub struct AggregateOptions {
     pub estimate: bool,
     /// Return the well-known text of a GEOGRAPHY result as VARCHAR.
     pub geography_as_text: bool,
+    /// Accept DuckDB's printf rounding for floating-point conversions.
+    pub float_format: bool,
 }
 
 /// A BigQuery type a converted value is known to have.

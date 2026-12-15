@@ -23,7 +23,7 @@ use crate::bigquery::conversion::_helpers::queries::pipe::pipe;
 use crate::bigquery::conversion::_helpers::queries::pivot::rotated;
 use crate::bigquery::conversion::_helpers::queries::relations::{cross_unnested, joined, unnested};
 use crate::bigquery::conversion::_helpers::queries::sessions::sessionized;
-use crate::bigquery::conversion::_helpers::support::aggregate_options;
+use crate::bigquery::conversion::_helpers::support::bigquery_options;
 use crate::bigquery::conversion::_helpers::support::scope::{
     Columns, Fixture, Scope, Site, UserFunction,
 };
@@ -764,10 +764,13 @@ fn output(emitted: &Emitted, top: bool) -> Result<String, Refusal> {
         }
         (array, _) if top && array.array_element().is_some() => written(emitted),
         (BigqueryType::Struct(shape), _) if top => {
-            if !shape
-                .fields
-                .iter()
-                .all(|field| matches!(field, (None, BigqueryType::String | BigqueryType::Bytes)))
+            let mut names: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+            let named = shape.fields.iter().all(|field| matches!(field,
+                (Some(name), BigqueryType::String | BigqueryType::Float64) if names.insert(name.to_ascii_lowercase())));
+            if !named
+                && !shape.fields.iter().all(|field| {
+                    matches!(field, (None, BigqueryType::String | BigqueryType::Bytes))
+                })
             {
                 return Err(refused(
                     "select",
@@ -777,8 +780,15 @@ fn output(emitted: &Emitted, top: bool) -> Result<String, Refusal> {
                     ),
                 ));
             }
-            let fields = (1..=shape.fields.len())
-                .map(|i| format!("_field_{i} := struct_extract(s, 'f{i}')"))
+            let fields = (1..)
+                .zip(&shape.fields)
+                .map(|(i, (name, _))| {
+                    let key = name
+                        .as_deref()
+                        .map(quoted)
+                        .unwrap_or_else(|| format!("_field_{i}"));
+                    format!("{key} := struct_extract(s, 'f{i}')")
+                })
                 .collect::<Vec<_>>()
                 .join(", ");
             format!(
@@ -1077,7 +1087,7 @@ fn projected(
             .and_then(|call| call.get("name"))
             .and_then(Value::as_str)
             .map(str::to_ascii_uppercase);
-        if !aggregate_options::current().geography_as_text {
+        if !bigquery_options::current().geography_as_text {
             let reason = "DuckDB has no spherical GEOGRAPHY type; use ST_ASTEXT or allow geography_as_text for WKT as VARCHAR".to_owned();
             return Err(match function {
                 Some(function) => outside_function(&function, reason),

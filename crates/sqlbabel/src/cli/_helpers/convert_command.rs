@@ -71,10 +71,11 @@ use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
 use sqlbabel_convert::bigquery::analysis::main::analyze_effect::analyze_effect as analyze_bigquery_effect;
 use sqlbabel_convert::bigquery::conversion::constants::{
-    ARRAY_AGG_ANY_ORDER, ESTIMATE, FLOAT_SUM_ANY_ORDER, GEOGRAPHY_AS_TEXT, LISTAGG_ANY_ORDER,
+    ARRAY_AGG_ANY_ORDER, ESTIMATE, FLOAT_FORMAT, FLOAT_SUM_ANY_ORDER, GEOGRAPHY_AS_TEXT,
+    LISTAGG_ANY_ORDER,
 };
-use sqlbabel_convert::bigquery::conversion::main::with_aggregate_options::with_aggregate_options;
-use sqlbabel_convert::bigquery::conversion::models::AggregateOptions;
+use sqlbabel_convert::bigquery::conversion::main::with_bigquery_options::with_bigquery_options;
+use sqlbabel_convert::bigquery::conversion::models::BigqueryOptions;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
 use sqlbabel_convert::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
@@ -82,9 +83,10 @@ use sqlbabel_convert::databricks::zones::main::with_zone_rules::with_zone_rules;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
 use sqlbabel_convert::duckdb::conversion::constants::{
-    CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
-    JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, STATISTIC_ROUNDING,
-    UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS,
+    BIT_AS_TEXT, CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
+    JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, SAMPLE_DIFFERENT_ROWS,
+    STATISTIC_ROUNDING, TIME_WITH_OFFSET_AS_TEXT, UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS,
+    WIDE_INTEGER_AS_TEXT,
 };
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
@@ -1023,7 +1025,8 @@ pub(crate) fn bigquery_report(
             BIGQUERY_REPORTING.declared,
         ),
     )?;
-    let options = AggregateOptions {
+    let options = BigqueryOptions {
+        float_format: !choices.refused.contains(FLOAT_FORMAT),
         float_sum_any_order: !choices.refused.contains(FLOAT_SUM_ANY_ORDER),
         array_agg_any_order: !choices.refused.contains(ARRAY_AGG_ANY_ORDER),
         listagg_any_order: !choices.refused.contains(LISTAGG_ANY_ORDER),
@@ -1031,7 +1034,7 @@ pub(crate) fn bigquery_report(
         geography_as_text: !choices.refused.contains(GEOGRAPHY_AS_TEXT),
     };
     dialect_report(arguments, sql, &BIGQUERY_REPORTING, || {
-        Ok(with_aggregate_options(options, || {
+        Ok(with_bigquery_options(options, || {
             script_conversion(sql, &BIGQUERY_SCRIPTS)
         }))
     })
@@ -1058,6 +1061,10 @@ pub(crate) fn duckdb_report(
         float_sum_any_order: !choices.refused.contains(FLOAT_SUM_ANY_ORDER),
         uncompensated_sum: !choices.refused.contains(UNCOMPENSATED_SUM),
         statistic_rounding: !choices.refused.contains(STATISTIC_ROUNDING),
+        bit_as_text: !choices.refused.contains(BIT_AS_TEXT),
+        sample_different_rows: !choices.refused.contains(SAMPLE_DIFFERENT_ROWS),
+        wide_integer_as_text: !choices.refused.contains(WIDE_INTEGER_AS_TEXT),
+        time_with_offset_as_text: !choices.refused.contains(TIME_WITH_OFFSET_AS_TEXT),
         case_mapping: !choices.refused.contains(CASE_MAPPING_DIVERGENCE),
         json_number_text: !choices.refused.contains(JSON_NUMBER_TEXT_DIVERGENCE),
         view: arguments.view,

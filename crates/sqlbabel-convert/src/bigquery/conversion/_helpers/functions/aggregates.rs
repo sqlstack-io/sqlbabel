@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
+use sqlbabel_diagnostics::diagnostics::constants::QUANTILE_NULLS;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, rendered};
@@ -10,7 +11,7 @@ use crate::bigquery::conversion::_helpers::expressions::literals::bytes;
 use crate::bigquery::conversion::_helpers::functions::windows::count;
 use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
 use crate::bigquery::conversion::_helpers::queries::query::key_order;
-use crate::bigquery::conversion::_helpers::support::aggregate_options;
+use crate::bigquery::conversion::_helpers::support::bigquery_options;
 use crate::bigquery::conversion::_helpers::support::guards::{quoted_text, typed};
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
@@ -125,10 +126,7 @@ pub(crate) fn aggregate_node(
     }
     let ignore_nulls = field(call, "ignore_nulls").as_bool();
     if name == APPROX_QUANTILES_NAME && ignore_nulls == Some(false) {
-        return Err(outside_function(
-            &name,
-            "DuckDB's quantile_disc skips NULLs and cannot preserve RESPECT NULLS".to_owned(),
-        ));
+        return Err(outside_function(&name, QUANTILE_NULLS.to_owned()));
     }
     aggregate(
         &Call {
@@ -182,7 +180,7 @@ fn known(name: &str) -> bool {
 fn estimate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let name = call.name.as_str();
     let unsupported = || outside_function(name, ESTIMATE_REFUSAL.to_owned());
-    if !aggregate_options::current().estimate
+    if !bigquery_options::current().estimate
         || call.limit.is_some()
         || call.order.is_some()
         || ((call.ignore_nulls || call.distinct) && name != APPROX_QUANTILES_NAME)
@@ -532,7 +530,7 @@ fn collection_order(
     if !floating && keys.contains(&x) {
         return Ok(result);
     }
-    let options = aggregate_options::current();
+    let options = bigquery_options::current();
     let (allowed, relaxed, guarded) = if call.name == STRING_AGG_NAME {
         (options.listagg_any_order, LISTAGG_ANY_ORDER, LISTAGG_ORDER)
     } else {
@@ -635,7 +633,7 @@ fn floating_total(call: &Call<'_>, x: &str, distinct: &str, site: Site<'_>) -> E
     let name = call.name.as_str();
     let over = call.over;
     let native = format!("{name}({distinct}{x}){over}");
-    if aggregate_options::current().float_sum_any_order {
+    if bigquery_options::current().float_sum_any_order {
         site.log
             .divergence(FLOAT_SUM_ANY_ORDER, &format!("fn:{name}"));
         return typed(native, BigqueryType::Float64);
@@ -676,7 +674,7 @@ fn float_aggregate(
     call: &Call<'_>,
 ) -> Emitted {
     let distinct = ["", "DISTINCT "][usize::from(call.distinct)];
-    let difference = if aggregate_options::current().float_sum_any_order {
+    let difference = if bigquery_options::current().float_sum_any_order {
         FLOAT_SUM_ANY_ORDER
     } else {
         FLOAT_AGGREGATE_DIVERGENCE

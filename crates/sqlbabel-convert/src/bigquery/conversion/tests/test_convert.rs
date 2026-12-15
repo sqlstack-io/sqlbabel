@@ -1,6 +1,8 @@
 //! Converting BigQuery statements: what each rule writes and what it refuses.
 
 use crate::bigquery::analysis::main::analyze::analyze;
+use crate::bigquery::conversion::main::with_bigquery_options::with_bigquery_options;
+use crate::bigquery::conversion::models::BigqueryOptions;
 use crate::bigquery::conversion::tests::test_types::{
     ClockTestCase, ConvertTestCase, RefuseTestCase, ZoneRulesTestCase,
 };
@@ -65,8 +67,65 @@ fn given_a_point_when_projecting_its_internal_text_then_conversion_refuses() {
 }
 
 #[test]
+fn given_float_format_when_converting_then_only_the_opted_in_call_uses_printf() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "fixed and compact formats keep their precision",
+            query: "SELECT FORMAT('%.2f|%g', f, f) AS r FROM input",
+            expected_select: "printf('%.2f|%g', \"f\", \"f\")",
+        },
+        ConvertTestCase {
+            description: "scientific notation keeps its sign flag and width",
+            query: "SELECT FORMAT('%+9.3E', f) AS r FROM input",
+            expected_select: "printf('%+9.3E', \"f\")",
+        },
+    ];
+    let options = BigqueryOptions {
+        float_format: true,
+        ..BigqueryOptions::default()
+    };
+    for test_case in test_cases {
+        let query = format!("{FIXTURE}{}", test_case.query);
+        let result =
+            with_bigquery_options(options, || analyze(&query)).expect(test_case.description);
+        assert!(
+            result.sql.contains(test_case.expected_select),
+            "{}: {}",
+            test_case.description,
+            result.sql
+        );
+        assert!(
+            result.provenance.divergences.contains_key("float_format"),
+            "{}",
+            test_case.description
+        );
+        assert!(analyze(&query).is_err(), "{}", test_case.description);
+    }
+}
+
+#[test]
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
     let test_cases = [
+        ConvertTestCase {
+            description: "the log analyzer folds ASCII without lowercasing Unicode",
+            query: "SELECT TEXT_ANALYZE('ÉA%2526B') AS tokens FROM input",
+            expected_select: "string_split_regex(translate(coalesce('ÉA%2526B', '')",
+        },
+        ConvertTestCase {
+            description: "the named no-op analyzer preserves delimiters and case",
+            query: "SELECT TEXT_ANALYZE('A,b', analyzer => 'NO_OP_ANALYZER') AS tokens FROM input",
+            expected_select: "list_filter([CAST('A,b' AS VARCHAR)]",
+        },
+        ConvertTestCase {
+            description: "only the chosen IF arm raises the query's message",
+            query: "SELECT IF(x1 < 0, x1, ERROR('bad value')) AS r FROM input",
+            expected_select: "ELSE CAST(error('raised by the query: ' || coalesce('bad value'",
+        },
+        ConvertTestCase {
+            description: "the system time zone reads the pinned source session",
+            query: "SELECT @@TIME_ZONE AS z FROM input",
+            expected_select: "SELECT 'UTC' AS \"z\" FROM \"input\"",
+        },
         ConvertTestCase {
             description: "COUNT(*) over a window that refines a named one keeps its OVER, the refined window written in full",
             query: "SELECT COUNT(*) OVER (w ROWS 1 PRECEDING) AS r FROM input WINDOW w AS (ORDER BY ordinal)",
@@ -876,6 +935,18 @@ fn given_a_recursive_counter_when_converted_then_the_last_step_can_cross_the_bou
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
+            description: "an analyzer must be named",
+            query: "SELECT TEXT_ANALYZE('a', 'NO_OP_ANALYZER') AS r FROM input",
+            expected_construct: "fn:TEXT_ANALYZE",
+            expected_reason: "named argument",
+        },
+        RefuseTestCase {
+            description: "a query parameter is not a system variable",
+            query: "SELECT @time_zone AS z FROM input",
+            expected_construct: "node:parameter",
+            expected_reason: "no rule converts parameter",
+        },
+        RefuseTestCase {
             description: "a filter that keeps rows cannot establish their array order",
             query: "SELECT ARRAY(SELECT x1 FROM input WHERE TRUE) AS r",
             expected_construct: "node:subquery",
@@ -1210,6 +1281,42 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT ML.MIN_MAX_SCALER(x1) OVER (PARTITION BY x1) AS r FROM input",
             expected_construct: "fn:ML.MIN_MAX_SCALER",
             expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "a derived input has no proven upper bound for discrete quartiles",
+            query: ", expanded AS (SELECT x1 FROM input UNION ALL SELECT x1 FROM input) SELECT ML.ROBUST_SCALER(x1) OVER () AS r FROM expanded",
+            expected_construct: "fn:ML.ROBUST_SCALER",
+            expected_reason: "allow estimate",
+        },
+        RefuseTestCase {
+            description: "a third quantile bucket needs additional boundaries",
+            query: "SELECT ML.QUANTILE_BUCKETIZE(x1, 3) OVER () AS r FROM input",
+            expected_construct: "fn:ML.QUANTILE_BUCKETIZE",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "a zero vocabulary limit is not the default",
+            query: ", labels AS (SELECT CAST(x1 AS STRING) AS s FROM input) SELECT ML.LABEL_ENCODER(s, 0) OVER () AS r FROM labels",
+            expected_construct: "fn:ML.LABEL_ENCODER",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "dropping the most frequent label would change the indices",
+            query: ", labels AS (SELECT CAST(x1 AS STRING) AS s FROM input) SELECT ML.ONE_HOT_ENCODER(s, 'most_frequent') OVER () AS r FROM labels",
+            expected_construct: "fn:ML.ONE_HOT_ENCODER",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "a degree-three polynomial needs additional terms",
+            query: "SELECT ML.POLYNOMIAL_EXPAND(STRUCT(x1 AS a, ordinal AS b), 3) AS r FROM input",
+            expected_construct: "fn:ML.POLYNOMIAL_EXPAND",
+            expected_reason: "no rule converts ML.POLYNOMIAL_EXPAND",
+        },
+        RefuseTestCase {
+            description: "a generated square cannot reuse an input field name",
+            query: "SELECT ML.POLYNOMIAL_EXPAND(STRUCT(x1 AS a, ordinal AS a_a), 2) AS r FROM input",
+            expected_construct: "fn:ML.POLYNOMIAL_EXPAND",
+            expected_reason: "no rule converts ML.POLYNOMIAL_EXPAND",
         },
         RefuseTestCase {
             description: "a range of n-gram widths cannot be treated as a single width",

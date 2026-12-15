@@ -5,8 +5,9 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::blocks::models::TextFailure;
 
 use crate::macros::_helpers::reading::{
-    checked_body, checked_body_v2, databricks_array_checked_body, databricks_array_read_body,
-    databricks_checked_body, databricks_read_body, read_body, read_body_v2,
+    checked_body, checked_body_v2, checked_body_v3, databricks_array_checked_body,
+    databricks_array_read_body, databricks_checked_body, databricks_read_body, read_body,
+    read_body_v2,
 };
 use crate::macros::_helpers::scalars::{number_body, quotient_body, scalar_body};
 use crate::macros::_helpers::temporal::{
@@ -18,10 +19,10 @@ use crate::macros::_helpers::writing::{
 use crate::macros::constants::{
     DATABRICKS_JSON_CHECKED_V1, DATABRICKS_JSON_CHECKED_V2, DATABRICKS_JSON_READ_V1,
     DATABRICKS_JSON_READ_V2, DATE_TEXT_V1, DECIMAL_QUOTIENT_V1, DIVIDEND_PARAMETER,
-    DIVISOR_PARAMETER, HELPER_CALL_PREFIX, JSON_CHECKED_V1, JSON_CHECKED_V2, JSON_ESCAPED_V1,
-    JSON_READ_V1, JSON_READ_V2, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER, NUMBER_TYPE_PARAMETER,
-    OBJECTS_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER,
-    TIME_ZONE_V1, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1,
+    DIVISOR_PARAMETER, HELPER_CALL_PREFIX, JSON_CHECKED_V1, JSON_CHECKED_V2, JSON_CHECKED_V3,
+    JSON_ESCAPED_V1, JSON_READ_V1, JSON_READ_V2, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER,
+    NUMBER_TYPE_PARAMETER, OBJECTS_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SITE_PARAMETER,
+    TEXT_PARAMETER, TIME_ZONE_V1, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1,
     TRY_UTC_ZONED_TEXT_V1, TRY_ZONED_TEXT_V1, TRYING_PARAMETER, UTC_ZONED_TEXT_V1, VALUE_PARAMETER,
     VALUES_PARAMETER, VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V1,
     VARIANT_JSON_TEXT_V2, VARIANT_NUMBER_V1, VARIANT_TEXT_V1, VARIANT_TEXT_V2,
@@ -30,7 +31,7 @@ use crate::macros::constants::{
 use crate::macros::models::HelperMacro;
 
 /// The helper macros, dependencies first.
-pub(crate) fn helper_macros() -> [HelperMacro; 29] {
+pub(crate) fn helper_macros() -> [HelperMacro; 30] {
     [
         HelperMacro {
             name: TIME_ZONE_V1,
@@ -85,6 +86,18 @@ pub(crate) fn helper_macros() -> [HelperMacro; 29] {
             ],
             body: checked_body_v2,
             explain: "json_checked_v1's fast read, falling back to json_read_v2.",
+        },
+        HelperMacro {
+            name: JSON_CHECKED_V3,
+            parameters: &[
+                SITE_PARAMETER,
+                TEXT_PARAMETER,
+                TRYING_PARAMETER,
+                OBJECTS_PARAMETER,
+                VALUES_PARAMETER,
+            ],
+            body: checked_body_v3,
+            explain: "Like json_checked_v2, returning NULL for bare words such as broken that cannot be JSON values when trying.",
         },
         HelperMacro {
             name: DATABRICKS_JSON_READ_V1,

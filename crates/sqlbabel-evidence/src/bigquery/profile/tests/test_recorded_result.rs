@@ -1,13 +1,67 @@
 //! BigQuery's cell text, read as the values DuckDB holds by each column's recorded type.
 
+use std::path::Path;
+
 use arrow::array::{Array, AsArray, Int64Array};
 use arrow::compute::cast;
 use arrow::datatypes::{DataType, TimeUnit};
+use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
+use sqlbabel_compare::comparison::models::RowOrder;
+use sqlbabel_policy::policy::main::load_policy::load_policy;
 
-use crate::bigquery::profile::tests::helpers::{compared_type, read, read_column};
+use crate::bigquery::profile::tests::helpers::{compared_type, read, read_column, recorded};
 use crate::bigquery::profile::tests::test_types::{
-    ComparedTypeTestCase, RangeCellsTestCase, RecordedCellsTestCase, TimestampCellsTestCase,
+    ComparedTypeTestCase, IntegerComparisonTestCase, RangeCellsTestCase, RecordedCellsTestCase,
+    TimestampCellsTestCase,
 };
+use crate::replay::main::replay_reading_clock::replay_reading_clock;
+use crate::replay::models::ReplaySettings;
+
+#[test]
+fn given_a_clocked_unsigned_result_when_compared_then_only_exact_digits_match() {
+    let test_cases = [
+        IntegerComparisonTestCase {
+            description: "all 39 digits agree",
+            digits: "340282366920938463463374607431768211455",
+            expected_match: true,
+        },
+        IntegerComparisonTestCase {
+            description: "a difference of one is visible",
+            digits: "340282366920938463463374607431768211454",
+            expected_match: false,
+        },
+        IntegerComparisonTestCase {
+            description: "a signed wrap differs",
+            digits: "-1",
+            expected_match: false,
+        },
+    ];
+    let settings = ReplaySettings {
+        time_zone: "UTC".to_owned(),
+        null_order: "nulls_last".to_owned(),
+    };
+    let replay = replay_reading_clock(
+        (
+            &[],
+            "SELECT '340282366920938463463374607431768211455'::UHUGEINT AS r",
+        ),
+        &settings,
+    )
+    .expect("query runs");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-duckdb.toml");
+    let policy = load_policy(&path).expect("the reverse policy loads");
+    for test_case in test_cases {
+        let result = recorded("BIGNUMERIC", &[Some(test_case.digits)]).expect("digits decode");
+        let comparison =
+            compare_with_replay(&result, &replay.rows, RowOrder::Ordered, &policy.comparator);
+        assert_eq!(
+            comparison.is_ok(),
+            test_case.expected_match,
+            "{}: {comparison:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_bigquery_cell_text_when_read_then_each_column_holds_its_type_or_fails() {
@@ -267,7 +321,19 @@ fn given_bigquery_cell_text_when_read_then_each_column_holds_its_type_or_fails()
             expected_values: None,
         },
         RecordedCellsTestCase {
-            description: "BIGNUMERIC, wider than any DuckDB decimal, fails",
+            description: "a whole BIGNUMERIC preserves all 39 digits and NULL",
+            type_name: "BIGNUMERIC",
+            cells: &[Some("340282366920938463463374607431768211455"), None],
+            expected_values: Some(&["340282366920938463463374607431768211455", ""]),
+        },
+        RecordedCellsTestCase {
+            description: "a 39-digit integer above the BIGNUMERIC limit fails",
+            type_name: "BIGNUMERIC",
+            cells: &[Some("578960446186580977117854925043439539267")],
+            expected_values: None,
+        },
+        RecordedCellsTestCase {
+            description: "a fractional BIGNUMERIC fails rather than rounding to an integer",
             type_name: "BIGNUMERIC",
             cells: &[Some("0.66666666666666666666666666666666666667")],
             expected_values: None,
