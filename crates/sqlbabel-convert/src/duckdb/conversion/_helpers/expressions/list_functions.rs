@@ -182,8 +182,15 @@ fn intersected(
     let element = common(name, list_element(name, left)?, list_element(name, right)?)?;
     let _rule = site.log.rule(LIST_RULE);
     let data_type = list_type(name, element)?;
-    if is_null(left) || is_null(right) {
+    if is_null(left) {
         return Ok(constant(Constant::Null, data_type));
+    }
+    if is_null(right) {
+        return Ok(unless_null(
+            &[left],
+            constant(Constant::List(Vec::new()), data_type),
+            site,
+        ));
     }
     let (e, f) = (site.scope.fresh("e"), site.scope.fresh("f"));
     let sql = format!(
@@ -193,7 +200,7 @@ fn intersected(
         joined_equal(&e, &f, element)
     );
     Ok(unless_null(
-        &[left, right],
+        &[left],
         never(computed(sql, data_type, true)),
         site,
     ))

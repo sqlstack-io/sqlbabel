@@ -118,6 +118,16 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             expected_sql: "SELECT IF(IFNULL(ARRAY_LENGTH(l), 0) <= IFNULL(ARRAY_LENGTH(d), 0), ARRAY(SELECT (l[SAFE_OFFSET(o)], d[SAFE_OFFSET(o)]) FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o), ARRAY(SELECT (l[SAFE_OFFSET(o)], d[SAFE_OFFSET(o)]) FROM UNNEST(d) AS e1 WITH OFFSET AS o ORDER BY o)) AS r FROM input",
         },
         ConvertTestCase {
+            description: "a NULL right column contributes no matches to the intersection",
+            query: "SELECT length(list_intersect(l, n)) AS r FROM input",
+            expected_sql: "SELECT ARRAY_LENGTH(ARRAY(SELECT DISTINCT e1 FROM UNNEST(l) AS e1 WHERE e1 IS NOT NULL AND EXISTS(SELECT 1 FROM UNNEST(n) AS f WHERE e1 = f))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a known NULL right list gives an empty intersection",
+            query: "SELECT length(list_intersect(l, NULL::INTEGER[])) AS r FROM input",
+            expected_sql: "SELECT 0 AS r FROM input",
+        },
+        ConvertTestCase {
             description: "repeat length counts every element without generating positions",
             query: "SELECT length(repeat(l, e)) AS r FROM input",
             expected_sql: "SELECT ARRAY_LENGTH(l) * GREATEST(e, 0) AS r FROM input",
