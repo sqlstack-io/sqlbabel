@@ -38,8 +38,34 @@ fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_co
             expected_outcome: Err("no recording shows Snowflake accepting"),
         },
         FirstValueTestCase {
-            description: "a zoned value of unknown offset is still refused",
+            description: "an explicit offset preserves the local clock when cast to NTZ",
             sql: "SELECT CAST('2024-03-10 22:30:00 -05:00'::TIMESTAMP_TZ AS TIMESTAMP_NTZ) AS v",
+            expected_outcome: Ok("2024-03-10 22:30:00"),
+        },
+        FirstValueTestCase {
+            description: "the local year starts before the UTC year",
+            sql: "SELECT YEAR('2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ) AS v",
+            expected_outcome: Ok("2025"),
+        },
+        FirstValueTestCase {
+            description: "the local date ends after the UTC year changes",
+            sql: "SELECT '2024-12-31 23:59:59 -02:00'::TIMESTAMP_TZ::DATE AS v",
+            expected_outcome: Ok("2024-12-31"),
+        },
+        FirstValueTestCase {
+            description: "TO_TIME keeps a half-hour offset's local clock and all nine digits",
+            sql: "SELECT TO_TIME('2025-01-01 00:15:00.123456789 +05:30'::TIMESTAMP_TZ) AS v",
+            expected_outcome: Ok("00:15:00.123456789"),
+        },
+        FirstValueTestCase {
+            description: "equal instants can cross a local day backwards",
+            sql: "SELECT DATEDIFF('day', '2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ, \
+                  '2024-12-31 22:15:00 +00:00'::TIMESTAMP_TZ) AS v",
+            expected_outcome: Ok("-1"),
+        },
+        FirstValueTestCase {
+            description: "a projected instant no longer has its literal offset",
+            sql: "WITH t AS (SELECT '2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ AS z) SELECT YEAR(z) AS v FROM t",
             expected_outcome: Err("reads the local time of an offset"),
         },
         FirstValueTestCase {
