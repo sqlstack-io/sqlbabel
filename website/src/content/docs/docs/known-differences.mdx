@@ -28,7 +28,9 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 | [TIMESTAMP_TZ source columns are trusted to hold their declared offset](#declared_offset) | `declared_offset` | allowed |
 | [Results that depend on the session time zone need UTC](#session_timezone_utc) | `session_timezone_utc` | allowed |
 | [CONVERT_TIMEZONE reads a region name by DuckDB's tz database release](#zone_rules) | `zone_rules` | allowed |
-| [FLOAT sums and averages can change with the order of addition](#float_sum_any_order) | `float_sum_any_order` | refused |
+| [FLOAT aggregates can change with the order of addition](#float_sum_any_order) | `float_sum_any_order` | refused |
+| [ARRAY_AGG can return a different order](#array_agg_any_order) | `array_agg_any_order` | refused |
+| [LISTAGG can return a different order](#listagg_any_order) | `listagg_any_order` | refused |
 | [HASH gives a different value in DuckDB](#hash) | `hash` | refused |
 | [CURRENT_DATE and CURRENT_TIMESTAMP read DuckDB's clock](#current_time) | `current_time` | allowed |
 | [ANY_VALUE may return another of the group's values](#any_value_choice) | `any_value_choice` | allowed |
@@ -91,11 +93,27 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 
 ### `float_sum_any_order`
 
-**FLOAT sums and averages can change with the order of addition.** Refused by default.
+**FLOAT aggregates can change with the order of addition.** Refused by default.
 
-- **What differs:** DuckDB uses its own addition order for SUM and AVG of FLOAT values. More than the last digit can change.
+- **What differs:** DuckDB uses its own addition order for FLOAT sums and averages and its own calculation for variance, standard deviation and covariance. More than the last digit can change.
 - **Fine when:** The result does not depend on the order of addition.
 - **Wrong when:** A threshold comparison or HAVING filter flips, or grouping or joining on a FLOAT total changes row counts, with no error.
+
+### `array_agg_any_order`
+
+**ARRAY_AGG can return a different order.** Refused by default.
+
+- **What differs:** DuckDB can return array elements in a different order without WITHIN GROUP or when order keys tie.
+- **Fine when:** The result does not depend on the order of tied or unordered values.
+- **Wrong when:** Reading an element by position can return another value, with no error.
+
+### `listagg_any_order`
+
+**LISTAGG can return a different order.** Refused by default.
+
+- **What differs:** DuckDB can concatenate different strings in a different order when WITHIN GROUP keys tie.
+- **Fine when:** The result does not depend on the order of tied or unordered values.
+- **Wrong when:** Comparing the joined string can select different rows, with no error.
 
 ### `hash`
 

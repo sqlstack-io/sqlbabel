@@ -20,6 +20,27 @@ const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
 fn given_fixtures_when_running_a_query_then_it_prints_the_rows_and_checks_them_against_expect() {
     let test_cases = [
         RunTestCase {
+            description: "allowing ties keeps written keys, skips NULL strings and warns",
+            files: &[],
+            sql: "SELECT ARRAY_AGG(column1) WITHIN GROUP (ORDER BY column2 DESC) AS a, \
+                  LISTAGG(column1, ',') WITHIN GROUP (ORDER BY column2) AS l \
+                  FROM VALUES ('a',1),('b',3),(NULL,2)",
+            flags: &["--no-config", "--allow-differences"],
+            expected_exit: Some(0),
+            expected_stdout: "A          L\n[\"b\",\"a\"]  a,b\n",
+            expected_stderr_mention: "listagg_any_order: DuckDB can concatenate",
+        },
+        RunTestCase {
+            description: "allowing FLOAT order keeps only complete covariance pairs",
+            files: &[],
+            sql: "SELECT COVAR_POP(column1::FLOAT, column2::FLOAT) AS c \
+                  FROM VALUES (1,2),(3,6),(99,NULL),(NULL,10)",
+            flags: &["--no-config", "--allow-differences"],
+            expected_exit: Some(0),
+            expected_stdout: "C\n2.0\n",
+            expected_stderr_mention: "float_sum_any_order: DuckDB",
+        },
+        RunTestCase {
             description: "FLOAT order warns about changed rows even without verbose output",
             files: &[],
             sql: "SELECT AVG(column1::FLOAT) AS m FROM VALUES (1),(3)",

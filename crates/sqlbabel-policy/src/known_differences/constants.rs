@@ -367,8 +367,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "float_sum_any_order",
-        title: "FLOAT sums and averages can change with the order of addition",
-        differs: "DuckDB uses its own addition order for SUM and AVG of FLOAT values. More than the last digit can change.",
+        title: "FLOAT aggregates can change with the order of addition",
+        differs: "DuckDB uses its own addition order for FLOAT sums and averages and its own calculation for variance, standard deviation and covariance. More than the last digit can change.",
         details: Some(
             "The average of 0.1, 0.2 and 0.3 can fall on either side of 0.2. Adding 1 between 1e16 and -1e16 can lose the 1 entirely.",
         ),
@@ -419,6 +419,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "array_agg_any_order",
+        title: "ARRAY_AGG can return a different order",
+        differs: "DuckDB can return array elements in a different order without WITHIN GROUP or when order keys tie.",
+        details: None,
+        fine_when: "The result does not depend on the order of tied or unordered values.",
+        wrong_when: "Reading an element by position can return another value, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "array_agg_order",
         title: "ARRAY_AGG raises an error where an undefined order could show",
         differs: "ARRAY_AGG without WITHIN GROUP, or with ties on its keys, returns values in an \
@@ -434,6 +443,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         wrong_when: "The order of different values could show: DuckDB raises an error where \
                      Snowflake returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "listagg_any_order",
+        title: "LISTAGG can return a different order",
+        differs: "DuckDB can concatenate different strings in a different order when WITHIN GROUP keys tie.",
+        details: None,
+        fine_when: "The result does not depend on the order of tied or unordered values.",
+        wrong_when: "Comparing the joined string can select different rows, with no error.",
+        failure: DivergenceFailure::Value,
     },
     KnownDifference {
         name: "listagg_order",

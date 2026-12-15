@@ -612,7 +612,11 @@ pub const CAST_UTC_ZONED: &str = "rule.cast_utc_zoned";
 
 /// SUM of FLOAT.
 pub const SUM_FLOAT: &str = "rule.sum_float";
-/// Accept the target's addition order for FLOAT sums and averages.
+/// Accept the target's order for unspecified or tied array elements.
+pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
+/// Accept the target's order for tied strings.
+pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
+/// Accept the target's arithmetic for FLOAT aggregates.
 pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
 
 /// SELECT with its FROM, WHERE and projection.

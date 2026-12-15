@@ -16,10 +16,11 @@ use sqlbabel_semantics::snowflake::typing::main::count::count;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
-use crate::snowflake::conversion::_helpers::support::divergence::diverge;
+use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 use crate::snowflake::conversion::constants::{
-    COVARIANCE_RULE, REGR_COUNT, REGRESSION_PAIR, VARIANCE_FLOAT_RULE, VARIANCE_RULE,
+    COVARIANCE_RULE, FLOAT_SUM_ANY_ORDER, REGR_COUNT, REGRESSION_PAIR, VARIANCE_FLOAT_RULE,
+    VARIANCE_RULE,
 };
 
 /// Variances and standard deviations: the name, whether over the population, and whether a root.
@@ -293,6 +294,10 @@ fn float_variance(
 ) -> Result<String, Refusal> {
     let log = context.log;
     let _rule = log.rule(VARIANCE_FLOAT_RULE);
+    if allows(context, FLOAT_SUM_ANY_ORDER, construct) {
+        let kind = if shape.population { "pop" } else { "samp" };
+        return Ok(format!("var_{kind}({value}){}", shape.over));
+    }
     diverge(context, FLOAT_SUM_ORDER, construct)?;
     let over = shape.over;
     let variance = |count: &str, total: &str, squares: &str| {
@@ -324,6 +329,10 @@ fn float_covariance(
 ) -> Result<String, Refusal> {
     let log = context.log;
     let _rule = log.rule(COVARIANCE_RULE);
+    if allows(context, FLOAT_SUM_ANY_ORDER, construct) {
+        let kind = if shape.population { "pop" } else { "samp" };
+        return Ok(format!("covar_{kind}({y}, {x}){}", shape.over));
+    }
     diverge(context, FLOAT_SUM_ORDER, construct)?;
     let over = shape.over;
     let complete = format!("{y_sql} IS NOT NULL AND {x_sql} IS NOT NULL");
