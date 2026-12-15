@@ -1369,7 +1369,7 @@ pub(crate) fn stripped_type_name(
                     "SYSTEM$TYPEOF with these arguments".to_owned(),
                 ));
             };
-            type_name(operand, site)?
+            return type_name(operand, true, site);
         }
         None => convert_expression(typed, site.suffix_free(true))?,
     };
@@ -1435,7 +1435,11 @@ fn holds_aggregate(node: &Value) -> bool {
 }
 
 /// SYSTEM$TYPEOF with recorded storage suffixes for text and FLOAT; other suffixes must be stripped before reading the result.
-pub(crate) fn type_name(operand: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+pub(crate) fn type_name(
+    operand: &Value,
+    strip_suffix: bool,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let log = site.context.log;
     let _rule = log.rule(SYSTEM_TYPE_NAME);
     let construct = function_construct(SYSTEM_TYPEOF_NAME);
@@ -1487,10 +1491,10 @@ pub(crate) fn type_name(operand: &Value, site: Site<'_>) -> Result<Emitted, Refu
     };
     let suffix = match data_type {
         SnowflakeType::Varchar => Some("[LOB]"),
-        SnowflakeType::Float => Some("[DOUBLE]"),
+        SnowflakeType::Float if !aggregated => Some("[DOUBLE]"),
         _ => None,
     };
-    if let Some(suffix) = suffix {
+    if !strip_suffix && let Some(suffix) = suffix {
         name.push_str(suffix);
     }
     let text = string_literal(&name, log);
@@ -1499,7 +1503,7 @@ pub(crate) fn type_name(operand: &Value, site: Site<'_>) -> Result<Emitted, Refu
         false => text,
     };
     Ok(Emitted {
-        suffixed: suffix.is_none(),
+        suffixed: !strip_suffix && suffix.is_none(),
         ..Emitted::new(sql, SnowflakeType::Varchar)
     })
 }

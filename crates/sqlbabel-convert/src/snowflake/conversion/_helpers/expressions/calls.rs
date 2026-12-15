@@ -333,7 +333,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         {
             stripped_type_name((typed, pattern, replacement), site)
         }
-        ("SYSTEM$TYPEOF", [operand]) => type_name(operand, site),
+        ("SYSTEM$TYPEOF", [operand]) => type_name(operand, false, site),
         ("SYSTEM$TYPEOF", _) => Err(outside_conditions(
             construct,
             "SYSTEM$TYPEOF with these arguments".to_owned(),
