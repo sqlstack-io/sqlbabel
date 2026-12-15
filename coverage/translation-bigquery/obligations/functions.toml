@@ -39,6 +39,28 @@ cases = ["cases/translation/functions/aggregate.any-value.toml#t001_type"]
 required = true
 
 [[obligation]]
+id = "bq.functions.aggregate.array-agg.t009"
+form = "bq.functions.aggregate.array-agg"
+kind = "null_argument"
+target = "INT64"
+note = "Count the NULL element in an intermediate array and skip it only with IGNORE NULLS."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.array-agg.t010"
+form = "bq.functions.aggregate.array-agg"
+kind = "null_argument"
+target = "INT64"
+note = "Reject a NULL element when writing the final array."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "bq.functions.aggregate.array-agg.t001"
 form = "bq.functions.aggregate.array-agg"
 kind = "type_combination"
