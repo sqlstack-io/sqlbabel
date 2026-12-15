@@ -16,7 +16,7 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
-use crate::duckdb::conversion::_helpers::queries::nested_lists::flattened;
+use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
 use crate::duckdb::conversion::_helpers::queries::relations::{
     holds_kind, relations, values, with_clause,
 };
@@ -39,7 +39,7 @@ pub(crate) fn statement(
     log: &ProvenanceLog,
     options: DuckdbOptions,
 ) -> Result<(String, Columns), Refusal> {
-    let flat = flattened(node);
+    let flat = normalized_lists(node);
     let (sql, columns) = query(flat.as_ref().unwrap_or(node), log, options, None)?;
     if let Some((name, _)) = columns.iter().find(|(name, _)| name.contains(['(', ')'])) {
         return Err(outside(

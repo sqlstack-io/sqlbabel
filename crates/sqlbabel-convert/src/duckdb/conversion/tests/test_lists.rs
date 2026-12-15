@@ -222,6 +222,43 @@ fn given_nested_integer_lists_when_consumed_then_only_the_flat_values_reach_bigq
 }
 
 #[test]
+fn given_constant_lists_when_normalized_then_outer_nulls_raise_and_inner_nulls_keep_their_positions()
+ {
+    let guarded = format!("WITH t AS (SELECT CAST(NULL AS ARRAY<INT64>) AS a) SELECT IFNULL(a, {NULL_LIST}) AS r FROM t").leak();
+    let test_cases = [
+        ConvertTestCase {
+            description: "a NULL list stays NULL through flatten until the result guard",
+            query: "WITH t AS (SELECT NULL::INTEGER[][] AS a) SELECT flatten(a) AS r FROM t",
+            expected_sql: guarded,
+        },
+        ConvertTestCase {
+            description: "flatten skips a NULL sublist but preserves a NULL element for BigQuery to reject",
+            query: "WITH t AS (SELECT [[1, NULL], NULL]::INTEGER[][] AS a) SELECT flatten(a) AS r FROM t",
+            expected_sql: "WITH t AS (SELECT [1, NULL] AS a) SELECT a AS r FROM t",
+        },
+        ConvertTestCase {
+            description: "casting NULL text cannot yield an empty list",
+            query: "WITH t AS (SELECT NULL::VARCHAR AS a) SELECT a::INTEGER[] AS r FROM t",
+            expected_sql: guarded,
+        },
+        ConvertTestCase {
+            description: "a signed integer survives a fixed-width text cast",
+            query: "WITH t AS (SELECT '[0, -1, 7]'::VARCHAR AS a) SELECT a::INTEGER[3] AS r FROM t",
+            expected_sql: "WITH t AS (SELECT [0, -1, 7] AS a) SELECT a AS r FROM t",
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(test_case.query, DuckdbOptions::default()).expect(test_case.description);
+        assert_eq!(
+            converted.sql, test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_nested_lists_when_the_nested_value_escapes_then_conversion_refuses() {
     let test_cases = [
         RefuseTestCase {

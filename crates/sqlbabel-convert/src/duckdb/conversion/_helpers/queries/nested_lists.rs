@@ -1,28 +1,42 @@
-//! Flatten a two-level constant list before it would need an array-of-arrays type.
+//! Normalize a single-use constant column to a list BigQuery can represent.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::duckdb::conversion::_helpers::support::tree::{field, identifier, list, understood};
 use crate::duckdb::conversion::constants::FUNCTION_KIND;
 
-/// Where a single projection consumes the only reference to a nested column, collapse its literal rows and keep the ordinary one-level query rules.
-pub(crate) fn flattened(node: &Value) -> Option<Value> {
+/// Apply an integer-list cast or flatten to the sole input column it consumes before converting the query.
+pub(crate) fn normalized_lists(node: &Value) -> Option<Value> {
     let select = node.get("select")?;
     let [item] = select.get("expressions")?.as_array()?.as_slice() else {
         return None;
     };
-    let call = item.get("alias")?.get("this")?.get(FUNCTION_KIND)?;
-    let name = call.get("name")?.as_str()?.to_ascii_lowercase();
-    let Ok(call) = understood(call, FUNCTION_KIND, &["name", "args", "set_quantifier"]) else {
-        return None;
-    };
-    if !matches!(field(call, "set_quantifier").as_str(), None | Some("none")) {
-        return None;
-    }
-    let (column, unnest) = match (name.as_str(), list(call, "args")) {
-        ("flatten", [column]) => (column, false),
-        ("unnest", [column, option]) if two_levels(option) => (column, true),
-        _ => return None,
+    let projection = item.get("alias")?.get("this")?;
+    let (column, unnest, target) = if let Some(cast) = projection.get("cast") {
+        let Ok(cast) = understood(cast, "cast", &["this", "to"]) else {
+            return None;
+        };
+        let target = field(cast, "to");
+        if !matches!(target["data_type"].as_str(), Some("array" | "list"))
+            || !matches!(target["element_type"]["data_type"].as_str(), Some("int"))
+        {
+            return None;
+        }
+        (field(cast, "this"), false, Some(target))
+    } else {
+        let call = projection.get(FUNCTION_KIND)?;
+        let name = call.get("name")?.as_str()?.to_ascii_lowercase();
+        let Ok(call) = understood(call, FUNCTION_KIND, &["name", "args", "set_quantifier"]) else {
+            return None;
+        };
+        if !matches!(field(call, "set_quantifier").as_str(), None | Some("none")) {
+            return None;
+        }
+        match (name.as_str(), list(call, "args")) {
+            ("flatten", [column]) => (column, false, None),
+            ("unnest", [column, option]) if two_levels(option) => (column, true, None),
+            _ => return None,
+        }
     };
     let column_name = bare_column(column)?;
     let Ok(select) = understood(
@@ -48,6 +62,9 @@ pub(crate) fn flattened(node: &Value) -> Option<Value> {
     let [cte] = list(with, "ctes") else {
         return None;
     };
+    if !cte.get("columns")?.as_array()?.is_empty() {
+        return None;
+    }
     let Ok(relation) = identifier(field(table, "name")) else {
         return None;
     };
@@ -79,7 +96,7 @@ pub(crate) fn flattened(node: &Value) -> Option<Value> {
             identifier(&item["alias"]["alias"])
                 .is_ok_and(|name| name.eq_ignore_ascii_case(&column_name))
         })?;
-    *rows = flatten_rows(rows.take(), index)?;
+    *rows = normalized_rows(rows.take(), index, target)?;
     let projection = &mut query["select"]["expressions"][0]["alias"]["this"];
     if unnest {
         projection[FUNCTION_KIND]["args"]
@@ -127,14 +144,40 @@ fn integer(value: &Value) -> Option<i32> {
     Some(number)
 }
 
+/// Parse only bracketed decimal integers. DuckDB's more general list text is not JSON.
+fn integer_list(text: &str) -> Option<Value> {
+    let body = text.strip_prefix('[')?.strip_suffix(']')?.trim_matches(' ');
+    let mut items: Vec<Value> = Vec::new();
+    if !body.is_empty() {
+        for item in body.split(',') {
+            let Ok(number) = item.trim_matches(' ').parse::<i32>() else {
+                return None;
+            };
+            let literal = json!({"literal":{"literal_type":"number","value":number.unsigned_abs().to_string()}});
+            items.push(if number < 0 {
+                json!({"neg":{"this":literal}})
+            } else {
+                literal
+            });
+        }
+    }
+    Some(json!({"array":{"expressions":items}}))
+}
+
 /// Keep the explicit scalar type even for empty inner lists. Only integer literals avoid changing coercions between levels.
-fn flatten_rows(mut row: Value, index: usize) -> Option<Value> {
+fn normalized_rows(mut row: Value, index: usize, target: Option<&Value>) -> Option<Value> {
     if let Some(union) = row.get_mut("union") {
+        if union["all"] != true || understood(union, "union", &["left", "right", "all"]).is_err() {
+            return None;
+        }
         for key in ["left", "right"] {
             let branch = union.get_mut(key)?;
-            *branch = flatten_rows(branch.take(), index)?;
+            *branch = normalized_rows(branch.take(), index, target)?;
         }
         return Some(row);
+    }
+    if understood(row.get("select")?, "select", &["expressions"]).is_err() {
+        return None;
     }
     let item = row
         .get_mut("select")?
@@ -146,6 +189,22 @@ fn flatten_rows(mut row: Value, index: usize) -> Option<Value> {
         item
     };
     let cast = cell.get_mut("cast")?;
+    if let Some(target) = target {
+        if !matches!(cast["to"]["data_type"].as_str(), Some("var_char"))
+            || !cast["to"]["length"].is_null()
+        {
+            return None;
+        }
+        if cast["this"].get("null").is_none() {
+            let literal = &cast["this"]["literal"];
+            if !matches!(literal["literal_type"].as_str(), Some("string")) {
+                return None;
+            }
+            cast["this"] = integer_list(literal["value"].as_str()?)?;
+        }
+        cast["to"] = target.clone();
+        return Some(row);
+    }
     let inner = &cast["to"]["element_type"];
     if !matches!(
         (
@@ -157,13 +216,22 @@ fn flatten_rows(mut row: Value, index: usize) -> Option<Value> {
     ) {
         return None;
     }
+    if cast["this"].get("null").is_some() {
+        cast["to"] = inner.clone();
+        return Some(row);
+    }
     let mut items: Vec<Value> = Vec::new();
     for part in cast["this"]["array"]["expressions"].as_array()? {
+        if part.get("null").is_some() {
+            continue;
+        }
         let Ok(array) = understood(part.get("array")?, "array", &["expressions"]) else {
             return None;
         };
         for value in list(array, "expressions") {
-            integer(value)?;
+            if value.get("null").is_none() {
+                integer(value)?;
+            }
             items.push(value.clone());
         }
     }
