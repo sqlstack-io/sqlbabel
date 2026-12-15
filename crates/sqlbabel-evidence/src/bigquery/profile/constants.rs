@@ -9,6 +9,7 @@ pub const NUMERIC_TYPE: &str = "NUMERIC";
 pub const BOOL_TYPE: &str = "BOOL";
 pub const BYTES_TYPE: &str = "BYTES";
 pub const STRING_TYPE: &str = "STRING";
+pub const GEOGRAPHY_TYPE: &str = "GEOGRAPHY";
 pub const JSON_TYPE: &str = "JSON";
 pub const DATE_TYPE: &str = "DATE";
 pub const DATETIME_TYPE: &str = "DATETIME";
@@ -340,6 +341,9 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("Bucket width INTERVAL with", ErrorKind::InvalidArgument),
     ("Truncating ", ErrorKind::NumericOverflow),
     ("NET.", ErrorKind::InvalidArgument),
+    ("ST_GeogFrom failed:", ErrorKind::InvalidArgument),
+    ("ST_GeogFromText failed:", ErrorKind::InvalidArgument),
+    ("ST_GeogPoint failed:", ErrorKind::InvalidArgument),
     ("The first argument of NET.", ErrorKind::InvalidArgument),
     ("The second argument of NET.", ErrorKind::InvalidArgument),
     ("Failed to parse input string", ErrorKind::InvalidArgument),

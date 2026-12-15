@@ -19,6 +19,8 @@ pub struct AggregateOptions {
     pub listagg_any_order: bool,
     /// Use exact aggregates instead of BigQuery's sketch estimates.
     pub estimate: bool,
+    /// Return the well-known text of a GEOGRAPHY result as VARCHAR.
+    pub geography_as_text: bool,
 }
 
 /// A BigQuery type a converted value is known to have.

@@ -310,6 +310,11 @@ pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
 pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
 /// Explicit permission to substitute exact aggregates for sketch estimates.
 pub const ESTIMATE: &str = "estimate";
+/// Accept WKT text in place of a spherical type in the final result.
+pub const GEOGRAPHY_AS_TEXT: &str = "geography_as_text";
+/// Bounds of coordinates that need no wrapping or pole adjustment.
+pub const LONGITUDE_LIMIT: i32 = 180;
+pub const LATITUDE_LIMIT: i32 = 90;
 /// Explicit permission to use DuckDB's own accumulation order for floating results.
 pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
 /// A running average may round even when the sum itself is exact.

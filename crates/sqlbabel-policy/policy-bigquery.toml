@@ -233,6 +233,13 @@ default = "refuse"
 failure = "value"
 reason = "DuckDB computes distinct counts, discrete quantiles and top groups from all rows instead of BigQuery's sketches. A threshold comparison can flip and different groups can make the top list. Exact aggregation can use more memory."
 
+[divergences.geography_as_text]
+constructs = ["cast:GEOGRAPHY", "fn:ST_GEOGPOINT", "fn:ST_GEOGFROM", "fn:ST_GEOGFROMTEXT"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "DuckDB returns well-known text (WKT) as VARCHAR instead of BigQuery GEOGRAPHY. Text comparisons and sorting do not have spatial meaning. Use ST_ASTEXT explicitly if you need text in both engines."
+
 [divergences.float_sum_any_order]
 constructs = ["fn:SUM", "fn:AVG", "fn:VARIANCE", "fn:VAR_POP", "fn:VAR_SAMP", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR"]
 replay = "warn"

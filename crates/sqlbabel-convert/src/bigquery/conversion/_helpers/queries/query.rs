@@ -23,12 +23,16 @@ use crate::bigquery::conversion::_helpers::queries::pipe::pipe;
 use crate::bigquery::conversion::_helpers::queries::pivot::rotated;
 use crate::bigquery::conversion::_helpers::queries::relations::{cross_unnested, joined, unnested};
 use crate::bigquery::conversion::_helpers::queries::sessions::sessionized;
-use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site, UserFunction};
+use crate::bigquery::conversion::_helpers::support::aggregate_options;
+use crate::bigquery::conversion::_helpers::support::scope::{
+    Columns, Fixture, Scope, Site, UserFunction,
+};
 use crate::bigquery::conversion::_helpers::support::tree::{
-    Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
+    Payload, field, flag, identifier, list, node_kind, outside, outside_function, quoted, refused,
+    understood,
 };
 use crate::bigquery::conversion::constants::{
-    FIXTURE_RULE, NAN_ORDER_RULE, PIPE_ORDERED, QUERY_RULE,
+    FIXTURE_RULE, GEOGRAPHY_AS_TEXT, NAN_ORDER_RULE, PIPE_ORDERED, QUERY_RULE,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Emitted, StructShape};
 
@@ -81,9 +85,9 @@ impl Source {
 /// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
 pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let mut node = node.clone();
-    let (prefix, relations) = match leading_with(&mut node) {
+    let (prefix, relations, rows) = match leading_with(&mut node) {
         Some(with) if !with.is_null() => common_tables(&with, log)?,
-        _ => (String::new(), Vec::new()),
+        _ => (String::new(), Vec::new(), None),
     };
     let cx = Context {
         log,
@@ -93,8 +97,14 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
         outer: None,
         top: true,
     };
-    let (sql, mut columns) = query(&node, cx)?;
+    let (sql, mut columns) = match node_kind(&node) {
+        Some(("select", payload)) => select(payload, None, cx, rows)?,
+        _ => query(&node, cx)?,
+    };
     for (_, data_type) in &mut columns {
+        if *data_type == BigqueryType::Geography {
+            *data_type = BigqueryType::String;
+        }
         if let BigqueryType::Struct(shape) = data_type {
             let fields = (1..).zip(&shape.fields).map(|(i, (name, kind))| {
                 (
@@ -142,6 +152,15 @@ pub(crate) fn query_over(
         top: true,
     };
     let (sql, columns) = query(&node, cx)?;
+    if columns
+        .iter()
+        .any(|(_, kind)| *kind == BigqueryType::Geography)
+    {
+        return Err(outside(
+            "select",
+            "a GEOGRAPHY value cannot be stored as text implicitly".to_owned(),
+        ));
+    }
     match tables.is_empty() {
         true => Ok((sql, columns)),
         false => Ok((format!("WITH {} {sql}", tables.join(", ")), columns)),
@@ -167,7 +186,7 @@ fn leading_with(node: &mut Value) -> Option<Value> {
 /// A query: one block, a pipe of operators, or a set operation of two queries.
 pub(crate) fn query(node: &Value, cx: Context<'_>) -> Result<(String, Columns), Refusal> {
     match node_kind(node) {
-        Some(("select", payload)) => select(payload, None, cx),
+        Some(("select", payload)) => select(payload, None, cx, None),
         Some(("pipe_operator", _)) => pipe(node, cx),
         Some((kind @ ("union" | "except" | "intersect"), payload)) => {
             set_operation(kind, payload, cx)
@@ -188,6 +207,7 @@ pub(crate) fn select(
     payload: &Value,
     source: Option<Source>,
     cx: Context<'_>,
+    input_rows: Option<Fixture>,
 ) -> Result<(String, Columns), Refusal> {
     let log = cx.log;
     let select = understood(
@@ -232,6 +252,16 @@ pub(crate) fn select(
         variables: cx.parameters.to_vec(),
         ..Scope::default()
     };
+    if joins.is_empty()
+        && field(select, "group_by").is_null()
+        && let Some([table]) = field(select, "from")
+            .get("expressions")
+            .and_then(Value::as_array)
+            .map(Vec::as_slice)
+        && matches!(node_kind(table), Some(("table", _)))
+    {
+        scope.input_rows = input_rows;
+    }
     if let Some(source) = &source {
         scope.columns = source.columns.clone();
         scope.qualifier = source.qualifier.clone();
@@ -1005,6 +1035,7 @@ fn set_operation(
         &Value::Object(outer),
         Some(Source::subquery(&sql, columns)),
         cx,
+        None,
     )
 }
 
@@ -1014,30 +1045,52 @@ fn projected(
     site: Site<'_>,
     rereads: Option<&[String]>,
 ) -> Result<(String, Emitted), Refusal> {
-    match node_kind(item) {
+    let (name, value) = match node_kind(item) {
         Some(("alias", alias)) => {
             let alias = understood(alias, "alias", &["this", "alias"])?;
-            let name = identifier(field(alias, "alias"))?;
-            let unread = rereads
-                .is_some_and(|names| !names.iter().any(|read| read.eq_ignore_ascii_case(&name)));
-            let emitted = match collated_item(item).filter(|_| unread) {
-                Some(arguments) => collate(arguments, false, true, site)?,
-                None => expression(field(alias, "this"), site)?,
-            };
-            Ok((name, emitted))
+            (identifier(field(alias, "alias"))?, field(alias, "this"))
         }
         Some(("column", column)) => {
             let name = identifier(field(
                 understood(column, "column", &["name", "table"])?,
                 "name",
             ))?;
-            Ok((name, expression(item, site)?))
+            (name, item)
         }
-        _ => Err(refused(
-            "select",
-            "no rule names a select-list expression without an alias".to_owned(),
-        )),
+        _ => {
+            return Err(refused(
+                "select",
+                "no rule names a select-list expression without an alias".to_owned(),
+            ));
+        }
+    };
+    let unread =
+        rereads.is_some_and(|names| !names.iter().any(|read| read.eq_ignore_ascii_case(&name)));
+    let emitted = match collated_item(item).filter(|_| unread) {
+        Some(arguments) => collate(arguments, false, true, site)?,
+        None if unread => including_geography(value, site)?,
+        None => expression(value, site)?,
+    };
+    if emitted.data_type == BigqueryType::Geography {
+        let function = value
+            .get("function")
+            .and_then(|call| call.get("name"))
+            .and_then(Value::as_str)
+            .map(str::to_ascii_uppercase);
+        if !aggregate_options::current().geography_as_text {
+            let reason = "DuckDB has no spherical GEOGRAPHY type; use ST_ASTEXT or allow geography_as_text for WKT as VARCHAR".to_owned();
+            return Err(match function {
+                Some(function) => outside_function(&function, reason),
+                None => outside("select", reason),
+            });
+        }
+        let construct = function.map_or_else(
+            || "cast:GEOGRAPHY".to_owned(),
+            |function| format!("fn:{function}"),
+        );
+        site.log.divergence(GEOGRAPHY_AS_TEXT, &construct);
     }
+    Ok((name, emitted))
 }
 
 /// `ORDER BY` keys, each with its direction and where its NULLs go, written out as BigQuery puts them unless the key says: first ascending, last descending. DuckDB's own default depends on the session.
@@ -1075,7 +1128,10 @@ pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal>
 }
 
 /// The statement's leading WITH: the input fixture, then tables each defined by a query over those before it.
-fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relation>), Refusal> {
+fn common_tables(
+    with: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, Vec<Relation>, Option<Fixture>), Refusal> {
     let with = understood(with, "with", &["ctes", "alias_first", "recursive"])?;
     if flag(with, "recursive") {
         let (cte, inputs) = list(with, "ctes")
@@ -1083,13 +1139,14 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
             .ok_or_else(|| refused("with", "the WITH clause names no table".to_owned()))?;
         let (series, relation) = counter(cte)?;
         match inputs {
-            [] => return Ok((format!("WITH {series} "), vec![relation])),
+            [] => return Ok((format!("WITH {series} "), vec![relation], None)),
             [fixture] => {
-                let (sql, name, columns) = input_fixture(fixture, log)?;
+                let (sql, (name, columns), _) = input_fixture(fixture, log)?;
                 if !name.eq_ignore_ascii_case(&relation.0) {
                     return Ok((
                         format!("WITH {sql}, {series} "),
                         vec![(name, columns), relation],
+                        None,
                     ));
                 }
             }
@@ -1104,9 +1161,9 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
     let [fixture, rest @ ..] = list(with, "ctes") else {
         return Err(refused("with", "the WITH clause names no table".to_owned()));
     };
-    let (sql, name, columns) = input_fixture(fixture, log)?;
+    let (sql, input, rows) = input_fixture(fixture, log)?;
     let mut tables = vec![sql];
-    let mut relations = vec![(name, columns)];
+    let mut relations = vec![input];
     for cte in rest {
         let cx = Context {
             log,
@@ -1120,7 +1177,11 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
         tables.push(sql);
         relations.push(relation);
     }
-    Ok((format!("WITH {} ", tables.join(", ")), relations))
+    Ok((
+        format!("WITH {} ", tables.join(", ")),
+        relations,
+        rest.is_empty().then_some(rows),
+    ))
 }
 
 /// `name AS (query)`, its query reading the tables before it.
@@ -1132,7 +1193,7 @@ pub(crate) fn common_table(cte: &Value, cx: Context<'_>) -> Result<(String, Rela
 }
 
 /// The input fixture `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL SELECT 2, ...)` as DuckDB `VALUES`, each column of its one BigQuery type.
-fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, String, Columns), Refusal> {
+fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, Relation, Fixture), Refusal> {
     let cte = understood(cte, "cte", &["alias", "this", "alias_first"])?;
     let name = identifier(field(cte, "alias"))?;
     let _rule = log.rule(FIXTURE_RULE);
@@ -1192,8 +1253,8 @@ fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, String, Co
             quoted_names.join(", "),
             values.join(", ")
         ),
-        name,
-        columns,
+        (name, columns),
+        rows.into(),
     ))
 }
 
