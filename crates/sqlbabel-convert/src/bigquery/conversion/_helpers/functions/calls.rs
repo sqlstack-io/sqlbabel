@@ -20,6 +20,7 @@ use crate::bigquery::conversion::_helpers::functions::collation::collate;
 use crate::bigquery::conversion::_helpers::functions::dates::date_call;
 use crate::bigquery::conversion::_helpers::functions::distances::distance_call;
 use crate::bigquery::conversion::_helpers::functions::formats::format_call;
+use crate::bigquery::conversion::_helpers::functions::geography::geography;
 use crate::bigquery::conversion::_helpers::functions::intervals::interval_call;
 use crate::bigquery::conversion::_helpers::functions::json::json_call;
 use crate::bigquery::conversion::_helpers::functions::net::net_call;
@@ -181,6 +182,9 @@ pub(crate) fn call(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let name = name.to_ascii_uppercase();
+    if !safe && matches!(name.as_str(), "ST_ASTEXT" | "ST_GEOGPOINT") {
+        return geography(&name, arguments, site);
+    }
     if let Some(result) = date_call(&name, arguments, safe, site) {
         return result;
     }

@@ -79,6 +79,8 @@ pub enum BigqueryType {
     ArrayRangeTimestamp,
     /// `JSON`, a DuckDB JSON value holding BigQuery's canonical text of it.
     Json,
+    /// A point carried internally as its well-known text, never a DuckDB spatial value.
+    Geography,
     /// `ARRAY<JSON>`.
     ArrayJson,
     /// `STRUCT<...>`, a DuckDB struct whose fields are named `f1`, `f2` and on by position.
@@ -151,7 +153,7 @@ impl BigqueryType {
             Self::Int64 | Self::Null => "BIGINT",
             Self::Float64 => "DOUBLE",
             Self::Numeric => "DECIMAL(38, 9)",
-            Self::String => "VARCHAR",
+            Self::String | Self::Geography => "VARCHAR",
             Self::Bytes => "BLOB",
             Self::Date => "DATE",
             Self::Datetime => "TIMESTAMP",
@@ -187,6 +189,7 @@ impl BigqueryType {
             Self::Numeric => "DECIMAL",
             Self::RangeDate | Self::RangeDatetime | Self::RangeTimestamp => "UNKNOWN",
             Self::Json => JSON_CAST_KEY,
+            Self::Geography => "GEOGRAPHY",
             Self::ArrayBool
             | Self::ArrayInt64
             | Self::ArrayFloat64
@@ -234,6 +237,7 @@ impl BigqueryType {
             Self::ArrayRangeDatetime => "ARRAY<RANGE<DATETIME>>",
             Self::ArrayRangeTimestamp => "ARRAY<RANGE<TIMESTAMP>>",
             Self::Json => "JSON",
+            Self::Geography => "GEOGRAPHY",
             Self::ArrayJson => "ARRAY<JSON>",
             Self::Struct(shape) => &shape.name,
             Self::ArrayStruct(shape) => &shape.array_name,

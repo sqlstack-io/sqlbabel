@@ -35,6 +35,18 @@ use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// The DuckDB SQL and BigQuery type of an expression node, or the refusal of its first unhandled part.
 pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let value = including_geography(node, site)?;
+    if value.data_type == BigqueryType::Geography {
+        return Err(outside(
+            "expression",
+            "use ST_ASTEXT or IS NULL: DuckDB has no spherical GEOGRAPHY type".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+/// Only consumers that preserve the distinction between a point and its text may read both.
+pub(crate) fn including_geography(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let Some((kind, payload)) = node_kind(node) else {
         return Err(refused(
             "expression",

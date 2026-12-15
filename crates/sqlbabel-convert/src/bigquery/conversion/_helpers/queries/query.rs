@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{
-    coerced, common_type, expression, rendered,
+    coerced, common_type, expression, including_geography, rendered,
 };
 use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
 use crate::bigquery::conversion::_helpers::functions::arrays::written;
@@ -461,6 +461,12 @@ fn select_items(
         let (mut mark, first) = (site.log.divergence_mark(), outputs.len());
         if let Some(("star", star)) = node_kind(item) {
             for (name, emitted, key) in starred(star, site, top.then_some(first))? {
+                if emitted.data_type == BigqueryType::Geography {
+                    return Err(refused(
+                        "star",
+                        "use ST_ASTEXT instead of returning a GEOGRAPHY column".to_owned(),
+                    ));
+                }
                 outputs.push((name, emitted));
                 keyed.push(key);
             }
@@ -1147,10 +1153,10 @@ fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, String, Co
                 (0, Some(("alias", alias))) => {
                     let alias = understood(alias, "alias", &["this", "alias"])?;
                     names.push(identifier(field(alias, "alias"))?);
-                    expression(field(alias, "this"), site)?
+                    including_geography(field(alias, "this"), site)?
                 }
                 (0, _) => return Err(not_fixture(&name)),
-                _ => expression(item, site)?,
+                _ => including_geography(item, site)?,
             };
             if value.constant.is_none() {
                 return Err(not_fixture(&name));
