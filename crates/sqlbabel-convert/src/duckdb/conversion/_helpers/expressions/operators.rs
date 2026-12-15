@@ -19,7 +19,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DECIMAL_PRODUCT_OVERFLOW_ERROR, DOUBLE_ZERO,
-    INT64_DECIMAL_WIDTH, INTEGER_OVERFLOW_ERROR, LOGIC_RULE, NUMERIC_INTEGER_DIGITS,
+    INT64_DECIMAL_WIDTH, INTEGER_OVERFLOW_ERROR, JAVASCRIPT_RULE, LOGIC_RULE,
+    NUMERIC_INTEGER_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
@@ -207,14 +208,15 @@ pub(crate) fn apply(
             ))
         }
         (_, DuckdbType::Double) => {
+            let (left, right) = (doubled(kind, &left)?, doubled(kind, &right)?);
             if operator == Arithmetic::Modulo {
-                return Err(outside(
-                    kind,
-                    "BigQuery's MOD takes no FLOAT64, and no other function returns DuckDB's fmod"
-                        .to_owned(),
+                let _rule = site.log.rule(JAVASCRIPT_RULE);
+                return Ok(computed(
+                    format!("sqlbabel_remainder({}, {})", left.sql, right.sql),
+                    DuckdbType::Double,
+                    true,
                 ));
             }
-            let (left, right) = (doubled(kind, &left)?, doubled(kind, &right)?);
             let known = known_double(&left).zip(known_double(&right));
             let value = known.map(|(a, b)| match operator {
                 Arithmetic::Add => a + b,

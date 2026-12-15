@@ -105,6 +105,9 @@ pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
     "MEDIAN",
     "HASH_AGG",
 ];
+/// Fractional digits in Snowflake VARIANT timestamp text.
+pub const MILLISECOND_DIGITS: u8 = 3;
+
 /// Fractional digits DuckDB's TIMESTAMP and TIMESTAMPTZ hold.
 pub const MICROSECOND_DIGITS: u8 = 6;
 /// The first date every DuckDB nanosecond timestamp on it can hold (DuckDB's range starts 1677-09-21).
@@ -645,6 +648,8 @@ pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
 pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
 /// Accept the target's arithmetic for FLOAT aggregates.
 pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
+/// Accept losing timestamp digits beyond milliseconds in a VARIANT.
+pub const VARIANT_TIMESTAMP_MILLIS: &str = "variant_timestamp_millis";
 
 /// SELECT with its FROM, WHERE and projection.
 pub const SELECT: &str = "rule.select";
@@ -1359,7 +1364,9 @@ pub(crate) const ARRAY_CONSTRUCT_NAME: &str = "ARRAY_CONSTRUCT";
 /// Array builders whose ARRAY OBJECT_PICK was recorded picking by its elements.
 pub(crate) const PICKED_ARRAY_FUNCTIONS: [&str; 2] = ["ARRAY_CONSTRUCT", "ARRAY_EXCEPT"];
 /// Calls whose VARIANT result keeps the leaf kind proven from their arguments.
-pub(crate) const LEAF_KIND_CALLS: [&str; 6] = [
+pub(crate) const LEAF_KIND_CALLS: [&str; 8] = [
+    "MAX_BY",
+    "MIN_BY",
     "ARRAY_CONSTRUCT",
     "OBJECT_CONSTRUCT",
     "OBJECT_CONSTRUCT_KEEP_NULL",

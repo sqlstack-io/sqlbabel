@@ -1,18 +1,18 @@
 //! How DuckDB's error compares with the recorded warehouse error.
 
-use sqlbabel_diagnostics::failures::constants::RAISE_ID_MARKER;
+use sqlbabel_diagnostics::failures::constants::{RAISE_ID_MARKER, USER_RAISED_PREFIX};
 use sqlbabel_diagnostics::failures::main::engine_failure::engine_failure;
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_diagnostics::snowflake::failures::main::snowflake_kind::snowflake_kind;
-use sqlbabel_policy::policy::models::Policy;
+use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
 
 use crate::dialects::main::evidence_profile::evidence_profile;
 use crate::results::models::RecordedFailure;
 use crate::verify::models::ErrorCheck;
 use crate::verify::types::FailureModes;
 
-/// Compares DuckDB's `error` with the `recorded` Snowflake error, given what the conversion used.
+/// Compare error kinds, requiring the full message for BigQuery ERROR because it has no distinct code.
 pub(crate) fn error_check(
     (recorded, error): (&RecordedFailure, &str),
     provenance: &Provenance,
@@ -23,6 +23,13 @@ pub(crate) fn error_check(
         Err(_) => return unknown(recorded),
     };
     let (kind, codes) = match profile_kind {
+        _ if policy.source_dialect == EvidenceDialect::Bigquery
+            && recorded.sqlstate.as_deref() == Some("invalidQuery")
+            && let Some(message) = error.strip_prefix(USER_RAISED_PREFIX)
+            && recorded.message.as_deref() == Some(message) =>
+        {
+            (ErrorKind::UserRaised, None)
+        }
         Some(Some(kind)) => (kind, None),
         Some(None) => return unknown(recorded),
         None => {
@@ -36,10 +43,13 @@ pub(crate) fn error_check(
             (kind, Some((errno, sqlstate)))
         }
     };
-    if let Some(divergence) = policy.divergences.keys().find(|divergence| {
-        error.contains(&format!("{divergence}:"))
-            || error.contains(&format!("{divergence}{RAISE_ID_MARKER}"))
-    }) {
+    if !(policy.source_dialect == EvidenceDialect::Bigquery
+        && error.starts_with(USER_RAISED_PREFIX))
+        && let Some(divergence) = policy.divergences.keys().find(|divergence| {
+            error.contains(&format!("{divergence}:"))
+                || error.contains(&format!("{divergence}{RAISE_ID_MARKER}"))
+        })
+    {
         return ErrorCheck::DivergenceRaise {
             divergence: divergence.clone(),
         };

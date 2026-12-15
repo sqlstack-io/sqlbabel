@@ -28,6 +28,8 @@ pub fn replay_effect(
     let (outcomes, returned): (Vec<ReplayedStatement>, Vec<_>) = statements
         .iter()
         .map(|statement| run_statement(&connection, statement))
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
         .unzip();
     let after = read_probes(&connection, probes)?;
     Ok(EffectReplay {

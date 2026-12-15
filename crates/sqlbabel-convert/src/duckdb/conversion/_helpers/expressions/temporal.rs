@@ -135,7 +135,46 @@ fn nanosecond_timestamp(sql: &str, target: DuckdbType) -> Emitted {
     )
 }
 
-/// `value` cast to a timestamp or time keeping `digits` after the point: a nanosecond value as its microsecond type, raising where it holds digits below a microsecond; a millisecond or second value only where no digit it drops is set, since DuckDB rounds those.
+/// A numeric offset needs two hour digits in DuckDB. BigQuery also needs the colon before minutes.
+pub(crate) fn zoned_timestamp(sql: &str, nanoseconds: bool, site: Site<'_>) -> Emitted {
+    site.log.divergence(TEXT_RAISE_DIVERGENCE, "cast");
+    let (first, last) = NANOSECOND_YEARS;
+    let range = if nanoseconds {
+        format!(" AND LEFT(t, 4) BETWEEN '{first}' AND '{last}'")
+    } else {
+        String::new()
+    };
+    computed(
+        format!(
+            r"WITH(t AS {sql}, IF(t IS NULL, NULL,
+        IF(REGEXP_CONTAINS(t, r'^[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}[ T]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{{1,6}})?[+-](0[0-9]|1[0-4])(:?[0-5][0-9])?$'){range},
+        CAST(REGEXP_REPLACE(t, r'([+-][0-9]{{2}})([0-9]{{2}})$', r'\1:\2') AS TIMESTAMP),
+        ERROR('Expected a timestamp with a numeric offset'))))"
+        ),
+        DuckdbType::TimestampTz,
+        true,
+    )
+}
+
+/// DuckDB first truncates to microseconds, then rounds ties away from the Unix epoch.
+fn rounded_timestamp(sql: &str, digits: usize, site: Site<'_>) -> Emitted {
+    site.log.divergence(TEXT_RAISE_DIVERGENCE, "cast");
+    site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "cast");
+    let unit = MICROS_PER_SECOND / 10_i64.pow(digits as u32);
+    let half = unit / 2;
+    computed(
+        format!(
+            r"WITH(t AS {sql}, us AS UNIX_MICROS(CAST(REGEXP_REPLACE(t, r'(\.[0-9]{{6}})[0-9]+$', r'\1') AS TIMESTAMP)),
+        DATETIME(IF(t IS NULL, NULL, IF(REGEXP_CONTAINS(t, r'^[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}[ T]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]+)?$'),
+        TIMESTAMP_MICROS(DIV(us + SIGN(us) * {half}, {unit}) * {unit}),
+        ERROR('Expected a timestamp without a time zone'))), 'UTC'))"
+        ),
+        DuckdbType::Timestamp,
+        true,
+    )
+}
+
+/// `value` cast to a timestamp or time keeping `digits` after the point.
 pub(crate) fn unit_cast(
     value: Emitted,
     (target, digits): (DuckdbType, usize),
@@ -168,7 +207,10 @@ pub(crate) fn unit_cast(
                 }
                 return Ok(literal);
             }
-            if !nanoseconds || try_cast {
+            if !nanoseconds && !try_cast {
+                return Ok(rounded_timestamp(&value.sql, digits, site));
+            }
+            if try_cast {
                 return Err(unrounded(DuckdbType::Varchar));
             }
             site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "cast");
@@ -189,11 +231,8 @@ pub(crate) fn unit_cast(
                 nanosecond_timestamp(&sql, target)
             })
         }
-        (_, DuckdbType::Varchar) if nanoseconds => Err(refused(
-            "cast",
-            "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
-                .to_owned(),
-        )),
+        (_, DuckdbType::Varchar) if nanoseconds => Ok(zoned_timestamp(&value.sql, true, site)),
+        (_, DuckdbType::Varchar) => Ok(rounded_timestamp(&value.sql, digits, site)),
         (_, source) if source == target && ranged => Err(out_of_range()),
         (_, source) if source == target && nanoseconds && target != DuckdbType::Time => {
             Ok(nanosecond_timestamp(&value.sql, target))

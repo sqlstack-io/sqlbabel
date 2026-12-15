@@ -450,6 +450,7 @@ INVALID_JSON_TEXTS: tuple[str, ...] = (
     "NaN",
     "tru",
 )
+BARE_UNDEFINED: str = "undefined"
 LENIENT_JSON_TEXTS: tuple[str, ...] = (
     "{'a':'x'}",
     "{a:1}",
@@ -467,7 +468,7 @@ LENIENT_JSON_TEXTS: tuple[str, ...] = (
     ".5",
     "5.",
     "0x1F",
-    "undefined",
+    BARE_UNDEFINED,
     "[undefined]",
     '{"a":undefined}',
     "1e",

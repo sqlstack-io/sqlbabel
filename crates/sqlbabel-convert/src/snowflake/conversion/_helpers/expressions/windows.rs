@@ -24,7 +24,9 @@ use crate::snowflake::conversion::_helpers::expressions::named_aggregates::named
 use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::{
     windowed_array_agg, within_group,
 };
-use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
+use crate::snowflake::conversion::_helpers::expressions::scalar::{
+    call_name, convert_expression, convert_held,
+};
 use crate::snowflake::conversion::_helpers::expressions::spellings::{as_typed, as_written};
 use crate::snowflake::conversion::_helpers::expressions::statistics::is_statistic;
 use crate::snowflake::conversion::_helpers::expressions::temporal::unified_cast;
@@ -555,12 +557,14 @@ fn first_last_window(
         }
         _ => WHOLE_PARTITION.to_owned(),
     };
-    let value = convert_expression(field(inner, "this", &construct)?, site)?;
+    let value = convert_held(field(inner, "this", &construct)?, site)?;
     let nulls = match flag(inner, "ignore_nulls") {
         true => " IGNORE NULLS",
         false => "",
     };
     Ok(Emitted {
+        held: value.held,
+        root: value.root,
         utc_offset: value.utc_offset,
         declared: value.declared.clone(),
         ..Emitted::new(

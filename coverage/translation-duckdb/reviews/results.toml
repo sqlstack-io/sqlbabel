@@ -301,3 +301,21 @@ subject = "declared-convert-refusal:try-strptime-text"
 sha256 = "2a1793e486d2f7a27d3ce493f0ac49de8aeb0208671e72c703622fc3274f9ab4"
 scope = "full"
 reviewed_utc = "2026-12-13T12:00:39Z"
+
+[[signoff]]
+subject = "declared-refusal:named-match-null-list"
+sha256 = "df830aa3ca7f76b50b9e6e4ddb2b65a5ef62f3918411b2d48cbec5ab8eb94033"
+scope = "full"
+reviewed_utc = "2026-12-15T12:49:37Z"
+
+[[signoff]]
+subject = "declared-refusal:fixed-format-nan-sign"
+sha256 = "3e162d48fa6646efd278a0cd8d274973de5b4bce539f65c69d186e3d78483732"
+scope = "full"
+reviewed_utc = "2026-12-15T12:49:37Z"
+
+[[signoff]]
+subject = "declared-refusal:zoned-day-bucket-range"
+sha256 = "f16ba6e26c447a56b883700aaa53e7783e8d4513f4d4aeb397007e5e8d44702d"
+scope = "full"
+reviewed_utc = "2026-12-15T12:49:37Z"

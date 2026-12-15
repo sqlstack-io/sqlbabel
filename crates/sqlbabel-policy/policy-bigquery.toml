@@ -233,6 +233,13 @@ default = "refuse"
 failure = "value"
 reason = "DuckDB computes distinct counts, discrete quantiles and top groups from all rows instead of BigQuery's sketches. A threshold comparison can flip and different groups can make the top list. Exact aggregation can use more memory."
 
+[divergences.float_format]
+constructs = ["fn:FORMAT"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "DuckDB's printf can round FLOAT64 values differently or spell special values differently for %f, %e, %g and their uppercase forms. For example, %.2f writes 0.125 as 0.12 instead of 0.13. Comparisons and grouping on the resulting text can change."
+
 [divergences.float_sum_any_order]
 constructs = ["fn:SUM", "fn:AVG", "fn:VARIANCE", "fn:VAR_POP", "fn:VAR_SAMP", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR"]
 replay = "warn"
