@@ -18,7 +18,15 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
         "SELECT IF(n IS NULL, {NULL_LIST}, ARRAY(SELECT WITH(v AS e1 + 1, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 addition'), v)) FROM UNNEST(n) AS e1 WITH OFFSET AS o ORDER BY o)) AS r FROM input"
     );
     let null_column = format!("SELECT IFNULL(n, {NULL_LIST}) AS r FROM input");
+    let nullable_zip = format!(
+        "SELECT IFNULL(CASE WHEN FALSE THEN IF(IFNULL(ARRAY_LENGTH(l), 0) >= IFNULL(ARRAY_LENGTH(n), 0), ARRAY(SELECT (l[SAFE_OFFSET(o)], n[SAFE_OFFSET(o)]) FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o), ARRAY(SELECT (l[SAFE_OFFSET(o)], n[SAFE_OFFSET(o)]) FROM UNNEST(n) AS e1 WITH OFFSET AS o ORDER BY o)) ELSE NULL END, {NULL_LIST}) AS r FROM input"
+    );
     let test_cases = [
+        ConvertTestCase {
+            description: "a NULL branch cannot silently return an empty list of pairs",
+            query: "SELECT CASE WHEN false THEN list_zip(l, n) ELSE NULL END AS r FROM input",
+            expected_sql: nullable_zip.leak(),
+        },
         ConvertTestCase {
             description: "a list the fixture never leaves NULL returns with no guard",
             query: "SELECT l AS r FROM input",
@@ -225,6 +233,26 @@ fn given_nested_lists_when_the_nested_value_escapes_then_conversion_refuses() {
 #[test]
 fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "an array of pairs has no BigQuery equality operator",
+            query: "SELECT list_zip(l, n) = list_zip(l, n) AS v FROM input",
+            expected_reason: "cannot compare arrays of pairs",
+        },
+        RefuseTestCase {
+            description: "an alias cannot order an array of pairs",
+            query: "SELECT list_zip(l, n) AS v FROM input ORDER BY v",
+            expected_reason: "cannot order arrays of pairs",
+        },
+        RefuseTestCase {
+            description: "a position cannot order an array of pairs",
+            query: "SELECT l AS a, list_zip(l, n) AS v FROM input ORDER BY 2",
+            expected_reason: "cannot order arrays of pairs",
+        },
+        RefuseTestCase {
+            description: "ordering every output includes the list of pairs",
+            query: "SELECT list_zip(l, n) AS v FROM input ORDER BY ALL",
+            expected_reason: "cannot order arrays of pairs",
+        },
         RefuseTestCase {
             description: "a bare list_distinct refuses, as DuckDB's order follows its hash table",
             query: "SELECT list_distinct(l) AS r FROM input",

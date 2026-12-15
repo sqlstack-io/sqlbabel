@@ -454,6 +454,7 @@ pub(crate) fn distinct_columns(columns: &[(String, DuckdbType)]) -> Result<(), R
             data_type,
             DuckdbType::Double
                 | DuckdbType::List(_)
+                | DuckdbType::Pairs(..)
                 | DuckdbType::Array { .. }
                 | DuckdbType::Struct
                 | DuckdbType::Json
@@ -999,13 +1000,19 @@ fn keyed(
     for ordered in ordered_keys {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
         let key = expression(field(ordered, "this"), site)?;
-        if key.data_type == DuckdbType::Double {
-            return Err(outside(
-                "ordered",
-                "DuckDB sorts NaN above every DOUBLE and BigQuery below, so no rule orders DOUBLEs"
-                    .to_owned(),
-            ));
-        }
+        let data_type = match key.constant {
+            Some(Constant::Int(position))
+                if site.outputs && key.integer_literal && position > 0 =>
+            {
+                site.scope
+                    .outputs
+                    .get((position - 1) as usize)
+                    .filter(|(_, output)| matches!(output.data_type, DuckdbType::Pairs(..)))
+                    .map_or(key.data_type, |(_, output)| output.data_type)
+            }
+            _ => key.data_type,
+        };
+        orderable(data_type)?;
         let nulls_first = match field(ordered, "nulls_first") {
             Value::Bool(first) => *first,
             _ => false,
@@ -1561,17 +1568,27 @@ fn named_windows(select: &serde_json::Map<String, Value>) -> Result<Vec<(String,
         .collect()
 }
 
+/// Sort keys must have the same ordering on both engines, including positional keys.
+fn orderable(data_type: DuckdbType) -> Result<(), Refusal> {
+    match data_type {
+        DuckdbType::Pairs(..) => Err(outside(
+            "ordered",
+            "BigQuery cannot order arrays of pairs".to_owned(),
+        )),
+        DuckdbType::Double => Err(outside(
+            "ordered",
+            "DuckDB sorts NaN above every DOUBLE and BigQuery below, so no rule orders DOUBLEs"
+                .to_owned(),
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// `ORDER BY ALL`: every output by position, ascending with NULLs last as DuckDB sorts them.
 fn every_output(scope: &Scope) -> Result<String, Refusal> {
     let mut keys: Vec<String> = Vec::new();
     for (index, (name, emitted)) in scope.outputs.iter().enumerate() {
-        if emitted.data_type == DuckdbType::Double {
-            return Err(outside(
-                "ordered",
-                "DuckDB sorts NaN above every DOUBLE and BigQuery below, so no rule orders DOUBLEs"
-                    .to_owned(),
-            ));
-        }
+        orderable(emitted.data_type)?;
         let never_null = scope
             .never_null
             .iter()
