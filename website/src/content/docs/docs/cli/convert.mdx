@@ -218,11 +218,15 @@ With `--json`, `convert` prints one object:
   "notes": [],
   "warnings": [],
   "python_functions": [],
+  "python_table_functions": [],
   "macros": [],
   "setup": [],
   "overrides": []
 }
 ```
+
+`python_table_functions` lists the [partitioned calls](/docs/python/#running-a-table-function-per-partition)
+to register before running the query.
 
 `sql` is laid out as the text output prints it, or on one line with `--compact`. `macros` lists
 the statements to run first, in order: those creating the [helper macros](/docs/helper-macros/)

@@ -28,6 +28,7 @@ use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::schemas::models::Holding;
 use sqlbabel_semantics::snowflake::typing::models::{CastTarget, SnowflakeType};
 
 use crate::snowflake::conversion::_helpers::expressions::held::read_json;
@@ -254,6 +255,16 @@ pub(crate) fn variant_inspect(
     match name {
         "TYPEOF" => {
             let _rule = log.rule(VARIANT_TYPE_NAME);
+            if base.held == Holding::Xml {
+                return Ok(Emitted::new(
+                    format!(
+                        "CASE WHEN json_type({}) = 'OBJECT' THEN 'XML' ELSE {} END",
+                        base.sql,
+                        json_type_name(&base.sql, false, log)
+                    ),
+                    SnowflakeType::Varchar,
+                ));
+            }
             site.context
                 .typed
                 .inspect((base.data_type, base.untainted), construct);
@@ -309,6 +320,11 @@ pub(crate) fn variant_inspect(
             let _rule = log.rule(VARIANT_INSPECT);
             diverge(site.context, JSON_FIDELITY, construct)?;
             let sql = match held {
+                false if base.held == Holding::Xml => {
+                    let name = crate::snowflake::conversion::constants::XML_JSON;
+                    super::xml::xml_handler(name, construct, site.context)?;
+                    format!("\"{name}\"(CAST({} AS VARCHAR))", base.sql)
+                }
                 true if base.root == VariantRoot::Double => double_written(&base.sql, log),
                 true => variant_written(&base.sql, log),
                 false => json_serialized(&base.sql, log),
@@ -349,12 +365,21 @@ pub(crate) fn variant_cast(
                 (context, construct),
             )
         }
-        (SnowflakeType::Varchar, Some(max_length)) => Ok(varchar_length_check(
-            &json_text(&operand.sql, context.log),
-            max_length,
-            context.log,
-        )),
-        (SnowflakeType::Varchar, None) => Ok(json_text(&operand.sql, context.log)),
+        (SnowflakeType::Varchar, max_length) => {
+            let mut text = json_text(&operand.sql, context.log);
+            if operand.held == Holding::Xml {
+                let name = crate::snowflake::conversion::constants::XML_TEXT;
+                super::xml::xml_handler(name, construct, context).map_err(|e| e.reason)?;
+                text = format!(
+                    "CASE WHEN json_type({0}) = 'OBJECT' THEN \"{name}\"(CAST({0} AS VARCHAR)) ELSE {text} END",
+                    operand.sql
+                );
+            }
+            Ok(match max_length {
+                Some(limit) => varchar_length_check(&text, limit, context.log),
+                None => text,
+            })
+        }
         (to, _) => json_scalar(&operand.sql, to, context.log),
     }
 }
@@ -470,6 +495,11 @@ fn located(
 fn extracted(base: &Emitted, sql: String) -> Emitted {
     match base.is_variant_held() {
         true => Emitted::variant_held(sql, VariantRoot::Element),
+        false if base.held == Holding::Xml => Emitted {
+            held: Holding::Xml,
+            untainted: true,
+            ..semi_structured(sql)
+        },
         false => semi_structured(sql),
     }
 }

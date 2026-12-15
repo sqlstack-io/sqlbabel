@@ -43,6 +43,7 @@ fn given_an_override_when_converted_sql_skips_a_call_then_the_statement_is_refus
             parse_source(test_case.sql, Dialect::Snowflake).expect("the statement parses");
         let converted = Converted {
             sql: test_case.emitted.to_owned(),
+            python_table_functions: Vec::new(),
             columns: Vec::new(),
             provenance: Provenance::default(),
             raises: Default::default(),

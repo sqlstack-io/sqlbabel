@@ -120,6 +120,8 @@ pub const DIVERGENCE_REFUSED: &str = "SBL0008";
 pub const UNALIASED_OUTPUT_NAME: &str = "SBL0009";
 /// The construct name of that refusal, which its code is registered under.
 pub const UNALIASED_OUTPUT_NAME_CONSTRUCT: &str = "unaliased_output_name";
+/// A Python table call whose input cannot be evaluated separately per partition.
+pub const PYTHON_TABLE_CALL: &str = "python_table_call";
 /// The longest unaliased item text whose upper-cased name SBL0009's help suggests as the alias.
 pub const SUGGESTED_NAME_MAX_CHARS: usize = 80;
 
@@ -249,6 +251,16 @@ pub const CODES: &[CodeEntry] = &[
             name that might differ. The help suggests the exact alias; an alias fixes the name in \
             both engines.",
         example: r#"echo "SELECT 'café' || 'b'" | sqlbabel convert --no-config"#,
+    },
+    CodeEntry {
+        code: "SBL0010",
+        name: PYTHON_TABLE_CALL,
+        alias: None,
+        title: "SQLBabel can't isolate this Python table function's partitions",
+        help: Some("use a CROSS JOIN with OVER (PARTITION BY ...) on one input relation"),
+        explanation: "The Python runtime reads the arguments before executing the converted SQL. \
+            Each partition must be available from the input alone, without references to outer rows.",
+        example: "SELECT t.total FROM lines l CROSS JOIN TABLE(totals(l.qty)) t",
     },
     CodeEntry {
         code: "SBL0101",

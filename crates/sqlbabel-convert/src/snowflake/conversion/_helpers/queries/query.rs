@@ -824,6 +824,9 @@ pub(crate) fn convert_with<'a>(
             true => sourced_columns(columns),
             false => columns,
         };
+        if !context.schema.functions.is_empty() {
+            extended.cte_sql.push(parts[index].clone());
+        }
         extended.ctes.push((name, columns));
     }
     Ok((format!("WITH {} ", parts.join(", ")), extended))

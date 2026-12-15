@@ -395,6 +395,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             date_add((unit, amount, value), &construct, site)
         }
         ("CONVERT_TIMEZONE", parts) => convert_timezone(parts, &construct, site),
+        ("PARSE_XML" | "CHECK_XML" | "XMLGET", parts) => {
+            super::xml::xml_call(parts, &construct, site)
+        }
         ("PARSE_JSON" | "TRY_PARSE_JSON", parts) => parse_json(parts, &construct, site),
         ("GET" | "GET_PATH" | "GET_IGNORE_CASE", parts) => {
             variant_get(&name, parts, &construct, site)
@@ -662,6 +665,7 @@ impl AggregateCall<'_> {
         Ok(Emitted::new(sql, data_type))
     }
 
+    /// Bind SUM and COUNT outside quotient lambdas so their arguments can contain lambdas.
     fn average(&self) -> Result<Emitted, Refusal> {
         let log = self.site.context.log;
         let _rule = log.rule(AVERAGE);
@@ -701,8 +705,8 @@ impl AggregateCall<'_> {
         )
         .map_err(refuse)?;
         let (divided, guarded) = exact_decimal_divide(
-            (&total_sql, precision, scale),
-            (&counted, COUNT_PRECISION, 0),
+            ("a['n']", precision, scale),
+            ("a['d']", COUNT_PRECISION, 0),
             (data_type, self.framed, Divisor::Guarded),
             log,
         )
@@ -715,7 +719,10 @@ impl AggregateCall<'_> {
             )?;
         }
         Ok(Emitted::new(
-            format!("(CASE WHEN {counted} = 0 THEN NULL ELSE {divided} END)"),
+            format!(
+                "list_transform([struct_pack(n := {total_sql}, d := {counted})], \
+                 lambda a: CASE WHEN a['d'] = 0 THEN NULL ELSE {divided} END)[1]"
+            ),
             data_type,
         ))
     }

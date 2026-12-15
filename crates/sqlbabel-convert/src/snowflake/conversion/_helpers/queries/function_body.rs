@@ -122,6 +122,16 @@ pub(crate) fn check_body(
 
 /// The stub DuckDB's check binds a call to the project function `name` with, matched ignoring case.
 pub(crate) fn function_stub(schema: &Schema, name: &str) -> Option<FunctionStub> {
+    if let Some((_, args)) = crate::snowflake::conversion::constants::XML_SIGNATURES
+        .iter()
+        .find(|(key, _)| key.eq_ignore_ascii_case(name))
+        && !schema.functions.contains_key(name)
+    {
+        return Some(FunctionStub {
+            arguments: args.len(),
+            returns: StubReturns::Scalar(SnowflakeType::Varchar),
+        });
+    }
     let (_, spec) = schema
         .functions
         .iter()

@@ -631,6 +631,7 @@ pub const RULES: &[RuleSpec] = &[
         conditions: "Literal zone names recorded as accepted, spelled exactly, case included (UTC, Etc/UTC, GMT and recorded IANA names); others refuse, as Snowflake rejects 'utc' and 'europe/london'. Three arguments on TIMESTAMP_NTZ, giving the wall time in the target zone at the same precision, a repeated source wall time read as its earlier instant and a skipped one with the offset before the transition; two arguments on any timestamp, giving the same instant as TIMESTAMP_TZ, with the target zone checked. Precision 7-9 relies on timestamp_range or timestamp_tz_submicro.",
         failures: &[],
     },
+    crate::snowflake::conversion::constants::XML_SPEC,
     RuleSpec {
         id: PARSE_JSON_RULE,
         constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON"],
