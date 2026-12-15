@@ -38,6 +38,12 @@ pub const FUNCTION_OPERAND_HELP: &str = "the label names the operand types this 
 /// The help of a type condition in Snowflake SQL, whose project sources may declare column types.
 pub const TYPE_CONDITION_HELP: &str = "declare the columns' Snowflake types in the project's sources, \
     or cast the values to a type it supports; for a function, cast them to a type the label names";
+/// A NOT IN subquery whose output may contain NULLs.
+pub const NOT_IN_NULLABLE_REASON: &str = "NOT IN outside WHERE or paired with another NOT IN by OR needs a subquery proven \
+    to hold no NULL, because Snowflake can reject it with error 2031";
+/// The opt-in for this condition does not cover other NOT IN refusals.
+pub const NOT_IN_NULLABLE_HELP: &str = "a NOT NULL declaration alone does not prove the subquery excludes NULLs. \
+    Allow `not_in_nullable` only if you accept that DuckDB may return rows when Snowflake would reject the query";
 /// The help of a function's type condition in another source dialect, without the Snowflake cast FUNCTION_OPERAND_HELP shows.
 pub const DIALECT_FUNCTION_OPERAND_HELP: &str = "the label names the operand types this function \
     covers; cast the operand to one of them where that keeps the statement's meaning";
