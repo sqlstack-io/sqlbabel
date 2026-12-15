@@ -278,7 +278,7 @@ reason = "DuckDB averages an integer list or group by dividing its sum by its co
 native_errors = ["average_rounding_raise: *"]
 
 [divergences.json_syntax_raise]
-constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid", "node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value"]
+constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid", "node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value", "fn:json_keys", "fn:json_insert", "fn:json_set", "fn:json_replace", "fn:json_remove", "fn:json_pretty", "fn:json_strip_nulls"]
 replay = "warn"
 default = "allow"
 failure = "loud"

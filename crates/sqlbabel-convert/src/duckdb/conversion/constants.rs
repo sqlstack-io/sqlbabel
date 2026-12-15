@@ -708,6 +708,7 @@ pub const JAVASCRIPT_RULE: &str = "duckdb.javascript";
 pub const GAMMA_DIVERGENCE: &str = "gamma_rounding";
 /// Each BigQuery temporary JavaScript function conversion may define, by name, with the statement defining it. Integers stay BigInt end to end, and text is compared as UTF-8 bytes, as DuckDB 2.0.0 compares it. A failure throws DuckDB's own message, which BigQuery reports after `Error: `.
 pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
+    ("sqlbabel_json_members", JSON_MEMBERS_HELPER),
     ("sqlbabel_gcd", GCD_HELPER),
     ("sqlbabel_lcm", LCM_HELPER),
     ("sqlbabel_damerau_levenshtein", DAMERAU_LEVENSHTEIN_HELPER),
@@ -1051,3 +1052,75 @@ pub const GAMMA_NAME: &str = "sqlbabel_gamma";
 /// Largest signed and unsigned widths whose whole domains fit BIGINT.
 pub const BIGINT_BITS: u8 = 64;
 pub const UINT_BITS: u8 = 32;
+/// Preserve member order and duplicates. Parse strings independently and keep integer tokens as text.
+const JSON_MEMBERS_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_json_members(doc STRING, op STRING, member_key STRING, replacement STRING) RETURNS STRING LANGUAGE js AS r"""
+if (doc === null || replacement === null) return null;
+const invalid = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels";
+// Validate syntax without using the parsed object: it collapses repeated names.
+try { JSON.parse(doc); } catch (_) { throw new Error(invalid); }
+const tokens = doc.match(/"(?:[^"\\]|\\.)*"|[{}\[\]]|[^\s,{}\[\]:"]+/g);
+let i = 0;
+function read(depth) {
+  if (depth > 500) throw new Error(invalid);
+  const t = tokens[i++];
+  if (t === '{') {
+    const members = [];
+    while (tokens[i] !== '}') members.push([JSON.parse(tokens[i++]), read(depth + 1)]);
+    i++;
+    return {members};
+  }
+  if (t === '[') {
+    const items = [];
+    while (tokens[i] !== ']') items.push(read(depth + 1));
+    i++;
+    return {items};
+  }
+  if (t[0] === '"') return quote(JSON.parse(t));
+  if (t === '-0') return '0';
+  if (/^-?[0-9].*[.eE]/.test(t)) {
+    const n = Number(t);
+    if (!Number.isFinite(n)) return t;
+    if (Object.is(n, -0)) return '-0.0';
+    const text = String(n).replace('e+', 'e');
+    return Number.isInteger(n) && !text.includes('e') ? text + '.0' : text;
+  }
+  return t;
+}
+function quote(s) {
+  return JSON.stringify(s).replace(/\\(?:u[0-9a-f]{4}|.)/g,
+    m => m.length === 6 ? m.slice(0, 2) + m.slice(2).toUpperCase() : m);
+}
+const root = read(0);
+if (op === 'keys') {
+  const pair = member_key === null ? [null, root] : (root.members || []).find(p => p[0] === member_key);
+  return pair ? JSON.stringify((pair[1].members || []).map(p => p[0])) : null;
+}
+if (root.members && member_key !== null) {
+  let seen = false;
+  root.members = root.members.filter(p => {
+    if (p[0] !== member_key) return true;
+    const first = !seen;
+    seen = true;
+    if (op === 'insert') return true;
+    if (op === 'remove' || !first) return false;
+    p[1] = replacement;
+    return true;
+  });
+  if (!seen && (op === 'insert' || op === 'set')) root.members.push([member_key, replacement]);
+}
+const pretty = op === 'pretty';
+function write(v, indent) {
+  if (typeof v === 'string') return v;
+  const deeper = pretty ? indent + '    ' : '';
+  const body = [];
+  if (v.members) {
+    for (const [k,x] of v.members) {
+      if (op === 'strip_nulls' && x === 'null') continue;
+      body.push(quote(k) + (pretty ? ': ' : ':') + write(x,deeper));
+    }
+  } else for (const x of v.items) body.push(write(x,deeper));
+  const sep = pretty && body.length ? '\n' + deeper : '';
+  return (v.members ? '{' : '[') + sep + body.join(',' + sep) + (sep ? '\n' + indent : '') + (v.members ? '}' : ']');
+}
+return write(root, '');
+""""#;

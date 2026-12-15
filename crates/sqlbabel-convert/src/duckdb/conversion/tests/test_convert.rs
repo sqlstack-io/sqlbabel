@@ -674,9 +674,9 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "no rule converts a GLOB pattern known only when it runs",
         },
         RefuseTestCase {
-            description: "json_keys refuses, as BigQuery sorts keys and keeps one of each",
-            query: "SELECT json_keys(CAST('{}' AS JSON)) AS r FROM input",
-            expected_reason: "BigQuery's JSON type sorts them and keeps one of each",
+            description: "json_keys refuses nested paths",
+            query: "SELECT json_keys(CAST('{}' AS JSON), '$.a.b') AS r FROM input",
+            expected_reason: "only a constant top-level JSON member path converts",
         },
         RefuseTestCase {
             description: "a negative JSON index refuses, as BigQuery's paths count none back",
@@ -1267,6 +1267,12 @@ fn given_gamma_when_converted_then_only_direct_result_columns_rely_on_rounding()
 fn given_a_function_bigquery_computes_only_in_javascript_when_converted_then_setup_defines_each_helper_called_once()
  {
     let test_cases = [
+        JavascriptTestCase {
+            description: "JSON edits keep the original member order and pass a BIGINT as text",
+            query: r#"SELECT json_set(CAST('{"a":1,"a":2}' AS JSON), '$.a', b) AS r, json_pretty(CAST('{}' AS JSON)) AS s FROM input"#,
+            expected_sql: r#"SELECT sqlbabel_json_members('{"a":1,"a":2}', 'set', 'a', CAST(b AS STRING)) AS r, sqlbabel_json_members('{}', 'pretty', CAST(NULL AS STRING), '') AS s FROM input"#,
+            expected_helpers: &["sqlbabel_json_members"],
+        },
         JavascriptTestCase {
             description: "gcd and its alias over INTEGER and BIGINT columns call one helper, defined once",
             query: "SELECT gcd(i, b) AS r, greatest_common_divisor(b, i) AS s FROM input",
