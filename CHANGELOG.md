@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.87.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.86.1...v0.87.0) (2026-12-15)
+
+
+### Features
+
+* convert arrays and ordered aggregates between BigQuery and DuckDB ([#734](https://github.com/sqlstack-io/sqlbabel/issues/734)) ([4937943](https://github.com/sqlstack-io/sqlbabel/commit/4937943dd220c799541e970fe49c6dc4c610a4c8))
+* **duckdb:** preserve ordered JSON members and duplicate keys in BigQuery ([#738](https://github.com/sqlstack-io/sqlbabel/issues/738)) ([84b5fa7](https://github.com/sqlstack-io/sqlbabel/commit/84b5fa72a12a336a970071a242e0a41f23d0cb0e))
+* **snowflake:** preserve local clocks, epoch precision and expression types ([#733](https://github.com/sqlstack-io/sqlbabel/issues/733)) ([55ee7b6](https://github.com/sqlstack-io/sqlbabel/commit/55ee7b6a9d127201327e0866adf18f28da03897d))
+* **snowflake:** run partitioned Python table functions, read XML and bind decimal averages ([#736](https://github.com/sqlstack-io/sqlbabel/issues/736)) ([72ea52f](https://github.com/sqlstack-io/sqlbabel/commit/72ea52f38875f4564106fe0c9107581caeed68a7))
+
+
+### Bug Fixes
+
+* **snowflake:** refuse unsafe paired NOT IN subqueries ([#732](https://github.com/sqlstack-io/sqlbabel/issues/732)) ([2341f04](https://github.com/sqlstack-io/sqlbabel/commit/2341f04525bb1d879a3d5b7737dea1743c51141b))
+* **snowflake:** return NULL for padded full ISO dates in TRY_TO_DATE ([#737](https://github.com/sqlstack-io/sqlbabel/issues/737)) ([a019e5c](https://github.com/sqlstack-io/sqlbabel/commit/a019e5ccb07d61dbd22b3d1a08dfcd12a46e8632))
+
 ## [0.86.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.86.0...v0.86.1) (2026-12-15)
 
 
