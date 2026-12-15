@@ -66,7 +66,7 @@ pub const WINDOW_PARTS: [&str; 3] = ["partition_by", "order_by", "frame"];
 /// BigQuery's approximate aggregates, whose results are estimates from sketches BigQuery does not publish.
 pub const APPROXIMATE_AGGREGATES: [&str; 4] = [
     "APPROX_COUNT_DISTINCT",
-    "APPROX_QUANTILES",
+    APPROX_QUANTILES_NAME,
     "APPROX_TOP_COUNT",
     "APPROX_TOP_SUM",
 ];
@@ -76,7 +76,7 @@ pub const ESTIMATE_REFUSAL: &str = "BigQuery returns an estimate from a sketch w
 pub const AGGREGATE_FUNCTIONS: &[&str] = &[
     "ANY_VALUE",
     "APPROX_COUNT_DISTINCT",
-    "APPROX_QUANTILES",
+    APPROX_QUANTILES_NAME,
     "APPROX_TOP_COUNT",
     "APPROX_TOP_SUM",
     "ARRAY_AGG",
@@ -300,6 +300,16 @@ pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
 pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
 /// The divergence SUM of INT64 or NUMERIC relies on: it raises where a running total leaves the range in some order of the rows, or DuckDB's accumulator.
 pub const SUM_RANGE_DIVERGENCE: &str = "sum_range";
+/// Raise when ties can change the returned array.
+pub const ARRAY_AGG_ORDER: &str = "array_agg_order";
+/// Raise when ties can change the concatenated string.
+pub const LISTAGG_ORDER: &str = "listagg_order";
+/// Explicit permission to collect elements in DuckDB's input order.
+pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
+/// Accept a different concatenation order.
+pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
+/// Explicit permission to substitute exact aggregates for sketch estimates.
+pub const ESTIMATE: &str = "estimate";
 /// Explicit permission to use DuckDB's own accumulation order for floating results.
 pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
 /// A running average may round even when the sum itself is exact.
@@ -692,6 +702,8 @@ pub const STRING_AGG_NAME: &str = "STRING_AGG";
 pub const MAX_BY_NAME: &str = "MAX_BY";
 /// The aggregate taking `HAVING MAX` or `HAVING MIN`.
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
+/// The approximate aggregate with explicit NULL treatment.
+pub const APPROX_QUANTILES_NAME: &str = "APPROX_QUANTILES";
 /// The function setting a STRING's collation.
 pub const COLLATE_NAME: &str = "COLLATE";
 /// The function building a STRUCT from its arguments.

@@ -194,12 +194,51 @@ kept_under_strict = true
 reason = "BigQuery can add FLOAT64 values in a different order and round a running average even when the sum is exact. DuckDB returns a finite order-independent sum or a proven average and raises otherwise. Set float_sum_any_order = true under [allow] to accept DuckDB's result instead."
 native_errors = ["Invalid Input Error: float_sum_order: *"]
 
-[divergences.float_sum_any_order]
-constructs = ["fn:SUM", "fn:AVG"]
+[divergences.array_agg_order]
+constructs = ["fn:ARRAY_AGG", "fn:ARRAY_CONCAT_AGG"]
+replay = "warn"
+default = "allow"
+kept_under_strict = true
+failure = "loud"
+reason = "DuckDB raises when rows tied on every ORDER BY key contribute different array elements or arrays. Without ORDER BY all rows tie. Add a unique key or allow array_agg_any_order."
+native_errors = ["Invalid Input Error: array_agg_order: *"]
+
+[divergences.listagg_order]
+constructs = ["fn:STRING_AGG"]
+replay = "warn"
+default = "allow"
+kept_under_strict = true
+failure = "loud"
+reason = "DuckDB raises when rows tied on every ORDER BY key contribute different non-NULL strings. Without ORDER BY all rows tie. Add a unique key or allow listagg_any_order."
+native_errors = ["Invalid Input Error: listagg_order: *"]
+
+[divergences.array_agg_any_order]
+constructs = ["fn:ARRAY_AGG", "fn:ARRAY_CONCAT_AGG"]
 replay = "warn"
 default = "refuse"
 failure = "value"
-reason = "DuckDB computes SUM of FLOAT64 and AVG of INT64 or FLOAT64 in its own order. Rounding, cancellation and overflow can change the result without an error. Integer window averages retain their existing sum and count rule. --strict keeps the guard."
+reason = "Without ORDER BY, DuckDB can collect rows in a different order. An array lookup can return a different element, a comparison can flip and LIMIT can select different values."
+
+[divergences.listagg_any_order]
+constructs = ["fn:STRING_AGG"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "Without ORDER BY, DuckDB can concatenate strings in a different order. A comparison can flip, a join can match different rows and LIMIT can select different values."
+
+[divergences.estimate]
+constructs = ["fn:APPROX_COUNT_DISTINCT", "fn:APPROX_QUANTILES", "fn:APPROX_TOP_COUNT", "fn:APPROX_TOP_SUM"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "DuckDB computes distinct counts, discrete quantiles and top groups from all rows instead of BigQuery's sketches. A threshold comparison can flip and different groups can make the top list. Exact aggregation can use more memory."
+
+[divergences.float_sum_any_order]
+constructs = ["fn:SUM", "fn:AVG", "fn:VARIANCE", "fn:VAR_POP", "fn:VAR_SAMP", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "DuckDB uses its own order for floating sums and averages, variance, standard deviation, covariance and correlation without the usual 16-ULP bound on statistics. Cancellation can flip a comparison or HAVING filter. Joining or grouping on the result can change row counts. Integer window averages retain their existing sum and count rule. --strict keeps the guard."
 
 [divergences.float_aggregate_order]
 constructs = ["fn:VARIANCE", "fn:VAR_POP", "fn:VAR_SAMP", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR"]
@@ -210,6 +249,9 @@ float64_ulps = 16
 reason = "BigQuery computes the statistical aggregates of INT64 or FLOAT64 from running sums whose algorithm and order of rows it does not publish; DuckDB sums in its own order, so the FLOAT64 results can differ in their last bits. The converted SQL computes each with DuckDB's aggregate of the same name, NaN where a FLOAT64 input is infinite or NaN as BigQuery documents; a result differs by at most 16 units in the last place in every recorded case, and is never counted as an exact match. This allowance does not apply to AVG. Integer window averages round the exact sum before division."
 
 [expected_divergences]
+"translation/functions/aggregate.array-agg.hand.toml#h001" = "array_agg_order"
+"translation/functions/aggregate.string-agg.hand.toml#h001" = "listagg_order"
+"translation/functions/aggregate.string-agg.hand.toml#h002" = "listagg_order"
 "translation/functions/aggregate.avg.hand.toml#h001" = "float_sum_order"
 "translation/functions/aggregate.avg.hand.toml#h002" = "float_sum_order"
 "translation/functions/aggregate.avg.hand.toml#h003" = "float_sum_order"

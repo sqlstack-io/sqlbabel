@@ -475,3 +475,15 @@ subject = "declared-refusal:float-sum-order"
 sha256 = "aa8382c06b17dbd0f69d05b6c1dc07eb680672116b8e5d7d4455e76feaf8aab3"
 scope = "full"
 reviewed_utc = "2026-12-15T08:09:24Z"
+
+[[signoff]]
+subject = "declared-refusal:array-agg-order"
+sha256 = "ae83f4333f89c8bf5000d0b7d1a5dcf62ef009c087efa14255be3144268689bc"
+scope = "full"
+reviewed_utc = "2026-12-15T10:13:19Z"
+
+[[signoff]]
+subject = "declared-refusal:listagg-order"
+sha256 = "410273380725ad2ac2c572bdb4a3025ad5027d279bee03e302eb74cfe0ab7f25"
+scope = "full"
+reviewed_utc = "2026-12-15T10:13:19Z"

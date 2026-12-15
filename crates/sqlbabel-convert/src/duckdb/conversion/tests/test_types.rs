@@ -27,6 +27,13 @@ pub(crate) struct SessionZoneTestCase {
     pub(crate) expected_assumed: bool,
 }
 
+/// A list operation and whether its output exposes an unspecified element order.
+pub(crate) struct ListOrderTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_unordered: bool,
+}
+
 /// A query over the shared fixture and whether its conversion may raise where a list outgrows GENERATE_ARRAY.
 pub(crate) struct ListSizeTestCase {
     pub(crate) description: &'static str,

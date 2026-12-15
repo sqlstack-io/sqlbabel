@@ -56,3 +56,13 @@ reason = "The signed float-sum-order group sets aside aggregate.avg.toml#t007_ty
 id = "bq.functions.aggregate.avg.t007"
 form = "bq.functions.aggregate.avg"
 reason = "The signed float-sum-order group sets aside aggregate.avg.hand.toml#h001. Replay still checks the guard against its recorded result."
+
+[[retired]]
+id = "bq.functions.aggregate.array-agg.t008"
+form = "bq.functions.aggregate.array-agg"
+reason = "The signed array-agg-order group sets aside aggregate.array-agg.hand.toml#h001. Replay still checks the guard against its recorded result."
+
+[[retired]]
+id = "bq.functions.aggregate.string-agg.t008"
+form = "bq.functions.aggregate.string-agg"
+reason = "The signed listagg-order group sets aside aggregate.string-agg.hand.toml#h001. Replay still checks the guard against its recorded result."

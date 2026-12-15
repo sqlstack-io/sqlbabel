@@ -24,9 +24,9 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, list as items, node_kind, outside_function, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    FUNCTION_KIND, GENERATE_ARRAY_LIMIT, INT64_RAISE_DIVERGENCE, LIST_HASH_ORDER_REASON, LIST_RULE,
-    LIST_SIZE_DIVERGENCE, MAX_VECTOR_SIZE, NULL_MASK_ERROR, REPEAT_FOLD_LIMIT,
-    RESIZE_NEGATIVE_ERROR,
+    FUNCTION_KIND, GENERATE_ARRAY_LIMIT, INT64_RAISE_DIVERGENCE, LIST_ANY_ORDER,
+    LIST_HASH_ORDER_REASON, LIST_RULE, LIST_SIZE_DIVERGENCE, MAX_VECTOR_SIZE, NULL_MASK_ERROR,
+    REPEAT_FOLD_LIMIT, RESIZE_NEGATIVE_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -323,6 +323,14 @@ pub(crate) fn list_function(
             graded(name, list, rest, site)
         }
         ("list_unique" | "array_unique", [list]) => unique(name, list, site),
+        ("list_distinct" | "array_distinct", [list]) if site.options.list_any_order => {
+            site.log.divergence(LIST_ANY_ORDER, name);
+            distinct(name, list, site)
+        }
+        ("list_intersect" | "array_intersect", [left, right]) if site.options.list_any_order => {
+            site.log.divergence(LIST_ANY_ORDER, name);
+            intersected(name, left, right, site)
+        }
         ("list_distinct" | "array_distinct", [_])
         | ("list_intersect" | "array_intersect", [_, _]) => {
             Err(refused_function(name, LIST_HASH_ORDER_REASON.to_owned()))
