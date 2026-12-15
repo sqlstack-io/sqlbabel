@@ -75,8 +75,17 @@ pub(crate) fn normalized_lists(node: &Value) -> Option<Value> {
         return None;
     }
     if let Some(order) = field(select, "order_by").as_object() {
+        let Ok(alias) = identifier(&item["alias"]["alias"]) else {
+            return None;
+        };
+        if !unnest && !field(order, "all").is_null() {
+            return None;
+        }
         for key in list(order, "expressions") {
-            if bare_column(key.get("this")?)?.eq_ignore_ascii_case(&column_name) {
+            let name = bare_column(key.get("this")?)?;
+            if name.eq_ignore_ascii_case(&column_name)
+                || (!unnest && name.eq_ignore_ascii_case(&alias))
+            {
                 return None;
             }
         }

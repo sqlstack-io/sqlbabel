@@ -246,6 +246,11 @@ fn given_constant_lists_when_normalized_then_outer_nulls_raise_and_inner_nulls_k
             query: "WITH t AS (SELECT '[0, -1, 7]'::VARCHAR AS a) SELECT a::INTEGER[3] AS r FROM t",
             expected_sql: "WITH t AS (SELECT [0, -1, 7] AS a) SELECT a AS r FROM t",
         },
+        ConvertTestCase {
+            description: "a separate scalar ordinal orders the rows",
+            query: "WITH t AS (SELECT '[2]'::VARCHAR AS a, 1 AS ord UNION ALL SELECT '[1]'::VARCHAR, 2) SELECT a::INTEGER[] AS r FROM t ORDER BY ord",
+            expected_sql: "WITH t AS (SELECT * FROM UNNEST([STRUCT([2] AS a, 1 AS ord), STRUCT([1], 2)])) SELECT a AS r FROM t ORDER BY ord",
+        },
     ];
     for test_case in test_cases {
         let converted =
@@ -254,6 +259,35 @@ fn given_constant_lists_when_normalized_then_outer_nulls_raise_and_inner_nulls_k
             converted.sql, test_case.expected_sql,
             "{}",
             test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_normalized_list_when_ordering_then_only_scalar_input_keys_are_supported() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "the alias resolves to the list even with different case",
+            query: "R",
+            expected_reason: "no rule converts a VARCHAR to INTEGER[]",
+        },
+        RefuseTestCase {
+            description: "ALL includes the projected list",
+            query: "ALL",
+            expected_reason: "no rule converts a VARCHAR to INTEGER[]",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!(
+            "WITH t AS (SELECT '[2]'::VARCHAR AS a UNION ALL SELECT '[1]'::VARCHAR) SELECT a::INTEGER[] AS r FROM t ORDER BY {}",
+            test_case.query
+        );
+        let refusal = analyze(&sql, DuckdbOptions::default()).expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
         );
     }
 }
