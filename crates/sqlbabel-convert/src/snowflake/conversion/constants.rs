@@ -105,6 +105,9 @@ pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
     "MEDIAN",
     "HASH_AGG",
 ];
+/// Fractional digits in Snowflake VARIANT timestamp text.
+pub const MILLISECOND_DIGITS: u8 = 3;
+
 /// Fractional digits DuckDB's TIMESTAMP and TIMESTAMPTZ hold.
 pub const MICROSECOND_DIGITS: u8 = 6;
 /// The first date every DuckDB nanosecond timestamp on it can hold (DuckDB's range starts 1677-09-21).

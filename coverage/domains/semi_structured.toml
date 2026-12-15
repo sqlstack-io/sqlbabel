@@ -370,7 +370,6 @@ arguments = [
   { families = ["text"] },
 ]
 template = "TRY_PARSE_JSON({0})"
-alone = ["0.variant.scalars"]
 category = "json-text"
 benign = { "0" = "'{\"a\":1}'" }
 divergences = { "text.dollar_prefix" = "json_fidelity", "text.slash_prefix" = "json_fidelity", "text.dots_brackets" = "json_fidelity", "text.quotes_backslashes" = "json_fidelity", "text.non_ascii" = "json_fidelity", "text.title_case_digraph" = "json_fidelity", "text.case_only" = "json_fidelity", "text.whitespace" = "json_fidelity", "text.number_text" = "json_fidelity" }

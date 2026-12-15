@@ -33,9 +33,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
 use crate::snowflake::conversion::constants::{
-    KEEP_NULL_CONSTRUCTOR, MICROSECOND_DIGITS, OBJECT_CONSTANT_KIND, OBJECT_CONSTRUCT_RULE,
-    OBJECT_CONSTRUCTOR, OBJECT_DELETE_RULE, OBJECT_INSERT_RULE, TYPE_SUFFIX_UNREMOVED,
-    VARIANT_TIMESTAMP_MILLIS, WHOLE_JSON_DIGITS,
+    KEEP_NULL_CONSTRUCTOR, MICROSECOND_DIGITS, MILLISECOND_DIGITS, OBJECT_CONSTANT_KIND,
+    OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_DELETE_RULE, OBJECT_INSERT_RULE,
+    TYPE_SUFFIX_UNREMOVED, VARIANT_TIMESTAMP_MILLIS, WHOLE_JSON_DIGITS,
 };
 use sqlbabel_policy::policy::constants::SESSION_TIMEZONE_UTC;
 
@@ -300,7 +300,8 @@ pub(crate) fn as_json(
             let source = match typed {
                 SnowflakeType::Date => TypedSource::Date,
                 SnowflakeType::TimestampNtz { precision }
-                    if precision > 3 && allows(context, VARIANT_TIMESTAMP_MILLIS, construct) =>
+                    if precision > MILLISECOND_DIGITS
+                        && allows(context, VARIANT_TIMESTAMP_MILLIS, construct) =>
                 {
                     TypedSource::Millis
                 }

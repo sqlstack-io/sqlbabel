@@ -28,6 +28,7 @@ from scripts.case_generators.constants import (
     PICK_KEY_LISTS,
     RAISING_TYPED_READS,
     RAISING_TYPED_SOURCES,
+    TYPE_PROJECTION,
     TYPED_CHECKS,
     TYPED_READS,
     TYPED_SOURCES,
@@ -268,7 +269,7 @@ def typed_divergence(*, source: str, read: str, wrapper: str | None = None) -> s
     """The divergence a typed read raises: FLOAT text at the root, typed reads, or values."""
     if (source, read) in FLOAT_TEXT_TYPED_READS and wrapper not in ELEMENT_TYPED_WRAPPERS:
         return FLOAT_TEXT
-    if wrapper is not None and read == "typeof" and source in CONVERTED_TYPED_SOURCES:
+    if wrapper is not None and read == TYPE_PROJECTION and source in CONVERTED_TYPED_SOURCES:
         return None
     if source in RAISING_TYPED_SOURCES or (
         source in CONVERTED_TYPED_SOURCES and read in RAISING_TYPED_READS
