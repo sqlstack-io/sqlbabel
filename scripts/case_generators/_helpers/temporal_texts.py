@@ -18,6 +18,7 @@ from scripts.case_generators.constants import (
     FORMAT_TOKENS,
     INSTANTS,
     INSTANTS_FOR_TEXT,
+    ISO_DATE_FORMAT,
     LOCAL_TIMES,
     MONTH_NAMES,
     NANOSECOND_YEARS,
@@ -163,7 +164,8 @@ def format_cases(*, function: TemporalFunction, temporal_format: TemporalFormat)
             expression=attempt,
             tags=("null", "invalid", "boundary"),
             expected_divergence=DATE_TEXT_SPELLING
-            if spelled or function in TIMESTAMP_FORMAT_FUNCTIONS
+            if (spelled and temporal_format.format != ISO_DATE_FORMAT)
+            or function in TIMESTAMP_FORMAT_FUNCTIONS
             else None,
         ),
         *spelled_cases(
