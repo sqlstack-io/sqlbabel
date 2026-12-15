@@ -445,6 +445,16 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "a string type written with a collation",
         },
         RefuseTestCase {
+            description: "binary collation does not make a sized VARCHAR a plain STRING",
+            query: "SELECT CAST(s AS VARCHAR(10) COLLATE UTF8_BINARY) AS c FROM input",
+            expected_reason: "a string type written with a collation",
+        },
+        RefuseTestCase {
+            description: "a fixed width CHAR with a case-insensitive collation",
+            query: "SELECT CAST(s AS CHAR(3) COLLATE UTF8_LCASE) AS c FROM input",
+            expected_reason: "a string type written with a collation",
+        },
+        RefuseTestCase {
             description: "a TRY_CAST to a collated string",
             query: "SELECT try_cast(x1 AS STRING COLLATE UTF8_LCASE) AS c FROM input",
             expected_reason: "a string type written with a collation",
