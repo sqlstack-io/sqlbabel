@@ -4,6 +4,35 @@ use crate::helpers::bigquery_column;
 use crate::test_types::ChainValueTestCase;
 
 #[test]
+fn given_an_error_branch_when_selected_then_the_message_matches_bigquery_verbatim() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "the BigQuery job error preserves both spaces between a and b",
+            sql: "SELECT IF(FALSE, 'ok', ERROR('a  b')) AS r",
+            expected_value: "Invalid Input Error: raised by the query: a  b",
+        },
+        ChainValueTestCase {
+            description: "a computed message retains its trailing space",
+            sql: "SELECT IF(FALSE, 'ok', ERROR(CONCAT('bad: ', ''))) AS r",
+            expected_value: "Invalid Input Error: raised by the query: bad: ",
+        },
+        ChainValueTestCase {
+            description: "a NULL message raises the source error instead of returning NULL",
+            sql: "SELECT IF(TRUE, ERROR(NULL), 1) AS r",
+            expected_value: "Invalid Input Error: raised by the query: Input to ERROR function must not be NULL",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            bigquery_column(test_case.sql).expect_err(test_case.description),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_empty_json_objects_when_pruned_then_arrays_keep_their_positions() {
     let test_cases = [
         ChainValueTestCase {
