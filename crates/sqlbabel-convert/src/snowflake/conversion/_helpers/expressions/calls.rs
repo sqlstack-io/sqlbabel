@@ -700,9 +700,11 @@ impl AggregateCall<'_> {
             log,
         )
         .map_err(refuse)?;
+        // DuckDB #27720: an aggregate inside a lambda cannot itself contain a lambda.
+        // Bind both aggregates together before the quotient introduces its own lambdas.
         let (divided, guarded) = exact_decimal_divide(
-            (&total_sql, precision, scale),
-            (&counted, COUNT_PRECISION, 0),
+            ("a['n']", precision, scale),
+            ("a['d']", COUNT_PRECISION, 0),
             (data_type, self.framed, Divisor::Guarded),
             log,
         )
@@ -715,7 +717,10 @@ impl AggregateCall<'_> {
             )?;
         }
         Ok(Emitted::new(
-            format!("(CASE WHEN {counted} = 0 THEN NULL ELSE {divided} END)"),
+            format!(
+                "list_transform([struct_pack(n := {total_sql}, d := {counted})], \
+                 lambda a: CASE WHEN a['d'] = 0 THEN NULL ELSE {divided} END)[1]"
+            ),
             data_type,
         ))
     }

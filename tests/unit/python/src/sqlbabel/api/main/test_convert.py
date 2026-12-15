@@ -737,3 +737,40 @@ def test_given_an_outer_column_in_a_join_condition_when_converted_then_it_keeps_
     connection: duckdb.DuckDBPyConnection = duckdb.connect()
     connection.execute(test_case.tables)
     assert typed(connection.execute(conversion.sql).fetchall()) == typed(test_case.expected_rows)
+
+
+def test_decimal_average_binds_aggregates_before_the_quotient_lambda() -> None:
+    # DuckDB #27720: putting this COUNT inside the SUM's lambda fails during optimization.
+    with duckdb.connect() as connection:
+        assert connection.execute("""
+            SELECT list_transform([struct_pack(n := sum(i),
+                   d := count(list_transform([i], lambda k: k)[1]))],
+                   lambda a: a['n'] // a['d'])[1] AS v FROM range(3) t(i)
+        """).fetchall() == [(1,)]
+
+
+@pytest.mark.parametrize(
+    ("tail", "expected"),
+    [
+        ("", [(Decimal("1.87500000"),)]),
+        ("WHERE column1 IS NULL", [(None,)]),
+        ("WHERE FALSE", [(None,)]),
+        ("GROUP BY column1 IS NULL ORDER BY a NULLS LAST", [(Decimal("1.87500000"),), (None,)]),
+    ],
+)
+def test_conditional_decimal_average_with_a_lambda_conversion(
+    tail: str,
+    expected: list[tuple[Decimal | None]],
+) -> None:
+    conversion = sqlbabel.convert(
+        sql=f"""SELECT AVG(CASE WHEN column1 IS NOT NULL THEN TO_NUMBER(column1,10,2) END) AS a
+                FROM VALUES ('1.25'),('2.50'),(NULL) {tail}""",
+        options=ConvertOptions(no_config=True),
+    )
+    assert conversion.converted, conversion.rendered
+    with duckdb.connect() as connection:
+        for macro in conversion.macros:
+            connection.execute(macro)
+        rows = connection.execute(conversion.sql).fetchall()
+        assert rows == expected
+        assert all(value is None or value.as_tuple().exponent == -8 for (value,) in rows)
