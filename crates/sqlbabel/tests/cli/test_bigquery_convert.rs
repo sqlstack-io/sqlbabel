@@ -1,7 +1,183 @@
-//! BigQuery SQL converted by `sqlbabel convert` and run on DuckDB in a default session, with no setting verify applies.
+//! BigQuery conversions in both directions, with the DuckDB side run in a fresh session.
 
-use crate::helpers::bigquery_column;
-use crate::test_types::ChainValueTestCase;
+use crate::helpers::{aggregate_choice_report, bigquery_column, reported_column};
+use crate::test_types::{AggregateChoiceTestCase, ChainValueTestCase};
+
+#[test]
+fn given_aggregate_choices_when_combining_policy_and_flags_then_only_effective_choices_change_sql()
+{
+    let lists = &[
+        "List([BigInt(1), BigInt(3)])",
+        "List([BigInt(3), BigInt(1)])",
+    ];
+    let strings = &[r#"Text("a|b")"#, r#"Text("b|a")"#];
+    let test_cases = [
+        AggregateChoiceTestCase {
+            description: "BigQuery array aggregation retains the tie guard unless allowed",
+            choice: "array_agg_any_order",
+            expression: "ARRAY_AGG(i)",
+            expected_sql: r#"ELSE coalesce(list("i"), []) END"#,
+            expected_guard: Some("array_agg_order:"),
+            expected_values: lists,
+        },
+        AggregateChoiceTestCase {
+            description: "BigQuery string aggregation retains the tie guard unless allowed",
+            choice: "listagg_any_order",
+            expression: "STRING_AGG(g, '|')",
+            expected_sql: r#"SELECT string_agg("g", '|')"#,
+            expected_guard: Some("listagg_order:"),
+            expected_values: strings,
+        },
+        AggregateChoiceTestCase {
+            description: "BigQuery approximate counts need permission to count exactly",
+            choice: "estimate",
+            expression: "APPROX_COUNT_DISTINCT(i)",
+            expected_sql: r#"SELECT count(DISTINCT "i")"#,
+            expected_guard: None,
+            expected_values: &["BigInt(2)"],
+        },
+        AggregateChoiceTestCase {
+            description: "BigQuery floating sums can drop the order guard",
+            choice: "float_sum_any_order",
+            expression: "SUM(d)",
+            expected_sql: r#"SELECT SUM("d")"#,
+            expected_guard: Some("float_sum_order"),
+            expected_values: &["Double(4.0)"],
+        },
+    ];
+    for test_case in test_cases {
+        let source = format!(
+            "WITH input AS (SELECT 1 AS i, CAST(1.5 AS FLOAT64) AS d, CAST('a' AS STRING) AS g UNION ALL SELECT 3, 2.5, 'b') SELECT {} AS r FROM input",
+            test_case.expression
+        );
+        let report = aggregate_choice_report(
+            &test_case,
+            &source,
+            &["--dialect", "bigquery"],
+            &["list_any_order", "uncompensated_sum", "statistic_rounding"],
+        );
+        let sql = report["sql"].as_str().expect("allowed translation");
+        assert!(
+            sql.contains(test_case.expected_sql),
+            "{}: {sql}",
+            test_case.description
+        );
+        let value = reported_column(&report).expect(test_case.description);
+        assert!(
+            test_case.expected_values.contains(&value.as_str()),
+            "{}: {value}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_aggregate_choices_when_allowed_then_sql_matches_the_query_run_on_bigquery() {
+    let strings = &[r#"Text("a|b")"#, r#"Text("b|a")"#];
+    let test_cases = [
+        AggregateChoiceTestCase {
+            description: "DuckDB array aggregation allows either permutation",
+            choice: "array_agg_any_order",
+            expression: "array_agg(i) AS r FROM input",
+            expected_sql: "IFNULL(ARRAY_AGG(i), ERROR('BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned')) AS r FROM input",
+            expected_guard: None,
+            expected_values: &["List([Int(1), Int(3)])", "List([Int(3), Int(1)])"],
+        },
+        AggregateChoiceTestCase {
+            description: "DuckDB string aggregation preserves the separator",
+            choice: "listagg_any_order",
+            expression: "string_agg(g, '|') AS r FROM input",
+            expected_sql: "STRING_AGG(g, '|') AS r FROM input",
+            expected_guard: None,
+            expected_values: strings,
+        },
+        AggregateChoiceTestCase {
+            description: "DuckDB distinct lists can change order but must drop duplicates",
+            choice: "list_any_order",
+            expression: "list_distinct([i, 1, i]) AS r FROM input WHERE i = 3",
+            expected_sql: "ARRAY(SELECT DISTINCT e FROM UNNEST([i, 1, i]) AS e WHERE e IS NOT NULL) AS r FROM input WHERE i = 3",
+            expected_guard: None,
+            expected_values: &["List([Int(1), Int(3)])", "List([Int(3), Int(1)])"],
+        },
+        AggregateChoiceTestCase {
+            description: "DuckDB floating sums can drop the order guard",
+            choice: "float_sum_any_order",
+            expression: "sum(d) AS r FROM input",
+            expected_sql: "SUM(d) AS r FROM input",
+            expected_guard: Some("float_sum_order:"),
+            expected_values: &["Double(4.0)"],
+        },
+        AggregateChoiceTestCase {
+            description: "DuckDB compensated sums need their own permission",
+            choice: "uncompensated_sum",
+            expression: "fsum(d) AS r FROM input",
+            expected_sql: "SUM(d) AS r FROM input",
+            expected_guard: None,
+            expected_values: &["Double(4.0)"],
+        },
+        AggregateChoiceTestCase {
+            description: "DuckDB standard error uses population deviation",
+            choice: "statistic_rounding",
+            expression: "sem(d) AS r FROM input",
+            expected_sql: "SAFE_DIVIDE(STDDEV_POP(d), SQRT(COUNT(d))) AS r FROM input",
+            expected_guard: None,
+            expected_values: &["Double(0.35355339059327373)"],
+        },
+    ];
+    for test_case in test_cases {
+        let source = format!(
+            "WITH input AS (SELECT 1 AS i, CAST(1.5 AS DOUBLE) AS d, CAST('a' AS VARCHAR) AS g UNION ALL SELECT 3, CAST(2.5 AS DOUBLE), CAST('b' AS VARCHAR)) SELECT {}",
+            test_case.expression
+        );
+        let report = aggregate_choice_report(
+            &test_case,
+            &source,
+            &["--dialect", "duckdb", "--target", "bigquery"],
+            &["estimate"],
+        );
+        let expected = format!(
+            "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS i, 1.5 AS d, 'a' AS g), STRUCT(3, 2.5, 'b')])) SELECT {}",
+            test_case.expected_sql
+        );
+        assert_eq!(report["sql"], expected, "{}", test_case.description);
+        let value =
+            reported_column(&serde_json::json!({"sql": source})).expect(test_case.description);
+        assert!(
+            test_case.expected_values.contains(&value.as_str()),
+            "{}: {value}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_error_branch_when_selected_then_the_message_matches_bigquery_verbatim() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "the BigQuery job error preserves both spaces between a and b",
+            sql: "SELECT IF(FALSE, 'ok', ERROR('a  b')) AS r",
+            expected_value: "Invalid Input Error: raised by the query: a  b",
+        },
+        ChainValueTestCase {
+            description: "a computed message retains its trailing space",
+            sql: "SELECT IF(FALSE, 'ok', ERROR(CONCAT('bad: ', ''))) AS r",
+            expected_value: "Invalid Input Error: raised by the query: bad: ",
+        },
+        ChainValueTestCase {
+            description: "a NULL message raises the source error instead of returning NULL",
+            sql: "SELECT IF(TRUE, ERROR(NULL), 1) AS r",
+            expected_value: "Invalid Input Error: raised by the query: Input to ERROR function must not be NULL",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            bigquery_column(test_case.sql).expect_err(test_case.description),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_empty_json_objects_when_pruned_then_arrays_keep_their_positions() {

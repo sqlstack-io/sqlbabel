@@ -592,6 +592,16 @@ pub(crate) struct DialectReportTestCase {
     pub(crate) expected_allowed_by: serde_json::Value,
 }
 
+/// An aggregate choice, its allowed translation and the guard or refusal retained by default.
+pub(crate) struct AggregateChoiceTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) choice: &'static str,
+    pub(crate) expression: &'static str,
+    pub(crate) expected_sql: &'static str,
+    pub(crate) expected_guard: Option<&'static str>,
+    pub(crate) expected_values: &'static [&'static str],
+}
+
 /// DuckDB SQL converted to BigQuery and refused, with the code it is refused under and the help lines its diagnostic prints.
 pub(crate) struct RefusalHelpTestCase {
     pub(crate) description: &'static str,

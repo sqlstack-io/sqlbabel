@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
+use sqlbabel_diagnostics::failures::constants::USER_RAISED;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -43,7 +44,7 @@ use crate::bigquery::conversion::constants::{
     COLLATE_NAME, CONDITIONAL_RULE, DOMAIN_ERROR, DOUBLE_ONE, DOUBLE_ZERO, LEAST_NAME, MATH_RULE,
     ML_QUALIFIER, MOD_NAME, NAMED_ARGUMENTS, NET_QUALIFIER, NUMBER_TEXT_ERROR, NUMERIC_PATTERN,
     ROUND_EXTRA_ARGUMENTS, SAFE_PREFIX, SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR, STRING_RULE,
-    STRUCT_NAME,
+    STRUCT_NAME, TEXT_ANALYZE,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -211,10 +212,22 @@ pub(crate) fn call(
     if name == STRUCT_NAME && !safe {
         return struct_call(arguments, site, false);
     }
+    if name == TEXT_ANALYZE
+        && let [_, analyzer] = arguments
+        && node_kind(analyzer).map(|(kind, _)| kind) != Some("named_argument")
+    {
+        return Err(outside_function(
+            &name,
+            "analyzer must be a named argument".to_owned(),
+        ));
+    }
     let values: Vec<Emitted> = arguments
         .iter()
         .enumerate()
-        .map(|(index, argument)| expression(positional(&name, index, argument), site))
+        .map(|(index, argument)| match (name.as_str(), index) {
+            ("IF", 1 | 2) => branch(argument, site),
+            _ => expression(positional(&name, index, argument), site),
+        })
         .collect::<Result<_, _>>()?;
     let _safe_rule = safe.then(|| site.log.rule(SAFE_RULE));
     if let Some(plain) = name.strip_prefix(SAFE_PREFIX) {
@@ -256,6 +269,46 @@ pub(crate) fn call(
             maths(&name, &values, safe, site.log)
         }
     }
+}
+
+/// ERROR has no value type. Only a chosen IF arm evaluates it, with the other arm's type.
+fn branch(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let Some(("function", payload)) = node_kind(node) else {
+        return expression(node, site);
+    };
+    if !payload
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|name| name.eq_ignore_ascii_case("ERROR"))
+    {
+        return expression(node, site);
+    }
+    let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+    if let Some(result) = user_call(call, site) {
+        return result;
+    }
+    let [message] = list(call, "args") else {
+        return Err(outside_function(
+            "ERROR",
+            "ERROR takes one message".to_owned(),
+        ));
+    };
+    let value = expression(message, site)?;
+    if !matches!(field(call, "set_quantifier").as_str(), None | Some("none"))
+        || !matches!(value.data_type, BigqueryType::String | BigqueryType::Null)
+    {
+        return Err(outside_function(
+            "ERROR",
+            "ERROR needs one STRING message".to_owned(),
+        ));
+    }
+    Ok(typed(
+        format!(
+            "error('{USER_RAISED}: ' || coalesce({}, 'Input to ERROR function must not be NULL'))",
+            value.sql
+        ),
+        BigqueryType::Null,
+    ))
 }
 
 /// `SAFE_ADD`, `SAFE_SUBTRACT`, `SAFE_MULTIPLY`, `SAFE_DIVIDE` and `SAFE_NEGATE`.

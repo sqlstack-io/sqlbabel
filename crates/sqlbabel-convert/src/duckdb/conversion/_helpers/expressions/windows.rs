@@ -129,15 +129,65 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
         "row_number" | "ntile" => numbered(&name, &args, &window, site),
         "lag" | "lead" => shifted(&call, &window, site),
         "first_value" | "last_value" | "nth_value" => valued(&call, &window, site),
-        "fill" => Err(refused_function(
-            &name,
-            "no rule converts fill: DuckDB interpolates between two values as lo * (1 - d) + hi * d in floating point, truncating an integer, and whether it fuses the multiply and add depends on how it was built".to_owned(),
-        )),
+        "fill" => fill(&args, &window, site),
         _ => Err(refused_function(
             &name,
             format!("no rule converts {name} over a window"),
         )),
     }
+}
+
+/// Power-of-two spans and 30 value bits by 21 distance bits keep both products and their sum exact.
+fn fill(args: &[Emitted], window: &Window, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let ([x], [key]) = (args, window.keys.as_slice()) else {
+        return Err(refused_function(
+            "fill",
+            "fill needs one value and one order key".to_owned(),
+        ));
+    };
+    if !ordered_without_ties(window, site) {
+        return Err(tied("fill"));
+    }
+    if window.frame.is_some()
+        || !matches!(key.data_type, DuckdbType::INTEGER | DuckdbType::BIGINT)
+        || !matches!(x.data_type, DuckdbType::BIGINT | DuckdbType::Double)
+    {
+        return Err(outside_function(
+            "fill",
+            "fill needs a BIGINT or DOUBLE value and an integer order key without a frame"
+                .to_owned(),
+        ));
+    }
+    let partition = if window.partition.is_empty() {
+        String::new()
+    } else {
+        format!("PARTITION BY {} ", window.partition.join(", "))
+    };
+    let k = &key.sql;
+    let v = x.operand();
+    let point = format!("IF({v} IS NULL, NULL, STRUCT({k} AS i, {v} AS y))");
+    let neighbour = |n, direction| {
+        format!(
+            "NTH_VALUE({point}, {n} IGNORE NULLS) OVER ({partition}ORDER BY {k} {direction} ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)"
+        )
+    };
+    let result = match x.data_type {
+        DuckdbType::BIGINT => {
+            "IF(d BETWEEN 0 AND 1, CAST(TRUNC(a.y * (1 - d) + b.y * d) AS INT64), LEAST(a.y, b.y) + CAST(ROUND(CAST(ABS(a.y - b.y) * IF(a.y <= b.y, d, 1 - d) AS BIGNUMERIC), 0, 'ROUND_HALF_EVEN') AS INT64))"
+        }
+        _ => "a.y * (1 - d) + b.y * d",
+    };
+    site.log.divergence("neighbour_raise", "fill");
+    let sql = format!("WITH(points AS STRUCT({k} AS i, {v} AS y, {} AS prev, {} AS following_point, {} AS second_prev, {} AS second_next),
+        a AS IFNULL(points.prev, points.second_next), b AS IFNULL(points.following_point, points.second_prev),
+        COALESCE(points.y, CASE WHEN a IS NULL OR b IS NULL THEN COALESCE(a.y, b.y)
+        WHEN LEAST(points.i, a.i, b.i) >= -1000000 AND GREATEST(points.i, a.i, b.i) <= 1000000
+        AND a.y BETWEEN -500000 AND 500000 AND b.y BETWEEN -500000 AND 500000 THEN
+        WITH(span AS ABS(b.i - a.i), d AS SAFE_DIVIDE(points.i - a.i, b.i - a.i),
+        IF((span & (span - 1)) = 0 AND TRUNC(a.y * 1024) = a.y * 1024 AND TRUNC(b.y * 1024) = b.y * 1024,
+        {result}, ERROR('Interpolation outside exact range')))
+        ELSE ERROR('Interpolation outside exact range') END))", neighbour(1,"DESC"),neighbour(1,"ASC"),neighbour(2,"DESC"),neighbour(2,"ASC"));
+    Ok(computed(sql, x.data_type, true))
 }
 
 /// The window `OVER` names or spells: its partition, order and frame, a named window read from the query's `WINDOW` clause.

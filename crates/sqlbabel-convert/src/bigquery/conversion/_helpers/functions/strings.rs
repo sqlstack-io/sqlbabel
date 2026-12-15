@@ -21,11 +21,12 @@ use crate::bigquery::conversion::constants::{
     BASE32_GROUP, BASE32_TAILS, BASE64_ERROR, BASE64_MAX_PADDING, BASE64_PATTERN, BASE64_QUAD,
     BASE64_SPACE_CLASS, BYTES_CASE_FOLDING_DIVERGENCE, CASE_FLAG_PATTERN, CODEPOINT_ERROR,
     EDIT_ALPHABET, EDIT_ALPHABET_DIVERGENCE, HEX_ERROR, HEX_PATTERN, INITCAP_DELIMITERS,
-    LEFT_ERROR, MAX_DISTANCE_ERROR, NON_ASCII_PATTERN, OCCURRENCE_ERROR, OUTPUT_LIMIT,
-    PAD_EMPTY_ERROR, PAD_OUTPUT_ERROR, PAD_SIZE_ERROR, POSITION_ERROR, POSITION_PARAMETER,
-    REPEAT_ERROR, REPEAT_OUTPUT_ERROR, RIGHT_ERROR, SOUNDEX_LENGTH, SPECIAL_CASING_CONSTRUCT_LOWER,
-    SPECIAL_CASING_CONSTRUCT_UPPER, SPECIAL_CASING_DIVERGENCE, STRING_FUNCTIONS, STRING_RULE,
-    SUBSTR_ERROR, TRANSLATE_ERROR, TRIM_SPACE_CLASS, UNICODE_MAX, UNICODE_SURROGATES, UTF8_WIDTH,
+    LEFT_ERROR, LOG_ANALYZER, LOG_DELIMITERS, MAX_DISTANCE_ERROR, NO_OP_ANALYZER,
+    NON_ASCII_PATTERN, OCCURRENCE_ERROR, OUTPUT_LIMIT, PAD_EMPTY_ERROR, PAD_OUTPUT_ERROR,
+    PAD_SIZE_ERROR, POSITION_ERROR, POSITION_PARAMETER, REPEAT_ERROR, REPEAT_OUTPUT_ERROR,
+    RIGHT_ERROR, SOUNDEX_LENGTH, SPECIAL_CASING_CONSTRUCT_LOWER, SPECIAL_CASING_CONSTRUCT_UPPER,
+    SPECIAL_CASING_DIVERGENCE, STRING_FUNCTIONS, STRING_RULE, SUBSTR_ERROR, TEXT_ANALYZE,
+    TRANSLATE_ERROR, TRIM_SPACE_CLASS, UNICODE_MAX, UNICODE_SURROGATES, UTF8_WIDTH,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -70,6 +71,24 @@ pub(crate) fn string_call(
         ("UPPER" | "LOWER", [Bytes], [x]) => Ok(bytes_case(name, x)),
         ("REVERSE", [Text], [x]) => Ok(text_reverse(x)),
         ("SOUNDEX", [Text], [x]) => Ok(soundex(x)),
+        (
+            TEXT_ANALYZE,
+            [Text | BigqueryType::Null] | [Text | BigqueryType::Null, Text],
+            [x, rest @ ..],
+        ) => {
+            let tokens = match rest.first().map(|value| &value.constant) {
+                Some(Some(Constant::Text(name))) if name == NO_OP_ANALYZER => {
+                    format!("[CAST({} AS VARCHAR)]", x.sql)
+                }
+                None => log_tokens(&x.sql),
+                Some(Some(Constant::Text(name))) if name == LOG_ANALYZER => log_tokens(&x.sql),
+                _ => return Some(arity()),
+            };
+            Ok(typed(
+                format!("list_filter({tokens}, lambda token: token <> '')"),
+                BigqueryType::ArrayString,
+            ))
+        }
         ("SPLIT", [Text], [x]) => Ok(typed(
             format!("string_split({}, ',')", x.sql),
             BigqueryType::ArrayString,
@@ -115,7 +134,7 @@ pub(crate) fn string_call(
         )),
         ("STRPOS", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
         ("CONCAT", _, _) if !values.is_empty() => concatenated(name, values),
-        ("FORMAT", [Text, ..], _) => text_format(values),
+        ("FORMAT", [Text, ..], _) => text_format(values, site),
         ("REGEXP_EXTRACT_GROUPS", [Text, Text] | [Bytes, Bytes], [x, p]) => {
             extracted_groups(x, p).map_or_else(arity, Ok)
         }
@@ -307,6 +326,14 @@ pub(crate) fn concatenated(name: &str, values: &[Emitted]) -> Result<Emitted, Re
     }
     let parts: Vec<&str> = values.iter().map(|value| value.sql.as_str()).collect();
     Ok(typed(format!("({})", parts.join(" || ")), data_type))
+}
+
+/// LOG_ANALYZER lowercases only ASCII letters, including hex digits in encoded delimiters.
+fn log_tokens(sql: &str) -> String {
+    format!(
+        "string_split_regex(translate(coalesce({sql}, ''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), {})",
+        quoted_text(LOG_DELIMITERS)
+    )
 }
 
 /// `UPPER` or `LOWER` of a STRING: DuckDB's simple case mapping, raising the `special_casing` divergence where BigQuery's differs.

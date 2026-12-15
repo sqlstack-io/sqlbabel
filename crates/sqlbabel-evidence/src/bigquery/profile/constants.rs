@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::failures::models::ErrorKind;
 pub const INT64_TYPE: &str = "INT64";
 pub const FLOAT64_TYPE: &str = "FLOAT64";
 pub const NUMERIC_TYPE: &str = "NUMERIC";
+pub const BIGNUMERIC_TYPE: &str = "BIGNUMERIC";
 pub const BOOL_TYPE: &str = "BOOL";
 pub const BYTES_TYPE: &str = "BYTES";
 pub const STRING_TYPE: &str = "STRING";

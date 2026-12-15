@@ -8,6 +8,43 @@ const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST('a' AS VARCHAR) 
 const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, 'a' AS g, 3 AS x, 1.5 AS d) ";
 
 #[test]
+fn given_sampling_when_allowed_then_bigquery_draws_fresh_rows_before_filtering() {
+    let options = DuckdbOptions {
+        sample_different_rows: true,
+        ..DuckdbOptions::default()
+    };
+    let test_cases = [
+        ConvertTestCase {
+            description: "a row count",
+            query: "SELECT x FROM input WHERE x > 0 USING SAMPLE 2 ROWS",
+            expected_sql: "SELECT x FROM (SELECT * FROM input ORDER BY RAND() LIMIT 2) AS input WHERE x > 0",
+        },
+        ConvertTestCase {
+            description: "an independent percentage",
+            query: "SELECT x FROM input WHERE x > 0 USING SAMPLE 25%",
+            expected_sql: "SELECT x FROM (SELECT * FROM input WHERE RAND() < 25 / 100) AS input WHERE x > 0",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{FIXTURE}{}", test_case.query);
+        assert!(
+            analyze(&sql, DuckdbOptions::default())
+                .unwrap_err()
+                .reason
+                .contains("sample_different_rows"),
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            analyze(&sql, options).expect(test_case.description).sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_duckdb_case_and_in_when_converted_to_bigquery_then_each_comparison_holds_as_in_duckdb() {
     let test_cases = [
         ConvertTestCase {
@@ -998,7 +1035,7 @@ fn given_a_star_option_naming_no_one_column_when_converted_then_it_is_refused() 
         },
         RefuseTestCase {
             description: "a nearest join, which keeps any rows of equal distance",
-            query: "SELECT a.x AS i FROM input AS a JOIN input AS b NEAREST 1 BY DISTANCE abs(a.x - b.x)",
+            query: "SELECT a.x AS i FROM input AS a JOIN input AS b NEAREST 2 BY DISTANCE abs(a.x - b.x)",
             expected_reason: "nearest join keeps any k right rows",
         },
         RefuseTestCase {
