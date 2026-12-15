@@ -1,7 +1,8 @@
 //! The statistical aggregates: DuckDB's aggregate of the same name, whose FLOAT64 last bits may differ, and only the result columns that read one relying on that.
 
 use crate::bigquery::analysis::main::analyze::analyze;
-use crate::bigquery::conversion::main::with_float_sum_any_order::with_float_sum_any_order;
+use crate::bigquery::conversion::main::with_aggregate_options::with_aggregate_options;
+use crate::bigquery::conversion::models::AggregateOptions;
 use crate::bigquery::conversion::tests::test_types::{
     ColumnDivergenceTestCase, ConvertTestCase, RefuseTestCase,
 };
@@ -63,6 +64,105 @@ fn given_a_statistical_aggregate_when_converted_then_duckdb_computes_it_guarded_
 }
 
 #[test]
+fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute() {
+    let options = AggregateOptions {
+        estimate: true,
+        ..AggregateOptions::default()
+    };
+    let test_cases = [
+        ConvertTestCase {
+            description: "distinct values skip NULL",
+            query: "SELECT APPROX_COUNT_DISTINCT(x1) AS r FROM input",
+            expected_select: "count(DISTINCT \"x1\")",
+        },
+        ConvertTestCase {
+            description: "two intervals have three boundaries",
+            query: "SELECT APPROX_QUANTILES(x1, 2 IGNORE NULLS) AS r FROM input",
+            expected_select: "quantile_disc(\"x1\", list_transform(range(3), lambda i: i / 2))",
+        },
+        ConvertTestCase {
+            description: "count includes the NULL key",
+            query: "SELECT APPROX_TOP_COUNT(x1, 2) AS r FROM input",
+            expected_select: "count(*) AS total",
+        },
+        ConvertTestCase {
+            description: "a negative weight must not silently subtract",
+            query: "SELECT APPROX_TOP_SUM(ordinal, x1, 2) AS r FROM input",
+            expected_select: "APPROX_TOP_SUM requires nonnegative weights",
+        },
+    ];
+    for test_case in test_cases {
+        let query = format!("{FIXTURE}{}", test_case.query);
+        let result =
+            with_aggregate_options(options, || analyze(&query)).expect(test_case.description);
+        assert!(
+            result.sql.contains(test_case.expected_select),
+            "{}: {}",
+            test_case.description,
+            result.sql
+        );
+        assert!(
+            result.provenance.divergences.contains_key("estimate"),
+            "{}",
+            test_case.description
+        );
+        assert!(analyze(&query).is_err(), "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_array_agg_any_order_when_converting_then_the_float_guard_still_applies() {
+    let options = AggregateOptions {
+        array_agg_any_order: true,
+        listagg_any_order: true,
+        ..AggregateOptions::default()
+    };
+    let test_cases = [
+        ConvertTestCase {
+            description: "an unordered array keeps its NULL filter",
+            query: "SELECT ARRAY_AGG(x1 IGNORE NULLS) AS r, SUM(f) AS s FROM input",
+            expected_select: "list(\"x1\") FILTER (WHERE \"x1\" IS NOT NULL)",
+        },
+        ConvertTestCase {
+            description: "an unordered string keeps its delimiter",
+            query: "SELECT STRING_AGG(CAST(x1 AS STRING), '|') AS r, SUM(f) AS s FROM input",
+            expected_select: "string_agg(",
+        },
+    ];
+    for test_case in test_cases {
+        let query = format!("{FIXTURE}{}", test_case.query);
+        let result =
+            with_aggregate_options(options, || analyze(&query)).expect(test_case.description);
+        assert!(
+            result.sql.contains(test_case.expected_select),
+            "{}: {}",
+            test_case.description,
+            result.sql
+        );
+        assert!(
+            result
+                .provenance
+                .divergences
+                .keys()
+                .any(|name| matches!(name.as_str(), "array_agg_any_order" | "listagg_any_order")),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            result.sql.contains("float_sum_order:"),
+            "{}",
+            test_case.description
+        );
+        let guarded = analyze(&query).expect(test_case.description);
+        assert!(
+            guarded.sql.contains("tied rows have different values"),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_floating_total_when_any_order_is_allowed_then_only_that_conversion_drops_the_guard() {
     let test_cases = [
         ConvertTestCase {
@@ -83,8 +183,14 @@ fn given_a_floating_total_when_any_order_is_allowed_then_only_that_conversion_dr
     ];
     for test_case in test_cases {
         let query = format!("{FIXTURE}{}", test_case.query);
-        let approximate =
-            with_float_sum_any_order(true, || analyze(&query)).expect(test_case.description);
+        let approximate = with_aggregate_options(
+            AggregateOptions {
+                float_sum_any_order: true,
+                ..AggregateOptions::default()
+            },
+            || analyze(&query),
+        )
+        .expect(test_case.description);
         assert!(
             approximate.sql.contains(test_case.expected_select),
             "{}: {}",

@@ -39,17 +39,6 @@ cases = ["cases/translation/functions/aggregate.any-value.toml#t001_type"]
 required = true
 
 [[obligation]]
-id = "bq.functions.aggregate.array-agg.t008"
-form = "bq.functions.aggregate.array-agg"
-kind = "type_combination"
-target = "INT64"
-note = "ARRAY_AGG without ORDER BY: the elements' order is unstated, so only their multiset is fixed. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.array-agg.hand.toml#h001"]
-required = true
-
-[[obligation]]
 id = "bq.functions.aggregate.array-agg.t001"
 form = "bq.functions.aggregate.array-agg"
 kind = "type_combination"
@@ -817,17 +806,6 @@ note = "MIN_BY per group."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregate.min-by.toml#t002_type"]
-required = true
-
-[[obligation]]
-id = "bq.functions.aggregate.string-agg.t008"
-form = "bq.functions.aggregate.string-agg"
-kind = "type_combination"
-target = "STRING"
-note = "STRING_AGG without ORDER BY: the rows' order is unstated, so only the multiset of the pieces between delimiters is fixed. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.string-agg.hand.toml#h001"]
 required = true
 
 [[obligation]]

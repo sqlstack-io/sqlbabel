@@ -88,7 +88,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "ARRAY_AGG with IGNORE NULLS, ORDER BY and LIMIT filters, orders, then keeps the first rows",
             query: "SELECT ARRAY_LENGTH(ARRAY_AGG(x1 IGNORE NULLS ORDER BY ordinal DESC LIMIT 2)) AS r FROM input",
-            expected_select: "len((list(\"x1\" ORDER BY \"ordinal\" DESC NULLS LAST) FILTER (WHERE \"x1\" IS NOT NULL))[1:2]) AS \"r\"",
+            expected_select: "ELSE (list(\"x1\" ORDER BY \"ordinal\" DESC NULLS LAST) FILTER (WHERE \"x1\" IS NOT NULL))[1:2] END) AS \"r\"",
         },
         ConvertTestCase {
             description: "an array literal takes its elements' supertype, and the length of a known array folds",
@@ -153,7 +153,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "STRING_AGG with LIMIT keeps that many non-NULL values; of BYTES it joins them with BYTES",
             query: "SELECT STRING_AGG(CAST(x1 AS STRING), '-' ORDER BY ordinal LIMIT 1) AS r, STRING_AGG(CAST(CAST(x1 AS STRING) AS BYTES) ORDER BY ordinal) AS b FROM input",
-            expected_select: "SELECT array_to_string((list(CAST(\"x1\" AS VARCHAR) ORDER BY \"ordinal\" NULLS FIRST) FILTER (WHERE CAST(\"x1\" AS VARCHAR) IS NOT NULL))[1:1], '-') AS \"r\"",
+            expected_select: "ELSE array_to_string((list(CAST(\"x1\" AS VARCHAR) ORDER BY \"ordinal\" NULLS FIRST) FILTER (WHERE CAST(\"x1\" AS VARCHAR) IS NOT NULL))[1:1], '-') END AS \"r\"",
         },
         ConvertTestCase {
             description: "RANGE_BUCKET counts the elements at most the point; a known sorted array needs no check",
@@ -173,7 +173,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "STRING_AGG keeps its ORDER BY and writes BigQuery's default delimiter",
             query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY ordinal DESC) AS r FROM input",
-            expected_select: "string_agg(CAST(\"x1\" AS VARCHAR), ',' ORDER BY \"ordinal\" DESC NULLS LAST) AS \"r\"",
+            expected_select: "string_agg(CAST(\"x1\" AS VARCHAR), ',' ORDER BY \"ordinal\" DESC NULLS LAST) END AS \"r\"",
         },
         ConvertTestCase {
             description: "GROUP BY a select alias that shadows a column groups by the alias, as BigQuery reads the name",
@@ -875,12 +875,6 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             description: "LIMIT without ORDER BY, whose rows BigQuery keeps in no stated order",
             query: "SELECT x1 FROM input LIMIT 1",
             expected_construct: "node:limit",
-            expected_reason: "without ORDER BY",
-        },
-        RefuseTestCase {
-            description: "ARRAY_AGG without ORDER BY, whose elements BigQuery collects in no stated order",
-            query: "SELECT ARRAY_AGG(x1 IGNORE NULLS) AS r FROM input",
-            expected_construct: "fn:ARRAY_AGG",
             expected_reason: "without ORDER BY",
         },
         RefuseTestCase {

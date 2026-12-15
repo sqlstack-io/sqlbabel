@@ -294,6 +294,48 @@ reason = "DuckDB's lower and upper map a few rare characters differently from Bi
 kept_under_strict = true
 native_errors = ["DuckDB and BigQuery lowercase this character differently*", "DuckDB and BigQuery uppercase this character differently*"]
 
+[divergences.array_agg_any_order]
+constructs = ["fn:list", "fn:array_agg"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "DuckDB collects rows in input order. BigQuery can return them in any order for list or array_agg without ORDER BY. Reading by position returns another element or an array comparison flips, with no error."
+
+[divergences.listagg_any_order]
+constructs = ["fn:string_agg", "fn:listagg", "fn:group_concat"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "BigQuery can concatenate strings in a different order for string_agg, listagg and group_concat without ORDER BY. A string comparison flips or a join on the result matches different rows, with no error."
+
+[divergences.list_any_order]
+constructs = ["fn:list_distinct", "fn:array_distinct", "fn:list_intersect", "fn:array_intersect"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "DuckDB reads distinct or shared elements in hash table order. BigQuery can return those elements in any order. Reading by position returns another element or a list comparison flips, with no error."
+
+[divergences.float_sum_any_order]
+constructs = ["fn:sum", "fn:avg", "fn:mean", "fn:corr", "fn:covar_pop", "fn:covar_samp", "fn:stddev", "fn:stddev_pop", "fn:stddev_samp", "fn:variance", "fn:var_pop", "fn:var_samp", "fn:regr_slope", "fn:regr_intercept", "fn:regr_r2", "fn:regr_sxx", "fn:regr_syy", "fn:regr_sxy", "fn:regr_avgx", "fn:regr_avgy"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "BigQuery can add floating values in a different order for sums, averages, variance, covariance, correlation and regression. Cancellation can lose an entire term. A comparison or HAVING filter flips, or grouping or joining on the result changes row counts, with no error."
+
+[divergences.uncompensated_sum]
+constructs = ["fn:fsum", "fn:sumkahan", "fn:kahan_sum", "fn:favg"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "BigQuery uses ordinary SUM and AVG where DuckDB compensates for rounding in fsum and favg. Small terms can disappear when larger terms cancel. A comparison flips or a HAVING filter drops a group, with no error."
+
+[divergences.statistic_rounding]
+constructs = ["fn:sem", "fn:geomean", "fn:geometric_mean", "fn:entropy", "fn:product", "fn:kurtosis", "fn:kurtosis_pop", "fn:skewness", "fn:mad", "fn:quantile_cont"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "Rounding and multiplication order can change standard errors and geometric means. The same applies to products, entropy, skewness, kurtosis, median absolute deviations and interpolated quantiles computed by temporary JavaScript functions. A comparison against a threshold flips or a filter selects different rows, with no error."
+
 [divergences.case_mapping]
 constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
 replay = "warn"
@@ -409,6 +451,14 @@ default = "allow"
 failure = "loud"
 reason = "DuckDB's min and max of DOUBLE values order NaN after every number, which the converted SQL follows, and treat 0.0 and -0.0 as equal, returning the one the order DuckDB reads rows in reaches; BigQuery returns its own pick. The converted SQL returns the same value everywhere else and raises where the result is zero and the values hold zeros of both signs. A DOUBLE median or quantile picks its values in the same order, and the converted SQL raises where it picks only zeros and the values hold both signs. The failure is loud, never a wrong value."
 native_errors = ["DuckDB returns either signed zero where min or max reaches a zero*", "DuckDB returns either signed zero where the median reaches a zero*", "DuckDB returns either signed zero where a quantile picks a zero*"]
+
+[divergences.mode_ties]
+constructs = ["fn:mode"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB can choose any of several equally frequent values. BigQuery returns the unique most frequent non-NULL value or NULL for no values. It raises mode_ties when distinct values tie for first place."
+native_errors = ["Error: mode_ties: several values tie for most frequent*"]
 
 [divergences.arg_max_ties]
 constructs = ["fn:arg_max", "fn:arg_min", "fn:max_by", "fn:min_by", "fn:arg_max_null", "fn:arg_min_null", "fn:arg_max_nulls_last", "fn:arg_min_nulls_last"]

@@ -193,7 +193,19 @@ pub const IN_KIND: &str = "in";
 pub const CURRENT_ROW_BOUND: &str = "CurrentRow";
 /// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
-/// The statistics DuckDB accumulates in floating point in an order of its own, also as `list_` and `array_` functions of a list's elements; BigQuery publishes no order for its counterparts, so no rule converts them.
+/// The caller accepts BigQuery's order for unordered collections.
+pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
+/// The caller accepts BigQuery's order for unordered concatenation.
+pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
+/// The caller accepts ordinary summation instead of compensated summation.
+pub const UNCOMPENSATED_SUM: &str = "uncompensated_sum";
+/// The caller accepts the target's floating accumulation order.
+pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
+/// The caller accepts any order for distinct and intersected lists.
+pub const LIST_ANY_ORDER: &str = "list_any_order";
+/// The caller accepts BigQuery's floating-point accumulation for grouped statistics.
+pub const STATISTIC_ROUNDING: &str = "statistic_rounding";
+/// Statistics with engine-specific accumulation, including their list and array variants.
 pub const STATISTICS: &[&str] = &[
     "corr",
     "covar_pop",
@@ -399,6 +411,8 @@ pub const ROW_CHOICE_DIVERGENCE: &str = "row_choice";
 pub const LAST_FUNCTION: &str = "last";
 /// The divergence of arg_max and arg_min raising where rows of several values tie on the value that decides the result.
 pub const ARG_TIES_DIVERGENCE: &str = "arg_max_ties";
+/// Unordered MODE can choose any of several distinct, equally frequent values.
+pub const MODE_TIES_DIVERGENCE: &str = "mode_ties";
 /// The divergence of `signbit` of a NaN, whose sign DuckDB reads and BigQuery cannot.
 pub const NAN_SIGN_DIVERGENCE: &str = "nan_sign_raise";
 /// The guard's message where `signbit` reads a NaN.
@@ -714,8 +728,69 @@ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
     ("sqlbabel_jaro_similarity", JARO_HELPER),
     ("sqlbabel_jaro_winkler_similarity", JARO_WINKLER_HELPER),
     ("sqlbabel_nextafter", NEXTAFTER_HELPER),
+    ("sqlbabel_statistic", STATISTIC_HELPER),
+    ("sqlbabel_entropy", ENTROPY_HELPER),
+    ("sqlbabel_mode", MODE_HELPER),
     (GAMMA_NAME, GAMMA_HELPER),
 ];
+/// Only ties at the final maximum matter. A later observation can break an earlier tie.
+const MODE_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_mode(xs ARRAY<STRING>) RETURNS STRING LANGUAGE js AS r"""
+if (!xs || !xs.length) return null;
+const counts = new Map();
+let winner = null, best = 0;
+for (const x of xs) {
+  const count = (counts.get(x) || 0) + 1;
+  counts.set(x, count);
+  if (count > best) {
+    best = count;
+    winner = x;
+  } else if (count === best) {
+    winner = null;
+  }
+}
+if (winner === null) throw new Error('mode_ties: several values tie for most frequent');
+return winner;
+""""#;
+/// Center before taking powers so a large common offset does not dominate the moments.
+const STATISTIC_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_statistic(xs ARRAY<FLOAT64>, op STRING, q FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
+if (!xs || !xs.length) return null;
+const n = xs.length;
+if (op === 'product') return xs.reduce((a, b) => a * b, 1);
+if (op === 'mad' || op === 'quantile_cont') {
+  function quantile(values) {
+    values.sort((a, b) => a - b);
+    const rank = q * (n - 1), i = Math.floor(rank);
+    return rank === i ? values[i] : values[i] + (values[i+1] - values[i]) * (rank - i);
+  }
+  const center = quantile(xs);
+  return op === 'mad' ? quantile(xs.map(x => Math.abs(x - center))) : center;
+}
+if (n < (op === 'kurtosis' ? 4 : op === 'skewness' ? 3 : 2)) return null;
+const mean = xs.reduce((sum, x) => sum + x, 0) / n;
+let second = 0, third = 0, fourth = 0;
+for (const x of xs) {
+  const d = x - mean, square = d * d;
+  second += square;
+  third += square * d;
+  fourth += square * square;
+}
+if (second === 0) return null;
+if (op === 'skewness') return n * Math.sqrt(n - 1) * third / ((n - 2) * Math.pow(second, 1.5));
+const excess = n * fourth / (second * second) - 3;
+return op === 'kurtosis_pop' ? excess : (n - 1) * ((n + 1) * excess + 6) / ((n - 2) * (n - 3));
+""""#;
+/// Count integer keys as text so neighbouring BIGINT values stay distinct in JavaScript.
+const ENTROPY_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_entropy(xs ARRAY<STRING>) RETURNS FLOAT64 LANGUAGE js AS r"""
+if (!xs || !xs.length) return 0;
+const counts = new Map();
+for (const x of xs) counts.set(x, (counts.get(x) || 0) + 1);
+let bits = 0;
+for (const count of counts.values()) {
+  const p = count / xs.length;
+  bits -= p * Math.log2(p);
+}
+return bits;
+""""#;
 /// With z in [-1/2, 1/2], evaluate 1/Gamma(1+z) in fixed point and use the recurrence to reach x. The descending coefficients are round(2^160 c_n), c_0 = 1 and n c_n = sum(k g_k c_(n-k), k=1..n), where g_1 is Euler's constant and g_k = (-1)^(k+1) zeta(k)/k from the series for -log Gamma(1+z).
 const GAMMA_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_gamma(x FLOAT64, logarithm BOOL) RETURNS FLOAT64 LANGUAGE js AS r"""
 if (x === null || Number.isNaN(x) || x === Infinity) return x;

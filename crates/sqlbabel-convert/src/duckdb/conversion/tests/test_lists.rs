@@ -1,7 +1,7 @@
 use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, ListSizeTestCase, RefuseTestCase,
+    ConvertTestCase, ListOrderTestCase, ListSizeTestCase, RefuseTestCase,
 };
 
 /// A list never NULL, a NULL list, a list of DOUBLEs, a BIGINT column named `e`, the name an element's alias would take, and text.
@@ -11,6 +11,62 @@ const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, [1, 2] AS l,
 /// The guard's raise where a returned list is NULL.
 const NULL_LIST: &str =
     "ERROR('BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned')";
+
+#[test]
+fn given_list_any_order_allowed_when_order_matters_then_only_unordered_calls_rely_on_it() {
+    let options = DuckdbOptions {
+        list_any_order: true,
+        ..DuckdbOptions::default()
+    };
+    let test_cases = [
+        ListOrderTestCase {
+            description: "distinct exposes hash order",
+            query: "list_distinct(l)",
+            expected_unordered: true,
+        },
+        ListOrderTestCase {
+            description: "intersection exposes hash order",
+            query: "list_intersect(l, l)",
+            expected_unordered: true,
+        },
+        ListOrderTestCase {
+            description: "the explicit key fixes order",
+            query: "list(ordinal ORDER BY ordinal)",
+            expected_unordered: false,
+        },
+        ListOrderTestCase {
+            description: "sorting hides hash order",
+            query: "list_sort(list_distinct(l))",
+            expected_unordered: false,
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{FIXTURE}SELECT {} AS r FROM input", test_case.query);
+        let strict = analyze(&sql, DuckdbOptions::default());
+        assert_eq!(
+            strict.is_err(),
+            test_case.expected_unordered,
+            "{}",
+            test_case.description
+        );
+        let converted = analyze(&sql, options)
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted
+                .provenance
+                .divergences
+                .contains_key("list_any_order"),
+            test_case.expected_unordered,
+            "{}",
+            test_case.description
+        );
+        assert!(
+            strict.ok().is_none_or(|exact| exact.sql == converted.sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements_order_and_nulls() {

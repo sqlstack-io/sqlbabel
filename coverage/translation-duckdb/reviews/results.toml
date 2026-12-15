@@ -171,6 +171,12 @@ scope = "full"
 reviewed_utc = "2026-12-10T08:16:05Z"
 
 [[signoff]]
+subject = "declared-refusal:mode-ties"
+sha256 = "39029efdf42dad09164e9b72bdb26c46e6c13cb7a5a4f869e39373f1a75f6359"
+scope = "full"
+reviewed_utc = "2026-12-15T10:34:26Z"
+
+[[signoff]]
 subject = "declared-refusal:arg-max-ties"
 sha256 = "2d04090a5f3f496e639e1156f572319b043488f2be49045dc508b03216abd26c"
 scope = "full"

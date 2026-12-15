@@ -70,8 +70,11 @@ use crate::cli::constants::{
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
 use sqlbabel_convert::bigquery::analysis::main::analyze_effect::analyze_effect as analyze_bigquery_effect;
-use sqlbabel_convert::bigquery::conversion::constants::FLOAT_SUM_ANY_ORDER;
-use sqlbabel_convert::bigquery::conversion::main::with_float_sum_any_order::with_float_sum_any_order;
+use sqlbabel_convert::bigquery::conversion::constants::{
+    ARRAY_AGG_ANY_ORDER, ESTIMATE, FLOAT_SUM_ANY_ORDER, LISTAGG_ANY_ORDER,
+};
+use sqlbabel_convert::bigquery::conversion::main::with_aggregate_options::with_aggregate_options;
+use sqlbabel_convert::bigquery::conversion::models::AggregateOptions;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
 use sqlbabel_convert::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
@@ -80,7 +83,8 @@ use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
 use sqlbabel_convert::duckdb::conversion::constants::{
     CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
-    JSON_NUMBER_TEXT_DIVERGENCE, LOWER_DIFFERENT_CHARACTERS, UPPER_DIFFERENT_CHARACTERS,
+    JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, STATISTIC_ROUNDING,
+    UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS,
 };
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
@@ -1013,9 +1017,14 @@ pub(crate) fn bigquery_report(
             BIGQUERY_REPORTING.declared,
         ),
     )?;
-    let any_order = !choices.refused.contains(FLOAT_SUM_ANY_ORDER);
+    let options = AggregateOptions {
+        float_sum_any_order: !choices.refused.contains(FLOAT_SUM_ANY_ORDER),
+        array_agg_any_order: !choices.refused.contains(ARRAY_AGG_ANY_ORDER),
+        listagg_any_order: !choices.refused.contains(LISTAGG_ANY_ORDER),
+        estimate: !choices.refused.contains(ESTIMATE),
+    };
     dialect_report(arguments, sql, &BIGQUERY_REPORTING, || {
-        Ok(with_float_sum_any_order(any_order, || {
+        Ok(with_aggregate_options(options, || {
             script_conversion(sql, &BIGQUERY_SCRIPTS)
         }))
     })
@@ -1036,6 +1045,12 @@ pub(crate) fn duckdb_report(
         ),
     )?;
     let options = DuckdbOptions {
+        list_any_order: !choices.refused.contains(LIST_ANY_ORDER),
+        listagg_any_order: !choices.refused.contains(LISTAGG_ANY_ORDER),
+        array_agg_any_order: !choices.refused.contains(ARRAY_AGG_ANY_ORDER),
+        float_sum_any_order: !choices.refused.contains(FLOAT_SUM_ANY_ORDER),
+        uncompensated_sum: !choices.refused.contains(UNCOMPENSATED_SUM),
+        statistic_rounding: !choices.refused.contains(STATISTIC_ROUNDING),
         case_mapping: !choices.refused.contains(CASE_MAPPING_DIVERGENCE),
         json_number_text: !choices.refused.contains(JSON_NUMBER_TEXT_DIVERGENCE),
         view: arguments.view,
