@@ -71,10 +71,10 @@ use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
 use sqlbabel_convert::bigquery::analysis::main::analyze_effect::analyze_effect as analyze_bigquery_effect;
 use sqlbabel_convert::bigquery::conversion::constants::{
-    ARRAY_AGG_ANY_ORDER, ESTIMATE, FLOAT_SUM_ANY_ORDER, LISTAGG_ANY_ORDER,
+    ARRAY_AGG_ANY_ORDER, ESTIMATE, FLOAT_FORMAT, FLOAT_SUM_ANY_ORDER, LISTAGG_ANY_ORDER,
 };
-use sqlbabel_convert::bigquery::conversion::main::with_aggregate_options::with_aggregate_options;
-use sqlbabel_convert::bigquery::conversion::models::AggregateOptions;
+use sqlbabel_convert::bigquery::conversion::main::with_bigquery_options::with_bigquery_options;
+use sqlbabel_convert::bigquery::conversion::models::BigqueryOptions;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
 use sqlbabel_convert::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
@@ -1017,14 +1017,15 @@ pub(crate) fn bigquery_report(
             BIGQUERY_REPORTING.declared,
         ),
     )?;
-    let options = AggregateOptions {
+    let options = BigqueryOptions {
+        float_format: !choices.refused.contains(FLOAT_FORMAT),
         float_sum_any_order: !choices.refused.contains(FLOAT_SUM_ANY_ORDER),
         array_agg_any_order: !choices.refused.contains(ARRAY_AGG_ANY_ORDER),
         listagg_any_order: !choices.refused.contains(LISTAGG_ANY_ORDER),
         estimate: !choices.refused.contains(ESTIMATE),
     };
     dialect_report(arguments, sql, &BIGQUERY_REPORTING, || {
-        Ok(with_aggregate_options(options, || {
+        Ok(with_bigquery_options(options, || {
             script_conversion(sql, &BIGQUERY_SCRIPTS)
         }))
     })
