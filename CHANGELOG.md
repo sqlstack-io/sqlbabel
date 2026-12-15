@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.86.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.86.0...v0.86.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **databricks:** preserve CHAR and VARCHAR widths in collated cast targets ([#730](https://github.com/sqlstack-io/sqlbabel/issues/730)) ([0bea1f5](https://github.com/sqlstack-io/sqlbabel/commit/0bea1f55f851f21d16a107a1b14b39f3597423f5))
+
 ## [0.86.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.85.0...v0.86.0) (2026-12-15)
 
 
