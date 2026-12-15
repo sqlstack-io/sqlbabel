@@ -46,12 +46,12 @@ use sqlbabel_semantics::snowflake::typing::constants::{
 };
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
+use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, literal_cast};
 use crate::snowflake::conversion::_helpers::expressions::operators::is_iso_date;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
 use crate::snowflake::conversion::_helpers::expressions::temporal::{
-    proven_time_text, time_submicro, zoned_local,
+    far_timestamp, proven_time_text, time_submicro, zoned_local,
 };
 use crate::snowflake::conversion::_helpers::support::declared::rely_on_declared;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
@@ -60,18 +60,18 @@ use crate::snowflake::conversion::_helpers::support::scope::Context;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    field, node_construct, payload_object, require_understood,
+    field, function_construct, list, node_construct, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    ADD_MONTHS_RULE, CURRENT_TIME_RULE, DATE_ARITHMETIC, DATE_FORMAT_RULE, DATE_NAME,
+    ADD_MONTHS_RULE, COALESCE, CURRENT_TIME_RULE, DATE_ARITHMETIC, DATE_FORMAT_RULE, DATE_NAME,
     DATE_PART_RULE, DATE_PARTS, DAY_NAME_RULE, DAY_UNIT, DECIMAL_EPOCH_RULE,
-    FRACTIONAL_DATE_AMOUNT, FROM_PARTS, LAST_DAY_RULE, MAX_FRACTION_DIGITS_U8, MICROSECOND_DIGITS,
-    MONTH_UNIT, MONTHS_BETWEEN_MONTH_NANOSECONDS, MONTHS_BETWEEN_RULE, MONTHS_BETWEEN_TYPE,
-    NULL_BRANCHES, NUMBER_TEXT_FORMAT, OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES, SCALE_DIGITS,
-    SYSDATE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC,
-    TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE,
-    TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE,
-    ZONE_COLUMNS, ZONED_PARTS,
+    FRACTIONAL_DATE_AMOUNT, FROM_PARTS, LAST_DAY_RULE, LEAST_GREATEST, MAX_FRACTION_DIGITS_U8,
+    MICROSECOND_DIGITS, MONTH_UNIT, MONTHS_BETWEEN_MONTH_NANOSECONDS, MONTHS_BETWEEN_RULE,
+    MONTHS_BETWEEN_TYPE, NULL_BRANCHES, NUMBER_TEXT_FORMAT, OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES,
+    SCALE_DIGITS, SYSDATE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE,
+    TIME_ARITHMETIC, TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME,
+    TIMESTAMP_TIME_RULE, TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE,
+    WEEKDAY_RULE, ZONE_COLUMNS, ZONED_PARTS,
 };
 use crate::snowflake::text_formats::main::_clock_format::clock_format;
 use crate::snowflake::text_formats::main::_strftime_pattern::strftime_pattern;
@@ -227,6 +227,7 @@ pub(crate) fn date_part(
     let _rule = site.context.log.rule(DATE_PART_RULE);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let unit = unit_name(unit).ok_or_else(|| refuse("an unreadable date part".to_owned()))?;
+    let source = value;
     let value = convert_expression(value, site)?;
     if value.data_type == SnowflakeType::Null {
         let _null = site.context.log.rule(NULL_BRANCHES);
@@ -269,6 +270,11 @@ pub(crate) fn date_part(
                 "DATE_PART {unit} of a TIME has no recording"
             )));
         }
+        (SnowflakeType::TimestampNtz { precision: 9 }, "EPOCH_MICROSECOND") => {
+            let ordinary =
+                date_part_value(&operand.sql, &unit, operand.data_type, log).map_err(refuse)?;
+            epoch_micros(source, ordinary, site)?
+        }
         _ => date_part_value(&operand.sql, &unit, operand.data_type, log).map_err(refuse)?,
     };
     let data_type = SnowflakeType::Number {
@@ -279,6 +285,22 @@ pub(crate) fn date_part(
         cast(&value, data_type, log).map_err(refuse)?,
         data_type,
     ))
+}
+
+/// Read canonical ISO text directly at the requested resolution, even on days outside TIMESTAMP_NS.
+fn epoch_micros(source: &Value, ordinary: String, site: Site<'_>) -> Result<String, Refusal> {
+    if let Some(text) = source.pointer("/cast/this")
+        && text.get("column").is_some()
+        && let column = convert_expression(text, site)?
+        && column.data_type == SnowflakeType::Varchar
+    {
+        let sql = column.sql;
+        return Ok(format!(
+            "CASE WHEN regexp_full_match({sql}, '[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}( ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{{1,9}})?)?') \
+             AND NOT starts_with({sql}, '0000-') AND TRY_CAST({sql} AS TIMESTAMP) IS NOT NULL THEN epoch_us(CAST({sql} AS TIMESTAMP)) ELSE {ordinary} END"
+        ));
+    }
+    Ok(ordinary)
 }
 
 /// EXTRACT and the single-part functions such as YEAR(value).
@@ -1193,6 +1215,69 @@ fn formatted_date(
     ))
 }
 
+/// Only a plain built-in call can be consumed without going through function dispatch.
+fn builtin_args<'a>(node: &'a Value, name: &str, site: Site<'_>) -> Result<&'a [Value], Refusal> {
+    let Some(call) = node.get("function").and_then(Value::as_object) else {
+        return Ok(&[]);
+    };
+    if !call
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|n| n.eq_ignore_ascii_case(name))
+        || site.context.schema.functions.contains_key(name)
+        || site.context.options.overrides.contains_key(name)
+    {
+        return Ok(&[]);
+    }
+    require_understood(call, &["name", "args"], &function_construct(name))?;
+    Ok(list(call, "args"))
+}
+
+/// A common future fallback can win only if both timestamps are NULL. Format it separately so the finite winner keeps its nanoseconds.
+fn least_fallback(
+    value: &Value,
+    written: &str,
+    site: Site<'_>,
+) -> Result<Option<Emitted>, Refusal> {
+    let nanos = SnowflakeType::TimestampNtz {
+        precision: NANOSECOND_DIGITS,
+    };
+    if let [left, right] = builtin_args(value, "LEAST", site)?
+        && let [x, a] = builtin_args(left, "COALESCE", site)?
+        && let [y, b] = builtin_args(right, "COALESCE", site)?
+        && let Some((text, target)) = literal_cast(a)
+        && target == nanos
+        && let Some(sentinel) = far_timestamp(&text, target)
+        && sentinel.future
+        && literal_cast(b) == Some((text, target))
+        && let Some(fallback) = sentinel.micros
+        && let Some(pattern) = strftime_pattern(written, Some(NANOSECOND_DIGITS))
+    {
+        let log = site.context.log;
+        let _least = log.rule(LEAST_GREATEST);
+        let _coalesce = log.rule(COALESCE);
+        let x = convert_expression(x, site)?;
+        let y = convert_expression(y, site)?;
+        if x.data_type != nanos || y.data_type != nanos {
+            return Err(outside_conditions(
+                function_construct("LEAST"),
+                "a future fallback beside values other than TIMESTAMP_NTZ(9)".to_owned(),
+            ));
+        }
+        let pattern = string_literal(&pattern, log);
+        return Ok(Some(Emitted::new(
+            format!(
+                "coalesce(strftime(least({}, {}), {pattern}), strftime(TIMESTAMP {}, {pattern}))",
+                x.sql,
+                y.sql,
+                string_literal(&fallback, log)
+            ),
+            SnowflakeType::Varchar,
+        )));
+    }
+    Ok(None)
+}
+
 /// TO_VARCHAR or TO_CHAR of a DATE or TIMESTAMP_NTZ with a literal format of numeric fields.
 pub(crate) fn temporal_text(
     (value, format): (&Value, &Value),
@@ -1204,6 +1289,9 @@ pub(crate) fn temporal_text(
     let Some(Literal::Text(written)) = convert_expression(format, site)?.literal else {
         return Err(refuse("a format that is not literal text".to_owned()));
     };
+    if let Some(result) = least_fallback(value, &written, site)? {
+        return Ok(result);
+    }
     let operand = convert_expression(value, site)?;
     if let SnowflakeType::Time { precision } = operand.data_type {
         let from_parts = value
