@@ -19,7 +19,7 @@ use crate::duckdb::conversion::_helpers::expressions::literals::{
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::structs::struct_cast;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
-    temporal_text, unit_cast, unit_type,
+    temporal_text, unit_cast, unit_type, zoned_timestamp,
 };
 use crate::duckdb::conversion::_helpers::support::guards::{Bounds, Outside, bounded, doubled};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
@@ -314,16 +314,24 @@ pub(crate) fn converted(
                     format!("no rule reads `{text}` as an interval as DuckDB does"),
                 )),
             },
+            None if !try_cast => {
+                site.log.divergence(TEXT_RAISE_DIVERGENCE, "cast");
+                site.log.divergence(
+                    crate::duckdb::conversion::constants::TEMPORAL_RANGE_DIVERGENCE,
+                    "cast",
+                );
+                let sql = format!(
+                    r"WITH(t AS LOWER({}), n AS CAST(REGEXP_EXTRACT(t, r'^-?[0-9]+') AS INT64), u AS REGEXP_EXTRACT(t, r'^-?[0-9]+ (month|day|hour|minute|second)s?$'), CASE WHEN t IS NULL THEN NULL WHEN u = 'month' THEN INTERVAL n MONTH WHEN u = 'day' THEN INTERVAL n DAY WHEN u = 'hour' THEN INTERVAL n HOUR WHEN u = 'minute' THEN INTERVAL n MINUTE WHEN u = 'second' THEN INTERVAL n SECOND ELSE ERROR('Invalid interval text') END)",
+                    value.sql
+                );
+                Ok(computed(sql, target, true))
+            }
             _ => Err(unconverted(source, target)),
         },
         (DuckdbType::Varchar, target) if target.is_temporal() => match &value.constant {
             Some(Constant::Text(text)) => temporal_text(text, target, try_cast, site),
             _ if try_cast => Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned())),
-            _ if target == DuckdbType::TimestampTz => Err(refused(
-                "cast",
-                "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
-                    .to_owned(),
-            )),
+            _ if target == DuckdbType::TimestampTz => Ok(zoned_timestamp(&value.sql, false, site)),
             _ => {
                 site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
                 Ok(computed(
