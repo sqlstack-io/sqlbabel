@@ -4,6 +4,8 @@ use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 
 /// The deepest tree conversion walks.
 pub const MAX_TREE_DEPTH: usize = 128;
+/// BigQuery stops recursive CTEs at 500 iterations, including the iteration producing no rows.
+pub const RECURSION_LIMIT: u64 = 500;
 /// The rule writing the input fixture: a `UNION ALL` of one-row `SELECT`s of typed constants.
 pub const FIXTURE_RULE: &str = "bigquery.fixture";
 /// The rule writing a query block over the fixture: its select list, `WHERE` and `ORDER BY`.

@@ -94,7 +94,7 @@ pub(crate) fn membership(payload: &Value, site: Site<'_>) -> Result<Emitted, Ref
 /// `ARRAY(SELECT ...)`: the subquery's one column as an array, in the subquery's order.
 pub(crate) fn array_subquery(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(SUBQUERY_RULE);
-    if !ordered_query(node) {
+    if !ordered_query(node) && !one_row(node) {
         return Err(outside(
             "subquery",
             "BigQuery's ARRAY(SELECT ...) without ORDER BY holds its rows in no stated order"
@@ -213,7 +213,7 @@ fn struct_column(node: &Value, site: Site<'_>) -> Result<(String, String, Bigque
     ))
 }
 
-/// Whether a query returns at most one row whatever it reads: a block without FROM or GROUP BY, or whose items are each an aggregate call.
+/// A block without grouping returns at most one row with no input, a false filter, or only aggregate calls.
 fn one_row(node: &Value) -> bool {
     let Some(("select", select)) = node_kind(node) else {
         return false;
@@ -221,7 +221,9 @@ fn one_row(node: &Value) -> bool {
     if select.get("group_by").is_some_and(|group| !group.is_null()) {
         return false;
     }
-    if select.get("from").is_none_or(Value::is_null) {
+    if select.get("from").is_none_or(Value::is_null)
+        || select["where_clause"]["this"]["boolean"]["value"] == false
+    {
         return true;
     }
     let items = select.get("expressions").and_then(Value::as_array);
