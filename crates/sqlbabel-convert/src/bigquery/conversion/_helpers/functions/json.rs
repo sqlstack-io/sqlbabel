@@ -48,6 +48,7 @@ const JSON_FUNCTIONS: &[&str] = &[
     "JSON_ARRAY_APPEND",
     "JSON_ARRAY_INSERT",
     "JSON_FLATTEN",
+    "JSON_KEYS",
     "JSON_QUERY_ARRAY",
     "JSON_EXTRACT_ARRAY",
     "JSON_VALUE_ARRAY",
@@ -69,6 +70,13 @@ const JSON_WRITING_FUNCTIONS: &[&str] = &[
 const NUMBER_TYPES: &str = "('BIGINT', 'UBIGINT', 'DOUBLE')";
 /// JSON's null, as DuckDB JSON.
 const JSON_NULL: &str = "CAST('null' AS JSON)";
+/// Quote dotted or escaped keys, lowercasing only Unicode escapes, never literal backslashes followed by `u` and digits.
+const KEY_PART: &str = concat!(
+    r#"CASE WHEN regexp_matches(key, '[."\\\x00-\x1f\x{2028}\x{2029}]') THEN "#,
+    r"replace(replace(array_to_string(list_transform(regexp_extract_all(CAST(to_json(key) AS VARCHAR), ",
+    r"'\\u....|\\.|[^\\]+'), lambda c: IF(starts_with(c, '\u'), lower(c), c)), ''), ",
+    r"chr(8232), '\u2028'), chr(8233), '\u2029') ELSE key END"
+);
 
 /// How a JSON function's result may hold text BigQuery writes otherwise.
 pub(crate) enum JsonText<'a> {
@@ -512,6 +520,12 @@ fn json_reading(
             let scalar = matches!(name, "JSON_VALUE_ARRAY" | "JSON_EXTRACT_STRING_ARRAY");
             Ok(extracted_array(x, (&steps, scalar), &construct, site))
         }
+        ("JSON_KEYS", [x, depth @ ..])
+            if matches!(x.data_type, Json | Null) && depth.len() <= 1 =>
+        {
+            no_options(&[])?;
+            json_keys(x, depth.first())
+        }
         ("JSON_FLATTEN", [x]) if matches!(x.data_type, Json | Null) => {
             no_options(&[])?;
             if is_null(x) {
@@ -582,6 +596,50 @@ fn json_reading(
         }
         _ => arity(name, values),
     }
+}
+
+/// Strict JSON_KEYS follows object edges only, quoting each key before joining the path.
+fn json_keys(x: &Emitted, depth: Option<&Emitted>) -> Result<Emitted, Refusal> {
+    let limit = match depth {
+        None => String::new(),
+        Some(depth) => match depth.constant {
+            Some(Constant::Int(n)) if n > 0 => format!(" AND t.depth < {n}"),
+            _ => {
+                return Err(outside_function(
+                    "JSON_KEYS",
+                    "expected a positive constant max_depth".to_owned(),
+                ));
+            }
+        },
+    };
+    if is_null(x) {
+        return Ok(null_of(BigqueryType::ArrayString));
+    }
+    let s = &x.sql;
+    Ok(typed(
+        format!(
+            "(CASE WHEN {s} IS NOT NULL THEN ARRAY(SELECT DISTINCT path FROM (WITH RECURSIVE nodes AS (\
+             SELECT id, parent, type, {KEY_PART} AS part FROM json_tree({s})), \
+             paths(id, type, path, depth) AS (SELECT id, type, '', 0 FROM nodes WHERE parent IS NULL \
+             UNION ALL SELECT n.id, n.type, IF(t.path = '', n.part, t.path || '.' || n.part), t.depth + 1 \
+             FROM paths t JOIN nodes n ON n.parent = t.id WHERE t.type = 'OBJECT'{limit}) \
+             SELECT path FROM paths WHERE depth > 0) AS keys ORDER BY path) END)"
+        ),
+        BigqueryType::ArrayString,
+    ))
+}
+
+/// Prune empty object members until stable, keeping array positions and treating quoted strings as indivisible tokens.
+fn prune_objects(stripped: &str) -> String {
+    let tokens = quoted_text(&format!(r#"{JSON_STRING_PATTERN}|:\{{\}}|[^":]+|:"#));
+    format!(
+        "(SELECT IF(v = '{{}}', {JSON_NULL}, v) FROM (WITH RECURSIVE stripped(v, prev) AS (\
+         SELECT {stripped}, CAST(NULL AS JSON) UNION ALL \
+         SELECT json_strip_nulls(array_to_string(list_transform(regexp_extract_all(v, {tokens}), \
+         lambda tok: IF(tok = ':{{}}', ':null', tok)), '')), v FROM stripped \
+         WHERE v IS DISTINCT FROM prev AND contains(v, ':{{}}')) \
+         SELECT v FROM stripped WHERE v = prev OR NOT contains(v, ':{{}}')))"
+    )
 }
 
 /// A JSON function writing JSON: TO_JSON, TO_JSON_STRING, a JSON constructor, or an edit of JSON.
@@ -696,20 +754,22 @@ fn json_writing(
         ("JSON_STRIP_NULLS", [x]) if matches!(x.data_type, Json | Null) => {
             let allowed = ["include_arrays", "remove_empty"];
             let arrays = flag_option(name, (named, &allowed), ("include_arrays", true), site)?;
-            if flag_option(name, (named, &allowed), ("remove_empty", false), site)? {
-                return Err(outside_function(
-                    name,
-                    "no rule converts JSON_STRIP_NULLS with remove_empty".to_owned(),
-                ));
-            }
+            let prune = flag_option(name, (named, &allowed), ("remove_empty", false), site)?;
             let stripped = format!("json_strip_nulls({})", x.sql);
-            let sql = match arrays {
-                true => format!(
+            let sql = match (arrays, prune) {
+                (true, true) => {
+                    return Err(outside_function(
+                        name,
+                        "no rule converts JSON_STRIP_NULLS with remove_empty on arrays".to_owned(),
+                    ));
+                }
+                (false, true) => prune_objects(&stripped),
+                (true, false) => format!(
                     "CAST(regexp_replace({stripped}, {}, {}, 'g') AS JSON)",
                     quoted_text(JSON_ARRAY_NULLS_PATTERN),
                     quoted_text(JSON_ARRAY_NULLS_REPLACEMENT)
                 ),
-                false => stripped,
+                (false, false) => stripped,
             };
             Ok(json_form(
                 JsonText::Written {

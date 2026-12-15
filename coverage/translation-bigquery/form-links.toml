@@ -198,11 +198,10 @@ forms = ["bq.expressions.data-types.string"]
 constructs = ["cast:VARBINARY"]
 forms = ["bq.expressions.data-types.bytes"]
 
-# A CAST of a number to STRING with a FORMAT clause. The shared tree keys no FORMAT clause, so only a
-# refusal names this key, and a refused one counts against the format form, not against CAST.
-[[link]]
-constructs = ["syntax:cast_number_format"]
+[[cited_forms]]
 forms = ["bq.expressions.format-elements.format-numeric-type-as-string"]
+reason = "CAST(n AS STRING FORMAT f) shares the tree of CAST(n AS STRING); its cases must write the numeric FORMAT clause."
+constructs = ["node:cast", "cast:STRING"]
 
 # A CAST between BYTES and STRING with a FORMAT clause reads as the plain cast, since the shared tree
 # keys no FORMAT clause, so each format form is credited only by its own cases.

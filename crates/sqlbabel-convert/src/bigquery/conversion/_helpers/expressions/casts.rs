@@ -34,8 +34,8 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 use crate::bigquery::conversion::constants::{
     BOOLEAN_TEXT_ERROR, CAST_FORMAT_CONSTRUCT, CAST_FORMAT_LENIENT_DIVERGENCE, CAST_FORMAT_SYNTAX,
     CAST_RULE, DOUBLE_ZERO, FLOAT_PATTERN, GENERAL_SCIENTIFIC_BELOW, JSON_CAST_KEY, JSON_TYPE_NAME,
-    NONFINITE_ERROR, NUMBER_FORMAT_SYNTAX, NUMBER_TEXT_ERROR, NUMERIC_PATTERN, SPACE_CLASS,
-    TRY_CAST_KIND, UTF8_ERROR,
+    NONFINITE_ERROR, NUMBER_FORMAT_SYNTAX, NUMBER_TEXT_ERROR, NUMERIC_PATTERN, NUMERIC_SCALE,
+    NUMERIC_WHOLE_DIGITS, SPACE_CLASS, TRY_CAST_KIND, UTF8_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
 
@@ -104,6 +104,74 @@ pub(crate) fn float_text_sql(x: &str, nan: bool) -> std::string::String {
     format!(
         "(CASE {nan}WHEN CAST({short} AS DOUBLE) = {x} THEN {short} ELSE printf('%.17g', {x}) END)"
     )
+}
+
+/// Bind the operand once and keep its sign even when the displayed magnitude rounds to zero.
+fn number_picture(value: &Emitted, picture: &str) -> Option<Emitted> {
+    let body = if let Some(zeros) = picture
+        .strip_prefix("S0.")
+        .and_then(|p| p.strip_suffix("EEEE"))
+    {
+        if value.data_type != BigqueryType::Float64
+            || zeros.is_empty()
+            || !zeros.bytes().all(|b| b == b'0')
+        {
+            return None;
+        }
+        scientific_picture(zeros.len())?
+    } else {
+        let (whole, fraction) = picture.split_once('.')?;
+        if whole.is_empty()
+            || fraction.is_empty()
+            || !whole.bytes().chain(fraction.bytes()).all(|b| b == b'9')
+        {
+            return None;
+        }
+        fixed_picture(value.data_type, whole.len(), fraction.len())?
+    };
+    Some(typed(
+        format!("list_transform([{}], lambda num: {body})[1]", value.sql),
+        BigqueryType::String,
+    ))
+}
+
+/// Move only exact ties one binary step away from zero because DuckDB's printf rounds ties to even.
+fn scientific_picture(scale: usize) -> Option<String> {
+    if scale > NUMERIC_SCALE {
+        return None;
+    }
+    let width = scale + 7;
+    Some(format!(
+        "CASE WHEN isnan(num) THEN lpad('NAN', {width}, ' ') \
+         WHEN isinf(num) THEN lpad(if(signbit(num), '-INF', '+INF'), {width}, ' ') \
+         ELSE printf('%+.{scale}E', CASE WHEN regexp_matches(printf('%.36E', num), '[.][0-9]{{{scale}}}50*E') \
+         THEN nextafter(num, if(signbit(num), '-inf'::DOUBLE, 'inf'::DOUBLE)) ELSE num END) END"
+    ))
+}
+
+/// Round through DECIMAL with guard digits for FLOAT64: a direct scaled cast turns 2.675 into a tie.
+fn fixed_picture(kind: BigqueryType, whole: usize, scale: usize) -> Option<String> {
+    let precision = whole + scale;
+    if whole > NUMERIC_WHOLE_DIGITS || scale > NUMERIC_SCALE {
+        return None;
+    }
+    let width = precision + 2;
+    let overflow = format!("'{}.{}'", "#".repeat(whole), "#".repeat(scale));
+    let (negative, source) = match kind {
+        BigqueryType::Float64 => ("signbit(num) AND NOT isnan(num)", "printf('%.36f', num)"),
+        _ => ("num < 0", "num"),
+    };
+    let rounded = format!("abs(try_cast({source} AS DECIMAL({precision},{scale})))");
+    let digits = format!("coalesce(ltrim(CAST({rounded} AS VARCHAR), '0'), {overflow})");
+    let magnitude = if kind == BigqueryType::Float64 && whole >= "INF".len() {
+        let padding = " ".repeat(scale + 1);
+        format!("if(isfinite(num), {digits}, if(isnan(num), 'NAN{padding}', 'INF{padding}'))")
+    } else {
+        digits
+    };
+    Some(format!(
+        "CASE WHEN num IS NULL THEN NULL ELSE lpad(if({negative}, '-', '') || {magnitude}, {width}, ' ') END"
+    ))
 }
 
 /// `CAST(x AS T)` or `SAFE_CAST(x AS T)`.
@@ -187,6 +255,15 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             value.data_type,
             BigqueryType::Int64 | BigqueryType::Float64 | BigqueryType::Numeric
         );
+        if numeric
+            && target == BigqueryType::String
+            && kind != TRY_CAST_KIND
+            && let Some(converted) =
+                literal_format.and_then(|picture| number_picture(&value, picture))
+        {
+            let _rule = site.log.rule(CAST_RULE);
+            return Ok(converted);
+        }
         return Err(missing(
             Construct::new(
                 ConstructFamily::Syntax,
