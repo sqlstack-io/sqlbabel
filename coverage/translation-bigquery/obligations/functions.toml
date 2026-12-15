@@ -5341,6 +5341,17 @@ cases = ["cases/translation/functions/datetime.parse-datetime.toml#t010_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.debugging.error.t003"
+form = "bq.functions.debugging.error"
+kind = "type_combination"
+target = "STRING"
+note = "IF returns the selected string without evaluating ERROR in the other branch. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/debugging.error.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.debugging.error.t001"
 form = "bq.functions.debugging.error"
 kind = "type_combination"
@@ -5348,7 +5359,7 @@ target = "STRING"
 note = "IF(x1 = 'BigQuery', 'ok', ERROR(CONCAT('bad: ', x1))) with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/debugging.error.toml#t001_types"]
+cases = ["cases/translation/functions/debugging.error.toml#t001_types", "cases/translation/functions/debugging.error.hand.toml#h001"]
 required = true
 
 [[obligation]]
