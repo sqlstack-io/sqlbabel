@@ -47,6 +47,11 @@ pub const NOT_IN_NULLABLE_HELP: &str = "a NOT NULL declaration alone does not pr
 /// The help of a function's type condition in another source dialect, without the Snowflake cast FUNCTION_OPERAND_HELP shows.
 pub const DIALECT_FUNCTION_OPERAND_HELP: &str = "the label names the operand types this function \
     covers; cast the operand to one of them where that keeps the statement's meaning";
+/// BigQuery can count NULLs in the quantile population, unlike DuckDB's discrete aggregate.
+pub const QUANTILE_NULLS: &str =
+    "DuckDB's quantile_disc skips NULLs and cannot preserve RESPECT NULLS";
+/// Changing the population is a separate decision from accepting a different estimate.
+pub const QUANTILE_NULLS_HELP: &str = "even with estimate, DuckDB skips NULLs when ranking values; use IGNORE NULLS only if those rows should not count";
 /// The help of a type condition in another source dialect, which reads no project sources, after "cast the values to the" and the dialect's name.
 pub const DIALECT_TYPE_CONDITION_HELP: &str = "types it supports; for a function, cast them to a \
     type the label names, where that keeps the statement's meaning";

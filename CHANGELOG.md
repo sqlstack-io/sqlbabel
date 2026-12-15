@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.89.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.88.0...v0.89.0) (2026-12-15)
+
+
+### Features
+
+* **bigquery:** convert conditional errors, text analysis and the UTC session variable ([#745](https://github.com/sqlstack-io/sqlbabel/issues/745)) ([008ac57](https://github.com/sqlstack-io/sqlbabel/commit/008ac5757b10c9a2b28262670161a25761a61c16))
+* **duckdb:** preserve scalar boundaries and guard lossy BigQuery results ([#743](https://github.com/sqlstack-io/sqlbabel/issues/743)) ([1622b65](https://github.com/sqlstack-io/sqlbabel/commit/1622b65bcefd2e8d9f11233efa82571817fbc5d1))
+* **snowflake:** preserve variant types through selection and aggregation ([#744](https://github.com/sqlstack-io/sqlbabel/issues/744)) ([c1bc8de](https://github.com/sqlstack-io/sqlbabel/commit/c1bc8dee1698da1f877e910d0f18b5ef2e462d77))
+
 ## [0.88.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.87.0...v0.88.0) (2026-12-15)
 
 

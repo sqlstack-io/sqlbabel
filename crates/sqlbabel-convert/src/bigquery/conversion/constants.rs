@@ -136,6 +136,10 @@ pub const SAFE_QUALIFIER: &str = "SAFE";
 pub const NET_QUALIFIER: &str = "NET";
 /// BigQuery ML preprocessing functions, without a model.
 pub const ML_QUALIFIER: &str = "ML";
+/// The encoder returning one integer rather than a sparse vector.
+pub const LABEL_ENCODER: &str = "LABEL_ENCODER";
+/// The encoder counting each distinct token once per row.
+pub const MULTI_HOT_ENCODER: &str = "MULTI_HOT_ENCODER";
 /// The prefix of the functions that return NULL instead of raising.
 pub const SAFE_PREFIX: &str = "SAFE_";
 /// The syntax key of a refused CAST of a number to STRING with a FORMAT clause.

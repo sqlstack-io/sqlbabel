@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
+use sqlbabel_diagnostics::diagnostics::constants::QUANTILE_NULLS;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, rendered};
@@ -125,10 +126,7 @@ pub(crate) fn aggregate_node(
     }
     let ignore_nulls = field(call, "ignore_nulls").as_bool();
     if name == APPROX_QUANTILES_NAME && ignore_nulls == Some(false) {
-        return Err(outside_function(
-            &name,
-            "DuckDB's quantile_disc skips NULLs and cannot preserve RESPECT NULLS".to_owned(),
-        ));
+        return Err(outside_function(&name, QUANTILE_NULLS.to_owned()));
     }
     aggregate(
         &Call {
