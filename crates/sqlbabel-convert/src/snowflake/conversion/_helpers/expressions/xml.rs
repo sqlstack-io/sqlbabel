@@ -9,9 +9,24 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::project_functions::rely_on_python;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
-use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 use crate::snowflake::conversion::_helpers::support::site::Site;
+use crate::snowflake::conversion::_helpers::support::tree::identifier_name;
 use crate::snowflake::conversion::constants::{XML_CHECK, XML_GET, XML_PARSE, XML_RULE};
+
+pub(crate) fn xml_handler(
+    name: &str,
+    construct: &Construct,
+    context: &Context<'_>,
+) -> Result<(), Refusal> {
+    if context.schema.functions.contains_key(name) {
+        return Err(outside_conditions(
+            construct.clone(),
+            format!("a project function shadows {name}"),
+        ));
+    }
+    rely_on_python(name, construct, context)
+}
 
 pub(crate) fn xml_call(
     arguments: &[Value],
@@ -20,9 +35,27 @@ pub(crate) fn xml_call(
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(XML_RULE);
     let refuse = || outside_conditions(construct.clone(), "unsupported XML arguments".to_owned());
+    let named = arguments
+        .iter()
+        .any(|arg| arg.get("named_argument").is_some());
     let args = arguments
         .iter()
-        .map(|arg| convert_expression(arg, site))
+        .enumerate()
+        .map(|(index, arg)| {
+            if !named {
+                return convert_expression(arg, site);
+            }
+            let expected = match (construct.name.as_str(), index) {
+                ("CHECK_XML" | "PARSE_XML", 0) => "STR",
+                ("PARSE_XML", 1) => "DISABLE_AUTO_CONVERT",
+                _ => return Err(refuse()),
+            };
+            let field = &arg["named_argument"];
+            if identifier_name(&field["name"]).as_deref() != Some(expected) {
+                return Err(refuse());
+            }
+            convert_expression(&field["value"], site)
+        })
         .collect::<Result<Vec<_>, _>>()?;
     let text =
         |arg: &Emitted| matches!(arg.data_type, SnowflakeType::Varchar | SnowflakeType::Null);
@@ -59,10 +92,7 @@ pub(crate) fn xml_call(
         }
         _ => return Err(refuse()),
     };
-    if site.context.schema.functions.contains_key(name) {
-        return Err(refuse());
-    }
-    rely_on_python(name, construct, site.context)?;
+    xml_handler(name, construct, site.context)?;
     let call = format!("\"{name}\"({inputs})");
     if name == XML_CHECK {
         return Ok(Emitted::new(call, SnowflakeType::Varchar));

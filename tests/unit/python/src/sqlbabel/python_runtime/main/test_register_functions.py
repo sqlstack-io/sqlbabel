@@ -320,6 +320,14 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
                 (None, "OBJECT", "XML", None, True),
             ),
         ),
+        QualifiedCallTestCase(
+            description="XML results retain decimal scale while TO_JSON normalizes it",
+            sql="""SELECT XMLGET(PARSE_XML(STR => '<a><b>1.50</b></a>'), 'b') AS child,
+                          TO_JSON(PARSE_XML('<b>1.50</b>')) AS doc""",
+            session={},
+            bind_check=True,
+            expected_rows=(("<b>1.50</b>", '{"$":1.5,"@":"b"}'),),
+        ),
     ),
     ids=lambda case: case.description,
 )

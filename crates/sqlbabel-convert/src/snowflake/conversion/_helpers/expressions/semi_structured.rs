@@ -320,7 +320,11 @@ pub(crate) fn variant_inspect(
             let _rule = log.rule(VARIANT_INSPECT);
             diverge(site.context, JSON_FIDELITY, construct)?;
             let sql = match held {
-                false if base.held == Holding::Xml => format!("CAST({} AS VARCHAR)", base.sql),
+                false if base.held == Holding::Xml => {
+                    let name = crate::snowflake::conversion::constants::XML_JSON;
+                    super::xml::xml_handler(name, construct, site.context)?;
+                    format!("\"{name}\"(CAST({} AS VARCHAR))", base.sql)
+                }
                 true if base.root == VariantRoot::Double => double_written(&base.sql, log),
                 true => variant_written(&base.sql, log),
                 false => json_serialized(&base.sql, log),
@@ -363,11 +367,7 @@ pub(crate) fn variant_cast(
         }
         (SnowflakeType::Varchar, None) if operand.held == Holding::Xml => {
             let name = crate::snowflake::conversion::constants::XML_TEXT;
-            if context.schema.functions.contains_key(name) {
-                return Err(format!("a project function shadows {name}"));
-            }
-            super::project_functions::rely_on_python(name, construct, context)
-                .map_err(|e| e.reason)?;
+            super::xml::xml_handler(name, construct, context).map_err(|e| e.reason)?;
             Ok(format!(
                 "CASE WHEN json_type({0}) = 'OBJECT' THEN \"{name}\"(CAST({0} AS VARCHAR)) ELSE {1} END",
                 operand.sql,

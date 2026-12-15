@@ -27,12 +27,17 @@ def _atom(*, text: str, literal: bool) -> Any:
     return text
 
 
-def _written(value: Any) -> str:
+def _written(*, value: Any, markup: bool = False) -> str:
     if isinstance(value, dict):
-        return "{" + ",".join(f"{_written(k)}:{_written(value[k])}" for k in sorted(value)) + "}"
+        entries: list[str] = [
+            f"{_written(value=k)}:{_written(value=value[k], markup=markup)}" for k in sorted(value)
+        ]
+        return "{" + ",".join(entries) + "}"
     if isinstance(value, list):
-        return "[" + ",".join(_written(item) for item in value) + "]"
+        return "[" + ",".join(_written(value=item, markup=markup) for item in value) + "]"
     if isinstance(value, Decimal):
+        if markup:
+            return format(value, "f")
         whole, _, fraction = format(value, "f").partition(DECIMAL_POINT)
         return (whole + DECIMAL_POINT + fraction.rstrip("0")).rstrip(DECIMAL_POINT)
     if isinstance(value, float):
@@ -136,29 +141,41 @@ def parse_xml(*, document: str, literal: bool) -> str | None:
         element: dict[str, Any] | None = _element(document=document, literal=literal)
     except XmlError as error:
         raise XmlError(f"100100: Error parsing XML: {error}") from error
-    return _written(element) if element is not None else None
+    return _written(value=element, markup=True) if element is not None else None
+
+
+def _number(text: str) -> Decimal | float:
+    return float(text) if EXPONENT_MARK in text.upper() else Decimal(text)
+
+
+def xml_json(document: str) -> str:
+    return _written(value=json.loads(document, parse_float=_number))
 
 
 def xml_get(*, document: str, tag: str, instance: int) -> str | None:
-    element: dict[str, Any] = json.loads(document, parse_float=Decimal)
+    element: dict[str, Any] = json.loads(document, parse_float=_number)
     content: Any = element["$"]
     children: list[Any] = content if isinstance(content, list) else [content]
     for child in children:
         if isinstance(child, dict) and child.get("@") == tag:
             if instance == 0:
-                return _written(child)
+                return _written(value=child, markup=True)
             instance -= 1
     return None
+
+
+def _content(value: Any) -> str:
+    return value if isinstance(value, str) else _written(value=value, markup=True)
 
 
 def _markup(value: Any) -> str:
     if isinstance(value, list):
         return "".join(_markup(child) for child in value)
     if not isinstance(value, dict):
-        return escape(value if isinstance(value, str) else _written(value))
+        return escape(_content(value))
     tag: str = value["@"]
     attributes: str = "".join(
-        f" {key[1:]}={quoteattr(item if isinstance(item, str) else _written(item))}"
+        f" {key[1:]}={quoteattr(_content(item))}"
         for key, item in value.items()
         if key.startswith("@") and len(key) > 1
     )
@@ -166,4 +183,4 @@ def _markup(value: Any) -> str:
 
 
 def xml_text(document: str) -> str:
-    return _markup(json.loads(document, parse_float=Decimal))
+    return _markup(json.loads(document, parse_float=_number))

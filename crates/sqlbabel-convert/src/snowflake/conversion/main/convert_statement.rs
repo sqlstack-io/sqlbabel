@@ -21,7 +21,7 @@ use crate::snowflake::conversion::_helpers::support::depth::positioned;
 use crate::snowflake::conversion::_helpers::support::locations::Locator;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, StatementTracks};
 use crate::snowflake::conversion::_helpers::support::tree::{node_construct, session_tree};
-use crate::snowflake::conversion::constants::{NULL_BRANCHES, OUTPUT_ALIAS};
+use crate::snowflake::conversion::constants::{NULL_BRANCHES, OUTPUT_ALIAS, XML_TEXT};
 use crate::snowflake::conversion::models::{ConversionOptions, Converted};
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_semantics::schemas::models::Holding;
@@ -58,7 +58,7 @@ pub fn convert_statement(
     };
     let (sql, mut columns) = checked(&typed, convert_query(&tree, None, &context, true))
         .map_err(|refusal| locator.placed(refusal, &tree))?;
-    let (sql, raises) = locator.finished(&output_variants(sql, &columns, &log), &tree);
+    let (sql, raises) = locator.finished(&output_variants(sql, &columns, &context)?, &tree);
     for column in &mut columns {
         if column.data_type == SnowflakeType::Null {
             column.data_type = SnowflakeType::Varchar;
@@ -99,7 +99,19 @@ pub fn convert_statement(
 }
 
 /// The query with VARIANT result columns written as Snowflake returns them, NULL-only ones VARCHAR.
-fn output_variants(sql: String, columns: &[ColumnSpec], log: &ProvenanceLog) -> String {
+fn output_variants(
+    sql: String,
+    columns: &[ColumnSpec],
+    context: &Context<'_>,
+) -> Result<String, Refusal> {
+    let log = context.log;
+    if columns.iter().any(|column| column.holding == Holding::Xml) {
+        crate::snowflake::conversion::_helpers::expressions::xml::xml_handler(
+            XML_TEXT,
+            &node_construct("select"),
+            context,
+        )?;
+    }
     let replaced: Vec<String> = columns
         .iter()
         .filter_map(|column| {
@@ -109,10 +121,11 @@ fn output_variants(sql: String, columns: &[ColumnSpec], log: &ProvenanceLog) -> 
                     "CAST({} AS JSON) AS {name}",
                     variant_written(&name, log)
                 )),
-                (
-                    SnowflakeType::SemiStructured,
-                    Holding::Json | Holding::Xml | Holding::Chained,
-                ) => Some(format!("{} AS {name}", json_output(&name, log))),
+                (SnowflakeType::SemiStructured, Holding::Xml) => Some(format!(
+                    "CASE WHEN json_type({name}) = 'OBJECT' THEN \"{XML_TEXT}\"(CAST({name} AS VARCHAR)) ELSE CAST({} AS VARCHAR) END AS {name}",
+                    json_output(&name, log)
+                )),
+                (SnowflakeType::SemiStructured, Holding::Json | Holding::Chained) => Some(format!("{} AS {name}", json_output(&name, log))),
                 (SnowflakeType::Null, _) => {
                     let _rule = log.rule(NULL_BRANCHES);
                     Some(format!("CAST({name} AS VARCHAR) AS {name}"))
@@ -121,11 +134,11 @@ fn output_variants(sql: String, columns: &[ColumnSpec], log: &ProvenanceLog) -> 
             }
         })
         .collect();
-    match replaced.is_empty() {
+    Ok(match replaced.is_empty() {
         true => sql,
         false => format!(
             "SELECT * REPLACE ({}) FROM ({sql}) AS {OUTPUT_ALIAS}",
             replaced.join(", ")
         ),
-    }
+    })
 }

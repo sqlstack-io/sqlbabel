@@ -487,11 +487,13 @@ pub const XML_CHECK: &str = "__SQLBABEL_CHECK_XML";
 pub const XML_PARSE: &str = "__SQLBABEL_PARSE_XML";
 pub const XML_GET: &str = "__SQLBABEL_XMLGET";
 pub const XML_TEXT: &str = "__SQLBABEL_XML_TEXT";
+pub const XML_JSON: &str = "__SQLBABEL_XML_JSON";
 pub const XML_SIGNATURES: &[(&str, &[&str])] = &[
     (XML_CHECK, &["VARCHAR"]),
     (XML_PARSE, &["VARCHAR", "BOOLEAN"]),
     (XML_GET, &["VARCHAR", "VARCHAR", "BIGINT"]),
     (XML_TEXT, &["VARCHAR"]),
+    (XML_JSON, &["VARCHAR"]),
 ];
 /// The relation a SQL function body reads its parameters from.
 pub const PARAMETERS_RELATION: &str = "__SQLBABEL_PARAMETERS";

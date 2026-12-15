@@ -6,7 +6,13 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from sqlbabel.python_runtime._helpers.crossing import wrapped
-from sqlbabel.python_runtime._helpers.xml_values import check_xml, parse_xml, xml_get, xml_text
+from sqlbabel.python_runtime._helpers.xml_values import (
+    check_xml,
+    parse_xml,
+    xml_get,
+    xml_json,
+    xml_text,
+)
 from sqlbabel.python_runtime.constants import (
     DOUBLE_TYPE,
     IMMUTABLE,
@@ -32,6 +38,7 @@ def register_functions(
         "__SQLBABEL_PARSE_XML": lambda doc, flag: parse_xml(document=doc, literal=flag),
         "__SQLBABEL_XMLGET": lambda doc, tag, index: xml_get(document=doc, tag=tag, instance=index),
         "__SQLBABEL_XML_TEXT": xml_text,
+        "__SQLBABEL_XML_JSON": xml_json,
     }
 
     if duckdb.__version__ != PINNED_DUCKDB_VERSION:
