@@ -563,59 +563,59 @@ def test_given_column_proofs_when_converting_not_in_then_only_checked_outputs_ar
             description="the declaration is not proof even after filtering NULLs",
             sql="WITH ids AS (SELECT declared_id AS id FROM orders WHERE declared_id IS NOT NULL) "
             f"SELECT column1 AS v{PROBES} WHERE {PAIRED}",
-            refusal="2031",
+            expected_refusal="2031",
         ),
         MembershipRefusalTestCase(
             description="an outer join can introduce NULL on the checked side",
             sql="SELECT 2 NOT IN (SELECT b.checked_id FROM orders a LEFT JOIN orders b "
             "ON a.declared_id = b.checked_id) AS v",
-            refusal="2031",
+            expected_refusal="2031",
         ),
         MembershipRefusalTestCase(
             description="a correlated read sees the nullable side of the outer join",
             sql="SELECT 2 NOT IN (SELECT b.checked_id) AS v FROM orders a LEFT JOIN orders b "
             "ON a.declared_id = b.checked_id",
-            refusal="2031",
+            expected_refusal="2031",
         ),
         MembershipRefusalTestCase(
             description="a later join condition sees the earlier nullable side",
             sql="SELECT a.checked_id FROM orders a LEFT JOIN orders b ON a.declared_id = b.checked_id "
             "JOIN orders c ON a.checked_id = c.checked_id AND CASE WHEN 2 NOT IN "
             "(SELECT b.checked_id) THEN TRUE ELSE FALSE END",
-            refusal="2031",
+            expected_refusal="2031",
         ),
         MembershipRefusalTestCase(
             description="a correlated read cannot use the grouped input proof",
             sql="SELECT 2 NOT IN (SELECT o.checked_id) AS v FROM orders o GROUP BY o.checked_id",
-            refusal="2031",
+            expected_refusal="2031",
         ),
         MembershipRefusalTestCase(
             description="grouping discards the input proof",
             sql="SELECT 2 NOT IN (SELECT checked_id FROM orders GROUP BY checked_id) AS v",
-            refusal="2031",
+            expected_refusal="2031",
         ),
         MembershipRefusalTestCase(
             description="an expression returning NULL cannot inherit proof",
             sql="SELECT 2 NOT IN (SELECT NULLIF(checked_id, 1) FROM orders) AS v",
-            refusal="2031",
+            expected_refusal="2031",
         ),
         MembershipRefusalTestCase(
             description="allowing nullable inputs does not allow a constant set branch",
             sql="SELECT 2 NOT IN (SELECT checked_id FROM orders UNION ALL SELECT 1) AS v",
             allow={"not_in_nullable": True},
-            refusal="branch without FROM",
+            expected_refusal="branch without FROM",
         ),
         MembershipRefusalTestCase(
             description="even a checked column cannot make a direct paired projection safe",
             sql=f"WITH ids AS (SELECT checked_id AS id FROM orders) SELECT ({PAIRED}) AS v{PROBES}",
             allow={"all": True},
-            refusal="FALSE",
+            expected_refusal="FALSE",
         ),
         MembershipRefusalTestCase(
             description="a named veto retains the nullable refusal for an unknown column",
             sql="SELECT 2 NOT IN (SELECT unknown_id FROM orders) AS v",
             allow={"all": True, "not_in_nullable": False},
-            refusal="2031",
+            expected_refusal="2031",
         ),
     ),
     ids=lambda case: case.description,
@@ -626,7 +626,7 @@ def test_given_insufficient_proof_when_converting_not_in_then_the_guard_still_re
     options: ConvertOptions = replace(MEMBERSHIP_OPTIONS, allow=test_case.allow)
     conversion: Conversion = sqlbabel.convert(sql=test_case.sql, options=options)
     assert not conversion.converted
-    assert test_case.refusal in conversion.rendered
+    assert test_case.expected_refusal in conversion.rendered
 
 
 @pytest.mark.parametrize(

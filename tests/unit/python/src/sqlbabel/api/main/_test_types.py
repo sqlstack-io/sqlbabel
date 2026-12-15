@@ -138,7 +138,7 @@ class MembershipTestCase:
 class MembershipRefusalTestCase:
     description: str
     sql: str
-    refusal: str
+    expected_refusal: str
     allow: dict[str, bool] = field(default_factory=dict)
 
 
