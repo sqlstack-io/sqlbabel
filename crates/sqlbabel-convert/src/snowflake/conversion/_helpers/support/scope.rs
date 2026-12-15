@@ -17,7 +17,7 @@ use crate::snowflake::conversion::_helpers::support::locations::Locator;
 use crate::snowflake::conversion::_helpers::support::tree::node_construct;
 use crate::snowflake::conversion::constants::SUBQUERY_PARAMETER_PREFIX;
 
-use crate::snowflake::conversion::models::ConversionOptions;
+use crate::snowflake::conversion::models::{ConversionOptions, PythonTableCall};
 use sqlbabel_semantics::schemas::models::{Holding, LeafKind};
 use sqlbabel_semantics::snowflake::typing::types::{ColumnSpec, Schema};
 
@@ -186,6 +186,8 @@ pub(crate) struct Context<'a> {
     pub(crate) schema: &'a Schema,
     pub(crate) options: &'a ConversionOptions,
     pub(crate) ctes: Vec<(String, Vec<ColumnSpec>)>,
+    pub(crate) cte_sql: Vec<String>,
+    pub(crate) table_calls: &'a std::cell::RefCell<Vec<PythonTableCall>>,
     pub(crate) locator: &'a Locator<'a>,
     pub(crate) typed: &'a TypedLeaves,
     /// Unordered values passed up unchecked so far, to tell what a conversion passed up.
@@ -235,6 +237,7 @@ impl OrderTrack {
 /// What a statement's conversion tracks as it goes: unordered values passed up, subqueries emitted.
 #[derive(Debug, Default)]
 pub(crate) struct StatementTracks {
+    pub(crate) table_calls: std::cell::RefCell<Vec<PythonTableCall>>,
     pub(crate) order: OrderTrack,
     pub(crate) subqueries: SubqueryTrack,
     pub(crate) qualifiers: QualifierTrack,

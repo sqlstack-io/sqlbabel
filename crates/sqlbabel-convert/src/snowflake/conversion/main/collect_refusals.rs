@@ -82,6 +82,8 @@ fn collected_conversion(
         schema,
         options,
         ctes: Vec::new(),
+        cte_sql: Vec::new(),
+        table_calls: &tracks.table_calls,
         locator: &locator,
         typed: &typed,
         order: &tracks.order,

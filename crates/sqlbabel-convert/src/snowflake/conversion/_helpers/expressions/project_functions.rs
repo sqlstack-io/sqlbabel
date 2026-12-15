@@ -97,7 +97,11 @@ pub(crate) fn project_call(
 }
 
 /// A Python call relies on its handler running locally as in Snowflake, and on its values crossing.
-fn rely_on_python(name: &str, construct: &Construct, context: &Context<'_>) -> Result<(), Refusal> {
+pub(crate) fn rely_on_python(
+    name: &str,
+    construct: &Construct,
+    context: &Context<'_>,
+) -> Result<(), Refusal> {
     if !context.options.divergences.contains_key(PROJECT_UDF) {
         return Err(Refusal {
             reason: format!(
@@ -207,7 +211,10 @@ fn allowed_returns(language: FunctionLanguage, data_type: SnowflakeType) -> Resu
 }
 
 /// Python handlers take and return only the types recordings will prove crossing intact.
-fn allowed_crossing(language: FunctionLanguage, data_type: SnowflakeType) -> Result<(), String> {
+pub(crate) fn allowed_crossing(
+    language: FunctionLanguage,
+    data_type: SnowflakeType,
+) -> Result<(), String> {
     match (language, data_type) {
         (FunctionLanguage::Sql, _)
         | (

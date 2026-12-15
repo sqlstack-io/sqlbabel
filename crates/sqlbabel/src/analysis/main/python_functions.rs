@@ -19,7 +19,12 @@ pub fn python_functions(
         .keys()
         .filter_map(|label| label.strip_prefix(&prefix))
     {
-        if let Some(spec) = schema.functions.get(name) {
+        if let Some(spec) = schema.functions.get(name)
+            && matches!(
+                spec.returns,
+                sqlbabel_semantics::snowflake::typing::types::FunctionReturns::Scalar(_)
+            )
+        {
             signatures.push(python_signature(name, spec)?);
         }
     }

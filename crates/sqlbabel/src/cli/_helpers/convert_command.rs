@@ -385,7 +385,7 @@ fn run_printed(arguments: &RunArguments, palette: &Palette) -> RunPrinted {
             verdict: String::new(),
         };
     }
-    if !report.python_functions.is_empty() {
+    if !report.python_functions.is_empty() || !report.python_table_functions.is_empty() {
         let error = "the query calls Python functions, which run cannot execute".to_owned();
         return failed(findings, error);
     }
@@ -805,6 +805,7 @@ fn empty_report() -> ConvertReport {
         session_notes: Vec::new(),
         warnings: Vec::new(),
         python_functions: Vec::new(),
+        python_table_functions: Vec::new(),
         macros: Vec::new(),
         setup: Vec::new(),
         overrides: Vec::new(),
@@ -914,6 +915,11 @@ pub(crate) fn analysis_report(
             .map(convert_refusal)
             .collect(),
         python_functions: python_functions(&provenance.divergences, schema)?,
+        python_table_functions: analysis
+            .conversions
+            .iter()
+            .flat_map(|done| done.python_table_functions.iter().cloned())
+            .collect(),
         macros,
         setup: Vec::new(),
         overrides: override_listings(options),

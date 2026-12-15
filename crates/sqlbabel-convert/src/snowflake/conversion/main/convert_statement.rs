@@ -45,6 +45,8 @@ pub fn convert_statement(
         schema,
         options,
         ctes: Vec::new(),
+        cte_sql: Vec::new(),
+        table_calls: &tracks.table_calls,
         locator: &locator,
         typed: &typed,
         order: &tracks.order,
@@ -62,7 +64,14 @@ pub fn convert_statement(
             column.data_type = SnowflakeType::Varchar;
         }
     }
+    let python_table_functions = tracks.table_calls.into_inner();
     let relation = |name: &str| -> Option<Vec<(String, SnowflakeType)>> {
+        if let Some(call) = python_table_functions
+            .iter()
+            .find(|call| call.relation == name)
+        {
+            return Some(column_types(&call.columns));
+        }
         let columns = schema.relations.get(name)?;
         Some(column_types(columns))
     };
@@ -82,6 +91,7 @@ pub fn convert_statement(
     Ok(Converted {
         raises,
         sql,
+        python_table_functions,
         columns,
         divergence_uses: log.divergence_uses(),
         provenance: log.finish(),

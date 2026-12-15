@@ -97,11 +97,27 @@ pub struct Fixture {
     pub ordering_column: String,
 }
 
+/// One partitioned Python call materialized before running the converted statement.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct PythonTableCall {
+    pub name: String,
+    pub relation: String,
+    pub argument_query: String,
+    pub partition_keys: Vec<String>,
+    pub arguments: Vec<(String, String)>,
+    pub returns: Vec<(String, String)>,
+    #[serde(skip)]
+    pub(crate) columns: Vec<ColumnSpec>,
+}
+
 /// A converted statement.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Converted {
     /// The DuckDB SQL.
     pub sql: String,
+    /// The temporary input relations the Python runtime must materialize first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub python_table_functions: Vec<PythonTableCall>,
     /// The result columns and their Snowflake types.
     pub columns: Vec<ColumnSpec>,
     /// The rules, building blocks and typing functions used.
