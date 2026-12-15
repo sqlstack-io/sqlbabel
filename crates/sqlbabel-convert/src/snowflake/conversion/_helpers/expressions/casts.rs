@@ -63,7 +63,7 @@ use crate::snowflake::conversion::_helpers::support::declared::rely_on_declared;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::failure::text_failure;
 use crate::snowflake::conversion::_helpers::support::scope::{
-    Context, Emitted, Literal, VariantRoot,
+    Context, Emitted, Literal, ProjectedClock, VariantRoot,
 };
 use crate::snowflake::conversion::_helpers::support::shapes::type_family;
 use crate::snowflake::conversion::_helpers::support::site::Site;
@@ -1019,11 +1019,24 @@ fn built_object(node: &Value) -> bool {
 }
 
 /// A validated offset spelling keeps the clock digits a TIMESTAMPTZ instant cannot hold.
-pub(crate) fn explicit_clock(text: String, context: &Context<'_>) -> Result<Emitted, Refusal> {
+pub(crate) fn explicit_clock(
+    mut operand: Emitted,
+    clock: &ProjectedClock,
+    context: &Context<'_>,
+) -> Result<Emitted, Refusal> {
     let construct = node_construct("cast");
     let log = context.log;
-    let _rule = cast_rule(CAST_TEXT_TIMESTAMP, log);
     let target = SnowflakeType::TimestampTz { precision: 9 };
+    let utc_offset = match clock {
+        ProjectedClock::Literal(text) => {
+            operand.literal = Some(Literal::Text(text.clone()));
+            return zoned_text(&operand, target, false, (context, &construct))
+                .map_err(|reason| outside_conditions(construct, reason));
+        }
+        ProjectedClock::Values { utc } => *utc,
+    };
+    let _rule = cast_rule(CAST_TEXT_TIMESTAMP, log);
+    let text = operand.sql;
     let instant = text_to_zoned(&text, text_failure(false), log);
     let sql = temporal_cast(
         &instant,
@@ -1032,6 +1045,7 @@ pub(crate) fn explicit_clock(text: String, context: &Context<'_>) -> Result<Emit
     )
     .map_err(|reason| outside_conditions(construct, reason))?;
     Ok(Emitted {
+        utc_offset,
         literal_clock: Some(format!(
             "CAST(regexp_replace({text}, ' [+-][0-9:]+$', '') AS TIMESTAMP_NS)"
         )),

@@ -4,12 +4,13 @@ use serde_json::Value;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::data_type_name;
 use crate::snowflake::conversion::_helpers::expressions::temporal::zoned_literal_clock;
+use crate::snowflake::conversion::_helpers::support::scope::ProjectedClock;
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_STRING, Payload, identifier_name, list, unexpected_fields,
 };
 
 /// Keep the original text in the CTE, without adding a column or changing any stored type.
-pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, bool)>)> {
+pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, ProjectedClock)>)> {
     let [cte] = select.get("with")?.get("ctes")?.as_array()?.as_slice() else {
         return None;
     };
@@ -26,7 +27,7 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, bo
     {
         return None;
     }
-    let mut clocks: Vec<(String, bool)> = Vec::new();
+    let mut clocks: Vec<(String, ProjectedClock)> = Vec::new();
     let mut rewritten = cte.get("this")?.clone();
     let projections = rewritten.pointer_mut("/select/expressions")?;
     for (index, item) in list(body, "expressions").iter().enumerate() {
@@ -43,8 +44,8 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, bo
             return None;
         }
         let source = cast.get("this")?;
-        let utc = if let Some(utc) = explicit(source) {
-            utc
+        let clock = if explicit(source).is_some() {
+            ProjectedClock::Literal(source.pointer("/literal/value")?.as_str()?.to_owned())
         } else {
             let name = identifier_name(source.pointer("/column/name")?)?;
             let [input] = list(body.get("from")?.as_object()?, "expressions") else {
@@ -71,9 +72,9 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, bo
                     seen = true;
                 }
             }
-            seen.then_some(utc)?
+            seen.then_some(ProjectedClock::Values { utc })?
         };
-        clocks.push((identifier_name(alias.get("alias")?)?, utc));
+        clocks.push((identifier_name(alias.get("alias")?)?, clock));
         projections[index]["alias"]["this"] = source.clone();
     }
     if clocks.is_empty() {

@@ -79,6 +79,13 @@ pub(crate) enum Literal {
     Number(String),
 }
 
+/// A constant has a proven instant; a VALUES column can vary from row to row.
+#[derive(Clone, Debug)]
+pub(crate) enum ProjectedClock {
+    Literal(String),
+    Values { utc: bool },
+}
+
 impl Emitted {
     pub(crate) fn local_literal(&self) -> Option<Self> {
         let SnowflakeType::TimestampTz { precision } = self.data_type else {
@@ -191,7 +198,7 @@ pub(crate) struct Context<'a> {
     pub(crate) ctes: Vec<(String, Vec<ColumnSpec>)>,
     pub(crate) cte_sql: Vec<String>,
     /// Explicit offset text deferred to its consumers in this projection only.
-    pub(crate) clock_columns: Vec<(String, bool)>,
+    pub(crate) clock_columns: Vec<(String, ProjectedClock)>,
     pub(crate) table_calls: &'a std::cell::RefCell<Vec<PythonTableCall>>,
     pub(crate) locator: &'a Locator<'a>,
     pub(crate) typed: &'a TypedLeaves,

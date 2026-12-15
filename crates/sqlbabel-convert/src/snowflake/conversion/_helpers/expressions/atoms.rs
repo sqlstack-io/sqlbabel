@@ -56,11 +56,8 @@ pub(crate) fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
             site.context
                 .typed
                 .read((emitted.untainted, emitted.sourced));
-            if let Some(&(_, utc_offset)) = site.context.clock_columns.iter().find(|(column, _)| *column == name) {
-                return Ok(Emitted {
-                    utc_offset,
-                    ..explicit_clock(emitted.sql, site.context)?
-                });
+            if let Some((_, clock)) = site.context.clock_columns.iter().find(|(column, _)| *column == name) {
+                return explicit_clock(emitted, clock, site.context);
             }
             if emitted.data_type == SnowflakeType::Null && collecting() {
                 guessed();
