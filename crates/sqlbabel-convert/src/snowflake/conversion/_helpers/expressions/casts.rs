@@ -254,7 +254,14 @@ pub(crate) fn convert_cast(
         return Ok(Emitted::new(sql, target.data_type));
     }
     let sql = cast_sql(&operand, target, trying, (site.context, &construct)).map_err(refuse)?;
+    let literal_clock = match (operand.data_type, target.data_type) {
+        (SnowflakeType::Null, SnowflakeType::TimestampTz { precision }) => {
+            Some(cast("NULL", SnowflakeType::TimestampNtz { precision }, log).map_err(refuse)?)
+        }
+        _ => None,
+    };
     Ok(Emitted {
+        literal_clock,
         utc_offset: zoned_in_utc((operand.data_type, operand.utc_offset), target.data_type),
         declared: operand.declared.clone(),
         not_null: (operand.not_null || operand.literal.is_some()) && !trying,

@@ -183,7 +183,8 @@ fn zoned_part_operand(
         SnowflakeType::TimestampTz { precision } => (precision, operand.utc_offset),
         _ => return Ok(ZonedPart::Clock(operand)),
     };
-    if !unit.starts_with("EPOCH_")
+    if !utc
+        && !unit.starts_with("EPOCH_")
         && let Some(local) = operand.local_literal()
     {
         return Ok(ZonedPart::Clock(local));
