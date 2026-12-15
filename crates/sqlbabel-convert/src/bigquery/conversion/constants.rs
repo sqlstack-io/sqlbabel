@@ -300,6 +300,16 @@ pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
 pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
 /// The divergence SUM of INT64 or NUMERIC relies on: it raises where a running total leaves the range in some order of the rows, or DuckDB's accumulator.
 pub const SUM_RANGE_DIVERGENCE: &str = "sum_range";
+/// Raise when ties can change the returned array.
+pub const ARRAY_AGG_ORDER: &str = "array_agg_order";
+/// Raise when ties can change the concatenated string.
+pub const LISTAGG_ORDER: &str = "listagg_order";
+/// Explicit permission to collect elements in DuckDB's input order.
+pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
+/// Accept a different concatenation order.
+pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
+/// Explicit permission to substitute exact aggregates for sketch estimates.
+pub const ESTIMATE: &str = "estimate";
 /// Explicit permission to use DuckDB's own accumulation order for floating results.
 pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
 /// A running average may round even when the sum itself is exact.

@@ -196,7 +196,15 @@ pub const IN_KIND: &str = "in";
 pub const CURRENT_ROW_BOUND: &str = "CurrentRow";
 /// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
-/// The caller accepts any order for lists without explicit ordering.
+/// The caller accepts BigQuery's order for unordered collections.
+pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
+/// The caller accepts BigQuery's order for unordered concatenation.
+pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
+/// The caller accepts ordinary summation instead of compensated summation.
+pub const UNCOMPENSATED_SUM: &str = "uncompensated_sum";
+/// The caller accepts the target's floating accumulation order.
+pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
+/// The caller accepts any order for distinct and intersected lists.
 pub const LIST_ANY_ORDER: &str = "list_any_order";
 /// The caller accepts BigQuery's floating-point accumulation for grouped statistics.
 pub const STATISTIC_ROUNDING: &str = "statistic_rounding";

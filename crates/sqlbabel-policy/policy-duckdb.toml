@@ -310,19 +310,47 @@ reason = "DuckDB's lower and upper map a few rare characters differently from Bi
 kept_under_strict = true
 native_errors = ["DuckDB and BigQuery lowercase this character differently*", "DuckDB and BigQuery uppercase this character differently*"]
 
-[divergences.list_any_order]
-constructs = ["fn:list", "fn:array_agg", "fn:list_distinct", "fn:array_distinct", "fn:list_intersect", "fn:array_intersect"]
+[divergences.array_agg_any_order]
+constructs = ["fn:list", "fn:array_agg"]
 replay = "warn"
 default = "refuse"
 failure = "value"
-reason = "Allowed, BigQuery chooses the element order for list and array_agg without ORDER BY and for distinct and intersect on lists. DuckDB uses input order or hash table order instead."
+reason = "DuckDB collects rows in input order. BigQuery can return them in any order for list or array_agg without ORDER BY. Reading by position returns another element or an array comparison flips, with no error."
+
+[divergences.listagg_any_order]
+constructs = ["fn:string_agg", "fn:listagg", "fn:group_concat"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "BigQuery can concatenate strings in a different order for string_agg, listagg and group_concat without ORDER BY. A string comparison flips or a join on the result matches different rows, with no error."
+
+[divergences.list_any_order]
+constructs = ["fn:list_distinct", "fn:array_distinct", "fn:list_intersect", "fn:array_intersect"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "DuckDB reads distinct or shared elements in hash table order. BigQuery can return those elements in any order. Reading by position returns another element or a list comparison flips, with no error."
+
+[divergences.float_sum_any_order]
+constructs = ["fn:sum", "fn:avg", "fn:mean", "fn:corr", "fn:covar_pop", "fn:covar_samp", "fn:stddev", "fn:stddev_pop", "fn:stddev_samp", "fn:variance", "fn:var_pop", "fn:var_samp", "fn:regr_slope", "fn:regr_intercept", "fn:regr_r2", "fn:regr_sxx", "fn:regr_syy", "fn:regr_sxy", "fn:regr_avgx", "fn:regr_avgy"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "BigQuery can add floating values in a different order for sums, averages, variance, covariance, correlation and regression. Cancellation can lose an entire term. A comparison or HAVING filter flips, or grouping or joining on the result changes row counts, with no error."
+
+[divergences.uncompensated_sum]
+constructs = ["fn:fsum", "fn:sumkahan", "fn:kahan_sum", "fn:favg"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "BigQuery uses ordinary SUM and AVG where DuckDB compensates for rounding in fsum and favg. Small terms can disappear when larger terms cancel. A comparison flips or a HAVING filter drops a group, with no error."
 
 [divergences.statistic_rounding]
-constructs = ["fn:corr", "fn:covar_pop", "fn:covar_samp", "fn:stddev", "fn:stddev_pop", "fn:stddev_samp", "fn:variance", "fn:var_pop", "fn:var_samp", "fn:sem", "fn:fsum", "fn:sumkahan", "fn:kahan_sum", "fn:favg", "fn:geomean", "fn:geometric_mean", "fn:regr_slope", "fn:regr_intercept", "fn:regr_r2", "fn:regr_sxx", "fn:regr_syy", "fn:regr_sxy"]
+constructs = ["fn:sem", "fn:geomean", "fn:geometric_mean"]
 replay = "warn"
 default = "refuse"
 failure = "value"
-reason = "Allowed, grouped statistics use BigQuery's floating-point aggregates. The order of addition can change results, especially where large values cancel. BigQuery uses ordinary SUM and AVG in place of DuckDB's compensated sums and averages."
+reason = "BigQuery calculates standard errors from population deviations and geometric means from logarithms. Intermediate rounding can change the result. A comparison against a threshold flips or a filter selects different rows, with no error."
 
 [divergences.case_mapping]
 constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]

@@ -339,3 +339,18 @@ statements = [
   "translation/functions/aggregate.avg.toml#t002_type",
   "translation/functions/aggregate.avg.toml#t007_type",
 ]
+
+[[declared]]
+id = "array-agg-order"
+divergence = "array_agg_order"
+reason = "Without ORDER BY all input rows tie. The recorded array contains different elements, so DuckDB raises rather than choose an order that changes element positions."
+statements = ["translation/functions/aggregate.array-agg.hand.toml#h001"]
+
+[[declared]]
+id = "listagg-order"
+divergence = "listagg_order"
+reason = "Without ORDER BY all input rows tie. Both recorded groups contain different non-NULL strings, so DuckDB raises rather than choose a concatenation order."
+statements = [
+  "translation/functions/aggregate.string-agg.hand.toml#h001",
+  "translation/functions/aggregate.string-agg.hand.toml#h002",
+]

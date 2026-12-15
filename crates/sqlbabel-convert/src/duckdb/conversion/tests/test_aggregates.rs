@@ -13,23 +13,36 @@ const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS
 fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contribute() {
     let options = DuckdbOptions {
         statistic_rounding: true,
+        float_sum_any_order: true,
+        uncompensated_sum: true,
+        array_agg_any_order: true,
+        listagg_any_order: true,
         ..DuckdbOptions::default()
     };
     let test_cases = [
-        ConvertTestCase {
+        ReliedTestCase {
             description: "a NULL response removes the corresponding predictor from the variance",
             query: "SELECT regr_slope(d, ordinal) AS r FROM input",
             expected_sql: "SELECT IEEE_DIVIDE(COVAR_POP(d, CAST(ordinal AS FLOAT64)), VAR_POP(IF((d) IS NULL, NULL, CAST(ordinal AS FLOAT64)))) AS r FROM input",
+            expected_divergences: &["float_sum_any_order"],
         },
-        ConvertTestCase {
+        ReliedTestCase {
             description: "sem divides the population standard deviation by the square root of the non-null count",
             query: "SELECT sem(d) AS r FROM input",
             expected_sql: "SELECT SAFE_DIVIDE(STDDEV_POP(d), SQRT(COUNT(d))) AS r FROM input",
+            expected_divergences: &["statistic_rounding"],
         },
-        ConvertTestCase {
+        ReliedTestCase {
             description: "compensated sums use the target's ordinary sum only when allowed",
             query: "SELECT fsum(d) AS r FROM input",
             expected_sql: "SELECT SUM(d) AS r FROM input",
+            expected_divergences: &["uncompensated_sum"],
+        },
+        ReliedTestCase {
+            description: "an unordered string accepts concatenation order",
+            query: "SELECT string_agg(g) AS r FROM input",
+            expected_sql: "SELECT STRING_AGG(g, ',') AS r FROM input",
+            expected_divergences: &["listagg_any_order"],
         },
     ];
     for test_case in test_cases {
@@ -51,7 +64,7 @@ fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contr
             converted
                 .provenance
                 .divergences
-                .contains_key("statistic_rounding"),
+                .contains_key(test_case.expected_divergences[0]),
             "{}",
             test_case.description
         );

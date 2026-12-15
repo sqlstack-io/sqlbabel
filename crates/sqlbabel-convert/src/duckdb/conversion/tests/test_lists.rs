@@ -30,11 +30,6 @@ fn given_list_any_order_allowed_when_order_matters_then_only_unordered_calls_rel
             expected_unordered: true,
         },
         ListOrderTestCase {
-            description: "list exposes input order",
-            query: "list(ordinal)",
-            expected_unordered: true,
-        },
-        ListOrderTestCase {
             description: "the explicit key fixes order",
             query: "list(ordinal ORDER BY ordinal)",
             expected_unordered: false,

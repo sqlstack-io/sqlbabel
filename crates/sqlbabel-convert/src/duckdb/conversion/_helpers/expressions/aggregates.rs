@@ -20,15 +20,15 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ACCUMULATION_ORDER_REASON, AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR,
-    AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE,
-    DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT, EXACT_SUM_LIMIT,
-    EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, JSON_GROUP_NULL_KEY_ERROR,
-    LAST_FUNCTION, LIST_ANY_ORDER, MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR,
-    MEDIAN_ZERO_SIGN_ERROR, NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE, QUANTILE_ZERO_SIGN_ERROR,
-    RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION,
-    RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR,
-    STATISTIC_ROUNDING, STATISTICS, SUM_ORDER_ERROR, WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE,
-    ZERO_SIGN_ERROR,
+    ARRAY_AGG_ANY_ORDER, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE,
+    AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT,
+    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_SUM_ANY_ORDER, FUNCTION_KIND,
+    INT64_RAISE_DIVERGENCE, JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, LISTAGG_ANY_ORDER,
+    MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR,
+    NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
+    RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE,
+    ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTIC_ROUNDING, STATISTICS,
+    SUM_ORDER_ERROR, UNCOMPENSATED_SUM, WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 use sqlbabel_blocks::floats::constants::{EXACT_DOUBLE_INTEGER, FLOAT_SUM_ORDER};
@@ -298,7 +298,16 @@ fn aggregated(
         ));
     }
     if let Some(refusal) = statistic(&name) {
-        if site.options.statistic_rounding
+        let (allowed, difference) = match name.as_str() {
+            "fsum" | "sumkahan" | "kahan_sum" | "favg" => {
+                (site.options.uncompensated_sum, UNCOMPENSATED_SUM)
+            }
+            "sem" | "geomean" | "geometric_mean" => {
+                (site.options.statistic_rounding, STATISTIC_ROUNDING)
+            }
+            _ => (site.options.float_sum_any_order, FLOAT_SUM_ANY_ORDER),
+        };
+        if allowed
             && STATISTICS.contains(&name.as_str())
             && !modifiers.distinct
             && modifiers.over.is_empty()
@@ -324,7 +333,7 @@ fn aggregated(
                 }
                 _ => return Err(refusal),
             };
-            site.log.divergence(STATISTIC_ROUNDING, &name);
+            site.log.divergence(difference, &name);
             return Ok(computed(sql, DuckdbType::Double, true));
         }
         return Err(refusal);
@@ -332,7 +341,7 @@ fn aggregated(
     match name.as_str() {
         "grouping" | "grouping_id" => grouping(&name, &args, &modifiers),
         "countif" | "count_if" => counted_if(&name, &args, &modifiers),
-        "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
+        "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers, site),
         "json_group_array" | "json_group_object" | "json_group_structure" => json_grouped(&name, &args, &modifiers, site),
         "quantile_disc" | "quantile" | "percentile_disc" => {
             quantiled(&name, (&args, raw), &modifiers, inner)
@@ -507,7 +516,12 @@ fn grouping(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitt
 }
 
 /// `string_agg(x[, separator] ORDER BY ...)`: the text joined in an order ties cannot change.
-fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
+fn joined(
+    name: &str,
+    args: &[Emitted],
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let (x, separator) = match args {
         [x] => (x, DEFAULT_SEPARATOR.to_owned()),
         [x, separator] => match known_text(separator) {
@@ -527,15 +541,21 @@ fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted
             "no rule converts string_agg of DISTINCT or of a value other than VARCHAR".to_owned(),
         ));
     }
-    let Some(order) = &modifiers.order else {
-        return Err(refused_function(
-            name,
-            "DuckDB joins the text in the order rows arrive, which no rule fixes; add ORDER BY"
-                .to_owned(),
-        ));
-    };
+    let ordering =
+        match &modifiers.order {
+            Some(order) => format!(" ORDER BY {order}"),
+            None if site.options.listagg_any_order => {
+                site.log.divergence(LISTAGG_ANY_ORDER, name);
+                String::new()
+            }
+            None => return Err(refused_function(
+                name,
+                "DuckDB joins the text in the order rows arrive, which no rule fixes; add ORDER BY"
+                    .to_owned(),
+            )),
+        };
     let sql = format!(
-        "STRING_AGG({}, {} ORDER BY {order})",
+        "STRING_AGG({}, {}{ordering})",
         filtered(x, modifiers),
         string_literal(&separator)
     );
@@ -767,8 +787,8 @@ fn collected(
         ));
     };
     let Some(order) = &modifiers.order else {
-        if site.options.list_any_order {
-            site.log.divergence(LIST_ANY_ORDER, name);
+        if site.options.array_agg_any_order {
+            site.log.divergence(ARRAY_AGG_ANY_ORDER, name);
             return Ok(computed(
                 format!("ARRAY_AGG({})", x.sql),
                 DuckdbType::List(element),
@@ -1229,6 +1249,15 @@ fn summed(
         .integer_range()
         .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
     let (scale, bound) = match x.data_type {
+        DuckdbType::Double if site.options.float_sum_any_order => {
+            site.log.divergence(FLOAT_SUM_ANY_ORDER, name);
+            let sql = if average {
+                format!("AVG({quantifier}{value}){over}")
+            } else {
+                sum
+            };
+            return Ok(computed(sql, DuckdbType::Double, true));
+        }
         DuckdbType::Double => {
             site.log.divergence(FLOAT_SUM_ORDER, name);
             let exact = format!(

@@ -274,7 +274,15 @@ impl DuckdbType {
 /// What the caller lets a DuckDB conversion rely on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct DuckdbOptions {
-    /// Accept any order for unordered list aggregates and list set operations.
+    /// Accept any order for list aggregates without ORDER BY.
+    pub array_agg_any_order: bool,
+    /// Accept any order for string aggregates without ORDER BY.
+    pub listagg_any_order: bool,
+    /// Use ordinary sums and averages in place of compensated ones.
+    pub uncompensated_sum: bool,
+    /// Accept the target's order of floating accumulation.
+    pub float_sum_any_order: bool,
+    /// Accept any order for list set operations.
     pub list_any_order: bool,
     /// Accept BigQuery's floating-point accumulation for statistical aggregates.
     pub statistic_rounding: bool,
