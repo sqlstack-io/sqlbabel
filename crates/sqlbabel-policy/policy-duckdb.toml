@@ -346,11 +346,11 @@ failure = "value"
 reason = "BigQuery uses ordinary SUM and AVG where DuckDB compensates for rounding in fsum and favg. Small terms can disappear when larger terms cancel. A comparison flips or a HAVING filter drops a group, with no error."
 
 [divergences.statistic_rounding]
-constructs = ["fn:sem", "fn:geomean", "fn:geometric_mean"]
+constructs = ["fn:sem", "fn:geomean", "fn:geometric_mean", "fn:entropy", "fn:product", "fn:kurtosis", "fn:kurtosis_pop", "fn:skewness", "fn:mad", "fn:quantile_cont"]
 replay = "warn"
 default = "refuse"
 failure = "value"
-reason = "BigQuery calculates standard errors from population deviations and geometric means from logarithms. Intermediate rounding can change the result. A comparison against a threshold flips or a filter selects different rows, with no error."
+reason = "Rounding and multiplication order can change standard errors and geometric means. The same applies to products, entropy, skewness, kurtosis, median absolute deviations and interpolated quantiles computed by temporary JavaScript functions. A comparison against a threshold flips or a filter selects different rows, with no error."
 
 [divergences.case_mapping]
 constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
@@ -467,6 +467,14 @@ default = "allow"
 failure = "loud"
 reason = "DuckDB's min and max of DOUBLE values order NaN after every number, which the converted SQL follows, and treat 0.0 and -0.0 as equal, returning the one the order DuckDB reads rows in reaches; BigQuery returns its own pick. The converted SQL returns the same value everywhere else and raises where the result is zero and the values hold zeros of both signs. A DOUBLE median or quantile picks its values in the same order, and the converted SQL raises where it picks only zeros and the values hold both signs. The failure is loud, never a wrong value."
 native_errors = ["DuckDB returns either signed zero where min or max reaches a zero*", "DuckDB returns either signed zero where the median reaches a zero*", "DuckDB returns either signed zero where a quantile picks a zero*"]
+
+[divergences.mode_ties]
+constructs = ["fn:mode"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB can choose any of several equally frequent values. BigQuery returns the unique most frequent non-NULL value or NULL for no values. It raises mode_ties when distinct values tie for first place."
+native_errors = ["Error: mode_ties: several values tie for most frequent*"]
 
 [divergences.arg_max_ties]
 constructs = ["fn:arg_max", "fn:arg_min", "fn:max_by", "fn:min_by", "fn:arg_max_null", "fn:arg_min_null", "fn:arg_max_nulls_last", "fn:arg_min_nulls_last"]

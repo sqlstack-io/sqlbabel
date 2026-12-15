@@ -23,8 +23,8 @@ use crate::duckdb::conversion::constants::{
     ARRAY_AGG_ANY_ORDER, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE,
     AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT,
     EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_SUM_ANY_ORDER, FUNCTION_KIND,
-    INT64_RAISE_DIVERGENCE, JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, LISTAGG_ANY_ORDER,
-    MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR,
+    INT64_RAISE_DIVERGENCE, JAVASCRIPT_RULE, JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, LISTAGG_ANY_ORDER,
+    MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR, MODE_TIES_DIVERGENCE,
     NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
     RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE,
     ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTIC_ROUNDING, STATISTICS,
@@ -297,6 +297,31 @@ fn aggregated(
             "no rule converts ORDER BY in this aggregate, whose result it cannot change".to_owned(),
         ));
     }
+    if site.options.statistic_rounding && !modifiers.distinct && modifiers.over.is_empty() {
+        let helper = match (name.as_str(), args.as_slice()) {
+            ("entropy", [x]) if x.data_type == DuckdbType::Varchar || x.data_type.integer_range().is_some() => {
+                let value = filtered(x, &modifiers);
+                Some(format!("sqlbabel_entropy(ARRAY_AGG(CAST({value} AS STRING) IGNORE NULLS))"))
+            }
+            ("product" | "kurtosis" | "kurtosis_pop" | "skewness" | "mad", [x])
+                if x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some() => {
+                let value = filtered(&doubled(&name, x)?, &modifiers);
+                Some(format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), '{name}', 0.5)"))
+            }
+            ("quantile_cont", [x, q])
+                if (x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some())
+                    && fraction(q).is_some_and(|ratio| ratio != HALF) => {
+                let value = filtered(&doubled(&name, x)?, &modifiers);
+                Some(format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), 'quantile_cont', {})", doubled(&name, q)?.sql))
+            }
+            _ => None,
+        };
+        if let Some(sql) = helper {
+            let _rule = site.log.rule(JAVASCRIPT_RULE);
+            site.log.divergence(STATISTIC_ROUNDING, &name);
+            return Ok(computed(sql, DuckdbType::Double, true));
+        }
+    }
     if let Some(refusal) = statistic(&name) {
         let (allowed, difference) = match name.as_str() {
             "fsum" | "sumkahan" | "kahan_sum" | "favg" => {
@@ -349,7 +374,23 @@ fn aggregated(
         "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
         "list" | "array_agg" => collected(&name, &args, &modifiers, site),
         "median" => interpolated(&name, args.first(), &modifiers, site),
-        "mode" | "mad" => Err(refused_function(
+        "mode" => {
+            let [x] = args.as_slice() else {
+                return Err(arity(&name, args.len()));
+            };
+            let integer = x.data_type.integer_range().is_some_and(|(low, high)| {
+                low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX)
+            });
+            if (!integer && x.data_type != DuckdbType::Varchar) || modifiers.distinct || !modifiers.over.is_empty() {
+                return Err(outside_function(&name, "unordered mode requires text or INT64 values without DISTINCT or a window".to_owned()));
+            }
+            let _rule = site.log.rule(JAVASCRIPT_RULE);
+            site.log.divergence(MODE_TIES_DIVERGENCE, &name);
+            let value = filtered(x, &modifiers);
+            let sql = format!("sqlbabel_mode(ARRAY_AGG(CAST({value} AS STRING) IGNORE NULLS))");
+            Ok(computed(if integer { format!("CAST({sql} AS INT64)") } else { sql }, x.data_type, true))
+        }
+        "mad" => Err(refused_function(
             &name,
             "no rule converts this aggregate: it computes over a group's values once collected, which BigQuery does only in a second query level, as it refuses an aggregate inside UNNEST, and no rule writes that level".to_owned(),
         )),

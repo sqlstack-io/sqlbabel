@@ -393,7 +393,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [BigQuery chooses the order of distinct and shared elements](#list_any_order) | `list_any_order` | refused | a different value |
 | [Floating totals and statistics can change with input order](#float_sum_any_order) | `float_sum_any_order` | refused | a different value |
 | [Ordinary sums and averages can lose small terms](#uncompensated_sum) | `uncompensated_sum` | refused | a different value |
-| [Standard errors and geometric means can round differently](#statistic_rounding) | `statistic_rounding` | refused | a different value |
+| [Statistical calculations can round differently](#statistic_rounding) | `statistic_rounding` | refused | a different value |
 | [Plain LOWER and UPPER map a few rare characters differently](#case_mapping) | `case_mapping` | refused | a different value |
 | [A few DOUBLE values raise when written as text](#double_text_raise) | `double_text_raise` | allowed | an error |
 | [Grapheme functions and reverse raise on joined characters](#grapheme_raise) | `grapheme_raise` | allowed | an error |
@@ -406,6 +406,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [signbit raises for a NaN](#nan_sign_raise) | `nan_sign_raise` | allowed | an error |
 | [regexp_full_match raises for a column pattern that quotes or escapes past its end](#pattern_quote_raise) | `pattern_quote_raise` | allowed | an error |
 | [min and max of DOUBLE values raise where zeros of both signs tie](#zero_sign_ties) | `zero_sign_ties` | allowed | an error |
+| [MODE raises when distinct values tie for first place](#mode_ties) | `mode_ties` | allowed | an error |
 | [arg_max and arg_min raise where tied rows hold several values](#arg_max_ties) | `arg_max_ties` | allowed | an error |
 | [JSON aggregates can raise when row order affects the result](#row_order_raise) | `row_order_raise` | allowed | an error |
 | [reservoir_quantile raises past its sample size](#reservoir_raise) | `reservoir_raise` | allowed | an error |
@@ -624,9 +625,9 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 ### `statistic_rounding`
 
-**Standard errors and geometric means can round differently.** Refused by default.
+**Statistical calculations can round differently.** Refused by default.
 
-- **What differs:** BigQuery calculates standard errors from population deviations and geometric means from logarithms. Intermediate rounding can change the result.
+- **What differs:** Rounding and multiplication order can change standard errors and geometric means. The same applies to products, entropy, skewness, kurtosis, median absolute deviations and interpolated quantiles computed by temporary JavaScript functions.
 - **Fine when:** Your calculation tolerates rounding.
 - **Wrong when:** A comparison against a threshold flips or a filter selects different rows, with no error.
 
@@ -736,6 +737,14 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Fine when:** The result is not zero, or the values hold zeros of one sign.
 - **Wrong when:** The result is zero and the values hold both 0.0 and -0.0: the converted SQL raises an error where DuckDB returns a value, never a different value.
 - **Details:** The converted SQL orders NaN after every number, as DuckDB does, and raises "DuckDB returns either signed zero where min or max reaches a zero" where the result is zero and the values hold zeros of both signs.
+
+### `mode_ties`
+
+**MODE raises when distinct values tie for first place.** Allowed by default.
+
+- **What differs:** DuckDB can choose any of several equally frequent values. BigQuery returns the unique most frequent non-NULL value or NULL for no values.
+- **Fine when:** One value wins or all values are NULL.
+- **Wrong when:** Distinct values tie for first place: the converted SQL raises an error where DuckDB returns a value, never a different value.
 
 ### `arg_max_ties`
 

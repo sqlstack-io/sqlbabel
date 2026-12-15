@@ -27,6 +27,18 @@ fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contr
             expected_divergences: &["float_sum_any_order"],
         },
         ReliedTestCase {
+            description: "entropy keeps distinct large integer keys and filters before collecting them",
+            query: "SELECT entropy(x) FILTER (WHERE ordinal > 1) AS r FROM input",
+            expected_sql: "SELECT sqlbabel_entropy(ARRAY_AGG(CAST(IF(ordinal > 1, x, NULL) AS STRING) IGNORE NULLS)) AS r FROM input",
+            expected_divergences: &["statistic_rounding"],
+        },
+        ReliedTestCase {
+            description: "the upper endpoint takes the last sample without interpolating beyond it",
+            query: "SELECT quantile_cont(d, 1) AS r FROM input",
+            expected_sql: "SELECT sqlbabel_statistic(ARRAY_AGG(d IGNORE NULLS), 'quantile_cont', 1.0) AS r FROM input",
+            expected_divergences: &["statistic_rounding"],
+        },
+        ReliedTestCase {
             description: "sem divides the population standard deviation by the square root of the non-null count",
             query: "SELECT sem(d) AS r FROM input",
             expected_sql: "SELECT SAFE_DIVIDE(STDDEV_POP(d), SQRT(COUNT(d))) AS r FROM input",
@@ -254,8 +266,8 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "at most 18 digits",
         },
         RefuseTestCase {
-            description: "mode and mad as aggregates, which need a second query level BigQuery's UNNEST cannot replace",
-            query: "SELECT mode(x) AS a, mad(d) AS b FROM input",
+            description: "mad stays refused without the rounding opt-in",
+            query: "SELECT mad(d) AS b FROM input",
             expected_reason: "refuses an aggregate inside UNNEST",
         },
         RefuseTestCase {
@@ -374,6 +386,12 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
             query: "SELECT min(d) AS r FROM input",
             expected_sql: "SELECT IF(IFNULL(MIN(IF(IS_NAN(d), NULL, d)), MAX(d)) = 0 AND MIN(IF(d = 0, IEEE_DIVIDE(1, d), NULL)) <> MAX(IF(d = 0, IEEE_DIVIDE(1, d), NULL)), ERROR('DuckDB returns either signed zero where min or max reaches a zero the values hold with both signs'), IFNULL(MIN(IF(IS_NAN(d), NULL, d)), MAX(d))) AS r FROM input",
             expected_divergences: &["zero_sign_ties"],
+        },
+        ReliedTestCase {
+            description: "unordered mode preserves BIGINT keys as text and raises on distinct tied winners",
+            query: "SELECT mode(x) AS r FROM input",
+            expected_sql: "SELECT CAST(sqlbabel_mode(ARRAY_AGG(CAST(x AS STRING) IGNORE NULLS)) AS INT64) AS r FROM input",
+            expected_divergences: &["mode_ties"],
         },
         ReliedTestCase {
             description: "arg_max skips a NULL value and arg_min_null keeps it, deciding by distinct values with no guard",

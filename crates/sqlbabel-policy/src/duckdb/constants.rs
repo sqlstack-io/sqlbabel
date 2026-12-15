@@ -346,8 +346,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "statistic_rounding",
-        title: "Standard errors and geometric means can round differently",
-        differs: "BigQuery calculates standard errors from population deviations and geometric means from logarithms. Intermediate rounding can change the result.",
+        title: "Statistical calculations can round differently",
+        differs: "Rounding and multiplication order can change standard errors and geometric means. The same applies to products, entropy, skewness, kurtosis, median absolute deviations and interpolated quantiles computed by temporary JavaScript functions.",
         details: None,
         fine_when: "Your calculation tolerates rounding.",
         wrong_when: "A comparison against a threshold flips or a filter selects different rows, with no error.",
@@ -553,6 +553,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         fine_when: "The result is not zero, or the values hold zeros of one sign.",
         wrong_when: "The result is zero and the values hold both 0.0 and -0.0: the converted SQL \
                      raises an error where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "mode_ties",
+        title: "MODE raises when distinct values tie for first place",
+        differs: "DuckDB can choose any of several equally frequent values. BigQuery returns the unique most frequent non-NULL value or NULL for no values.",
+        details: None,
+        fine_when: "One value wins or all values are NULL.",
+        wrong_when: "Distinct values tie for first place: the converted SQL raises an error where DuckDB returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
