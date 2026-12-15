@@ -217,7 +217,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "For example, json_transform reads the string 1e2 as 100. The converted SQL raises on that string.",
         ),
         fine_when: "Strings containing digits use decimal integers without a plus sign, spaces or leading zeros.",
-        wrong_when: "Other strings containing digits raise an error even when DuckDB returns a value.",
+        wrong_when: "Other strings contain digits: the converted SQL raises an error where DuckDB can return an integer, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
@@ -226,7 +226,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         differs: "DuckDB sorts the keys of each JSON object without specifying the order of equal keys.",
         details: None,
         fine_when: "Each object has distinct keys, including objects inside arrays.",
-        wrong_when: "An object repeats a key. The converted SQL raises instead of choosing an order for its values.",
+        wrong_when: "An object repeats a key: the converted SQL raises an error where DuckDB returns an object, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

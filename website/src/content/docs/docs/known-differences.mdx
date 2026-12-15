@@ -517,7 +517,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 - **What differs:** DuckDB accepts different number formats in json_transform and json_transform_strict.
 - **Fine when:** Strings containing digits use decimal integers without a plus sign, spaces or leading zeros.
-- **Wrong when:** Other strings containing digits raise an error even when DuckDB returns a value.
+- **Wrong when:** Other strings contain digits: the converted SQL raises an error where DuckDB can return an integer, never a different value.
 - **Details:** For example, json_transform reads the string 1e2 as 100. The converted SQL raises on that string.
 
 ### `json_key_order_raise`
@@ -526,7 +526,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 - **What differs:** DuckDB sorts the keys of each JSON object without specifying the order of equal keys.
 - **Fine when:** Each object has distinct keys, including objects inside arrays.
-- **Wrong when:** An object repeats a key. The converted SQL raises instead of choosing an order for its values.
+- **Wrong when:** An object repeats a key: the converted SQL raises an error where DuckDB returns an object, never a different value.
 
 ### `json_syntax_raise`
 
