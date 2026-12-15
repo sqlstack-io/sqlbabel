@@ -40,6 +40,7 @@ pub(in crate::snowflake) fn convert_function_body(
         options,
         ctes: Vec::new(),
         cte_sql: Vec::new(),
+        clock_columns: Vec::new(),
         table_calls: &tracks.table_calls,
         locator: &locator,
         typed: &typed,
