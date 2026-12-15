@@ -288,6 +288,10 @@ pub struct DuckdbOptions {
     pub statistic_rounding: bool,
     /// Return direct BIT literals as text.
     pub bit_as_text: bool,
+    /// Accept a fresh random sample drawn by BigQuery.
+    pub sample_different_rows: bool,
+    /// Return oversized direct BIGNUM literals as decimal text.
+    pub wide_integer_as_text: bool,
     /// Return direct TIMETZ results as text.
     pub time_with_offset_as_text: bool,
     /// Write `lower` and `upper` as BigQuery's LOWER and UPPER with no guard, accepting BigQuery's case for the rare characters the engines map differently.

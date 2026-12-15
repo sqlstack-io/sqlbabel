@@ -20,6 +20,28 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
+        name: "sample_different_rows",
+        title: "BigQuery samples different rows",
+        differs: "BigQuery draws a new sample. A percentage samples individual rows even when DuckDB samples whole blocks.",
+        details: Some(
+            "Use an unseeded row count to draw up to that many rows. A percentage gives each row that chance of appearing and can return a different number of rows.",
+        ),
+        fine_when: "You want a fresh sample for exploration.",
+        wrong_when: "You need the same rows or the same sampling groups.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "wide_integer_as_text",
+        title: "Oversized integers come back as text",
+        differs: "A BIGNUM literal outside BigQuery's numeric range returns its exact decimal digits as text.",
+        details: Some(
+            "Only a direct result qualifies. You cannot use this text to calculate, group or sort by the number.",
+        ),
+        fine_when: "You display the digits or read them into an arbitrary-precision integer.",
+        wrong_when: "Your application expects a numeric column.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "bit_as_text",
         title: "Bit strings come back as text",
         differs: "The result column for a BIT literal comes back as text, including leading zeros.",
@@ -67,13 +89,13 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "numeric_range_raise",
-        title: "DECIMAL sums raise past NUMERIC's 29 digits",
-        differs: "DuckDB sums DECIMAL values into a DECIMAL of up to 38 digits, where BigQuery's \
-                  NUMERIC holds 29 digits before the point and raises beyond them.",
-        details: None,
-        fine_when: "Every DECIMAL sum stays within 29 digits before the point.",
-        wrong_when: "A sum grows past them: the converted SQL raises an error where DuckDB returns \
-                     a value, never a different value.",
+        title: "DECIMAL results can exceed the range of NUMERIC",
+        differs: "BigQuery NUMERIC holds 29 digits before the decimal point and nine after it.",
+        details: Some(
+            "DuckDB sums DECIMAL values with up to 38 digits and returns 12 decimal places for decimal_division on DECIMAL(9,2) inputs. The converted query raises if storing the result would lose digits.",
+        ),
+        fine_when: "Sums fit in 29 whole digits and quotients need at most nine fractional digits.",
+        wrong_when: "A sum exceeds the range or a quotient needs more fractional digits.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
@@ -544,8 +566,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "nan_sign_raise",
-        title: "signbit raises for a NaN",
-        differs: "DuckDB's signbit reads a NaN's sign bit, which depends on how the NaN arose, and \
+        title: "signbit and fixed-point formatting raise for a NaN",
+        differs: "DuckDB reads the sign bit of a NaN in signbit, printf and format, which depends on how the NaN arose, and \
                   BigQuery has no function that reads it.",
         details: Some(
             "The converted SQL raises \"DuckDB reads the sign bit of a NaN\" and returns DuckDB's \
@@ -613,6 +635,17 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         fine_when: "The rows tying on the deciding value hold one value.",
         wrong_when: "Tied rows hold several values: the converted SQL raises an error where DuckDB \
                      returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "neighbour_raise",
+        title: "A nearest join or fill can raise on uncertain results",
+        differs: "DuckDB can choose any row tied for nearest. Its fill function can round differently across builds.",
+        details: Some(
+            "For interpolation, order keys must be between −1,000,000 and 1,000,000 and the two known keys must differ by a power of two. Values must be multiples of 1/1024 between −500,000 and 500,000.",
+        ),
+        fine_when: "The closest row is unique and interpolation stays within the exact range.",
+        wrong_when: "Two rows tie for nearest or interpolation falls outside the exact range. The query raises instead of guessing.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

@@ -1,6 +1,7 @@
 //! Running an effect case's probes and statements on one DuckDB connection, and reading what each statement reports.
 
-use crate::replay::_helpers::query::query;
+use crate::replay::_helpers::query::{execute, query};
+use crate::replay::errors::QueryError;
 use arrow::array::{Array, Int64Array};
 use arrow::datatypes::DataType;
 use duckdb::Connection;
@@ -26,26 +27,22 @@ pub(crate) fn read_probes(
 pub(crate) fn run_statement(
     connection: &Connection,
     statement: &str,
-) -> (ReplayedStatement, Option<ResultSet>) {
-    let result = query(connection, statement);
-    if result.is_err()
-        && statement.trim_start().starts_with(OWN_TRANSACTION)
-        && let Err(error) = connection.execute_batch("ROLLBACK")
-    {
-        return (
-            ReplayedStatement::Raised(format!(
-                "the failed statement's transaction did not roll back: {error}"
-            )),
-            None,
-        );
-    }
-    match result {
+) -> Result<(ReplayedStatement, Option<ResultSet>), String> {
+    Ok(match execute(connection, statement) {
         Ok(result) => match reported(&result) {
             ReplayedStatement::Rows => (ReplayedStatement::Rows, Some(result)),
             outcome => (outcome, None),
         },
-        Err(error) => (ReplayedStatement::Raised(error), None),
-    }
+        Err(QueryError::Export(error)) => return Err(error),
+        Err(QueryError::Engine(error)) => {
+            if statement.trim_start().starts_with(OWN_TRANSACTION) {
+                connection.execute_batch("ROLLBACK").map_err(|error| {
+                    format!("the failed statement's transaction did not roll back: {error}")
+                })?;
+            }
+            (ReplayedStatement::Raised(error), None)
+        }
+    })
 }
 
 /// What a completed statement's result says: one `Count` row is its affected rows, an empty `Count` or a `Success` column reports none, and anything else is rows.

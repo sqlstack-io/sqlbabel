@@ -38,9 +38,24 @@ duckdb = "DOUBLE"
 reason = "Both are IEEE 754 doubles; BigQuery's result text reads back to the same double."
 
 [[comparator.type_equality]]
+snowflake = "FLOAT64"
+duckdb = "FLOAT"
+reason = "The result is rounded directly to binary32 before widening to FLOAT64. Compare the widened bits exactly, without rounding the recording."
+
+[[comparator.type_equality]]
 snowflake = "BIGNUMERIC"
 duckdb = "UHUGEINT"
 reason = "BigQuery holds every unsigned 128-bit integer exactly. Only whole result cells compare, with all 39 digits preserved."
+
+[[comparator.type_equality]]
+snowflake = "BIGNUMERIC"
+duckdb = "BIGNUM"
+reason = "Whole values in the BIGNUMERIC range compare by their exact digits. Values outside it cannot match."
+
+[[comparator.type_equality]]
+snowflake = "NUMERIC"
+duckdb = "DECIMAL(21,12)"
+reason = "A direct decimal quotient returns only when all digits after the ninth decimal place are zero. The comparison keeps the full source scale."
 
 [[comparator.type_equality]]
 snowflake = "NUMERIC"
@@ -172,6 +187,20 @@ failure = "value"
 float64_ulps = 16
 reason = "Only direct CBRT and LOG2 results may differ by up to 16 units in the last place. The conversion handles zero, negative logarithm arguments, infinities and NaN separately."
 
+[divergences.sample_different_rows]
+constructs = ["node:sample"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "BigQuery draws its own random sample. A row count limits the sample size, while a percentage tests each row independently instead of sampling storage blocks."
+
+[divergences.wide_integer_as_text]
+constructs = ["node:cast"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "A direct BIGNUM literal outside the BIGNUMERIC range returns its decimal digits as a STRING."
+
 [divergences.bit_as_text]
 constructs = ["node:literal"]
 replay = "warn"
@@ -207,11 +236,11 @@ reason = "BigQuery raises on a FLOAT64 overflow and on an argument outside a fun
 native_errors = ["double overflow*", "Floating point error in function*", "Argument to SQRT cannot be negative*"]
 
 [divergences.numeric_range_raise]
-constructs = ["fn:sum"]
+constructs = ["fn:sum", "fn:decimal_division"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB sums DECIMAL values into a DECIMAL(38, s), which holds up to 38 digits, where BigQuery's NUMERIC holds 29 before the point and raises beyond them. Every sum within NUMERIC is the same. The failure is loud, never a wrong value."
+reason = "DuckDB sums DECIMAL values into a DECIMAL(38, s) and divides DECIMAL(9,2) values to 12 decimal places. BigQuery NUMERIC holds 29 whole and nine fractional digits. The conversion raises rather than dropping digits."
 native_errors = ["numeric overflow*", "Error in SUM aggregation: numeric overflow*"]
 
 [divergences.text_raise]
@@ -472,11 +501,11 @@ reason = "DuckDB's first and last without ORDER BY return the value of the first
 # decides the result, which DuckDB takes from the order it reads rows in.
 
 [divergences.nan_sign_raise]
-constructs = ["fn:signbit"]
+constructs = ["fn:signbit", "fn:format", "fn:printf"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB's signbit reads a NaN's sign bit, which depends on how the NaN arose: 'NaN' cast from text is positive and inf - inf negative on x86. BigQuery has no function reading a NaN's sign, so the converted SQL raises for a NaN and returns DuckDB's answer for every other value, -0.0 included. The failure is loud, never a wrong value."
+reason = "DuckDB reads the sign of a NaN in signbit and fixed-point formatting, which depends on how the NaN arose: 'NaN' cast from text is positive and inf - inf negative on x86. BigQuery has no function reading a NaN's sign, so the converted SQL raises for a NaN and returns DuckDB's answer for every other value, -0.0 included. The failure is loud, never a wrong value."
 native_errors = ["DuckDB reads the sign bit of a NaN*"]
 
 [divergences.pattern_quote_raise]
@@ -510,6 +539,14 @@ default = "allow"
 failure = "loud"
 reason = "arg_max, arg_min and their kin return the value of one of the rows tying on the value that decides the result, which DuckDB takes from the order it reads rows in, and list the top n rows' values with tied rows in that order. The converted SQL returns the value where the tied rows hold one value, and a list where breaking ties by the value up or down lists the same values, and raises otherwise. A deciding column of distinct values never ties and relies on nothing. The failure is loud, never a wrong value."
 native_errors = ["DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min*"]
+
+[divergences.neighbour_raise]
+constructs = ["fn:fill", "node:nearest_join"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB may choose any nearest row on a tie and may fuse floating-point operations when filling missing values. The conversion raises for tied matches or interpolation outside its exact range."
+native_errors = ["Ambiguous nearest match*", "Interpolation outside exact range*"]
 
 [divergences.row_order_raise]
 constructs = ["fn:json_group_array", "fn:json_group_object", "fn:json_group_structure"]
@@ -557,6 +594,11 @@ required = ["effect"]
 "translation/functions/aggregates.quantile-disc.toml#t010_null" = "null_list_raise"
 "translation/functions/aggregates.quantile.toml#t010_null" = "null_list_raise"
 "translation/functions/numeric.signbit.toml#t003_boundary" = "nan_sign_raise"
+"translation/functions/regular-expressions.regexp-extract-all.toml#t010_null" = "null_list_raise"
+"translation/functions/text.format.toml#t009_boundary" = "nan_sign_raise"
+"translation/functions/text.printf.toml#t008_boundary" = "nan_sign_raise"
+"translation/functions/text.regexp-extract-all.toml#t010_null" = "null_list_raise"
+"translation/functions/timestamptz.time-bucket.toml#t008_boundary" = "temporal_range_raise"
 "translation/functions/text.md5-number-lower.toml#t001_types" = "int64_raise"
 "translation/functions/text.md5-number-lower.toml#t004_boundary" = "int64_raise"
 "translation/functions/text.md5-number-upper.toml#t001_types" = "int64_raise"

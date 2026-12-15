@@ -121,6 +121,7 @@ fn select(
             "fetch",
             "joins",
             "distinct_on",
+            "sample",
         ],
     )?;
     let _rule = log.rule(QUERY_RULE);
@@ -428,7 +429,7 @@ fn is_literal(node: &Value) -> bool {
 }
 
 /// The first select-list alias naming a column of the relation, an outer column or a clock, other than the column it reads, which DuckDB's `DISTINCT ON` and sort keys read before any of those.
-fn hiding_alias(select: &Payload, scope: &Scope) -> Result<Option<String>, Refusal> {
+pub(crate) fn hiding_alias(select: &Payload, scope: &Scope) -> Result<Option<String>, Refusal> {
     for item in list(select, "expressions") {
         let Some(("alias", alias)) = node_kind(item) else {
             continue;

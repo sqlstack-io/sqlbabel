@@ -15,8 +15,43 @@ use crate::verify::tests::helpers::{
     receipt_shows_no_change, receipt_statements_edited, untouched, zone,
 };
 use crate::verify::tests::test_types::{
-    EffectTestCase, SessionIsolationTestCase, UnsignedTestCase,
+    EffectTestCase, ExportTestCase, SessionIsolationTestCase, UnsignedTestCase,
 };
+
+#[test]
+fn given_unrepresentable_returning_when_replaying_then_export_failure_stops_the_case() {
+    let test_cases = [
+        ExportTestCase {
+            description: "nested unsigned result before execution",
+            returning: "[i::UHUGEINT]",
+            expected_error: "nested UHUGEINT",
+        },
+        ExportTestCase {
+            description: "wide integer after execution",
+            returning: "repeat('9', 90)::BIGNUM",
+            expected_error: "BIGNUM exceeds comparison range",
+        },
+    ];
+    let settings = ReplaySettings {
+        time_zone: "UTC".to_owned(),
+        null_order: "nulls_last".to_owned(),
+    };
+    for test_case in test_cases {
+        let setup = ["CREATE TABLE t(i INTEGER)".to_owned()];
+        let statements = [
+            format!("INSERT INTO t VALUES (1) RETURNING {}", test_case.returning),
+            "SELECT count(*) FROM t".to_owned(),
+        ];
+        let error = replay_effect((&setup, &statements, &[]), &settings)
+            .err()
+            .expect(test_case.description);
+        assert!(
+            error.contains(test_case.expected_error),
+            "{}: {error}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_unsigned_high_bits_when_replaying_then_signed_wraps_do_not_match() {

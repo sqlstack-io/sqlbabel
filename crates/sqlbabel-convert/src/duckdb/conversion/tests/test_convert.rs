@@ -634,8 +634,8 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "no rule here reads JSON nested past 128 levels",
         },
         RefuseTestCase {
-            description: "printf of a double refuses, as BigQuery's FORMAT rounds some differently",
-            query: "SELECT printf('%.1f', CAST(i AS DOUBLE)) AS r FROM input",
+            description: "printf of a double in exponential notation refuses, as BigQuery's FORMAT rounds some differently",
+            query: "SELECT printf('%.1e', CAST(i AS DOUBLE)) AS r FROM input",
             expected_reason: "BigQuery's FORMAT rounds some doubles differently",
         },
         RefuseTestCase {
@@ -1249,6 +1249,12 @@ fn given_direct_results_when_converted_then_only_the_named_columns_may_differ() 
             expected_by_default: true,
         },
         DirectTestCase {
+            description: "one past the positive BIGNUMERIC boundary",
+            value: "'578960446186580977117854925043439539267'::BIGNUM",
+            expected_difference: "wide_integer_as_text",
+            expected_by_default: false,
+        },
+        DirectTestCase {
             description: "bit string with leading zeros",
             value: "B'001'",
             expected_difference: "bit_as_text",
@@ -1263,6 +1269,7 @@ fn given_direct_results_when_converted_then_only_the_named_columns_may_differ() 
     ];
     let options = DuckdbOptions {
         bit_as_text: true,
+        wide_integer_as_text: true,
         time_with_offset_as_text: true,
         ..DuckdbOptions::default()
     };
@@ -1286,6 +1293,8 @@ fn given_direct_results_when_converted_then_only_the_named_columns_may_differ() 
         );
         for query in [
             format!("SELECT DISTINCT {value} AS r FROM input"),
+            format!("SELECT ordinal AS k, {value} AS ordinal FROM input ORDER BY k LIMIT 1"),
+            format!("SELECT {value} AS r, 1 AS k FROM input ORDER BY k, ordinal LIMIT 1"),
             format!("SELECT {value} AS r FROM input ORDER BY r"),
             format!("SELECT {value} AS r FROM input ORDER BY 1"),
             format!("SELECT {value} AS r FROM input GROUP BY ALL"),
@@ -1336,6 +1345,12 @@ fn given_gamma_when_converted_then_only_direct_result_columns_rely_on_rounding()
 fn given_a_function_bigquery_computes_only_in_javascript_when_converted_then_setup_defines_each_helper_called_once()
  {
     let test_cases = [
+        JavascriptTestCase {
+            description: "single precision rounds the decimal string before widening",
+            query: "SELECT '1.000000059604644775390626'::FLOAT AS r FROM input",
+            expected_sql: "SELECT sqlbabel_float32(CAST('1.000000059604644775390626' AS STRING)) AS r FROM input",
+            expected_helpers: &["sqlbabel_float32"],
+        },
         JavascriptTestCase {
             description: "binomial coefficients use integer arithmetic and floating remainders truncate the quotient",
             query: "SELECT binom(i, 2) AS r, d % i AS s FROM input",

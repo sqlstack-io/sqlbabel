@@ -14,6 +14,7 @@ pub(crate) fn duckdb_type_name(data_type: &DataType) -> String {
         DataType::UInt32 => "UINTEGER".to_owned(),
         DataType::UInt64 => "UBIGINT".to_owned(),
         DataType::Decimal256(39, 0) => "UHUGEINT".to_owned(),
+        DataType::Decimal256(76, 0) => "BIGNUM".to_owned(),
         DataType::Decimal128(precision, scale) => format!("DECIMAL({precision},{scale})"),
         DataType::Float32 => "FLOAT".to_owned(),
         DataType::Float64 => "DOUBLE".to_owned(),

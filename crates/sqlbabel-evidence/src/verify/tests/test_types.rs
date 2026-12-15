@@ -12,6 +12,13 @@ use crate::verify::models::SessionCheck;
 use crate::verify::models::Verdict;
 use crate::verify::types::CaseConverter;
 
+/// A successful mutation whose result cannot be exported exactly.
+pub(crate) struct ExportTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) returning: &'static str,
+    pub(crate) expected_error: &'static str,
+}
+
 /// An unsigned value and the signed value that would share its bits.
 pub(crate) struct UnsignedTestCase {
     pub(crate) description: &'static str,
