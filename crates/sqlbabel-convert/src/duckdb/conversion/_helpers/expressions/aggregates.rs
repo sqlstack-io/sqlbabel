@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
+use crate::duckdb::conversion::_helpers::expressions::json::structure;
 use crate::duckdb::conversion::_helpers::expressions::json_builders::{
     key_member, member as json_member,
 };
@@ -45,6 +46,7 @@ pub(crate) const AGGREGATES: &[&str] = &[
     "bool_or",
     "string_agg",
     "json_group_array",
+    "json_group_structure",
     "json_group_object",
     "listagg",
     "group_concat",
@@ -277,6 +279,7 @@ fn aggregated(
             name.as_str(),
             "string_agg"
                 | "json_group_array"
+                | "json_group_structure"
                 | "json_group_object"
                 | "listagg"
                 | "group_concat"
@@ -299,7 +302,7 @@ fn aggregated(
         "grouping" | "grouping_id" => grouping(&name, &args, &modifiers),
         "countif" | "count_if" => counted_if(&name, &args, &modifiers),
         "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
-        "json_group_array" | "json_group_object" => json_grouped(&name, &args, &modifiers, site),
+        "json_group_array" | "json_group_object" | "json_group_structure" => json_grouped(&name, &args, &modifiers, site),
         "quantile_disc" | "quantile" | "percentile_disc" => {
             quantiled(&name, (&args, raw), &modifiers, inner)
         }
@@ -500,10 +503,20 @@ fn json_grouped(
     {
         return Err(refused_function(
             name,
-            "DuckDB's json_group_array and json_group_object are macros, which take no DISTINCT, FILTER, ORDER BY or OVER".to_owned(),
+            "DuckDB JSON group functions are macros, which take no DISTINCT, FILTER, ORDER BY or OVER".to_owned(),
         ));
     }
     let (item, open, close) = match (name, args) {
+        ("json_group_structure", [x]) if x.data_type == DuckdbType::Json => {
+            site.log.divergence(ROW_ORDER_DIVERGENCE, name);
+            return structure(name, x, site);
+        }
+        ("json_group_structure", _) => {
+            return Err(outside_function(
+                name,
+                "only a single JSON argument converts".to_owned(),
+            ));
+        }
         ("json_group_array", [x]) => (json_member(name, x, site)?, "[", "]"),
         ("json_group_object", [key, value]) if key.data_type == DuckdbType::Varchar => (
             format!(

@@ -210,6 +210,26 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "json_integer_text_raise",
+        title: "JSON transforms can raise when reading integers from strings",
+        differs: "DuckDB accepts different number formats in json_transform and json_transform_strict.",
+        details: Some(
+            "For example, json_transform reads the string 1e2 as 100. The converted SQL raises on that string.",
+        ),
+        fine_when: "Strings containing digits use decimal integers without a plus sign, spaces or leading zeros.",
+        wrong_when: "Other strings contain digits: the converted SQL raises an error where DuckDB can return an integer, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "json_key_order_raise",
+        title: "json_normalize raises on repeated object keys",
+        differs: "DuckDB sorts the keys of each JSON object without specifying the order of equal keys.",
+        details: None,
+        fine_when: "Each object has distinct keys, including objects inside arrays.",
+        wrong_when: "An object repeats a key: the converted SQL raises an error where DuckDB returns an object, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "json_syntax_raise",
         title: "BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates",
         differs: "DuckDB reads a trailing comma, NaN or Infinity, a number past the double \
@@ -501,15 +521,17 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "row_order_raise",
-        title: "json_group_array and json_group_object raise where a group's values differ",
+        title: "JSON aggregates can raise when row order affects the result",
         differs: "json_group_array and json_group_object write a group's values in the order \
                   DuckDB reads rows, which BigQuery does not keep, and take no ORDER BY.",
         details: Some(
             "The converted SQL raises \"DuckDB writes a group's values in the order rows \
-             arrive\" where a group of several rows holds different values.",
+             arrive\" where a group holds different values. For json_group_structure, it raises \
+             only if the result also contains object fields. DuckDB lists those fields in the \
+             order it first sees them.",
         ),
         fine_when: "Each group holds one row, or values that are all alike.",
-        wrong_when: "A group's values differ: the converted SQL raises an error where DuckDB \
+        wrong_when: "A group's values differ: the converted SQL can raise an error where DuckDB \
                      returns JSON, never a different value.",
         failure: DivergenceFailure::Loud,
     },

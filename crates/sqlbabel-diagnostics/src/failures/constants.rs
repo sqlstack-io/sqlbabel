@@ -334,6 +334,7 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("JSON key cannot be NULL", ErrorKind::InvalidArgument),
+    ("} does not have key \"", ErrorKind::InvalidArgument),
     (
         "json_group_object key cannot be NULL",
         ErrorKind::InvalidArgument,
