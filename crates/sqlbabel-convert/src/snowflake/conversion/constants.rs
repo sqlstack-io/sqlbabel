@@ -4,6 +4,13 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::models::{CallShape, SpellingPair, SpellingRule};
 
+/// A typed read of a zoned timestamp in a VARIANT.
+pub(crate) const AS_TIMESTAMP_TZ: &str = "AS_TIMESTAMP_TZ";
+/// Recorded local time with all nine fractional digits.
+pub(crate) const CLOCK_NANOS_FORMAT: &str = "HH24:MI:SS.FF9";
+/// Recorded local timestamp with an explicit offset.
+pub(crate) const CLOCK_OFFSET_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM";
+
 /// HASH.
 pub const HASH_RULE: &str = "rule.hash";
 /// The digits of HASH's result, NUMBER(19,0), a signed 64-bit integer.

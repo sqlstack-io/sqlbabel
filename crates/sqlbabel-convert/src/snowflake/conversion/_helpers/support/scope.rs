@@ -32,6 +32,8 @@ pub(crate) struct Emitted {
     pub(crate) utc_offset: bool,
     /// The wall clock of a direct TIMESTAMP_TZ literal, before DuckDB drops its offset.
     pub(crate) literal_clock: Option<String>,
+    /// Original explicit spelling when a consumer needs its offset or exact instant.
+    pub(crate) clock_text: Option<String>,
     /// The schema columns whose declared offset the UTC mark relies on, as `RELATION.COLUMN`.
     pub(crate) declared: Vec<String>,
     /// For a TIMESTAMP_TZ from CONVERT_TIMEZONE of two arguments: its target zone's DuckDB SQL.
@@ -95,6 +97,7 @@ impl Emitted {
             literal: None,
             utc_offset: false,
             literal_clock: None,
+            clock_text: None,
             declared: Vec::new(),
             zone: None,
             held: Holding::Json,
@@ -187,6 +190,8 @@ pub(crate) struct Context<'a> {
     pub(crate) options: &'a ConversionOptions,
     pub(crate) ctes: Vec<(String, Vec<ColumnSpec>)>,
     pub(crate) cte_sql: Vec<String>,
+    /// Explicit offset text deferred to its consumers in this projection only.
+    pub(crate) clock_columns: Vec<(String, bool)>,
     pub(crate) table_calls: &'a std::cell::RefCell<Vec<PythonTableCall>>,
     pub(crate) locator: &'a Locator<'a>,
     pub(crate) typed: &'a TypedLeaves,
