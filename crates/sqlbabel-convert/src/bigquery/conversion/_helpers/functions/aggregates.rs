@@ -17,11 +17,11 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
-    AGGREGATE_RULE, ANY_VALUE_NAME, APPROXIMATE_AGGREGATES, ARRAY_AGG_ANY_ORDER, ARRAY_AGG_ORDER,
-    CORR_ZERO_COVARIANCE_ERROR, ESTIMATE, ESTIMATE_REFUSAL, FLOAT_AGGREGATE_DIVERGENCE,
-    FLOAT_AGGREGATE_OVERFLOW_ERROR, FLOAT_ORDER_ERROR, FLOAT_OVERFLOW_ERROR, FLOAT_SUM_ANY_ORDER,
-    INTEGER_OVERFLOW_ERROR, LISTAGG_ANY_ORDER, LISTAGG_ORDER, MAX_BY_NAME, STRING_AGG_NAME,
-    SUM_RANGE_DIVERGENCE,
+    AGGREGATE_RULE, ANY_VALUE_NAME, APPROX_QUANTILES_NAME, APPROXIMATE_AGGREGATES,
+    ARRAY_AGG_ANY_ORDER, ARRAY_AGG_ORDER, CORR_ZERO_COVARIANCE_ERROR, ESTIMATE, ESTIMATE_REFUSAL,
+    FLOAT_AGGREGATE_DIVERGENCE, FLOAT_AGGREGATE_OVERFLOW_ERROR, FLOAT_ORDER_ERROR,
+    FLOAT_OVERFLOW_ERROR, FLOAT_SUM_ANY_ORDER, INTEGER_OVERFLOW_ERROR, LISTAGG_ANY_ORDER,
+    LISTAGG_ORDER, MAX_BY_NAME, STRING_AGG_NAME, SUM_RANGE_DIVERGENCE,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
 
@@ -124,7 +124,7 @@ pub(crate) fn aggregate_node(
         ));
     }
     let ignore_nulls = field(call, "ignore_nulls").as_bool();
-    if name == "APPROX_QUANTILES" && ignore_nulls == Some(false) {
+    if name == APPROX_QUANTILES_NAME && ignore_nulls == Some(false) {
         return Err(outside_function(
             &name,
             "DuckDB's quantile_disc skips NULLs and cannot preserve RESPECT NULLS".to_owned(),
@@ -185,7 +185,7 @@ fn estimate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     if !aggregate_options::current().estimate
         || call.limit.is_some()
         || call.order.is_some()
-        || ((call.ignore_nulls || call.distinct) && !matches!(name, "APPROX_QUANTILES"))
+        || ((call.ignore_nulls || call.distinct) && name != APPROX_QUANTILES_NAME)
     {
         return Err(unsupported());
     }
@@ -196,7 +196,7 @@ fn estimate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     keyable(kind)?;
     let result = match (name, rest) {
         ("APPROX_COUNT_DISTINCT", []) => typed(format!("count(DISTINCT {x})"), BigqueryType::Int64),
-        ("APPROX_QUANTILES", [size])
+        (APPROX_QUANTILES_NAME, [size])
             if matches!(
                 kind,
                 BigqueryType::Int64 | BigqueryType::Float64 | BigqueryType::String

@@ -23,12 +23,13 @@ use crate::duckdb::conversion::constants::{
     ARRAY_AGG_ANY_ORDER, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE,
     AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT,
     EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_SUM_ANY_ORDER, FUNCTION_KIND,
-    INT64_RAISE_DIVERGENCE, JAVASCRIPT_RULE, JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, LISTAGG_ANY_ORDER,
-    MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR, MODE_TIES_DIVERGENCE,
-    NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
-    RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE,
-    ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTIC_ROUNDING, STATISTICS,
-    SUM_ORDER_ERROR, UNCOMPENSATED_SUM, WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
+    INT64_RAISE_DIVERGENCE, JAVASCRIPT_RULE, JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION,
+    LISTAGG_ANY_ORDER, MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR,
+    MEDIAN_ZERO_SIGN_ERROR, MODE_TIES_DIVERGENCE, NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE,
+    QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR,
+    RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE,
+    ROW_ORDER_ERROR, STATISTIC_ROUNDING, STATISTICS, SUM_ORDER_ERROR, UNCOMPENSATED_SUM,
+    WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 use sqlbabel_blocks::floats::constants::{EXACT_DOUBLE_INTEGER, FLOAT_SUM_ORDER};
@@ -299,20 +300,31 @@ fn aggregated(
     }
     if site.options.statistic_rounding && !modifiers.distinct && modifiers.over.is_empty() {
         let helper = match (name.as_str(), args.as_slice()) {
-            ("entropy", [x]) if x.data_type == DuckdbType::Varchar || x.data_type.integer_range().is_some() => {
+            ("entropy", [x])
+                if x.data_type == DuckdbType::Varchar || x.data_type.integer_range().is_some() =>
+            {
                 let value = filtered(x, &modifiers);
-                Some(format!("sqlbabel_entropy(ARRAY_AGG(CAST({value} AS STRING) IGNORE NULLS))"))
+                Some(format!(
+                    "sqlbabel_entropy(ARRAY_AGG(CAST({value} AS STRING) IGNORE NULLS))"
+                ))
             }
             ("product" | "kurtosis" | "kurtosis_pop" | "skewness" | "mad", [x])
-                if x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some() => {
+                if x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some() =>
+            {
                 let value = filtered(&doubled(&name, x)?, &modifiers);
-                Some(format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), '{name}', 0.5)"))
+                Some(format!(
+                    "sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), '{name}', 0.5)"
+                ))
             }
             ("quantile_cont", [x, q])
                 if (x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some())
-                    && fraction(q).is_some_and(|ratio| ratio != HALF) => {
+                    && fraction(q).is_some_and(|ratio| ratio != HALF) =>
+            {
                 let value = filtered(&doubled(&name, x)?, &modifiers);
-                Some(format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), 'quantile_cont', {})", doubled(&name, q)?.sql))
+                Some(format!(
+                    "sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), 'quantile_cont', {})",
+                    doubled(&name, q)?.sql
+                ))
             }
             _ => None,
         };
