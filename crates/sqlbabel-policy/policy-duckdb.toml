@@ -294,7 +294,7 @@ reason = "DuckDB sorts object keys without specifying the order of equal keys. T
 native_errors = ["DuckDB does not specify the order of repeated keys in json_normalize*"]
 
 [divergences.json_syntax_raise]
-constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid", "node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value", "fn:json_keys", "fn:json_insert", "fn:json_set", "fn:json_replace", "fn:json_remove", "fn:json_pretty", "fn:json_strip_nulls", "fn:json_contains", "fn:json_merge_patch", "fn:json_deep_merge", "fn:json_merge_patch_diff", "fn:json_structure", "fn:json_group_structure", "fn:json_normalize", "fn:json_each", "fn:json_transform", "fn:json_transform_strict", "fn:from_json", "fn:from_json_strict"]
+constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid", "node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value", "fn:json_keys", "fn:json_insert", "fn:json_set", "fn:json_replace", "fn:json_remove", "fn:json_pretty", "fn:json_strip_nulls", "fn:json_contains", "fn:json_merge_patch", "fn:json_deep_merge", "fn:json_merge_patch_diff", "fn:json_structure", "fn:json_group_structure", "fn:json_normalize", "fn:json_each", "fn:json_tree", "fn:json_transform", "fn:json_transform_strict", "fn:from_json", "fn:from_json_strict"]
 replay = "warn"
 default = "allow"
 failure = "loud"

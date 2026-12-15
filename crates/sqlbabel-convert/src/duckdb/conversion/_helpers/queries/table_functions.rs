@@ -11,7 +11,8 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{
 use crate::duckdb::conversion::_helpers::support::scope::{Scope, Site, Source};
 use crate::duckdb::conversion::_helpers::support::text::{interval_sql, quoted, string_literal};
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
+    Payload, field, flag, identifier, list, node_kind, outside, refused, refused_function,
+    understood,
 };
 use crate::duckdb::conversion::constants::{
     GENERATE_ARRAY_LIMIT, JAVASCRIPT_RULE, JSON_ROOT_PATH, JSON_SYNTAX_RAISE_DIVERGENCE,
@@ -68,7 +69,13 @@ pub(crate) fn table_function(
         "unnest" => unnested(&call, &qualifier, site)?,
         "repeat" => repeated(&call, &qualifier, site)?,
         "repeat_row" => repeated_row(&call, &qualifier, site)?,
-        "json_each" => json_each(&call, &qualifier, site)?,
+        "json_each" | "json_tree" => json_rows(&call, &qualifier, site)?,
+        "json_execute_serialized_sql" => {
+            return Err(refused_function(
+                &call.name,
+                "BigQuery cannot execute a serialized DuckDB SQL syntax tree".to_owned(),
+            ));
+        }
         name => {
             return Err(refused(
                 "function",
@@ -80,7 +87,7 @@ pub(crate) fn table_function(
 }
 
 /// Keep every member, including duplicates, and number nodes from the original document root.
-fn json_each(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows, Refusal> {
+fn json_rows(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows, Refusal> {
     plain_call(call)?;
     let args = list(call.function, "args")
         .iter()
@@ -99,14 +106,20 @@ fn json_each(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows, R
         _ => {
             return Err(refused(
                 "function",
-                "json_each converts at the root or a constant top-level member".to_owned(),
+                format!(
+                    "{} converts at the root or a constant top-level member",
+                    call.name
+                ),
             ));
         }
     };
     if doc.data_type != DuckdbType::Json {
         return Err(refused(
             "function",
-            "json_each requires a typed JSON document for conversion".to_owned(),
+            format!(
+                "{} requires a typed JSON document for conversion",
+                call.name
+            ),
         ));
     }
     let _rule = site.log.rule(JAVASCRIPT_RULE);
@@ -116,14 +129,24 @@ fn json_each(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows, R
     let text = DuckdbType::Varchar;
     let id = DuckdbType::Unsigned { bits: 64 };
     Ok(Rows {
-        sql: format!("UNNEST(sqlbabel_json_each({}, {path})) AS {alias}", doc.sql),
+        sql: format!(
+            "UNNEST(sqlbabel_{}({}, {path})) AS {alias}",
+            call.name, doc.sql
+        ),
         columns: vec![
             ("key".to_owned(), text, format!("{alias}.k")),
             ("value".to_owned(), DuckdbType::Json, format!("{alias}.val")),
             ("type".to_owned(), text, format!("{alias}.t")),
             ("atom".to_owned(), DuckdbType::Json, format!("{alias}.atom")),
             ("id".to_owned(), id, format!("CAST({alias}.idx AS INT64)")),
-            ("parent".to_owned(), id, "CAST(NULL AS INT64)".to_owned()),
+            (
+                "parent".to_owned(),
+                id,
+                match call.name.as_str() {
+                    "json_tree" => format!("CAST({alias}.parent_id AS INT64)"),
+                    _ => "CAST(NULL AS INT64)".to_owned(),
+                },
+            ),
             ("fullkey".to_owned(), text, format!("{alias}.full_path")),
             ("path".to_owned(), text, format!("{alias}.base_path")),
         ],

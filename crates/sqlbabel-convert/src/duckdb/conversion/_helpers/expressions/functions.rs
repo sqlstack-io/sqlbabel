@@ -116,6 +116,16 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             "no rule converts a qualified function name".to_owned(),
         ));
     }
+    if matches!(
+        name.as_str(),
+        "json_serialize_sql" | "json_deserialize_sql" | "json_serialize_plan"
+    ) {
+        return Err(refused_function(
+            &name,
+            "BigQuery cannot read or write DuckDB's serialized SQL syntax trees or logical plans"
+                .to_owned(),
+        ));
+    }
     if args.is_empty()
         && let Some(converted) = lambda_call(&name, list(node, "args"), site)
             .or_else(|| sequence_length(&name, list(node, "args"), site))

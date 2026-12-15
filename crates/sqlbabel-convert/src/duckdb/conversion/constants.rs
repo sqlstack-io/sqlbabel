@@ -716,6 +716,7 @@ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
     ("sqlbabel_json_structure", JSON_STRUCTURE_HELPER),
     ("sqlbabel_json_normalize", JSON_NORMALIZE_HELPER),
     ("sqlbabel_json_each", JSON_EACH_HELPER),
+    ("sqlbabel_json_tree", JSON_TREE_HELPER),
     ("sqlbabel_json_transform", JSON_TRANSFORM_HELPER),
     ("sqlbabel_gcd", GCD_HELPER),
     ("sqlbabel_lcm", LCM_HELPER),
@@ -1252,34 +1253,9 @@ const op = 'each';
     include_str!("json/quote.js"),
     include_str!("json/writer.js"),
     r#"
-const nodes = tokens.filter(t => t !== ']' && t !== '}');
-function size(v) {
-  if (v.members) return v.members.reduce((n,p) => n + 1 + size(p[1]),1);
-  if (v.items) return v.items.reduce((n,item) => n + size(item),1);
-  return 1;
-}
-function kind(t) {
-  if (t === '{') return 'OBJECT';
-  if (t === '[') return 'ARRAY';
-  if (t === 'null') return 'NULL';
-  if (t[0] === '"') return 'VARCHAR';
-  if (t === 'true' || t === 'false') return 'BOOLEAN';
-  if (/[.eE]/.test(t) || BigInt(t) > 18446744073709551615n || BigInt(t) < -9223372036854775808n) return 'DOUBLE';
-  return t[0] === '-' ? 'BIGINT' : 'UBIGINT';
-}
-let root = read(0), id = 0;
-if (path !== '$') {
-  id++;
-  const match = (root.members || []).find(([k,v]) => {
-    id++;
-    if (k === path.slice(2)) return true;
-    id += size(v);
-    return false;
-  });
-  if (!match) return [];
-  root = match[1];
-}
-function row(k,v,full) {
+"#,
+    include_str!("json/nodes.js"),
+    r#"function row(k,v,full) {
   const t = kind(nodes[id]), text = write(v,'');
   const atom = v.members || v.items || v === 'null' ? null : text;
   const result = {k, val:text, t, atom, idx:String(id), full_path:full, base_path:path};
@@ -1335,5 +1311,34 @@ else if (v[0] === '"') {
 if (n >= -2147483648 && n <= 2147483647) return {val:String(n)};
 if (strict_mode) throw new Error('Invalid Input Error: Failed to cast value to numerical: ' + write(v,''));
 return {val:null};
+""""#
+);
+
+/// A depth-first walk includes the selected node. Only its parent is NULL.
+const JSON_TREE_HELPER: &str = concat!(
+    r#"CREATE TEMP FUNCTION sqlbabel_json_tree(doc STRING, path STRING) RETURNS ARRAY<STRUCT<k STRING, val STRING, t STRING, atom STRING, idx STRING, parent_id STRING, full_path STRING, base_path STRING>> LANGUAGE js AS r"""
+if (doc === null) return [];
+const op = 'tree';
+"#,
+    include_str!("json/tokens.js"),
+    include_str!("json/scalars.js"),
+    include_str!("json/quote.js"),
+    include_str!("json/writer.js"),
+    include_str!("json/nodes.js"),
+    r#"
+const rows = [];
+function visit(k,v,full,base,parent_id) {
+  const t = kind(nodes[id]), val = write(v,''), idx = String(id++);
+  const atom = v.members || v.items || v === 'null' ? null : val;
+  rows.push({k,val,t,atom,idx,parent_id,full_path:full,base_path:base});
+  if (v.items) v.items.forEach((x,n) => visit(String(n),x,full+'['+n+']',full,idx));
+  if (v.members) for (const [key,x] of v.members) {
+    id++;
+    const part = /^[A-Za-z][A-Za-z0-9_]*$/.test(key) ? key : '"' + key.replace(/["\\]/g,'\\$&') + '"';
+    visit(key,x,full+'.'+part,full,idx);
+  }
+}
+visit(null,root,path,path,null);
+return rows;
 """"#
 );
