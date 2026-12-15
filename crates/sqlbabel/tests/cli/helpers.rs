@@ -9,9 +9,10 @@ use sqlbabel_policy::policy::constants::EVIDENCE_FILE;
 use walkdir::WalkDir;
 
 use crate::test_types::{
-    CommandOutcome, CompareTestCase, ConvertOutcome, CoverageOutcome, DivergenceOutcome,
-    ErrorCheckOutcome, FunctionMacroOutcome, FunctionStdinOutcome, MathsUlpsOutcome, ProjectFile,
-    ProjectOutcome, ProjectTestCase, ReplayCacheOutcome, ReviewOutcome, ReviewedRepository,
+    AggregateChoiceTestCase, CommandOutcome, CompareTestCase, ConvertOutcome, CoverageOutcome,
+    DivergenceOutcome, ErrorCheckOutcome, FunctionMacroOutcome, FunctionStdinOutcome,
+    MathsUlpsOutcome, ProjectFile, ProjectOutcome, ProjectTestCase, ReplayCacheOutcome,
+    ReviewOutcome, ReviewedRepository,
 };
 
 fn repository_root() -> PathBuf {
@@ -242,6 +243,77 @@ pub(crate) fn bigquery_column(sql: &str) -> Result<String, String> {
         .expect("sqlbabel runs");
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("a JSON report");
     assert_eq!(report["converted"], true, "{sql} converts: {report}");
+    reported_column(&report)
+}
+
+/// Checks policy precedence against the default and named translations and returns the allowed report.
+pub(crate) fn aggregate_choice_report(
+    test_case: &AggregateChoiceTestCase,
+    source: &str,
+    direction: &[&str],
+    opposite: &[&str],
+) -> serde_json::Value {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let choice = test_case.choice;
+    let convert = |policy: &str, flags: &[&str]| {
+        std::fs::write(
+            directory.path().join("sqlbabel.toml"),
+            format!("[allow]\n{policy}\n"),
+        )
+        .expect("configuration written");
+        let args = [&["convert", "--json"][..], direction, flags].concat();
+        let (exit, stdout, stderr) = run_with_input(directory.path(), &args, source);
+        let report: serde_json::Value = serde_json::from_str(&stdout).expect(&stderr);
+        (exit, report)
+    };
+    let veto = format!("all = true\n{choice} = false");
+    let strict = convert("", &[]);
+    let allowed = convert(&format!("{choice} = true"), &[]);
+    let description = test_case.description;
+    assert_eq!(
+        strict.0,
+        Some(i32::from(test_case.expected_guard.is_none())),
+        "{description}"
+    );
+    let strict_sql = strict.1["sql"].as_str().unwrap_or_default();
+    assert_eq!(
+        strict_sql.is_empty(),
+        test_case.expected_guard.is_none(),
+        "{description}"
+    );
+    assert!(
+        test_case
+            .expected_guard
+            .is_none_or(|guard| strict_sql.contains(guard)),
+        "{description}"
+    );
+    assert!(strict.1["divergences"][choice].is_null(), "{description}");
+    assert_eq!(allowed.0, Some(0), "{description}");
+    assert!(allowed.1["divergences"][choice].is_array(), "{description}");
+    assert_ne!(strict.1["sql"], allowed.1["sql"], "{description}");
+    for policy in opposite.iter().map(|name| format!("{name} = true")) {
+        assert_eq!(convert(&policy, &[]), strict, "{description}: {policy}");
+    }
+    // A wildcard can change the provenance of other choices without changing the translation.
+    let flag = &["--allow-differences"][..];
+    for (policy, flags, expected) in [
+        ("all = true", &[][..], &allowed),
+        ("", flag, &allowed),
+        (&veto, &[], &strict),
+        (&veto, flag, &allowed),
+    ] {
+        let (exit, report) = convert(policy, flags);
+        assert_eq!(
+            (exit, &report["sql"], &report["divergences"]),
+            (expected.0, &expected.1["sql"], &expected.1["divergences"]),
+            "{description}: {policy} {flags:?}"
+        );
+    }
+    allowed.1
+}
+
+/// Runs the reported SQL and any helper macros in a fresh DuckDB session.
+pub(crate) fn reported_column(report: &serde_json::Value) -> Result<String, String> {
     let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
     connection
         .execute_batch("SET TimeZone = 'UTC'")

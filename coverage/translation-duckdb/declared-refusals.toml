@@ -3,6 +3,33 @@
 # reviewer signs it off in reviews/results.toml.
 
 [[declared]]
+id = "named-match-null-list"
+divergence = "null_list_raise"
+reason = "A named regexp_extract_all on NULL returns a NULL list of structs. BigQuery would return an empty array to the caller, so the converted query raises instead."
+statements = [
+  "translation/functions/regular-expressions.regexp-extract-all.toml#t010_null",
+  "translation/functions/text.regexp-extract-all.toml#t010_null",
+]
+
+[[declared]]
+id = "fixed-format-nan-sign"
+divergence = "nan_sign_raise"
+reason = "DuckDB prints nan or -nan according to the sign bit. BigQuery cannot expose that bit, so the converted fixed-point format and printf calls raise for NaN instead of dropping a possible minus sign."
+statements = [
+  "translation/functions/text.format.toml#t009_boundary",
+  "translation/functions/text.printf.toml#t008_boundary",
+]
+
+[[declared]]
+id = "zoned-day-bucket-range"
+divergence = "temporal_range_raise"
+reason = "BigQuery cannot represent negative infinity or the New York local date before year 1. The converted daily time_bucket raises on those inputs rather than returning a different instant."
+statements = [
+  "translation/functions/timestamptz.time-bucket.toml#t008_boundary",
+  "translation/functions/timestamptz.time-bucket.toml#t009_boundary",
+]
+
+[[declared]]
 id = "float-raise"
 divergence = "float_raise"
 reason = "BigQuery raises on a FLOAT64 overflow and on an argument outside a function's domain, where DuckDB returns an infinity or NaN; the converted SQL is BigQuery's own expression, which raises there rather than return another value."

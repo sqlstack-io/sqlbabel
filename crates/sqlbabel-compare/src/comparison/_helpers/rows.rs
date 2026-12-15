@@ -137,6 +137,9 @@ pub(crate) fn values_match(
             (*limit).max(u64::from(rules.float64_ulps))
         });
     match (expected, actual) {
+        (CanonicalValue::Float64(left), CanonicalValue::Float32(right)) => {
+            *left == f64::from(f32::from_bits(*right)).to_bits()
+        }
         (CanonicalValue::Float32(left), CanonicalValue::Float32(right))
             if rules.float32_ulps > 0 =>
         {

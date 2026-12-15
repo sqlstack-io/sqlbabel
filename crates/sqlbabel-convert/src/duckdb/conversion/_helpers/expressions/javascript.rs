@@ -7,12 +7,16 @@ use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::support::guards::doubled;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
-use crate::duckdb::conversion::constants::{BIGINT_BITS, JAVASCRIPT_RULE, UINT_BITS};
+use crate::duckdb::conversion::constants::{
+    BIGINT_BITS, INT64_RAISE_DIVERGENCE, JAVASCRIPT_RULE, UINT_BITS,
+};
 use crate::duckdb::conversion::models::{DuckdbType, Emitted};
 
 /// What a function's arguments must be for its JavaScript port to take them.
 #[derive(Clone, Copy)]
 enum Arguments {
+    /// Two INTEGER operands for a HUGEINT binomial coefficient.
+    Binomial,
     /// Two integers DuckDB binds to the function's BIGINT overload.
     Integers,
     /// Two texts.
@@ -32,6 +36,7 @@ pub(crate) fn javascript_function(
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
     let (helper, arguments, result) = match name {
+        "binom" => ("sqlbabel_binom", Arguments::Binomial, DuckdbType::Hugeint),
         "gcd" | "greatest_common_divisor" => {
             ("sqlbabel_gcd", Arguments::Integers, DuckdbType::BIGINT)
         }
@@ -79,6 +84,15 @@ fn called(
     let mut written: Vec<String> = Vec::with_capacity(3);
     for (position, argument) in args.iter().enumerate() {
         let wanted = match (arguments, position) {
+            (Arguments::Binomial, 0 | 1) => {
+                argument.data_type == DuckdbType::Null
+                    || argument
+                        .data_type
+                        .integer_range()
+                        .is_some_and(|(low, high)| {
+                            low >= i128::from(i32::MIN) && high <= i128::from(i32::MAX)
+                        })
+            }
             (Arguments::Integers, 0 | 1) => binds_bigint(argument.data_type),
             (Arguments::Texts | Arguments::TextsAndCutoff, 0 | 1) => {
                 matches!(argument.data_type, DuckdbType::Varchar | DuckdbType::Null)
@@ -114,6 +128,9 @@ fn called(
         _ => return Err(arity(name, args.len())),
     }
     let _rule = site.log.rule(JAVASCRIPT_RULE);
+    if matches!(arguments, Arguments::Binomial) {
+        site.log.divergence(INT64_RAISE_DIVERGENCE, name);
+    }
     Ok(computed(
         format!("{helper}({})", written.join(", ")),
         result,

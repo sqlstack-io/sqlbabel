@@ -17,7 +17,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, outside_function, refused, refused_function,
     understood,
 };
-use crate::duckdb::conversion::constants::STRUCT_RULE;
+use crate::duckdb::conversion::constants::{STRUCT_RULE, TEXT_RAISE_DIVERGENCE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, Field};
 
 /// The function reading a field by its 1-based position in any STRUCT, named or not.
@@ -189,6 +189,11 @@ pub(crate) fn struct_function(
         }
         ("struct_extract" | "struct_extract_at", [x, key]) => member(name, x, key, site),
         ("struct_concat", args) => concatenated(name, args, site),
+        ("remap_struct", [x, template, mapping, fallback])
+            if is_null(template) && is_null(fallback) =>
+        {
+            remapped(x, template, mapping, site)
+        }
         ("struct_keys", [x]) => keys(name, x, site),
         ("struct_values", [x]) => values(name, x, site),
         ("struct_contains" | "struct_position", [x, needle]) => searched(name, x, needle, site),
@@ -200,6 +205,52 @@ pub(crate) fn struct_function(
         _ => return None,
     };
     Some(converted)
+}
+
+/// A bijective identity mapping may still put the fields into a different order.
+fn remapped(
+    x: &Emitted,
+    template: &Emitted,
+    mapping: &Emitted,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(STRUCT_RULE);
+    let sources = readable_fields("remap_struct", x)?;
+    let keys = readable_fields("remap_struct", mapping)?;
+    let invalid = || {
+        outside_function(
+            "remap_struct",
+            "only a permutation of the same named fields with an identity mapping converts"
+                .to_owned(),
+        )
+    };
+    if template.fields.is_empty()
+        || template.fields.len() != sources.len()
+        || keys.len() != sources.len()
+    {
+        return Err(invalid());
+    }
+    let mut fields: Vec<(String, Emitted)> = Vec::new();
+    for target in &template.fields {
+        let source = sources
+            .iter()
+            .find(|(key, value)| key == &target.name && value.data_type == target.data_type)
+            .ok_or_else(invalid)?;
+        if !keys
+            .iter()
+            .any(|(key, value)| key == &target.name && known_text(value) == Some(key.as_str()))
+        {
+            return Err(invalid());
+        }
+        fields.push(source.clone());
+    }
+    let mut result = built("remap_struct", fields)?;
+    if !never_null(x, site) {
+        result.sql = format!("IF({} IS NULL, NULL, {})", x.operand(), result.sql);
+        result.constant = None;
+        result.list_null = crate::duckdb::conversion::models::ListNull::Unknown;
+    }
+    Ok(result)
 }
 
 /// The fields of `x` as `(name, value)` pairs that read them, known where `x` is; refused for a value no SQL reads the fields of.
@@ -428,6 +479,27 @@ pub(crate) fn struct_cast(
         null.constant = Some(Constant::Null);
         null.fields = fields;
         return Ok(null);
+    }
+    if !try_cast
+        && value.data_type == DuckdbType::Varchar
+        && let [(name, data_type)] = targets.as_slice()
+        && *data_type == DuckdbType::INTEGER
+        && !name.is_empty()
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    {
+        site.log.divergence(TEXT_RAISE_DIVERGENCE, "cast");
+        let sql = format!(
+            r"WITH(t AS {}, n AS SAFE_CAST(REGEXP_EXTRACT(t, r'^\{{ *{name} *: *(-?[0-9]+) *\}}$') AS INT64), IF(t IS NULL, NULL, IF(n BETWEEN -2147483648 AND 2147483647, STRUCT(n AS {}), ERROR('Invalid struct text'))))",
+            value.sql,
+            quoted(name)
+        );
+        let mut result = computed(sql, DuckdbType::Struct, true);
+        result.fields.push(Field {
+            name: name.clone(),
+            data_type: *data_type,
+            sql: format!("({}).{}", result.sql, quoted(name)),
+        });
+        return Ok(result);
     }
     let sources = readable_fields("cast", &value)?;
     let aligned = sources.len() == targets.len()

@@ -84,7 +84,7 @@ fn keeps_leaf_kind(node: &Value) -> bool {
     match node_kind(node) {
         Some((
             "column" | "paren" | "annotated" | "subquery" | "cast" | "case" | "if_func"
-            | "within_group",
+            | "within_group" | "j_s_o_n_extract" | "subscript",
             _,
         )) => true,
         Some((CALL_KIND | AGGREGATE_CALL_KIND, payload)) => LEAF_KIND_CALLS

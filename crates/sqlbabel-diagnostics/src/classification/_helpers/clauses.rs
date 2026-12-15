@@ -241,13 +241,16 @@ fn join_constructs(join: &Join) -> Vec<Construct> {
         first_last_alias: _,
         using_alias,
         span: _,
-        nearest_by: _,
+        nearest_by,
         by_type: _,
     } = join;
     let mut constructs = vec![Construct::new(
         ConstructFamily::Join,
         snake_case(&format!("{kind:?}")),
     )];
+    if nearest_by.is_some() {
+        constructs.push(Construct::new(ConstructFamily::Node, "nearest_join"));
+    }
     let names = present(&[
         (!using.is_empty(), "join_using"),
         (join_hint.is_some(), "join_hint"),

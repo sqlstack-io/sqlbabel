@@ -1,7 +1,7 @@
 //! `replay_reading_clock`: run a clock case's SQL in a fresh DuckDB, reading DuckDB's clock in separate statements just before and after it.
 
+use crate::replay::_helpers::query::query;
 use duckdb::Connection;
-use sqlbabel_compare::values::models::ResultSet;
 
 use crate::replay::constants::CLOCK_READING_SQL;
 use crate::replay::models::{ClockedReplay, ReplaySettings};
@@ -30,16 +30,10 @@ pub fn replay_reading_clock(
             .map_err(|error| format!("reading DuckDB's clock failed: {error}"))
     };
     let before_micros = reading()?;
-    let mut statement = connection.prepare(sql).map_err(|error| error.to_string())?;
-    let arrow = statement
-        .query_arrow([])
-        .map_err(|error| error.to_string())?;
-    let schema = arrow.get_schema();
-    let batches: Vec<arrow::record_batch::RecordBatch> = arrow.collect();
-    drop(statement);
+    let rows = query(&connection, sql)?;
     let after_micros = reading()?;
     Ok(ClockedReplay {
-        rows: ResultSet { schema, batches },
+        rows,
         before_micros,
         after_micros,
     })
