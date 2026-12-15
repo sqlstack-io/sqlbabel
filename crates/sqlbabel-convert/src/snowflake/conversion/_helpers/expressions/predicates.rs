@@ -22,7 +22,8 @@ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    Payload, field, flag, list, node_construct, node_kind, payload_object, require_understood,
+    Payload, field, flag, identifier_name, list, node_construct, node_kind, payload_object,
+    require_understood,
 };
 use crate::snowflake::conversion::constants::{
     BETWEEN, EXISTS, IN_LIST, IN_SUBQUERY, IS_NULL, NOT_IN_SUBQUERY, TUPLE_IN_MINIMUM_VALUES,
@@ -246,6 +247,56 @@ fn tuple_items(tuple: &Value, site: Site<'_>) -> Result<Vec<Emitted>, Refusal> {
         .collect()
 }
 
+/// Two probes of the same subquery joined by OR. The session tree has no source positions.
+pub(crate) fn paired_not_in(node: &Value) -> bool {
+    fn unwrapped(mut node: &Value) -> Option<(&str, &Value)> {
+        loop {
+            match node_kind(node)? {
+                ("alias" | "paren" | "annotated", payload) => node = payload.get("this")?,
+                other => return Some(other),
+            }
+        }
+    }
+    fn excluded(node: &Value) -> Option<&Value> {
+        let ("in", payload) = unwrapped(node)? else {
+            return None;
+        };
+        if !flag(payload.as_object()?, "not") {
+            return None;
+        }
+        payload.get("query").filter(|query| !query.is_null())
+    }
+    let Some(("or", pair)) = unwrapped(node) else {
+        return false;
+    };
+    pair.get("left")
+        .and_then(excluded)
+        .zip(pair.get("right").and_then(excluded))
+        .is_some_and(|(left, right)| same_subquery(left, right))
+}
+
+/// Compare identifier spellings as Snowflake resolves them, without folding string literals.
+fn same_subquery(left: &Value, right: &Value) -> bool {
+    match (left, right) {
+        (Value::Object(a), Value::Object(b)) => {
+            if a.keys()
+                .chain(b.keys())
+                .all(|key| matches!(key.as_str(), "name" | "quoted"))
+                && let (Some(x), Some(y)) = (identifier_name(left), identifier_name(right))
+            {
+                return x == y;
+            }
+            a.len() == b.len()
+                && a.iter()
+                    .all(|(key, value)| b.get(key).is_some_and(|other| same_subquery(value, other)))
+        }
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(x, y)| same_subquery(x, y))
+        }
+        _ => left == right,
+    }
+}
+
 fn in_subquery(
     value: Emitted,
     (query, negated): (&Value, bool),
@@ -281,8 +332,8 @@ fn in_subquery(
     if negated && !site.placement.filter && !column.not_null {
         return Err(outside_conditions(
             construct,
-            "NOT IN with a subquery outside a WHERE condition, which Snowflake rejects (error 2031) \
-             unless it proves the subquery holds no NULL"
+            "NOT IN outside WHERE or paired with another NOT IN by OR needs a subquery proven \
+             to hold no NULL, because Snowflake can reject it with error 2031"
                 .to_owned(),
         ));
     }

@@ -2,6 +2,81 @@ use crate::helpers::{convert_outcome, converted_run_error, run_convert};
 use crate::test_types::{ConvertTestCase, RunErrorTestCase};
 
 #[test]
+fn given_paired_not_in_when_converting_then_only_proven_conditions_pass() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "Snowflake can reject two probes of a nullable column even in WHERE",
+            sql: "SELECT order_id FROM orders WHERE (order_id NOT IN (SELECT order_id FROM orders)) \
+                  OR quantity NOT IN (SELECT ORDER_ID FROM ORDERS)",
+            flags: &["--project", "tests/cli/fixtures/integer_orders"],
+            mention: "2031",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "filtering the subquery does not prevent error 2031",
+            sql: "SELECT order_id FROM orders WHERE order_id NOT IN (SELECT order_id FROM orders WHERE order_id IS NOT NULL) \
+                  OR quantity NOT IN (SELECT order_id FROM orders WHERE order_id IS NOT NULL)",
+            flags: &["--project", "tests/cli/fixtures/integer_orders"],
+            mention: "2031",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "Snowflake projects FALSE instead of NULL for (NULL,1), (NULL,NULL) and (1,NULL)",
+            sql: "WITH ids AS (SELECT column1::NUMBER(10,0) AS id FROM VALUES (1),(1)) \
+                  SELECT (order_id NOT IN (SELECT id FROM ids) OR quantity NOT IN (SELECT id FROM ids)) AS v FROM orders",
+            flags: &["--project", "tests/cli/fixtures/integer_orders"],
+            mention: "FALSE",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "CASE WHEN takes the same branch for FALSE and NULL",
+            sql: "WITH ids AS (SELECT column1::NUMBER(10,0) AS id FROM VALUES (1),(1)) \
+                  SELECT CASE WHEN order_id NOT IN (SELECT id FROM ids) OR quantity NOT IN (SELECT id FROM ids) THEN 1 ELSE 0 END AS v FROM orders",
+            flags: &["--project", "tests/cli/fixtures/integer_orders"],
+            mention: "",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "WHERE keeps two probes of a proven non-null set",
+            sql: "WITH ids AS (SELECT column1::NUMBER(10,0) AS id FROM VALUES (1),(1)) \
+                  SELECT order_id FROM orders WHERE order_id NOT IN (SELECT id FROM ids) OR quantity NOT IN (SELECT id FROM ids)",
+            flags: &["--project", "tests/cli/fixtures/integer_orders"],
+            mention: "",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "one NOT IN in WHERE still converts",
+            sql: "SELECT order_id FROM orders WHERE order_id NOT IN (SELECT quantity FROM orders)",
+            flags: &["--project", "tests/cli/fixtures/integer_orders"],
+            mention: "",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "the guard does not combine different subqueries",
+            sql: "SELECT order_id FROM orders WHERE order_id NOT IN (SELECT quantity FROM orders) OR quantity NOT IN (SELECT order_id FROM orders)",
+            flags: &["--project", "tests/cli/fixtures/integer_orders"],
+            mention: "",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "two positive membership tests still convert",
+            sql: "SELECT order_id FROM orders WHERE order_id IN (SELECT quantity FROM orders) OR quantity IN (SELECT quantity FROM orders)",
+            flags: &["--project", "tests/cli/fixtures/integer_orders"],
+            mention: "",
+            expected_outcome: convert_outcome(0, true),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_tuple_in_calling_a_volatile_function_when_converting_then_it_is_refused() {
     let test_cases = [ConvertTestCase {
         description: "a tuple IN whose values call a volatile function refuses: each item would call it again",

@@ -242,7 +242,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NOT_IN_SUBQUERY,
         constructs: &["node:in"],
-        conditions: "NOT IN with a one-column subquery, a set operation only when every branch has a FROM (recordings show NOT IN (SELECT 1 UNION ALL SELECT NULL) keeping rows, as if the NULL were absent, while branches reading relations and derived tables follow SQL's rules), in a WHERE condition outside any call, or elsewhere when the subquery's column is proven to hold no NULL: VALUES rows of non-NULL text or number literals, read through casts, plain projections and filters without joins or grouping (otherwise Snowflake raises error 2031 in a projection, as recorded): NULL when the operand is NULL or the subquery holds a NULL and no match, false on a match, true otherwise; true for an empty subquery.",
+        conditions: "NOT IN with a one-column subquery, a set operation only when every branch has a FROM (recordings show NOT IN (SELECT 1 UNION ALL SELECT NULL) keeping rows, as if the NULL were absent, while branches reading relations and derived tables follow SQL's rules). Outside a WHERE condition or inside a call, the subquery's column must be proven to hold no NULL: VALUES rows of non-NULL text or number literals, read through casts, plain projections and filters without joins or grouping. Two NOT IN probes of the same subquery joined by OR need that proof even in WHERE (Snowflake error 2031), and cannot be projected directly because Snowflake can return FALSE instead of NULL. A single probe returns NULL when the operand is NULL or the subquery holds a NULL and no match, false on a match, true otherwise; true for an empty subquery.",
         failures: &[],
     },
     RuleSpec {
