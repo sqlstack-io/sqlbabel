@@ -3,8 +3,8 @@
 use duckdb::Connection;
 use serde_json::{Value, json};
 
-use crate::bigquery::reverse::constants::{PICKS_SKIPPING_NULL, ROW_PICKS};
 use crate::replay::constants::{MEMBERS_FUNCTION, SELECT_ITEMS};
+use crate::reverse::constants::{PICKS_SKIPPING_NULL, ROW_PICKS};
 
 /// `sql` with each result column that is a bare `first`, `last`, `arbitrary` or `any_value` call listing the values it may return: every value of the group for the first three, the values that are not NULL for `any_value`; never run.
 pub(crate) fn source_members(sql: &str) -> Result<String, String> {

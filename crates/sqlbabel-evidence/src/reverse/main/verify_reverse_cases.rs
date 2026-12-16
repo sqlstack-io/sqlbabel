@@ -1,4 +1,4 @@
-//! `verify_reverse_cases`: every DuckDB case's verdict, DuckDB's rows for its source SQL judged against BigQuery's recording of its conversion.
+//! `verify_reverse_cases`: every DuckDB case's verdict, DuckDB's rows for its source SQL judged against the target's recording of its conversion.
 
 use std::collections::BTreeSet;
 
@@ -7,16 +7,20 @@ use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use sqlbabel_diagnostics::provenance::main::merge_provenance::merge_provenance;
 
 use crate::audit::constants::EFFECT_RECEIPT_SUFFIX;
-use crate::bigquery::reverse::_helpers::reverse_judge::reverse_judge;
 use crate::cases::models::CaseRole;
 use crate::errors::EvidenceError;
 use crate::results::main::recorded_hashes::recorded_hashes;
+use crate::reverse::_helpers::reverse_judge::reverse_judge;
+use crate::reverse::types::ReverseTarget;
 use crate::verify::main::case_comparator::case_comparator;
 use crate::verify::main::claim_verdicts::claim_verdicts;
 use crate::verify::models::{CaseVerdict, Verdict, VerifyInputs, VerifyReport};
 
-/// Replays each case's DuckDB source and compares BigQuery's recording of its conversion; the replay cache, audit results and failure modes are not read.
-pub fn verify_reverse_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, EvidenceError> {
+/// Replays each case's DuckDB source and compares the target's recording of its conversion; the replay cache, audit results and failure modes are not read.
+pub fn verify_reverse_cases(
+    target: &dyn ReverseTarget,
+    inputs: VerifyInputs<'_>,
+) -> Result<VerifyReport, EvidenceError> {
     let VerifyInputs {
         cases,
         results,
@@ -30,7 +34,12 @@ pub fn verify_reverse_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, Ev
         .par_iter()
         .filter(|case| !matches!(case.role, CaseRole::EquivalenceCanonical { .. }))
         .map(|case| {
-            let judged = reverse_judge(case, (results, session_defaults), policy, converter);
+            let judged = reverse_judge(
+                (target, policy),
+                case,
+                (results, session_defaults),
+                converter,
+            );
             (judged, case)
         })
         .collect();

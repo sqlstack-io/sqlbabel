@@ -7,12 +7,13 @@ use serde_json::json;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 
 use crate::bigquery::journal::main::import_bigquery_journal::import_bigquery_journal;
-use crate::bigquery::reverse::main::verify_reverse_cases::verify_reverse_cases;
-use crate::bigquery::reverse::main::write_reverse_pending::write_reverse_pending;
+use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
 use crate::bigquery::reverse::tests::test_types::{FixedConversion, FixedEffect};
 use crate::cases::main::load_cases::load_cases;
 use crate::pending::models::PendingCase;
 use crate::results::main::content_sha256::content_sha256;
+use crate::reverse::main::verify_reverse_cases::verify_reverse_cases;
+use crate::reverse::main::write_reverse_pending::write_reverse_pending;
 use crate::verify::models::{CaseVerdict, Verdict, VerifyInputs};
 
 /// One DuckDB case reading BIGINT `x1`, its query as given, expecting `expected` when set.
@@ -55,8 +56,13 @@ pub(crate) fn reverse_verdict(
     let cases = load_cases(&root.join("cases"), &policy).expect("cases load");
     let (results, pending) = (root.join("results"), root.join("pending"));
     std::fs::create_dir_all(&results).expect("results directory");
-    write_reverse_pending(&cases, recorded, (&results, &pending), "v2.0.0")
-        .expect("pending written");
+    write_reverse_pending(
+        &cases,
+        (bigquery_evidence(), recorded),
+        (&results, &pending),
+        "v2.0.0",
+    )
+    .expect("pending written");
     let pending_case = only_pending(&pending);
     answer.into_iter().for_each(|mut line| {
         line["key"] = json!(pending_case.case_reference);
@@ -69,17 +75,20 @@ pub(crate) fn reverse_verdict(
         import_bigquery_journal(&[journal], (&pending, &results), "BigQuery")
             .expect("the journal imports");
     });
-    let report = verify_reverse_cases(VerifyInputs {
-        cases: &cases,
-        results: &results,
-        policy: &policy,
-        converter: verified,
-        claims: &[],
-        failure_modes: &BTreeMap::new(),
-        audit_results: None,
-        session_defaults: None,
-        replay_cache: None,
-    })
+    let report = verify_reverse_cases(
+        bigquery_evidence(),
+        VerifyInputs {
+            cases: &cases,
+            results: &results,
+            policy: &policy,
+            converter: verified,
+            claims: &[],
+            failure_modes: &BTreeMap::new(),
+            audit_results: None,
+            session_defaults: None,
+            replay_cache: None,
+        },
+    )
     .expect("verify runs");
     let verdict = report.cases.into_iter().next().expect("one verdict");
     (verdict, report.unreferenced_results, pending_case)
@@ -209,8 +218,13 @@ pub(crate) fn effect_verdict(
     let cases = load_cases(&root.join("cases"), &policy).expect("cases load");
     let (results, pending) = (root.join("results"), root.join("pending"));
     std::fs::create_dir_all(&results).expect("results directory");
-    write_reverse_pending(&cases, recorded, (&results, &pending), "v2.0.0")
-        .expect("pending written");
+    write_reverse_pending(
+        &cases,
+        (bigquery_evidence(), recorded),
+        (&results, &pending),
+        "v2.0.0",
+    )
+    .expect("pending written");
     let case = only_pending(&pending);
     answer.into_iter().for_each(|mut line| {
         line["key"] = json!(case.case_reference);
@@ -223,17 +237,20 @@ pub(crate) fn effect_verdict(
         import_bigquery_journal(&[journal], (&pending, &results), "BigQuery")
             .expect("the journal imports");
     });
-    let report = verify_reverse_cases(VerifyInputs {
-        cases: &cases,
-        results: &results,
-        policy: &policy,
-        converter: verified,
-        claims: &[],
-        failure_modes: &BTreeMap::new(),
-        audit_results: None,
-        session_defaults: None,
-        replay_cache: None,
-    })
+    let report = verify_reverse_cases(
+        bigquery_evidence(),
+        VerifyInputs {
+            cases: &cases,
+            results: &results,
+            policy: &policy,
+            converter: verified,
+            claims: &[],
+            failure_modes: &BTreeMap::new(),
+            audit_results: None,
+            session_defaults: None,
+            replay_cache: None,
+        },
+    )
     .expect("verify runs");
     let verdict = report.cases.first().expect("one verdict");
     (tag(&verdict.verdict), report.unreferenced_results.len())
@@ -246,5 +263,5 @@ pub(crate) fn script(conversion: &FixedConversion) -> String {
         .iter()
         .map(|sql| (*sql).to_owned())
         .collect();
-    crate::bigquery::reverse::_helpers::reverse_result_key::recorded_script(&setup, conversion.sql)
+    crate::bigquery::reverse::_helpers::target::recorded_script(&setup, conversion.sql)
 }
