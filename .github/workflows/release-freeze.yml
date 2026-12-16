@@ -19,11 +19,11 @@ jobs:
     runs-on: ubuntu-24.04
     if: ${{ github.event_name == 'merge_group' && vars.CHIO_DELIVERY_APP_ID != '' }}
     steps:
-      # The scripts run from main's tree, not the queued pull requests' changes, as they hold the
-      # delivery token; the full fetch still brings the group's commits.
+      # Run the scripts from the target branch. The group's base SHA may already include queued
+      # changes. The full fetch also brings the group's commits without checking them out.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.merge_group.base_sha }}
+          ref: ${{ github.event.merge_group.base_ref }}
           fetch-depth: 0
           filter: blob:none
 
