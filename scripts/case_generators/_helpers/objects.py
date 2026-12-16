@@ -269,6 +269,12 @@ def typed_divergence(*, source: str, read: str, wrapper: str | None = None) -> s
     """The divergence a typed read raises: FLOAT text at the root, typed reads, or values."""
     if (source, read) in FLOAT_TEXT_TYPED_READS and wrapper not in ELEMENT_TYPED_WRAPPERS:
         return FLOAT_TEXT
+    if (
+        wrapper is not None
+        and wrapper not in ELEMENT_TYPED_WRAPPERS
+        and read in RAISING_TYPED_READS
+    ):
+        return None
     if wrapper is not None and read == TYPE_PROJECTION and source in CONVERTED_TYPED_SOURCES:
         return None
     if source in RAISING_TYPED_SOURCES or (

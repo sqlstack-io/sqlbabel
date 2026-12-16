@@ -144,6 +144,17 @@ pub const INVALID_REGULAR_EXPRESSION: SnowflakeCode = SnowflakeCode {
     sqlstate: "2201B",
 };
 
+/// A non-nullable structured map cannot accept a NULL value.
+pub const NULL_MAP_VALUE: SnowflakeCode = SnowflakeCode {
+    errno: 220_002,
+    sqlstate: "22000",
+};
+/// Invalid entries in a structured map.
+pub const MAP_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::InvalidArgument,
+    snowflake: &[OBJECT_KEY_EXISTS, NULL_MAP_VALUE],
+}];
+
 /// The object already holds the key.
 pub const OBJECT_KEY_EXISTS: SnowflakeCode = SnowflakeCode {
     errno: 100_103,
@@ -264,6 +275,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (STRING_TOO_LONG, ErrorKind::StringTooLong),
     (NOT_AN_ARRAY_ARGUMENT, ErrorKind::InvalidArgument),
     (OBJECT_KEY_EXISTS, ErrorKind::InvalidArgument),
+    (NULL_MAP_VALUE, ErrorKind::InvalidArgument),
     (INVALID_CHARACTER_CODE, ErrorKind::InvalidArgument),
     (INVALID_REGULAR_EXPRESSION, ErrorKind::InvalidArgument),
     (INVALID_UTF8, ErrorKind::InvalidArgument),

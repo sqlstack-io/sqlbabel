@@ -466,6 +466,28 @@ pub const VARIANT_INSPECT: &str = "rule.variant_inspect";
 pub const VARIANT_CAST: &str = "rule.variant_cast";
 /// A direct scalar read of a structured JSON cast.
 pub const STRUCTURED_READ: &str = "rule.structured_read";
+/// Structured cast and read sites.
+pub(crate) const STRUCTURED_CONSTRUCTS: &[&str] = &[
+    "node:cast",
+    "node:subscript",
+    "node:j_s_o_n_extract",
+    "fn:ARRAY_SIZE",
+    "fn:MAP_SIZE",
+];
+/// Maps of text keys and whole numbers.
+pub(crate) const MAP_RULE: &str = "rule.map_operations";
+/// Operations on constructed maps.
+pub(crate) const MAP_CONSTRUCTS: &[&str] = &[
+    "fn:MAP_SIZE",
+    "fn:MAP_CONSTRUCT",
+    "fn:MAP_CAT",
+    "fn:MAP_KEYS",
+    "fn:MAP_ENTRIES",
+    "fn:MAP_CONTAINS_KEY",
+    "fn:MAP_INSERT",
+    "fn:MAP_DELETE",
+    "fn:MAP_PICK",
+];
 /// TO_VARCHAR of a VARIANT.
 pub const VARIANT_TO_VARCHAR: &str = "rule.variant_to_varchar";
 /// The one text function recordings show writing a VARIANT.
@@ -545,6 +567,18 @@ pub const ARRAY_EXCEPT_RULE: &str = "rule.array_except";
 pub const TO_VARIANT_RULE: &str = "rule.to_variant";
 /// IS_OBJECT, IS_ARRAY and IS_BOOLEAN.
 pub const VARIANT_KIND_RULE: &str = "rule.variant_kind";
+/// Predicates that inspect ordinary VARIANT kinds.
+pub(crate) const VARIANT_KIND_CONSTRUCTS: &[&str] = &[
+    "fn:IS_OBJECT",
+    "fn:IS_ARRAY",
+    "fn:IS_BOOLEAN",
+    "fn:IS_DECIMAL",
+    "fn:IS_INTEGER",
+    "fn:IS_CHAR",
+    "fn:IS_VARCHAR",
+    "fn:IS_DOUBLE",
+    "fn:IS_REAL",
+];
 /// IS_DATE, IS_TIME, IS_TIMESTAMP_* and IS_BINARY.
 pub const VARIANT_TYPED_CHECK: &str = "rule.variant_typed_check";
 /// The one column of the parameter row of a function without parameters.
@@ -552,7 +586,8 @@ pub const NO_PARAMETERS_COLUMN: &str = "\"__sqlbabel_no_parameters\"";
 /// A project table function in FROM.
 pub const PROJECT_TABLE_FUNCTION: &str = "rule.project_table_function";
 /// The IS_ functions asking whether a VARIANT holds a typed value.
-pub const TYPED_CHECKS: [&str; 6] = [
+pub const TYPED_CHECKS: [&str; 7] = [
+    "IS_DATE_VALUE",
     "IS_DATE",
     "IS_TIME",
     "IS_TIMESTAMP_NTZ",

@@ -223,6 +223,11 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             SnowflakeType::Varchar,
         ));
     }
+    if let [value] = arguments
+        && let Some(result) = super::variants::direct_kind(&name, value, site)?
+    {
+        return Ok(result);
+    }
     match (name.as_str(), arguments) {
         ("NULLIF", [left, right]) => nullif(left, right, site),
         ("LTRIM" | "RTRIM", [text, rest @ ..]) if rest.len() <= 1 => {
@@ -439,6 +444,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("GET" | "GET_PATH" | "GET_IGNORE_CASE", parts) => {
             variant_get(&name, parts, &construct, site)
         }
+        ("MAP_SIZE" | "MAP_ENTRIES" | "MAP_KEYS" | "MAP_CONTAINS_KEY", parts) => {
+            super::maps::read(&name, parts, &construct, site)
+        }
         ("OBJECT_DELETE", parts) => object_delete(parts, &construct, site),
         (
             "OBJECT_PICK"
@@ -464,9 +472,16 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "AS_DOUBLE"
             | "AS_REAL"
             | "AS_INTEGER"
+            | "AS_DECIMAL"
+            | "AS_NUMBER"
+            | "IS_DOUBLE"
+            | "IS_REAL"
+            | "IS_CHAR"
+            | "IS_VARCHAR"
             | "IS_OBJECT"
             | "IS_ARRAY"
             | "IS_BOOLEAN"
+            | "IS_DATE_VALUE"
             | "IS_DATE"
             | "IS_TIME"
             | "IS_TIMESTAMP_NTZ"

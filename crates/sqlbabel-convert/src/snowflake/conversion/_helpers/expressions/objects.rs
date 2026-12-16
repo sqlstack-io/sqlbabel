@@ -364,7 +364,11 @@ pub(crate) fn text_literal(
     }
 }
 
-fn boolean_literal(node: &Value, construct: &Construct, site: Site<'_>) -> Result<bool, Refusal> {
+pub(super) fn boolean_literal(
+    node: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<bool, Refusal> {
     let emitted = convert_expression(node, site)?;
     match emitted.sql.to_ascii_uppercase().as_str() {
         "TRUE" => Ok(true),

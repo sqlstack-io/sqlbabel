@@ -2,7 +2,9 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::arrays::main::json_array_written::json_array_written;
+use sqlbabel_blocks::blocks::constants::NUMBER_RANGE_MESSAGE;
 use sqlbabel_blocks::blocks::main::cast::cast;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::{
     DOUBLE_LEAST_NORMAL, JSON_EXPONENT_NUMBER_PATTERN, JSON_FIDELITY, VARIANT_TYPED_VALUES,
 };
@@ -23,7 +25,10 @@ use sqlbabel_blocks::variants::main::json_object_keys::json_object_keys;
 use sqlbabel_blocks::variants::main::json_object_pick::json_object_pick;
 use sqlbabel_blocks::variants::main::json_split::json_split;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::failures::constants::NUMBER_OUT_OF_RANGE;
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::arrays::array_function;
@@ -53,11 +58,74 @@ use crate::snowflake::conversion::constants::{
     ARRAY_AGG_RULE, ARRAY_APPEND_RULE, ARRAY_CAT_RULE, ARRAY_COMPACT_RULE,
     ARRAY_CONSTRUCT_COMPACT_RULE, ARRAY_CONSTRUCT_NAME, ARRAY_CONSTRUCT_RULE, ARRAY_CONTAINS_RULE,
     ARRAY_EXCEPT_RULE, ARRAY_POSITION_RULE, ARRAY_POSITION_TYPE, ARRAY_SIZE_RULE,
-    ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, FUNCTION_KIND,
+    ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, DATE_NAME, FUNCTION_KIND,
     OBJECT_KEYS_RULE, OBJECT_PICK_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS,
-    SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS, VARIANT_KIND_RULE,
-    VARIANT_KINDS, VARIANT_TYPED_CHECK,
+    SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS, VARCHAR_NAME,
+    VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
 };
+
+/// Inspect a column before casting it to JSON would erase its Snowflake type.
+pub(crate) fn direct_kind(
+    name: &str,
+    value: &Value,
+    site: Site<'_>,
+) -> Result<Option<Emitted>, Refusal> {
+    let rule = match name {
+        "TYPEOF" => VARIANT_TYPE_NAME,
+        _ if TYPED_CHECKS.contains(&name) => VARIANT_TYPED_CHECK,
+        "IS_CHAR" | "IS_VARCHAR" | "IS_DOUBLE" | "IS_REAL" | "IS_DECIMAL" | "IS_INTEGER"
+        | "IS_BOOLEAN" | "IS_OBJECT" | "IS_ARRAY" => VARIANT_KIND_RULE,
+        _ => return Ok(None),
+    };
+    let column =
+        if let Some([column]) = super::temporal_functions::builtin(value, "TO_VARIANT", site) {
+            column
+        } else if let Some((column, target)) = super::structured::plain_cast(value)
+            && super::casts::data_type_name(target).as_deref() == Some("VARIANT")
+        {
+            column
+        } else {
+            return Ok(None);
+        };
+    if column.get("column").is_none() {
+        return Ok(None);
+    }
+    let operand = convert_expression(column, site)?;
+    let kind = match operand.data_type {
+        SnowflakeType::Date => "DATE",
+        SnowflakeType::Time { .. } => "TIME",
+        SnowflakeType::TimestampNtz { .. } => "TIMESTAMP_NTZ",
+        SnowflakeType::TimestampLtz { .. } => "TIMESTAMP_LTZ",
+        SnowflakeType::TimestampTz { .. } => "TIMESTAMP_TZ",
+        SnowflakeType::Binary => "BINARY",
+        SnowflakeType::Float => "DOUBLE",
+        SnowflakeType::Number { scale: 0, .. } => "INTEGER",
+        SnowflakeType::Number { .. } => "DECIMAL",
+        SnowflakeType::Varchar => "VARCHAR",
+        SnowflakeType::Boolean => "BOOLEAN",
+        _ => return Ok(None),
+    };
+    let log = site.context.log;
+    let _rule = log.rule(rule);
+    let _cast = log.rule(TO_VARIANT_RULE);
+    log.typing(sqlbabel_semantics::snowflake::typing::constants::CAST_TARGET);
+    let (result, data_type) = if rule == VARIANT_TYPE_NAME {
+        (format!("'{kind}'"), SnowflakeType::Varchar)
+    } else {
+        let matches = match name {
+            "IS_DATE_VALUE" => kind == DATE_NAME,
+            "IS_CHAR" => kind == VARCHAR_NAME,
+            "IS_DOUBLE" | "IS_REAL" => matches!(kind, "DOUBLE" | "DECIMAL" | "INTEGER"),
+            "IS_DECIMAL" => matches!(kind, "DECIMAL" | "INTEGER"),
+            _ => name.strip_prefix("IS_") == Some(kind),
+        };
+        (matches.to_string(), SnowflakeType::Boolean)
+    };
+    Ok(Some(Emitted::new(
+        format!("(CASE WHEN {} IS NOT NULL THEN {result} END)", operand.sql),
+        data_type,
+    )))
+}
 
 /// A VARIANT operand, or a NULL literal as a NULL VARIANT.
 fn variant_or_null(node: &Value, construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
@@ -210,6 +278,92 @@ fn as_variant(
     Ok(Emitted::new(checked, data_type))
 }
 
+/// Inspect the token before JSON storage loses the distinction between fixed and exponent numbers.
+fn parsed_scalar(
+    name: &str,
+    arguments: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let invalid = || refused(construct, "expected PARSE_JSON of a text column or literal");
+    let [value, rest @ ..] = arguments else {
+        return Err(invalid());
+    };
+    let Some([text]) = super::temporal_functions::builtin(value, "PARSE_JSON", site) else {
+        return Err(invalid());
+    };
+    if !matches!(node_kind(text), Some(("literal" | "column", _))) {
+        return Err(invalid());
+    }
+    let source = convert_expression(text, site)?;
+    if source.data_type != SnowflakeType::Varchar {
+        return Err(invalid());
+    }
+    let raw = source.sql;
+    let json = variant(value, construct, site)?;
+    let exponent = format!(
+        "regexp_full_match({raw}, '{JSON_EXPONENT_NUMBER_PATTERN}') AND abs(try_cast({raw} AS DOUBLE)) BETWEEN {DOUBLE_LEAST_NORMAL} AND 1.7976931348623157e308"
+    );
+    let (rule, data_type, body) = match (name, rest) {
+        ("IS_CHAR" | "IS_VARCHAR", []) => (
+            VARIANT_KIND_RULE,
+            SnowflakeType::Boolean,
+            format!("WHEN {exponent} THEN false ELSE json_type({json}) = 'VARCHAR'"),
+        ),
+        ("IS_DOUBLE" | "IS_REAL", []) => (
+            VARIANT_KIND_RULE,
+            SnowflakeType::Boolean,
+            format!(
+                "WHEN {exponent} THEN true ELSE json_type({json}) IN ('BIGINT','UBIGINT','DOUBLE')"
+            ),
+        ),
+        ("IS_DATE_VALUE", []) => (
+            VARIANT_TYPED_CHECK,
+            SnowflakeType::Boolean,
+            format!("WHEN {exponent} THEN false WHEN {json} IS NOT NULL THEN false"),
+        ),
+        ("AS_NUMBER" | "AS_DECIMAL", sizes) => {
+            let bad_size = || {
+                refused(
+                    construct,
+                    "expected literal precision and scale within NUMBER limits",
+                )
+            };
+            let size = |node| {
+                number_literal_text(node)
+                    .ok_or_else(bad_size)?
+                    .parse::<u8>()
+                    .map_err(|_| bad_size())
+            };
+            let (precision, scale) = match sizes {
+                [] => (38, 0),
+                [p] => (size(p)?, 0),
+                [p, s] => (size(p)?, size(s)?),
+                _ => return Err(bad_size()),
+            };
+            if !(1..=MAX_PRECISION).contains(&precision)
+                || scale > precision
+                || scale >= MAX_PRECISION
+            {
+                return Err(bad_size());
+            }
+            let overflow = raised(&tagged_message(NUMBER_OUT_OF_RANGE, NUMBER_RANGE_MESSAGE));
+            let target = format!("DECIMAL({precision},{scale})");
+            let body = format!(
+                "WHEN {exponent} THEN NULL WHEN CASE WHEN regexp_full_match({raw}, '-?(0|[1-9][0-9]*)([.][0-9]+)?') AND len(replace(replace({raw}, '-', ''), '.', '')) <= 38 THEN true ELSE json_type({json}) IN ('BIGINT','UBIGINT','DOUBLE') END THEN coalesce(try_cast({raw} AS {target}), CAST({overflow} AS {target}))"
+            );
+            (
+                AS_VARIANT_RULE,
+                SnowflakeType::Number { precision, scale },
+                body,
+            )
+        }
+        _ => return Err(invalid()),
+    };
+    let _rule = site.context.log.rule(rule);
+    Ok(Emitted::new(format!("(CASE {body} END)"), data_type))
+}
+
 /// One of the semi-structured functions this module converts, by its upper-case name.
 pub(crate) fn variant_function(
     name: &str,
@@ -219,6 +373,11 @@ pub(crate) fn variant_function(
 ) -> Result<Emitted, Refusal> {
     let log = site.context.log;
     match (name, arguments) {
+        (
+            "IS_CHAR" | "IS_VARCHAR" | "IS_REAL" | "IS_DOUBLE" | "IS_DATE_VALUE" | "AS_NUMBER"
+            | "AS_DECIMAL",
+            _,
+        ) => parsed_scalar(name, arguments, construct, site),
         (
             "AS_ARRAY" | "AS_OBJECT" | "AS_BOOLEAN" | "AS_CHAR" | "AS_VARCHAR" | "AS_DOUBLE"
             | "AS_REAL" | "AS_INTEGER",
