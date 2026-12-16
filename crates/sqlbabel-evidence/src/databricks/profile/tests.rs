@@ -4,5 +4,7 @@ mod test_case_names;
 mod test_claimable_type;
 #[path = "tests/test_failure_kind.rs"]
 mod test_failure_kind;
+#[path = "tests/test_reverse.rs"]
+mod test_reverse;
 #[path = "tests/test_types.rs"]
 mod test_types;

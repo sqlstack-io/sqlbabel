@@ -1,7 +1,8 @@
 //! DuckDB cases verified against BigQuery's recording of their conversion: only equal rows, agreeing errors or a relied divergence's own error pass or diverge.
 
-use crate::bigquery::reverse::_helpers::reverse_result_key::{recorded_script, reverse_result_key};
+use crate::bigquery::reverse::_helpers::target::recorded_script;
 use crate::bigquery::reverse::constants::RECORDED_DIALECT;
+use crate::bigquery::reverse::constants::REVERSE_KEY_FORMAT;
 use crate::bigquery::reverse::tests::helpers::{
     picked, raised, reverse_verdict, rows, script, tag,
 };
@@ -9,6 +10,7 @@ use crate::bigquery::reverse::tests::test_types::FixedConversion;
 use crate::bigquery::reverse::tests::test_types::{
     PickTestCase, ReverseTestCase, RoundingTestCase, ScriptTestCase,
 };
+use crate::reverse::main::reverse_result_key::reverse_result_key;
 use crate::verify::models::ErrorCheck;
 
 const ADD: &str = "SELECT x1 + 1 AS r FROM input ORDER BY ordinal";
@@ -379,7 +381,11 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         );
         assert_eq!(
             verdict.hash,
-            reverse_result_key(&verdict.reference, &script(&test_case.verified)),
+            reverse_result_key(
+                REVERSE_KEY_FORMAT,
+                &verdict.reference,
+                &script(&test_case.verified)
+            ),
             "{}",
             test_case.description
         );
@@ -456,7 +462,11 @@ fn given_a_conversion_with_no_setup_when_keyed_then_its_key_is_the_one_its_query
         expected_script: CONVERTED,
     }];
     for test_case in test_cases {
-        let key = reverse_result_key("form.toml#t001", &recorded_script(&[], test_case.query));
+        let key = reverse_result_key(
+            REVERSE_KEY_FORMAT,
+            "form.toml#t001",
+            &recorded_script(&[], test_case.query),
+        );
         assert_eq!(
             key,
             crate::results::main::content_sha256::content_sha256(

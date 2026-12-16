@@ -22,6 +22,7 @@ pub mod pending;
 pub mod postgres;
 pub mod replay;
 pub mod results;
+pub mod reverse;
 #[cfg(feature = "sqlite")]
 pub mod sqlite;
 pub mod verify;

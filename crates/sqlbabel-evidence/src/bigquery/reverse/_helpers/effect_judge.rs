@@ -11,11 +11,7 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
 
 use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
-use crate::bigquery::reverse::_helpers::reverse_judge::ReverseJudged;
-use crate::bigquery::reverse::_helpers::reverse_result_key::reverse_result_key;
-use crate::bigquery::reverse::constants::{
-    EFFECT_PROBE_REFUSED, STATEMENT_CONSTRUCT, UNREPLAYED_CASE,
-};
+use crate::bigquery::reverse::constants::{EFFECT_PROBE_REFUSED, REVERSE_KEY_FORMAT};
 use crate::cases::models::{CaseRole, EffectParts, LoadedCase, StateProbe};
 use crate::dialects::types::EvidenceProfile;
 use crate::replay::main::replay_effect::replay_effect;
@@ -26,6 +22,9 @@ use crate::results::models::{
     LoadedReceipt, RecordedFailure, RecordedOutcome, SessionDefaults, StatementOutcome,
     StatementResult,
 };
+use crate::reverse::constants::{STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
+use crate::reverse::main::reverse_result_key::reverse_result_key;
+use crate::reverse::models::ReverseJudged;
 use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::main::session_check::session_check;
 use crate::verify::models::{EffectConversion, ErrorCheck, SessionCheck, Verdict};
@@ -57,7 +56,7 @@ pub(crate) fn effect_key(
     .map(|(part, sql)| format!("-- {part}\n{}", sql.join(";\n")))
     .collect::<Vec<String>>()
     .join("\n");
-    reverse_result_key(reference, &text)
+    reverse_result_key(REVERSE_KEY_FORMAT, reference, &text)
 }
 
 /// The hashes a BigQuery receipt of the conversion names: each converted part's canonical JSON, and the case's session parameters.

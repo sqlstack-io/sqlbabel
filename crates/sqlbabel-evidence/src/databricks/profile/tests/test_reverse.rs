@@ -1,0 +1,149 @@
+//! A converted query goes through the Databricks journal and back to DuckDB replay.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use serde_json::json;
+use sqlbabel_policy::policy::main::load_policy::load_policy;
+
+use crate::cases::main::load_cases::load_cases;
+use crate::databricks::journal::main::import_databricks_journal::import_databricks_journal;
+use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
+use crate::databricks::profile::tests::test_types::{ReverseTestCase, TargetQuery};
+use crate::results::main::content_sha256::content_sha256;
+use crate::reverse::main::verify_reverse_cases::verify_reverse_cases;
+use crate::reverse::main::write_reverse_pending::write_reverse_pending;
+use crate::verify::models::VerifyInputs;
+
+#[test]
+fn given_a_recording_when_replayed_then_rows_target_and_sql_must_match() {
+    let test_cases = [
+        ReverseTestCase {
+            description: "same query and rows",
+            source: "SELECT 42::BIGINT AS r",
+            converted: "SELECT CAST(42 AS BIGINT) AS r",
+            recording: ("databricks", "BIGINT"),
+            expected_wrong_target: false,
+            expected_verdict: "passed",
+        },
+        ReverseTestCase {
+            description: "new conversion needs a recording",
+            source: "SELECT 42::BIGINT AS r",
+            converted: "SELECT 43 AS r",
+            recording: ("databricks", "BIGINT"),
+            expected_wrong_target: false,
+            expected_verdict: "pending",
+        },
+        ReverseTestCase {
+            description: "different source rows fail",
+            source: "SELECT 43::BIGINT AS r",
+            converted: "SELECT CAST(42 AS BIGINT) AS r",
+            recording: ("databricks", "BIGINT"),
+            expected_wrong_target: false,
+            expected_verdict: "failed",
+        },
+        ReverseTestCase {
+            description: "another target under the right key fails",
+            source: "SELECT 42::BIGINT AS r",
+            converted: "SELECT CAST(42 AS BIGINT) AS r",
+            recording: ("bigquery", "INT64"),
+            expected_wrong_target: true,
+            expected_verdict: "failed",
+        },
+    ];
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let root = directory.path();
+    let cases = root.join("cases");
+    std::fs::create_dir_all(cases.join("translation")).expect("translation directory");
+    std::fs::write(
+        cases.join("translation/one.toml"),
+        r#"
+category = "translation"
+construct = "dd.test.one"
+session_profile = "bigquery-default-v1"
+[[case]]
+id = "t001"
+description = "Read an integer."
+columns = [{ name = "x1", type = "BIGINT" }]
+rows = [["42"]]
+query = "SELECT x1 AS r FROM input"
+order = "ordered"
+tags = ["type-combination"]
+"#,
+    )
+    .expect("case file");
+    let mut policy = load_policy(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-duckdb.toml"),
+    )
+    .expect("source policy");
+    policy.comparator.type_equality = load_policy(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-databricks.toml"),
+    )
+    .expect("target policy")
+    .comparator
+    .type_equality;
+    let mut cases = load_cases(&cases, &policy).expect("source case");
+    let target = databricks_evidence();
+    let (pending, results) = (root.join("pending"), root.join("results"));
+    let query = TargetQuery("SELECT CAST(42 AS BIGINT) AS r");
+    write_reverse_pending(&cases, (target, &query), (&results, &pending), "v2.0.0")
+        .expect("pending");
+    let journal = root.join("journal.jsonl");
+    let line = json!({
+        "key": cases[0].reference, "construct": "dd.test.one", "kind": "translation",
+        "case_hash": "recording-tool-hash", "sql_sha256": content_sha256(query.0.as_bytes()),
+        "statement_id_sha256": "ab", "recorded_at": "2026-12-16T12:00:00Z",
+        "state": "SUCCEEDED", "columns": [{"name":"r", "type_name":"BIGINT", "type_text":"BIGINT"}],
+        "rows": [["42"]], "row_count": 1, "truncated": false
+    });
+    std::fs::write(&journal, line.to_string()).expect("journal");
+    import_databricks_journal(&[journal], (&pending, &results), "2026.48").expect("import");
+    let verify = |cases: &[_], converter: &TargetQuery| {
+        verify_reverse_cases(
+            target,
+            VerifyInputs {
+                cases,
+                results: &results,
+                policy: &policy,
+                converter,
+                claims: &[],
+                failure_modes: &BTreeMap::new(),
+                audit_results: None,
+                session_defaults: None,
+                replay_cache: None,
+            },
+        )
+        .expect("verify")
+        .cases
+        .remove(0)
+    };
+    let key = content_sha256(
+        format!(
+            "sqlbabel-reverse/databricks/1\n{}\n{}",
+            cases[0].reference, query.0
+        )
+        .as_bytes(),
+    );
+    let path = results.join(format!("{key}.json"));
+    let mut metadata: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).expect("target recording")).expect("metadata");
+    for test_case in test_cases {
+        metadata["source_dialect"] = json!(test_case.recording.0);
+        metadata["columns"][0]["type_name"] = json!(test_case.recording.1);
+        std::fs::write(&path, metadata.to_string()).expect("recorded target");
+        cases[0].source_sql = test_case.source.to_owned();
+        let verdict = verify(&cases, &TargetQuery(test_case.converted)).verdict;
+        let actual = json!(verdict);
+        assert_eq!(
+            actual["reason"] == "the recording is BigQuery's, not Databricks's",
+            test_case.expected_wrong_target,
+            "{}: {verdict:?}",
+            test_case.description
+        );
+        assert_eq!(
+            actual["verdict"], test_case.expected_verdict,
+            "{}: {verdict:?}",
+            test_case.description
+        );
+    }
+}

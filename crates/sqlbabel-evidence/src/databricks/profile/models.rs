@@ -15,11 +15,23 @@ use crate::databricks::profile::constants::NOT_NULL_MARKER;
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
 use crate::results::models::{RecordedFailure, ResultMetadata};
+use crate::reverse::types::ReverseTarget;
 use sqlbabel_diagnostics::failures::models::ErrorKind;
+use sqlbabel_policy::policy::models::EvidenceDialect;
 
 /// Input rows as one `VALUES` list of `CAST` literals; results stored as the text Databricks returned.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct DatabricksEvidence;
+
+impl ReverseTarget for DatabricksEvidence {
+    fn dialect(&self) -> EvidenceDialect {
+        EvidenceDialect::Databricks
+    }
+
+    fn key_format(&self) -> &'static str {
+        "sqlbabel-reverse/databricks/1"
+    }
+}
 
 impl EvidenceProfile for DatabricksEvidence {
     fn source_sql(&self, case: &CaseDefinition, spelling: Spelling) -> Option<String> {
