@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.93.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.92.0...v0.93.0) (2026-12-16)
+
+
+### Features
+
+* **snowflake:** keep nested FLOAT values on the false branch of nullable IFF ([#761](https://github.com/sqlstack-io/sqlbabel/issues/761)) ([9dce2e1](https://github.com/sqlstack-io/sqlbabel/commit/9dce2e106d300de7ab39628a7a2257ff2ac4ebb1))
+* **snowflake:** retain explicit offsets through CTE aliases and filters ([#760](https://github.com/sqlstack-io/sqlbabel/issues/760)) ([b772a30](https://github.com/sqlstack-io/sqlbabel/commit/b772a305c836a947b17d5b38cf3e79f54c66571a))
+
 ## [0.92.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.91.0...v0.92.0) (2026-12-16)
 
 
