@@ -68,13 +68,19 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     let (projection, output) = project(list(select, "expressions"), Some(&input), log)?;
     let columns = output.columns;
     if !output.infinite.is_empty()
-        || columns
-            .iter()
-            .any(|(_, ty)| matches!(ty, DuckdbType::Time | DuckdbType::Interval))
+        || columns.iter().any(|(_, ty)| {
+            matches!(
+                ty,
+                DuckdbType::Time
+                    | DuckdbType::Interval
+                    | DuckdbType::List(_)
+                    | DuckdbType::Array { .. }
+            )
+        })
     {
         return Err(outside(
             "select",
-            "no native Databricks result for this temporal value".to_owned(),
+            "no native Databricks result for this projected value".to_owned(),
         ));
     }
     sql.push_str(&format!("SELECT {projection}{from}"));
@@ -118,10 +124,14 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             let term = understood(item, "order_by", &["this", "desc", "nulls_first"])?;
             let key = &field(term, "this")["column"];
             let (alias, ty) = column(key, &columns).or_else(|_| column(key, &input.columns))?;
-            if matches!(ty, DuckdbType::Interval) || input.infinite.contains(&alias) {
+            if matches!(
+                ty,
+                DuckdbType::Interval | DuckdbType::List(_) | DuckdbType::Array { .. }
+            ) || input.infinite.contains(&alias)
+            {
                 return Err(outside(
                     "order_by",
-                    "cannot order intervals or infinite temporal values".to_owned(),
+                    "cannot order intervals or infinite temporal values or collections".to_owned(),
                 ));
             }
             terms.push(order_term(
