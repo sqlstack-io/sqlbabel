@@ -20,10 +20,14 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
     };
     let table = table.get("table")?.as_object()?;
     if identifier_name(table.get("name")?)? != identifier_name(cte.get("alias")?)?
-        || !unexpected_fields(table, &["name"]).is_empty()
+        || !unexpected_fields(table, &["name", "alias", "alias_explicit_as"]).is_empty()
         || !list(cte.as_object()?, "columns").is_empty()
         || !unexpected_fields(body, &["expressions", "from"]).is_empty()
-        || !unexpected_fields(select, &["with", "from", "expressions", "order_by"]).is_empty()
+        || !unexpected_fields(
+            select,
+            &["with", "from", "expressions", "where_clause", "order_by"],
+        )
+        .is_empty()
     {
         return None;
     }
@@ -83,7 +87,7 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
     let mut pending: Vec<_> = select
         .iter()
         .filter_map(|(key, node)| {
-            matches!(key.as_str(), "expressions" | "order_by").then_some(node)
+            matches!(key.as_str(), "expressions" | "where_clause" | "order_by").then_some(node)
         })
         .collect();
     while let Some(node) = pending.pop() {

@@ -99,6 +99,19 @@ fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_co
             expected_outcome: Ok("2025"),
         },
         FirstValueTestCase {
+            description: "a qualified filter separates equal instants by their local years",
+            sql: "WITH t AS (SELECT column1 AS id, column2::TIMESTAMP_TZ AS z FROM VALUES \
+                  (1,'2025-01-01 00:15:00 +02:00'), (2,'2024-12-31 22:15:00 +00:00'), (3,NULL)) \
+                  SELECT src.id AS v FROM t AS src WHERE YEAR(src.z)=2025",
+            expected_outcome: Ok("1"),
+        },
+        FirstValueTestCase {
+            description: "an aliased source keeps its negative offset across the year boundary",
+            sql: "WITH t AS (SELECT '2024-12-31 23:59:59 -02:00'::TIMESTAMP_TZ AS z) \
+                  SELECT YEAR(src.z) AS v FROM t src",
+            expected_outcome: Ok("2024"),
+        },
+        FirstValueTestCase {
             description: "a qualified clock retains all nine digits through a typed variant read",
             sql: "WITH t AS (SELECT column1::TIMESTAMP_TZ(9) AS z FROM VALUES ('2025-01-01 00:15:00.123456789 +05:30')) \
                   SELECT TO_CHAR(AS_TIMESTAMP_TZ(TO_VARIANT(t.z)), 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM') AS v FROM t",
