@@ -2,9 +2,8 @@
 
 use sqlbabel_diagnostics::failures::constants::{RAISE_ID_MARKER, USER_RAISED_PREFIX};
 use sqlbabel_diagnostics::failures::main::engine_failure::engine_failure;
-use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
+use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode, SnowflakeCode};
 use sqlbabel_diagnostics::provenance::models::Provenance;
-use sqlbabel_diagnostics::snowflake::failures::main::snowflake_kind::snowflake_kind;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
 
 use crate::dialects::main::evidence_profile::evidence_profile;
@@ -37,7 +36,7 @@ pub(crate) fn error_check(
             else {
                 return unknown(recorded);
             };
-            let Some(kind) = snowflake_kind(errno, sqlstate) else {
+            let Some(kind) = SnowflakeCode::kind(errno, sqlstate) else {
                 return unknown(recorded);
             };
             (kind, Some((errno, sqlstate)))

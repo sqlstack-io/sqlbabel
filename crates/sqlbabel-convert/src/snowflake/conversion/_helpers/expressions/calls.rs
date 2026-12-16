@@ -35,7 +35,9 @@ use crate::snowflake::conversion::_helpers::expressions::conditionals::{
     decode, div0, null_if_zero, nvl2, zero_if_null,
 };
 use crate::snowflake::conversion::_helpers::expressions::encodings::encoding;
-use crate::snowflake::conversion::_helpers::expressions::geometry::geometry_reader;
+use crate::snowflake::conversion::_helpers::expressions::geometry::{
+    geometry_reader, planar_relation,
+};
 use crate::snowflake::conversion::_helpers::expressions::hashing::hash_call;
 use crate::snowflake::conversion::_helpers::expressions::lambdas::{lambda_call, reduce_call};
 use crate::snowflake::conversion::_helpers::expressions::numeric_functions::{
@@ -223,6 +225,11 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             SnowflakeType::Varchar,
         ));
     }
+    if let [value] = arguments
+        && let Some(result) = super::variants::direct_kind(&name, value, site)?
+    {
+        return Ok(result);
+    }
     match (name.as_str(), arguments) {
         ("NULLIF", [left, right]) => nullif(left, right, site),
         ("LTRIM" | "RTRIM", [text, rest @ ..]) if rest.len() <= 1 => {
@@ -299,12 +306,18 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
                 None => temporal_text((value, format), &construct, site),
             }
         }
-        ("TRY_BASE64_DECODE_BINARY", _) => Err(outside_conditions(
-            construct,
-            "decoded bytes other than as the operand of HEX_ENCODE, TO_VARCHAR with UTF-8 or \
-             SUBSTR inside them"
-                .to_owned(),
-        )),
+        (
+            "TRY_BASE64_DECODE_BINARY"
+            | "BASE64_DECODE_BINARY"
+            | "HEX_DECODE_BINARY"
+            | "TRY_HEX_DECODE_BINARY"
+            | "TO_BINARY"
+            | "TRY_TO_BINARY"
+            | "MD5_BINARY"
+            | "SHA1_BINARY"
+            | "SHA2_BINARY",
+            parts,
+        ) => super::encodings::binary_value(&name, parts, &construct, site),
         ("LPAD" | "RPAD", parts) => pad(&name, parts, &construct, site),
         ("ABS", parts) => absolute(parts, &construct, site),
         ("SIGN", parts) => sign(parts, &construct, site),
@@ -316,7 +329,17 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             &construct,
             site.context,
         ),
-        ("ST_ASWKT" | "ST_SRID", [value]) => geometry_reader(&name, value, &construct, site),
+        (
+            "ST_ASWKT" | "ST_ASTEXT" | "ST_ASEWKT" | "ST_SRID" | "ST_ISVALID" | "ST_X" | "ST_Y"
+            | "ST_XMIN" | "ST_YMIN" | "ST_XMAX" | "ST_YMAX" | "ST_AREA" | "ST_LENGTH"
+            | "ST_PERIMETER",
+            [value],
+        ) => geometry_reader(&name, value, &construct, site),
+        (
+            "ST_CONTAINS" | "ST_WITHIN" | "ST_COVERS" | "ST_COVEREDBY" | "ST_DISJOINT"
+            | "ST_INTERSECTS" | "ST_DISTANCE" | "ST_AZIMUTH",
+            [left, right],
+        ) => planar_relation(&name, (left, right), &construct, site),
         ("ZEROIFNULL", parts) => zero_if_null(parts, &construct, site),
         ("DIV0", parts) => div0(parts, false, &construct, site),
         ("DIV0NULL", parts) => div0(parts, true, &construct, site),
@@ -433,6 +456,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("GET" | "GET_PATH" | "GET_IGNORE_CASE", parts) => {
             variant_get(&name, parts, &construct, site)
         }
+        ("MAP_SIZE" | "MAP_ENTRIES" | "MAP_KEYS" | "MAP_CONTAINS_KEY", parts) => {
+            super::maps::read(&name, parts, &construct, site)
+        }
         ("OBJECT_DELETE", parts) => object_delete(parts, &construct, site),
         (
             "OBJECT_PICK"
@@ -458,9 +484,16 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "AS_DOUBLE"
             | "AS_REAL"
             | "AS_INTEGER"
+            | "AS_DECIMAL"
+            | "AS_NUMBER"
+            | "IS_DOUBLE"
+            | "IS_REAL"
+            | "IS_CHAR"
+            | "IS_VARCHAR"
             | "IS_OBJECT"
             | "IS_ARRAY"
             | "IS_BOOLEAN"
+            | "IS_DATE_VALUE"
             | "IS_DATE"
             | "IS_TIME"
             | "IS_TIMESTAMP_NTZ"

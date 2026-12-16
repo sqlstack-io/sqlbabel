@@ -136,6 +136,14 @@ pub(crate) fn convert_cast(
         return Ok(Emitted::new(bounded(sql, target, log), target.data_type));
     }
     let trying = matches!(construct.name.as_str(), "try_cast");
+    if target.data_type == SnowflakeType::Binary {
+        return binary_cast(
+            convert_expression(operand_node, site)?,
+            target.max_length,
+            trying,
+            (&construct, site),
+        );
+    }
     if !trying
         && matches!(
             target.data_type,
@@ -174,6 +182,12 @@ pub(crate) fn convert_cast(
             ),
             None => written,
         });
+    }
+    if !trying
+        && type_name == VARIANT_NAME
+        && let Some(sql) = super::maps::as_variant(operand_node, site)?
+    {
+        return Ok(sql);
     }
     let operand = convert_held(operand_node, site)?;
     if operand.is_variant_held() {
@@ -997,6 +1011,7 @@ pub(crate) fn data_type_name(data_type: &Value) -> Option<String> {
         "int" | "big_int" | "small_int" | "tiny_int" => "INT".to_owned(),
         "float" | "double" => "FLOAT".to_owned(),
         "var_char" | "string" => with_arguments("VARCHAR", &[number("length")]),
+        "binary" | "var_binary" => with_arguments("BINARY", &[number("length")]),
         "text" => "VARCHAR".to_owned(),
         "char" => with_arguments("CHAR", &[number("length")]),
         "boolean" => "BOOLEAN".to_owned(),
@@ -1110,4 +1125,46 @@ pub(crate) fn zoned_text(
         utc_offset: zoned,
         ..Emitted::new(sql, to)
     })
+}
+fn binary_cast(
+    operand: Emitted,
+    max_length: Option<u32>,
+    trying: bool,
+    (construct, site): (&Construct, Site<'_>),
+) -> Result<Emitted, Refusal> {
+    let log = site.context.log;
+    let rule = if operand.data_type == SnowflakeType::Binary {
+        CAST_SAME_TYPE
+    } else {
+        CAST_PARSED_TEXT
+    };
+    let _rule = cast_rule(rule, log);
+    let bytes = match operand.data_type {
+        SnowflakeType::Binary if !trying => operand.sql,
+        SnowflakeType::Varchar | SnowflakeType::Null => {
+            let name = if trying { "TRY_TO_BINARY" } else { "TO_BINARY" };
+            let digits = super::encodings::decode(name, &operand.sql, &[], (construct, site))?;
+            format!("unhex({digits})")
+        }
+        other => {
+            return Err(outside_conditions(
+                construct.clone(),
+                format!("binary cast of {other}"),
+            ));
+        }
+    };
+    let sql = match max_length {
+        None => bytes,
+        Some(n) => {
+            let failure = if trying {
+                "NULL".to_owned()
+            } else {
+                raised("binary value exceeds the declared byte length")
+            };
+            format!(
+                "list_transform([{bytes}], lambda b: CASE WHEN octet_length(b) > {n} THEN CAST({failure} AS BLOB) ELSE b END)[1]"
+            )
+        }
+    };
+    Ok(Emitted::new(sql, SnowflakeType::Binary))
 }

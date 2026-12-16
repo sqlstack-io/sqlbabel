@@ -34,18 +34,22 @@ pub(crate) fn number_target(arguments: &[u32], name: &str) -> Result<CastTarget,
     })
 }
 
-pub(crate) fn text_target(
+pub(crate) fn sized_target(
+    data_type: SnowflakeType,
     arguments: &[u32],
     default: Option<u32>,
     name: &str,
 ) -> Result<CastTarget, String> {
     let max_length = match arguments {
         [] => default,
+        [0 | 67_108_865..] if data_type == SnowflakeType::Binary => {
+            return Err(format!("unsupported binary length in `{name}`"));
+        }
         [length] => Some(*length),
         _ => return Err(format!("too many arguments in `{name}`")),
     };
     Ok(CastTarget {
-        data_type: SnowflakeType::Varchar,
+        data_type,
         max_length,
     })
 }

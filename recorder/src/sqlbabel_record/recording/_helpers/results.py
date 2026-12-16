@@ -18,7 +18,12 @@ from sqlbabel_record.recording.constants import (
     TYPES_OUTCOME,
 )
 from sqlbabel_record.recording.exceptions import RecorderError
-from sqlbabel_record.recording.models import PendingCase, RecordingContext, StatementResult
+from sqlbabel_record.recording.models import (
+    PendingCase,
+    PendingEffect,
+    RecordingContext,
+    StatementResult,
+)
 
 
 def write_result(
@@ -28,7 +33,10 @@ def write_result(
     arrow_sha256: str | None = None
     row_count: int | None = None
     outcome: str = ERROR_OUTCOME
-    if result.table is not None and not case.values:
+    if case.effect is not None:
+        _write_effect(directory=directory, case=case, result=result)
+        outcome = "effect"
+    elif result.table is not None and not case.values:
         row_count = result.table.num_rows
         outcome = TYPES_OUTCOME
     elif result.table is not None:
@@ -52,19 +60,7 @@ def write_result(
         "session_parameters": dict(case.session_parameters),
         "effective_parameters": effective_parameters(case=case, context=context),
         "parameters_sha256": parameters_sha256(dict(context.session_parameters)),
-        "columns": [
-            {
-                "name": column.name,
-                "type_code": column.type_code,
-                "type_name": column.type_name,
-                "precision": column.precision,
-                "scale": column.scale,
-                "internal_size": column.internal_size,
-                "nullable": column.nullable,
-                **({"sub_microsecond_checked": True} if column.sub_microsecond_checked else {}),
-            }
-            for column in result.columns
-        ],
+        "columns": _columns(result),
         "row_count": row_count,
         "arrow_sha256": arrow_sha256,
         "error": None
@@ -78,6 +74,55 @@ def write_result(
     _create_exclusively(
         path=directory / f"{case.case_hash}.json",
         content=(json.dumps(metadata, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+    )
+
+
+def _columns(result: StatementResult) -> list[dict[str, object]]:
+    return [
+        {
+            "name": column.name,
+            "type_code": column.type_code,
+            "type_name": column.type_name,
+            "precision": column.precision,
+            "scale": column.scale,
+            "internal_size": column.internal_size,
+            "nullable": column.nullable,
+            **({"sub_microsecond_checked": True} if column.sub_microsecond_checked else {}),
+        }
+        for column in result.columns
+    ]
+
+
+def _write_effect(*, directory: Path, case: PendingCase, result: StatementResult) -> None:
+    effect: PendingEffect | None = case.effect
+    if effect is None or len(result.probes) != len(effect.probes):
+        raise RecorderError("missing effect readings")
+    probes: list[dict[str, object]] = []
+    for index, pair in enumerate(result.probes):
+        probe: dict[str, object] = {}
+        for phase, reading in zip(("before", "after"), pair, strict=True):
+            if reading.table is None:
+                raise RecorderError("missing effect rows")
+            data: bytes = _ipc_file(reading.table)
+            _create_exclusively(
+                path=directory / f"{case.case_hash}.p{index}.{phase}.arrow", content=data
+            )
+            probe[phase] = {
+                "columns": _columns(reading),
+                "row_count": reading.table.num_rows,
+                "arrow_sha256": hashlib.sha256(data).hexdigest(),
+            }
+        probes.append(probe)
+    receipt: dict[str, object] = {
+        "format": EVIDENCE_FORMAT,
+        "case_hash": case.case_hash,
+        **effect.parts,
+        "outcomes": result.outcomes,
+        "probes": probes,
+    }
+    _create_exclusively(
+        path=directory / f"{case.case_hash}.effect.json",
+        content=(json.dumps(receipt, indent=2, sort_keys=True) + "\n").encode("utf-8"),
     )
 
 

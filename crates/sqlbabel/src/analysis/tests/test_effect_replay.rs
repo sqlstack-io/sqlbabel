@@ -1,9 +1,66 @@
 use arrow::array::{Array, StringArray};
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_evidence::replay::main::replay_effect::replay_effect;
-use sqlbabel_evidence::replay::models::ReplaySettings;
+use sqlbabel_evidence::replay::models::{ReplaySettings, ReplayedStatement};
 
-use crate::analysis::tests::test_types::ReplaceReplayTestCase;
+use crate::analysis::_helpers::snowflake_conversion::local_sql;
+use crate::analysis::tests::test_types::{ReplaceReplayTestCase, SnowflakeReplayTestCase};
+
+#[test]
+fn given_snowflake_integers_when_replaying_an_update_then_only_the_matching_row_changes() {
+    let test_cases = [
+        SnowflakeReplayTestCase {
+            description: "an integer beyond 32 bits replaces NULL",
+            statement: "UPDATE orders SET units = 2147483648 WHERE id = 1",
+            expected_count: 1,
+            expected_first: "2147483648",
+        },
+        SnowflakeReplayTestCase {
+            description: "a missing id reports zero and leaves NULL intact",
+            statement: "UPDATE orders SET units = 7 WHERE id = 3",
+            expected_count: 0,
+            expected_first: "empty",
+        },
+    ];
+    let setup = [
+        "CREATE TABLE orders(id INT, units INT)",
+        "INSERT INTO orders VALUES (1, NULL)",
+        "INSERT INTO orders VALUES (2, -3)",
+    ]
+    .map(|sql| local_sql(sql).expect("local setup"));
+    let probes = ["SELECT coalesce(units::VARCHAR, 'empty') FROM orders ORDER BY id".to_owned()];
+    let settings = ReplaySettings {
+        time_zone: "UTC".to_owned(),
+        null_order: "nulls_last_on_asc_first_on_desc".to_owned(),
+    };
+    for test_case in test_cases {
+        let statements = [local_sql(test_case.statement).expect("local update")];
+        let replay =
+            replay_effect((&setup, &statements, &probes), &settings).expect("local replay");
+        assert_eq!(
+            replay.outcomes,
+            [ReplayedStatement::Counted(test_case.expected_count)],
+            "{}",
+            test_case.description
+        );
+        for (reading, first) in [
+            (&replay.before, "empty"),
+            (&replay.after, test_case.expected_first),
+        ] {
+            let rows = reading[0].batches[0]
+                .column(0)
+                .as_any()
+                .downcast_ref::<StringArray>()
+                .expect("text probe");
+            assert_eq!(
+                (rows.len(), rows.value(0), rows.value(1)),
+                (2, first, "-3"),
+                "{}",
+                test_case.description
+            );
+        }
+    }
+}
 
 #[test]
 fn given_a_databricks_replace_whose_insert_fails_when_replayed_then_the_table_keeps_the_rows_it_deleted()

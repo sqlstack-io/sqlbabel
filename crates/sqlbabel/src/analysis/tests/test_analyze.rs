@@ -7,6 +7,21 @@ use crate::analysis::tests::test_types::{AnalysisSummary, AnalyzeTestCase};
 fn given_sql_and_a_schema_when_analyzing_then_it_converts_or_refuses_with_a_category() {
     let test_cases = [
         AnalyzeTestCase {
+            description: "a data metric reads a physical column",
+            sql: "SELECT snowflake.core.negative_count(SELECT amount FROM orders) AS n",
+            expected_summary: converted(),
+        },
+        AnalyzeTestCase {
+            description: "a CTE shadows the physical table and cannot feed a data metric",
+            sql: "WITH orders AS (SELECT 1 AS amount) SELECT snowflake.core.null_count(SELECT amount FROM orders) AS n",
+            expected_summary: refused(RefusalCategory::TypeCondition),
+        },
+        AnalyzeTestCase {
+            description: "a boolean metric cannot count numeric truthiness",
+            sql: "SELECT snowflake.core.true_count(SELECT amount FROM orders) AS n",
+            expected_summary: refused(RefusalCategory::TypeCondition),
+        },
+        AnalyzeTestCase {
             description: "a declared Python function is refused where no Python runtime registers it",
             sql: "SELECT is_gift(note) AS gift FROM customers",
             expected_summary: refused(RefusalCategory::DivergenceRefused),

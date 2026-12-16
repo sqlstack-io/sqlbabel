@@ -31,7 +31,10 @@ fn given_calls_when_reading_spellings_then_each_call_keys_its_full_name_and_shap
         SpellingsTestCase {
             description: "a schema-qualified call keys its qualified name",
             sql: "SELECT SNOWFLAKE.CORE.NULL_COUNT(SELECT c FROM t)",
-            expected_keys: &["call:SNOWFLAKE.CORE.NULL_COUNT"],
+            expected_keys: &[
+                "call:SNOWFLAKE.CORE.NULL_COUNT",
+                "fn:SNOWFLAKE.CORE.NULL_COUNT",
+            ],
         },
         SpellingsTestCase {
             description: "a call that leaves out its schema keys the empty part, not a two-part name",
@@ -70,7 +73,7 @@ fn given_calls_when_reading_spellings_then_each_call_keys_its_full_name_and_shap
         let calls: Vec<&str> = keys
             .iter()
             .map(String::as_str)
-            .filter(|key| key.starts_with("call"))
+            .filter(|key| key.starts_with("call") || key.starts_with("fn:"))
             .collect();
 
         assert_eq!(calls, test_case.expected_keys, "{}", test_case.description);

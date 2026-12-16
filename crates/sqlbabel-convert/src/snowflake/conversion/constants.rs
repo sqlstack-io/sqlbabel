@@ -466,6 +466,28 @@ pub const VARIANT_INSPECT: &str = "rule.variant_inspect";
 pub const VARIANT_CAST: &str = "rule.variant_cast";
 /// A direct scalar read of a structured JSON cast.
 pub const STRUCTURED_READ: &str = "rule.structured_read";
+/// Structured cast and read sites.
+pub(crate) const STRUCTURED_CONSTRUCTS: &[&str] = &[
+    "node:cast",
+    "node:subscript",
+    "node:j_s_o_n_extract",
+    "fn:ARRAY_SIZE",
+    "fn:MAP_SIZE",
+];
+/// Maps of text keys and whole numbers.
+pub(crate) const MAP_RULE: &str = "rule.map_operations";
+/// Operations on constructed maps.
+pub(crate) const MAP_CONSTRUCTS: &[&str] = &[
+    "fn:MAP_SIZE",
+    "fn:MAP_CONSTRUCT",
+    "fn:MAP_CAT",
+    "fn:MAP_KEYS",
+    "fn:MAP_ENTRIES",
+    "fn:MAP_CONTAINS_KEY",
+    "fn:MAP_INSERT",
+    "fn:MAP_DELETE",
+    "fn:MAP_PICK",
+];
 /// TO_VARCHAR of a VARIANT.
 pub const VARIANT_TO_VARCHAR: &str = "rule.variant_to_varchar";
 /// The one text function recordings show writing a VARIANT.
@@ -545,6 +567,18 @@ pub const ARRAY_EXCEPT_RULE: &str = "rule.array_except";
 pub const TO_VARIANT_RULE: &str = "rule.to_variant";
 /// IS_OBJECT, IS_ARRAY and IS_BOOLEAN.
 pub const VARIANT_KIND_RULE: &str = "rule.variant_kind";
+/// Predicates that inspect ordinary VARIANT kinds.
+pub(crate) const VARIANT_KIND_CONSTRUCTS: &[&str] = &[
+    "fn:IS_OBJECT",
+    "fn:IS_ARRAY",
+    "fn:IS_BOOLEAN",
+    "fn:IS_DECIMAL",
+    "fn:IS_INTEGER",
+    "fn:IS_CHAR",
+    "fn:IS_VARCHAR",
+    "fn:IS_DOUBLE",
+    "fn:IS_REAL",
+];
 /// IS_DATE, IS_TIME, IS_TIMESTAMP_* and IS_BINARY.
 pub const VARIANT_TYPED_CHECK: &str = "rule.variant_typed_check";
 /// The one column of the parameter row of a function without parameters.
@@ -552,7 +586,8 @@ pub const NO_PARAMETERS_COLUMN: &str = "\"__sqlbabel_no_parameters\"";
 /// A project table function in FROM.
 pub const PROJECT_TABLE_FUNCTION: &str = "rule.project_table_function";
 /// The IS_ functions asking whether a VARIANT holds a typed value.
-pub const TYPED_CHECKS: [&str; 6] = [
+pub const TYPED_CHECKS: [&str; 7] = [
+    "IS_DATE_VALUE",
     "IS_DATE",
     "IS_TIME",
     "IS_TIMESTAMP_NTZ",
@@ -1384,8 +1419,12 @@ pub(crate) const LEAF_KIND_CALLS: [&str; 8] = [
     "IFF",
 ];
 /// The array builders ARRAY_SIZE reads through, counting a SQL NULL element as Snowflake does.
-pub(crate) const COUNTED_ARRAY_FUNCTIONS: [&str; 3] =
-    ["ARRAY_APPEND", "ARRAY_CAT", "ARRAY_CONSTRUCT"];
+pub(crate) const COUNTED_ARRAY_FUNCTIONS: [&str; 4] = [
+    "ARRAY_APPEND",
+    "ARRAY_PREPEND",
+    "ARRAY_CAT",
+    "ARRAY_CONSTRUCT",
+];
 /// Why SYSTEM$TYPEOF text refuses where its storage suffix would be read.
 pub(crate) const TYPE_SUFFIX_UNREMOVED: &str = "SYSTEM$TYPEOF text read before \
     REGEXP_REPLACE(..., '\\[.*\\]$', '') removes its storage suffix, which depends on Snowflake's plan";
@@ -1460,6 +1499,44 @@ pub const FLOAT_MATH: &str = "rule.float_math";
 pub const VECTOR_METRIC: &str = "rule.vector_metric";
 /// Scalar readers of constructed planar geometries.
 pub const GEOMETRY_READER: &str = "rule.geometry_reader";
+pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
+    "fn:ST_ASWKT",
+    "fn:ST_ISVALID",
+    "fn:TO_GEOMETRY",
+    "fn:TRY_TO_GEOMETRY",
+    "fn:ST_MAKEGEOMPOINT",
+    "fn:ST_SETSRID",
+    "fn:ST_ASTEXT",
+    "fn:ST_ASEWKT",
+    "fn:ST_X",
+    "fn:ST_Y",
+    "fn:ST_XMIN",
+    "fn:ST_XMAX",
+    "fn:ST_YMIN",
+    "fn:ST_YMAX",
+    "fn:ST_AREA",
+    "fn:ST_LENGTH",
+    "fn:ST_PERIMETER",
+    "fn:ST_CONTAINS",
+    "fn:ST_WITHIN",
+    "fn:ST_COVERS",
+    "fn:ST_COVEREDBY",
+    "fn:ST_DISJOINT",
+    "fn:ST_INTERSECTS",
+    "fn:ST_DISTANCE",
+    "fn:ST_AZIMUTH",
+    "fn:ST_SRID",
+    "fn:ST_GEOMETRYFROMWKT",
+    "fn:ST_GEOMETRYFROMEWKT",
+    "fn:ST_GEOMETRYFROMTEXT",
+    "fn:ST_GEOMFROMWKT",
+    "fn:ST_GEOMFROMEWKT",
+    "fn:ST_GEOMFROMTEXT",
+    "fn:ST_GEOMETRYFROMWKB",
+    "fn:ST_GEOMETRYFROMEWKB",
+    "fn:ST_GEOMFROMWKB",
+    "fn:ST_GEOMFROMEWKB",
+];
 /// Read an address as text or test for NULL.
 pub const IP_TEXT: &str = "rule.ip_text";
 pub(crate) const VECTOR_DIMENSION_LIMIT: u64 = 4096;
@@ -1475,6 +1552,23 @@ pub const ARRAY_FLATTEN_RULE: &str = "rule.array_flatten";
 pub const TO_ARRAY_RULE: &str = "rule.to_array";
 /// AS functions that keep values of the requested kind without coercing strings.
 pub const AS_VARIANT_RULE: &str = "rule.as_variant";
+/// Type-specific VARIANT readers.
+pub(crate) const AS_VARIANT_CONSTRUCTS: &[&str] = &[
+    "fn:AS_ARRAY",
+    "fn:AS_OBJECT",
+    "fn:AS_BOOLEAN",
+    "fn:AS_CHAR",
+    "fn:AS_VARCHAR",
+    "fn:AS_DOUBLE",
+    "fn:AS_REAL",
+    "fn:AS_INTEGER",
+    "fn:AS_NUMBER",
+    "fn:AS_DECIMAL",
+    "fn:AS_DATE",
+    "fn:AS_TIME",
+    "fn:AS_TIMESTAMP_NTZ",
+    "fn:AS_BINARY",
+];
 /// ARRAY_REMOVE_AT.
 pub const ARRAY_REMOVE_AT_RULE: &str = "rule.array_remove_at";
 /// ARRAYS_ZIP.

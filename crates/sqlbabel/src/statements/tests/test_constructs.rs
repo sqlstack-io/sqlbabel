@@ -1,8 +1,12 @@
 use sha2::Digest;
 use sqlbabel_convert::snowflake::session::main::conversion_options::conversion_options;
 use sqlbabel_evidence::cases::main::load_cases::load_cases;
+use sqlbabel_evidence::constants::NO_EFFECT_RULE;
+use sqlbabel_evidence::verify::models::EffectConversion;
+use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::constants::EVIDENCE_FILE;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
+use sqlbabel_policy::policy::models::DuckdbTarget;
 
 use crate::analysis::models::PipelineConverter;
 use crate::statements::_helpers::constructs::{column_types, constructs};
@@ -1085,7 +1089,7 @@ fn given_a_refused_effect_case_when_finding_where_it_stopped_then_the_refused_st
 }
 
 #[test]
-fn given_a_duckdb_effect_case_when_cited_then_it_names_bigquerys_receipt_of_its_conversion_or_none_when_refused()
+fn given_a_duckdb_effect_when_converting_then_only_bigquery_can_supply_a_receipt_and_databricks_refuses()
  {
     let test_cases = [
         ReverseCitationTestCase {
@@ -1127,7 +1131,15 @@ fn given_a_duckdb_effect_case_when_cited_then_it_names_bigquerys_receipt_of_its_
         };
 
         let cited = effect_citation(&cases[0], &converter);
+        let databricks = PipelineConverter {
+            duckdb_target: DuckdbTarget::Databricks,
+            ..Default::default()
+        };
 
+        assert!(matches!(
+            databricks.convert_effect(&cases[0]),
+            EffectConversion::Refused { reasons, .. } if reasons == [NO_EFFECT_RULE]
+        ));
         assert_eq!(
             cited.map(|citation| citation.statements_sha256),
             test_case.expected_cited.map(sha256),

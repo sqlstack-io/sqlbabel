@@ -517,6 +517,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "cbrt_rounding",
+        title: "CBRT can round differently in DuckDB",
+        differs: "Snowflake returned 3.0000000000000004 for CBRT(27). Some DuckDB builds return 3.0.",
+        details: None,
+        fine_when: "You only need an approximate cube root.",
+        wrong_when: "Comparing cube roots for equality or against a cutoff: the result can differ, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "hash",
         title: "HASH gives a different value in DuckDB",
         differs: "DuckDB computes its own hash, never Snowflake's. Equal inputs still get equal \

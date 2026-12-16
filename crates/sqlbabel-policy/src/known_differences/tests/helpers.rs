@@ -16,7 +16,7 @@ const ENDINGS: [(DivergenceFailure, &str); 3] = [
 ];
 
 /// The known differences the built-in defaults refuse: every other one is allowed.
-const REFUSED_BY_DEFAULT: [&str; 11] = [
+const REFUSED_BY_DEFAULT: [&str; 12] = [
     "array_undefined_as_null",
     "variant_timestamp_millis",
     "not_in_constant_set",
@@ -24,6 +24,7 @@ const REFUSED_BY_DEFAULT: [&str; 11] = [
     "array_agg_any_order",
     "listagg_any_order",
     "float_sum_any_order",
+    "cbrt_rounding",
     "hash",
     "project_udf",
     "source_variant_json",

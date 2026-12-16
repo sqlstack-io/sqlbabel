@@ -13,7 +13,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, refused, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    DDL_RULE, HOME_DATABASE, HOME_SCHEMA, SHOWN_CATALOG_COLUMN,
+    COUNT_COLUMN, DDL_RULE, HOME_DATABASE, HOME_SCHEMA, SHOWN_CATALOG_COLUMN,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -32,6 +32,8 @@ pub(crate) fn show(
         "SCHEMAS" | "DATABASES" => shown_schemas(payload, catalog),
         "CATALOGS" => shown_catalogs(payload, catalog),
         "TABLES" => shown_tables(payload, catalog),
+        "TABLE EXTENDED" => shown_extended(payload, catalog),
+        "CREATE TABLE" => shown_create(payload, catalog),
         "VIEWS" => shown_views(payload, catalog),
         "COLUMNS" => shown_columns(payload, catalog),
         "USER FUNCTIONS" => shown_functions(payload, catalog),
@@ -93,6 +95,58 @@ fn shown_tables(payload: &Value, catalog: &Catalog) -> Result<String, Refusal> {
     Ok(format!(
         "SELECT table_schema AS \"database\", table_name AS \"tableName\", false AS \"isTemporary\" \
          FROM information_schema.tables WHERE {place}{like} ORDER BY 2"
+    ))
+}
+
+/// An empty extended listing needs no storage metadata. Check both the script and the live catalog.
+fn shown_extended(payload: &Value, catalog: &Catalog) -> Result<String, Refusal> {
+    let show = understood(payload, "show", &["this", "like", "like_keyword"])?;
+    let name = plain_name(
+        string_literal(field(show, "like")).unwrap_or_default(),
+        "show",
+    )?;
+    let reason =
+        "SHOW TABLE EXTENDED needs generated identifiers and physical sizes for matching objects";
+    if catalog.defines(&name) || catalog.temporary_tables || catalog.position.is_some() {
+        return Err(refused("show", reason.to_owned()));
+    }
+    let columns = if catalog.returning {
+        format!(
+            "table_schema AS \"database\", table_name AS \"tableName\", false AS \"isTemporary\", CAST(error('{reason}') AS VARCHAR) AS \"information\""
+        )
+    } else {
+        format!("CAST(error('{reason}') AS BIGINT) AS \"{COUNT_COLUMN}\"")
+    };
+    Ok(format!(
+        "SELECT {columns} FROM information_schema.tables \
+         WHERE table_catalog = current_database() AND table_schema = current_schema() AND lower(table_name) = '{name}'"
+    ))
+}
+
+/// A view's DDL embeds the source SELECT, not the SQL DuckDB uses to run it.
+fn shown_create(payload: &Value, catalog: &Catalog) -> Result<String, Refusal> {
+    let show = understood(payload, "show", &["this", "target"])?;
+    let relation = catalog.relation(&object_name(field(show, "target"))?)?;
+    if !relation.view {
+        return Err(refused(
+            "show",
+            "SHOW CREATE TABLE includes warehouse defaults absent from the table definition"
+                .to_owned(),
+        ));
+    }
+    let (Some(query), [column]) = (&relation.view_source, relation.columns.as_slice()) else {
+        return Err(refused(
+            "show",
+            "SHOW CREATE TABLE needs the original single-column view query".to_owned(),
+        ));
+    };
+    let ddl = format!(
+        "CREATE VIEW {HOME_SCHEMA}.{} (\n  {})\nWITH SCHEMA COMPENSATION\nAS {query}\n",
+        relation.name, column.name
+    );
+    Ok(format!(
+        "SELECT {} AS \"createtab_stmt\"",
+        text_or_null(Some(&ddl))
     ))
 }
 

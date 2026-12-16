@@ -53,9 +53,24 @@ fn given_decoded_or_parsed_values_when_converting_then_they_read_as_recorded() {
             expected_outcome: Err("100146"),
         },
         FirstValueTestCase {
-            description: "decoded bytes as a result column are refused",
-            sql: "SELECT TRY_BASE64_DECODE_BINARY('YQ==') AS v",
-            expected_outcome: Err("decoded bytes other than"),
+            description: "decoded bytes count as bytes, including zero and invalid UTF-8",
+            sql: "SELECT LENGTH(TRY_BASE64_DECODE_BINARY('AP8=')) AS v",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "a hex match straddling two bytes is not a binary match",
+            sql: "SELECT CHARINDEX('AB'::BINARY, '0AB0AB'::BINARY) AS v",
+            expected_outcome: Ok("3"),
+        },
+        FirstValueTestCase {
+            description: "a binary slice preserves empty bytes",
+            sql: "SELECT LENGTH(LEFT('00FF'::BINARY, 0)) AS v",
+            expected_outcome: Ok("0"),
+        },
+        FirstValueTestCase {
+            description: "odd hex input cannot silently acquire a leading zero",
+            sql: "SELECT TRY_CAST('ABC' AS BINARY) IS NULL AS v",
+            expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
             description: "TRY_TO_DATE rejects a full ISO date padded on both sides",
