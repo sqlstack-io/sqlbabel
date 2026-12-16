@@ -288,7 +288,7 @@ impl CaseConverter for PipelineConverter {
             }
             EvidenceDialect::Bigquery => bigquery_effect_conversion(case),
             EvidenceDialect::Snowflake => snowflake_effect_conversion(case),
-            EvidenceDialect::ClickHouse => EffectConversion::Refused {
+            EvidenceDialect::ClickHouse | EvidenceDialect::Duckdb => EffectConversion::Refused {
                 reasons: vec![NO_EFFECT_RULE.to_owned()],
                 constructs: vec![STATEMENT_REFUSAL.to_owned()],
             },
