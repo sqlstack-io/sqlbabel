@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.91.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.90.0...v0.91.0) (2026-12-16)
+
+
+### Features
+
+* **bigquery:** convert bounded window transforms and geography text, guard temporal bounds ([#751](https://github.com/sqlstack-io/sqlbabel/issues/751)) ([a6c7195](https://github.com/sqlstack-io/sqlbabel/commit/a6c7195268c54b88e4a3f5ba4a9aa4fd0c61165d))
+* **snowflake:** format numeric overflow and preserve wide medians and timestamp results ([#752](https://github.com/sqlstack-io/sqlbabel/issues/752)) ([fbdfb3b](https://github.com/sqlstack-io/sqlbabel/commit/fbdfb3bd5c358ee9ddecb39320f5915bda14ee59))
+* **snowflake:** preserve scalar types in structured JSON reads ([#754](https://github.com/sqlstack-io/sqlbabel/issues/754)) ([efd0c3e](https://github.com/sqlstack-io/sqlbabel/commit/efd0c3ece4d031f99ef34414e3ee9d9298ff4eb7))
+
 ## [0.90.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.89.0...v0.90.0) (2026-12-16)
 
 
