@@ -7,6 +7,26 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "DuckDB checks the product at 18 digits even when the target allows more",
+            query: "SELECT CAST(1 AS DECIMAL(18,3)) * CAST(2 AS DECIMAL(18,3)) AS n",
+            expected_sql: "SELECT CAST((CAST(CAST('1' AS INT) AS DECIMAL(18,3)) * CAST(CAST('2' AS INT) AS DECIMAL(18,3))) AS DECIMAL(18,6)) AS `n`",
+        },
+        ConvertTestCase {
+            description: "a named subtraction keeps operand order",
+            query: "SELECT subtract(5, 2) AS n",
+            expected_sql: "SELECT (CAST('5' AS INT) - CAST('2' AS INT)) AS `n`",
+        },
+        ConvertTestCase {
+            description: "the concatenation operator propagates NULL, unlike concat",
+            query: "SELECT CAST(NULL AS VARCHAR) || 'abc' AS n",
+            expected_sql: "SELECT (CAST(NULL AS STRING) || 'abc') AS `n`",
+        },
+        ConvertTestCase {
+            description: "preserve UTF-8 and an apostrophe without target string escapes",
+            query: "SELECT 'é''s' AS n",
+            expected_sql: "SELECT DECODE(UNHEX('C3A92773'), 'UTF-8') AS `n`",
+        },
+        ConvertTestCase {
             description: "bit_count counts the source width even after sign extension",
             query: "SELECT bit_count(-1) AS n",
             expected_sql: "SELECT CAST(BIT_COUNT((CAST(CAST('-1' AS INT) AS BIGINT) & 4294967295L)) AS TINYINT) AS `n`",
@@ -50,6 +70,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "mixed numeric types require a separate promotion rule",
+            query: "SELECT 1 + CAST(1 AS DOUBLE) AS n",
+            expected_reason: "no exact Databricks arithmetic",
+        },
         RefuseTestCase {
             description: "DuckDB reverses graphemes rather than code points",
             query: "SELECT reverse('e\u{301}x') AS r",

@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -114,7 +115,8 @@ pub(super) fn call(
         ("greatest" | "least", [(_, ty), _, ..]) if args.iter().all(|(_, other)| other == ty) => {
             (format!("{function}({sql})"), *ty)
         }
-        ("abs", [(_, ty @ (Signed { .. } | Decimal { .. } | Double))]) => {
+        ("add" | "subtract" | "multiply", [left, right]) => arithmetic(&name, left, right, log)?,
+        ("abs" | "@", [(_, ty @ (Signed { .. } | Decimal { .. } | Double))]) => {
             (format!("ABS({sql})"), *ty)
         }
         ("sign", [(_, Signed { .. } | Decimal { .. } | Double)]) => (

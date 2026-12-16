@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::functions::call;
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type};
 use crate::duckdb::conversion::_helpers::expressions::literals::number;
@@ -14,7 +15,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    CAST_RULE, COMPARISON_RULE, DOUBLE_DECIMAL_DIGITS, LITERAL_RULE, LOGIC_RULE,
+    ARITHMETIC_RULE, BITWISE_RULE, CAST_RULE, COMPARISON_RULE, DOUBLE_DECIMAL_DIGITS, LITERAL_RULE,
+    LOGIC_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
@@ -51,6 +53,44 @@ pub(super) fn expression(
         "column" => {
             let (name, ty) = column(payload, columns)?;
             Ok((format!("`{name}`"), ty))
+        }
+        "paren" => emit(field(understood(payload, kind, &["this"])?, "this")),
+        "neg" | "pos" | "bitwise_not"
+            if payload["this"].get("literal").is_none() || !matches!(kind, "neg") =>
+        {
+            let (sql, ty) = emit(field(understood(payload, kind, &["this"])?, "this"))?;
+            let (symbol, rule) = match kind {
+                "neg" if ty.is_numeric() => ("-", ARITHMETIC_RULE),
+                "pos" if ty.is_numeric() => ("+", ARITHMETIC_RULE),
+                "bitwise_not" if ty.is_integer() => ("~", BITWISE_RULE),
+                _ => return Err(outside(kind, format!("unsupported unary operand {ty:?}"))),
+            };
+            let _rule = log.rule(rule);
+            Ok((format!("({symbol}{sql})"), ty))
+        }
+        "add" | "sub" | "mul" | "bitwise_and" | "bitwise_or" | "concat" => {
+            let pair = understood(payload, kind, &["left", "right"])?;
+            let left = emit(field(pair, "left"))?;
+            let right = emit(field(pair, "right"))?;
+            if matches!(kind, "add" | "sub" | "mul") {
+                return arithmetic(kind, &left, &right, log);
+            }
+            let ((a, ty), (b, other)) = (left, right);
+            let (symbol, rule) = match (kind, ty) {
+                ("concat", DuckdbType::Blob | DuckdbType::Varchar) if ty == other => {
+                    ("||", TEXT_RULE)
+                }
+                ("bitwise_and", DuckdbType::Signed { .. }) if ty == other => ("&", BITWISE_RULE),
+                ("bitwise_or", DuckdbType::Signed { .. }) if ty == other => ("|", BITWISE_RULE),
+                _ => {
+                    return Err(outside(
+                        kind,
+                        format!("unsupported operands {ty:?} and {other:?}"),
+                    ));
+                }
+            };
+            let _rule = log.rule(rule);
+            Ok((format!("({a} {symbol} {b})"), ty))
         }
         "literal" | "neg" | "boolean" | "null" => {
             let _rule = log.rule(LITERAL_RULE);
@@ -160,17 +200,18 @@ fn comparable(a: DuckdbType, b: DuckdbType) -> Result<(), Refusal> {
     ))
 }
 
+fn binary_literal(bytes: &[u8]) -> String {
+    let hex = bytes
+        .iter()
+        .map(|byte| format!("{byte:02X}"))
+        .collect::<String>();
+    format!("UNHEX('{hex}')")
+}
+
 fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
     use DuckdbType::{Blob, Date, Double, Timestamp, TimestampTz};
     match target {
-        Blob => {
-            let bytes = blob_text(text)?;
-            let hex = bytes
-                .iter()
-                .map(|byte| format!("{byte:02X}"))
-                .collect::<String>();
-            Some(format!("UNHEX('{hex}')"))
-        }
+        Blob => Some(binary_literal(&blob_text(text)?)),
         Double => {
             let value = match text.to_ascii_lowercase().as_str() {
                 "inf" | "+inf" | "infinity" => "Infinity",
@@ -195,7 +236,7 @@ fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
     }
 }
 
-fn cast_type(source: DuckdbType, target: DuckdbType) -> Result<String, Refusal> {
+pub(super) fn cast_type(source: DuckdbType, target: DuckdbType) -> Result<String, Refusal> {
     use DuckdbType::{Boolean, Decimal, Double, Null, Signed, Varchar};
     let exact = source == Null
         || source == target
@@ -256,8 +297,13 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
     let fields = understood(payload, "literal", &["literal_type", "value"])?;
     let text = field(fields, "value").as_str().unwrap_or_default();
     match field(fields, "literal_type").as_str() {
-        Some("string") if !negative && !text.contains(['\'', '\\', '\0', '$']) => {
-            Ok((format!("'{text}'"), DuckdbType::Varchar))
+        Some("string") if !negative && !text.contains('\0') => {
+            let sql = if text.contains(['\'', '\\', '$']) {
+                format!("DECODE({}, 'UTF-8')", binary_literal(text.as_bytes()))
+            } else {
+                format!("'{text}'")
+            };
+            Ok((sql, DuckdbType::Varchar))
         }
         Some("number") => {
             let value = number(text, negative).map_err(|mut failure| {
