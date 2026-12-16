@@ -35236,3 +35236,387 @@ cases = [
 ]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-blank-percent.t001"
+form = "sf.functions.dmf-blank-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare BLANK_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "scaling the fraction before rounding it to six decimal places"
+reading = "SNOWFLAKE.CORE.BLANK_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-blank-percent.toml#t001_type",
+  "cases/translation/functions/dmf-blank-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-blank-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-contains-spaces-percent.t001"
+form = "sf.functions.dmf-contains-spaces-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare CONTAINS_SPACES_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "rounding the fraction prematurely or using non-NULL rows as the denominator"
+reading = "SNOWFLAKE.CORE.CONTAINS_SPACES_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-contains-spaces-percent.toml#t001_type",
+  "cases/translation/functions/dmf-contains-spaces-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-contains-spaces-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-empty-string-percent.t001"
+form = "sf.functions.dmf-empty-string-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare EMPTY_STRING_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.EMPTY_STRING_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-empty-string-percent.toml#t001_type",
+  "cases/translation/functions/dmf-empty-string-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-empty-string-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-false-percent.t001"
+form = "sf.functions.dmf-false-percent"
+kind = "type_combination"
+target = "BOOLEAN"
+note = "Compare FALSE_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.FALSE_PERCENT takes a query projecting one BOOLEAN column from a table."
+cases = [
+  "cases/translation/functions/dmf-false-percent.toml#t001_type",
+  "cases/translation/functions/dmf-false-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-false-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-latitude-percent.t001"
+form = "sf.functions.dmf-invalid-latitude-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare INVALID_LATITUDE_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "rounding the fraction prematurely or using non-NULL rows as the denominator"
+reading = "SNOWFLAKE.CORE.INVALID_LATITUDE_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-latitude-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-latitude-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-latitude-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-longitude-percent.t001"
+form = "sf.functions.dmf-invalid-longitude-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare INVALID_LONGITUDE_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "rounding the fraction prematurely or using non-NULL rows as the denominator"
+reading = "SNOWFLAKE.CORE.INVALID_LONGITUDE_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-longitude-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-longitude-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-longitude-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-percentage-range-percent.t001"
+form = "sf.functions.dmf-invalid-percentage-range-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare INVALID_PERCENTAGE_RANGE_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "rounding the fraction prematurely or using non-NULL rows as the denominator"
+reading = "SNOWFLAKE.CORE.INVALID_PERCENTAGE_RANGE_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-percentage-range-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-percentage-range-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-percentage-range-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-probability-range-count.t001"
+form = "sf.functions.dmf-invalid-probability-range-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare INVALID_PROBABILITY_RANGE_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "excluding zero or one from the inclusive probability range"
+reading = "SNOWFLAKE.CORE.INVALID_PROBABILITY_RANGE_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-probability-range-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-probability-range-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-probability-range-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-probability-range-percent.t001"
+form = "sf.functions.dmf-invalid-probability-range-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare INVALID_PROBABILITY_RANGE_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "rounding the fraction prematurely or using non-NULL rows as the denominator"
+reading = "SNOWFLAKE.CORE.INVALID_PROBABILITY_RANGE_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-probability-range-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-probability-range-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-probability-range-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-nan-percent.t001"
+form = "sf.functions.dmf-nan-percent"
+kind = "type_combination"
+target = "FLOAT"
+note = "Compare NAN_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "rounding the fraction prematurely or using non-NULL rows as the denominator"
+reading = "SNOWFLAKE.CORE.NAN_PERCENT takes a query projecting one FLOAT column from a table."
+cases = [
+  "cases/translation/functions/dmf-nan-percent.toml#t001_type",
+  "cases/translation/functions/dmf-nan-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-nan-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-negative-percent.t001"
+form = "sf.functions.dmf-negative-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare NEGATIVE_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "rounding the fraction prematurely or using non-NULL rows as the denominator"
+reading = "SNOWFLAKE.CORE.NEGATIVE_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-negative-percent.toml#t001_type",
+  "cases/translation/functions/dmf-negative-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-negative-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-friday-percent.t001"
+form = "sf.functions.dmf-not-friday-percent"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_FRIDAY_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.NOT_FRIDAY_PERCENT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-friday-percent.toml#t001_type",
+  "cases/translation/functions/dmf-not-friday-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-friday-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-monday-percent.t001"
+form = "sf.functions.dmf-not-monday-percent"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_MONDAY_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.NOT_MONDAY_PERCENT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-monday-percent.toml#t001_type",
+  "cases/translation/functions/dmf-not-monday-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-monday-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-null-percent.t001"
+form = "sf.functions.dmf-not-null-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare NOT_NULL_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "rounding the fraction prematurely or using non-NULL rows as the denominator"
+reading = "SNOWFLAKE.CORE.NOT_NULL_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-null-percent.toml#t001_type",
+  "cases/translation/functions/dmf-not-null-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-null-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-saturday-percent.t001"
+form = "sf.functions.dmf-not-saturday-percent"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_SATURDAY_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.NOT_SATURDAY_PERCENT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-saturday-percent.toml#t001_type",
+  "cases/translation/functions/dmf-not-saturday-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-saturday-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-sunday-percent.t001"
+form = "sf.functions.dmf-not-sunday-percent"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_SUNDAY_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.NOT_SUNDAY_PERCENT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-sunday-percent.toml#t001_type",
+  "cases/translation/functions/dmf-not-sunday-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-sunday-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-thursday-percent.t001"
+form = "sf.functions.dmf-not-thursday-percent"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_THURSDAY_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.NOT_THURSDAY_PERCENT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-thursday-percent.toml#t001_type",
+  "cases/translation/functions/dmf-not-thursday-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-thursday-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-tuesday-percent.t001"
+form = "sf.functions.dmf-not-tuesday-percent"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_TUESDAY_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.NOT_TUESDAY_PERCENT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-tuesday-percent.toml#t001_type",
+  "cases/translation/functions/dmf-not-tuesday-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-tuesday-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-wednesday-percent.t001"
+form = "sf.functions.dmf-not-wednesday-percent"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_WEDNESDAY_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.NOT_WEDNESDAY_PERCENT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-wednesday-percent.toml#t001_type",
+  "cases/translation/functions/dmf-not-wednesday-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-wednesday-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-weekday-percent.t001"
+form = "sf.functions.dmf-not-weekday-percent"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_WEEKDAY_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.NOT_WEEKDAY_PERCENT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-weekday-percent.toml#t001_type",
+  "cases/translation/functions/dmf-not-weekday-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-weekday-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-null-percent.t001"
+form = "sf.functions.dmf-null-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare NULL_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "scaling the fraction before rounding it to six decimal places"
+reading = "SNOWFLAKE.CORE.NULL_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-null-percent.toml#t001_type",
+  "cases/translation/functions/dmf-null-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-null-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-true-percent.t001"
+form = "sf.functions.dmf-true-percent"
+kind = "type_combination"
+target = "BOOLEAN"
+note = "Compare TRUE_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.TRUE_PERCENT takes a query projecting one BOOLEAN column from a table."
+cases = [
+  "cases/translation/functions/dmf-true-percent.toml#t001_type",
+  "cases/translation/functions/dmf-true-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-true-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-unix-zero-percent.t001"
+form = "sf.functions.dmf-unix-zero-percent"
+kind = "type_combination"
+target = "DATE"
+note = "Compare UNIX_ZERO_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "leaving repeating fractions unrounded or excluding NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.UNIX_ZERO_PERCENT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-unix-zero-percent.toml#t001_type",
+  "cases/translation/functions/dmf-unix-zero-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-unix-zero-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-zero-percent.t001"
+form = "sf.functions.dmf-zero-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare ZERO_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "rounding the fraction prematurely or using non-NULL rows as the denominator"
+reading = "SNOWFLAKE.CORE.ZERO_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-zero-percent.toml#t001_type",
+  "cases/translation/functions/dmf-zero-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-zero-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
