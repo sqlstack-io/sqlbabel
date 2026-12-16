@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.91.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.90.0...v0.91.0) (2026-12-16)
+
+
+### Features
+
+* **bigquery:** convert bounded window transforms and geography text, guard temporal bounds ([#751](https://github.com/sqlstack-io/sqlbabel/issues/751)) ([a6c7195](https://github.com/sqlstack-io/sqlbabel/commit/a6c7195268c54b88e4a3f5ba4a9aa4fd0c61165d))
+* **snowflake:** format numeric overflow and preserve wide medians and timestamp results ([#752](https://github.com/sqlstack-io/sqlbabel/issues/752)) ([fbdfb3b](https://github.com/sqlstack-io/sqlbabel/commit/fbdfb3bd5c358ee9ddecb39320f5915bda14ee59))
+* **snowflake:** preserve scalar types in structured JSON reads ([#754](https://github.com/sqlstack-io/sqlbabel/issues/754)) ([efd0c3e](https://github.com/sqlstack-io/sqlbabel/commit/efd0c3ece4d031f99ef34414e3ee9d9298ff4eb7))
+
+## [0.90.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.89.0...v0.90.0) (2026-12-16)
+
+
+### Features
+
+* **bigquery:** convert categorical encoders, paired features and term counts ([#748](https://github.com/sqlstack-io/sqlbabel/issues/748)) ([107bb21](https://github.com/sqlstack-io/sqlbabel/commit/107bb21224f1d104a77a29db76a86edd04e7cb23))
+* **snowflake:** keep explicit timestamp offsets through a simple CTE ([#746](https://github.com/sqlstack-io/sqlbabel/issues/746)) ([76dc92d](https://github.com/sqlstack-io/sqlbabel/commit/76dc92dc530fc675fc25d7710c09ad4b39fd567b))
+
+
+### Bug Fixes
+
+* explain nullable NOT IN refusals and check strict replay outcomes ([#749](https://github.com/sqlstack-io/sqlbabel/issues/749)) ([72d6bfa](https://github.com/sqlstack-io/sqlbabel/commit/72d6bfa8b6498388755bd46f3813028680cb6759))
+
 ## [0.89.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.88.0...v0.89.0) (2026-12-15)
 
 

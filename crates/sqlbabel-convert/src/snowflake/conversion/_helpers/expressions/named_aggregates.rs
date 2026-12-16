@@ -282,14 +282,19 @@ fn median(
             };
             let held = column_type(data_type, log).map_err(refuse)?;
             let digits = MEDIAN_EXACT_DIGITS - scale - MEDIAN_EXTRA_DIGITS;
-            let bound = format!("1e{digits}");
+            let wide_integer = precision == MAX_PRECISION && scale == 0;
+            let bound = if wide_integer {
+                "20000000000000000000000000000000000".to_owned()
+            } else {
+                format!("1e{digits}")
+            };
             Ok(Emitted::new(
-                list_median(&value.sql, (&held, Some(&bound)), over, log),
+                list_median(&value.sql, (&held, Some(&bound), wide_integer), over, log),
                 data_type,
             ))
         }
         SnowflakeType::Float => Ok(Emitted::new(
-            list_median(&value.sql, ("DOUBLE", None), over, log),
+            list_median(&value.sql, ("DOUBLE", None, false), over, log),
             SnowflakeType::Float,
         )),
         other => Err(refuse(format!("MEDIAN of {other}"))),

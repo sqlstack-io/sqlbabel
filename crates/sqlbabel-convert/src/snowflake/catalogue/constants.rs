@@ -9,8 +9,9 @@ use sqlbabel_diagnostics::failures::constants::{
     INVALID_WEEKDAY, INVALID_WKB, INVALID_WKT, JSON_NOT_PARSED, KEY_EXISTS_FAILURES,
     LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED,
     NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, RANGE_STEP_FAILURES,
-    REGEXP_PARAMETER_FAILURES, STRING_TOO_LONG, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH,
-    TIMESTAMP_NOT_RECOGNIZED, VARIANT_NOT_CAST, ZONE_FAILURES,
+    REGEXP_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES, TIME_TEXT_FAILURES,
+    TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST,
+    ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
@@ -46,12 +47,12 @@ use crate::snowflake::conversion::constants::{
     PERCENTILE_RULE, PERIOD_RULE, PIVOT_RULE, POSITIONAL_COLUMN, POWER_RULE, PROJECT_FUNCTION_CALL,
     PROJECT_TABLE_FUNCTION, QUALIFY, REDUCE_RULE, REGEXP, REGEXP_COLUMN_PATTERN, REGEXP_COUNTING,
     REGEXP_PARAMETERS, REGEXP_POSIX_SPACE, REGRESSION_PAIR, ROUNDING, SCALAR_SUBQUERY, SELECT,
-    SET_OPERATION, SIGN_RULE, SPLIT_RULE, SPLIT_TO_TABLE_RULE, STAR, SUM, SUM_FLOAT,
-    SYSTEM_TYPE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_AFFIX, TEXT_BRANCHES, TEXT_CHR, TEXT_CONTAINS,
-    TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_NUMBER_COMPARISON, TEXT_PAD,
-    TEXT_POSITION, TEXT_REPEAT, TEXT_REPLACE, TEXT_SCALAR, TEXT_SEARCH_POSITION, TEXT_SHA2,
-    TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TEXT_TRANSLATE, TIME_ARITHMETIC, TIME_CAST,
-    TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_TIME_RULE, TO_ARRAY_RULE,
+    SET_OPERATION, SIGN_RULE, SPLIT_RULE, SPLIT_TO_TABLE_RULE, STAR, STRUCTURED_READ, SUM,
+    SUM_FLOAT, SYSTEM_TYPE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_AFFIX, TEXT_BRANCHES, TEXT_CHR,
+    TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_NUMBER_COMPARISON,
+    TEXT_PAD, TEXT_POSITION, TEXT_REPEAT, TEXT_REPLACE, TEXT_SCALAR, TEXT_SEARCH_POSITION,
+    TEXT_SHA2, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TEXT_TRANSLATE, TIME_ARITHMETIC,
+    TIME_CAST, TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_TIME_RULE, TO_ARRAY_RULE,
     TO_BOOLEAN_RULE, TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, TO_VARIANT_RULE, TRIM, UNARY_PLUS,
     UNION_BY_NAME, USER_OVERRIDE_RULE, UTC_OFFSET_ARITHMETIC, VALUE_AT_EXTREME_KEY, VALUES_ROWS,
     VARIANCE_FLOAT_RULE, VARIANCE_RULE, VARIANT_CAST, VARIANT_COMPUTED_GET, VARIANT_EQUALITY,
@@ -605,7 +606,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:MINUTE",
             "fn:SECOND",
         ],
-        conditions: "A DATE or TIMESTAMP_NTZ value under WEEK_START 0 and WEEK_OF_YEAR_POLICY 0: YEAR, QUARTER, MONTH, WEEK and WEEKISO (ISO weeks), DAY, DAYOFWEEK (Sunday 0), DAYOFWEEKISO, DAYOFYEAR, YEAROFWEEK and YEAROFWEEKISO (ISO years), EPOCH_SECOND and EPOCH_MILLISECOND (toward the past), and for timestamps EPOCH_MICROSECOND (toward the past), EPOCH_NANOSECOND, HOUR, MINUTE, SECOND and NANOSECOND; typed NUMBER(p,0) as recorded.",
+        conditions: "A DATE or TIMESTAMP_NTZ value under WEEK_START 0 and WEEK_OF_YEAR_POLICY 0: YEAR, QUARTER, MONTH, WEEK and WEEKISO (ISO weeks), DAY, DAYOFWEEK (Sunday 0), DAYOFWEEKISO, DAYOFYEAR, YEAROFWEEK and YEAROFWEEKISO (ISO years), EPOCH_SECOND and EPOCH_MILLISECOND (toward the past), and for timestamps EPOCH_MICROSECOND (toward the past), EPOCH_NANOSECOND, HOUR, MINUTE, SECOND and NANOSECOND; typed NUMBER(p,0) as recorded. EPOCH_MICROSECOND can read a canonical ISO text column cast to TIMESTAMP_NTZ(9) beyond the nanosecond range.",
         failures: &[],
     },
     RuleSpec {
@@ -635,7 +636,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: PARSE_JSON_RULE,
         constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON"],
-        conditions: "One VARCHAR argument. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON of bare invalid words such as undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
+        conditions: "One VARCHAR argument. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON reads simple single-quoted strings as text and TRY_PARSE_JSON of malformed tokens such as bad text, truex, 123abc, 2025-01-01, {a:}, undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
         failures: &[FailureMode {
             kind: ErrorKind::JsonParse,
             snowflake: &[JSON_NOT_PARSED],
@@ -766,7 +767,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ARRAY_CONSTRUCT_RULE,
         constructs: &["fn:ARRAY_CONSTRUCT", "node:array_func"],
-        conditions: "A bracket literal [a, b] builds as ARRAY_CONSTRUCT(a, b) does, as recorded. VARIANT, text, boolean or NUMBER(p,0) elements; a SQL NULL element, which Snowflake keeps as undefined, raises, relying on json_fidelity, except where an ARRAY_CONSTRUCT call is written directly in a cast to VARCHAR, which writes it as undefined, or in ARRAY_TO_STRING, which writes it as empty text, as recorded. Allowing array_undefined_as_null writes JSON null at each undefined position, adding rows to FLATTEN. NUMBER elements rely on json_fidelity.",
+        conditions: "A bracket literal [a, b] builds as ARRAY_CONSTRUCT(a, b) does, as recorded. VARIANT, text, boolean or NUMBER(p,0) elements; a SQL NULL element, which Snowflake keeps as undefined, raises, relying on json_fidelity, except where an ARRAY_CONSTRUCT call is written directly in a cast to VARCHAR, which writes it as undefined, or in ARRAY_TO_STRING, which writes it as empty text, as recorded. A sole FLATTEN consumer of a directly constructed array with a literal NULL can skip undefined positions. Otherwise allowing array_undefined_as_null writes JSON null at each undefined position and can add FLATTEN rows. NUMBER elements rely on json_fidelity.",
         failures: &[],
     },
     RuleSpec {
@@ -859,23 +860,22 @@ pub const RULES: &[RuleSpec] = &[
         failures: &[],
     },
     RuleSpec {
+        id: STRUCTURED_READ,
+        constructs: &[
+            "node:cast",
+            "node:subscript",
+            "node:j_s_o_n_extract",
+            "fn:ARRAY_SIZE",
+            "fn:MAP_SIZE",
+        ],
+        conditions: "Direct reads of PARSE_JSON cast to structured ARRAY, MAP or OBJECT with VARCHAR or NUMBER(38,0) leaves. A literal key or index returns a typed scalar, JSON null becomes SQL NULL and size counts null elements. All values must fit the cast, including unselected fields. ARRAY(VARCHAR) through ARRAY to VARCHAR writes undefined for SQL NULL. Unverified number spellings raise json_fidelity. Structured results cannot cross a projection.",
+        failures: STRUCTURED_FAILURES,
+    },
+    RuleSpec {
         id: VARIANT_CAST,
         constructs: &["node:cast"],
         conditions: "A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
-        failures: &[
-            FailureMode {
-                kind: ErrorKind::VariantCast,
-                snowflake: &[VARIANT_NOT_CAST],
-            },
-            FailureMode {
-                kind: ErrorKind::NumericOverflow,
-                snowflake: &[NUMBER_OUT_OF_RANGE],
-            },
-            FailureMode {
-                kind: ErrorKind::StringTooLong,
-                snowflake: &[STRING_TOO_LONG],
-            },
-        ],
+        failures: VARIANT_CAST_FAILURES,
     },
     RuleSpec {
         id: DECIMAL_EPOCH_RULE,
@@ -1000,7 +1000,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NUMBER_TEXT_FORMAT,
         constructs: &["fn:TO_CHAR", "fn:TO_VARCHAR"],
-        conditions: "TO_CHAR or TO_VARCHAR of a NUMBER with a literal format FM, nines, one zero, a point and one or more zeros, where the NUMBER's type keeps every value, rounded, within the format's whole digits: rounded half away from zero to the format's fraction digits, at least one whole digit, a minus sign for every negative value, including one rounding to zero. FLOAT operands, other formats and formats that might overflow are not converted.",
+        conditions: "TO_CHAR or TO_VARCHAR of a NUMBER with a literal format FM, nines, one zero, a point and one or more zeros. Formats that may overflow need at most 38 digits. FLOAT uses its 16-significant-digit spelling for FM9990.0, FM990.00, FM9999990.0 and FM9999990.0000. Round half away from zero, keep the sign even for negative zero, and replace digits with # on overflow, infinity or NaN.",
         failures: &[],
     },
     RuleSpec {
@@ -1320,7 +1320,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: FLATTEN_RULE,
         constructs: &["node:lateral", "fn:FLATTEN"],
-        conditions: "LATERAL FLATTEN, or TABLE(FLATTEN(...)) with an alias and no column list, which correlates the same way, of a VARIANT input after another FROM source or after JOIN ... ON clauses, as a comma or CROSS JOIN source, with OUTER => a boolean literal at most: INDEX and PATH [i] for array elements, KEY and PATH for object keys (raising for keys that are not plain names), VALUE and THIS; scalars, JSON null and NULL give no rows. Under OUTER => TRUE an input with no rows gives one row: PATH '' and THIS the input for an empty container MODE takes, every column NULL otherwise (JSON null, NULL, a missing path, a scalar, a kind MODE skips), as recorded. MODE => 'ARRAY' or 'OBJECT' without RECURSIVE takes only that kind. RECURSIVE => TRUE walks every depth with keys in byte order, writing a key of letters, digits, `_`, spaces and dots that is not a plain name as ['key'] and raising for any other, MODE => 'BOTH', 'OBJECT' or 'ARRAY' choosing what it descends into, a scalar input giving one row of itself under BOTH and raising under OBJECT or ARRAY; PATH => a literal of dot-separated plain keys flattens the value at that path, PATH prefixed with it ('x.y[0]'), a missing path giving no rows, as recorded; RECURSIVE with OUTER adds a row for each empty container visited. Other PATHs and PATH with RECURSIVE or OUTER are not converted. A single lateral expansion of a table supports qualified SEQ in null tests and counts only, never as a number or ordering key.",
+        conditions: "LATERAL FLATTEN, or TABLE(FLATTEN(...)) with an alias and no column list, which correlates the same way, of a VARIANT input after another FROM source or after JOIN ... ON clauses, as a comma or CROSS JOIN source, with OUTER => a boolean literal at most: INDEX and PATH [i] for array elements, KEY and PATH for object keys (raising for keys that are not plain names), VALUE and THIS; scalars, JSON null and NULL give no rows. Under OUTER => TRUE an input with no rows gives one row: PATH '' and THIS the input for an empty container MODE takes, every column NULL otherwise (JSON null, NULL, a missing path, a scalar, a kind MODE skips), as recorded. MODE => 'ARRAY' or 'OBJECT' without RECURSIVE takes only that kind. RECURSIVE => TRUE walks every depth with keys in byte order, writing a key of letters, digits, `_`, spaces and dots that is not a plain name as ['key'] and raising for any other, MODE => 'BOTH', 'OBJECT' or 'ARRAY' choosing what it descends into, a scalar input giving one row of itself under BOTH and raising under OBJECT or ARRAY; PATH => a literal of dot-separated plain keys flattens the value at that path, PATH prefixed with it ('x.y[0]'), a missing path giving no rows, as recorded; RECURSIVE with OUTER adds a row for each empty container visited. Other PATHs and PATH with RECURSIVE or OUTER are not converted. Standalone TABLE(FLATTEN(...)) or a single projected ARRAY_CONSTRUCT with a literal NULL can skip undefined positions while retaining indices when neither THIS nor the source array is read. A single lateral expansion of a table supports qualified SEQ in null tests and counts only, never as a number or ordering key.",
         failures: &[],
     },
     RuleSpec {
@@ -1408,7 +1408,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: MEDIAN_RULE,
         constructs: &["fn:MEDIAN"],
-        conditions: "MEDIAN as an aggregate, NULLs skipped, NULL over none: the middle value or the average of the two middle values. Of NUMBER(p,s) it is NUMBER(p+3,s+3), its precision capped at 38, exact where both middles stay below 10^(12-s), as recorded; wider middles, where Snowflake's double average was recorded losing digits, raise percentile_interpolation. Scales above 12 refuse. Of FLOAT, the double average.",
+        conditions: "MEDIAN as an aggregate, NULLs skipped, NULL over none: the middle value or the average of the two middle values. Of NUMBER(p,s) it is NUMBER(p+3,s+3), its precision capped at 38, exact where both middles stay below 10^(12-s), as recorded; for NUMBER(38,0) with both middle magnitudes below 2e34, keep an odd middle exactly or average thousandths in double precision for even counts. Wider middles raise percentile_interpolation. Scales above 12 refuse. Of FLOAT, the double average.",
         failures: &[],
     },
     RuleSpec {
@@ -1513,7 +1513,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEMPORAL_TEXT_FORMAT,
         constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
-        conditions: "An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME or a TIME cast of a projected explicit clock), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
+        conditions: "An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME or a TIME cast of a projected explicit clock), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
         failures: &[],
     },
     RuleSpec {

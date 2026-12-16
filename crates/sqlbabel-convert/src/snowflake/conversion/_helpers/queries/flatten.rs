@@ -44,7 +44,7 @@ pub(crate) struct Flattened {
 pub(crate) fn lateral_flatten(
     payload: &Value,
     earlier: &[ScopeRelation],
-    outer: Option<&Scope<'_>>,
+    (outer, indexed): (Option<&Scope<'_>>, bool),
     context: &Context<'_>,
 ) -> Result<Flattened, Refusal> {
     let construct = node_construct("lateral");
@@ -124,10 +124,26 @@ pub(crate) fn lateral_flatten(
              \"VALUE\", \"THIS\" FROM ({rows})"
         ),
     };
-    let flattened = format!("LATERAL ({rows}) AS {}", quoted_identifier(&alias, log));
-    let sql = format!(" CROSS JOIN {flattened}");
+    let rows = if indexed {
+        format!(
+            "SELECT CAST(\"KEY\" AS DECIMAL(38,0)) AS \"INDEX\", NULL::VARCHAR AS \"KEY\", \
+             coalesce('[' || \"KEY\" || ']', '') AS \"PATH\", \"VALUE\" FROM ({rows})"
+        )
+    } else {
+        rows
+    };
+    let join = if earlier.is_empty() {
+        ""
+    } else {
+        " CROSS JOIN "
+    };
+    let sql = format!(
+        "{join}LATERAL ({rows}) AS {}",
+        quoted_identifier(&alias, log)
+    );
     let columns: Vec<ColumnSpec> = FLATTEN_COLUMNS
         .iter()
+        .filter(|(column, _)| !indexed || *column != super::sparse::ORIGINAL)
         .map(|(column, data_type)| ColumnSpec {
             untainted: input.untainted,
             sourced: input.sourced,

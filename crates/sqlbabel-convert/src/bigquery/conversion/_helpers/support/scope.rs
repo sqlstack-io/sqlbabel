@@ -9,6 +9,8 @@ use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
 /// A relation's columns: the name as defined, and the BigQuery type.
 pub(crate) type Columns = Vec<(String, BigqueryType)>;
+/// Each row of a literal input in column order.
+pub(crate) type Fixture = std::sync::Arc<[Vec<Emitted>]>;
 
 /// A SQL function the effect case made, which a call reads as a DuckDB macro of the same name.
 #[derive(Clone, Debug)]
@@ -54,6 +56,8 @@ pub(crate) fn macro_name(dataset: Option<&str>, name: &str) -> String {
 /// The columns a query block reads, its outputs and the variables around an expression.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Scope {
+    /// The literal input of a direct read, absent after joins or reshaping.
+    pub(crate) input_rows: Option<Fixture>,
     /// The columns of the one relation the block reads, in order.
     pub(crate) columns: Columns,
     /// The block's own output names and expressions, which `ORDER BY` may name.

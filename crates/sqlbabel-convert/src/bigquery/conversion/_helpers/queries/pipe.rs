@@ -365,7 +365,7 @@ fn finish(mut block: Block, cx: Context<'_>) -> Result<(String, Columns), Refusa
         .payload
         .entry("expressions")
         .or_insert_with(|| json!([{ "star": {} }]));
-    let (sql, columns) = select(&Value::Object(block.payload), Some(block.source), cx)?;
+    let (sql, columns) = select(&Value::Object(block.payload), Some(block.source), cx, None)?;
     match block.with.is_empty() {
         true => Ok((sql, columns)),
         false => Ok((format!("WITH {} {sql}", block.with.join(", ")), columns)),

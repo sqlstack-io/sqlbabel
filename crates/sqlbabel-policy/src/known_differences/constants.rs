@@ -208,7 +208,9 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         details: Some(
             "The converted SQL returns the value where the percentile lands on a row or \
                        between equal values. For MEDIAN of a NUMBER of scale s, it returns the \
-                       exact median where both middle values are below 10^(12-s).",
+                       exact median where both middle magnitudes are below 10^(12-s). For \
+                       NUMBER(38,0) below 2e34 in magnitude, it keeps an odd middle exactly or \
+                       averages thousandths in double precision for even counts.",
         ),
         fine_when: "The percentile lands on a row or between equal values.",
         wrong_when: "PERCENTILE_CONT would interpolate between different values, or MEDIAN's \

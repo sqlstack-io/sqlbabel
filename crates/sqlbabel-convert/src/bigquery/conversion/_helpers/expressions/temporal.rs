@@ -502,10 +502,11 @@ fn range_refused(reason: String) -> Refusal {
     )
 }
 
-/// `'[lo, hi)'` cast to a range of `element`, as a DuckDB struct of its bounds, an `UNBOUNDED` bound NULL.
+/// `'[lo, hi)'` as a struct of its bounds. SAFE_CAST returns a NULL struct for invalid spacing or reversed or equal bounds, distinct from two unbounded fields.
 pub(crate) fn range_literal(
     text: &str,
     data_type: BigqueryType,
+    safe: bool,
     at: (&ProvenanceLog, &str),
 ) -> Result<Emitted, Refusal> {
     let element = data_type
@@ -521,9 +522,17 @@ pub(crate) fn range_literal(
         .strip_prefix('[')
         .and_then(|rest| rest.strip_suffix(')'))
         .ok_or_else(wrong)?;
-    let (lo, hi) = inner.split_once(',').ok_or_else(wrong)?;
+    let Some((lo, hi)) = inner
+        .split_once(", ")
+        .filter(|(lo, hi)| lo.trim_matches(' ') == *lo && hi.trim_matches(' ') == *hi)
+    else {
+        return if safe {
+            Ok(null_of(data_type))
+        } else {
+            Err(wrong())
+        };
+    };
     let bound = |part: &str| -> Result<Option<String>, Refusal> {
-        let part = part.trim_matches(' ');
         if part.eq_ignore_ascii_case(UNBOUNDED) || part.eq_ignore_ascii_case("NULL") {
             return Ok(None);
         }
@@ -546,6 +555,7 @@ pub(crate) fn range_literal(
             .map(|(a, b)| a < b);
         match ordered {
             Some(true) => {}
+            Some(false) if safe => return Ok(null_of(data_type)),
             Some(false) => {
                 return Err(range_refused(format!(
                     "BigQuery rejects `{text}`: its start is not before its end"

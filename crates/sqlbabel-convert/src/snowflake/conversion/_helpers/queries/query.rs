@@ -200,7 +200,12 @@ fn convert_query_kind(
         ));
     };
     match kind {
-        "select" => convert_select(payload, outer, context, output),
+        "select" => {
+            let construct = node_construct("select");
+            let select = payload_object(payload, &construct)?;
+            require_understood(select, SELECT_FIELDS, &construct)?;
+            convert_select(select, outer, context, output)
+        }
         "union" | "except" | "intersect" => {
             let request = QueryRequest {
                 outer,
@@ -337,15 +342,14 @@ fn union_all(left: Value, right: Value) -> Value {
 }
 
 fn convert_select(
-    payload: &Value,
+    select: &Payload,
     outer: Option<&Scope<'_>>,
     context: &Context<'_>,
     output: Output,
 ) -> Result<ConvertedQuery, Refusal> {
-    let construct = node_construct("select");
-    let select = payload_object(payload, &construct)?;
-    require_understood(select, SELECT_FIELDS, &construct)?;
     let _rule = context.log.rule(SELECT);
+    let indexed = super::sparse::indexed_input(select, context);
+    let select = indexed.as_ref().unwrap_or(select);
     let (with_sql, mut context) = convert_with(select, outer, context)?;
     context.sequence_input = sequence_input(select, &context);
     let walk;
@@ -355,7 +359,7 @@ fn convert_select(
             (&walk.select, walk.from_sql.clone(), walk.relations.clone())
         }
         _ => {
-            let (from_sql, relations) = convert_from(select, outer, &context)?;
+            let (from_sql, relations) = convert_from(select, outer, &context, indexed.is_some())?;
             (select, from_sql, relations)
         }
     };
