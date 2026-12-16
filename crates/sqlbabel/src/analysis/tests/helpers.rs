@@ -1,8 +1,12 @@
+use crate::analysis::tests::test_types::StrictReplayTestCase;
+use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use sqlbabel_convert::analysis::main::whole_statement::whole_statement;
+use sqlbabel_diagnostics::diagnostics::main::diagnose::diagnose;
+use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 use sqlbabel_parse::sqlite::parse::main::parse::parse as parse_sqlite;
 use sqlbabel_syntax::Expression;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::analysis::models::SourceDialect;
 use sha2::{Digest, Sha256};
@@ -1286,4 +1290,156 @@ pub(crate) fn miscounted_calls(
         })
         .collect();
     (recorded, miscounted)
+}
+
+/// Strict conversion never reads results or executes the translated SQL.
+pub(crate) fn strict_changes(test_case: &StrictReplayTestCase) -> Vec<String> {
+    let dialect = test_case.dialect;
+    let name = dialect.name();
+    let root = repository_root();
+    let variable = format!("SQLBABEL_EVIDENCE_ROOT_{}", name.to_ascii_uppercase());
+    let pinned = std::env::var_os(&variable).unwrap_or_else(|| panic!("make sets {variable}"));
+    let policy_path = root
+        .join("crates/sqlbabel-policy")
+        .join(test_case.policy_file);
+    let policy = load_policy(&policy_path).expect("the policy loads");
+    let cases = load_cases(
+        &std::path::Path::new(&pinned).join(format!("convert/{name}/cases")),
+        &policy,
+    )
+    .expect("the cases load");
+    let converter = PipelineConverter {
+        options: conversion_options(&policy, true),
+        python: Some(root.join(".venv/bin/python")),
+    };
+    let actual: BTreeMap<String, String> = cases
+        .par_iter()
+        .map(|case| {
+            let codes = (test_case.convert)(case, &converter);
+            let outcome = codes
+                .first()
+                .map_or_else(|| TRANSLATED.to_owned(), |_| codes.join(","));
+            (case.reference.clone(), outcome)
+        })
+        .collect();
+    assert_eq!(actual.len(), cases.len(), "unique references in {name}");
+    let baseline = root.join(format!("coverage/strict/{name}.json"));
+    let candidate = root.join(format!("target/strict-{name}.json"));
+    let json = serde_json::to_string_pretty(&actual).expect("outcomes serialize") + "\n";
+    std::fs::write(&candidate, &json).expect("write the candidate baseline");
+    let expected: BTreeMap<String, String> =
+        serde_json::from_slice(&std::fs::read(&baseline).expect("strict baseline exists"))
+            .expect("strict baseline parses");
+    expected
+        .keys()
+        .chain(actual.keys())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .filter(|key| expected.get(*key) != actual.get(*key))
+        .map(|key| format!("{key}: {:?} -> {:?}", expected.get(key), actual.get(key)))
+        .take(20)
+        .collect()
+}
+
+/// Recorded functions and overrides need the replay schema, not a project on disk.
+pub(crate) fn strict_snowflake(
+    case: &LoadedCase,
+    converter: &PipelineConverter,
+) -> Vec<&'static str> {
+    let [] = case.setup.as_slice() else {
+        return strict_cli(
+            case,
+            crate::cli::models::SourceDialect::Snowflake,
+            crate::cli::models::TargetDialect::Duckdb,
+        );
+    };
+    converter.snowflake_case(case).map_or_else(
+        |error| {
+            let crate::analysis::errors::CasePreparationError::Body(name, refusals) = error else {
+                panic!("{}: {error:?}", case.reference);
+            };
+            let function = case
+                .functions
+                .iter()
+                .find(|f| f.name == name)
+                .expect("the refused function exists");
+            diagnose(&refusals, &function.body)
+                .iter()
+                .map(|d| d.code)
+                .collect()
+        },
+        |prepared| {
+            let analysis = prepared.analysis;
+            assert!(
+                !analysis.refusals.is_empty() || analysis.conversions.len() == 1,
+                "{}: expected one statement",
+                case.reference
+            );
+            diagnose(&analysis.refusals, &case.source_sql)
+                .iter()
+                .map(|d| d.code)
+                .collect()
+        },
+    )
+}
+
+/// ClickHouse has no CLI policy switches yet.
+pub(crate) fn strict_clickhouse(case: &LoadedCase, _: &PipelineConverter) -> Vec<&'static str> {
+    sqlbabel_convert::clickhouse::analysis::main::analyze::analyze(&case.source_sql).map_or_else(
+        |refusal| {
+            diagnose(&[refusal], &case.source_sql)
+                .iter()
+                .map(|d| d.code)
+                .collect()
+        },
+        |converted| {
+            assert!(
+                converted.provenance.divergences.is_empty(),
+                "{}: unexpected ClickHouse differences",
+                case.reference
+            );
+            Vec::new()
+        },
+    )
+}
+
+/// Use both the CLI's translation switches and its post-conversion policy check.
+pub(crate) fn strict_cli(
+    case: &LoadedCase,
+    dialect: crate::cli::models::SourceDialect,
+    target: crate::cli::models::TargetDialect,
+) -> Vec<&'static str> {
+    let sql = &case.source_sql;
+    let mut arguments = everyday_arguments(&repository_root(), true);
+    arguments.conversion.project = None;
+    arguments.conversion.config = None;
+    arguments.conversion.strict = true;
+    arguments.no_bind_check = true;
+    arguments.dialect = dialect;
+    arguments.target = target;
+    arguments.bindings = case
+        .bindings
+        .iter()
+        .map(|b| format!("{}={}", b.marker, b.value))
+        .collect();
+    let script = case
+        .setup
+        .iter()
+        .chain([sql])
+        .map(|s| s.trim_end().trim_end_matches(';'))
+        .collect::<Vec<_>>()
+        .join(";\n");
+    let report = convert_report(&arguments, &script)
+        .unwrap_or_else(|error| panic!("{}: {error}", case.reference));
+    assert_eq!(
+        report.converted,
+        report.refusals.is_empty(),
+        "{}",
+        case.reference
+    );
+    report
+        .refusals
+        .into_iter()
+        .map(|r| r.diagnostic.expect("refusals have codes").code)
+        .collect()
 }

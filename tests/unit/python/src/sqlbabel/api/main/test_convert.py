@@ -570,6 +570,15 @@ def test_given_column_proofs_when_converting_not_in_then_only_checked_outputs_ar
     "test_case",
     (
         MembershipRefusalTestCase(
+            description="a declaration alone needs the nullable NOT IN allowance",
+            sql="SELECT 2 NOT IN (SELECT declared_id FROM orders) AS v",
+            expected_refusal=(
+                "a NOT NULL declaration alone does not prove the subquery excludes NULLs. "
+                "Allow `not_in_nullable` only if you accept that DuckDB may return rows "
+                "when Snowflake would reject the query"
+            ),
+        ),
+        MembershipRefusalTestCase(
             description="the declaration is not proof even after filtering NULLs",
             sql="WITH ids AS (SELECT declared_id AS id FROM orders WHERE declared_id IS NOT NULL) "
             f"SELECT column1 AS v{PROBES} WHERE {PAIRED}",
