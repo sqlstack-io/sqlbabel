@@ -31,12 +31,11 @@ pub(crate) fn bare_fraction(previous: Option<&str>, precision: Option<u8>) -> Op
 }
 
 /// Whether `token` may stand here, after `previous`, written as recorded (month names upper case).
-pub(crate) fn field_recorded(
-    token: &str,
-    last_letter: Option<char>,
-    previous: Option<&str>,
-    written: &str,
-) -> bool {
+pub(crate) fn field_recorded(token: &str, previous: Option<&str>, written: &str) -> bool {
+    let last_letter = match previous {
+        None | Some(BARE_FRACTION) => None,
+        Some(field) => field.chars().last().filter(char::is_ascii_alphabetic),
+    };
     !(last_letter.is_some_and(|letter| token.starts_with(letter))
         || !adjacency_recorded(previous, token)
         || (MONTH_NAME_FIELDS.contains(&token) && !written.starts_with(token)))
