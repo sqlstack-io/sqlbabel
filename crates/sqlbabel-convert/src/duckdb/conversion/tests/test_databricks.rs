@@ -7,6 +7,21 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a null predicate falls through to the next branch",
+            query: "SELECT CASE WHEN NULL::BOOLEAN THEN 1 ELSE 2 END AS n",
+            expected_sql: "SELECT CASE WHEN CAST(NULL AS BOOLEAN) THEN CAST('1' AS INT) ELSE CAST('2' AS INT) END AS `n`",
+        },
+        ConvertTestCase {
+            description: "a glob question mark consumes one byte rather than a Unicode character",
+            query: "SELECT 'é' GLOB '??' AS m",
+            expected_sql: "SELECT (HEX('é') RLIKE '^....$') AS `m`",
+        },
+        ConvertTestCase {
+            description: "an escaped comma is literal even though the target rejects that escape",
+            query: "SELECT 'a,b' LIKE 'a$,%' ESCAPE '$' AS m",
+            expected_sql: "SELECT ('a,b' LIKE DECODE(UNHEX('612C25'), 'UTF-8')) AS `m`",
+        },
+        ConvertTestCase {
             description: "ignore null elements and fold the first value into XOR only once",
             query: "SELECT list_bit_xor([5, NULL, 3]) AS n",
             expected_sql: "SELECT AGGREGATE(ARRAY_COMPACT(CAST(ARRAY(CAST('5' AS INT), NULL, CAST('3' AS INT)) AS ARRAY<INT>)), CAST(NULL AS INT), (a, b) -> IF(a IS NULL, b, a ^ b)) AS `n`",
@@ -115,6 +130,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "the target cannot choose a common branch type on DuckDB's behalf",
+            query: "SELECT CASE WHEN true THEN 1 ELSE 'x' END AS n",
+            expected_reason: "CASE branches need a shared type",
+        },
         RefuseTestCase {
             description: "a fixed-length cast cannot silently change the required length",
             query: "SELECT len([1, 2]::INT[3]) AS n",

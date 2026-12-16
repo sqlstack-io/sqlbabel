@@ -8,10 +8,11 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
+use crate::duckdb::conversion::_helpers::databricks::text::text_call;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::{MATH_RULE, TEMPORAL_RULE, TEXT_RULE};
+use crate::duckdb::conversion::constants::{CONDITIONAL_RULE, MATH_RULE, TEMPORAL_RULE, TEXT_RULE};
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::DuckdbType;
 
@@ -58,6 +59,32 @@ pub(super) fn call(
         .collect::<Vec<_>>()
         .join(", ");
     let function = name.to_ascii_uppercase();
+    if let [(text, Varchar), rest @ ..] = args.as_slice()
+        && let Some(result) = text_call(&name, text, (rest, &raw[1..]), log)?
+    {
+        return Ok(result);
+    }
+    if matches!(
+        name.as_str(),
+        "coalesce" | "ifnull" | "nullif" | "if" | "constant_or_null"
+    ) {
+        let _rule = log.rule(CONDITIONAL_RULE);
+        return match (name.as_str(), args.as_slice()) {
+            ("coalesce", [(_, ty), ..]) | ("ifnull" | "nullif", [(_, ty), _])
+                if *ty != DuckdbType::Interval && args.iter().all(|(_, other)| other == ty) =>
+            {
+                Ok((format!("{function}({sql})"), *ty))
+            }
+            ("if", [(_, Boolean), (_, a), (_, b)]) if a == b => Ok((format!("IF({sql})"), *a)),
+            ("constant_or_null", [(value, ty), (test, _)]) if raw[0].get("literal").is_some() => {
+                Ok((format!("IF({test} IS NULL, NULL, {value})"), *ty))
+            }
+            _ => Err(refused_function(
+                &name,
+                format!("unsupported conditional arguments to {name}"),
+            )),
+        };
+    }
     let _rule = log.rule(match args.first().map(|arg| arg.1) {
         Some(Varchar | Blob) => TEXT_RULE,
         Some(Date | Timestamp | TimestampTz) => TEMPORAL_RULE,
@@ -91,6 +118,9 @@ pub(super) fn call(
             (format!("ENDSWITH({sql})"), Boolean)
         }
         ("instr" | "strpos", [(_, Varchar), (_, Varchar)]) => long(format!("INSTR({sql})")),
+        ("position", [(needle, Varchar), (text, Varchar)]) => {
+            long(format!("INSTR({text}, {needle})"))
+        }
         ("ltrim" | "rtrim" | "trim", [(text, Varchar), (chars, Varchar)]) => {
             let side = match name.as_str() {
                 "ltrim" => "LEADING",

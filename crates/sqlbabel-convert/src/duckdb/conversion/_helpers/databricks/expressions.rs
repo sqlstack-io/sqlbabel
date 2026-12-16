@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::functions::call;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
+use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type};
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::literals::number;
@@ -17,11 +18,11 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
+    field, flag, identifier, list, node_kind, outside, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    ARITHMETIC_RULE, BITWISE_RULE, CAST_RULE, COMPARISON_RULE, DOUBLE_DECIMAL_DIGITS, LITERAL_RULE,
-    LOGIC_RULE, TEMPORAL_RULE, TEXT_RULE,
+    ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
+    DOUBLE_DECIMAL_DIGITS, LITERAL_RULE, LOGIC_RULE, TEMPORAL_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
@@ -67,11 +68,18 @@ pub(super) fn expression(
             Ok((format!("`{name}`"), ty))
         }
         "extract" => extract(payload, columns, log),
+        CASE_KIND => case(payload, columns, log),
+        "array_slice" | "operator" | "like" | "glob" => text_operator(kind, payload, columns, log),
         "array" => array(payload, None, columns, log),
         "subscript" => {
             let fields = understood(payload, kind, &["this", "index"])?;
             let (sql, ty) = emit(field(fields, "this"))?;
-            element_at(&sql, element_type(ty)?, &emit(field(fields, "index"))?)
+            let index = emit(field(fields, "index"))?;
+            if ty == DuckdbType::Varchar {
+                let _rule = log.rule(TEXT_RULE);
+                return text_index(&sql, &index);
+            }
+            element_at(&sql, element_type(ty)?, &index)
         }
         "interval" => {
             let _rule = log.rule(TEMPORAL_RULE);
@@ -171,7 +179,15 @@ pub(super) fn expression(
                     "logical operands must be booleans".to_owned(),
                 ));
             }
-            comparable(a, b)?;
+            match (a, b) {
+                (DuckdbType::INTEGER, DuckdbType::Double)
+                | (DuckdbType::Double, DuckdbType::INTEGER) => {}
+                (int @ DuckdbType::Signed { .. }, target @ DuckdbType::Decimal { .. })
+                | (target @ DuckdbType::Decimal { .. }, int @ DuckdbType::Signed { .. }) => {
+                    cast_type(int, target)?;
+                }
+                _ => comparable(a, b)?,
+            }
             let sql = format!("({left} {operator} {right})");
             let sql = if matches!(kind, "null_safe_neq") {
                 format!("(NOT {sql})")
@@ -181,6 +197,47 @@ pub(super) fn expression(
             Ok((sql, DuckdbType::Boolean))
         }
     }
+}
+
+fn case(
+    payload: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let _rule = log.rule(CONDITIONAL_RULE);
+    let fields = understood(payload, CASE_KIND, &["operand", "whens", "else_"])?;
+    let emit = |node: &Value| expression(node, columns, log);
+    let (mut sql, expected) = match field(fields, "operand") {
+        Value::Null => ("CASE".to_owned(), DuckdbType::Boolean),
+        node => {
+            let (operand, ty) = emit(node)?;
+            (format!("CASE {operand}"), ty)
+        }
+    };
+    let mut ty = DuckdbType::Null;
+    let mut branch = |node: &Value| {
+        let (value, other) = emit(node)?;
+        if ty == DuckdbType::Null {
+            ty = other;
+        }
+        if other != DuckdbType::Null && other != ty {
+            return Err(outside(
+                CASE_KIND,
+                "CASE branches need a shared type".to_owned(),
+            ));
+        }
+        Ok(value)
+    };
+    for pair in list(fields, "whens") {
+        let (test, actual) = emit(&pair[0])?;
+        comparable(expected, actual)?;
+        sql.push_str(&format!(" WHEN {test} THEN {}", branch(&pair[1])?));
+    }
+    let otherwise = field(fields, "else_");
+    if !otherwise.is_null() {
+        sql.push_str(&format!(" ELSE {}", branch(otherwise)?));
+    }
+    Ok((format!("{sql} END"), ty))
 }
 
 fn cast(
@@ -238,7 +295,7 @@ fn comparable(a: DuckdbType, b: DuckdbType) -> Result<(), Refusal> {
     ))
 }
 
-fn binary_literal(bytes: &[u8]) -> String {
+pub(super) fn binary_literal(bytes: &[u8]) -> String {
     let hex = bytes
         .iter()
         .map(|byte| format!("{byte:02X}"))
@@ -257,6 +314,7 @@ fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
                 "inf" | "+inf" | "infinity" => "Infinity",
                 "-inf" | "-infinity" => "-Infinity",
                 "nan" => "NaN",
+                _ if text.parse::<f64>().is_ok_and(f64::is_finite) => text,
                 _ => return None,
             };
             Some(format!("CAST('{value}' AS DOUBLE)"))
