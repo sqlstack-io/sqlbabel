@@ -35812,3 +35812,243 @@ cases = [
 ]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-extreme-outlier-count.t001"
+form = "sf.functions.dmf-extreme-outlier-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare EXTREME_OUTLIER_COUNT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.EXTREME_OUTLIER_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-extreme-outlier-count.toml#t001_type",
+  "cases/translation/functions/dmf-extreme-outlier-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-extreme-outlier-count.toml#t003_null",
+  "cases/translation/functions/dmf-extreme-outlier-count-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-extreme-outlier-count-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-extreme-outlier-count-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-extreme-outlier-count-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-extreme-outlier-iqr-count.t001"
+form = "sf.functions.dmf-extreme-outlier-iqr-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare EXTREME_OUTLIER_IQR_COUNT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.EXTREME_OUTLIER_IQR_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-extreme-outlier-iqr-count.toml#t001_type",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-count.toml#t003_null",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-count-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-count-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-count-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-count-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-extreme-outlier-iqr-percent.t001"
+form = "sf.functions.dmf-extreme-outlier-iqr-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare EXTREME_OUTLIER_IQR_PERCENT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.EXTREME_OUTLIER_IQR_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-extreme-outlier-iqr-percent.toml#t001_type",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-percent.toml#t003_null",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-percent-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-percent-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-percent-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-extreme-outlier-iqr-percent-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-extreme-outlier-percent.t001"
+form = "sf.functions.dmf-extreme-outlier-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare EXTREME_OUTLIER_PERCENT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.EXTREME_OUTLIER_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-extreme-outlier-percent.toml#t001_type",
+  "cases/translation/functions/dmf-extreme-outlier-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-extreme-outlier-percent.toml#t003_null",
+  "cases/translation/functions/dmf-extreme-outlier-percent-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-extreme-outlier-percent-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-extreme-outlier-percent-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-extreme-outlier-percent-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-extreme-outlier-zscore-count.t001"
+form = "sf.functions.dmf-extreme-outlier-zscore-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare EXTREME_OUTLIER_ZSCORE_COUNT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.EXTREME_OUTLIER_ZSCORE_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-extreme-outlier-zscore-count.toml#t001_type",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-count.toml#t003_null",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-count-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-count-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-count-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-count-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-extreme-outlier-zscore-percent.t001"
+form = "sf.functions.dmf-extreme-outlier-zscore-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare EXTREME_OUTLIER_ZSCORE_PERCENT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.EXTREME_OUTLIER_ZSCORE_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-extreme-outlier-zscore-percent.toml#t001_type",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-percent.toml#t003_null",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-percent-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-percent-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-percent-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-extreme-outlier-zscore-percent-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-outlier-count.t001"
+form = "sf.functions.dmf-outlier-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare OUTLIER_COUNT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.OUTLIER_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-outlier-count.toml#t001_type",
+  "cases/translation/functions/dmf-outlier-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-outlier-count.toml#t003_null",
+  "cases/translation/functions/dmf-outlier-count-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-outlier-count-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-outlier-count-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-outlier-count-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-outlier-iqr-count.t001"
+form = "sf.functions.dmf-outlier-iqr-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare OUTLIER_IQR_COUNT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.OUTLIER_IQR_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-outlier-iqr-count.toml#t001_type",
+  "cases/translation/functions/dmf-outlier-iqr-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-outlier-iqr-count.toml#t003_null",
+  "cases/translation/functions/dmf-outlier-iqr-count-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-outlier-iqr-count-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-outlier-iqr-count-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-outlier-iqr-count-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-outlier-iqr-percent.t001"
+form = "sf.functions.dmf-outlier-iqr-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare OUTLIER_IQR_PERCENT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.OUTLIER_IQR_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-outlier-iqr-percent.toml#t001_type",
+  "cases/translation/functions/dmf-outlier-iqr-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-outlier-iqr-percent.toml#t003_null",
+  "cases/translation/functions/dmf-outlier-iqr-percent-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-outlier-iqr-percent-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-outlier-iqr-percent-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-outlier-iqr-percent-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-outlier-percent.t001"
+form = "sf.functions.dmf-outlier-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare OUTLIER_PERCENT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.OUTLIER_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-outlier-percent.toml#t001_type",
+  "cases/translation/functions/dmf-outlier-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-outlier-percent.toml#t003_null",
+  "cases/translation/functions/dmf-outlier-percent-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-outlier-percent-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-outlier-percent-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-outlier-percent-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-outlier-zscore-count.t001"
+form = "sf.functions.dmf-outlier-zscore-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare OUTLIER_ZSCORE_COUNT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.OUTLIER_ZSCORE_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-outlier-zscore-count.toml#t001_type",
+  "cases/translation/functions/dmf-outlier-zscore-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-outlier-zscore-count.toml#t003_null",
+  "cases/translation/functions/dmf-outlier-zscore-count-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-outlier-zscore-count-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-outlier-zscore-count-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-outlier-zscore-count-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-outlier-zscore-percent.t001"
+form = "sf.functions.dmf-outlier-zscore-percent"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare OUTLIER_ZSCORE_PERCENT below and above the threshold, including asymmetric samples and NULLs."
+catches = "counting outliers below the sample minimum or applying the wrong cutoff to a skewed sample"
+reading = "SNOWFLAKE.CORE.OUTLIER_ZSCORE_PERCENT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-outlier-zscore-percent.toml#t001_type",
+  "cases/translation/functions/dmf-outlier-zscore-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-outlier-zscore-percent.toml#t003_null",
+  "cases/translation/functions/dmf-outlier-zscore-percent-threshold.toml#s001_ordinary",
+  "cases/translation/functions/dmf-outlier-zscore-percent-threshold.toml#s002_moderate",
+  "cases/translation/functions/dmf-outlier-zscore-percent-threshold.toml#s003_extreme",
+  "cases/translation/functions/dmf-outlier-zscore-percent-threshold.toml#s004_asymmetric",
+]
+required = true
+expects = "rows"

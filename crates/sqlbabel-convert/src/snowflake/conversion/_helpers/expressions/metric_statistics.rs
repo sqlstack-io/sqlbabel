@@ -10,7 +10,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
 
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
-use crate::snowflake::conversion::constants::{AVERAGE, MEDIAN_RULE, SUM, VARIANCE_RULE};
+use crate::snowflake::conversion::constants::{AVERAGE, COUNT, MEDIAN_RULE, SUM, VARIANCE_RULE};
 
 /// Keep the observed decimal scales in the intermediate means and variances.
 pub(crate) fn statistic_metric(
@@ -87,6 +87,27 @@ pub(crate) fn statistic_metric(
             ),
             AVERAGE,
         ),
+        (_, [_]) if decimal => {
+            let Some((hits, sample)) = outliers(name, &source) else {
+                return Ok(None);
+            };
+            if name.ends_with("_COUNT") {
+                let _rule = log.rule(COUNT);
+                let result = Number {
+                    precision: 13,
+                    scale: 0,
+                };
+                let total = cast(&hits, result, log)?;
+                return Ok(Some(Emitted::new(
+                    format!("(SELECT {total} FROM {sample})"),
+                    result,
+                )));
+            }
+            (
+                format!("SELECT 100 * {hits} / nullif(count(*), 0) FROM {sample}"),
+                COUNT,
+            )
+        }
         (_, [_, second]) if decimal && second.data_type == input => {
             let expression = match name {
                 "ACCURACY" => "100 * avg(CASE WHEN prediction = actual THEN 1 ELSE 0 END)",
@@ -110,4 +131,43 @@ pub(crate) fn statistic_metric(
         "(SELECT round(x, CASE WHEN x = 0 THEN 9 ELSE greatest(9, 9 - CAST(floor(log10(abs(x))) AS INTEGER)) END) FROM ({value}) AS measured(x))"
     );
     Ok(Some(Emitted::new(query, Float)))
+}
+
+/// NULLs count towards the percentage denominator but not the 100-observation minimum.
+fn outliers(name: &str, source: &str) -> Option<(String, String)> {
+    let measure = name
+        .strip_suffix("_COUNT")
+        .or_else(|| name.strip_suffix("_PERCENT"))?;
+    let extreme = measure.strip_prefix("EXTREME_");
+    let (stats, predicate) = match extreme.unwrap_or(measure) {
+        "OUTLIER_ZSCORE" => {
+            let limit = if extreme.is_some() { "4.5" } else { "3" };
+            (
+                "avg(v) OVER () AS center, stddev_samp(v) OVER () AS spread",
+                format!("spread > 0 AND abs(v - center) > {limit} * spread"),
+            )
+        }
+        kind @ ("OUTLIER_IQR" | "OUTLIER") => {
+            let fences = if matches!(kind, "OUTLIER_IQR") {
+                let k = if extreme.is_some() { "3" } else { "1.5" };
+                format!("v NOT BETWEEN q1 - {k} * (q3 - q1) AND q3 + {k} * (q3 - q1)")
+            } else {
+                let k = if extreme.is_some() { "6" } else { "3" };
+                format!("v NOT BETWEEN q1 - {k} * (q2 - q1) AND q3 + {k} * (q3 - q2)")
+            };
+            (
+                "quantile_cont(v, 0.25) OVER () AS q1, median(v) OVER () AS q2, quantile_cont(v, 0.75) OVER () AS q3",
+                fences,
+            )
+        }
+        _ => return None,
+    };
+    let rows = format!(
+        "(SELECT CAST((v - min(v) OVER ()) * 100 AS DOUBLE) AS v FROM {source}) AS observations"
+    );
+    let sample = format!("(SELECT v, count(v) OVER () AS n, {stats} FROM {rows}) AS measured_rows");
+    Some((
+        format!("count(CASE WHEN n >= 100 AND ({predicate}) THEN 1 END)"),
+        sample,
+    ))
 }
