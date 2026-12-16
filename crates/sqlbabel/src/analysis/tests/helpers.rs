@@ -1341,22 +1341,24 @@ pub(crate) fn strict_changes(test_case: &StrictReplayTestCase) -> Vec<String> {
         .collect()
 }
 
-/// Recorded functions and overrides need the replay schema, not a project on disk.
+/// Recorded functions, overrides and physical inputs need the replay schema.
 pub(crate) fn strict_snowflake(
     case: &LoadedCase,
     converter: &PipelineConverter,
 ) -> Vec<&'static str> {
-    let [] = case.setup.as_slice() else {
-        return strict_cli(
-            case,
-            crate::cli::models::SourceDialect::Snowflake,
-            crate::cli::models::TargetDialect::Duckdb,
-        );
-    };
     converter.snowflake_case(case).map_or_else(
         |error| {
             let crate::analysis::errors::CasePreparationError::Body(name, refusals) = error else {
-                panic!("{}: {error:?}", case.reference);
+                let ([_, ..], crate::analysis::errors::CasePreparationError::Invalid(_)) =
+                    (case.setup.as_slice(), &error)
+                else {
+                    panic!("{}: {error:?}", case.reference);
+                };
+                return strict_cli(
+                    case,
+                    crate::cli::models::SourceDialect::Snowflake,
+                    crate::cli::models::TargetDialect::Duckdb,
+                );
             };
             let function = case
                 .functions

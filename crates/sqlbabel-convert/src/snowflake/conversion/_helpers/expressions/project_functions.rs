@@ -16,6 +16,7 @@ use sqlbabel_diagnostics::refusals::main::refused_divergence::refused_divergence
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::snowflake::conversion::_helpers::expressions::data_metrics::data_metric;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 use crate::snowflake::conversion::_helpers::support::site::Site;
@@ -47,6 +48,13 @@ pub(crate) fn qualified_call(payload: &Value, site: Site<'_>) -> Result<Emitted,
     })?;
     let construct = function_construct(&written);
     require_understood(call, &["this", "method", "args"], &construct)?;
+    if key.is_err()
+        && written.starts_with("SNOWFLAKE.CORE.")
+        && let [argument] = list(call, "args")
+        && let Some(subquery) = argument.get("subquery")
+    {
+        return data_metric(call, subquery, &construct, context);
+    }
     let key = key.map_err(|refusal| Refusal {
         construct: Some(construct.clone()),
         ..refusal

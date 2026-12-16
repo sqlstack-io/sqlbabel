@@ -34804,3 +34804,435 @@ catches = "a value where Snowflake returns NULL, or the reverse"
 reading = "the reading: ZIPF(s, N, gen), an integer in [1, N] drawn from a Zipf distribution; s and N are constants; N is limited to [1, 16777215]"
 cases = ["cases/translation/functions/zipf.toml#t003_null_gen"]
 required = true
+
+[[obligation]]
+id = "sf.functions.dmf-blank-count.t001"
+form = "sf.functions.dmf-blank-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare BLANK_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting empty strings but missing strings made of spaces"
+reading = "SNOWFLAKE.CORE.BLANK_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-blank-count.toml#t001_type",
+  "cases/translation/functions/dmf-blank-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-blank-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-contains-spaces-count.t001"
+form = "sf.functions.dmf-contains-spaces-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare CONTAINS_SPACES_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "checking only leading or trailing spaces and missing an interior space"
+reading = "SNOWFLAKE.CORE.CONTAINS_SPACES_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-contains-spaces-count.toml#t001_type",
+  "cases/translation/functions/dmf-contains-spaces-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-contains-spaces-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-empty-string-count.t001"
+form = "sf.functions.dmf-empty-string-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare EMPTY_STRING_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "trimming before testing for an empty string"
+reading = "SNOWFLAKE.CORE.EMPTY_STRING_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-empty-string-count.toml#t001_type",
+  "cases/translation/functions/dmf-empty-string-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-empty-string-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-false-count.t001"
+form = "sf.functions.dmf-false-count"
+kind = "type_combination"
+target = "BOOLEAN"
+note = "Compare FALSE_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting true values or treating NULL as false"
+reading = "SNOWFLAKE.CORE.FALSE_COUNT takes a query projecting one BOOLEAN column from a table."
+cases = [
+  "cases/translation/functions/dmf-false-count.toml#t001_type",
+  "cases/translation/functions/dmf-false-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-false-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-latitude-count.t001"
+form = "sf.functions.dmf-invalid-latitude-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare INVALID_LATITUDE_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "rejecting either endpoint of the inclusive range from -90 to 90"
+reading = "SNOWFLAKE.CORE.INVALID_LATITUDE_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-latitude-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-latitude-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-latitude-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-longitude-count.t001"
+form = "sf.functions.dmf-invalid-longitude-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare INVALID_LONGITUDE_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "rejecting either endpoint of the inclusive range from -180 to 180"
+reading = "SNOWFLAKE.CORE.INVALID_LONGITUDE_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-longitude-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-longitude-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-longitude-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-percentage-range-count.t001"
+form = "sf.functions.dmf-invalid-percentage-range-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare INVALID_PERCENTAGE_RANGE_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "rejecting zero or 100, or accepting a negative percentage"
+reading = "SNOWFLAKE.CORE.INVALID_PERCENTAGE_RANGE_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-percentage-range-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-percentage-range-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-percentage-range-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-max.t001"
+form = "sf.functions.dmf-max"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare MAX on mixed, boundary and NULL-bearing inputs."
+catches = "returning the minimum or dropping the decimal scale"
+reading = "SNOWFLAKE.CORE.MAX takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-max.toml#t001_type",
+  "cases/translation/functions/dmf-max.toml#t002_boundary",
+  "cases/translation/functions/dmf-max.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-min.t001"
+form = "sf.functions.dmf-min"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare MIN on mixed, boundary and NULL-bearing inputs."
+catches = "losing the sign or returning the maximum"
+reading = "SNOWFLAKE.CORE.MIN takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-min.toml#t001_type",
+  "cases/translation/functions/dmf-min.toml#t002_boundary",
+  "cases/translation/functions/dmf-min.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-nan-count.t001"
+form = "sf.functions.dmf-nan-count"
+kind = "type_combination"
+target = "FLOAT"
+note = "Compare NAN_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting SQL NULL as NaN or missing repeated NaNs"
+reading = "SNOWFLAKE.CORE.NAN_COUNT takes a query projecting one FLOAT column from a table."
+cases = [
+  "cases/translation/functions/dmf-nan-count.toml#t001_type",
+  "cases/translation/functions/dmf-nan-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-nan-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-negative-count.t001"
+form = "sf.functions.dmf-negative-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare NEGATIVE_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting zero with the negative numbers"
+reading = "SNOWFLAKE.CORE.NEGATIVE_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-negative-count.toml#t001_type",
+  "cases/translation/functions/dmf-negative-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-negative-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-friday-count.t001"
+form = "sf.functions.dmf-not-friday-count"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_FRIDAY_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting Friday instead of excluding it, or including NULL dates"
+reading = "SNOWFLAKE.CORE.NOT_FRIDAY_COUNT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-friday-count.toml#t001_type",
+  "cases/translation/functions/dmf-not-friday-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-friday-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-monday-count.t001"
+form = "sf.functions.dmf-not-monday-count"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_MONDAY_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting Monday instead of excluding it, or including NULL dates"
+reading = "SNOWFLAKE.CORE.NOT_MONDAY_COUNT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-monday-count.toml#t001_type",
+  "cases/translation/functions/dmf-not-monday-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-monday-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-null-count.t001"
+form = "sf.functions.dmf-not-null-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare NOT_NULL_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "including NULL rows in the count"
+reading = "SNOWFLAKE.CORE.NOT_NULL_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-null-count.toml#t001_type",
+  "cases/translation/functions/dmf-not-null-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-null-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-saturday-count.t001"
+form = "sf.functions.dmf-not-saturday-count"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_SATURDAY_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting Saturday instead of excluding it, or including NULL dates"
+reading = "SNOWFLAKE.CORE.NOT_SATURDAY_COUNT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-saturday-count.toml#t001_type",
+  "cases/translation/functions/dmf-not-saturday-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-saturday-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-sunday-count.t001"
+form = "sf.functions.dmf-not-sunday-count"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_SUNDAY_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting Sunday instead of excluding it, or including NULL dates"
+reading = "SNOWFLAKE.CORE.NOT_SUNDAY_COUNT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-sunday-count.toml#t001_type",
+  "cases/translation/functions/dmf-not-sunday-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-sunday-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-thursday-count.t001"
+form = "sf.functions.dmf-not-thursday-count"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_THURSDAY_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting Thursday instead of excluding it, or including NULL dates"
+reading = "SNOWFLAKE.CORE.NOT_THURSDAY_COUNT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-thursday-count.toml#t001_type",
+  "cases/translation/functions/dmf-not-thursday-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-thursday-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-tuesday-count.t001"
+form = "sf.functions.dmf-not-tuesday-count"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_TUESDAY_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting Tuesday instead of excluding it, or including NULL dates"
+reading = "SNOWFLAKE.CORE.NOT_TUESDAY_COUNT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-tuesday-count.toml#t001_type",
+  "cases/translation/functions/dmf-not-tuesday-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-tuesday-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-wednesday-count.t001"
+form = "sf.functions.dmf-not-wednesday-count"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_WEDNESDAY_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting Wednesday instead of excluding it, or including NULL dates"
+reading = "SNOWFLAKE.CORE.NOT_WEDNESDAY_COUNT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-wednesday-count.toml#t001_type",
+  "cases/translation/functions/dmf-not-wednesday-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-wednesday-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-not-weekday-count.t001"
+form = "sf.functions.dmf-not-weekday-count"
+kind = "type_combination"
+target = "DATE"
+note = "Compare NOT_WEEKDAY_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "omitting either Saturday or Sunday from the weekend"
+reading = "SNOWFLAKE.CORE.NOT_WEEKDAY_COUNT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-not-weekday-count.toml#t001_type",
+  "cases/translation/functions/dmf-not-weekday-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-not-weekday-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-null-count.t001"
+form = "sf.functions.dmf-null-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare NULL_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting non-NULL rows instead of NULL rows"
+reading = "SNOWFLAKE.CORE.NULL_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-null-count.toml#t001_type",
+  "cases/translation/functions/dmf-null-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-null-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-string-length-max.t001"
+form = "sf.functions.dmf-string-length-max"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare STRING_LENGTH_MAX on mixed, boundary and NULL-bearing inputs."
+catches = "counting bytes or returning the shortest length"
+reading = "SNOWFLAKE.CORE.STRING_LENGTH_MAX takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-string-length-max.toml#t001_type",
+  "cases/translation/functions/dmf-string-length-max.toml#t002_boundary",
+  "cases/translation/functions/dmf-string-length-max.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-string-length-min.t001"
+form = "sf.functions.dmf-string-length-min"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare STRING_LENGTH_MIN on mixed, boundary and NULL-bearing inputs."
+catches = "counting bytes instead of characters or excluding empty strings"
+reading = "SNOWFLAKE.CORE.STRING_LENGTH_MIN takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-string-length-min.toml#t001_type",
+  "cases/translation/functions/dmf-string-length-min.toml#t002_boundary",
+  "cases/translation/functions/dmf-string-length-min.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-true-count.t001"
+form = "sf.functions.dmf-true-count"
+kind = "type_combination"
+target = "BOOLEAN"
+note = "Compare TRUE_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting false values or counting all non-NULL inputs"
+reading = "SNOWFLAKE.CORE.TRUE_COUNT takes a query projecting one BOOLEAN column from a table."
+cases = [
+  "cases/translation/functions/dmf-true-count.toml#t001_type",
+  "cases/translation/functions/dmf-true-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-true-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-unique-count.t001"
+form = "sf.functions.dmf-unique-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare UNIQUE_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting repeated observations or including NULL as a distinct value"
+reading = "SNOWFLAKE.CORE.UNIQUE_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-unique-count.toml#t001_type",
+  "cases/translation/functions/dmf-unique-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-unique-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-unix-zero-count.t001"
+form = "sf.functions.dmf-unix-zero-count"
+kind = "type_combination"
+target = "DATE"
+note = "Compare UNIX_ZERO_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "testing for the wrong date or collapsing repeated epoch dates"
+reading = "SNOWFLAKE.CORE.UNIX_ZERO_COUNT takes a query projecting one DATE column from a table."
+cases = [
+  "cases/translation/functions/dmf-unix-zero-count.toml#t001_type",
+  "cases/translation/functions/dmf-unix-zero-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-unix-zero-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-zero-count.t001"
+form = "sf.functions.dmf-zero-count"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare ZERO_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "counting fractional values after rounding them to an integer"
+reading = "SNOWFLAKE.CORE.ZERO_COUNT takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-zero-count.toml#t001_type",
+  "cases/translation/functions/dmf-zero-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-zero-count.toml#t003_null",
+]
+required = true
+expects = "rows"
