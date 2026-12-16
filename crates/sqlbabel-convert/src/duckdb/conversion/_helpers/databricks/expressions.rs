@@ -4,8 +4,10 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::databricks::functions::call;
+use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type};
 use crate::duckdb::conversion::_helpers::expressions::literals::number;
+use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, zoned_instant};
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -54,11 +56,22 @@ pub(super) fn expression(
             let _rule = log.rule(LITERAL_RULE);
             literal(kind, payload)
         }
+        "function" => call(payload, columns, log),
         "cast" => {
             let _rule = log.rule(CAST_RULE);
             let cast = understood(payload, kind, &["this", "to"])?;
-            let (sql, source) = emit(field(cast, "this"))?;
             let target = target_type(field(cast, "to"))?;
+            let value = field(cast, "this");
+            if let Some(literal) = value.get("literal") {
+                let fields = understood(literal, "literal", &["literal_type", "value"])?;
+                if field(fields, "literal_type").as_str() == Some("string")
+                    && let Some(text) = field(fields, "value").as_str()
+                    && let Some(sql) = typed_text(text, target)
+                {
+                    return Ok((sql, target));
+                }
+            }
+            let (sql, source) = emit(value)?;
             let spelling = cast_type(source, target)?;
             Ok((format!("CAST({sql} AS {spelling})"), target))
         }
@@ -139,6 +152,39 @@ fn comparable(a: DuckdbType, b: DuckdbType) -> Result<(), Refusal> {
     ))
 }
 
+fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
+    use DuckdbType::{Blob, Date, Double, Timestamp, TimestampTz};
+    match target {
+        Blob => {
+            let bytes = blob_text(text)?;
+            let hex = bytes
+                .iter()
+                .map(|byte| format!("{byte:02X}"))
+                .collect::<String>();
+            Some(format!("UNHEX('{hex}')"))
+        }
+        Double => {
+            let value = match text.to_ascii_lowercase().as_str() {
+                "inf" | "+inf" | "infinity" => "Infinity",
+                "-inf" | "-infinity" => "-Infinity",
+                "nan" => "NaN",
+                _ => return None,
+            };
+            Some(format!("CAST('{value}' AS DOUBLE)"))
+        }
+        Date if text.len() == 10 && text.bytes().all(|b| b.is_ascii_digit() || b == b'-') => {
+            naive_instant(text)?;
+            Some(format!("DATE '{text}'"))
+        }
+        Timestamp => Some(format!(
+            "CAST(TIMESTAMP_MICROS({}) AS TIMESTAMP_NTZ)",
+            naive_instant(text)?
+        )),
+        TimestampTz => Some(format!("TIMESTAMP_MICROS({})", zoned_instant(text)?)),
+        _ => None,
+    }
+}
+
 fn cast_type(source: DuckdbType, target: DuckdbType) -> Result<String, Refusal> {
     use DuckdbType::{Boolean, Decimal, Double, Null, Signed, Varchar};
     let exact = source == Null
@@ -165,6 +211,10 @@ fn cast_type(source: DuckdbType, target: DuckdbType) -> Result<String, Refusal> 
         };
     match target {
         Boolean if exact => Ok("BOOLEAN".to_owned()),
+        DuckdbType::Date if exact => Ok("DATE".to_owned()),
+        DuckdbType::Timestamp if exact => Ok("TIMESTAMP_NTZ".to_owned()),
+        DuckdbType::TimestampTz if exact => Ok("TIMESTAMP".to_owned()),
+        DuckdbType::Blob if exact => Ok("BINARY".to_owned()),
         Varchar if exact => Ok("STRING".to_owned()),
         Double if exact => Ok("DOUBLE".to_owned()),
         DuckdbType::INTEGER if exact => Ok("INT".to_owned()),
