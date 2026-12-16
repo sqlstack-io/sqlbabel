@@ -111,6 +111,41 @@ pub(super) fn call(
         }
         ("bit_length", [(_, Varchar)]) => long(format!("BIT_LENGTH({sql})")),
         ("encode", [(_, Varchar)]) => (format!("ENCODE({sql}, 'UTF-8')"), Blob),
+        ("decode", [(_, Blob)]) => (format!("VALIDATE_UTF8(CAST({sql} AS STRING))"), Varchar),
+        ("repeat", [(value, ty @ (Varchar | Blob)), (count, Signed { .. })]) => {
+            let (input, size) = if *ty == Blob {
+                (
+                    format!("HEX({value})"),
+                    format!("2L * OCTET_LENGTH({value})"),
+                )
+            } else {
+                (value.clone(), format!("OCTET_LENGTH({value})"))
+            };
+            let copies = format!(
+                "CASE WHEN {count} IS NULL OR {value} IS NULL THEN NULL WHEN {count} <= 0 OR {size} = 0 THEN 0 ELSE CAST(CAST(CAST({count} AS BIGINT) * ({size}) AS INT) DIV ({size}) AS INT) END"
+            );
+            let repeated = format!("REPEAT({input}, {copies})");
+            (
+                if *ty == Blob {
+                    format!("UNHEX({repeated})")
+                } else {
+                    repeated
+                },
+                *ty,
+            )
+        }
+        ("md5_number", [(_, Blob | Varchar)]) => {
+            return Err(refused_function(
+                &name,
+                "an unsigned 128-bit digest needs 39 decimal digits on Databricks".to_owned(),
+            ));
+        }
+        ("md5_number_lower" | "md5_number_upper", [(_, Varchar)]) => {
+            return Err(refused_function(
+                &name,
+                "Databricks has no unsigned 64-bit integer result type".to_owned(),
+            ));
+        }
         ("hex" | "to_hex", [(_, Blob | Varchar | DuckdbType::BIGINT)]) => {
             (format!("HEX({sql})"), Varchar)
         }

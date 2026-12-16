@@ -178,6 +178,24 @@ pub(super) fn text_call(
         ("parse_dirname" | "parse_dirpath" | "parse_filename", _) => {
             (path_part(name, text, raw)?, Varchar)
         }
+        ("unhex" | "from_hex", []) => (
+            format!("TO_BINARY(IF({text} RLIKE '[^0-9a-fA-F]', '?', {text}), 'HEX')"),
+            DuckdbType::Blob,
+        ),
+        ("from_base64", []) => (
+            format!("TO_BINARY(REGEXP_REPLACE({text}, r'[^A-Za-z0-9+/=]', '?'), 'BASE64')"),
+            DuckdbType::Blob,
+        ),
+        ("unbin" | "from_binary", []) => {
+            let padded = format!("CONCAT(REPEAT('0', PMOD(-LENGTH({text}), 4)), {text})");
+            let digits = format!(
+                "TRANSFORM(REGEXP_EXTRACT_ALL({padded}, r'(?s).{{4}}', 0), bits -> IF(bits RLIKE '^[01]{{4}}$', CONV(bits, 2, 16), '?'))"
+            );
+            (
+                format!("TO_BINARY(ARRAY_JOIN({digits}, ''), 'HEX')"),
+                DuckdbType::Blob,
+            )
+        }
         ("url_encode", []) => (
             format!(
                 "REPLACE(REPLACE(REPLACE(URL_ENCODE({text}), '+', '%20'), '*', '%2A'), '%7E', '~')"

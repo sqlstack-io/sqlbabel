@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a hex alias uses the strict decoder rather than returning NULL on bad digits",
+            query: "SELECT from_hex('é') AS b",
+            expected_sql: "SELECT TO_BINARY(IF('é' RLIKE '[^0-9a-fA-F]', '?', 'é'), 'HEX') AS `b`",
+        },
+        ConvertTestCase {
+            description: "invalid UTF-8 must not turn into a replacement character",
+            query: "SELECT decode(unhex('FF')) AS s",
+            expected_sql: "SELECT VALIDATE_UTF8(CAST(TO_BINARY(IF('FF' RLIKE '[^0-9a-fA-F]', '?', 'FF'), 'HEX') AS STRING)) AS `s`",
+        },
+        ConvertTestCase {
             description: "a null predicate falls through to the next branch",
             query: "SELECT CASE WHEN NULL::BOOLEAN THEN 1 ELSE 2 END AS n",
             expected_sql: "SELECT CASE WHEN CAST(NULL AS BOOLEAN) THEN CAST('1' AS INT) ELSE CAST('2' AS INT) END AS `n`",
@@ -130,6 +140,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a numeric digest can exceed maximum decimal precision",
+            query: "SELECT md5_number('abc') AS n",
+            expected_reason: "39 decimal digits",
+        },
+        RefuseTestCase {
+            description: "half a digest can exceed the signed BIGINT range",
+            query: "SELECT md5_number_upper('abc') AS n",
+            expected_reason: "unsigned 64-bit",
+        },
         RefuseTestCase {
             description: "a null separator defaults to a comma only in DuckDB",
             query: "SELECT array_to_string([1,2], NULL::VARCHAR) AS v",
