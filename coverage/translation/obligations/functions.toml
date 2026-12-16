@@ -36106,3 +36106,163 @@ cases = [
 ]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-all-space-count.t001"
+form = "sf.functions.dmf-all-space-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare ALL_SPACE_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "confusing missing values with empty text or including the wrong whitespace characters"
+reading = "SNOWFLAKE.CORE.ALL_SPACE_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-all-space-count.toml#t001_type",
+  "cases/translation/functions/dmf-all-space-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-all-space-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-all-space-percent.t001"
+form = "sf.functions.dmf-all-space-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare ALL_SPACE_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "confusing missing values with empty text or including the wrong whitespace characters"
+reading = "SNOWFLAKE.CORE.ALL_SPACE_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-all-space-percent.toml#t001_type",
+  "cases/translation/functions/dmf-all-space-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-all-space-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-case-format-violation-count.t001"
+form = "sf.functions.dmf-case-format-violation-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare CASE_FORMAT_VIOLATION_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "classifying lowercase or uppercase words as inconsistent casing"
+reading = "SNOWFLAKE.CORE.CASE_FORMAT_VIOLATION_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-case-format-violation-count.toml#t001_type",
+  "cases/translation/functions/dmf-case-format-violation-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-case-format-violation-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-case-format-violation-percent.t001"
+form = "sf.functions.dmf-case-format-violation-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare CASE_FORMAT_VIOLATION_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "classifying lowercase or uppercase words as inconsistent casing"
+reading = "SNOWFLAKE.CORE.CASE_FORMAT_VIOLATION_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-case-format-violation-percent.toml#t001_type",
+  "cases/translation/functions/dmf-case-format-violation-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-case-format-violation-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-null-keyword-count.t001"
+form = "sf.functions.dmf-null-keyword-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare NULL_KEYWORD_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "confusing missing values with empty text or including the wrong whitespace characters"
+reading = "SNOWFLAKE.CORE.NULL_KEYWORD_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-null-keyword-count.toml#t001_type",
+  "cases/translation/functions/dmf-null-keyword-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-null-keyword-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-null-keyword-percent.t001"
+form = "sf.functions.dmf-null-keyword-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare NULL_KEYWORD_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "confusing missing values with empty text or including the wrong whitespace characters"
+reading = "SNOWFLAKE.CORE.NULL_KEYWORD_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-null-keyword-percent.toml#t001_type",
+  "cases/translation/functions/dmf-null-keyword-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-null-keyword-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-special-character-count.t001"
+form = "sf.functions.dmf-special-character-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare SPECIAL_CHARACTER_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting punctuation or non-ASCII letters as ASCII alphanumeric text"
+reading = "SNOWFLAKE.CORE.SPECIAL_CHARACTER_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-special-character-count.toml#t001_type",
+  "cases/translation/functions/dmf-special-character-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-special-character-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-special-character-percent.t001"
+form = "sf.functions.dmf-special-character-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare SPECIAL_CHARACTER_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting punctuation or non-ASCII letters as ASCII alphanumeric text"
+reading = "SNOWFLAKE.CORE.SPECIAL_CHARACTER_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-special-character-percent.toml#t001_type",
+  "cases/translation/functions/dmf-special-character-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-special-character-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-untrimmed-string-count.t001"
+form = "sf.functions.dmf-untrimmed-string-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare UNTRIMMED_STRING_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "confusing missing values with empty text or including the wrong whitespace characters"
+reading = "SNOWFLAKE.CORE.UNTRIMMED_STRING_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-untrimmed-string-count.toml#t001_type",
+  "cases/translation/functions/dmf-untrimmed-string-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-untrimmed-string-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-untrimmed-string-percent.t001"
+form = "sf.functions.dmf-untrimmed-string-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare UNTRIMMED_STRING_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "confusing missing values with empty text or including the wrong whitespace characters"
+reading = "SNOWFLAKE.CORE.UNTRIMMED_STRING_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-untrimmed-string-percent.toml#t001_type",
+  "cases/translation/functions/dmf-untrimmed-string-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-untrimmed-string-percent.toml#t003_null",
+]
+required = true
+expects = "rows"

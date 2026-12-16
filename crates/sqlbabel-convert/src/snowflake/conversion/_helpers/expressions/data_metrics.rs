@@ -114,6 +114,15 @@ fn metric(
         ("INVALID_PROBABILITY_RANGE", _) if numeric => "v NOT BETWEEN 0 AND 1",
         ("BLANK", Varchar) => "trim(v, ' ') = ''",
         ("EMPTY_STRING", Varchar) => "v = ''",
+        ("ALL_SPACE", Varchar) => r"regexp_full_match(v, '[\x09-\x0d \x{a0}]+')",
+        ("UNTRIMMED_STRING", Varchar) => "v <> trim(v, ' ')",
+        ("SPECIAL_CHARACTER", Varchar) => "regexp_matches(v, '[^A-Za-z0-9]')",
+        ("NULL_KEYWORD", Varchar) => {
+            r"regexp_full_match(lower(v), '[\x09-\x0d \x{a0}]*(none|null|nil|nothing|n/a)[\x09-\x0d \x{a0}]*')"
+        }
+        ("CASE_FORMAT_VIOLATION", Varchar) => {
+            r"v <> upper(v) AND v <> lower(v) AND regexp_matches(v, '(^|[^\p{L}])\p{Ll}|\p{L}\p{Lu}')"
+        }
         ("CONTAINS_SPACES", Varchar) => {
             "contains(v, ' ') OR contains(v, chr(9)) OR contains(v, chr(160))"
         }
