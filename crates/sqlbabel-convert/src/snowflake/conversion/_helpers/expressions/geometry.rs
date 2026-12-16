@@ -245,14 +245,17 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
         [rest @ .., flag] if flag["boolean"]["value"] == true => (rest, true),
         _ => (args, false),
     };
-    let (input, srid) = match args {
-        [value] => (value, "NULL::INTEGER".to_owned()),
-        [value, id] => (
-            value,
-            i32::try_from(integer_literal(id).ok_or_else(invalid)?)
-                .map_err(|_| invalid())?
-                .to_string(),
-        ),
+    let (input, srid, compatible) = match args {
+        [value] => (value, "coalesce(g[2],0)".to_owned(), String::new()),
+        [value, id] => {
+            let id =
+                i32::try_from(integer_literal(id).ok_or_else(invalid)?).map_err(|_| invalid())?;
+            (
+                value,
+                id.to_string(),
+                format!("coalesce(g[2],{id}) = {id} AND "),
+            )
+        }
         _ => return Err(invalid()),
     };
     let value = convert_expression(input, site)?;
@@ -266,15 +269,21 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
         SnowflakeType::Binary if binary => format!("hex({})", value.sql),
         _ => return Err(invalid()),
     };
+    let ewkt = r"^\s*(?:SRID=(\d+);)?([^;]*)$";
+    let text_shape = format!("try_cast(regexp_extract(s,'{ewkt}',2) AS GEOMETRY)");
+    let text_srid = format!("CAST(nullif(regexp_extract(s,'{ewkt}',1),'') AS INTEGER)");
+    let binary_srid = "CAST('0x' || substr(s,17,2) || substr(s,15,2) || substr(s,13,2) || substr(s,11,2) AS INTEGER)";
     let (shape, reference, failure) = if auto {
         (
             format!(
                 r#"CASE WHEN regexp_full_match(s,'01010000(00|20[0-9A-F]{{8}})[0-9A-F]{{32}}') THEN try_cast(unhex(s) AS GEOMETRY)
             WHEN regexp_full_match(s,'\s*\{{\s*"type"\s*:\s*"Point"\s*,\s*"coordinates"\s*:\s*\[\s*(-?[0-9]+)\s*,\s*(-?[0-9]+)\s*\]\s*\}}\s*') AND json_valid(s) THEN try_cast('POINT(' || json_extract_string(s,'$.coordinates[0]') || ' ' || json_extract_string(s,'$.coordinates[1]') || ')' AS GEOMETRY)
             WHEN regexp_matches(s,'^[0-9A-F]+$|^\s*[\{{\[]') THEN {unsupported}
-            ELSE try_cast(regexp_replace(s, '^SRID=[0-9]+;', '') AS GEOMETRY) END"#
+            ELSE {text_shape} END"#
             ),
-            "CASE WHEN starts_with(s,'0101000020') THEN CAST('0x' || substr(s,17,2) || substr(s,15,2) || substr(s,13,2) || substr(s,11,2) AS INTEGER) ELSE CAST(nullif(regexp_extract(s,'^SRID=([0-9]+);',1),'') AS INTEGER) END",
+            format!(
+                "CASE WHEN starts_with(s,'0101000020') THEN {binary_srid} ELSE {text_srid} END"
+            ),
             INVALID_GEOMETRY,
         )
     } else if binary {
@@ -287,21 +296,17 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
             format!(
                 "CASE WHEN regexp_full_match(s,'01010000(00|20[0-9A-F]{{8}})([0-9A-F]{{2}}){{0,16}}{polygon}') THEN try_cast(unhex(s) AS GEOMETRY) ELSE {unsupported} END"
             ),
-            "CASE WHEN starts_with(s,'0101000020') THEN CAST('0x' || substr(s,17,2) || substr(s,15,2) || substr(s,13,2) || substr(s,11,2) AS INTEGER) END",
+            format!("CASE WHEN starts_with(s,'0101000020') THEN {binary_srid} END"),
             INVALID_WKB,
         )
     } else {
-        (
-            "try_cast(regexp_replace(s, '^SRID=[0-9]+;', '') AS GEOMETRY)".to_owned(),
-            "CAST(nullif(regexp_extract(s,'^SRID=([0-9]+);',1),'') AS INTEGER)",
-            INVALID_WKT,
-        )
+        (text_shape, text_srid, INVALID_WKT)
     };
     let malformed = match name.as_str() {
         "TRY_TO_GEOMETRY" => "NULL".to_owned(),
         _ => raised(&tagged_message(failure, "Error parsing geometry input")),
     };
-    let coordinate = "-?[0-9]{1,12} -?[0-9]{1,12}";
+    let coordinate = r"-?\d{1,12} -?\d{1,12}";
     let polygon = if allow_invalid {
         format!(r"|POLYGON\(\({coordinate}(,{coordinate}){{4}}\)\)")
     } else if auto {
@@ -317,14 +322,17 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
         format!(
             r"(regexp_full_match(g[1], '{single}') OR (starts_with(g[1], 'GEOMETRYCOLLECTION(') AND list_bool_and(list_transform({pieces}, lambda w: regexp_full_match(w,'{single}'))) AND 'GEOMETRYCOLLECTION(' || array_to_string({pieces}, ',') || ')' = g[1])) AND list_bool_and(list_transform({pieces}, lambda w: {valid}))"
         )
+    } else if !binary && !allow_invalid {
+        format!(
+            r"regexp_full_match(g[1], '{single}') AND (starts_with(g[1],'POINT') OR list_unique(regexp_extract_all(replace(g[1],'-0','0'),'-?\d+ -?\d+')) > 1)"
+        )
     } else {
         format!("regexp_full_match(g[1], '{single}')")
     };
     Ok(Some(format!(
         "list_transform([{input}], lambda s: CASE WHEN s IS NULL THEN NULL ELSE \
          list_transform([row(replace(replace(CAST({shape} AS VARCHAR), ' (', '('), ', ', ','), {reference})], lambda g: \
-         CASE WHEN g[1] IS NULL THEN {malformed} WHEN g[2] <> {srid} THEN {unsupported} \
-         WHEN {domain} \
-         THEN struct_pack(wkt := g[1], srid := coalesce(g[2], {srid}, 0)) ELSE {unsupported} END)[1] END)[1]"
+         CASE WHEN g[1] IS NULL THEN {malformed} WHEN {compatible}{domain} \
+         THEN struct_pack(wkt := g[1], srid := {srid}) ELSE {unsupported} END)[1] END)[1]"
     )))
 }

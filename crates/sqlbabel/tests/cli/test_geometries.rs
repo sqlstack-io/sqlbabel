@@ -29,6 +29,26 @@ fn given_a_planar_rectangle_when_reading_its_boundary_then_only_covers_includes_
 fn given_unsupported_planar_inputs_when_measuring_then_raise_instead_of_approximating() {
     let test_cases = [
         RunErrorTestCase {
+            description: "the shape cannot supply a second SRID",
+            sql: "SELECT ST_ASEWKT(TO_GEOMETRY('SRID=3857;SRID=4326;POINT(1 2)')) AS r",
+            expected_mention: "Error parsing geometry input",
+        },
+        RunErrorTestCase {
+            description: "a literal SRID cannot silently override a prefixed one",
+            sql: "SELECT ST_SRID(ST_GEOMFROMEWKT(' SRID=4326;POINT(1 2)', 3857)) AS r",
+            expected_mention: "supported planar geometry domain",
+        },
+        RunErrorTestCase {
+            description: "signed zeros still represent the same vertex",
+            sql: "SELECT ST_ASTEXT(ST_GEOMFROMWKT('LINESTRING(0 1,-0 1)')) AS r",
+            expected_mention: "supported planar geometry domain",
+        },
+        RunErrorTestCase {
+            description: "a line must contain two distinct points unless invalid shapes are allowed",
+            sql: "SELECT ST_ASTEXT(ST_GEOMFROMWKT('LINESTRING(100 102,100 102)')) AS r",
+            expected_mention: "supported planar geometry domain",
+        },
+        RunErrorTestCase {
             description: "the triangle's bounding box contains the point but the triangle does not",
             sql: "SELECT ST_INTERSECTS(TO_GEOMETRY('POLYGON((0 0,4 0,0 4,0 0))'), ST_MAKEGEOMPOINT(3,3)) AS r",
             expected_mention: "axis-aligned rectangle",
@@ -51,6 +71,35 @@ fn given_unsupported_planar_inputs_when_measuring_then_raise_instead_of_approxim
                 .as_deref()
                 .is_some_and(|e| e.contains(test_case.expected_mention)),
             "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_planar_text_when_reading_then_keep_the_reference_and_allowed_vertices() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "leading whitespace does not hide the spatial reference",
+            sql: "SELECT ST_ASEWKT(TO_GEOMETRY(' SRID=4326;POINT(1 2)')) AS r",
+            expected_value: "SRID=4326;POINT(1 2)",
+        },
+        ChainValueTestCase {
+            description: "allow_invalid preserves a collapsed line",
+            sql: "SELECT ST_ASTEXT(ST_GEOMFROMWKT('LINESTRING(100 102,100 102)', TRUE)) AS r",
+            expected_value: "LINESTRING(100 102,100 102)",
+        },
+        ChainValueTestCase {
+            description: "distinct vertices can share an axis",
+            sql: "SELECT ST_ASTEXT(ST_GEOMFROMWKT('LINESTRING(100 102,100 103)')) AS r",
+            expected_value: "LINESTRING(100 102,100 103)",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
             test_case.description
         );
     }
