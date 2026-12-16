@@ -7,7 +7,7 @@
 # the release merges first. They go back in the queue once no release pull request is queued.
 #
 #   release_freeze.sh relevant BASE HEAD  print the commits in BASE..HEAD that change the release
-#   release_freeze.sh hold BASE HEAD      for the release pull request's merge group: label and
+#   release_freeze.sh hold BASE HEAD      from the target branch, for the release's group: label and
 #                                         take out of the queue the releasable pull requests
 #                                         queued ahead of it
 #   release_freeze.sh requeue             once no release pull request is queued, put held pull
@@ -45,7 +45,8 @@ hold() {
   release="$(git log --format='%H %s' "${base}..${head}" \
     | { grep -E "^[0-9a-f]+ .*\(#${number}\)$" || true; } | head -n 1 | cut -d' ' -f1)"
   [[ -n "${release}" ]] || return 0
-  if ! changes="$(relevant "${base}" "${release}^")"; then
+  # The group base can be the release's parent. Only the checked-out target branch has landed.
+  if ! changes="$(relevant HEAD "${release}^")"; then
     echo "::warning::Could not list the releasable commits queued ahead of release pull request" \
       "#${number}; they stay queued"
     return 0

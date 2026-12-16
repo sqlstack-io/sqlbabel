@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -56,6 +57,13 @@ _CI: HistoryCommit = HistoryCommit(
             expected_held=("363", "364"),
         ),
         HoldAheadTestCase(
+            description="the group base is the queued predecessor, not the target branch tip",
+            commits=(_PREVIOUS_RELEASE, _VARIANT, _PARALLEL, release_commit("variant"), _MAP_DOT),
+            base="parallel",
+            release_draft=False,
+            expected_held=("363",),
+        ),
+        HoldAheadTestCase(
             description="a ci commit queued ahead of the release stays queued",
             commits=(_PREVIOUS_RELEASE, _VARIANT, _CI, release_commit("variant")),
             base="variant",
@@ -107,6 +115,8 @@ def test_given_the_release_merge_group_when_holding_then_releasable_pull_request
     repo: Path = tmp_path / "repo"
     repo.mkdir()
     shas: dict[str, str] = build_history(repo=repo, commits=test_case.commits)
+    # The workflow checks out the target branch. Only the release and variant have landed.
+    _ = subprocess.run(["git", "switch", "--detach", shas["variant"]], cwd=repo, check=True)
     result, log = run_freeze(
         repo=repo,
         bin_dir=tmp_path / "bin",
