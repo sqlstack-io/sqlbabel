@@ -171,6 +171,11 @@ fn given_a_released_helper_when_defined_then_its_definition_is_unchanged() {
             expected_md5: Some("95e84dcadd7522e7cfa1b1fc5813847a"),
         },
         PinnedDefinitionTestCase {
+            description: "json_checked_v4's released definition is unchanged; a change takes a new version",
+            name: "json_checked_v4",
+            expected_md5: Some("2817c697a95f00937d504889e8d80074"),
+        },
+        PinnedDefinitionTestCase {
             description: "json_escaped_v1's released definition is unchanged; a change takes a new version",
             name: "json_escaped_v1",
             expected_md5: Some("27cc44a9e1e289c447b597db64904cc5"),

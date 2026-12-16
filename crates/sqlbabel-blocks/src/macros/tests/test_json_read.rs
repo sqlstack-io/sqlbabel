@@ -64,6 +64,65 @@ fn given_text_when_trying_to_read_it_as_json_then_version_2_reads_what_version_1
 }
 
 #[test]
+fn given_whole_tokens_when_trying_json_then_only_proven_invalid_forms_become_null() {
+    let test_cases = [
+        JsonReadTestCase {
+            description: "two bare words",
+            text: "bad text",
+            expected_outcome: Ok(None),
+        },
+        JsonReadTestCase {
+            description: "a boolean followed by letters",
+            text: "truex",
+            expected_outcome: Ok(None),
+        },
+        JsonReadTestCase {
+            description: "an integer followed by letters",
+            text: "123abc",
+            expected_outcome: Ok(None),
+        },
+        JsonReadTestCase {
+            description: "a date outside quotes",
+            text: "2025-01-01",
+            expected_outcome: Ok(None),
+        },
+        JsonReadTestCase {
+            description: "a missing value",
+            text: "{a:}",
+            expected_outcome: Ok(None),
+        },
+        JsonReadTestCase {
+            description: "a single-quoted word",
+            text: "'abc'",
+            expected_outcome: Ok(Some(r#""abc""#)),
+        },
+        JsonReadTestCase {
+            description: "a quoted word is already valid JSON",
+            text: r#""truex""#,
+            expected_outcome: Ok(Some(r#""truex""#)),
+        },
+        JsonReadTestCase {
+            description: "an unquoted object key may be valid in Snowflake",
+            text: "{x:1}",
+            expected_outcome: Err(
+                "json_fidelity#s: text DuckDB does not read as JSON, which Snowflake may read",
+            ),
+        },
+    ];
+    let connection = helpers();
+    let call = "sqlbabel.json_checked_v4('#s', ?, true, []::VARCHAR[], []::VARCHAR[])";
+    for test_case in test_cases {
+        let outcome = read(&connection, (call, test_case.text));
+        assert_eq!(
+            shown(&[outcome]),
+            [test_case.expected_outcome],
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_json_numbers_when_read_for_databricks_then_exponents_and_zero_fractions_read_as_duckdb_reads_them()
  {
     let snowflake_numbers = "json_fidelity#s: JSON with a number, word or comma DuckDB may read differently from Snowflake";
