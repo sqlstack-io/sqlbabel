@@ -7,6 +7,9 @@ import re
 RECORDER_NAME: str = "sqlbabel-record"
 RECORDER_VERSION: str = "0.1.0"
 EVIDENCE_FORMAT: int = 1
+COUNTED_DML: frozenset[str] = frozenset({"INSERT", "UPDATE", "DELETE"})
+CREATE_TABLE: str = "CREATE TABLE"
+TABLE_COPIES: frozenset[str] = frozenset({"AS", "LIKE"})
 DEFAULT_PENDING_DIR: str = "evidence/pending"
 DEFAULT_RESULTS_DIR: str = "evidence/results"
 REPOSITORY_MARKER: str = "sqlbabel.toml"
@@ -95,8 +98,23 @@ PLACEHOLDER_OPENING: str = "{{"
 PINNED_KEY: str = "pinned_parameters"
 COMPILE_ERROR_KEY: str = "compile_error"
 EXPECTED_ERROR_KEY: str = "expected_error"
+EFFECT_KEY: str = "effect"
+SNOWFLAKE_DIALECT: str = "snowflake"
+EFFECT_FIELDS: frozenset[str] = frozenset({"statements", "probes", "parts"})
+TABLES_PROBE: str = (
+    "SELECT LOWER(table_name) AS name, LOWER(table_type) AS kind "
+    "FROM information_schema.tables WHERE table_schema = CURRENT_SCHEMA() ORDER BY 1, 2"
+)
 OPTIONAL_PENDING_KEYS: frozenset[str] = frozenset(
-    {VALUES_KEY, SETUP_KEY, CASE_SETUP_KEY, PINNED_KEY, COMPILE_ERROR_KEY, EXPECTED_ERROR_KEY}
+    {
+        VALUES_KEY,
+        SETUP_KEY,
+        CASE_SETUP_KEY,
+        PINNED_KEY,
+        COMPILE_ERROR_KEY,
+        EXPECTED_ERROR_KEY,
+        EFFECT_KEY,
+    }
 )
 EXPLAIN_PREFIX: str = "EXPLAIN USING TEXT "
 COMPILE_FAILURE_SQLSTATE_CLASSES: frozenset[str] = frozenset({"0A", "42"})

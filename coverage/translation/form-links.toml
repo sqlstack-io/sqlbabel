@@ -728,3 +728,36 @@ reason = "A schema-qualified call such as SNOWFLAKE.CORE.NULL_COUNT(...) links b
 [[no_form]]
 constructs = ["fn:<udf>"]
 reason = "A project function the case itself defines, which is not documented Snowflake syntax."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.tablecolumnaction"]
+constructs = ["node:alter_table"]
+reason = "Only the isolated ALTER cases with before and after row probes establish this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.delete"]
+constructs = ["node:delete"]
+reason = "Only the isolated DELETE cases with before and after row probes establish this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.insert"]
+constructs = ["node:insert"]
+reason = "Only the isolated INSERT cases with before and after row probes establish this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.truncate-table.truncate"]
+constructs = ["node:truncate"]
+reason = "Only the isolated TRUNCATE cases with before and after row probes establish this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.update"]
+constructs = ["node:update"]
+reason = "Only the isolated UPDATE cases with before and after row probes establish this effect."
+
+[[no_form]]
+constructs = ["node:alter_object", "node:create_table", "node:create_view", "node:drop_table", "node:drop_view"]
+reason = "The catalogue probes establish names and kinds only. They cannot establish the object definitions or data."
+
+[[no_form]]
+constructs = ["node:alter_table", "node:delete", "node:insert", "node:truncate", "node:update"]
+reason = "The statement nodes alone do not prove the effect. Only the cases cited above count, so a rename cannot establish ADD COLUMN."

@@ -1,9 +1,12 @@
 //! The functions a case defines: their schema, DuckDB macros and provenance.
 
+use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::cases::models::{CaseFunction, FunctionBodyLanguage, InputColumn};
+use sqlbabel_evidence::constants::INPUT_RELATION;
 use sqlbabel_evidence::replay::models::PythonFunction;
 use sqlbabel_semantics::schemas::models::{FunctionLanguage, FunctionTraits};
 use sqlbabel_semantics::snowflake::typing::main::cast_target::cast_target;
@@ -116,4 +119,47 @@ fn python_function(
         handler: function.handler.clone().unwrap_or_default(),
         source: function.body.clone(),
     })
+}
+
+/// Materialize only a copy of the generated typed input. Never execute recorded DDL.
+pub(crate) fn physical_input(
+    case: &LoadedCase,
+    options: &ConversionOptions,
+    mut functions: CaseFunctions,
+) -> Option<CaseFunctions> {
+    let [setup] = case.setup.as_slice() else {
+        return None;
+    };
+    let (table, body) = setup.strip_prefix("CREATE TABLE ")?.split_once(" AS ")?;
+    let fixture = case
+        .source_sql
+        .strip_prefix("WITH input AS (\n  ")?
+        .split_once("\n)\n")?
+        .0;
+    if !table.starts_with(|c: char| c.is_ascii_alphabetic())
+        || !table
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        || table.eq_ignore_ascii_case(INPUT_RELATION)
+        || body != fixture.replace("\n  ", " ")
+    {
+        return None;
+    }
+    let analysis = analyze(body, &builtin_catalogue(), (&Schema::default(), options));
+    let [converted] = analysis.conversions.as_slice() else {
+        return None;
+    };
+    if !analysis.refusals.is_empty() || !converted.provenance.divergences.is_empty() {
+        return None;
+    }
+    let name = table.to_ascii_uppercase();
+    functions.setup.push(format!(
+        "CREATE TEMPORARY TABLE \"{name}\" AS {}",
+        converted.sql
+    ));
+    functions
+        .schema
+        .relations
+        .insert(name, converted.columns.clone());
+    Some(functions)
 }

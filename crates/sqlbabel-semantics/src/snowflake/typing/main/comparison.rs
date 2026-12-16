@@ -21,6 +21,7 @@ pub fn comparison(
                 SnowflakeType::Number { .. } | SnowflakeType::Float
             )
             | (SnowflakeType::Varchar, SnowflakeType::Varchar)
+            | (SnowflakeType::Binary, SnowflakeType::Binary)
             | (SnowflakeType::Boolean, SnowflakeType::Boolean)
             | (SnowflakeType::Date, SnowflakeType::Date)
             | (SnowflakeType::Time { .. }, SnowflakeType::Time { .. })

@@ -1,4 +1,4 @@
-//! `json_object_pick`: OBJECT_PICK of literal keys or of an array of strings.
+//! `json_object_pick`: OBJECT_PICK of text keys or of an array of strings.
 
 use sqlbabel_diagnostics::failures::constants::VARIANT_NOT_CAST;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -13,11 +13,7 @@ use crate::variants::_helpers::objects::{
 pub fn json_object_pick(sql: &str, keys: &PickedKeys, log: &ProvenanceLog) -> String {
     log.building_block(JSON_OBJECT_PICK);
     let (array, keys_sql, keys_check) = match keys {
-        PickedKeys::Literal(keys) => (
-            "CAST(NULL AS JSON)".to_owned(),
-            key_list(keys),
-            String::new(),
-        ),
+        PickedKeys::Text(keys) => (key_list(keys), "p['k']".to_owned(), String::new()),
         PickedKeys::Array(array) => (
             format!("CAST({array} AS JSON)"),
             "CAST(p['k'] AS VARCHAR[])".to_owned(),

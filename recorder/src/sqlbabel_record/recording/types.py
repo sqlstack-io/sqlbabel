@@ -42,8 +42,8 @@ class WarehouseSession(Protocol):
         """Compile a statement without running it or creating anything; absent when it compiles."""
         ...
 
-    def execute(self, statement: str) -> None:
-        """Run a statement that is not a case, such as creating a case's function; errors raise."""
+    def execute(self, statement: str) -> int | None:
+        """Run setup or a mutation, returning its DML count when available; errors raise."""
         ...
 
     def current_schema(self) -> str | None:

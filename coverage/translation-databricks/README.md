@@ -20,8 +20,13 @@ file lists only what differs.
   those of `SHOW TABLES` or `DESCRIBE TABLE`, compared as a bag unless the case sets
   `order = "ordered"`. In the columns naming schemas and catalogs, the receipt writes the schema
   the case ran in as `<case_schema>`, its catalog as `<home_catalog>` and the ones it created by
-  their own names, and verify reads DuckDB's `main` and `memory` the same way. Only such a case
-  may run `SHOW` or `DESCRIBE`, of a table or a query only.
+  their own names, and verify reads DuckDB's `main` and `memory` the same way.
+- `SHOW CREATE TABLE` on a simple single-column view compares the returned definition, including
+  the original `SELECT` text. SQLBabel refuses the table case because Databricks adds 14 Delta
+  properties that the script does not specify.
+- `SHOW TABLE EXTENDED LIKE 'name'` can return an empty listing. SQLBabel refuses a matching
+  object because its listing includes generated identifiers and physical storage sizes. The
+  recorded no-match case checks success and unchanged table contents only, not the returned rows.
 - Recording effect cases: pending files mark each schema or catalog a case names as its own,
   `{{s1}}` or `{{c1}}`, in every effect case. The recorder runs each mark as the case's schema
   followed by `_s1` or `_c1`. When a case runs `USE` of a schema it creates, its probes name the

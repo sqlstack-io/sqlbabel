@@ -35,6 +35,7 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 | [FLOAT aggregates can change with the order of addition](#float_sum_any_order) | `float_sum_any_order` | refused |
 | [ARRAY_AGG can return a different order](#array_agg_any_order) | `array_agg_any_order` | refused |
 | [LISTAGG can return a different order](#listagg_any_order) | `listagg_any_order` | refused |
+| [CBRT can round differently in DuckDB](#cbrt_rounding) | `cbrt_rounding` | refused |
 | [HASH gives a different value in DuckDB](#hash) | `hash` | refused |
 | [CURRENT_DATE and CURRENT_TIMESTAMP read DuckDB's clock](#current_time) | `current_time` | allowed |
 | [ANY_VALUE may return another of the group's values](#any_value_choice) | `any_value_choice` | allowed |
@@ -150,6 +151,14 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 - **What differs:** DuckDB can concatenate different strings in a different order when WITHIN GROUP keys tie.
 - **Fine when:** The result does not depend on the order of tied or unordered values.
 - **Wrong when:** Comparing the joined string can select different rows, with no error.
+
+### `cbrt_rounding`
+
+**CBRT can round differently in DuckDB.** Refused by default.
+
+- **What differs:** Snowflake returned 3.0000000000000004 for CBRT(27). Some DuckDB builds return 3.0.
+- **Fine when:** You only need an approximate cube root.
+- **Wrong when:** Comparing cube roots for equality or against a cutoff: the result can differ, with no error.
 
 ### `hash`
 

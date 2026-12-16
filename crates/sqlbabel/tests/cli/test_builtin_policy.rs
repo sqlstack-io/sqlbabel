@@ -295,6 +295,20 @@ fn given_arithmetic_that_only_raises_at_its_range_when_converting_then_the_built
             expected_outcome: convert_outcome(0, true),
         },
         ConvertTestCase {
+            description: "cube root rounding can change a comparison even for an integer cube",
+            sql: "SELECT CBRT(27) = 3 AS same",
+            flags: BUILTIN,
+            mention: "error[SBL0008]: CBRT can round differently in DuckDB",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "allowing cube root rounding reports the difference",
+            sql: "SELECT CBRT(-27::FLOAT) AS root",
+            flags: &["--config", "tests/cli/fixtures/allow_cbrt.toml"],
+            mention: "1 known difference allowed: cbrt_rounding",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
             description: "a value divergence, which can return a different value, still refuses",
             sql: "SELECT HASH(order_id) AS h FROM orders",
             flags: BUILTIN,

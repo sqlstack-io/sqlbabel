@@ -31,13 +31,9 @@ pub(crate) fn sorted_object(entries: &str) -> String {
     format!("CAST(to_json(map_from_entries(list_sort({entries}))) AS JSON)")
 }
 
-/// A key list as a DuckDB list literal.
+/// Bind converted text keys together before entering an object-entry lambda.
 pub(crate) fn key_list(keys: &[String]) -> String {
-    let quoted: Vec<String> = keys
-        .iter()
-        .map(|key| format!("'{}'", key.replace('\'', "''")))
-        .collect();
-    format!("CAST([{}] AS VARCHAR[])", quoted.join(", "))
+    format!("CAST([{}] AS VARCHAR[])", keys.join(", "))
 }
 
 /// Whether every element of the JSON array `sql` is a string; an empty array qualifies.

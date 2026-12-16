@@ -37,7 +37,14 @@ pub(crate) fn text_scalar(
     let integer = |node| integer_operand(node, construct, site);
     let result = match (name, arguments) {
         ("ASCII" | "UNICODE" | "BIT_LENGTH" | "OCTET_LENGTH" | "RTRIMMED_LENGTH", [arg]) => {
-            let s = text(arg)?;
+            let value = convert_expression(arg, site)?;
+            let binary = value.data_type == SnowflakeType::Binary;
+            let s = match value.data_type {
+                SnowflakeType::Binary if matches!(name, "BIT_LENGTH" | "OCTET_LENGTH") => value.sql,
+                SnowflakeType::Varchar => value.sql,
+                SnowflakeType::Null => format!("CAST({} AS VARCHAR)", value.sql),
+                other => return Err(refuse(format!("{name} of {other}"))),
+            };
             let (sql, precision) = match name {
                 "ASCII" => (
                     format!("CAST('0x' || rpad(hex(left({s}, 1)), 2, '0') AS INTEGER)"),
@@ -49,6 +56,8 @@ pub(crate) fn text_scalar(
                     ),
                     18,
                 ),
+                "BIT_LENGTH" if binary => (format!("octet_length({s}) * 8"), 19),
+                "OCTET_LENGTH" if binary => (format!("octet_length({s})"), 18),
                 "BIT_LENGTH" => (format!("bit_length({s})"), 19),
                 "OCTET_LENGTH" => (format!("octet_length(encode({s}))"), 18),
                 _ => (format!("length({})", trim_call("rtrim", &s, None)), 18),
@@ -83,17 +92,20 @@ pub(crate) fn text_scalar(
             ))
         }
         ("INSERT", [base, position, length, replacement]) => {
-            let base = text(base)?;
+            let (base, binary) = super::strings::sequence(base, construct, site)?;
             let position = integer(position)?;
             let length = integer(length)?;
-            let replacement = text(replacement)?;
+            let replacement = super::strings::same_sequence(replacement, binary, construct, site)?;
             let invalid = raised("INSERT position or length outside the recorded range");
-            varchar(format!(
-                "list_transform([row({base}, {position}, {length}, {replacement})], lambda p: CASE \
+            super::strings::sequence_result(
+                format!(
+                    "list_transform([row({base}, {position}, {length}, {replacement})], lambda p: CASE \
                  WHEN p[1] IS NULL OR p[2] IS NULL OR p[3] IS NULL OR p[4] IS NULL THEN NULL \
                  WHEN p[2] < 1 OR p[2] > length(p[1]) + 1 OR p[3] < 0 THEN {invalid} \
                  ELSE left(p[1], p[2] - 1) || p[4] || substr(p[1], p[2] + least(p[3], length(p[1]))) END)[1]"
-            ))
+                ),
+                binary,
+            )
         }
         ("STRTOK" | "STRTOK_TO_ARRAY", [arg, rest @ ..])
             if rest.len() <= 1 || (matches!(name, "STRTOK") && matches!(rest, [_, _])) =>

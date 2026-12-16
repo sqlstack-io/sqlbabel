@@ -1360,7 +1360,10 @@ pub(crate) fn temporal_text(
         };
         let from_clock = written == CLOCK_NANOS_FORMAT
             && clock.is_some_and(|source| projected_clock(source, site));
-        if !clock_format(&written, from_parts || from_clock) {
+        if !clock_format(
+            &written,
+            from_parts || from_clock || builtin(value, "AS_TIME", site).is_some(),
+        ) {
             return Err(refuse(format!(
                 "the TIME format '{written}', which no recording shows"
             )));

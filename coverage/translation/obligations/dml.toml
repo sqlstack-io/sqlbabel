@@ -1,0 +1,43 @@
+[[obligation]]
+id = "sf.dml.delete.t001"
+form = "sf.dml.delete"
+kind = "effect"
+target = "DELETE FROM orders WHERE id = 1"
+note = "DELETE removes the matching id and keeps the other row."
+catches = "removing the wrong row or reporting the wrong count"
+reading = "Compare ordered rows before and after the statement with signed, boundary and NULL inputs."
+cases = ["cases/translation/dml/delete.toml#e001", "cases/translation/dml/delete.toml#e002", "cases/translation/dml/delete.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sf.dml.insert.t001"
+form = "sf.dml.insert"
+kind = "effect"
+target = "INSERT INTO orders VALUES (3, 17)"
+note = "INSERT appends one row and preserves both original rows."
+catches = "overwriting the existing rows or losing the inserted value"
+reading = "Compare ordered rows before and after the statement with signed, boundary and NULL inputs."
+cases = ["cases/translation/dml/insert.toml#e001", "cases/translation/dml/insert.toml#e002", "cases/translation/dml/insert.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sf.dml.truncate-table.truncate.t001"
+form = "sf.dml.truncate-table.truncate"
+kind = "effect"
+target = "TRUNCATE TABLE orders"
+note = "TRUNCATE removes every row while the table remains readable."
+catches = "dropping the table or retaining a row"
+reading = "Compare ordered rows before and after the statement with signed, boundary and NULL inputs."
+cases = ["cases/translation/dml/truncate-table.truncate.toml#e001", "cases/translation/dml/truncate-table.truncate.toml#e002", "cases/translation/dml/truncate-table.truncate.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sf.dml.update.t001"
+form = "sf.dml.update"
+kind = "effect"
+target = "UPDATE orders SET units = 12 WHERE id = 1"
+note = "UPDATE replaces units only for the matching id."
+catches = "updating both rows, skipping NULL or changing the id"
+reading = "Compare ordered rows before and after the statement with signed, boundary and NULL inputs."
+cases = ["cases/translation/dml/update.toml#e001", "cases/translation/dml/update.toml#e002", "cases/translation/dml/update.toml#e003"]
+required = true

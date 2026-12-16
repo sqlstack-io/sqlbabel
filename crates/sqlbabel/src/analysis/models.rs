@@ -35,7 +35,7 @@ use sqlbabel_syntax::{DataType, Dialect};
 use crate::analysis::_helpers::bigquery_conversion::{
     bigquery_conversion, bigquery_effect_conversion, bigquery_source_types,
 };
-use crate::analysis::_helpers::case_functions::case_functions;
+use crate::analysis::_helpers::case_functions::{case_functions, physical_input};
 use crate::analysis::_helpers::clickhouse_conversion::{
     clickhouse_conversion, clickhouse_source_types,
 };
@@ -47,7 +47,9 @@ use crate::analysis::_helpers::override_definition::load_override;
 use crate::analysis::_helpers::postgres_conversion::{
     postgres_conversion, postgres_effect_conversion, postgres_source_types,
 };
-use crate::analysis::_helpers::snowflake_source_types::snowflake_source_types;
+use crate::analysis::_helpers::snowflake_conversion::{
+    snowflake_effect_conversion, snowflake_source_types,
+};
 use crate::analysis::_helpers::sqlite_conversion::{
     sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
 };
@@ -75,7 +77,7 @@ pub struct PipelineConverter {
 pub struct CaseFunctions {
     /// Their signatures, which the case's calls are typed by.
     pub schema: Schema,
-    /// One `CREATE MACRO` per function, in file order.
+    /// Temporary macros and the physical input fixture, in creation order.
     pub setup: Vec<String>,
     /// What each body's conversion used.
     pub provenance: Vec<Provenance>,
@@ -111,11 +113,6 @@ impl PipelineConverter {
         &self,
         case: &LoadedCase,
     ) -> Result<SnowflakeCase, CasePreparationError> {
-        if !case.setup.is_empty() {
-            return Err(CasePreparationError::Invalid(
-                CASE_SETUP_UNREPLAYED.to_owned(),
-            ));
-        }
         let mut options = ConversionOptions {
             fixture: Some(Fixture {
                 relation: INPUT_RELATION.to_owned(),
@@ -133,6 +130,10 @@ impl PipelineConverter {
             options.overrides.insert(replaces, replacement);
         }
         let mut functions = case_functions(&case.functions, &options)?;
+        if !case.setup.is_empty() {
+            functions = physical_input(case, &options, functions)
+                .ok_or_else(|| CasePreparationError::Invalid(CASE_SETUP_UNREPLAYED.to_owned()))?;
+        }
         let analysis = analyze(
             &case.source_sql,
             &builtin_catalogue(),
@@ -286,7 +287,8 @@ impl CaseConverter for PipelineConverter {
                 duckdb_effect_conversion(case)
             }
             EvidenceDialect::Bigquery => bigquery_effect_conversion(case),
-            _ => EffectConversion::Refused {
+            EvidenceDialect::Snowflake => snowflake_effect_conversion(case),
+            EvidenceDialect::ClickHouse => EffectConversion::Refused {
                 reasons: vec![NO_EFFECT_RULE.to_owned()],
                 constructs: vec![STATEMENT_REFUSAL.to_owned()],
             },

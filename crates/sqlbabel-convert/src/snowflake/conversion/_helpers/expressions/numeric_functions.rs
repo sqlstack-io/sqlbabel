@@ -34,7 +34,7 @@ use crate::snowflake::conversion::constants::{
     NUMERIC_FUNCTION, POSITION_PRECISION, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS,
     ROUNDING, SIGN_RULE, SQRT_NAME, VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
 };
-use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
+use sqlbabel_policy::policy::constants::{CBRT_ROUNDING, NUMERIC_RANGE};
 
 /// Narrow to the source element width before accumulating the metric in DOUBLE.
 pub(crate) fn vector_metric(
@@ -233,6 +233,10 @@ pub(crate) fn float_math(
         (_, [arg]) if !matches!(name, "PI" | "ATAN2" | "LOG" | "HAVERSINE") => {
             let value = number(arg)?;
             match name {
+                "CBRT" => {
+                    diverge(site.context, CBRT_ROUNDING, construct)?;
+                    format!("CBRT({value})")
+                }
                 "ACOS" | "ASIN" | "ACOSH" | "ATANH" => {
                     let outside = match name {
                         "ACOSH" => "x < 1",
@@ -475,6 +479,30 @@ pub(crate) fn bit_position(
         other => Err(refuse(format!("{name} of {other}"))),
     };
     let (sql, precision) = match (name, args.as_slice()) {
+        ("BITNOT", [x]) if x.data_type == SnowflakeType::Binary => {
+            return Ok(Emitted::new(
+                format!(
+                    "list_transform([{}], lambda b: CASE WHEN octet_length(b) = 0 THEN b ELSE (~ b::BIT)::BLOB END)[1]",
+                    x.sql
+                ),
+                SnowflakeType::Binary,
+            ));
+        }
+        ("BITSHIFTRIGHT", [x, y]) if x.data_type == SnowflakeType::Binary => {
+            let Some(Literal::Number(n)) = &y.literal else {
+                return Err(refuse("binary shift needs a constant integer".to_owned()));
+            };
+            let shift = n
+                .parse::<u16>()
+                .map_err(|_| refuse("binary shift outside the supported range".to_owned()))?;
+            return Ok(Emitted::new(
+                format!(
+                    "list_transform([{}], lambda b: CASE WHEN octet_length(b) = 0 THEN b ELSE (b::BIT >> {shift})::BLOB END)[1]",
+                    x.sql
+                ),
+                SnowflakeType::Binary,
+            ));
+        }
         ("BITNOT", [x]) => (format!("(-1 - {})", integer(x)?), MAX_PRECISION),
         ("BITSHIFTRIGHT" | "GETBIT", [x, y]) => {
             let shift = format!("({} >> {})", integer(x)?, integer(y)?);

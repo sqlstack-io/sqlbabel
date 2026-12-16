@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::snowflake::conversion::_helpers::expressions::strings::text_operand;
+use crate::snowflake::conversion::_helpers::expressions::strings::{same_sequence, sequence};
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
 use crate::snowflake::conversion::_helpers::support::site::Site;
@@ -74,8 +74,8 @@ fn position_of(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(TEXT_SEARCH_POSITION);
-    let needle = text_operand(needle, construct, site)?;
-    let haystack = text_operand(haystack, construct, site)?;
+    let (needle, binary) = sequence(needle, construct, site)?;
+    let haystack = same_sequence(haystack, binary, construct, site)?;
     Ok(Emitted::new(
         format!("CAST(strpos({haystack}, {needle}) AS DECIMAL(9,0))"),
         TEXT_SEARCH_POSITION_TYPE,
@@ -89,8 +89,8 @@ fn position_from(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(TEXT_SEARCH_POSITION);
-    let needle = text_operand(needle, construct, site)?;
-    let haystack = text_operand(haystack, construct, site)?;
+    let (needle, binary) = sequence(needle, construct, site)?;
+    let haystack = same_sequence(haystack, binary, construct, site)?;
     let start = integer_operand(start, construct, site)?;
     Ok(Emitted::new(
         format!(

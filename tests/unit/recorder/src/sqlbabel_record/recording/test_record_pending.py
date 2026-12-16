@@ -6,8 +6,10 @@ from pathlib import Path
 
 import pytest
 
+from sqlbabel_record.recording.exceptions import RecorderError
 from tests.unit.recorder.src.sqlbabel_record.recording._test_types import (
     BrokenCaseTestCase,
+    EffectTestCase,
     ParametersTestCase,
     PrecheckTestCase,
     RecordedFile,
@@ -19,6 +21,7 @@ from tests.unit.recorder.src.sqlbabel_record.recording.helpers import (
     broken_case_message,
     precheck,
     record,
+    record_effect,
     record_setup,
     recorded_parameters,
 )
@@ -321,3 +324,53 @@ def test_given_a_case_with_setup_when_recording_then_setup_runs_first_and_fails_
     )
     assert plain_recorded
     assert setup_recorded == test_case.expected_setup_recorded
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        EffectTestCase(
+            description="both readings and their hashes",
+            stale=False,
+            failed=False,
+            expected_log=[
+                "create table",
+                "SELECT * FROM orders ORDER BY 1",
+                "insert into",
+                "SELECT * FROM orders ORDER BY 1",
+                "close",
+                "True",
+                "True",
+                "effect",
+                "done",
+            ],
+            expected_counts=[0, 1],
+        ),
+        EffectTestCase(
+            description="stale setup",
+            stale=True,
+            failed=False,
+            expected_log=["stale effect"],
+            expected_counts=[],
+        ),
+        EffectTestCase(
+            description="failed second reading",
+            stale=False,
+            failed=True,
+            expected_log=["effect probe"],
+            expected_counts=[],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_effect_when_recording_then_only_complete_readings_are_stored(
+    tmp_path: Path, test_case: EffectTestCase
+) -> None:
+    try:
+        log, counts = record_effect(tmp_path, stale=test_case.stale, failed=test_case.failed)
+    except RecorderError as error:
+        assert test_case.expected_log[0] in str(error)
+        assert not list((tmp_path / "results").glob("*"))
+        return
+    assert log == test_case.expected_log
+    assert counts == test_case.expected_counts
