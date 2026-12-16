@@ -34,7 +34,7 @@ use crate::snowflake::conversion::constants::{
     NUMERIC_FUNCTION, POSITION_PRECISION, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS,
     ROUNDING, SIGN_RULE, SQRT_NAME, VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
 };
-use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
+use sqlbabel_policy::policy::constants::{CBRT_ROUNDING, NUMERIC_RANGE};
 
 /// Narrow to the source element width before accumulating the metric in DOUBLE.
 pub(crate) fn vector_metric(
@@ -233,6 +233,10 @@ pub(crate) fn float_math(
         (_, [arg]) if !matches!(name, "PI" | "ATAN2" | "LOG" | "HAVERSINE") => {
             let value = number(arg)?;
             match name {
+                "CBRT" => {
+                    diverge(site.context, CBRT_ROUNDING, construct)?;
+                    format!("CBRT({value})")
+                }
                 "ACOS" | "ASIN" | "ACOSH" | "ATANH" => {
                     let outside = match name {
                         "ACOSH" => "x < 1",

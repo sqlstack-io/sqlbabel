@@ -65,6 +65,8 @@ pub const MAX_DIVERGENCE_FLOAT64_ULPS: u32 = 16;
 /// The most character edits between a misspelt divergence id and the one it suggests.
 pub const MAX_SPELLING_DISTANCE: usize = 2;
 
+/// Cube roots can round differently across DuckDB builds.
+pub const CBRT_ROUNDING: &str = "cbrt_rounding";
 /// HASH values differ from Snowflake's; equal inputs hash equally within one run.
 pub const HASH_DIVERGENCE: &str = "hash";
 /// The divergence where DuckDB raises for a nanosecond timestamp outside its range.

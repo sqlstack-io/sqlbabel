@@ -1118,15 +1118,6 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "scope",
         },
         EffectTestCase {
-            description: "SHOW TABLES LIKE of a plain name lists the tables of the case's schema it matches",
-            setup: &["CREATE TABLE t (a INT)"],
-            statements: &["SHOW TABLES LIKE 't'"],
-            expected_statements: &[
-                "SELECT table_schema AS \"database\", table_name AS \"tableName\", false AS \"isTemporary\" FROM information_schema.tables WHERE table_catalog = current_database() AND table_schema = current_schema() AND regexp_full_match(lower(table_name), '(t)') ORDER BY 2",
-            ],
-            expected_refusal: "",
-        },
-        EffectTestCase {
             description: "CREATE SCHEMA IF NOT EXISTS of a schema the case created is DuckDB's own IF NOT EXISTS",
             setup: &["CREATE SCHEMA s1"],
             statements: &["CREATE SCHEMA IF NOT EXISTS s1"],
@@ -1319,6 +1310,15 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
 fn given_a_case_recording_returned_rows_when_converted_then_each_statement_returns_what_databricks_returns()
  {
     let test_cases = [
+        EffectTestCase {
+            description: "an empty extended listing still guards against objects outside the script",
+            setup: &["CREATE TABLE items (qty INT)"],
+            statements: &["SHOW TABLE EXTENDED LIKE 'stock'"],
+            expected_statements: &[
+                "SELECT table_schema AS \"database\", table_name AS \"tableName\", false AS \"isTemporary\", CAST(error('SHOW TABLE EXTENDED needs generated identifiers and physical sizes for matching objects') AS VARCHAR) AS \"information\" FROM information_schema.tables WHERE table_catalog = current_database() AND table_schema = current_schema() AND lower(table_name) = 'stock'",
+            ],
+            expected_refusal: "",
+        },
         EffectTestCase {
             description: "a schema statement returns an empty Result",
             setup: &[],
