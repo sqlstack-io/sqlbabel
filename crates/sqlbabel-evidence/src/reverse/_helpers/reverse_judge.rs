@@ -1,4 +1,4 @@
-//! One DuckDB case judged: DuckDB's rows for its source SQL against BigQuery's recording of its conversion.
+//! One DuckDB case judged: DuckDB's rows for its source SQL against the target's recording of its conversion.
 
 use std::path::Path;
 
@@ -6,19 +6,18 @@ use sqlbabel_compare::comparison::main::compare_with_members::compare_with_membe
 use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
 use sqlbabel_diagnostics::failures::main::engine_failure::engine_failure;
 use sqlbabel_diagnostics::provenance::models::Provenance;
-use sqlbabel_policy::policy::models::{DivergenceFailure, EvidenceDialect, Policy};
+use sqlbabel_policy::policy::models::{DivergenceFailure, Policy};
 
-use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
-use crate::bigquery::reverse::_helpers::effect_judge::reverse_effect_judge;
-use crate::bigquery::reverse::_helpers::reverse_result_key::{recorded_script, reverse_result_key};
-use crate::bigquery::reverse::_helpers::source_members::source_members;
-use crate::bigquery::reverse::constants::{STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
 use crate::cases::models::{CaseRole, LoadedCase};
-use crate::dialects::types::EvidenceProfile;
 use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::results::main::load_result::load_result;
 use crate::results::models::{RecordedOutcome, SessionDefaults, StoredResult};
+use crate::reverse::_helpers::source_members::source_members;
+use crate::reverse::constants::{STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
+use crate::reverse::main::reverse_result_key::reverse_result_key;
+use crate::reverse::models::ReverseJudged;
+use crate::reverse::types::ReverseTarget;
 use crate::verify::main::case_comparator::case_comparator;
 use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::main::session_check::session_check;
@@ -26,25 +25,11 @@ use crate::verify::models::SessionCheck;
 use crate::verify::models::{Conversion, ErrorCheck, Verdict};
 use crate::verify::types::CaseConverter;
 
-/// A reverse case's verdict, what its conversion relied on, how the two errors compare, its recording key, and whether its session is unproven.
-pub(crate) struct ReverseJudged {
-    /// The verdict.
-    pub verdict: Verdict,
-    /// What the conversion relied on, for a converted case.
-    pub provenance: Option<Provenance>,
-    /// How DuckDB's error compares with BigQuery's, where both raised.
-    pub error_check: Option<ErrorCheck>,
-    /// The recording key, or the case hash when nothing converted.
-    pub key: String,
-    /// Whether the recording's session is unproven.
-    pub unproven: bool,
-}
-
-/// The verdict of `case`, its BigQuery recording read from `results`.
+/// The verdict of `case`, its target recording read from `results`.
 pub(crate) fn reverse_judge(
+    (target, policy): (&dyn ReverseTarget, &Policy),
     case: &LoadedCase,
     (results, defaults): (&Path, Option<&SessionDefaults>),
-    policy: &Policy,
     converter: &dyn CaseConverter,
 ) -> ReverseJudged {
     let refused = |reasons: Vec<String>, constructs: Vec<String>| ReverseJudged {
@@ -58,8 +43,10 @@ pub(crate) fn reverse_judge(
         key: case.hash.clone(),
         unproven: false,
     };
-    if case.effect.is_some() {
-        return reverse_effect_judge(case, (results, defaults), policy, converter);
+    if case.effect.is_some()
+        && let Some(judged) = target.judge_effect(case, (results, defaults), policy, converter)
+    {
+        return judged;
     }
     if !replayable(case) {
         return refused(
@@ -73,13 +60,19 @@ pub(crate) fn reverse_judge(
             setup,
             provenance,
             ..
-        } => (recorded_script(&setup, &sql), *provenance),
+        } => (target.script(&setup, sql), *provenance),
         Conversion::Refused {
             reasons,
             constructs,
         } => return refused(reasons, constructs),
     };
-    let key = reverse_result_key(&case.reference, &sql);
+    let Some(sql) = sql else {
+        return refused(
+            vec![UNREPLAYED_CASE.to_owned()],
+            vec![STATEMENT_CONSTRUCT.to_owned()],
+        );
+    };
+    let key = reverse_result_key(target.key_format(), &case.reference, &sql);
     let judged =
         |verdict: Verdict, error_check: Option<ErrorCheck>, unproven: bool| ReverseJudged {
             verdict,
@@ -101,7 +94,8 @@ pub(crate) fn reverse_judge(
         SessionCheck::Matches => false,
         SessionCheck::Unproven => true,
     };
-    let (verdict, error_check) = recorded_verdict(case, &stored, policy, (&sql, &provenance));
+    let (verdict, error_check) =
+        recorded_verdict((target, policy), case, &stored, (&sql, &provenance));
     judged(verdict, error_check, unproven)
 }
 
@@ -116,16 +110,17 @@ fn replayable(case: &LoadedCase) -> bool {
         && case.values
 }
 
-/// The verdict of a converted case whose BigQuery recording is `stored`.
+/// The verdict of a converted case whose target recording is `stored`.
 fn recorded_verdict(
+    (target, policy): (&dyn ReverseTarget, &Policy),
     case: &LoadedCase,
     stored: &StoredResult,
-    policy: &Policy,
     conversion: (&str, &Provenance),
 ) -> (Verdict, Option<ErrorCheck>) {
-    if stored.metadata.source_dialect != EvidenceDialect::Bigquery {
+    let title = target.dialect().title();
+    if stored.metadata.source_dialect != target.dialect() {
         let reason = format!(
-            "the recording is {}'s, not BigQuery's",
+            "the recording is {}'s, not {title}'s",
             stored.metadata.source_dialect.title()
         );
         return (Verdict::Failed { reason }, None);
@@ -156,7 +151,7 @@ fn recorded_verdict(
         null_order: policy.comparator.null_order.duckdb_setting().to_owned(),
     };
     let replayed = replay_on_engine((&[], &case.source_sql), None, &settings);
-    let bigquery_message = stored
+    let target_message = stored
         .metadata
         .error
         .as_ref()
@@ -173,8 +168,9 @@ fn recorded_verdict(
                     &policy.comparator,
                 ) {
                     Ok(()) if case.expected_divergence.is_some() => Verdict::Failed {
-                        reason: "the case expects a divergence, but BigQuery matched DuckDB"
-                            .to_owned(),
+                        reason: format!(
+                            "the case expects a divergence, but {title} matched DuckDB"
+                        ),
                     },
                     Ok(()) => Verdict::Passed,
                     Err(mismatch) => Verdict::Failed {
@@ -192,7 +188,7 @@ fn recorded_verdict(
             match compare_with_replay(recorded, &rows, case.order, &comparator) {
                 Ok(()) if case.expected_divergence.is_some() => {
                     let reason =
-                        "the case expects a divergence, but BigQuery matched DuckDB".to_owned();
+                        format!("the case expects a divergence, but {title} matched DuckDB");
                     (Verdict::Failed { reason }, None)
                 }
                 Ok(()) => (Verdict::Passed, None),
@@ -204,17 +200,20 @@ fn recorded_verdict(
         }
         (Some(_), Err(error)) => {
             let reason = format!(
-                "DuckDB raised, but BigQuery returned rows: {}",
+                "DuckDB raised, but {title} returned rows: {}",
                 error.lines().next().unwrap_or_default()
             );
             (Verdict::Failed { reason }, None)
         }
-        (None, Ok(_)) => (diverged(case, &bigquery_message, policy, conversion), None),
+        (None, Ok(_)) => (
+            target.diverged(case, &target_message, policy, conversion),
+            None,
+        ),
         (None, Err(error)) => {
-            let check = match error_kinds(stored, &error) {
+            let check = match error_kinds(target, stored, &error) {
                 ErrorCheck::Agrees { kind } => ErrorCheck::Agrees { kind },
                 differs => {
-                    divergence_raise(&bigquery_message, policy, conversion.1).unwrap_or(differs)
+                    divergence_raise(&target_message, policy, conversion.1).unwrap_or(differs)
                 }
             };
             (Verdict::Passed, Some(check))
@@ -232,86 +231,29 @@ fn relies_on_members(policy: &Policy, provenance: &Provenance) -> bool {
     })
 }
 
-/// Where both engines raised errors of different kinds: a divergence the conversion relied on whose declared error BigQuery raised, as the Snowflake arm counts its guards' raises.
+/// Where both engines raised errors of different kinds: a divergence the conversion relied on whose declared error the target raised.
 fn divergence_raise(
-    bigquery_message: &str,
+    target_message: &str,
     policy: &Policy,
     provenance: &Provenance,
 ) -> Option<ErrorCheck> {
     provenance
         .divergences
         .keys()
-        .find(|id| divergence_error(bigquery_message, id, policy).is_some())
+        .find(|id| divergence_error(target_message, id, policy).is_some())
         .map(|id| ErrorCheck::DivergenceRaise {
             divergence: id.clone(),
         })
 }
 
-/// Where BigQuery raised and DuckDB returned rows: a divergence the conversion relied on whose error BigQuery raised, or a failure. The conversion's own `ERROR(...)` guard raising fails unless the case expects the divergence that guard declares.
-fn diverged(
-    case: &LoadedCase,
-    bigquery_message: &str,
-    policy: &Policy,
-    (sql, provenance): (&str, &Provenance),
-) -> Verdict {
-    let first_line = bigquery_message.lines().next().unwrap_or_default();
-    let quoted = first_line.replace('\\', "\\\\").replace('\'', "\\'");
-    let expected_guard = case.expected_divergence.as_ref().and_then(|expected| {
-        provenance
-            .divergences
-            .contains_key(expected)
-            .then_some(())?;
-        divergence_error(bigquery_message, expected, policy).map(|matched| (expected, matched))
-    });
-    if let Some((divergence, matched)) = expected_guard {
-        return Verdict::Diverged {
-            divergence: divergence.clone(),
-            error: bigquery_message.to_owned(),
-            matched: matched.replacen("DuckDB error", "BigQuery error", 1),
-            rows_proven: false,
-        };
-    }
-    if sql.contains(&format!("ERROR('{quoted}')")) {
-        return Verdict::Failed {
-            reason: format!(
-                "the conversion's own guard raised, but DuckDB returned rows: {first_line}"
-            ),
-        };
-    }
-    let relied = provenance
-        .divergences
-        .keys()
-        .filter(|id| {
-            case.expected_divergence
-                .as_ref()
-                .is_none_or(|expected| expected == *id)
-        })
-        .find_map(|id| Some((id, divergence_error(bigquery_message, id, policy)?)));
-    match relied {
-        Some((divergence, matched)) => Verdict::Diverged {
-            divergence: divergence.clone(),
-            error: bigquery_message.to_owned(),
-            matched: matched.replacen("DuckDB error", "BigQuery error", 1),
-            rows_proven: false,
-        },
-        None => Verdict::Failed {
-            reason: format!(
-                "BigQuery raised, but DuckDB returned rows: {}",
-                bigquery_message.lines().next().unwrap_or_default()
-            ),
-        },
-    }
-}
-
-/// How DuckDB's `error` compares with BigQuery's recorded one: the same kind agrees, any other differs.
-fn error_kinds(stored: &StoredResult, error: &str) -> ErrorCheck {
+fn error_kinds(target: &dyn ReverseTarget, stored: &StoredResult, error: &str) -> ErrorCheck {
     let Some(recorded) = stored.metadata.error.as_ref() else {
         return ErrorCheck::UnknownSnowflakeError {
             errno: None,
             sqlstate: None,
         };
     };
-    let Some(kind) = bigquery_evidence().failure_kind(recorded).flatten() else {
+    let Some(kind) = target.failure_kind(recorded).flatten() else {
         return ErrorCheck::UnknownSnowflakeError {
             errno: recorded.errno,
             sqlstate: recorded.sqlstate.clone(),

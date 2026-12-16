@@ -10,7 +10,7 @@ use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_compare::comparison::models::RowOrder;
 use sqlbabel_convert::snowflake::catalogue::constants::RULES;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
-use sqlbabel_evidence::bigquery::reverse::main::verify_reverse_cases::verify_reverse_cases;
+use sqlbabel_evidence::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
 use sqlbabel_evidence::cases::main::missing_listed::missing_listed;
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::constants::{SESSION_DEFAULTS_FILE, SESSION_DEFAULTS_NAME};
@@ -23,6 +23,7 @@ use sqlbabel_evidence::replay::main::replay_on_engine::replay_on_engine;
 use sqlbabel_evidence::replay::models::ReplaySettings;
 use sqlbabel_evidence::results::main::load_recording::load_recording;
 use sqlbabel_evidence::results::main::load_session_defaults::load_session_defaults;
+use sqlbabel_evidence::reverse::main::verify_reverse_cases::verify_reverse_cases;
 use sqlbabel_evidence::verify::main::judge_recording::judge_recording;
 use sqlbabel_evidence::verify::main::load_replay_cache::load_replay_cache;
 use sqlbabel_evidence::verify::main::save_replay_cache::save_replay_cache;
@@ -506,7 +507,7 @@ pub(crate) fn run_verification(
         replay_cache,
     };
     let report = match evidence.policy.source_dialect {
-        EvidenceDialect::Duckdb => verify_reverse_cases(inputs),
+        EvidenceDialect::Duckdb => verify_reverse_cases(bigquery_evidence(), inputs),
         _ => verify_cases(inputs),
     }
     .map_err(|error| error.to_string())?;

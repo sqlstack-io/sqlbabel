@@ -44,3 +44,29 @@ pub(crate) struct MarkTestCase {
     pub(crate) statement: &'static str,
     pub(crate) expected_marked: Result<&'static str, &'static str>,
 }
+
+/// Inputs to replay against one recorded integer.
+pub(crate) struct ReverseTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) source: &'static str,
+    pub(crate) converted: &'static str,
+    pub(crate) recording: (&'static str, &'static str),
+    pub(crate) expected_wrong_target: bool,
+    pub(crate) expected_verdict: &'static str,
+}
+
+/// Stand-in for a DuckDB query converted to a single Databricks statement.
+#[derive(Debug)]
+pub(crate) struct TargetQuery(pub(crate) &'static str);
+
+impl crate::verify::types::CaseConverter for TargetQuery {
+    fn convert(&self, _: &crate::cases::models::LoadedCase) -> crate::verify::models::Conversion {
+        crate::verify::models::Conversion::Converted {
+            sql: self.0.to_owned(),
+            setup: Vec::new(),
+            provenance: Box::default(),
+            raises: Default::default(),
+            python: None,
+        }
+    }
+}
