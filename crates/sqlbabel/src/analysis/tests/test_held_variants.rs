@@ -140,6 +140,22 @@ fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snow
             expected_outcome: Err("json_fidelity"),
         },
         FirstValueTestCase {
+            description: "a NULL condition picks the nested FLOAT on the false branch",
+            sql: "WITH t AS (SELECT ARRAY_CONSTRUCT(1.5::FLOAT) AS a) \
+                  SELECT TO_JSON(IFF(NULL,NULL,a[0])) AS v FROM t",
+            expected_outcome: Ok("1.500000000000000e+00"),
+        },
+        FirstValueTestCase {
+            description: "a true condition skips the guarded false branch",
+            sql: "SELECT COALESCE(TO_JSON(IFF(TRUE,NULL,OBJECT_CONSTRUCT('a',-0.0::FLOAT))), 'absent') AS v",
+            expected_outcome: Ok("absent"),
+        },
+        FirstValueTestCase {
+            description: "a false condition preserves the guard on the selected branch",
+            sql: "SELECT TO_JSON(IFF(FALSE,NULL,OBJECT_CONSTRUCT('a',-0.0::FLOAT))) AS v",
+            expected_outcome: Err("json_fidelity"),
+        },
+        FirstValueTestCase {
             description: "an object on the other branch is not a NULL alternative",
             sql: "SELECT TO_JSON(IFF(TRUE, OBJECT_CONSTRUCT('a', 1.5::FLOAT), OBJECT_CONSTRUCT('a', 2))) AS v",
             expected_outcome: Err("a VARIANT built from a FLOAT"),
