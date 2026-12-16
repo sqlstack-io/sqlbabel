@@ -8,6 +8,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::main::count::count;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::snowflake::conversion::_helpers::expressions::metric_statistics::statistic_metric;
 use crate::snowflake::conversion::_helpers::queries::query::convert_query;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 use crate::snowflake::conversion::_helpers::support::tree::{
@@ -15,7 +16,7 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::constants::{COUNT, MIN_MAX};
 
-/// Convert a direct, uncorrelated projection of one physical column.
+/// Convert a direct, uncorrelated projection of physical columns.
 pub(crate) fn data_metric(
     call: &Payload,
     subquery: &Value,
@@ -41,9 +42,12 @@ pub(crate) fn data_metric(
     let query = field(body, "this", construct)?;
     let select = payload_object(&query["select"], construct)?;
     require_understood(select, &["expressions", "from"], construct)?;
-    let [projection] = list(select, "expressions") else {
+    let projections = list(select, "expressions");
+    if !matches!(projections, [_] | [_, _])
+        || projections.iter().any(|node| node.get("column").is_none())
+    {
         return Err(refuse());
-    };
+    }
     let from = payload_object(field(select, "from", construct)?, construct)?;
     let [source] = list(from, "expressions") else {
         return Err(refuse());
@@ -51,10 +55,15 @@ pub(crate) fn data_metric(
     let table = payload_object(&source["table"], construct)?;
     require_understood(table, &["name"], construct)?;
     let relation = identifier_name(&table["name"]).ok_or_else(refuse)?;
-    if projection.get("column").is_none() || context.ctes.iter().any(|(cte, _)| cte == &relation) {
+    if context.ctes.iter().any(|(cte, _)| cte == &relation) {
         return Err(refuse());
     }
     let (sql, columns) = convert_query(query, None, context, true)?;
+    if let Some(statistic) = statistic_metric(&name, &sql, &columns, context)
+        .map_err(|reason| outside_conditions(construct.clone(), reason))?
+    {
+        return Ok(statistic);
+    }
     let [column] = columns.as_slice() else {
         return Err(refuse());
     };

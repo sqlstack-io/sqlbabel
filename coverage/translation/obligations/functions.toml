@@ -35620,3 +35620,275 @@ cases = [
 ]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-accuracy.t001"
+form = "sf.functions.dmf-accuracy"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare ACCURACY on mixed, boundary and NULL-bearing inputs."
+catches = "including incomplete pairs or reversing the prediction and actual values"
+reading = "SNOWFLAKE.CORE.ACCURACY takes a query projecting prediction and actual columns of type NUMBER(12,2) from a table."
+cases = [
+  "cases/translation/functions/dmf-accuracy.toml#t001_type",
+  "cases/translation/functions/dmf-accuracy.toml#t002_boundary",
+  "cases/translation/functions/dmf-accuracy.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-avg.t001"
+form = "sf.functions.dmf-avg"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare AVG on mixed, boundary and NULL-bearing inputs."
+catches = "counting NULL values or losing the result scale"
+reading = "SNOWFLAKE.CORE.AVG takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-avg.toml#t001_type",
+  "cases/translation/functions/dmf-avg.toml#t002_boundary",
+  "cases/translation/functions/dmf-avg.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-geometric-mean.t001"
+form = "sf.functions.dmf-geometric-mean"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare GEOMETRIC_MEAN on mixed, boundary and NULL-bearing inputs."
+catches = "counting NULL values or losing the result scale"
+reading = "SNOWFLAKE.CORE.GEOMETRIC_MEAN takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-geometric-mean.toml#t001_type",
+  "cases/translation/functions/dmf-geometric-mean.toml#t002_boundary",
+  "cases/translation/functions/dmf-geometric-mean.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-harmonic-mean.t001"
+form = "sf.functions.dmf-harmonic-mean"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare HARMONIC_MEAN on mixed, boundary and NULL-bearing inputs."
+catches = "counting NULL values or losing the result scale"
+reading = "SNOWFLAKE.CORE.HARMONIC_MEAN takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-harmonic-mean.toml#t001_type",
+  "cases/translation/functions/dmf-harmonic-mean.toml#t002_boundary",
+  "cases/translation/functions/dmf-harmonic-mean.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-kurtosis.t001"
+form = "sf.functions.dmf-kurtosis"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare KURTOSIS on mixed, boundary and NULL-bearing inputs."
+catches = "using population moments instead of sample moments"
+reading = "SNOWFLAKE.CORE.KURTOSIS takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-kurtosis.toml#t001_type",
+  "cases/translation/functions/dmf-kurtosis.toml#t002_boundary",
+  "cases/translation/functions/dmf-kurtosis.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-mae.t001"
+form = "sf.functions.dmf-mae"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare MAE on mixed, boundary and NULL-bearing inputs."
+catches = "including incomplete pairs or reversing the prediction and actual values"
+reading = "SNOWFLAKE.CORE.MAE takes a query projecting prediction and actual columns of type NUMBER(12,2) from a table."
+cases = [
+  "cases/translation/functions/dmf-mae.toml#t001_type",
+  "cases/translation/functions/dmf-mae.toml#t002_boundary",
+  "cases/translation/functions/dmf-mae.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-mape.t001"
+form = "sf.functions.dmf-mape"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare MAPE on mixed, boundary and NULL-bearing inputs."
+catches = "including incomplete pairs or reversing the prediction and actual values"
+reading = "SNOWFLAKE.CORE.MAPE takes a query projecting prediction and actual columns of type NUMBER(12,2) from a table."
+cases = [
+  "cases/translation/functions/dmf-mape.toml#t001_type",
+  "cases/translation/functions/dmf-mape.toml#t002_boundary",
+  "cases/translation/functions/dmf-mape.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-mean-error.t001"
+form = "sf.functions.dmf-mean-error"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare MEAN_ERROR on mixed, boundary and NULL-bearing inputs."
+catches = "including incomplete pairs or reversing the prediction and actual values"
+reading = "SNOWFLAKE.CORE.MEAN_ERROR takes a query projecting prediction and actual columns of type NUMBER(12,2) from a table."
+cases = [
+  "cases/translation/functions/dmf-mean-error.toml#t001_type",
+  "cases/translation/functions/dmf-mean-error.toml#t002_boundary",
+  "cases/translation/functions/dmf-mean-error.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-median.t001"
+form = "sf.functions.dmf-median"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare MEDIAN on mixed, boundary and NULL-bearing inputs."
+catches = "counting NULL values or losing the result scale"
+reading = "SNOWFLAKE.CORE.MEDIAN takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-median.toml#t001_type",
+  "cases/translation/functions/dmf-median.toml#t002_boundary",
+  "cases/translation/functions/dmf-median.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-r-squared.t001"
+form = "sf.functions.dmf-r-squared"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare R_SQUARED on mixed, boundary and NULL-bearing inputs."
+catches = "including incomplete pairs or reversing the prediction and actual values"
+reading = "SNOWFLAKE.CORE.R_SQUARED takes a query projecting prediction and actual columns of type NUMBER(12,2) from a table."
+cases = [
+  "cases/translation/functions/dmf-r-squared.toml#t001_type",
+  "cases/translation/functions/dmf-r-squared.toml#t002_boundary",
+  "cases/translation/functions/dmf-r-squared.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-rmse.t001"
+form = "sf.functions.dmf-rmse"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare RMSE on mixed, boundary and NULL-bearing inputs."
+catches = "including incomplete pairs or reversing the prediction and actual values"
+reading = "SNOWFLAKE.CORE.RMSE takes a query projecting prediction and actual columns of type NUMBER(12,2) from a table."
+cases = [
+  "cases/translation/functions/dmf-rmse.toml#t001_type",
+  "cases/translation/functions/dmf-rmse.toml#t002_boundary",
+  "cases/translation/functions/dmf-rmse.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-skew.t001"
+form = "sf.functions.dmf-skew"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare SKEW on mixed, boundary and NULL-bearing inputs."
+catches = "using population moments instead of sample moments"
+reading = "SNOWFLAKE.CORE.SKEW takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-skew.toml#t001_type",
+  "cases/translation/functions/dmf-skew.toml#t002_boundary",
+  "cases/translation/functions/dmf-skew.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-stddev.t001"
+form = "sf.functions.dmf-stddev"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare STDDEV on mixed, boundary and NULL-bearing inputs."
+catches = "using population moments instead of sample moments"
+reading = "SNOWFLAKE.CORE.STDDEV takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-stddev.toml#t001_type",
+  "cases/translation/functions/dmf-stddev.toml#t002_boundary",
+  "cases/translation/functions/dmf-stddev.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-string-length-avg.t001"
+form = "sf.functions.dmf-string-length-avg"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare STRING_LENGTH_AVG on mixed, boundary and NULL-bearing inputs."
+catches = "counting NULL values or losing the result scale"
+reading = "SNOWFLAKE.CORE.STRING_LENGTH_AVG takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-string-length-avg.toml#t001_type",
+  "cases/translation/functions/dmf-string-length-avg.toml#t002_boundary",
+  "cases/translation/functions/dmf-string-length-avg.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-string-length-stddev.t001"
+form = "sf.functions.dmf-string-length-stddev"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare STRING_LENGTH_STDDEV on mixed, boundary and NULL-bearing inputs."
+catches = "using population moments instead of sample moments"
+reading = "SNOWFLAKE.CORE.STRING_LENGTH_STDDEV takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-string-length-stddev.toml#t001_type",
+  "cases/translation/functions/dmf-string-length-stddev.toml#t002_boundary",
+  "cases/translation/functions/dmf-string-length-stddev.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-sum.t001"
+form = "sf.functions.dmf-sum"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare SUM on mixed, boundary and NULL-bearing inputs."
+catches = "counting NULL values or losing the result scale"
+reading = "SNOWFLAKE.CORE.SUM takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-sum.toml#t001_type",
+  "cases/translation/functions/dmf-sum.toml#t002_boundary",
+  "cases/translation/functions/dmf-sum.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-variance.t001"
+form = "sf.functions.dmf-variance"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare VARIANCE on mixed, boundary and NULL-bearing inputs."
+catches = "using population moments instead of sample moments"
+reading = "SNOWFLAKE.CORE.VARIANCE takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-variance.toml#t001_type",
+  "cases/translation/functions/dmf-variance.toml#t002_boundary",
+  "cases/translation/functions/dmf-variance.toml#t003_null",
+]
+required = true
+expects = "rows"
