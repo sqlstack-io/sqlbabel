@@ -119,7 +119,7 @@ pub(crate) fn variant_path(payload: &Value, site: Site<'_>) -> Result<Emitted, R
         &["this", "expression", "variant_extract"],
         &construct,
     )?;
-    let base = variant_operand(field(payload, "this", &construct)?, &construct, site)?;
+    let source = field(payload, "this", &construct)?;
     let path = field(payload, "expression", &construct)?;
     let text = path
         .get("literal")
@@ -128,6 +128,12 @@ pub(crate) fn variant_path(payload: &Value, site: Site<'_>) -> Result<Emitted, R
         .ok_or_else(|| {
             outside_conditions(construct.clone(), "a path other than a literal".to_owned())
         })?;
+    if let Some(result) =
+        super::structured::read(source, super::structured::Read::Field(text), site)
+    {
+        return result;
+    }
+    let base = variant_operand(source, &construct, site)?;
     let steps = path_steps(text).ok_or_else(|| {
         outside_conditions(
             construct.clone(),
@@ -143,8 +149,14 @@ pub(crate) fn variant_subscript(payload: &Value, site: Site<'_>) -> Result<Emitt
     let _rule = site.context.log.rule(VARIANT_PATH);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["this", "index"], &construct)?;
-    let base = variant_operand(field(payload, "this", &construct)?, &construct, site)?;
+    let source = field(payload, "this", &construct)?;
     let index = field(payload, "index", &construct)?;
+    if let Some(result) =
+        super::structured::read(source, super::structured::Read::Index(index), site)
+    {
+        return result;
+    }
+    let base = variant_operand(source, &construct, site)?;
     let key = convert_expression(index, site)?;
     match step_of(&key, &construct) {
         Ok(step) => located(&base, &[step], &construct, site.context),

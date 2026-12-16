@@ -146,6 +146,14 @@ pub(crate) fn convert_cast(
         let _rule = cast_rule(TO_VARIANT_RULE, log);
         return convert_expression(clock, site);
     }
+    if !trying
+        && target.data_type == SnowflakeType::Varchar
+        && target.max_length.is_none()
+        && let Some(result) =
+            super::structured::read(operand_node, super::structured::Read::ArrayText, site)
+    {
+        return result;
+    }
     if target.data_type == SnowflakeType::Varchar
         && !trying
         && target.max_length.is_none()
