@@ -956,7 +956,14 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             description: "Databricks requires a DuckDB source",
             sql: "SELECT 1 AS r",
             flags: &["--dialect", "sqlite", "--target", "databricks"],
-            mention: "--target databricks",
+            mention: "--target databricks takes --dialect duckdb",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
+            description: "Databricks cannot use BigQuery view mode",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "duckdb", "--target", "databricks", "--view"],
+            mention: "--view takes --dialect duckdb --target bigquery",
             expected_outcome: convert_outcome(2, false),
         },
         ConvertTestCase {

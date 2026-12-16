@@ -52,7 +52,7 @@ pub const DUCKDB_PROFILE: &str = "bigquery-default-v1";
 /// Why `--dialect duckdb` exits 2 with a Snowflake-only option.
 pub const DUCKDB_OPTIONS_ERROR: &str = "--dialect duckdb takes no project, schema, override, verified-override or python-runtime option";
 /// Why `convert` exits 2 for a source and target no rules convert between.
-pub const TARGET_ERROR: &str = "--dialect duckdb takes --target bigquery or --target databricks; --target bigquery takes --dialect duckdb, as does --target databricks";
+pub const TARGET_ERROR: &str = "--dialect duckdb takes --target bigquery or --target databricks";
 /// Why `--bind` exits 2 with a dialect other than SQLite.
 pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite";
 /// Why `--view` exits 2 with another source dialect.

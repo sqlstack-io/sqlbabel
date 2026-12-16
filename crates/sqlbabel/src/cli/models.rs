@@ -64,7 +64,7 @@ pub enum Command {
     Review(ReviewArguments),
     /// Convert a SQL project function's body into a DuckDB macro body, printed as JSON.
     Function(FunctionArguments),
-    /// Convert SQL in the dialect `--dialect` names, Snowflake by default, into DuckDB SQL, or refuse it.
+    /// Convert SQL from `--dialect` to `--target`, by default from Snowflake to DuckDB.
     Convert(ConvertArguments),
     /// Convert a query and run it on DuckDB over small fixtures, optionally checking its rows.
     Run(RunArguments),

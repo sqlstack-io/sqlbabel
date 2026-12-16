@@ -16,8 +16,8 @@ commit = "e0e0c2e0039d2656f13e117b9b59c4572f0b7dc7"
 content_sha256 = "f228db24e3d3b160e7a5da559f82631afc282fc9439bff08737b3efc7bdfa493"
 
 [pins.duckdb]
-commit = "2d720136e7c20dabb703715c94d056bd29bac85c"
-content_sha256 = "75360bc4148ad9e14c5aedd6e6401abe59e9a9bdb4ed288c54927d636802b285"
+commit = "d974547ffbbabf27236c6d03ff758a6e85e13678"
+content_sha256 = "292ab2277062cb354f2c4cabcb748ac053c929f275079eb2b2f9742091b312a9"
 
 [pins.postgres]
 commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"

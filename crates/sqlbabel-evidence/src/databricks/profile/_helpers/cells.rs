@@ -379,9 +379,12 @@ fn exact_decimal(text: &str, scale: i8) -> Result<(), String> {
     let digits = text.strip_prefix('-').unwrap_or(text);
     let (digits, shift) = match digits.split_once("E-") {
         Some((mantissa, exponent)) if exponent.bytes().all(|b| b.is_ascii_digit()) => {
-            (mantissa, exponent.parse::<usize>().ok())
+            let places = exponent
+                .parse::<usize>()
+                .map_err(|error| format!("`{text}` is not a decimal of scale {scale}: {error}"))?;
+            (mantissa, places)
         }
-        _ => (digits, Some(0)),
+        _ => (digits, 0),
     };
     let (whole, fraction) = digits.split_once(DECIMAL_POINT).unwrap_or((digits, ""));
     let plain = !whole.is_empty()
@@ -390,7 +393,7 @@ fn exact_decimal(text: &str, scale: i8) -> Result<(), String> {
             .chain(fraction.bytes())
             .all(|byte| byte.is_ascii_digit());
     let fits = shift
-        .and_then(|places| places.checked_add(fraction.len()))
+        .checked_add(fraction.len())
         .is_some_and(|places| usize::try_from(scale).is_ok_and(|scale| places <= scale));
     match plain && fits {
         true => Ok(()),
