@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
+use sqlbabel_diagnostics::diagnostics::constants::NOT_IN_NULLABLE_REASON;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -339,9 +340,7 @@ fn in_subquery(
     {
         return Err(outside_conditions(
             construct,
-            "NOT IN outside WHERE or paired with another NOT IN by OR needs a subquery proven \
-             to hold no NULL, because Snowflake can reject it with error 2031"
-                .to_owned(),
+            NOT_IN_NULLABLE_REASON.to_owned(),
         ));
     }
     if !column.holding.is_json() {

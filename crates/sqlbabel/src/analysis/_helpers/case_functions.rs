@@ -12,6 +12,7 @@ use sqlbabel_semantics::snowflake::typing::types::{
 };
 
 use crate::analysis::_helpers::python_signature::python_signature;
+use crate::analysis::errors::CasePreparationError;
 use crate::analysis::models::CaseFunctions;
 use sqlbabel_convert::snowflake::analysis::main::analyze_function::analyze_function;
 
@@ -19,11 +20,11 @@ use sqlbabel_convert::snowflake::analysis::main::analyze_function::analyze_funct
 pub(crate) fn case_functions(
     functions: &[CaseFunction],
     options: &ConversionOptions,
-) -> Result<CaseFunctions, Vec<String>> {
+) -> Result<CaseFunctions, CasePreparationError> {
     let log = ProvenanceLog::default();
     let mut schema = Schema::default();
     for function in functions {
-        let spec = typed(function, &log).map_err(|reason| vec![reason])?;
+        let spec = typed(function, &log).map_err(CasePreparationError::Invalid)?;
         schema
             .functions
             .insert(function.name.to_ascii_uppercase(), spec);
@@ -38,9 +39,9 @@ pub(crate) fn case_functions(
         let name = function.name.to_ascii_uppercase();
         let spec = &schema.functions[&name];
         if function.language == FunctionBodyLanguage::Python {
-            converted
-                .python
-                .push(python_function((&name, function), spec).map_err(|reason| vec![reason])?);
+            converted.python.push(
+                python_function((&name, function), spec).map_err(CasePreparationError::Invalid)?,
+            );
             continue;
         }
         let body = analyze_function(
@@ -48,17 +49,7 @@ pub(crate) fn case_functions(
             &builtin_catalogue(),
             (&schema, options),
         )
-        .map_err(|refusals| {
-            refusals
-                .iter()
-                .map(|refusal| {
-                    format!(
-                        "function {}: {}: {}",
-                        function.name, refusal.category, refusal.reason
-                    )
-                })
-                .collect::<Vec<String>>()
-        })?;
+        .map_err(|refusals| CasePreparationError::Body(function.name.clone(), refusals))?;
         converted.setup.push(format!(
             "CREATE MACRO \"{name}\"({}) AS {}",
             body.parameters.join(", "),
