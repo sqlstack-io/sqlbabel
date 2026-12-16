@@ -7,6 +7,9 @@ import re
 RECORDER_NAME: str = "sqlbabel-record"
 RECORDER_VERSION: str = "0.1.0"
 EVIDENCE_FORMAT: int = 1
+COUNTED_DML: frozenset[str] = frozenset({"INSERT", "UPDATE", "DELETE"})
+CREATE_TABLE: str = "CREATE TABLE"
+TABLE_COPIES: frozenset[str] = frozenset({"AS", "LIKE"})
 DEFAULT_PENDING_DIR: str = "evidence/pending"
 DEFAULT_RESULTS_DIR: str = "evidence/results"
 REPOSITORY_MARKER: str = "sqlbabel.toml"

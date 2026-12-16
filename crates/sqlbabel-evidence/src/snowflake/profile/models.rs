@@ -13,15 +13,19 @@ use crate::snowflake::profile::constants::{LOCAL_STATEMENTS, TABLES_PROBE};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SnowflakeEvidence;
 
+impl SnowflakeEvidence {
+    /// Whether a fixture statement belongs to the local grammar shared with replay.
+    pub fn local_statement(sql: &str) -> bool {
+        static LOCAL: LazyLock<Result<Regex, regex::Error>> =
+            LazyLock::new(|| Regex::new(LOCAL_STATEMENTS));
+        LOCAL.as_ref().is_ok_and(|local| local.is_match(sql))
+    }
+}
+
 impl EvidenceProfile for SnowflakeEvidence {
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
             return Vec::new();
-        };
-        static LOCAL: LazyLock<Result<Regex, regex::Error>> =
-            LazyLock::new(|| Regex::new(LOCAL_STATEMENTS));
-        let Ok(local) = &*LOCAL else {
-            return vec![format!("{label}: invalid local statement grammar")];
         };
         let mut problems: Vec<String> = Vec::new();
         if effect.returning || case.setup.is_empty() {
@@ -38,7 +42,7 @@ impl EvidenceProfile for SnowflakeEvidence {
             ));
         }
         for sql in case.setup.iter().chain(&effect.statements) {
-            if !local.is_match(sql) {
+            if !Self::local_statement(sql) {
                 problems.push(format!(
                     "{label}: `{sql}` is outside the local table and view grammar"
                 ));

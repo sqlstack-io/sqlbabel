@@ -8,6 +8,11 @@
 
 schema_version = 2
 
+[uncounted_statements]
+"TRUNCATE TABLE" = "Snowflake returns a status, not the number removed. DuckDB reports a count. The row probes compare the table before and after."
+"CREATE TABLE AS" = "Snowflake returns creation status. DuckDB counts the inserted rows. Catalogue probes alone prove only shape."
+"CREATE TABLE LIKE" = "Snowflake returns creation status. DuckDB counts zero rows for the empty copy. Catalogue probes alone prove only shape."
+
 [comparator]
 # Snowflake upper-cases unquoted result column names; DuckDB keeps them as written.
 column_names = "case_insensitive"

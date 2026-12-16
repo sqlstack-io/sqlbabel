@@ -118,11 +118,12 @@ class FakeSession:
         missing: bool = statement in self.needs_setup and not self._set_up
         return failures[statement in self.uncompilable or missing]
 
-    def execute(self, statement: str) -> None:
+    def execute(self, statement: str) -> int | None:
         self._log.append(" ".join(statement.split()[:2]).lower())
         self._set_up = True
         for _ in self.failing_setup.intersection({statement}):
             raise RecorderError("setup statement failed: 002003 (42S02): Table 'T' does not exist")
+        return {"INSERT": 1}.get(statement.split()[0])
 
     def current_schema(self) -> str | None:
         return "ORDERS"
@@ -180,6 +181,7 @@ def record_effect(directory: Path, *, stale: bool, failed: bool) -> tuple[list[s
     )
     metadata: dict[str, str] = json.loads((results / f"{CASE_HASH}.json").read_text())
     receipt: dict = json.loads((results / f"{CASE_HASH}.effect.json").read_text())
+    assert receipt["outcomes"] == [{"outcome": "done", "command": "INSERT", "affected_rows": 1}]
     counts: list[int] = []
     for phase in ("before", "after"):
         data: bytes = (results / f"{CASE_HASH}.p0.{phase}.arrow").read_bytes()

@@ -117,7 +117,7 @@ def _write_effect(*, directory: Path, case: PendingCase, result: StatementResult
         "format": EVIDENCE_FORMAT,
         "case_hash": case.case_hash,
         **effect.parts,
-        "outcomes": [{"outcome": "done"} for _ in effect.statements],
+        "outcomes": result.outcomes,
         "probes": probes,
     }
     _create_exclusively(

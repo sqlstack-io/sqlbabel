@@ -74,6 +74,7 @@ class StatementResult:
     failure: WarehouseFailure | None
     refusal: str | None = None
     probes: tuple[tuple[StatementResult, StatementResult], ...] = ()
+    outcomes: tuple[dict[str, str | int], ...] = ()
 
 
 @dataclass(frozen=True)
