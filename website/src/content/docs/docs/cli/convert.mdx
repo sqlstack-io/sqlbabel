@@ -28,8 +28,15 @@ echo "SELECT bit_count(-1) AS bits, 'a' || CAST(NULL AS VARCHAR) AS label" | sql
 ```
 
 The result counts the 32 bits of the DuckDB integer and keeps `label` null. Use `concat` instead
-of `||` to skip null arguments. SQLBabel refuses external tables, scripts and expressions it
-cannot preserve, including `reverse` and `levenshtein` on Unicode text.
+of `||` to skip null arguments.
+
+For dates and times, return a part or a difference rather than a raw `TIME` or `INTERVAL`.
+For example, `hour(TIME '24:00:00') AS h` returns 24. Use `date_diff` to count boundaries
+and `date_sub` to count whole units. From January 31 to February 1, the month boundary count
+is 1 and the whole month count is 0.
+
+SQLBabel refuses external tables, scripts and expressions it cannot preserve, including
+infinite dates as output columns and `reverse` and `levenshtein` on Unicode text.
 
 `PATH` is a SQL file. Without one, or with `-`, `convert` reads standard input. The tables the SQL
 reads come from the [project](/docs/project/) in the current folder. The DuckDB SQL goes
