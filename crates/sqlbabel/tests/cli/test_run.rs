@@ -17,6 +17,61 @@ const ORDERED: &str = "SELECT id, amount * 2 AS doubled FROM raw.shop.orders ORD
 const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
 
 #[test]
+fn given_quoted_timestamp_fields_when_formatting_then_literal_text_keeps_its_case() {
+    let test_cases = [
+        ValueTestCase {
+            description: "the suffix is literal text, not an offset conversion",
+            sql: r#"SELECT TO_VARCHAR('2026-01-01'::TIMESTAMP_NTZ, 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') AS v"#,
+            expected_value: "2026-01-01T00:00:00+00:00",
+        },
+        ValueTestCase {
+            description: "quoted fields and percent signs do not become strftime instructions",
+            sql: r#"SELECT TO_CHAR('2025-02-03'::DATE, 'DD" days %Y MM"') AS v"#,
+            expected_value: "03 days %Y MM",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_offset_text_when_reading_fields_then_each_row_keeps_its_wall_clock() {
+    let test_cases = [
+        ValueTestCase {
+            description: "equal instants on opposite sides of New Year have different years",
+            sql: "SELECT COUNT(DISTINCT YEAR(v::TIMESTAMP_TZ))::VARCHAR AS years FROM VALUES \
+                  ('2025-01-01 00:15:00 +02:00'), ('2024-12-31 22:15:00 +00:00'), (NULL) AS t(v)",
+            expected_value: "2",
+        },
+        ValueTestCase {
+            description: "a negative offset leaves the date on the previous day",
+            sql: "SELECT v::TIMESTAMP_TZ::DATE::VARCHAR AS d FROM VALUES ('2024-12-31 23:15:00 -02:00') AS t(v)",
+            expected_value: "2024-12-31",
+        },
+        ValueTestCase {
+            description: "midnight at +02 is 22:00 UTC on the previous day",
+            sql: "WITH t AS (SELECT '2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ AS ts) \
+                  SELECT (DATE_TRUNC('day', ts) = '2024-12-31 22:00:00 +00:00'::TIMESTAMP_TZ)::VARCHAR AS r FROM t",
+            expected_value: "true",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_projected_offset_literal_when_running_in_both_modes_then_exact_reads_need_no_permissions()
  {
     let test_cases = [

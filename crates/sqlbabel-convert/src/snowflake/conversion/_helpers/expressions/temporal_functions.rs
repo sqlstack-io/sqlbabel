@@ -185,7 +185,7 @@ fn zoned_part_operand(
         SnowflakeType::TimestampTz { precision } => (precision, operand.utc_offset),
         _ => return Ok(ZonedPart::Clock(operand)),
     };
-    if !utc
+    if (!utc || operand.clock_text.is_none())
         && !unit.starts_with("EPOCH_")
         && let Some(local) = operand.local_literal()
     {
@@ -340,6 +340,21 @@ pub(crate) fn date_trunc(
             cast(&sql, operand.data_type, site.context.log).map_err(refuse)?,
             operand.data_type,
         ));
+    }
+    if !operand.utc_offset
+        && let (Some(local), Some(text)) = (operand.local_literal(), &operand.clock_text)
+    {
+        let log = site.context.log;
+        let wall = date_trunc_value(&local.sql, &unit, local.data_type, log).map_err(refuse)?;
+        let truncated = format!(
+            "strftime({wall}, '%Y-%m-%d %H:%M:%S.%g') || regexp_extract({text}, ' [+-][0-9:]+$')"
+        );
+        let instant = text_to_zoned(&truncated, TextFailure::Text, log);
+        return Ok(Emitted {
+            literal_clock: Some(wall),
+            clock_text: Some(truncated),
+            ..Emitted::new(utc_zoned(&instant, log), operand.data_type)
+        });
     }
     let (operand, zoned) = temporal_or_refused(operand, construct, site.context)?;
     let sql = date_trunc_value(&operand.sql, &unit, operand.data_type, site.context.log)

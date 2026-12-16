@@ -5,6 +5,15 @@ use crate::snowflake::text_formats::_helpers::adjacency::{
 };
 use crate::snowflake::text_formats::constants::BARE_FRACTION;
 
+/// Snowflake copies quoted text verbatim; strftime still interprets percent signs.
+fn quoted_text(quoted: &str) -> Option<(String, usize)> {
+    let (literal, after) = quoted.split_once('"')?;
+    if literal.is_empty() || after.starts_with('"') || literal.contains('\0') {
+        return None;
+    }
+    Some((literal.replace('%', "%%"), after.len()))
+}
+
 /// The strftime pattern of a format of known fields between separators, or None.
 pub(in crate::snowflake) fn strftime_pattern(
     format: &str,
@@ -18,6 +27,14 @@ pub(in crate::snowflake) fn strftime_pattern(
     let mut previous: Option<&str> = None;
     while !rest.is_empty() {
         let written = &format[format.len() - rest.len()..];
+        if let Some(quoted) = written.strip_prefix('"') {
+            let (literal, remaining) = quoted_text(quoted)?;
+            pattern.push_str(&literal);
+            rest = &upper[upper.len() - remaining..];
+            last_letter = None;
+            previous = None;
+            continue;
+        }
         if let Some(after) = rest.strip_prefix(BARE_FRACTION)
             && !after.starts_with(|next: char| next.is_ascii_digit())
         {

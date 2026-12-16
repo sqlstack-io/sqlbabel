@@ -30,7 +30,7 @@ pub(crate) struct Emitted {
     pub(crate) literal: Option<Literal>,
     /// For TIMESTAMP_TZ values: whether every value's offset is known to be +00:00.
     pub(crate) utc_offset: bool,
-    /// The wall clock of a direct TIMESTAMP_TZ literal, before DuckDB drops its offset.
+    /// The wall clock of a direct TIMESTAMP_TZ text cast, before DuckDB drops its offset.
     pub(crate) literal_clock: Option<String>,
     /// Original explicit spelling when a consumer needs its offset or exact instant.
     pub(crate) clock_text: Option<String>,
