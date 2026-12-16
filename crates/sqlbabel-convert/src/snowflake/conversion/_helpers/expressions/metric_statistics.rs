@@ -87,15 +87,6 @@ pub(crate) fn statistic_metric(
             ),
             AVERAGE,
         ),
-        ("STDDEV", [_]) if decimal => (
-            format!("SELECT sqrt(round(var_samp(v), 10)) FROM {source}"),
-            VARIANCE_RULE,
-        ),
-        ("VARIANCE", [_]) if decimal => (
-            format!("SELECT round(var_samp(v), 10) FROM {source}"),
-            VARIANCE_RULE,
-        ),
-        ("SKEW" | "KURTOSIS", [_]) if decimal => (moments(name, &source), VARIANCE_RULE),
         (_, [_, second]) if decimal && second.data_type == input => {
             let expression = match name {
                 "ACCURACY" => "100 * avg(CASE WHEN prediction = actual THEN 1 ELSE 0 END)",
@@ -103,9 +94,6 @@ pub(crate) fn statistic_metric(
                 "MAE" => "avg(abs(actual - prediction))",
                 "MAPE" => "100 * avg(abs((actual - prediction) / nullif(actual, 0)))",
                 "RMSE" => "sqrt(avg(power(actual - prediction, 2)))",
-                "R_SQUARED" => {
-                    "1 - sum(power(actual - prediction, 2)) / nullif(regr_sxx(prediction, actual), 0)"
-                }
                 _ => return Ok(None),
             };
             (
@@ -122,17 +110,4 @@ pub(crate) fn statistic_metric(
         "(SELECT round(x, CASE WHEN x = 0 THEN 9 ELSE greatest(9, 9 - CAST(floor(log10(abs(x))) AS INTEGER)) END) FROM ({value}) AS measured(x))"
     );
     Ok(Some(Emitted::new(query, Float)))
-}
-
-/// Bias-corrected sample moments of standardized observations, excluding NULLs.
-fn moments(name: &str, source: &str) -> String {
-    let expression = match name {
-        "SKEW" => "CASE WHEN n >= 3 THEN n  *  sum(power(z, 3)) / ((n - 1) * (n - 2)) END",
-        _ => {
-            "CASE WHEN n >= 4 THEN n * (n + 1) * sum(power(z, 4)) / ((n - 1) * (n - 2) * (n - 3)) - round(3 * power(n - 1, 2) / ((n - 2) * (n - 3)), 6) END"
-        }
-    };
-    format!(
-        "SELECT {expression} FROM (SELECT CAST(count(*) OVER () AS DOUBLE) AS n, (v - round(avg(v) OVER (), 8)) / nullif(sqrt(round(var_samp(v) OVER (), 10)), 0) AS z FROM {source} WHERE v IS NOT NULL) AS standardized GROUP BY n"
-    )
 }
