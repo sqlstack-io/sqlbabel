@@ -213,6 +213,16 @@ pub const INVALID_WKB: SnowflakeCode = SnowflakeCode {
     errno: 100_254,
     sqlstate: "P0000",
 };
+/// TO_GEOMETRY could not identify a supported input format.
+pub const INVALID_GEOMETRY: SnowflakeCode = SnowflakeCode {
+    errno: 100_256,
+    sqlstate: "P0000",
+};
+/// A planar operation requires a common spatial reference.
+pub const INCOMPATIBLE_SRID: SnowflakeCode = SnowflakeCode {
+    errno: 100_388,
+    sqlstate: "P0000",
+};
 /// A period whose end does not follow its beginning.
 pub const INVALID_PERIOD: SnowflakeCode = SnowflakeCode {
     errno: 100_574,
@@ -289,6 +299,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_IP, ErrorKind::InvalidArgument),
     (INVALID_PREFIX, ErrorKind::InvalidArgument),
     (INVALID_WKB, ErrorKind::InvalidArgument),
+    (INVALID_GEOMETRY, ErrorKind::InvalidArgument),
+    (INCOMPATIBLE_SRID, ErrorKind::InvalidArgument),
     (BASE64_DECODE_FAILED, ErrorKind::InvalidArgument),
     (FLATTEN_ELEMENT_NOT_ARRAY, ErrorKind::InvalidArgument),
     (ZERO_RANGE_STEP, ErrorKind::InvalidArgument),

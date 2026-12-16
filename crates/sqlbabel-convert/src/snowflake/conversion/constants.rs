@@ -1499,6 +1499,44 @@ pub const FLOAT_MATH: &str = "rule.float_math";
 pub const VECTOR_METRIC: &str = "rule.vector_metric";
 /// Scalar readers of constructed planar geometries.
 pub const GEOMETRY_READER: &str = "rule.geometry_reader";
+pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
+    "fn:ST_ASWKT",
+    "fn:ST_ISVALID",
+    "fn:TO_GEOMETRY",
+    "fn:TRY_TO_GEOMETRY",
+    "fn:ST_MAKEGEOMPOINT",
+    "fn:ST_SETSRID",
+    "fn:ST_ASTEXT",
+    "fn:ST_ASEWKT",
+    "fn:ST_X",
+    "fn:ST_Y",
+    "fn:ST_XMIN",
+    "fn:ST_XMAX",
+    "fn:ST_YMIN",
+    "fn:ST_YMAX",
+    "fn:ST_AREA",
+    "fn:ST_LENGTH",
+    "fn:ST_PERIMETER",
+    "fn:ST_CONTAINS",
+    "fn:ST_WITHIN",
+    "fn:ST_COVERS",
+    "fn:ST_COVEREDBY",
+    "fn:ST_DISJOINT",
+    "fn:ST_INTERSECTS",
+    "fn:ST_DISTANCE",
+    "fn:ST_AZIMUTH",
+    "fn:ST_SRID",
+    "fn:ST_GEOMETRYFROMWKT",
+    "fn:ST_GEOMETRYFROMEWKT",
+    "fn:ST_GEOMETRYFROMTEXT",
+    "fn:ST_GEOMFROMWKT",
+    "fn:ST_GEOMFROMEWKT",
+    "fn:ST_GEOMFROMTEXT",
+    "fn:ST_GEOMETRYFROMWKB",
+    "fn:ST_GEOMETRYFROMEWKB",
+    "fn:ST_GEOMFROMWKB",
+    "fn:ST_GEOMFROMEWKB",
+];
 /// Read an address as text or test for NULL.
 pub const IP_TEXT: &str = "rule.ip_text";
 pub(crate) const VECTOR_DIMENSION_LIMIT: u64 = 4096;

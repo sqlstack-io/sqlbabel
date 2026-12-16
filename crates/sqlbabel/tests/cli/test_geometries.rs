@@ -1,5 +1,60 @@
-use crate::helpers::{converted_first_value, databricks_column};
+use crate::helpers::{converted_first_value, converted_run_error, databricks_column};
 use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
+
+#[test]
+fn given_a_planar_rectangle_when_reading_its_boundary_then_only_covers_includes_the_edge() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "the boundary is outside the interior",
+            sql: "SELECT ST_CONTAINS(TO_GEOMETRY('POLYGON((9 1,9 -2,3 -2,3 1,9 1))'), ST_MAKEGEOMPOINT(3, 0))::VARCHAR AS r",
+            expected_value: "false",
+        },
+        ChainValueTestCase {
+            description: "the boundary is still covered",
+            sql: "SELECT ST_COVERS(TO_GEOMETRY('POLYGON((9 1,9 -2,3 -2,3 1,9 1))'), ST_MAKEGEOMPOINT(3, 0))::VARCHAR AS r",
+            expected_value: "true",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_unsupported_planar_inputs_when_measuring_then_raise_instead_of_approximating() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "the triangle's bounding box contains the point but the triangle does not",
+            sql: "SELECT ST_INTERSECTS(TO_GEOMETRY('POLYGON((0 0,4 0,0 4,0 0))'), ST_MAKEGEOMPOINT(3,3)) AS r",
+            expected_mention: "axis-aligned rectangle",
+        },
+        RunErrorTestCase {
+            description: "a crossing ring has no supported area even with allow_invalid",
+            sql: "SELECT ST_AREA(TO_GEOMETRY('POLYGON((0 0,0 4,4 0,4 4,0 0))', TRUE)) AS r",
+            expected_mention: "supported planar geometry domain",
+        },
+        RunErrorTestCase {
+            description: "GeoJSON keys retain their case",
+            sql: r#"SELECT ST_X(TO_GEOMETRY('{"type":"Point","COORDINATES":[3,8]}')) AS r"#,
+            expected_mention: "supported planar geometry domain",
+        },
+    ];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|e| e.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_planar_quadrilaterals_when_testing_validity_then_only_crossings_are_invalid() {
