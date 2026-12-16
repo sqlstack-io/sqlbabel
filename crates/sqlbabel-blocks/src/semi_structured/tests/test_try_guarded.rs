@@ -7,7 +7,7 @@ use crate::semi_structured::tests::helpers::evaluated;
 use crate::semi_structured::tests::test_types::TryGuardedTestCase;
 
 #[test]
-fn given_text_duckdb_cannot_read_when_trying_to_parse_json_then_only_unfinishable_text_is_null() {
+fn given_text_duckdb_cannot_read_when_trying_to_parse_json_then_only_known_invalid_text_is_null() {
     let test_cases = [
         TryGuardedTestCase {
             description: "a document cut off inside a nested string",
@@ -52,6 +52,11 @@ fn given_text_duckdb_cannot_read_when_trying_to_parse_json_then_only_unfinishabl
         TryGuardedTestCase {
             description: "plain words",
             text: "Service Unavailable",
+            expected_null: true,
+        },
+        TryGuardedTestCase {
+            description: "a bare word as an object key",
+            text: "{status:1}",
             expected_null: false,
         },
     ];

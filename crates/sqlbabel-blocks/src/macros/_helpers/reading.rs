@@ -70,6 +70,31 @@ pub(crate) fn checked_body_v3() -> String {
     )
 }
 
+/// Only classify whole inputs. In particular, leave exponents and hexadecimal prefixes guarded.
+pub(crate) fn checked_body_v4() -> String {
+    let invalid = r"[a-eghj-mo-su-z][a-z0-9_-]*(?: +[a-z][a-z0-9_-]*)*|(?:true|false|null)[a-z]+|[1-9][0-9]*[a-df-z][a-z]*|[0-9]{4}-[0-9]{2}-[0-9]{2}|\{[a-z_][a-z0-9_]*:\}";
+    let text = bound(
+        TEXT_PARAMETER,
+        "token",
+        &format!(
+            "CASE WHEN NOT {TRYING_PARAMETER} THEN token \
+             WHEN regexp_full_match(token, '(?i)^{WHITESPACE}({invalid}){WHITESPACE}$') THEN '' \
+             WHEN regexp_full_match(token, '''[a-zA-Z0-9_ ]*''') THEN to_json(token[2:-2])::VARCHAR \
+             ELSE token END"
+        ),
+    );
+    helper_call(
+        JSON_CHECKED_V2,
+        &[
+            SITE_PARAMETER,
+            &text,
+            TRYING_PARAMETER,
+            OBJECTS_PARAMETER,
+            VALUES_PARAMETER,
+        ],
+    )
+}
+
 /// `databricks_json_checked_v1`'s body, falling back to `databricks_json_read_v1`.
 pub(crate) fn databricks_checked_body() -> String {
     fast_read(DATABRICKS_JSON_READ_V1)
