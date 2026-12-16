@@ -17,6 +17,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT CAST(PMOD(UNIX_MICROS(CAST(CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS TIMESTAMP)), 60000000L) AS BIGINT) AS `n`",
         },
         ConvertTestCase {
+            description: "round timestamp milliseconds away from zero but truncate clock milliseconds",
+            query: "SELECT epoch_ms(TIMESTAMP '1969-12-31 23:59:59.999500') AS t, epoch_ms(TIME '00:00:00.000500') AS c",
+            expected_sql: "SELECT CAST(ROUND(CAST(UNIX_MICROS(CAST(CAST(TIMESTAMP_MICROS(-500) AS TIMESTAMP_NTZ) AS TIMESTAMP)) AS DECIMAL(20,0)) / 1000, 0) AS BIGINT) AS `t`, CAST(500L DIV 1000L AS BIGINT) AS `c`",
+        },
+        ConvertTestCase {
             description: "infinite dates are not NULL even though their year is NULL",
             query: "SELECT isinf(DATE '-infinity') AS i, year(DATE 'infinity') AS n",
             expected_sql: "SELECT true AS `i`, CAST(YEAR(CAST(NULL AS DATE)) AS BIGINT) AS `n`",

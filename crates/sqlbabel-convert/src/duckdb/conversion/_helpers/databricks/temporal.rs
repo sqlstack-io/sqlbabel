@@ -252,7 +252,10 @@ fn part(name: &str, (sql, ty): Scalar) -> Result<Scalar, Refusal> {
         ),
         "epoch" => (format!("({micros} / 1000000D)"), Double),
         "epoch_us" if ty != Interval => (micros, DuckdbType::BIGINT),
-        "epoch_ms" if ty != Interval => long(format!("{micros} DIV 1000L")),
+        "epoch_ms" if matches!(ty, Timestamp | TimestampTz) => {
+            long(format!("ROUND(CAST({micros} AS DECIMAL(20,0)) / 1000, 0)"))
+        }
+        "epoch_ms" if matches!(ty, Time | Date) => long(format!("{micros} DIV 1000L")),
         "epoch_ns" if ty != Interval => long(format!("{micros} * 1000L")),
         "hour" if matches!(ty, Time | Interval) => long(format!("{micros} DIV 3600000000L")),
         "minute" if matches!(ty, Time | Interval) => long(format!("({micros} DIV 60000000L) % 60")),
