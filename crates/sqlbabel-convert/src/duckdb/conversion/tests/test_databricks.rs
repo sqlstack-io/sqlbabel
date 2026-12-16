@@ -9,12 +9,17 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
         ConvertTestCase {
             description: "a hex alias uses the strict decoder rather than returning NULL on bad digits",
             query: "SELECT from_hex('é') AS b",
-            expected_sql: "SELECT TO_BINARY(IF('é' RLIKE '[^0-9a-fA-F]', '?', 'é'), 'HEX') AS `b`",
+            expected_sql: "SELECT TO_BINARY(IF('é' RLIKE '[^0-9a-fA-F]', '??', CONCAT(REPEAT('0', LENGTH('é') % 2), 'é')), 'HEX') AS `b`",
+        },
+        ConvertTestCase {
+            description: "DuckDB stops at padding in the third position of the final quartet",
+            query: "SELECT from_base64('ab=c') AS b",
+            expected_sql: "SELECT TO_BINARY(IF(LENGTH('ab=c') % 4 <> 0 OR 'ab=c' RLIKE '[^A-Za-z0-9+/=]', '????', REGEXP_REPLACE('ab=c', r'=[A-Za-z0-9+/]\\z', '==')), 'BASE64') AS `b`",
         },
         ConvertTestCase {
             description: "invalid UTF-8 must not turn into a replacement character",
             query: "SELECT decode(unhex('FF')) AS s",
-            expected_sql: "SELECT VALIDATE_UTF8(CAST(TO_BINARY(IF('FF' RLIKE '[^0-9a-fA-F]', '?', 'FF'), 'HEX') AS STRING)) AS `s`",
+            expected_sql: "SELECT VALIDATE_UTF8(CAST(TO_BINARY(IF('FF' RLIKE '[^0-9a-fA-F]', '??', CONCAT(REPEAT('0', LENGTH('FF') % 2), 'FF')), 'HEX') AS STRING)) AS `s`",
         },
         ConvertTestCase {
             description: "a null predicate falls through to the next branch",

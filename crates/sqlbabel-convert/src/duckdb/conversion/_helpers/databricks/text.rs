@@ -179,15 +179,19 @@ pub(super) fn text_call(
             (path_part(name, text, raw)?, Varchar)
         }
         ("unhex" | "from_hex", []) => (
-            format!("TO_BINARY(IF({text} RLIKE '[^0-9a-fA-F]', '?', {text}), 'HEX')"),
+            format!(
+                "TO_BINARY(IF({text} RLIKE '[^0-9a-fA-F]', '??', CONCAT(REPEAT('0', LENGTH({text}) % 2), {text})), 'HEX')"
+            ),
             DuckdbType::Blob,
         ),
         ("from_base64", []) => (
-            format!("TO_BINARY(REGEXP_REPLACE({text}, r'[^A-Za-z0-9+/=]', '?'), 'BASE64')"),
+            format!(
+                "TO_BINARY(IF(LENGTH({text}) % 4 <> 0 OR {text} RLIKE '[^A-Za-z0-9+/=]', '????', REGEXP_REPLACE({text}, r'=[A-Za-z0-9+/]\\z', '==')), 'BASE64')"
+            ),
             DuckdbType::Blob,
         ),
         ("unbin" | "from_binary", []) => {
-            let padded = format!("CONCAT(REPEAT('0', PMOD(-LENGTH({text}), 4)), {text})");
+            let padded = format!("CONCAT(REPEAT('0', PMOD(-LENGTH({text}), 8)), {text})");
             let digits = format!(
                 "TRANSFORM(REGEXP_EXTRACT_ALL({padded}, r'(?s).{{4}}', 0), bits -> IF(bits RLIKE '^[01]{{4}}$', CONV(bits, 2, 16), '?'))"
             );
