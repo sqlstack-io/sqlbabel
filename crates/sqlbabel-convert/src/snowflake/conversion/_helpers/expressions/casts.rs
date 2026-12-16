@@ -183,6 +183,12 @@ pub(crate) fn convert_cast(
             None => written,
         });
     }
+    if !trying
+        && type_name == VARIANT_NAME
+        && let Some(sql) = super::maps::as_variant(operand_node, site)?
+    {
+        return Ok(sql);
+    }
     let operand = convert_held(operand_node, site)?;
     if operand.is_variant_held() {
         if type_name == OBJECT_TYPE_NAME

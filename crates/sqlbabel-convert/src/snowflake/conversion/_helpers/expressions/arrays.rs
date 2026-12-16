@@ -15,6 +15,7 @@ use sqlbabel_blocks::arrays::main::json_array_sort::json_array_sort;
 use sqlbabel_blocks::arrays::main::json_arrays_overlap::json_arrays_overlap;
 use sqlbabel_blocks::arrays::main::json_arrays_zip::json_arrays_zip;
 use sqlbabel_blocks::arrays::main::json_to_array::json_to_array;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::variants::main::json_array_cat::json_array_cat;
 use sqlbabel_diagnostics::classification::models::Construct;
@@ -95,7 +96,13 @@ pub(crate) fn array_function(
         }
         ("ARRAY_DISTINCT", [array]) => compared_arrays(name, (array, None), construct, site),
         ("ARRAY_REMOVE", [array, value]) => array_remove((array, value), construct, site),
-        ("ARRAY_APPEND", [array, value]) => array_append((array, value), construct, site),
+        ("ARRAY_APPEND" | "ARRAY_PREPEND", [array, value]) => {
+            array_extend(name, (array, value), construct, site)
+        }
+        ("ARRAY_INSERT", [array, position, value]) => {
+            array_insert((array, position, value), construct, site)
+        }
+        ("ARRAY_REPEAT", [value, count]) => array_repeat((value, count), construct, site),
         ("ARRAY_SLICE", [array, from, to]) => {
             let _rule = log.rule(ARRAY_SLICE_RULE);
             array_slice((array, from, to), construct, site)
@@ -191,8 +198,9 @@ fn array_remove(
     })
 }
 
-/// ARRAY_APPEND: the array's elements then the value, as ARRAY_CAT with ARRAY_CONSTRUCT of it.
-fn array_append(
+/// Concatenate a singleton so a nested array stays one element.
+fn array_extend(
+    name: &str,
     (array, value): (&Value, &Value),
     construct: &Construct,
     site: Site<'_>,
@@ -200,17 +208,63 @@ fn array_append(
     let log = site.context.log;
     let _rule = log.rule(ARRAY_APPEND_RULE);
     let (array, unordered) = free_variant(array, construct, site)?;
-    let appended = array_construct(std::slice::from_ref(value), false, construct, site)?;
-    if appended.is_variant_held() {
-        return Err(refused(
-            construct,
-            "ARRAY_APPEND of a FLOAT, which DuckDB holds apart from JSON",
-        ));
-    }
+    let single = singleton(value, construct, site)?;
+    let parts: (&str, &str) = match name {
+        "ARRAY_PREPEND" => (&single, &array),
+        _ => (&array, &single),
+    };
     Ok(Emitted {
         unordered,
-        ..semi_structured(json_array_cat((&array, &appended.sql), log))
+        ..semi_structured(json_array_cat(parts, log))
     })
+}
+
+fn singleton(value: &Value, construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
+    let single = array_construct(std::slice::from_ref(value), false, construct, site)?;
+    if single.is_variant_held() {
+        return Err(refused(
+            construct,
+            "a FLOAT element, which DuckDB holds apart from JSON",
+        ));
+    }
+    Ok(single.sql)
+}
+
+fn array_insert(
+    (array, position, value): (&Value, &Value, &Value),
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(ARRAY_APPEND_RULE);
+    let array = variant(array, construct, site)?;
+    let position = integer_operand(position, construct, site)?;
+    let single = singleton(value, construct, site)?;
+    let error = raised(&format!(
+        "{JSON_FIDELITY}: expected an array and a position without undefined padding"
+    ));
+    Ok(semi_structured(format!(
+        "list_transform([({array}, {position}, {single})], lambda args: CASE \
+        WHEN args[1] IS NULL OR args[2] IS NULL THEN NULL \
+        WHEN json_type(args[1]) <> 'ARRAY' THEN CAST({error} AS JSON) ELSE \
+        list_transform([json_extract(args[1], '$[*]')], lambda items: \
+        list_transform([CASE WHEN args[2] < 0 THEN len(items) + args[2] ELSE args[2] END], lambda pos: \
+        CASE WHEN pos NOT BETWEEN 0 AND len(items) THEN CAST({error} AS JSON) ELSE \
+        to_json(list_concat(items[:pos], json_extract(args[3], '$[*]'), items[pos + 1:])) END)[1])[1] END)[1]"
+    )))
+}
+
+fn array_repeat(
+    (value, count): (&Value, &Value),
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(ARRAY_APPEND_RULE);
+    let count = integer_operand(count, construct, site)?;
+    let single = singleton(value, construct, site)?;
+    Ok(semi_structured(format!(
+        "list_transform([{count}], lambda n: CASE WHEN n IS NULL THEN NULL \
+        WHEN n <= 0 THEN CAST('[]' AS JSON) ELSE to_json(repeat(json_extract({single}, '$[*]'), n)) END)[1]"
+    )))
 }
 
 /// ARRAY_SLICE with whole-number bounds.

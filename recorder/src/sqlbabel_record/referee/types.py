@@ -28,7 +28,7 @@ class RefereeSession(Protocol):
         """The result columns of a statement, described without running it."""
         ...
 
-    def execute(self, statement: str) -> None:
+    def execute(self, statement: str) -> int | None:
         """Run a setup statement; errors raise."""
         ...
 

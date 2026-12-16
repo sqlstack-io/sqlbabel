@@ -8,6 +8,11 @@
 
 schema_version = 2
 
+[uncounted_statements]
+"TRUNCATE TABLE" = "Snowflake returns a status, not the number removed. DuckDB reports a count. The row probes compare the table before and after."
+"CREATE TABLE AS" = "Snowflake returns creation status. DuckDB counts the inserted rows. Catalogue probes alone prove only shape."
+"CREATE TABLE LIKE" = "Snowflake returns creation status. DuckDB counts zero rows for the empty copy. Catalogue probes alone prove only shape."
+
 [comparator]
 # Snowflake upper-cases unquoted result column names; DuckDB keeps them as written.
 column_names = "case_insensitive"
@@ -334,7 +339,7 @@ failure = "loud"
 reason = "Snowflake's ILIKE was recorded folding the long s onto s and the Kelvin sign onto k, and matching other letters as their lower case. Letters whose Unicode case folding differs from their lower case, or whose lower case DuckDB writes otherwise, have no recording; the converted SQL raises for text holding one rather than guessing whether it matches. The failure is loud, never a wrong value."
 
 [divergences.json_fidelity]
-constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:column", "node:cast", "fn:TO_JSON", "fn:TO_VARCHAR", "fn:GET_IGNORE_CASE", "fn:FLATTEN", "fn:OBJECT_CONSTRUCT", "fn:OBJECT_CONSTRUCT_KEEP_NULL", "fn:OBJECT_INSERT", "fn:OBJECT_PICK", "fn:ARRAY_CONSTRUCT", "fn:ARRAY_EXCEPT", "fn:TO_VARIANT", "fn:ARRAY_AGG", "fn:ARRAY_TO_STRING", "fn:ARRAY_CONTAINS", "fn:ARRAY_CONSTRUCT_COMPACT", "node:map_func", "fn:OBJECT_AGG", "fn:ARRAY_POSITION", "fn:FILTER", "fn:TRANSFORM", "node:eq", "node:neq", "node:in", "fn:GET", "node:window_function", "node:array_func", "fn:REDUCE", "node:distinct", "node:group_by", "node:union", "node:except", "node:intersect", "fn:ARRAY_APPEND", "fn:TO_ARRAY", "fn:ARRAY_INTERSECTION", "fn:ARRAYS_OVERLAP", "fn:ARRAY_DISTINCT", "fn:ARRAY_REMOVE", "node:ordered", "node:min", "node:max", "fn:MIN", "fn:MAX", "fn:MIN_BY", "fn:MAX_BY", "fn:TO_NUMBER", "fn:TO_DECIMAL", "fn:TO_NUMERIC", "fn:EQUAL_NULL", "node:null_safe_eq", "node:null_safe_neq", "fn:PARSE_URL"]
+constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:column", "node:cast", "fn:TO_JSON", "fn:TO_VARCHAR", "fn:GET_IGNORE_CASE", "fn:FLATTEN", "fn:OBJECT_CONSTRUCT", "fn:OBJECT_CONSTRUCT_KEEP_NULL", "fn:OBJECT_INSERT", "fn:OBJECT_PICK", "fn:ARRAY_CONSTRUCT", "fn:ARRAY_EXCEPT", "fn:TO_VARIANT", "fn:ARRAY_AGG", "fn:ARRAY_TO_STRING", "fn:ARRAY_CONTAINS", "fn:ARRAY_CONSTRUCT_COMPACT", "node:map_func", "fn:OBJECT_AGG", "fn:ARRAY_POSITION", "fn:FILTER", "fn:TRANSFORM", "node:eq", "node:neq", "node:in", "fn:GET", "node:window_function", "node:array_func", "fn:REDUCE", "node:distinct", "node:group_by", "node:union", "node:except", "node:intersect", "fn:ARRAY_APPEND", "fn:ARRAY_PREPEND", "fn:ARRAY_INSERT", "fn:ARRAY_REPEAT", "fn:TO_ARRAY", "fn:ARRAY_INTERSECTION", "fn:ARRAYS_OVERLAP", "fn:ARRAY_DISTINCT", "fn:ARRAY_REMOVE", "node:ordered", "node:min", "node:max", "fn:MIN", "fn:MAX", "fn:MIN_BY", "fn:MAX_BY", "fn:TO_NUMBER", "fn:TO_DECIMAL", "fn:TO_NUMERIC", "fn:EQUAL_NULL", "node:null_safe_eq", "node:null_safe_neq", "fn:PARSE_URL"]
 replay = "warn"
 default = "allow"
 failure = "loud"

@@ -8,7 +8,13 @@ from dataclasses import replace
 
 from sqlbabel_record.recording._helpers.functions import scratch_functions
 from sqlbabel_record.recording._helpers.precheck import compile_failure
-from sqlbabel_record.recording.constants import PLACEHOLDER_OPENING, SCRATCH_NONCE_BYTES
+from sqlbabel_record.recording.constants import (
+    COUNTED_DML,
+    CREATE_TABLE,
+    PLACEHOLDER_OPENING,
+    SCRATCH_NONCE_BYTES,
+    TABLE_COPIES,
+)
 from sqlbabel_record.recording.exceptions import RecorderError, StatementNotRecordableError
 from sqlbabel_record.recording.models import PendingCase, ScratchFunctions, StatementResult
 from sqlbabel_record.recording.types import WarehouseSession
@@ -91,6 +97,16 @@ def run_with_setup(*, session: WarehouseSession, case: PendingCase) -> Statement
             return _refused(
                 f"{reference}: setup statement {number} failed, so its query was not run: {error}"
             )
+    if case.effect is not None:
+        probes: tuple[str, ...] = case.effect.probes
+        before: list[StatementResult] = _read_probes(session=session, probes=probes)
+        outcomes: tuple[dict[str, str | int], ...] = tuple(
+            _mutation(session=session, statement=statement) for statement in case.effect.statements
+        )
+        after: list[StatementResult] = _read_probes(session=session, probes=probes)
+        return StatementResult(
+            None, (), None, None, probes=tuple(zip(before, after, strict=True)), outcomes=outcomes
+        )
     failure: str | None = compile_failure(session=session, case=case)
     if failure is not None:
         return _refused(
@@ -98,6 +114,29 @@ def run_with_setup(*, session: WarehouseSession, case: PendingCase) -> Statement
             "declare `compile_error = true` on a case recording the refusal"
         )
     return _run_one(session=session, case=case)
+
+
+def _mutation(*, session: WarehouseSession, statement: str) -> dict[str, str | int]:
+    count: int | None = session.execute(statement)
+    words: list[str] = statement.upper().split()
+    if words[0] in COUNTED_DML:
+        if count is None or count < 0:
+            raise RecorderError("missing affected row count")
+        return {"outcome": "done", "command": words[0], "affected_rows": count}
+    command: str = " ".join(words[:2])
+    if command == CREATE_TABLE and words[3] in TABLE_COPIES:
+        command += " " + words[3]
+    return {"outcome": "done", "command": command}
+
+
+def _read_probes(*, session: WarehouseSession, probes: tuple[str, ...]) -> list[StatementResult]:
+    readings: list[StatementResult] = []
+    for probe in probes:
+        reading: StatementResult = session.run_one(statement=probe)
+        if reading.table is None or reading.failure is not None or reading.refusal is not None:
+            raise RecorderError("effect probe did not return recordable rows")
+        readings.append(reading)
+    return readings
 
 
 def _refused(reason: str) -> StatementResult:

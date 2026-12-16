@@ -10,6 +10,7 @@ from typing import Any
 from snowflake.connector.errors import ProgrammingError
 
 from sqlbabel_record.recording.constants import (
+    COUNTED_DML,
     EXPLAIN_PREFIX,
     PARAMETER_KEY_COLUMN,
     PARAMETER_VALUE_COLUMN,
@@ -152,11 +153,15 @@ class SnowflakeSession:
             for (kind, _), value in zip(IDENTITY_FUNCTIONS, row, strict=True)
         )
 
-    def execute(self, statement: str) -> None:
-        """Run a statement that is not a case; a warehouse error raises `RecorderError`."""
+    def execute(self, statement: str) -> int | None:
+        """Run setup or a mutation, returning the connector's DML count when available."""
         cursor: Any = self._connection.cursor()
         try:
             cursor.execute(statement)
+            if statement.split(maxsplit=1)[0].upper() in COUNTED_DML:
+                count: int | None = cursor.rowcount
+                return count
+            return None
         except ProgrammingError as error:
             raise RecorderError(f"setup statement failed: {error_message(error)}") from error
         finally:

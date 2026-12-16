@@ -200,7 +200,7 @@ fn outcome(case: &LoadedCase, verdict: &CaseVerdict, converter: &dyn CaseConvert
     (outcome, codes, refused)
 }
 
-/// A passed case's outcome: an opt-in divergence or a Snowflake-only proof does not match.
+/// A passed case's outcome: an opt-in divergence or a Snowflake-only or catalogue-only proof does not match.
 fn passed(case: &LoadedCase, verdict: &CaseVerdict) -> Judged {
     let opt_in = verdict
         .provenance
@@ -213,7 +213,12 @@ fn passed(case: &LoadedCase, verdict: &CaseVerdict) -> Judged {
             constructs.iter().cloned().collect(),
         );
     }
-    if matches!(case.role, CaseRole::EquivalenceSource { .. }) {
+    let catalogue_only = case.source_dialect == EvidenceDialect::Snowflake
+        && case
+            .effect
+            .as_ref()
+            .is_some_and(|effect| effect.state.iter().all(|probe| probe.table.is_none()));
+    if catalogue_only || matches!(case.role, CaseRole::EquivalenceSource { .. }) {
         return (Outcome::ShapeOnly, Vec::new(), Vec::new());
     }
     let outcome = match &verdict.error_check {

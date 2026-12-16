@@ -144,6 +144,17 @@ pub const INVALID_REGULAR_EXPRESSION: SnowflakeCode = SnowflakeCode {
     sqlstate: "2201B",
 };
 
+/// A non-nullable structured map cannot accept a NULL value.
+pub const NULL_MAP_VALUE: SnowflakeCode = SnowflakeCode {
+    errno: 220_002,
+    sqlstate: "22000",
+};
+/// Invalid entries in a structured map.
+pub const MAP_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::InvalidArgument,
+    snowflake: &[OBJECT_KEY_EXISTS, NULL_MAP_VALUE],
+}];
+
 /// The object already holds the key.
 pub const OBJECT_KEY_EXISTS: SnowflakeCode = SnowflakeCode {
     errno: 100_103,
@@ -200,6 +211,16 @@ pub const INVALID_WKT: SnowflakeCode = SnowflakeCode {
 /// Malformed well-known binary.
 pub const INVALID_WKB: SnowflakeCode = SnowflakeCode {
     errno: 100_254,
+    sqlstate: "P0000",
+};
+/// TO_GEOMETRY could not identify a supported input format.
+pub const INVALID_GEOMETRY: SnowflakeCode = SnowflakeCode {
+    errno: 100_256,
+    sqlstate: "P0000",
+};
+/// A planar operation requires a common spatial reference.
+pub const INCOMPATIBLE_SRID: SnowflakeCode = SnowflakeCode {
+    errno: 100_388,
     sqlstate: "P0000",
 };
 /// A period whose end does not follow its beginning.
@@ -264,6 +285,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (STRING_TOO_LONG, ErrorKind::StringTooLong),
     (NOT_AN_ARRAY_ARGUMENT, ErrorKind::InvalidArgument),
     (OBJECT_KEY_EXISTS, ErrorKind::InvalidArgument),
+    (NULL_MAP_VALUE, ErrorKind::InvalidArgument),
     (INVALID_CHARACTER_CODE, ErrorKind::InvalidArgument),
     (INVALID_REGULAR_EXPRESSION, ErrorKind::InvalidArgument),
     (INVALID_UTF8, ErrorKind::InvalidArgument),
@@ -277,6 +299,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_IP, ErrorKind::InvalidArgument),
     (INVALID_PREFIX, ErrorKind::InvalidArgument),
     (INVALID_WKB, ErrorKind::InvalidArgument),
+    (INVALID_GEOMETRY, ErrorKind::InvalidArgument),
+    (INCOMPATIBLE_SRID, ErrorKind::InvalidArgument),
     (BASE64_DECODE_FAILED, ErrorKind::InvalidArgument),
     (FLATTEN_ELEMENT_NOT_ARRAY, ErrorKind::InvalidArgument),
     (ZERO_RANGE_STEP, ErrorKind::InvalidArgument),
