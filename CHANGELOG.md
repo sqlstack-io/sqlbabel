@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.94.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.93.0...v0.94.0) (2026-12-16)
+
+
+### Features
+
+* **databricks:** show view definitions and guard empty extended listings ([#764](https://github.com/sqlstack-io/sqlbabel/issues/764)) ([a7dbf37](https://github.com/sqlstack-io/sqlbabel/commit/a7dbf3782a9ac2a4b85e7e9ec25dc66771b5c315))
+* **snowflake:** translate 27 data metrics over physical table projections ([#765](https://github.com/sqlstack-io/sqlbabel/issues/765)) ([1fee717](https://github.com/sqlstack-io/sqlbabel/commit/1fee717503139b146c5e6bdd6d6b9eab2a045149))
+
+
+### Bug Fixes
+
+* **snowflake:** refuse cube root rounding differences by default ([#763](https://github.com/sqlstack-io/sqlbabel/issues/763)) ([7dfa9bf](https://github.com/sqlstack-io/sqlbabel/commit/7dfa9bf8e7ba285eefcf25783c6d2599c5bab03a))
+
 ## [0.93.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.92.0...v0.93.0) (2026-12-16)
 
 
