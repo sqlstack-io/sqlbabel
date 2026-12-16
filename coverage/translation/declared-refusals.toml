@@ -14,6 +14,24 @@ statements = [
 ]
 
 [[refused]]
+id = "cbrt-rounding"
+refusal = "SBL0008"
+construct = "fn:CBRT"
+reason = "Snowflake returned 3.0000000000000004 for CBRT(27) and its negative for CBRT(-27). DuckDB can return 3.0 and -3.0 instead, changing equality tests. Conversion cannot see which values a column will contain, so it refuses CBRT on numeric columns unless the caller accepts cbrt_rounding."
+receipts = [
+  "translation/functions/cbrt.toml#t001_float",
+  "translation/functions/cbrt.toml#t002_fixed",
+  "translation/functions/cbrt.toml#t004_null",
+  "translation/functions/cbrt.toml#t005_neg",
+]
+statements = [
+  "translation/functions/cbrt.toml#t001_float",
+  "translation/functions/cbrt.toml#t002_fixed",
+  "translation/functions/cbrt.toml#t004_null",
+  "translation/functions/cbrt.toml#t005_neg",
+]
+
+[[refused]]
 id = "variant-typed-across-kinds-except"
 refusal = "SBL0003"
 construct = "node:except"
