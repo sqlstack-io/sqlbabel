@@ -1,0 +1,10 @@
+[[obligation]]
+id = "sf.ddl.alter-table.tablecolumnaction.t001"
+form = "sf.ddl.alter-table.tablecolumnaction"
+kind = "effect"
+target = "ALTER TABLE orders ADD COLUMN cost INT"
+note = "ADD COLUMN appends a nullable integer with NULL for every existing row."
+catches = "dropping existing values, changing the column order or filling a non-NULL default"
+reading = "Compare ordered rows before and after the statement with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/alter-table.tablecolumnaction.toml#e001", "cases/translation/ddl/alter-table.tablecolumnaction.toml#e002", "cases/translation/ddl/alter-table.tablecolumnaction.toml#e003"]
+required = true

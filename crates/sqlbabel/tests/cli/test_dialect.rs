@@ -1311,6 +1311,20 @@ fn given_a_script_of_statements_when_converting_with_a_dialect_then_each_reads_w
  {
     let test_cases = [
         ScriptTestCase {
+            description: "Snowflake INT preserves a value above the signed 32-bit range",
+            dialect: "snowflake",
+            sql: "CREATE TABLE t (a INT); INSERT INTO t VALUES (2147483648)",
+            expected_stdout: "CREATE TABLE T (A DECIMAL(38,0));\nINSERT INTO T VALUES (2147483648)\n",
+            expected_mention: "sqlbabel convert: done, converted\n",
+        },
+        ScriptTestCase {
+            description: "a Snowflake script cannot delete from a different table",
+            dialect: "snowflake",
+            sql: "CREATE TABLE t (a INT); DELETE FROM u WHERE a = 1",
+            expected_stdout: "",
+            expected_mention: "can't convert DELETE yet",
+        },
+        ScriptTestCase {
             description: "a databricks table created, then a row inserted into it",
             dialect: "databricks",
             sql: "CREATE TABLE t (a INT); INSERT INTO t VALUES (1)",

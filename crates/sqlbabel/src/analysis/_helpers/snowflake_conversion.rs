@@ -9,6 +9,7 @@ use sqlbabel_evidence::verify::models::EffectConversion;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::analysis::constants::STATEMENT_REFUSAL;
+use crate::analysis::main::local_script::local_script;
 
 /// Replay only the statements checked by the recording profile.
 pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion {
@@ -26,20 +27,34 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
     {
         return refused();
     }
-    let convert = |sql: &[String]| sql.iter().map(|s| local_sql(s)).collect::<Option<Vec<_>>>();
+    let source: Vec<&str> = case
+        .setup
+        .iter()
+        .chain(&effect.statements)
+        .map(String::as_str)
+        .collect();
+    let converted = if effect.state.iter().any(|probe| probe.table.is_some()) {
+        local_script(&source.join(";\n"), source.len())
+    } else {
+        source.into_iter().map(local_sql).collect()
+    };
+    let Some(mut setup) = converted else {
+        return refused();
+    };
+    let statements = setup.split_off(case.setup.len());
     let probes = effect
         .state
         .iter()
         .map(|probe| SnowflakeEvidence.probe_sql(probe))
         .collect::<Result<Vec<_>, _>>();
-    match (convert(&case.setup), convert(&effect.statements), probes) {
-        (Some(setup), Some(statements), Ok(probes)) => EffectConversion::Converted {
+    match probes {
+        Ok(probes) => EffectConversion::Converted {
             setup,
             statements,
             probes,
             provenance: Box::default(),
         },
-        _ => refused(),
+        Err(_) => refused(),
     }
 }
 
