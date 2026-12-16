@@ -242,6 +242,16 @@ pub(crate) fn iff(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             ..value
         });
     }
+    if otherwise.is_variant_held() && yes.get("null").is_some() {
+        return Ok(Emitted {
+            sql: format!(
+                "(CASE WHEN {condition} THEN NULL ELSE {} END)",
+                otherwise.sql
+            ),
+            not_null: false,
+            ..otherwise
+        });
+    }
     if value.is_variant_held() != otherwise.is_variant_held() {
         return Err(outside_conditions(
             construct,

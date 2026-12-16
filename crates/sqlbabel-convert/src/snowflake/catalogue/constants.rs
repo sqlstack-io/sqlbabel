@@ -453,7 +453,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: IFF,
         constructs: &["fn:IFF"],
-        conditions: "A BOOLEAN condition; branches unify. Two held branches, or a held true branch with literal NULL otherwise, keep FLOAT leaves. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
+        conditions: "A BOOLEAN condition; branches unify. Two held branches, or one held branch and one literal NULL, keep FLOAT leaves. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
         failures: &[],
     },
     RuleSpec {
