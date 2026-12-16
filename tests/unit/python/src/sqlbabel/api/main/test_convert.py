@@ -1014,10 +1014,58 @@ def test_given_variant_consumers_when_executed_then_leaf_types_survive(
     "test_case",
     (
         VariantTestCase(
-            description="a sparse array keeps indices but emits an extra JSON null",
+            description="flattening a projected array skips undefined but keeps JSON null",
             sql="WITH d AS (SELECT ARRAY_CONSTRUCT(1,NULL,PARSE_JSON('null'),4) AS xs) "
             "SELECT f.index AS pos, TYPEOF(f.value) AS kind FROM d, "
             "LATERAL FLATTEN(INPUT=>d.xs) f ORDER BY pos",
+            expected_rows=[(0, "INTEGER"), (2, "NULL_VALUE"), (3, "INTEGER")],
+        ),
+        VariantTestCase(
+            description="standalone flatten retains paths after consecutive holes",
+            sql="SELECT f.index AS pos, f.path AS p, f.key AS k, TO_JSON(f.value) AS j "
+            "FROM TABLE(FLATTEN(INPUT=>ARRAY_CONSTRUCT(NULL,'undefined',NULL,NULL,'x',NULL))) f "
+            "ORDER BY pos",
+            expected_rows=[(1, "[1]", None, '"undefined"'), (4, "[4]", None, '"x"')],
+        ),
+        VariantTestCase(
+            description="outer flatten yields a single placeholder when every position is undefined",
+            sql="WITH d AS (SELECT ARRAY_CONSTRUCT(NULL,NULL) AS xs) "
+            "SELECT f.index AS pos, f.path AS p, TYPEOF(f.value) AS kind FROM d, "
+            "LATERAL FLATTEN(INPUT=>d.xs,OUTER=>TRUE) f",
+            expected_rows=[(None, "", None)],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_sparse_arrays_when_flattened_then_only_defined_entries_survive(
+    test_case: VariantTestCase,
+) -> None:
+    name = "array_undefined_as_null"
+    for allow in ({}, {name: True}, {"all": True}, {"all": True, name: False}):
+        conversion: Conversion = sqlbabel.convert(
+            sql=test_case.sql, options=ConvertOptions(no_config=True, allow=allow)
+        )
+        assert conversion.converted, conversion.rendered
+        assert name not in {use["name"] for use in conversion.report["known_differences"]}
+        with duckdb.connect() as connection:
+            for macro in conversion.macros:
+                connection.execute(macro)
+            assert connection.execute(conversion.sql).fetchall() == test_case.expected_rows
+    strict: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=ConvertOptions(no_config=True, strict=True)
+    )
+    assert not strict.converted
+    assert "SBL0008" in strict.rendered
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        VariantTestCase(
+            description="reading the original array still requires permission to replace undefined",
+            sql="WITH d AS (SELECT ARRAY_CONSTRUCT(1,NULL,PARSE_JSON('null'),4) AS xs) "
+            "SELECT f.index AS pos, TYPEOF(f.value) AS kind FROM d, "
+            "LATERAL FLATTEN(INPUT=>d.xs) f WHERE ARRAY_SIZE(f.this)=4 ORDER BY pos",
             expected_rows=[(0, "INTEGER"), (1, "NULL_VALUE"), (2, "NULL_VALUE"), (3, "INTEGER")],
             difference="array_undefined_as_null",
             guard="json_fidelity",
