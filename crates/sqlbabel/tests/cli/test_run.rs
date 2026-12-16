@@ -1,4 +1,4 @@
-use crate::helpers::{converted_first_value, parquet_run, project_run};
+use crate::helpers::{convert_streams, converted_first_value, parquet_run, project_run};
 use crate::test_types::{ParquetRunTestCase, ProjectFile, RunTestCase, ValueTestCase};
 
 /// Orders with a decimal amount and a lower-case quoted column, in a qualified source.
@@ -28,6 +28,11 @@ fn given_quoted_timestamp_fields_when_formatting_then_literal_text_keeps_its_cas
             description: "quoted fields and percent signs do not become strftime instructions",
             sql: r#"SELECT TO_CHAR('2025-02-03'::DATE, 'DD" days %Y MM"') AS v"#,
             expected_value: "03 days %Y MM",
+        },
+        ValueTestCase {
+            description: "a literal percent-n before terminal nanoseconds remains text",
+            sql: r#"SELECT TO_CHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, '"%n"SS.FF9') AS r"#,
+            expected_value: "%n07.123456789",
         },
     ];
     for test_case in test_cases {
@@ -69,6 +74,41 @@ fn given_offset_text_when_reading_fields_then_each_row_keeps_its_wall_clock() {
             test_case.description
         );
     }
+}
+
+#[test]
+fn given_a_fraction_when_formatting_then_only_nanoseconds_require_a_terminal_field() {
+    let test_cases = [
+        ValueTestCase {
+            description: "a separator would overwrite the seventh digit",
+            sql: "SELECT TO_CHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, 'FF9-') AS r",
+            expected_value: "overwrites nanoseconds",
+        },
+        ValueTestCase {
+            description: "a quoted suffix is still a suffix",
+            sql: r#"SELECT TO_CHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, 'FF9"Z"') AS r"#,
+            expected_value: "overwrites nanoseconds",
+        },
+        ValueTestCase {
+            description: "bare ff inherits precision nine",
+            sql: "SELECT TO_VARCHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, 'SS.ff YYYY') AS r",
+            expected_value: "overwrites nanoseconds",
+        },
+    ];
+    for test_case in test_cases {
+        let (stdout, stderr) = convert_streams(test_case.sql, &["--no-config"]);
+        assert!(
+            stdout.is_empty() && stderr.contains(test_case.expected_value),
+            "{}: {stdout}{stderr}",
+            test_case.description
+        );
+    }
+    assert_eq!(
+        converted_first_value(
+            "SELECT TO_CHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, 'FF6-FF9') AS r"
+        ),
+        "123456-123456789"
+    );
 }
 
 #[test]

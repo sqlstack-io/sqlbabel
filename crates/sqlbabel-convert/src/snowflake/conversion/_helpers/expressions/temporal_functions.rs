@@ -1287,7 +1287,7 @@ fn least_fallback(
         && sentinel.future
         && literal_cast(b) == Some((text, target))
         && let Some(fallback) = sentinel.micros
-        && let Some(pattern) = strftime_pattern(written, Some(NANOSECOND_DIGITS))
+        && let Ok(pattern) = strftime_pattern(written, Some(NANOSECOND_DIGITS))
     {
         let log = site.context.log;
         let _least = log.rule(LEAST_GREATEST);
@@ -1383,8 +1383,7 @@ pub(crate) fn temporal_text(
                 "the TIME format '{written}', which no recording shows"
             )));
         }
-        let pattern = strftime_pattern(&written, Some(precision))
-            .ok_or_else(|| refuse(format!("the format '{written}', which no recording shows")))?;
+        let pattern = strftime_pattern(&written, Some(precision)).map_err(refuse)?;
         return Ok(Emitted::new(
             format!(
                 "strftime(make_timestamp_ns(epoch_ns({})), {})",
@@ -1409,8 +1408,7 @@ pub(crate) fn temporal_text(
         }
         other => return Err(refuse(format!("a format for {other}"))),
     };
-    let pattern = strftime_pattern(&written, precision)
-        .ok_or_else(|| refuse(format!("the format '{written}', which no recording shows")))?;
+    let pattern = strftime_pattern(&written, precision).map_err(refuse)?;
     Ok(Emitted::new(
         format!(
             "strftime({}, {})",
