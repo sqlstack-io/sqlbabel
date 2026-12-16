@@ -5,9 +5,9 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::blocks::models::TextFailure;
 
 use crate::macros::_helpers::reading::{
-    checked_body, checked_body_v2, checked_body_v3, checked_body_v4, databricks_array_checked_body,
-    databricks_array_read_body, databricks_checked_body, databricks_read_body, read_body,
-    read_body_v2,
+    checked_body, checked_body_v2, checked_body_v3, checked_body_v4, checked_body_v5,
+    databricks_array_checked_body, databricks_array_read_body, databricks_checked_body,
+    databricks_read_body, read_body, read_body_v2,
 };
 use crate::macros::_helpers::scalars::{number_body, quotient_body, scalar_body};
 use crate::macros::_helpers::temporal::{
@@ -20,7 +20,7 @@ use crate::macros::constants::{
     DATABRICKS_JSON_CHECKED_V1, DATABRICKS_JSON_CHECKED_V2, DATABRICKS_JSON_READ_V1,
     DATABRICKS_JSON_READ_V2, DATE_TEXT_V1, DECIMAL_QUOTIENT_V1, DIVIDEND_PARAMETER,
     DIVISOR_PARAMETER, HELPER_CALL_PREFIX, JSON_CHECKED_V1, JSON_CHECKED_V2, JSON_CHECKED_V3,
-    JSON_CHECKED_V4, JSON_ESCAPED_V1, JSON_READ_V1, JSON_READ_V2, LIMIT_PARAMETER,
+    JSON_CHECKED_V4, JSON_CHECKED_V5, JSON_ESCAPED_V1, JSON_READ_V1, JSON_READ_V2, LIMIT_PARAMETER,
     NUMBER_LARGEST_PARAMETER, NUMBER_TYPE_PARAMETER, OBJECTS_PARAMETER, POWER_PARAMETER,
     ROUNDED_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER, TIME_ZONE_V1, TIMESTAMP_TEXT_V1,
     TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1, TRY_UTC_ZONED_TEXT_V1, TRY_ZONED_TEXT_V1,
@@ -32,7 +32,7 @@ use crate::macros::constants::{
 use crate::macros::models::HelperMacro;
 
 /// The helper macros, dependencies first.
-pub(crate) fn helper_macros() -> [HelperMacro; 31] {
+pub(crate) fn helper_macros() -> [HelperMacro; 32] {
     [
         HelperMacro {
             name: TIME_ZONE_V1,
@@ -111,6 +111,18 @@ pub(crate) fn helper_macros() -> [HelperMacro; 31] {
             ],
             body: checked_body_v4,
             explain: "When trying, read simple single-quoted strings and return NULL for malformed tokens such as truex and 123abc. Otherwise use json_checked_v2.",
+        },
+        HelperMacro {
+            name: JSON_CHECKED_V5,
+            parameters: &[
+                SITE_PARAMETER,
+                TEXT_PARAMETER,
+                TRYING_PARAMETER,
+                OBJECTS_PARAMETER,
+                VALUES_PARAMETER,
+            ],
+            body: checked_body_v5,
+            explain: "When trying, read a single unquoted identifier key with an integer value. Otherwise use json_checked_v4.",
         },
         HelperMacro {
             name: DATABRICKS_JSON_READ_V1,

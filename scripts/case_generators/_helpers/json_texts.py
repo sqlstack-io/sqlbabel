@@ -12,6 +12,7 @@ from scripts.case_generators._helpers.json_paths import (
 )
 from scripts.case_generators.constants import (
     AUTO_TIMESTAMP_TEXTS,
+    BARE_KEY_OBJECT,
     BARE_UNDEFINED,
     COMPOSED_DEPTHS,
     COMPOSED_ORDER_DOCUMENTS,
@@ -116,20 +117,23 @@ def lenient_attempt_case(projection: Projection) -> Case:
 def lenient_guard_cases() -> list[Case]:
     """TYPEOF(TRY_PARSE_JSON(x)) of each lenient spelling checked separately."""
     triggered: list[str] = [text for text in LENIENT_JSON_TEXTS if pattern_trigger(text)]
+    matched: dict[str, str] = {
+        BARE_UNDEFINED: "TRY_PARSE_JSON of bare undefined returns SQL NULL.",
+        BARE_KEY_OBJECT: "TRY_PARSE_JSON of a single bare key and integer returns an object.",
+    }
     return [
         Case(
             id=f"try_parse_json_lenient_guard_{index + 1}",
-            description=(
-                "TRY_PARSE_JSON of bare undefined returns SQL NULL."
-                if text == BARE_UNDEFINED
-                else f"TRY_PARSE_JSON of the text {text_literal(text)}, "
-                "which the JSON guard raises for."
+            description=matched.get(
+                text,
+                f"TRY_PARSE_JSON of the text {text_literal(text)}, "
+                "which the JSON guard raises for.",
             ),
             columns=(Column("x", "VARCHAR"),),
             rows=((text_literal(text),),),
             expression="TYPEOF(TRY_PARSE_JSON(x))",
             tags=("invalid",),
-            expected_divergence=None if text == BARE_UNDEFINED else JSON_FIDELITY,
+            expected_divergence=None if text in matched else JSON_FIDELITY,
         )
         for index, text in enumerate(triggered)
     ]
