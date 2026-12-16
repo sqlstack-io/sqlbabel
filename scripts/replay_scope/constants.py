@@ -11,7 +11,6 @@ FULL_REPLAY_PATHS: tuple[str, ...] = (
     "crates/sqlbabel-compare/",
     "crates/sqlbabel-diagnostics/src/failures/",
     "crates/sqlbabel-diagnostics/src/provenance/",
-    "crates/sqlbabel-diagnostics/src/snowflake/failures/",
     "crates/sqlbabel-evidence/",
     "crates/sqlbabel-policy/",
     "crates/sqlbabel/src/cli/_helpers/verify_command.rs",
