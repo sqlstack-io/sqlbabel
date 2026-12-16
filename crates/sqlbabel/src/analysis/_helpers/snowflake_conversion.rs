@@ -64,6 +64,7 @@ pub(crate) fn local_sql(sql: &str) -> Option<String> {
         return None;
     }
     let normalized = sql
+        .replace('=', " = ")
         .split_ascii_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
@@ -75,20 +76,46 @@ pub(crate) fn local_sql(sql: &str) -> Option<String> {
         )),
         ["CREATE", "TABLE", ..] if normalized.contains('(') => {
             let (prefix, columns) = normalized.split_once('(')?;
+            let table = prefix.strip_prefix("CREATE TABLE ")?.trim_end();
             let mut definitions: Vec<String> = Vec::new();
             for column in columns.strip_suffix(')')?.split(',') {
                 let parts = column.split_ascii_whitespace().collect::<Vec<_>>();
                 let definition = match parts.as_slice() {
-                    [name, "INT"] => format!("{name} DECIMAL(38,0)"),
-                    [name, "INT", "NOT", "NULL"] => format!("{name} DECIMAL(38,0) NOT NULL"),
+                    [name, "INT"] => format!("\"{name}\" DECIMAL(38,0)"),
+                    [name, "INT", "NOT", "NULL"] => format!("\"{name}\" DECIMAL(38,0) NOT NULL"),
                     _ => return None,
                 };
                 definitions.push(definition);
             }
-            Some(format!("{prefix}({})", definitions.join(", ")))
+            Some(format!(
+                "CREATE TABLE \"{table}\" ({})",
+                definitions.join(", ")
+            ))
         }
         ["ALTER", "TABLE", name, "ADD", "COLUMN", column, "INT"] => Some(format!(
-            "ALTER TABLE {name} ADD COLUMN {column} DECIMAL(38,0)"
+            "ALTER TABLE \"{name}\" ADD COLUMN \"{column}\" DECIMAL(38,0)"
+        )),
+        ["INSERT", "INTO", name, ..] => Some(format!(
+            "INSERT INTO \"{name}\" VALUES ({})",
+            normalized.split_once('(')?.1.strip_suffix(')')?
+        )),
+        ["TRUNCATE", "TABLE", name] => Some(format!("TRUNCATE TABLE \"{name}\"")),
+        ["DELETE", "FROM", name, "WHERE", key, "=", id] => {
+            Some(format!("DELETE FROM \"{name}\" WHERE \"{key}\" = {id}"))
+        }
+        [
+            "UPDATE",
+            name,
+            "SET",
+            column,
+            "=",
+            value,
+            "WHERE",
+            key,
+            "=",
+            id,
+        ] => Some(format!(
+            "UPDATE \"{name}\" SET \"{column}\" = {value} WHERE \"{key}\" = {id}"
         )),
         _ => Some(normalized),
     }
