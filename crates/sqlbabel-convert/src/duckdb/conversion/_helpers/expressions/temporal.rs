@@ -122,6 +122,19 @@ pub(crate) fn unit_type(to: &Value) -> Option<(DuckdbType, usize)> {
     }
 }
 
+/// A microsecond timestamp fits DuckDB's signed nanosecond count only inside these inclusive bounds.
+fn nanosecond_timestamp(sql: &str, target: DuckdbType) -> Emitted {
+    let kind = target.bigquery_name();
+    let error = range_error(target, "Timestamp outside the nanosecond range");
+    computed(
+        format!(
+            "WITH(ns_value AS {sql}, IF(ns_value NOT BETWEEN {kind} '1677-09-21 00:12:43.145225' AND {kind} '2262-04-11 23:47:16.854775', {error}, ns_value))"
+        ),
+        target,
+        true,
+    )
+}
+
 /// A numeric offset needs two hour digits in DuckDB. BigQuery also needs the colon before minutes.
 pub(crate) fn zoned_timestamp(sql: &str, nanoseconds: bool, site: Site<'_>) -> Emitted {
     site.log.divergence(TEXT_RAISE_DIVERGENCE, "cast");
@@ -188,7 +201,11 @@ pub(crate) fn unit_cast(
         (Some(Constant::Text(text)), DuckdbType::Varchar) => {
             let (kept, dropped) = split_fraction(text, MAX_FRACTION_DIGITS.min(digits));
             if dropped.bytes().all(|byte| byte == b'0') {
-                return temporal_text(&kept, target, try_cast, site);
+                let literal = temporal_text(&kept, target, try_cast, site)?;
+                if nanoseconds && target != DuckdbType::Time && !nanosecond_year(text) {
+                    return Ok(nanosecond_timestamp(&literal.sql, target));
+                }
+                return Ok(literal);
             }
             if !nanoseconds && !try_cast {
                 return Ok(rounded_timestamp(&value.sql, digits, site));
@@ -207,15 +224,19 @@ pub(crate) fn unit_cast(
         }
         (_, DuckdbType::Varchar) if nanoseconds && target != DuckdbType::TimestampTz => {
             site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
-            Ok(computed(
-                format!("CAST({} AS {})", value.sql, target.bigquery_name()),
-                target,
-                true,
-            ))
+            let sql = format!("CAST({} AS {})", value.sql, target.bigquery_name());
+            Ok(if target == DuckdbType::Time {
+                computed(sql, target, true)
+            } else {
+                nanosecond_timestamp(&sql, target)
+            })
         }
         (_, DuckdbType::Varchar) if nanoseconds => Ok(zoned_timestamp(&value.sql, true, site)),
         (_, DuckdbType::Varchar) => Ok(rounded_timestamp(&value.sql, digits, site)),
         (_, source) if source == target && ranged => Err(out_of_range()),
+        (_, source) if source == target && nanoseconds && target != DuckdbType::Time => {
+            Ok(nanosecond_timestamp(&value.sql, target))
+        }
         (_, source) if source == target && nanoseconds => Ok(value),
         (_, source) => Err(unrounded(source)),
     }

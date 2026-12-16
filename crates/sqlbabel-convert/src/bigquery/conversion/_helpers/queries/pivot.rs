@@ -131,7 +131,7 @@ fn pivot(op: &Payload, source: Source, cx: Context<'_>) -> Result<Source, Refusa
         items.push(json!({"alias": {"this": sum, "alias": {"name": literal["value"]}}}));
     }
     block["expressions"] = Value::Array(items);
-    let (sql, columns) = select(&block, Some(source), cx)?;
+    let (sql, columns) = select(&block, Some(source), cx, None)?;
     Ok(Source::subquery(&sql, columns))
 }
 

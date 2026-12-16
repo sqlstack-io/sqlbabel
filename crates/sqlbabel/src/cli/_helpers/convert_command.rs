@@ -71,7 +71,8 @@ use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
 use sqlbabel_convert::bigquery::analysis::main::analyze_effect::analyze_effect as analyze_bigquery_effect;
 use sqlbabel_convert::bigquery::conversion::constants::{
-    ARRAY_AGG_ANY_ORDER, ESTIMATE, FLOAT_FORMAT, FLOAT_SUM_ANY_ORDER, LISTAGG_ANY_ORDER,
+    ARRAY_AGG_ANY_ORDER, ESTIMATE, FLOAT_FORMAT, FLOAT_SUM_ANY_ORDER, GEOGRAPHY_AS_TEXT,
+    LISTAGG_ANY_ORDER,
 };
 use sqlbabel_convert::bigquery::conversion::main::with_bigquery_options::with_bigquery_options;
 use sqlbabel_convert::bigquery::conversion::models::BigqueryOptions;
@@ -1030,6 +1031,7 @@ pub(crate) fn bigquery_report(
         array_agg_any_order: !choices.refused.contains(ARRAY_AGG_ANY_ORDER),
         listagg_any_order: !choices.refused.contains(LISTAGG_ANY_ORDER),
         estimate: !choices.refused.contains(ESTIMATE),
+        geography_as_text: !choices.refused.contains(GEOGRAPHY_AS_TEXT),
     };
     dialect_report(arguments, sql, &BIGQUERY_REPORTING, || {
         Ok(with_bigquery_options(options, || {
