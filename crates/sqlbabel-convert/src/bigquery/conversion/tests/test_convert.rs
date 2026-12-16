@@ -15,6 +15,58 @@ const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME 
      UNION ALL SELECT 2, DATETIME '2020-01-01 03:00:00', 1, 4.0, 'b') ";
 
 #[test]
+fn given_a_point_when_projecting_its_internal_text_then_conversion_refuses() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "a star cannot expose the point as VARCHAR",
+            query: "SELECT * FROM input",
+            expected_construct: "node:star",
+            expected_reason: "use ST_ASTEXT",
+        },
+        RefuseTestCase {
+            description: "a function cannot read a point as a string",
+            query: "SELECT LENGTH(p) AS r FROM input",
+            expected_construct: "node:expression",
+            expected_reason: "use ST_ASTEXT",
+        },
+        RefuseTestCase {
+            description: "longitude beyond the antimeridian needs wrapping",
+            query: "SELECT ST_ASTEXT(ST_GEOGPOINT(181, 0)) AS r",
+            expected_construct: "fn:ST_GEOGPOINT",
+            expected_reason: "longitude",
+        },
+        RefuseTestCase {
+            description: "a seventh decimal place cannot be silently rounded away",
+            query: "SELECT ST_ASTEXT(ST_GEOGPOINT(1.0000001, 2)) AS r",
+            expected_construct: "fn:ST_GEOGPOINT",
+            expected_reason: "six decimal places",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!(
+            "WITH input AS (SELECT ST_GEOGPOINT(-122.35, 47.62) AS p) {}",
+            test_case.query
+        );
+        let refusal = analyze(&sql).expect_err(test_case.description);
+        assert_eq!(
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
+
+#[test]
 fn given_float_format_when_converting_then_only_the_opted_in_call_uses_printf() {
     let test_cases = [
         ConvertTestCase {
@@ -353,6 +405,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             description: "a RANGE result is the struct of its bounds, an UNBOUNDED one NULL",
             query: "SELECT RANGE<DATE> '[2020-01-01, UNBOUNDED)' AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT {'lo': DATE '2020-01-01', 'hi': CAST(NULL AS DATE)} AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "SAFE_CAST of a reversed range returns a NULL struct",
+            query: "SELECT SAFE_CAST('[2020-02-01, 2020-01-01)' AS RANGE<DATE>) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(NULL AS STRUCT(lo DATE, hi DATE)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "SAFE_CAST rejects a second space before the upper bound",
+            query: "SELECT SAFE_CAST('[2020-01-01,  2020-02-01)' AS RANGE<DATE>) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(NULL AS STRUCT(lo DATE, hi DATE)) AS \"r\"",
         },
         ConvertTestCase {
             description: "RANGE of a column raises where its start is not before its end",
@@ -1123,6 +1185,12 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "more than 3660000 Days",
         },
         RefuseTestCase {
+            description: "a range literal requires a space after its comma",
+            query: "SELECT RANGE<DATE> '[2020-01-01,2020-02-01)' AS r FROM input ORDER BY ordinal",
+            expected_construct: "cast:UNKNOWN",
+            expected_reason: "is not a RANGE<DATE> BigQuery reads",
+        },
+        RefuseTestCase {
             description: "timestamp bounds ordered as text but not in UTC: 10:00 UTC is after 11:00+05:00",
             query: "SELECT RANGE<TIMESTAMP> '[2020-01-01 10:00:00+00, 2020-01-01 11:00:00+05:00)' AS r FROM input ORDER BY ordinal",
             expected_construct: "cast:UNKNOWN",
@@ -1228,6 +1296,18 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             description: "the scaler cannot silently discard a partition",
             query: "SELECT ML.MIN_MAX_SCALER(x1) OVER (PARTITION BY x1) AS r FROM input",
             expected_construct: "fn:ML.MIN_MAX_SCALER",
+            expected_reason: "qualified window call",
+        },
+        RefuseTestCase {
+            description: "a derived input has no proven upper bound for discrete quartiles",
+            query: ", expanded AS (SELECT x1 FROM input UNION ALL SELECT x1 FROM input) SELECT ML.ROBUST_SCALER(x1) OVER () AS r FROM expanded",
+            expected_construct: "fn:ML.ROBUST_SCALER",
+            expected_reason: "allow estimate",
+        },
+        RefuseTestCase {
+            description: "a third quantile bucket needs additional boundaries",
+            query: "SELECT ML.QUANTILE_BUCKETIZE(x1, 3) OVER () AS r FROM input",
+            expected_construct: "fn:ML.QUANTILE_BUCKETIZE",
             expected_reason: "qualified window call",
         },
         RefuseTestCase {

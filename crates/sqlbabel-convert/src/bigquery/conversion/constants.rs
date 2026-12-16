@@ -140,6 +140,10 @@ pub const ML_QUALIFIER: &str = "ML";
 pub const LABEL_ENCODER: &str = "LABEL_ENCODER";
 /// The encoder counting each distinct token once per row.
 pub const MULTI_HOT_ENCODER: &str = "MULTI_HOT_ENCODER";
+/// The encoder returning counts in vocabulary order.
+pub const ML_BAG_OF_WORDS: &str = "BAG_OF_WORDS";
+/// Largest literal input checked against BigQuery's discrete quartiles.
+pub const SMALL_QUANTILE_ROWS: usize = 64;
 /// The prefix of the functions that return NULL instead of raising.
 pub const SAFE_PREFIX: &str = "SAFE_";
 /// The syntax key of a refused CAST of a number to STRING with a FORMAT clause.
@@ -315,6 +319,11 @@ pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
 pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
 /// Explicit permission to substitute exact aggregates for sketch estimates.
 pub const ESTIMATE: &str = "estimate";
+/// Accept WKT text in place of a spherical type in the final result.
+pub const GEOGRAPHY_AS_TEXT: &str = "geography_as_text";
+/// Bounds of coordinates that need no wrapping or pole adjustment.
+pub const LONGITUDE_LIMIT: i32 = 180;
+pub const LATITUDE_LIMIT: i32 = 90;
 /// Explicit permission to use DuckDB's own accumulation order for floating results.
 pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
 /// A running average may round even when the sum itself is exact.

@@ -1458,6 +1458,17 @@ cases = ["cases/translation/functions/bit.bit-count.toml#t003_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.bqml.ml-bag-of-words.t001"
+form = "bq.functions.bqml.ml-bag-of-words"
+kind = "type_combination"
+target = "ARRAY<STRING>"
+note = "Rank terms by document count and combine unknown and NULL tokens in index order."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-bag-of-words.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.bqml.ml-bucketize.t001"
 form = "bq.functions.bqml.ml-bucketize"
 kind = "type_combination"
@@ -1488,6 +1499,28 @@ note = "Cross two named strings in field order, including missing and empty valu
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/bqml.ml-feature-cross.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bqml.ml-imputer.t001"
+form = "bq.functions.bqml.ml-imputer"
+kind = "type_combination"
+target = "STRING"
+note = "Fill a missing word with the greater of two equally frequent strings."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-imputer.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bqml.ml-imputer.t002"
+form = "bq.functions.bqml.ml-imputer"
+kind = "null_argument"
+target = "STRING"
+note = "Leave missing words NULL without a replacement."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-imputer.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -1587,6 +1620,28 @@ note = "Expand two signed inputs to degree two, keeping NULL products and field 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/bqml.ml-polynomial-expand.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bqml.ml-quantile-bucketize.t001"
+form = "bq.functions.bqml.ml-quantile-bucketize"
+kind = "type_combination"
+target = "INT64"
+note = "Start the second bucket at the lower median, ignoring missing values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-quantile-bucketize.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bqml.ml-robust-scaler.t001"
+form = "bq.functions.bqml.ml-robust-scaler"
+kind = "type_combination"
+target = "INT64"
+note = "Center on the lower median and divide by the discrete interquartile range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bqml.ml-robust-scaler.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -5448,6 +5503,17 @@ note = "IF(x1 = 'BigQuery', 'ok', ERROR(CONCAT('bad: ', x1))) with NULL as argum
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/debugging.error.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.geography.st-astext.t003"
+form = "bq.functions.geography.st-astext"
+kind = "type_combination"
+target = "GEOGRAPHY"
+note = "Render point coordinates at the antimeridian, poles and scientific notation boundary."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/geography.st-astext.hand.toml#h001"]
 required = true
 
 [[obligation]]

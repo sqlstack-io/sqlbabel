@@ -7,7 +7,9 @@ use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::bigquery::conversion::_helpers::expressions::dispatch::{coerced, expression};
+use crate::bigquery::conversion::_helpers::expressions::dispatch::{
+    coerced, expression, including_geography,
+};
 use crate::bigquery::conversion::_helpers::expressions::literals::{
     boolean, bytes, float, int, numeric, text_value,
 };
@@ -177,7 +179,13 @@ fn fixed_picture(kind: BigqueryType, whole: usize, scale: usize) -> Option<Strin
 /// `CAST(x AS T)` or `SAFE_CAST(x AS T)`.
 pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, kind, &["this", "to", "format", "inferred_type"])?;
-    let target = target_type(field(node, "to"))?;
+    let to = field(node, "to");
+    let target = if to.get("data_type").and_then(Value::as_str) == Some("geography") {
+        understood(to, "data_type", &["data_type"])?;
+        BigqueryType::Geography
+    } else {
+        target_type(to)?
+    };
     if !field(node, "inferred_type").is_null() && field(node, "inferred_type") != field(node, "to")
     {
         return Err(refused(
@@ -198,6 +206,21 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             !field(node, "inferred_type").is_null(),
             site,
         );
+    }
+    if target == BigqueryType::Geography {
+        let value = including_geography(field(node, "this"), site)?;
+        if field(node, "format").is_null()
+            && matches!(
+                value.data_type,
+                BigqueryType::Geography | BigqueryType::Null
+            )
+        {
+            return cast_value(&value, target, false, (site.log, "cast:GEOGRAPHY"));
+        }
+        return Err(refused(
+            "cast",
+            "only a point or NULL can supply a GEOGRAPHY column".to_owned(),
+        ));
     }
     let value = expression(field(node, "this"), site)?;
     if !field(node, "format").is_null() {
@@ -400,7 +423,7 @@ pub(crate) fn cast_value(
     }
     if let (Some(Constant::Text(text)), Some(kind)) = (&value.constant, temporal_kind(target)) {
         return match target.range_element() {
-            Some(_) => range_literal(text, target, at),
+            Some(_) => range_literal(text, target, safe, at),
             None => temporal_literal(kind, text, at),
         };
     }

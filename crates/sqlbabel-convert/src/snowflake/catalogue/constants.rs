@@ -605,7 +605,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:MINUTE",
             "fn:SECOND",
         ],
-        conditions: "A DATE or TIMESTAMP_NTZ value under WEEK_START 0 and WEEK_OF_YEAR_POLICY 0: YEAR, QUARTER, MONTH, WEEK and WEEKISO (ISO weeks), DAY, DAYOFWEEK (Sunday 0), DAYOFWEEKISO, DAYOFYEAR, YEAROFWEEK and YEAROFWEEKISO (ISO years), EPOCH_SECOND and EPOCH_MILLISECOND (toward the past), and for timestamps EPOCH_MICROSECOND (toward the past), EPOCH_NANOSECOND, HOUR, MINUTE, SECOND and NANOSECOND; typed NUMBER(p,0) as recorded.",
+        conditions: "A DATE or TIMESTAMP_NTZ value under WEEK_START 0 and WEEK_OF_YEAR_POLICY 0: YEAR, QUARTER, MONTH, WEEK and WEEKISO (ISO weeks), DAY, DAYOFWEEK (Sunday 0), DAYOFWEEKISO, DAYOFYEAR, YEAROFWEEK and YEAROFWEEKISO (ISO years), EPOCH_SECOND and EPOCH_MILLISECOND (toward the past), and for timestamps EPOCH_MICROSECOND (toward the past), EPOCH_NANOSECOND, HOUR, MINUTE, SECOND and NANOSECOND; typed NUMBER(p,0) as recorded. EPOCH_MICROSECOND can read a canonical ISO text column cast to TIMESTAMP_NTZ(9) beyond the nanosecond range.",
         failures: &[],
     },
     RuleSpec {
@@ -1000,7 +1000,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NUMBER_TEXT_FORMAT,
         constructs: &["fn:TO_CHAR", "fn:TO_VARCHAR"],
-        conditions: "TO_CHAR or TO_VARCHAR of a NUMBER with a literal format FM, nines, one zero, a point and one or more zeros, where the NUMBER's type keeps every value, rounded, within the format's whole digits: rounded half away from zero to the format's fraction digits, at least one whole digit, a minus sign for every negative value, including one rounding to zero. FLOAT operands, other formats and formats that might overflow are not converted.",
+        conditions: "TO_CHAR or TO_VARCHAR of a NUMBER with a literal format FM, nines, one zero, a point and one or more zeros. Formats that may overflow need at most 38 digits. FLOAT uses its 16-significant-digit spelling for FM9990.0, FM990.00, FM9999990.0 and FM9999990.0000. Round half away from zero, keep the sign even for negative zero, and replace digits with # on overflow, infinity or NaN.",
         failures: &[],
     },
     RuleSpec {
@@ -1408,7 +1408,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: MEDIAN_RULE,
         constructs: &["fn:MEDIAN"],
-        conditions: "MEDIAN as an aggregate, NULLs skipped, NULL over none: the middle value or the average of the two middle values. Of NUMBER(p,s) it is NUMBER(p+3,s+3), its precision capped at 38, exact where both middles stay below 10^(12-s), as recorded; wider middles, where Snowflake's double average was recorded losing digits, raise percentile_interpolation. Scales above 12 refuse. Of FLOAT, the double average.",
+        conditions: "MEDIAN as an aggregate, NULLs skipped, NULL over none: the middle value or the average of the two middle values. Of NUMBER(p,s) it is NUMBER(p+3,s+3), its precision capped at 38, exact where both middles stay below 10^(12-s), as recorded; for NUMBER(38,0) with both middle magnitudes below 2e34, keep an odd middle exactly or average thousandths in double precision for even counts. Wider middles raise percentile_interpolation. Scales above 12 refuse. Of FLOAT, the double average.",
         failures: &[],
     },
     RuleSpec {
@@ -1513,7 +1513,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEMPORAL_TEXT_FORMAT,
         constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
-        conditions: "An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME or a TIME cast of a projected explicit clock), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
+        conditions: "An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME or a TIME cast of a projected explicit clock), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
         failures: &[],
     },
     RuleSpec {

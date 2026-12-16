@@ -7,6 +7,7 @@ pub(crate) mod collation;
 pub(crate) mod dates;
 pub(crate) mod distances;
 pub(crate) mod formats;
+pub(crate) mod geography;
 pub(crate) mod intervals;
 pub(crate) mod json;
 pub(crate) mod net;

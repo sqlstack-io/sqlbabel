@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{
-    coerced, common_type, expression, int_constant, is_null, supertype,
+    coerced, common_type, expression, including_geography, int_constant, is_null, supertype,
 };
 use crate::bigquery::conversion::_helpers::expressions::intervals::temporal_arithmetic;
 use crate::bigquery::conversion::_helpers::expressions::literals::{
@@ -762,7 +762,7 @@ pub(crate) fn not(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
 /// `x IS [NOT] NULL`, `x IS [NOT] TRUE` and `x IS [NOT] FALSE`.
 pub(crate) fn truth_test(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let test = understood(payload, kind, &["this", "not"])?;
-    let operand = expression(field(test, "this"), site)?;
+    let operand = including_geography(field(test, "this"), site)?;
     let _rule = site.log.rule(COMPARISON_RULE);
     let operand = match kind {
         "is_null" => operand,

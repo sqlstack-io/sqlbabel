@@ -136,9 +136,13 @@ fn expression_key(item: &Value, site: Site<'_>) -> Result<String, Refusal> {
     })
 }
 
-/// Refuses a FLOAT64 key: the two engines put -0.0 and 0.0 in one group but keep a different one of them.
+/// Reject keys whose equality or representative value the conversion cannot preserve.
 pub(crate) fn keyable(data_type: BigqueryType) -> Result<(), Refusal> {
     match data_type {
+        BigqueryType::Geography => Err(outside(
+            "expression",
+            "BigQuery does not compare GEOGRAPHY keys; use ST_ASTEXT to compare text explicitly".to_owned(),
+        )),
         BigqueryType::Float64 => Err(outside(
             "group_by",
             "a FLOAT64 key keeps -0.0 or 0.0 as the first row of its group has it, which DuckDB does not".to_owned(),
