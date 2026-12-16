@@ -35,7 +35,9 @@ use crate::snowflake::conversion::_helpers::expressions::conditionals::{
     decode, div0, null_if_zero, nvl2, zero_if_null,
 };
 use crate::snowflake::conversion::_helpers::expressions::encodings::encoding;
-use crate::snowflake::conversion::_helpers::expressions::geometry::geometry_reader;
+use crate::snowflake::conversion::_helpers::expressions::geometry::{
+    geometry_reader, planar_relation,
+};
 use crate::snowflake::conversion::_helpers::expressions::hashing::hash_call;
 use crate::snowflake::conversion::_helpers::expressions::lambdas::{lambda_call, reduce_call};
 use crate::snowflake::conversion::_helpers::expressions::numeric_functions::{
@@ -327,7 +329,17 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             &construct,
             site.context,
         ),
-        ("ST_ASWKT" | "ST_SRID", [value]) => geometry_reader(&name, value, &construct, site),
+        (
+            "ST_ASWKT" | "ST_ASTEXT" | "ST_ASEWKT" | "ST_SRID" | "ST_ISVALID" | "ST_X" | "ST_Y"
+            | "ST_XMIN" | "ST_YMIN" | "ST_XMAX" | "ST_YMAX" | "ST_AREA" | "ST_LENGTH"
+            | "ST_PERIMETER",
+            [value],
+        ) => geometry_reader(&name, value, &construct, site),
+        (
+            "ST_CONTAINS" | "ST_WITHIN" | "ST_COVERS" | "ST_COVEREDBY" | "ST_DISJOINT"
+            | "ST_INTERSECTS" | "ST_DISTANCE" | "ST_AZIMUTH",
+            [left, right],
+        ) => planar_relation(&name, (left, right), &construct, site),
         ("ZEROIFNULL", parts) => zero_if_null(parts, &construct, site),
         ("DIV0", parts) => div0(parts, false, &construct, site),
         ("DIV0NULL", parts) => div0(parts, true, &construct, site),
