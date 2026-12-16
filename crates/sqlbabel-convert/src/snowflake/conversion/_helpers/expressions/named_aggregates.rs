@@ -36,9 +36,10 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_value;
 use crate::snowflake::conversion::constants::{
-    ANY_VALUE_NAME, MAX_BY_FUNCTION, MEDIAN_EXACT_DIGITS, MEDIAN_EXTRA_DIGITS, MEDIAN_RULE,
-    MODE_RULE, MULTI_COUNT, NAMED_AGGREGATE_NAMES, NAMED_AGGREGATES, OBJECT_AGG_VALUE_PAIR,
-    TO_VARIANT_RULE, VALUE_AT_EXTREME_KEY, WINDOWED_NAMED_AGGREGATES,
+    ANY_VALUE_NAME, BIT_FLOAT_PRECISION, BITXOR_AGG_NAME, MAX_BY_FUNCTION, MEDIAN_EXACT_DIGITS,
+    MEDIAN_EXTRA_DIGITS, MEDIAN_RULE, MODE_RULE, MULTI_COUNT, NAMED_AGGREGATE_NAMES,
+    NAMED_AGGREGATES, OBJECT_AGG_VALUE_PAIR, TO_VARIANT_RULE, VALUE_AT_EXTREME_KEY,
+    WINDOWED_NAMED_AGGREGATES,
 };
 use sqlbabel_policy::policy::constants::{
     ANY_VALUE_CHOICE, ANY_VALUE_FLOAT_ZERO, MODE_OF_NO_ROWS, MODE_TIES, PERCENTILE_INTERPOLATION,
@@ -62,7 +63,12 @@ pub(crate) fn named_aggregate(
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["name", "args", SET_QUANTIFIER], &construct)?;
     let distinct = is_distinct(payload);
-    if distinct != (name == MULTI_COUNT) && !is_statistic(name) && name != ANY_VALUE_NAME {
+    let distinct_xor = distinct && name == BITXOR_AGG_NAME && window.is_none();
+    if distinct != (name == MULTI_COUNT)
+        && !is_statistic(name)
+        && name != ANY_VALUE_NAME
+        && !distinct_xor
+    {
         return Err(refuse(format!(
             "{name} with or without DISTINCT as written"
         )));
@@ -134,9 +140,24 @@ pub(crate) fn named_aggregate(
             };
             Ok(Emitted::new(sql, SnowflakeType::Boolean))
         }
-        ("BITAND_AGG" | "BITOR_AGG" | "BITXOR_AGG", [value]) => {
-            let SnowflakeType::Number { precision, scale } = value.data_type else {
-                return Err(refuse(format!("{name} of {}", value.data_type)));
+        ("BITAND_AGG" | "BITOR_AGG" | BITXOR_AGG_NAME, [value]) => {
+            let (operand, precision) = match value.data_type {
+                SnowflakeType::Number { precision, scale } if !distinct || scale == 0 => {
+                    (value.sql.clone(), (precision - scale).max(1))
+                }
+                SnowflakeType::Float if !distinct => {
+                    let unsupported = raised(
+                        "Bit aggregate requires a single-digit FLOAT away from a rounding tie",
+                    );
+                    (
+                        format!(
+                            "list_transform([{}], lambda x: CASE WHEN x IS NULL OR (abs(x) < 10 AND abs(x - trunc(x)) <> 0.5) THEN round(x) ELSE {unsupported} END)[1]",
+                            value.sql
+                        ),
+                        BIT_FLOAT_PRECISION,
+                    )
+                }
+                other => return Err(refuse(format!("{name} of {other}"))),
             };
             let function = match name {
                 "BITAND_AGG" => "bit_and",
@@ -144,10 +165,11 @@ pub(crate) fn named_aggregate(
                 _ => "bit_xor",
             };
             let result = SnowflakeType::Number {
-                precision: (precision - scale).max(1),
+                precision,
                 scale: 0,
             };
-            let sql = format!("{function}(CAST({} AS HUGEINT)){over}", value.sql);
+            let quantifier = if distinct { "DISTINCT " } else { "" };
+            let sql = format!("{function}({quantifier}CAST({operand} AS HUGEINT)){over}");
             Ok(Emitted::new(
                 cast(&sql, result, log).map_err(refuse)?,
                 result,

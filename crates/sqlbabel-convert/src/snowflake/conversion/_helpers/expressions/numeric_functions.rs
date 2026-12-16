@@ -10,12 +10,12 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
     ARGUMENT_OUT_OF_RANGE, INVALID_BUCKET, INVALID_FLOAT_OPERATION, INVALID_POWER,
-    SQUARE_ROOT_OF_NEGATIVE,
+    SQUARE_ROOT_OF_NEGATIVE, UNEQUAL_BINARY_LENGTHS,
 };
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
+use sqlbabel_semantics::snowflake::typing::constants::{MAX_PRECISION, TEXT_AS_NUMBER};
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, number_literal_text};
@@ -29,10 +29,11 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 
 use crate::snowflake::conversion::constants::{
-    BITMAP_WIDTH, BITWISE, BOOL_SCALAR, BUCKET_RULE, FACTORIAL_PRECISION, FACTORIAL_RULE,
-    FLOAT_MATH, HALF_AWAY_FROM_ZERO, HALF_TO_EVEN, LN_NAME, LOGARITHM, NULL_BUCKET_PRECISION,
-    NUMERIC_FUNCTION, POSITION_PRECISION, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS,
-    ROUNDING, SIGN_RULE, SQRT_NAME, VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
+    BITMAP_WIDTH, BITOR_NAME, BITSHIFTLEFT_NAME, BITWISE, BOOL_SCALAR, BUCKET_RULE,
+    FACTORIAL_PRECISION, FACTORIAL_RULE, FLOAT_MATH, HALF_AWAY_FROM_ZERO, HALF_TO_EVEN, LN_NAME,
+    LOGARITHM, NULL_BUCKET_PRECISION, NUMERIC_FUNCTION, PAD_LEFT, POSITION_PRECISION, POWER_RULE,
+    ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING, SIGN_RULE, SQRT_NAME,
+    VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
 };
 use sqlbabel_policy::policy::constants::{CBRT_ROUNDING, NUMERIC_RANGE};
 
@@ -488,16 +489,21 @@ pub(crate) fn bit_position(
                 SnowflakeType::Binary,
             ));
         }
-        ("BITSHIFTRIGHT", [x, y]) if x.data_type == SnowflakeType::Binary => {
+        ("BITSHIFTRIGHT" | BITSHIFTLEFT_NAME, [x, y]) if x.data_type == SnowflakeType::Binary => {
             let Some(Literal::Number(n)) = &y.literal else {
                 return Err(refuse("binary shift needs a constant integer".to_owned()));
             };
             let shift = n
                 .parse::<u16>()
                 .map_err(|_| refuse("binary shift outside the supported range".to_owned()))?;
+            let operator = if name == BITSHIFTLEFT_NAME {
+                "<<"
+            } else {
+                ">>"
+            };
             return Ok(Emitted::new(
                 format!(
-                    "list_transform([{}], lambda b: CASE WHEN octet_length(b) = 0 THEN b ELSE (b::BIT >> {shift})::BLOB END)[1]",
+                    "list_transform([{}], lambda b: CASE WHEN octet_length(b) = 0 THEN b ELSE (b::BIT {operator} {shift})::BLOB END)[1]",
                     x.sql
                 ),
                 SnowflakeType::Binary,
@@ -557,7 +563,44 @@ pub(crate) fn bit_position(
     ))
 }
 
-/// BITAND, BITOR and BITXOR of integer NUMBERs, as 128-bit two's complement.
+fn combine_bits(name: &str, left: &str, right: &str) -> String {
+    match name {
+        "BITAND" => format!("({left} & {right})"),
+        BITOR_NAME => format!("({left} | {right})"),
+        _ => format!("xor({left}, {right})"),
+    }
+}
+
+/// Padding extends the shorter byte string with whole zero bytes before combining bits.
+fn binary_pair(name: &str, left: &str, right: &str, pad: Option<&str>) -> Emitted {
+    let mismatch = raised(&tagged_message(
+        UNEQUAL_BINARY_LENGTHS,
+        "Binary lengths differ",
+    ));
+    let (guard, a, b) = match pad {
+        Some(side) => {
+            let fill = if side == PAD_LEFT { "lpad" } else { "rpad" };
+            let padded = |i| {
+                format!("unhex({fill}(p[{i}], greatest(len(p[1]),len(p[2]))::INTEGER, '0'))::BIT")
+            };
+            (String::new(), padded(1), padded(2))
+        }
+        None => (
+            format!("WHEN len(p[1]) <> len(p[2]) THEN {mismatch}"),
+            "unhex(p[1])::BIT".to_owned(),
+            "unhex(p[2])::BIT".to_owned(),
+        ),
+    };
+    let combined = combine_bits(name, &a, &b);
+    Emitted::new(
+        format!(
+            "list_transform([row(hex({left}),hex({right}))], lambda p: CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL {guard} WHEN p[1] = '' AND p[2] = '' THEN ''::BLOB ELSE {combined}::BLOB END)[1]"
+        ),
+        SnowflakeType::Binary,
+    )
+}
+
+/// BITAND, BITOR and BITXOR combine byte strings or signed integers.
 pub(crate) fn bitwise(
     name: &str,
     arguments: &[Value],
@@ -566,36 +609,54 @@ pub(crate) fn bitwise(
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(BITWISE);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
-    let [left, right] = arguments else {
+    let [left, right, rest @ ..] = arguments else {
         return Err(refuse(format!("{name} with these arguments")));
     };
+    let left = convert_expression(left, site)?;
+    let right = convert_expression(right, site)?;
+    if left.data_type == SnowflakeType::Binary && right.data_type == SnowflakeType::Binary {
+        let side = match rest {
+            [] => None,
+            [pad] => match convert_expression(pad, site)?.literal {
+                Some(Literal::Text(side)) if matches!(side.as_str(), PAD_LEFT | "RIGHT") => {
+                    Some(side)
+                }
+                _ => return Err(refuse("expected LEFT or RIGHT padding".to_owned())),
+            },
+            _ => return Err(refuse(format!("{name} with these arguments"))),
+        };
+        return Ok(binary_pair(name, &left.sql, &right.sql, side.as_deref()));
+    }
+    if !rest.is_empty() {
+        return Err(refuse("only binary operands accept padding".to_owned()));
+    }
     let mut integers: Vec<String> = Vec::with_capacity(2);
     let mut widest: u8 = 1;
-    for argument in [left, right] {
-        let operand = convert_expression(argument, site)?;
+    for operand in [left, right] {
         match operand.data_type {
-            SnowflakeType::Number {
-                scale: 0,
-                precision,
-            } => {
-                widest = widest.max(precision);
+            SnowflakeType::Number { scale, precision } => {
+                widest = widest.max(precision - scale);
                 integers.push(format!("CAST({} AS HUGEINT)", operand.sql));
+            }
+            SnowflakeType::Varchar if operand.literal.is_none() => {
+                let value = cast_to(&operand, "NUMBER(18,5)", false, (site.context, construct))
+                    .map_err(refuse)?;
+                if let SnowflakeType::Number { precision, scale } = TEXT_AS_NUMBER {
+                    widest = widest.max(if name == BITOR_NAME {
+                        precision
+                    } else {
+                        precision - scale
+                    });
+                }
+                integers.push(format!("CAST({value} AS HUGEINT)"));
             }
             SnowflakeType::Null => integers.push(format!("CAST({} AS HUGEINT)", operand.sql)),
             other => return Err(refuse(format!("{name} of {other}"))),
         }
     }
-    let symbol = match name {
-        "BITAND" => "&",
-        "BITOR" => "|",
-        _ => "xor",
-    };
-    let combined = match symbol {
-        "xor" => format!("xor({}, {})", integers[0], integers[1]),
-        _ => format!("({} {symbol} {})", integers[0], integers[1]),
-    };
+    let combined = combine_bits(name, &integers[0], &integers[1]);
     let widened = match name {
-        "BITOR" => (widest + 1).min(MAX_PRECISION),
+        BITOR_NAME => (widest + 1).min(MAX_PRECISION),
         _ => widest,
     };
     let result = SnowflakeType::Number {

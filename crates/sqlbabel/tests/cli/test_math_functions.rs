@@ -5,6 +5,16 @@ use crate::test_types::{ChainValueTestCase, RunErrorTestCase, ValueTestCase};
 fn given_snowflake_math_boundaries_when_running_then_values_match_the_recordings() {
     let test_cases = [
         ChainValueTestCase {
+            description: "right padding extends the shorter first operand by a whole zero byte",
+            sql: "SELECT (BITXOR(TO_BINARY('0F'), TO_BINARY('FF01'), 'RIGHT') = TO_BINARY('F001'))::VARCHAR AS r",
+            expected_value: "true",
+        },
+        ChainValueTestCase {
+            description: "a repeated integer contributes once to distinct XOR",
+            sql: "SELECT BITXOR_AGG(DISTINCT v)::VARCHAR AS r FROM VALUES (3),(3),(5) AS t(v)",
+            expected_value: "6",
+        },
+        ChainValueTestCase {
             description: "L1 distance widens before subtracting opposite signed INT endpoints",
             sql: "SELECT VECTOR_L1_DISTANCE(PARSE_JSON('[-2147483648,2]')::ARRAY::VECTOR(INT,2), PARSE_JSON('[2147483647,-3]')::ARRAY::VECTOR(INT,2))::VARCHAR AS r",
             expected_value: "4294967300",
@@ -82,6 +92,11 @@ fn given_a_literal_scale_beyond_the_known_precision_when_converting_then_it_refu
 #[test]
 fn given_snowflake_math_inputs_outside_the_domain_when_running_then_the_recorded_error_is_raised() {
     let test_cases = [
+        RunErrorTestCase {
+            description: "the FLOAT recording does not settle ties",
+            sql: "SELECT BITAND_AGG(v::FLOAT) AS r FROM VALUES (2.5),(3) AS t(v)",
+            expected_mention: "away from a rounding tie",
+        },
         RunErrorTestCase {
             description: "LOG rejects a base of one",
             sql: "SELECT LOG(1, 8) AS r",

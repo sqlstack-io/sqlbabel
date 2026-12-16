@@ -416,12 +416,22 @@ pub const FACTORIAL_RULE: &str = "rule.factorial";
 pub(crate) const FACTORIAL_PRECISION: u8 = 37;
 /// Numbered equal-width intervals with overflow buckets on either side.
 pub const BUCKET_RULE: &str = "rule.width_bucket";
+/// Bit aggregate with distinct integer semantics.
+pub(crate) const BITXOR_AGG_NAME: &str = "BITXOR_AGG";
+/// Binary left shift function.
+pub(crate) const BITSHIFTLEFT_NAME: &str = "BITSHIFTLEFT";
+/// Bitwise function that widens the output by one digit.
+pub(crate) const BITOR_NAME: &str = "BITOR";
+/// Pad the high end of the byte string.
+pub(crate) const PAD_LEFT: &str = "LEFT";
 /// BITAND, BITOR and BITXOR.
 pub const BITWISE: &str = "rule.bitwise";
 /// Boolean functions round before testing for zero, unlike their aggregate counterparts.
 pub const BOOL_SCALAR: &str = "rule.boolean_scalar";
 /// Positions per Snowflake bitmap bucket.
 pub(crate) const BITMAP_WIDTH: i32 = 32_768;
+/// Result precision recorded for bit aggregates of single-digit FLOAT inputs.
+pub(crate) const BIT_FLOAT_PRECISION: u8 = 2;
 /// Precision of the relative position in a bitmap.
 pub(crate) const POSITION_PRECISION: u8 = 5;
 /// Precision Snowflake reports for BITMAP_ABSOLUTE_POSITION with a literal NULL bucket.
