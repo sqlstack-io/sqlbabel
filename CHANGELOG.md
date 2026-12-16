@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.90.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.89.0...v0.90.0) (2026-12-16)
+
+
+### Features
+
+* **bigquery:** convert categorical encoders, paired features and term counts ([#748](https://github.com/sqlstack-io/sqlbabel/issues/748)) ([107bb21](https://github.com/sqlstack-io/sqlbabel/commit/107bb21224f1d104a77a29db76a86edd04e7cb23))
+* **snowflake:** keep explicit timestamp offsets through a simple CTE ([#746](https://github.com/sqlstack-io/sqlbabel/issues/746)) ([76dc92d](https://github.com/sqlstack-io/sqlbabel/commit/76dc92dc530fc675fc25d7710c09ad4b39fd567b))
+
+
+### Bug Fixes
+
+* explain nullable NOT IN refusals and check strict replay outcomes ([#749](https://github.com/sqlstack-io/sqlbabel/issues/749)) ([72d6bfa](https://github.com/sqlstack-io/sqlbabel/commit/72d6bfa8b6498388755bd46f3813028680cb6759))
+
 ## [0.89.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.88.0...v0.89.0) (2026-12-15)
 
 
