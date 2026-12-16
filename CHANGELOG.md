@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.96.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.95.0...v0.96.0) (2026-12-16)
+
+
+### Features
+
+* **snowflake:** translate 55 aggregate metrics and 30 binary forms ([#773](https://github.com/sqlstack-io/sqlbabel/issues/773)) ([cb2f7a3](https://github.com/sqlstack-io/sqlbabel/commit/cb2f7a3f2e9df133d0cfb234621e2d221104b675))
+
 ## [0.95.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.94.0...v0.95.0) (2026-12-16)
 
 
