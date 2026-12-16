@@ -36,6 +36,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
+            description: "the conversion does not implement single precision",
+            query: "SELECT CAST(NULL AS FLOAT) AS r",
+            expected_reason: "no Databricks conversion for this DuckDB float cast",
+        },
+        RefuseTestCase {
+            description: "the decimal limit belongs to the conversion rule",
+            query: "SELECT 0.0000000001 AS r",
+            expected_reason: "no exact Databricks conversion for numeric literal",
+        },
+        RefuseTestCase {
             description: "a large integer must not round silently in a comparison",
             query: "SELECT 9007199254740993 = CAST(9007199254740992 AS DOUBLE) AS r",
             expected_reason: "no shared comparison type",

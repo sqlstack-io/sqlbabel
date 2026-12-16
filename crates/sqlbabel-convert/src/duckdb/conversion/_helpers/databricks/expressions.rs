@@ -58,7 +58,15 @@ pub(super) fn expression(
             let _rule = log.rule(CAST_RULE);
             let cast = understood(payload, kind, &["this", "to"])?;
             let (sql, source) = emit(field(cast, "this"))?;
-            let target = target_type(field(cast, "to"))?;
+            let to = field(cast, "to");
+            let target = target_type(to).map_err(|mut failure| {
+                let kind = to
+                    .get("data_type")
+                    .and_then(Value::as_str)
+                    .unwrap_or("unknown");
+                failure.reason = format!("no Databricks conversion for this DuckDB {kind} cast");
+                failure
+            })?;
             let spelling = cast_type(source, target)?;
             Ok((format!("CAST({sql} AS {spelling})"), target))
         }
@@ -200,7 +208,10 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
             Ok((format!("'{text}'"), DuckdbType::Varchar))
         }
         Some("number") => {
-            let value = number(text, negative)?;
+            let value = number(text, negative).map_err(|mut failure| {
+                failure.reason = format!("no exact Databricks conversion for numeric literal `{text}`: expected a signed 64-bit integer or a decimal with at most 29 whole and 9 fractional digits");
+                failure
+            })?;
             let sql = match (value.constant, value.data_type) {
                 (Some(Constant::Int(n)), DuckdbType::INTEGER) => format!("CAST('{n}' AS INT)"),
                 (Some(Constant::Int(n)), DuckdbType::BIGINT) => format!("CAST('{n}' AS BIGINT)"),
