@@ -327,7 +327,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             &construct,
             site.context,
         ),
-        ("ST_ASWKT" | "ST_SRID", [value]) => geometry_reader(&name, value, &construct, site),
+        ("ST_ASWKT" | "ST_SRID" | "ST_ISVALID", [value]) => {
+            geometry_reader(&name, value, &construct, site)
+        }
         ("ZEROIFNULL", parts) => zero_if_null(parts, &construct, site),
         ("DIV0", parts) => div0(parts, false, &construct, site),
         ("DIV0NULL", parts) => div0(parts, true, &construct, site),

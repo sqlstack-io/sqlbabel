@@ -2,6 +2,30 @@ use crate::helpers::{converted_first_value, databricks_column};
 use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
 
 #[test]
+fn given_planar_quadrilaterals_when_testing_validity_then_only_crossings_are_invalid() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a concave ring has one reflex vertex without crossing itself",
+            sql: "SELECT ST_ISVALID(ST_GEOMFROMWKT('POLYGON((0 0,0 2,1 1,4 0,0 0))', TRUE))::VARCHAR AS r",
+            expected_value: "true",
+        },
+        ChainValueTestCase {
+            description: "the closing edge crosses the second edge",
+            sql: "SELECT ST_ISVALID(ST_GEOMFROMWKT('POLYGON((0 0,0 4,4 0,4 4,0 0))', 3857, TRUE))::VARCHAR AS r",
+            expected_value: "false",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_snowflake_ewkb_when_reading_the_srid_then_all_four_bytes_survive() {
     let test_cases = [
         ChainValueTestCase {

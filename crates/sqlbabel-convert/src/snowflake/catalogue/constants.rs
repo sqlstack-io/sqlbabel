@@ -1118,6 +1118,7 @@ pub const RULES: &[RuleSpec] = &[
         id: GEOMETRY_READER,
         constructs: &[
             "fn:ST_ASWKT",
+            "fn:ST_ISVALID",
             "fn:ST_SRID",
             "fn:ST_GEOMETRYFROMWKT",
             "fn:ST_GEOMETRYFROMEWKT",
@@ -1130,7 +1131,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:ST_GEOMFROMWKB",
             "fn:ST_GEOMFROMEWKB",
         ],
-        conditions: "Read WKT, SRID or nullness from planar points and lines in text or little-endian hex points, with integer coordinates. Accepts embedded SRIDs or a nonnegative literal SRID, raising on conflicts and unsupported shapes.",
+        conditions: "Read WKT, validity, SRID or nullness from planar points and lines in text or little-endian points in hex or binary, with integer coordinates. With allow_invalid TRUE, also read single-ring quadrilaterals in WKT or little-endian WKB. Validity requires a closed ring with no collinear triple. Accepts embedded SRIDs or a nonnegative literal SRID, raising on conflicts and unsupported shapes.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[INVALID_WKT, INVALID_WKB],
