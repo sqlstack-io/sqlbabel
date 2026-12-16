@@ -91,6 +91,13 @@ def run_with_setup(*, session: WarehouseSession, case: PendingCase) -> Statement
             return _refused(
                 f"{reference}: setup statement {number} failed, so its query was not run: {error}"
             )
+    if case.effect is not None:
+        probes: tuple[str, ...] = case.effect.probes
+        before: list[StatementResult] = _read_probes(session=session, probes=probes)
+        for statement in case.effect.statements:
+            session.execute(statement)
+        after: list[StatementResult] = _read_probes(session=session, probes=probes)
+        return StatementResult(None, (), None, None, probes=tuple(zip(before, after, strict=True)))
     failure: str | None = compile_failure(session=session, case=case)
     if failure is not None:
         return _refused(
@@ -98,6 +105,16 @@ def run_with_setup(*, session: WarehouseSession, case: PendingCase) -> Statement
             "declare `compile_error = true` on a case recording the refusal"
         )
     return _run_one(session=session, case=case)
+
+
+def _read_probes(*, session: WarehouseSession, probes: tuple[str, ...]) -> list[StatementResult]:
+    readings: list[StatementResult] = []
+    for probe in probes:
+        reading: StatementResult = session.run_one(statement=probe)
+        if reading.table is None or reading.failure is not None or reading.refusal is not None:
+            raise RecorderError("effect probe did not return recordable rows")
+        readings.append(reading)
+    return readings
 
 
 def _refused(reason: str) -> StatementResult:

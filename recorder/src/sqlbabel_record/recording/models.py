@@ -8,6 +8,15 @@ import pyarrow as pa
 
 
 @dataclass(frozen=True)
+class PendingEffect:
+    """Statements bracketed by the same ordered probes in one isolated session."""
+
+    statements: tuple[str, ...]
+    probes: tuple[str, ...]
+    parts: dict[str, str]
+
+
+@dataclass(frozen=True)
 class PendingCase:
     """One case to record, as `sqlbabel pending` writes it."""
 
@@ -23,6 +32,7 @@ class PendingCase:
     pinned_parameters: tuple[tuple[str, bool | int | str], ...] = ()
     compile_error: bool = False
     expected_error: bool = False
+    effect: PendingEffect | None = None
 
     def recording_parameters(self) -> tuple[tuple[str, bool | int | str], ...]:
         """The pinned and case parameters the recording session sets, sorted by name."""
@@ -63,6 +73,7 @@ class StatementResult:
     table: pa.Table | None
     failure: WarehouseFailure | None
     refusal: str | None = None
+    probes: tuple[tuple[StatementResult, StatementResult], ...] = ()
 
 
 @dataclass(frozen=True)
