@@ -131,6 +131,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
+            description: "a null separator defaults to a comma only in DuckDB",
+            query: "SELECT array_to_string([1,2], NULL::VARCHAR) AS v",
+            expected_reason: "string literal separator",
+        },
+        RefuseTestCase {
+            description: "a constant branch can also yield a null separator",
+            query: "SELECT array_to_string([1,2], CASE WHEN true THEN NULL::VARCHAR ELSE 'x' END) AS v",
+            expected_reason: "string literal separator",
+        },
+        RefuseTestCase {
+            description: "DuckDB cannot bind a separator supplied by the input rows",
+            query: "SELECT array_to_string([1,2],s) AS v FROM (VALUES ('+'),('-')) t(s)",
+            expected_reason: "string literal separator",
+        },
+        RefuseTestCase {
             description: "the target cannot choose a common branch type on DuckDB's behalf",
             query: "SELECT CASE WHEN true THEN 1 ELSE 'x' END AS n",
             expected_reason: "CASE branches need a shared type",

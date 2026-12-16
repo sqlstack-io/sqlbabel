@@ -42,6 +42,17 @@ pub(super) fn call(
     if let Some(value) = temporal_call(&name, raw, columns, log)? {
         return Ok(value);
     }
+    if let ("array_to_string", [_, separator]) = (name.as_str(), raw)
+        && !matches!(
+            separator["literal"]["literal_type"].as_str(),
+            Some("string")
+        )
+    {
+        return Err(refused_function(
+            &name,
+            "array_to_string requires a string literal separator for Databricks".to_owned(),
+        ));
+    }
     let args = raw
         .iter()
         .map(|arg| expression(arg, columns, log))
