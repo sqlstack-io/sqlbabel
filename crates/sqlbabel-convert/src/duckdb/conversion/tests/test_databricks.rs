@@ -17,6 +17,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT CAST(RANK() OVER (ORDER BY `x` ASC NULLS LAST) AS BIGINT) AS `r` FROM VALUES (CAST('1' AS INT)), (CAST('1' AS INT)) AS `v` (`x`)",
         },
         ConvertTestCase {
+            description: "a date computed in a CTE can cross into the first century BCE",
+            query: "WITH t AS (SELECT date_add(DATE '0001-01-01', INTERVAL '-1 day') AS d) SELECT era(d) AS e, century(d) AS c, millennium(d) AS m, yearweek(d) AS w FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMPADD(MICROSECOND, ARRAY(0L, -1L, 0L)[2], TIMESTAMPADD(DAY, ARRAY(0L, -1L, 0L)[1], TIMESTAMPADD(MONTH, ARRAY(0L, -1L, 0L)[0], DATE '0001-01-01'))) AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(YEAR(`d`) > 0 AS BIGINT) AS `e`, CAST(IF(YEAR(`d`) > 0, ((YEAR(`d`) - 1) DIV 100) + 1, (YEAR(`d`) DIV 100) - 1) AS BIGINT) AS `c`, CAST(IF(YEAR(`d`) > 0, ((YEAR(`d`) - 1) DIV 1000) + 1, (YEAR(`d`) DIV 1000) - 1) AS BIGINT) AS `m`, CAST(EXTRACT(YEAROFWEEK FROM `d`) * 100 + IF(EXTRACT(YEAROFWEEK FROM `d`) > 0, 1, -1) * WEEKOFYEAR(`d`) AS BIGINT) AS `w` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the end of the day is distinct from midnight",
             query: "SELECT hour(TIME '24:00:00') AS n",
             expected_sql: "SELECT CAST(86400000000L DIV 3600000000L AS BIGINT) AS `n`",

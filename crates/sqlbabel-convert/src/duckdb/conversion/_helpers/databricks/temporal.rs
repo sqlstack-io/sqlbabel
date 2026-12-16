@@ -271,16 +271,20 @@ fn part(name: &str, (sql, ty): Scalar) -> Result<Scalar, Refusal> {
         "week" => long(format!("WEEKOFYEAR({sql})")),
         "isoyear" => long(format!("EXTRACT(YEAROFWEEK FROM {sql})")),
         "yearweek" => long(format!(
-            "EXTRACT(YEAROFWEEK FROM {sql}) * 100 + WEEKOFYEAR({sql})"
+            "EXTRACT(YEAROFWEEK FROM {sql}) * 100 + IF(EXTRACT(YEAROFWEEK FROM {sql}) > 0, 1, -1) * WEEKOFYEAR({sql})"
         )),
         "last_day" => (format!("LAST_DAY({sql})"), Date),
         "days_in_month" => long(format!("DAY(LAST_DAY({sql}))")),
         "dayname" => (format!("DATE_FORMAT({sql}, 'EEEE')"), Varchar),
         "monthname" => (format!("DATE_FORMAT({sql}, 'MMMM')"), Varchar),
         "decade" => long(format!("YEAR({sql}) DIV 10")),
-        "century" => long(format!("((YEAR({sql}) - 1) DIV 100) + 1")),
-        "millennium" => long(format!("((YEAR({sql}) - 1) DIV 1000) + 1")),
-        "era" => long(format!("IF({sql} IS NULL, NULL, 1)")),
+        "century" | "millennium" => {
+            let width = if matches!(name, "century") { 100 } else { 1000 };
+            long(format!(
+                "IF(YEAR({sql}) > 0, ((YEAR({sql}) - 1) DIV {width}) + 1, (YEAR({sql}) DIV {width}) - 1)"
+            ))
+        }
+        "era" => long(format!("YEAR({sql}) > 0")),
         "timezone" | "timezone_hour" | "timezone_minute" => {
             long(format!("IF({sql} IS NULL, NULL, 0)"))
         }
