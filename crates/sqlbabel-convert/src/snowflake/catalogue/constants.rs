@@ -1416,7 +1416,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_ORDER_KEY,
         constructs: &["node:ordered", "fn:MIN_BY", "fn:MAX_BY"],
-        conditions: "A JSON-held VARIANT as a sort key in ARRAY_SORT's order of kinds: booleans (false first), numbers by value (whole numbers exactly), strings by bytes, then JSON null, SQL NULL placed as for other keys, as recorded. Objects, arrays and fractional numbers beyond 2^53 raise array_sort_order.",
+        conditions: "A DATE converted directly to VARIANT sorts as a DATE. Other JSON-held VARIANT keys use ARRAY_SORT's order of kinds: booleans (false first), numbers by value (whole numbers exactly), strings by bytes, then JSON null, SQL NULL placed as for other keys, as recorded. Objects, arrays and fractional numbers beyond 2^53 raise array_sort_order.",
         failures: &[],
     },
     RuleSpec {

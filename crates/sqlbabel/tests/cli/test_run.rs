@@ -17,6 +17,32 @@ const ORDERED: &str = "SELECT id, amount * 2 AS doubled FROM raw.shop.orders ORD
 const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
 
 #[test]
+fn given_variant_dates_when_ordering_then_date_keys_keep_their_type() {
+    let test_cases = [
+        ValueTestCase {
+            description: "MAX_BY skips a SQL NULL date",
+            sql: "SELECT MAX_BY(v,TO_VARIANT(d::DATE)) AS a FROM VALUES \
+                  ('x','2025-01-01'), ('y',NULL), ('z','2024-12-31') AS t(v,d)",
+            expected_value: "x",
+        },
+        ValueTestCase {
+            description: "an explicit cast orders the array by date rather than by value",
+            sql: "SELECT TO_JSON(ARRAY_AGG(v) WITHIN GROUP (ORDER BY d::DATE::VARIANT)) AS a \
+                  FROM VALUES ('a','2025-01-01'), ('z','2024-12-31') AS t(v,d)",
+            expected_value: r#"["z","a"]"#,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_float_containers_when_deduplicating_then_distinct_keeps_adjacent_doubles() {
     let test_cases = [
         ValueTestCase {
