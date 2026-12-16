@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "count rows separately from non-null values within a group",
+            query: "SELECT g, count(*) AS n, count(x) AS m FROM (VALUES (1, 2), (1, NULL::INT)) t(g,x) GROUP BY g",
+            expected_sql: "SELECT `g` AS `g`, COUNT(*) AS `n`, COUNT(`x`) AS `m` FROM VALUES (CAST('1' AS INT), CAST('2' AS INT)), (CAST('1' AS INT), CAST(NULL AS INT)) AS `v` (`g`, `x`) GROUP BY `g`",
+        },
+        ConvertTestCase {
+            description: "tied values share a rank with DuckDB's null placement and integer width",
+            query: "SELECT rank() OVER (ORDER BY x) AS r FROM (VALUES (1), (1)) t(x)",
+            expected_sql: "SELECT CAST(RANK() OVER (ORDER BY `x` ASC NULLS LAST) AS BIGINT) AS `r` FROM VALUES (CAST('1' AS INT)), (CAST('1' AS INT)) AS `v` (`x`)",
+        },
+        ConvertTestCase {
             description: "the end of the day is distinct from midnight",
             query: "SELECT hour(TIME '24:00:00') AS n",
             expected_sql: "SELECT CAST(86400000000L DIV 3600000000L AS BIGINT) AS `n`",
@@ -90,6 +100,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a duplicate sort key cannot determine which row supplies the preceding value",
+            query: "WITH t AS (SELECT 1 AS k, 3 AS x UNION ALL SELECT 1 AS k, 4 AS x) SELECT lag(x) OVER (ORDER BY k) AS r FROM t",
+            expected_reason: "ordering may leave ties",
+        },
+        RefuseTestCase {
+            description: "floating-point extrema can depend on the sign of a tied zero",
+            query: "SELECT min(CAST(0 AS DOUBLE)) AS r",
+            expected_reason: "unsupported arguments to MIN",
+        },
         RefuseTestCase {
             description: "a star must not expose an internal interval array",
             query: "WITH t AS (SELECT INTERVAL 1 MONTH AS x) SELECT * FROM t",

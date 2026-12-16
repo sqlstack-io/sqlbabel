@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::aggregates::{distinct_keys, key, projection};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
 use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -18,7 +19,14 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     let select = understood(
         &node["select"],
         "select",
-        &["expressions", "with", "from", "where_clause", "order_by"],
+        &[
+            "expressions",
+            "with",
+            "from",
+            "where_clause",
+            "group_by",
+            "order_by",
+        ],
     )?;
     let mut sql = String::new();
     let mut fixture = None;
@@ -33,7 +41,8 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         };
         let cte = understood(cte, "cte", &["alias", "this"])?;
         let alias = name(field(cte, "alias"))?;
-        let (body, columns) = rows(field(cte, "this"), log)?;
+        let (body, mut columns) = rows(field(cte, "this"), log)?;
+        columns.distinct = distinct_keys(field(cte, "this"), &columns);
         sql = format!("WITH `{alias}` AS ({body}) ");
         fixture = Some((alias, columns));
     }
@@ -77,6 +86,17 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         }
         sql.push_str(&format!(" WHERE {filter}"));
     }
+    if !field(select, "group_by").is_null() {
+        let group = understood(field(select, "group_by"), "group_by", &["expressions"])?;
+        let keys = list(group, "expressions")
+            .iter()
+            .map(|item| key(item, &input))
+            .collect::<Result<Vec<_>, _>>()?;
+        if keys.is_empty() {
+            return Err(outside("group_by", "expected grouping columns".to_owned()));
+        }
+        sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
+    }
     if !field(select, "order_by").is_null() {
         let order = understood(
             field(select, "order_by"),
@@ -115,7 +135,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     Ok((sql, columns))
 }
 
-fn order_term(alias: &str, descending: bool, first: bool) -> String {
+pub(super) fn order_term(alias: &str, descending: bool, first: bool) -> String {
     let direction = if descending { "DESC" } else { "ASC" };
     let nulls = if first { "FIRST" } else { "LAST" };
     format!("`{alias}` {direction} NULLS {nulls}")
@@ -148,9 +168,9 @@ fn project(
                 ));
             }
         };
-        let (sql, ty) = if source.is_none()
-            && let Some(ty) = infinite_literal(value)?
-        {
+        let (sql, ty) = if let Some(source) = source {
+            projection(value, source, log)?
+        } else if let Some(ty) = infinite_literal(value)? {
             output.infinite.push(alias.clone());
             ("NULL".to_owned(), ty)
         } else {
