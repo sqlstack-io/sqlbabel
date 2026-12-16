@@ -299,12 +299,18 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
                 None => temporal_text((value, format), &construct, site),
             }
         }
-        ("TRY_BASE64_DECODE_BINARY", _) => Err(outside_conditions(
-            construct,
-            "decoded bytes other than as the operand of HEX_ENCODE, TO_VARCHAR with UTF-8 or \
-             SUBSTR inside them"
-                .to_owned(),
-        )),
+        (
+            "TRY_BASE64_DECODE_BINARY"
+            | "BASE64_DECODE_BINARY"
+            | "HEX_DECODE_BINARY"
+            | "TRY_HEX_DECODE_BINARY"
+            | "TO_BINARY"
+            | "TRY_TO_BINARY"
+            | "MD5_BINARY"
+            | "SHA1_BINARY"
+            | "SHA2_BINARY",
+            parts,
+        ) => super::encodings::binary_value(&name, parts, &construct, site),
         ("LPAD" | "RPAD", parts) => pad(&name, parts, &construct, site),
         ("ABS", parts) => absolute(parts, &construct, site),
         ("SIGN", parts) => sign(parts, &construct, site),

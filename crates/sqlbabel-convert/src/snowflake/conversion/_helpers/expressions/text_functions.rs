@@ -21,7 +21,9 @@ use crate::snowflake::conversion::_helpers::expressions::named_aggregates::is_na
 use crate::snowflake::conversion::_helpers::expressions::result_types::result_type;
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
 use crate::snowflake::conversion::_helpers::expressions::statistics::is_statistic;
-use crate::snowflake::conversion::_helpers::expressions::strings::text_operand;
+use crate::snowflake::conversion::_helpers::expressions::strings::{
+    same_sequence, sequence, sequence_result, text_operand,
+};
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal, resolve};
 use crate::snowflake::conversion::_helpers::support::site::Site;
@@ -71,23 +73,29 @@ pub(crate) fn pad(
             ));
         }
     };
-    let text = text_operand(text, construct, site)?;
+    let (text, binary) = sequence(text, construct, site)?;
     let length = format!(
         "CAST({} AS INTEGER)",
         integer_operand(length, construct, site)?
     );
     let filler = match filler {
-        Some(filler) => text_operand(filler, construct, site)?,
+        Some(filler) => same_sequence(filler, binary, construct, site)?,
+        None if binary => {
+            return Err(outside_conditions(
+                construct.clone(),
+                "binary padding needs a filler".to_owned(),
+            ));
+        }
         None => "' '".to_owned(),
     };
     let function = name.to_ascii_lowercase();
-    Ok(Emitted::new(
+    Ok(sequence_result(
         format!(
             "(CASE WHEN {length} <= 0 THEN (CASE WHEN {text} IS NULL OR {filler} IS NULL THEN NULL \
              ELSE '' END) WHEN {filler} = '' THEN left({text}, {length}) \
              ELSE {function}({text}, {length}, {filler}) END)"
         ),
-        SnowflakeType::Varchar,
+        binary,
     ))
 }
 
@@ -99,16 +107,16 @@ pub(crate) fn left_right(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(TEXT_POSITION);
-    let text = text_operand(text, construct, site)?;
+    let (text, binary) = sequence(text, construct, site)?;
     let length = integer_operand(length, construct, site)?;
-    Ok(Emitted::new(
+    Ok(sequence_result(
         format!(
             "list_transform([struct_pack(t := {text}, n := {length})], lambda p: {}(p['t'], \
              (CASE WHEN p['n'] < 0 THEN 0 WHEN p['n'] > {TEXT_POSITION_LIMIT} \
              THEN {TEXT_POSITION_LIMIT} ELSE p['n'] END)))[1]",
             name.to_ascii_lowercase()
         ),
-        SnowflakeType::Varchar,
+        binary,
     ))
 }
 
@@ -122,7 +130,7 @@ pub(crate) fn substring(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
         &["this", "start", "length", "from_for_syntax"],
         &construct,
     )?;
-    let text = text_operand(field(payload, "this", &construct)?, &construct, site)?;
+    let (text, binary) = sequence(field(payload, "this", &construct)?, &construct, site)?;
     let start = integer_operand(field(payload, "start", &construct)?, &construct, site)?;
     let length = match payload.get("length").filter(|length| !length.is_null()) {
         None => String::new(),
@@ -142,7 +150,7 @@ pub(crate) fn substring(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
             }
         }
     };
-    Ok(Emitted::new(
+    Ok(sequence_result(
         format!(
             "list_transform([struct_pack(t := {text}, s := {start})], lambda p: \
              list_transform([struct_pack(t := p['t'], s := (CASE WHEN p['s'] < -{TEXT_POSITION_LIMIT} \
@@ -150,7 +158,7 @@ pub(crate) fn substring(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
              ELSE p['s'] END))], lambda q: CASE WHEN q['s'] < 0 AND -q['s'] > length(q['t']) THEN '' \
              ELSE substring(q['t'], (CASE WHEN q['s'] = 0 THEN 1 ELSE q['s'] END){length}) END)[1])[1]"
         ),
-        SnowflakeType::Varchar,
+        binary,
     ))
 }
 
@@ -160,9 +168,18 @@ pub(crate) fn length(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
     let _rule = site.context.log.rule(TEXT_POSITION);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["this", "original_name"], &construct)?;
-    let text = text_operand(field(payload, "this", &construct)?, &construct, site)?;
+    let node = field(payload, "this", &construct)?;
+    let value = convert_expression(node, site)?;
+    let count = if value.data_type == SnowflakeType::Binary {
+        format!("octet_length({})", value.sql)
+    } else {
+        format!(
+            "length({})",
+            super::strings::as_text(value, &construct, site)?
+        )
+    };
     Ok(Emitted::new(
-        format!("CAST(length({text}) AS DECIMAL(18,0))"),
+        format!("CAST({count} AS DECIMAL(18,0))"),
         LENGTH_TYPE,
     ))
 }
