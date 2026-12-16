@@ -9,11 +9,11 @@ use crate::diagnostics::_helpers::plain_keys::plain_keys;
 use crate::diagnostics::constants::{
     AMBIGUOUS_FUNCTION_SUFFIX, CASE_ONLY_MATCH, CASE_ONLY_MATCH_HELP, CONVERSION_BUDGET,
     DIVERGENCE_REFUSED, FUNCTION_NAME_HELP, FUNCTION_OPERAND_HELP, GUARD_PREFIX, JINJA_HELP,
-    MISSING_RULE, NOT_EXPRESSIBLE, PARSE_FIDELITY, QUANTILE_NULLS, QUANTILE_NULLS_HELP,
-    REPEATED_RESULT_NAME, REPEATED_RESULT_NAME_HELP, SUGGESTED_NAME_MAX_CHARS, TYPE_CONDITION,
-    UNALIASED_OUTPUT_NAME, UNALIASED_QUOTED_NAME, UNALIASED_QUOTED_NAME_HELP,
-    UNKNOWN_FUNCTION_SUFFIX, UNPARSED_PREFIX, UNRESOLVED_NAME, ZONED_LOCAL_TIME,
-    ZONED_LOCAL_TIME_HELP, ZONED_LOCAL_TIME_NOTE,
+    MISSING_RULE, NOT_EXPRESSIBLE, NOT_IN_NULLABLE_HELP, NOT_IN_NULLABLE_REASON, PARSE_FIDELITY,
+    QUANTILE_NULLS, QUANTILE_NULLS_HELP, REPEATED_RESULT_NAME, REPEATED_RESULT_NAME_HELP,
+    SUGGESTED_NAME_MAX_CHARS, TYPE_CONDITION, UNALIASED_OUTPUT_NAME, UNALIASED_QUOTED_NAME,
+    UNALIASED_QUOTED_NAME_HELP, UNKNOWN_FUNCTION_SUFFIX, UNPARSED_PREFIX, UNRESOLVED_NAME,
+    ZONED_LOCAL_TIME, ZONED_LOCAL_TIME_HELP, ZONED_LOCAL_TIME_NOTE,
 };
 use crate::diagnostics::models::Diagnostic;
 use crate::refusals::models::{Refusal, RefusalCategory};
@@ -44,6 +44,9 @@ pub fn diagnose(refusals: &[Refusal], source: &str) -> Vec<Diagnostic> {
         }
         if refusal.category == RefusalCategory::ParseFidelity && holds_jinja(refusal, source) {
             diagnostic.help = Some(JINJA_HELP.to_owned());
+        }
+        if code == TYPE_CONDITION && refusal.reason == NOT_IN_NULLABLE_REASON {
+            diagnostic.help = Some(NOT_IN_NULLABLE_HELP.to_owned());
         }
         if refusal.category == RefusalCategory::TypeCondition
             && refusal.reason.contains(ZONED_LOCAL_TIME)

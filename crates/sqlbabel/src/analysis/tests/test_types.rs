@@ -325,3 +325,14 @@ pub(crate) struct WrittenCallsTestCase {
     /// The cases whose recorded calls differ from their call nodes in number.
     pub(crate) expected_miscounted: &'static [&'static str],
 }
+
+pub(crate) struct StrictReplayTestCase {
+    pub(crate) policy_file: &'static str,
+    pub(crate) description: &'static str,
+    pub(crate) dialect: sqlbabel_policy::policy::models::EvidenceDialect,
+    pub(crate) convert: fn(
+        &sqlbabel_evidence::cases::models::LoadedCase,
+        &crate::analysis::models::PipelineConverter,
+    ) -> Vec<&'static str>,
+    pub(crate) expected_changes: &'static [String],
+}
