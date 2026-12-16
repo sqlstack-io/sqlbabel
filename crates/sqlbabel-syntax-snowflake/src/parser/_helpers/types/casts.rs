@@ -1099,13 +1099,18 @@ impl Parser {
         Ok(DataType::Interval { unit, to })
     }
 
+    pub(crate) fn binary_length(&mut self) -> Result<u32> {
+        u32::try_from(self.expect_number()?)
+            .map_err(|_| self.parse_error("Binary length out of range"))
+    }
+
     fn parse_binary_data_type(&mut self) -> Result<DataType> {
         if self.match_identifier("LARGE") && self.match_identifier("OBJECT") {
             return Ok(DataType::Blob);
         }
         if self.match_identifier("VARYING") {
             let length = if self.match_token(TokenType::LParen) {
-                let len = self.expect_number()? as u32;
+                let len = self.binary_length()?;
                 self.expect_token(TokenType::RParen)?;
                 Some(len)
             } else {
@@ -1114,7 +1119,7 @@ impl Parser {
             Ok(DataType::VarBinary { length })
         } else {
             let length = if self.match_token(TokenType::LParen) {
-                let len = self.expect_number()? as u32;
+                let len = self.binary_length()?;
                 self.expect_token(TokenType::RParen)?;
                 Some(len)
             } else {
@@ -1133,7 +1138,7 @@ impl Parser {
                     name: "VARBINARY(MAX)".to_string(),
                 })
             } else {
-                let len = self.expect_number()? as u32;
+                let len = self.binary_length()?;
                 self.expect_token(TokenType::RParen)?;
                 Ok(DataType::VarBinary { length: Some(len) })
             }
