@@ -68,13 +68,26 @@ pub(crate) fn data_metric(
         return Err(refuse());
     };
     let (aggregate, result, rule) = metric(&name, column.data_type, context).ok_or_else(refuse)?;
+    let input = metric_input(&name, &sql);
     let _rule = context.log.rule(rule);
     let aggregate = cast(&aggregate, result, context.log)
         .map_err(|reason| outside_conditions(construct.clone(), reason))?;
     Ok(Emitted::new(
-        format!("(SELECT {aggregate} FROM ({sql}) AS metric_input(v))"),
+        format!("(SELECT {aggregate} FROM {input})"),
         result,
     ))
+}
+
+/// Duplicate counts include a repeated NULL group, but both percentages exclude NULL rows.
+fn metric_input(name: &str, sql: &str) -> String {
+    let input = format!("({sql}) AS metric_input(v)");
+    match name {
+        "DUPLICATE_COUNT" => format!("(SELECT v FROM {input} GROUP BY v HAVING COUNT(*) > 1)"),
+        "DUPLICATE_PERCENT" | "UNIQUE_PERCENT" => {
+            format!("(SELECT COUNT(*) OVER (PARTITION BY v) AS n FROM {input} WHERE v IS NOT NULL)")
+        }
+        _ => input,
+    }
 }
 
 fn metric(
@@ -96,11 +109,16 @@ fn metric(
         ("UNIQUE_COUNT", _) if comparable => {
             return Some(("COUNT(DISTINCT v)".to_owned(), count(context.log), COUNT));
         }
+        ("DUPLICATE_COUNT", _) if numeric => {
+            return Some(("COUNT(*)".to_owned(), count(context.log), COUNT));
+        }
         _ => {}
     }
     let percentage = name.strip_suffix("_PERCENT");
     let measure = percentage.or_else(|| name.strip_suffix("_COUNT"))?;
     let predicate = match (measure, input) {
+        ("DUPLICATE", _) if numeric => "n > 1",
+        ("UNIQUE", _) if numeric => "n = 1",
         ("NULL", _) if comparable => "v IS NULL",
         ("NOT_NULL", _) if comparable => "v IS NOT NULL",
         ("TRUE", Boolean) => "v",
@@ -184,9 +202,6 @@ fn invalid_format(measure: &str) -> Option<&'static str> {
 fn invalid_identifier(measure: &str) -> Option<&'static str> {
     Some(match measure {
         "INVALID_CUSIP" => "NOT regexp_full_match(v, '[A-Z0-9*@#]{8}[0-9]')",
-        "INVALID_FIGI" => {
-            "NOT regexp_full_match(v, '[B-DF-HJ-NP-TV-Z]{2}G[B-DF-HJ-NP-TV-Z0-9]{8}[0-9]')"
-        }
         "INVALID_ISIN" => "NOT regexp_full_match(v, '[A-Z]{2}[A-Z0-9]{9}[0-9]')",
         "INVALID_LEI" => "NOT regexp_full_match(v, '[A-Z0-9]{18}[0-9]{2}')",
         "INVALID_PERM_ID" => "NOT regexp_full_match(v, '1-[0-9]{1,15}')",
@@ -231,6 +246,10 @@ fn percent(measure: &str, hits: &str) -> (String, SnowflakeType) {
     match measure {
         "BLANK" => fixed(22),
         "NULL" => fixed(27),
+        "DUPLICATE" | "UNIQUE" => (
+            format!("COALESCE({}, 0)", rounded("100000000000", "0.000000001")),
+            SnowflakeType::Float,
+        ),
         "TRUE"
         | "FALSE"
         | "EMPTY_STRING"
@@ -243,6 +262,16 @@ fn percent(measure: &str, hits: &str) -> (String, SnowflakeType) {
         | "NOT_FRIDAY"
         | "NOT_SATURDAY"
         | "NOT_SUNDAY"
+        | "INVALID_CA_SIN"
+        | "INVALID_CH_OASI"
+        | "INVALID_DE_TAX_ID"
+        | "INVALID_ES_DNI"
+        | "INVALID_FR_INSEE_CODE"
+        | "INVALID_IT_FISCAL_CODE"
+        | "INVALID_NL_BSN"
+        | "INVALID_PL_PESEL"
+        | "INVALID_TR_ID_NO"
+        | "INVALID_UK_NINO"
         | "INVALID_CA_POSTAL_CODE"
         | "INVALID_DE_POSTAL_CODE"
         | "INVALID_FR_POSTAL_CODE"
