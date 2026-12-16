@@ -1021,6 +1021,17 @@ def test_given_variant_consumers_when_executed_then_leaf_types_survive(
             expected_rows=[(0, "INTEGER"), (2, "NULL_VALUE"), (3, "INTEGER")],
         ),
         VariantTestCase(
+            description="mixed-case table and function names skip the leading hole",
+            sql="SELECT f.index AS pos FROM TaBlE(fLaTtEn(input=>Array_Construct(NULL,2))) f",
+            expected_rows=[(1,)],
+        ),
+        VariantTestCase(
+            description="lowercase projected constructors preserve sparse indices",
+            sql="WITH d AS (SELECT array_construct(NULL,2) AS xs) "
+            "SELECT f.index AS pos FROM d, LATERAL flatten(input=>d.xs) f",
+            expected_rows=[(1,)],
+        ),
+        VariantTestCase(
             description="standalone flatten retains paths after consecutive holes",
             sql="SELECT f.index AS pos, f.path AS p, f.key AS k, TO_JSON(f.value) AS j "
             "FROM TABLE(FLATTEN(INPUT=>ARRAY_CONSTRUCT(NULL,'undefined',NULL,NULL,'x',NULL))) f "

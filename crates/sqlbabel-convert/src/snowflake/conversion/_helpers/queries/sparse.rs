@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 
+use crate::snowflake::conversion::_helpers::expressions::scalar::call_name;
 use crate::snowflake::conversion::_helpers::queries::flatten::FLATTEN_NAME;
 use crate::snowflake::conversion::_helpers::support::scope::Context;
 use crate::snowflake::conversion::_helpers::support::tree::{
@@ -22,7 +23,7 @@ pub(crate) fn indexed_input(select: &Payload, context: &Context<'_>) -> Option<P
     let (call, direct) = match sources {
         [source] => {
             let wrapper = source.pointer("/alias/this/function")?;
-            if wrapper.get("name")? != TABLE_WRAPPER
+            if call_name(wrapper) != TABLE_WRAPPER
                 || wrapper.get("args")?.as_array()?.len() != 1
                 || !unexpected_fields(wrapper.as_object()?, &["name", "args"]).is_empty()
                 || !unexpected_fields(
@@ -38,7 +39,7 @@ pub(crate) fn indexed_input(select: &Payload, context: &Context<'_>) -> Option<P
         [_, source] => (source.pointer("/lateral/this/function")?, false),
         _ => return None,
     };
-    if call.get("name")? != FLATTEN_NAME
+    if call_name(call) != FLATTEN_NAME
         || !unexpected_fields(call.as_object()?, &["name", "args"]).is_empty()
         || !unexpected_fields(select, &["with", "from", "expressions", "order_by"]).is_empty()
         || [ARRAY_CONSTRUCT_NAME, OBJECT_CONSTRUCTOR, FLATTEN_NAME]
@@ -100,9 +101,10 @@ pub(crate) fn indexed_input(select: &Payload, context: &Context<'_>) -> Option<P
         let (array, i) = found?;
         (array, Some((key, i)))
     };
-    let constructor = array.get("function")?.as_object()?;
+    let function = array.get("function")?;
+    let constructor = function.as_object()?;
     let values = list(constructor, "args");
-    if constructor.get("name")? != ARRAY_CONSTRUCT_NAME
+    if call_name(function) != ARRAY_CONSTRUCT_NAME
         || !unexpected_fields(constructor, &["name", "args"]).is_empty()
         || !values.iter().any(|v| v.get("null").is_some())
     {
