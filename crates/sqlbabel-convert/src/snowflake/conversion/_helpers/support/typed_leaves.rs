@@ -61,6 +61,15 @@ pub(crate) fn shared_kind(kinds: &[Option<LeafKind>]) -> Option<LeafKind> {
         .flatten()
 }
 
+/// Only direct FLOAT constructors prove a uniform native comparison domain.
+pub(crate) fn container_kind(values: &[Emitted]) -> Option<LeafKind> {
+    if !values.is_empty() && values.iter().all(|v| v.data_type == SnowflakeType::Float) {
+        Some(LeafKind::FloatContainer)
+    } else {
+        built_kind(values)
+    }
+}
+
 /// The one DATE, NTZ or LTZ kind of every string leaf in `values`; NULLs, whole numbers and booleans add none.
 pub(crate) fn built_kind(values: &[Emitted]) -> Option<LeafKind> {
     let mut kinds: Vec<Option<LeafKind>> = Vec::new();
@@ -74,7 +83,9 @@ pub(crate) fn built_kind(values: &[Emitted]) -> Option<LeafKind> {
             SnowflakeType::Date => Some(LeafKind::Date),
             SnowflakeType::TimestampNtz { .. } => Some(LeafKind::Timestamp),
             SnowflakeType::TimestampLtz { .. } => Some(LeafKind::TimestampLocal),
-            SnowflakeType::SemiStructured => value.leaf_kind,
+            SnowflakeType::SemiStructured => {
+                value.leaf_kind.filter(|k| *k != LeafKind::FloatContainer)
+            }
             _ => None,
         };
         kinds.push(kind);

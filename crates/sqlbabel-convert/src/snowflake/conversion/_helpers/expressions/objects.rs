@@ -31,7 +31,7 @@ use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
     node_construct, node_kind, payload_object, require_understood,
 };
-use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
+use crate::snowflake::conversion::_helpers::support::typed_leaves::container_kind;
 use crate::snowflake::conversion::constants::{
     KEEP_NULL_CONSTRUCTOR, MICROSECOND_DIGITS, MILLISECOND_DIGITS, OBJECT_CONSTANT_KIND,
     OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_DELETE_RULE, OBJECT_INSERT_RULE,
@@ -188,7 +188,7 @@ fn constructed(
     construct: &Construct,
     context: &Context<'_>,
 ) -> Result<Emitted, Refusal> {
-    let leaf_kind = built_kind(&values);
+    let leaf_kind = container_kind(&values);
     let (values, held) = leaves(values, construct, context)?;
     let pairs: Vec<(String, String)> = keys.into_iter().zip(values).collect();
     Ok(Emitted {

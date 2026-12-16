@@ -13,6 +13,7 @@ use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::main::unresolved::unresolved;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::schemas::models::LeafKind;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::conditionals::ordering_case;
@@ -476,7 +477,10 @@ fn convert_select(
         ));
     }
     let distinct = match flag(select, "distinct") {
-        true if outputs.iter().any(|(_, emitted)| emitted.is_variant_held()) => {
+        true if outputs.iter().any(|(_, emitted)| {
+            emitted.is_variant_held() && emitted.leaf_kind != Some(LeafKind::FloatContainer)
+        }) =>
+        {
             return Err(outside_conditions(
                 node_construct("distinct"),
                 VARIANT_HELD_UNREAD.to_owned(),
@@ -490,7 +494,8 @@ fn convert_select(
             let construct = node_construct("distinct");
             items.clear();
             for (name, emitted) in &mut outputs {
-                if emitted.data_type == SnowflakeType::SemiStructured {
+                if emitted.data_type == SnowflakeType::SemiStructured && !emitted.is_variant_held()
+                {
                     *emitted = canonical_variant(emitted.clone(), &construct, &context)?;
                 }
                 items.push(projected_sql(

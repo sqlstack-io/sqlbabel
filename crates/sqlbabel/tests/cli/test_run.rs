@@ -17,6 +17,44 @@ const ORDERED: &str = "SELECT id, amount * 2 AS doubled FROM raw.shop.orders ORD
 const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
 
 #[test]
+fn given_float_containers_when_deduplicating_then_distinct_keeps_adjacent_doubles() {
+    let test_cases = [
+        ValueTestCase {
+            description: "the object keeps its FLOAT type through a CTE",
+            sql: "WITH t AS (SELECT OBJECT_CONSTRUCT('n', v::FLOAT) AS doc FROM VALUES \
+                  (1.5), (1.5), (1.5000000000000002) AS i(v)) \
+                  SELECT COUNT(*)::VARCHAR AS n FROM (SELECT DISTINCT doc FROM t) AS d",
+            expected_value: "2",
+        },
+        ValueTestCase {
+            description: "adjacent doubles render alike but remain distinct in an array",
+            sql: "SELECT COUNT(*)::VARCHAR AS n FROM (SELECT DISTINCT ARRAY_CONSTRUCT(v::FLOAT) AS a \
+                  FROM VALUES (1.5), (1.5), (1.5000000000000002) AS i(v)) AS d",
+            expected_value: "2",
+        },
+        ValueTestCase {
+            description: "computed object keys are sorted before hashing",
+            sql: "SELECT COUNT(*)::VARCHAR AS n FROM (SELECT DISTINCT OBJECT_CONSTRUCT(k, v::FLOAT, j, w::FLOAT) AS a \
+                  FROM VALUES ('a',1,'b',2),('b',2,'a',1) AS i(k,v,j,w)) AS d",
+            expected_value: "1",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+    let (_, diagnostics) = convert_streams(
+        "SELECT DISTINCT ARRAY_CONSTRUCT(1.5::FLOAT, 2) AS a",
+        &["--no-config"],
+    );
+    assert!(diagnostics.contains("SBL0003"), "{diagnostics}");
+}
+
+#[test]
 fn given_quoted_timestamp_fields_when_formatting_then_literal_text_keeps_its_case() {
     let test_cases = [
         ValueTestCase {
