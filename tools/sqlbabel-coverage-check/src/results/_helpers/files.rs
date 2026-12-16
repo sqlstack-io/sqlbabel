@@ -6,6 +6,7 @@ use std::path::Path;
 use serde::de::DeserializeOwned;
 use sqlbabel_semantics::duckdb::profile::main::duckdb_builtin_function::duckdb_builtin_function;
 
+use crate::formats::constants::SHA256_LENGTH;
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::{case_forms, load_obligations};
@@ -24,7 +25,7 @@ use crate::results::constants::{
 use crate::results::models::{
     ArgumentTypesFile, CaseRows, CaseRowsFile, CorrectedForm, CorrectedFormsFile,
     DeclaredConvertRefusal, DeclaredRefusal, DeclaredRefusalsFile, DistinctExemption,
-    DistinctExemptionsFile, LinksFile, MovedStatementsFile, NotTranslatableFile,
+    DistinctExemptionsFile, LimitControl, LinksFile, MovedStatementsFile, NotTranslatableFile,
     NotTranslatableGroup, RaisingForm, RaisingFormsFile, ResultsFiles, ResultsReviewFile,
     RetiredStatement, RetiredStatementsFile, RuleChange, RuleChangesFile, TranslationObligation,
     UnfittedCasesFile, UnreachedCitationsFile, UnsignedSignoffsFile,
@@ -1062,4 +1063,48 @@ pub(crate) fn exempt_forms<'a>(
         .filter(|group| signed(review, &exemption_subject(group), &exemption_sha256(group)))
         .flat_map(|group| group.forms.iter().map(String::as_str))
         .collect()
+}
+
+/// A syntax obligation needs a separate observation. Its syntax receipt alone is insufficient.
+pub(crate) fn load_control(cases: &Path, id: &str, hash: &str) -> Result<LimitControl, String> {
+    let is_sha256 =
+        |text: &str| text.len() == SHA256_LENGTH && text.bytes().all(|b| b.is_ascii_hexdigit());
+    if !is_sha256(hash) {
+        return Err(format!("{id}: invalid control hash"));
+    }
+    let path = cases
+        .with_file_name("receipts")
+        .join("limits")
+        .join(format!("{hash}.json"));
+    let bytes =
+        std::fs::read(&path).map_err(|error| format!("{id}: {}: {error}", path.display()))?;
+    let receipt: LimitControl =
+        serde_json::from_slice(&bytes).map_err(|error| format!("{id}: {error}"))?;
+    let control = &receipt.control;
+    let nonempty = |key: &str| {
+        control[key]
+            .as_str()
+            .is_some_and(|value| !value.trim().is_empty())
+    };
+    let rows = control["rows"]
+        .as_array()
+        .is_some_and(|rows| !rows.is_empty());
+    let observed = if control["job_id_sha256"].as_str().is_some_and(is_sha256) {
+        nonempty("recorded_at") && (rows || nonempty("error") || nonempty("observation"))
+    } else {
+        nonempty("version") && rows
+    };
+    if content_sha256(&bytes) != hash
+        || id.rsplit_once('.').map(|pair| pair.0) != Some(receipt.form.as_str())
+        || receipt.sql.trim().is_empty()
+        || receipt.construct.trim().is_empty()
+        || !receipt.code.starts_with("SBL")
+        || !receipt.documentation.starts_with("https://")
+        || !observed
+    {
+        return Err(format!(
+            "{id}: mismatched or incomplete source control {hash}"
+        ));
+    }
+    Ok(receipt)
 }

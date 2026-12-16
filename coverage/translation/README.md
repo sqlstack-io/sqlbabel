@@ -104,7 +104,7 @@ forms when it names none. Any other statement counts for every form it links to.
 | `matching` | Otherwise, at least one linked statement returns Snowflake's rows, and it declares required obligations, every one met. |
 | `matching_with_declared_refusals` | As `matching`, but a refused or guard-raising linked statement is in a signed-off declared-refusal group. Counted and printed separately from `matching`, never as it. |
 | `syntax_only` | Otherwise, linked statements exist but none returns compared rows: only types, matching errors or matching rejections. |
-| `unmeasured` | No recorded statement links to it. |
+| `unmeasured` | No linked statement remains after setting aside signed refusals. |
 
 An obligation is `met` when it cites at least one case and every cited case is `matching` or
 `matching_error` or `matching_rejection` and shows what it `expects`: rows (`matching` or matching
@@ -113,6 +113,25 @@ it is `unmet`, or `held` or `unmeasured` by its shape. The report counts the met
 proved only by cases both engines rejected, which it does not deduct, and lists each obligation's
 state, the `held` and `unmeasured` obligations with their reasons, and the
 `uncited_cases`: recorded translation cases no obligation cites, which meet no obligation.
+
+## Check a documented limit
+
+For BigQuery ↔ DuckDB, read `classification` beside each `unmeasured` or `unmet_obligations`
+state in the results report. `documented_limit` explains the gap. It does not count as a
+match, exclude the form or prove that no translation is possible.
+
+- If signed groups account for every linked statement, the report cites their reasons.
+- For each unmet translation obligation, `reviews/results.toml` must explain a refused case
+  that the obligation cites and identify it by its current hash. A refusal in setup leaves
+  the later statements untested.
+- When there is no linked statement or unmet translation obligation, the review must cite
+  a positive syntax obligation and the SHA-256 of a separate source control under
+  `receipts/limits/` beside `cases/`. Check the recorded result or setup error, the first
+  strict conversion refusal and the documentation link. For example, a failed temporary
+  table function definition tells you nothing about the following pipe call.
+
+`syntax-coverage results` fails on missing or stale evidence and any `unclassified` form.
+The raw states still drive the baseline and regression checks.
 
 ## Figures
 
