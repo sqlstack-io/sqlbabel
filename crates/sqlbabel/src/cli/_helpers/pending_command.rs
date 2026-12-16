@@ -4,7 +4,6 @@ use std::io::Write;
 use std::process::ExitCode;
 
 use sqlbabel_evidence::bigquery::journal::main::import_bigquery_journal::import_bigquery_journal;
-use sqlbabel_evidence::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
 use sqlbabel_evidence::clickhouse::journal::main::import_clickhouse_journal::import_clickhouse_journal;
 use sqlbabel_evidence::databricks::journal::main::import_databricks_journal::import_databricks_journal;
 use sqlbabel_evidence::pending::main::write_pending::write_pending;
@@ -17,7 +16,7 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 
 use crate::analysis::models::PipelineConverter;
 
-use crate::cli::_helpers::evidence::load_evidence;
+use crate::cli::_helpers::evidence::{load_evidence, reverse_target};
 use crate::cli::models::{
     ImportBigqueryArguments, ImportClickHouseArguments, ImportDatabricksArguments,
     ImportPostgresArguments, ImportSqliteArguments, PendingArguments,
@@ -50,7 +49,13 @@ fn pending(arguments: &PendingArguments) -> Result<(usize, PendingSummary), Stri
     let summary = match evidence.policy.source_dialect {
         EvidenceDialect::Duckdb => write_reverse_pending(
             &evidence.cases,
-            (bigquery_evidence(), &PipelineConverter::default()),
+            (
+                reverse_target(evidence.policy.duckdb_target),
+                &PipelineConverter {
+                    duckdb_target: evidence.policy.duckdb_target,
+                    ..Default::default()
+                },
+            ),
             (&arguments.paths.results, &arguments.out),
             &version,
         ),

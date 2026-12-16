@@ -64,8 +64,8 @@ use sqlbabel_convert::snowflake::analysis::models::{Analysis, ConversionChoices}
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
 
 use crate::cli::constants::{
-    BIGQUERY_REPORTING, DATABRICKS_REPORTING, DUCKDB_REPORTING, POSTGRES_REPORTING,
-    SQLITE_REPORTING,
+    BIGQUERY_REPORTING, DATABRICKS_REPORTING, DUCKDB_DATABRICKS_REPORTING, DUCKDB_REPORTING,
+    POSTGRES_REPORTING, SQLITE_REPORTING,
 };
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
@@ -81,6 +81,7 @@ use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect
 use sqlbabel_convert::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
 use sqlbabel_convert::databricks::zones::main::with_zone_rules::with_zone_rules;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks as duckdb_to_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
 use sqlbabel_convert::duckdb::conversion::constants::{
     BIT_AS_TEXT, CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
@@ -1040,11 +1041,16 @@ pub(crate) fn bigquery_report(
     })
 }
 
-/// The report of DuckDB `sql` for BigQuery: converted by the DuckDB rules or refused; the Snowflake project options do not apply.
+/// The report of DuckDB `sql` for its selected target: converted by the DuckDB rules or refused; the Snowflake project options do not apply.
 pub(crate) fn duckdb_report(
     arguments: &ConvertArguments,
     sql: &str,
 ) -> Result<ConvertReport, String> {
+    if arguments.target == TargetDialect::Databricks {
+        return dialect_report(arguments, sql, &DUCKDB_DATABRICKS_REPORTING, || {
+            Ok(duckdb_to_databricks(sql).map(|converted| (converted.sql, converted.provenance)))
+        });
+    }
     let choices = dialect_choices(
         &arguments.conversion,
         &arguments.session,

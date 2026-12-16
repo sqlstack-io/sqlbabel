@@ -10,6 +10,7 @@ use sqlbabel_policy::policy::constants::{
 use sqlbabel_policy::bigquery::main::bigquery_policy::bigquery_policy;
 use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
+use sqlbabel_policy::duckdb::main::duckdb_databricks_policy::duckdb_databricks_policy;
 use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
 use sqlbabel_policy::duckdb::main::known_difference::known_difference as duckdb_difference;
 use sqlbabel_policy::postgres::main::known_difference::known_difference as postgres_difference;
@@ -51,8 +52,7 @@ pub const DUCKDB_PROFILE: &str = "bigquery-default-v1";
 /// Why `--dialect duckdb` exits 2 with a Snowflake-only option.
 pub const DUCKDB_OPTIONS_ERROR: &str = "--dialect duckdb takes no project, schema, override, verified-override or python-runtime option";
 /// Why `convert` exits 2 for a source and target no rules convert between.
-pub const TARGET_ERROR: &str =
-    "--dialect duckdb takes --target bigquery, and --target bigquery takes --dialect duckdb";
+pub const TARGET_ERROR: &str = "--dialect duckdb takes --target bigquery or --target databricks; --target bigquery takes --dialect duckdb, as does --target databricks";
 /// Why `--bind` exits 2 with a dialect other than SQLite.
 pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite";
 /// Why `--view` exits 2 with another source dialect.
@@ -135,6 +135,14 @@ pub(crate) const DUCKDB_REPORTING: DialectReporting = DialectReporting {
     policy: duckdb_policy,
     declared: &DUCKDB_SETTINGS,
     entry: duckdb_difference,
+};
+/// DuckDB queries for Databricks use no BigQuery allowances.
+pub(crate) const DUCKDB_DATABRICKS_REPORTING: DialectReporting = DialectReporting {
+    profile: "dbx-default-v1",
+    policy: duckdb_databricks_policy,
+    declared: &[],
+    entry: |_| None,
+    ..DUCKDB_REPORTING
 };
 /// How `convert` reads SQLite, which declares no session parameter.
 pub(crate) const SQLITE_REPORTING: DialectReporting = DialectReporting {

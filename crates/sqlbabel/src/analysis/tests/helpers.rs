@@ -368,6 +368,7 @@ pub(crate) fn case_rules(reference: &str) -> Vec<String> {
         .find(|case| case.reference == reference)
         .expect("the case exists");
     let converter = PipelineConverter {
+        duckdb_target: Default::default(),
         options: conversion_options(&policy, false),
         python: None,
     };
@@ -1309,6 +1310,7 @@ pub(crate) fn strict_changes(test_case: &StrictReplayTestCase) -> Vec<String> {
     )
     .expect("the cases load");
     let converter = PipelineConverter {
+        duckdb_target: Default::default(),
         options: conversion_options(&policy, true),
         python: Some(root.join(".venv/bin/python")),
     };

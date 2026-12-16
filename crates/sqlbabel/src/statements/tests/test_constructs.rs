@@ -1046,6 +1046,7 @@ fn given_a_refused_effect_case_when_finding_where_it_stopped_then_the_refused_st
     let policy = load_policy(&root.join("crates/sqlbabel-policy/policy-databricks.toml"))
         .expect("the Databricks policy loads");
     let converter = PipelineConverter {
+        duckdb_target: Default::default(),
         options: conversion_options(&policy, false),
         python: None,
     };
@@ -1102,6 +1103,7 @@ fn given_a_duckdb_effect_case_when_cited_then_it_names_bigquerys_receipt_of_its_
     let policy = load_policy(&root.join("crates/sqlbabel-policy/policy-duckdb.toml"))
         .expect("the DuckDB policy loads");
     let converter = PipelineConverter {
+        duckdb_target: Default::default(),
         options: conversion_options(&policy, false),
         python: None,
     };

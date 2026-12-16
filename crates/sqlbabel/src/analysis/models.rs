@@ -62,6 +62,8 @@ use crate::analysis::main::with_helpers::with_helpers;
 /// The production converter: the SQLBabel pipeline with the built-in rule catalogue.
 #[derive(Clone, Debug, Default)]
 pub struct PipelineConverter {
+    /// The recording target of DuckDB queries.
+    pub duckdb_target: sqlbabel_policy::policy::models::DuckdbTarget,
     /// The known divergences conversion may rely on.
     pub options: ConversionOptions,
     /// A Python interpreter that replays cases calling Python functions; without one they refuse.
@@ -199,7 +201,7 @@ impl CaseConverter for PipelineConverter {
             return bigquery_conversion(case);
         }
         if case.source_dialect == EvidenceDialect::Duckdb {
-            return duckdb_conversion(case);
+            return duckdb_conversion(case, self.duckdb_target);
         }
         if case.source_dialect == EvidenceDialect::ClickHouse {
             return clickhouse_conversion(case);
@@ -277,7 +279,12 @@ impl CaseConverter for PipelineConverter {
             EvidenceDialect::Postgres => postgres_effect_conversion(case),
             EvidenceDialect::Databricks => databricks_effect_conversion(case),
             EvidenceDialect::Sqlite => sqlite_effect_conversion(case),
-            EvidenceDialect::Duckdb => duckdb_effect_conversion(case),
+            EvidenceDialect::Duckdb
+                if self.duckdb_target
+                    == sqlbabel_policy::policy::models::DuckdbTarget::Bigquery =>
+            {
+                duckdb_effect_conversion(case)
+            }
             EvidenceDialect::Bigquery => bigquery_effect_conversion(case),
             _ => EffectConversion::Refused {
                 reasons: vec![NO_EFFECT_RULE.to_owned()],
