@@ -8,6 +8,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::main::count::count;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::snowflake::conversion::_helpers::expressions::metric_statistics::statistic_metric;
 use crate::snowflake::conversion::_helpers::queries::query::convert_query;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 use crate::snowflake::conversion::_helpers::support::tree::{
@@ -15,7 +16,7 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::constants::{COUNT, MIN_MAX};
 
-/// Convert a direct, uncorrelated projection of one physical column.
+/// Convert a direct, uncorrelated projection of physical columns.
 pub(crate) fn data_metric(
     call: &Payload,
     subquery: &Value,
@@ -41,9 +42,12 @@ pub(crate) fn data_metric(
     let query = field(body, "this", construct)?;
     let select = payload_object(&query["select"], construct)?;
     require_understood(select, &["expressions", "from"], construct)?;
-    let [projection] = list(select, "expressions") else {
+    let projections = list(select, "expressions");
+    if !matches!(projections, [_] | [_, _])
+        || projections.iter().any(|node| node.get("column").is_none())
+    {
         return Err(refuse());
-    };
+    }
     let from = payload_object(field(select, "from", construct)?, construct)?;
     let [source] = list(from, "expressions") else {
         return Err(refuse());
@@ -51,10 +55,15 @@ pub(crate) fn data_metric(
     let table = payload_object(&source["table"], construct)?;
     require_understood(table, &["name"], construct)?;
     let relation = identifier_name(&table["name"]).ok_or_else(refuse)?;
-    if projection.get("column").is_none() || context.ctes.iter().any(|(cte, _)| cte == &relation) {
+    if context.ctes.iter().any(|(cte, _)| cte == &relation) {
         return Err(refuse());
     }
     let (sql, columns) = convert_query(query, None, context, true)?;
+    if let Some(statistic) = statistic_metric(&name, &sql, &columns, context)
+        .map_err(|reason| outside_conditions(construct.clone(), reason))?
+    {
+        return Ok(statistic);
+    }
     let [column] = columns.as_slice() else {
         return Err(refuse());
     };
@@ -76,7 +85,7 @@ fn metric(
     use SnowflakeType::{Boolean, Date, Float, Number, Varchar};
     let numeric = matches!(input, Number { .. });
     let comparable = numeric || matches!(input, Date | Float | Varchar);
-    let predicate = match (name, input) {
+    match (name, input) {
         ("MIN" | "MAX", _) if numeric => return Some((format!("{name}(v)"), input, MIN_MAX)),
         ("STRING_LENGTH_MIN", Varchar) => {
             return Some(("MIN(length(v))".to_owned(), count(context.log), MIN_MAX));
@@ -87,35 +96,73 @@ fn metric(
         ("UNIQUE_COUNT", _) if comparable => {
             return Some(("COUNT(DISTINCT v)".to_owned(), count(context.log), COUNT));
         }
-        ("NULL_COUNT", _) if comparable => "v IS NULL",
-        ("NOT_NULL_COUNT", _) if comparable => "v IS NOT NULL",
-        ("TRUE_COUNT", Boolean) => "v",
-        ("FALSE_COUNT", Boolean) => "NOT v",
-        ("NAN_COUNT", Float) => "isnan(v)",
-        ("ZERO_COUNT", _) if numeric => "v = 0",
-        ("NEGATIVE_COUNT", _) if numeric => "v < 0",
-        ("INVALID_LATITUDE_COUNT", _) if numeric => "v NOT BETWEEN -90 AND 90",
-        ("INVALID_LONGITUDE_COUNT", _) if numeric => "v NOT BETWEEN -180 AND 180",
-        ("INVALID_PERCENTAGE_RANGE_COUNT", _) if numeric => "v NOT BETWEEN 0 AND 100",
-        ("BLANK_COUNT", Varchar) => "trim(v, ' ') = ''",
-        ("EMPTY_STRING_COUNT", Varchar) => "v = ''",
-        ("CONTAINS_SPACES_COUNT", Varchar) => {
+        _ => {}
+    }
+    let percentage = name.strip_suffix("_PERCENT");
+    let measure = percentage.or_else(|| name.strip_suffix("_COUNT"))?;
+    let predicate = match (measure, input) {
+        ("NULL", _) if comparable => "v IS NULL",
+        ("NOT_NULL", _) if comparable => "v IS NOT NULL",
+        ("TRUE", Boolean) => "v",
+        ("FALSE", Boolean) => "NOT v",
+        ("NAN", Float) => "isnan(v)",
+        ("ZERO", _) if numeric => "v = 0",
+        ("NEGATIVE", _) if numeric => "v < 0",
+        ("INVALID_LATITUDE", _) if numeric => "v NOT BETWEEN -90 AND 90",
+        ("INVALID_LONGITUDE", _) if numeric => "v NOT BETWEEN -180 AND 180",
+        ("INVALID_PERCENTAGE_RANGE", _) if numeric => "v NOT BETWEEN 0 AND 100",
+        ("INVALID_PROBABILITY_RANGE", _) if numeric => "v NOT BETWEEN 0 AND 1",
+        ("BLANK", Varchar) => "trim(v, ' ') = ''",
+        ("EMPTY_STRING", Varchar) => "v = ''",
+        ("CONTAINS_SPACES", Varchar) => {
             "contains(v, ' ') OR contains(v, chr(9)) OR contains(v, chr(160))"
         }
-        ("UNIX_ZERO_COUNT", Date) => "v = DATE '1970-01-01'",
-        ("NOT_WEEKDAY_COUNT", Date) => "isodow(v) > 5",
-        ("NOT_MONDAY_COUNT", Date) => "isodow(v) <> 1",
-        ("NOT_TUESDAY_COUNT", Date) => "isodow(v) <> 2",
-        ("NOT_WEDNESDAY_COUNT", Date) => "isodow(v) <> 3",
-        ("NOT_THURSDAY_COUNT", Date) => "isodow(v) <> 4",
-        ("NOT_FRIDAY_COUNT", Date) => "isodow(v) <> 5",
-        ("NOT_SATURDAY_COUNT", Date) => "isodow(v) <> 6",
-        ("NOT_SUNDAY_COUNT", Date) => "isodow(v) <> 7",
+        ("UNIX_ZERO", Date) => "v = DATE '1970-01-01'",
+        ("NOT_WEEKDAY", Date) => "isodow(v) > 5",
+        ("NOT_MONDAY", Date) => "isodow(v) <> 1",
+        ("NOT_TUESDAY", Date) => "isodow(v) <> 2",
+        ("NOT_WEDNESDAY", Date) => "isodow(v) <> 3",
+        ("NOT_THURSDAY", Date) => "isodow(v) <> 4",
+        ("NOT_FRIDAY", Date) => "isodow(v) <> 5",
+        ("NOT_SATURDAY", Date) => "isodow(v) <> 6",
+        ("NOT_SUNDAY", Date) => "isodow(v) <> 7",
         _ => return None,
     };
-    Some((
-        format!("COUNT(CASE WHEN {predicate} THEN 1 END)"),
-        count(context.log),
-        COUNT,
-    ))
+    let hits = format!("COUNT(CASE WHEN {predicate} THEN 1 END)");
+    match percentage {
+        None => Some((hits, count(context.log), COUNT)),
+        Some(measure) => {
+            let (sql, result) = percent(measure, &hits);
+            Some((sql, result, COUNT))
+        }
+    }
+}
+
+/// Divide by all rows, rounding the fraction for fixed results and the percentage for date, boolean and empty string metrics.
+fn percent(measure: &str, hits: &str) -> (String, SnowflakeType) {
+    let rounded = |factor: &str, unit: &str| {
+        format!(
+            "CAST(((CAST({hits} AS HUGEINT) * {factor} + COUNT(*) // 2) // NULLIF(COUNT(*), 0)) AS DECIMAL(12,0)) * {unit}"
+        )
+    };
+    let fixed = |precision| {
+        (
+            rounded("1000000", "0.0001"),
+            SnowflakeType::Number {
+                precision,
+                scale: 6,
+            },
+        )
+    };
+    match measure {
+        "BLANK" => fixed(22),
+        "NULL" => fixed(27),
+        "TRUE" | "FALSE" | "EMPTY_STRING" | "UNIX_ZERO" | "NOT_WEEKDAY" | "NOT_MONDAY"
+        | "NOT_TUESDAY" | "NOT_WEDNESDAY" | "NOT_THURSDAY" | "NOT_FRIDAY" | "NOT_SATURDAY"
+        | "NOT_SUNDAY" => (rounded("100000000000", "0.000000001"), SnowflakeType::Float),
+        _ => (
+            format!("{hits} / NULLIF(COUNT(*), 0) * 100"),
+            SnowflakeType::Float,
+        ),
+    }
 }
