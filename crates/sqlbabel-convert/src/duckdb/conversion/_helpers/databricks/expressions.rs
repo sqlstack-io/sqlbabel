@@ -6,9 +6,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::functions::call;
+use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type};
+use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::literals::number;
-use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, zoned_instant};
+use crate::duckdb::conversion::_helpers::expressions::temporal::{
+    naive_instant, time_micros, zoned_instant,
+};
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -16,8 +20,9 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, CAST_RULE, COMPARISON_RULE, DOUBLE_DECIMAL_DIGITS, LITERAL_RULE,
-    LOGIC_RULE, TEXT_RULE,
+    LOGIC_RULE, TEMPORAL_RULE, TEXT_RULE,
 };
+use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 pub(super) fn name(node: &Value) -> Result<String, Refusal> {
@@ -43,7 +48,7 @@ pub(super) fn column(node: &Value, columns: &Columns) -> Result<(String, DuckdbT
 
 pub(super) fn expression(
     node: &Value,
-    columns: &Columns,
+    columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     let (kind, payload) = node_kind(node)
@@ -51,8 +56,19 @@ pub(super) fn expression(
     let emit = |item: &Value| expression(item, columns, log);
     match kind {
         "column" => {
-            let (name, ty) = column(payload, columns)?;
+            let (name, ty) = column(payload, &columns.columns)?;
+            if columns.infinite.contains(&name) {
+                return Err(outside(
+                    "column",
+                    "Databricks cannot represent an infinite date or timestamp".to_owned(),
+                ));
+            }
             Ok((format!("`{name}`"), ty))
+        }
+        "extract" => extract(payload, columns, log),
+        "interval" => {
+            let _rule = log.rule(TEMPORAL_RULE);
+            interval(payload)
         }
         "paren" => emit(field(understood(payload, kind, &["this"])?, "this")),
         "neg" | "pos" | "bitwise_not"
@@ -186,7 +202,7 @@ pub(super) fn expression(
 }
 
 fn comparable(a: DuckdbType, b: DuckdbType) -> Result<(), Refusal> {
-    if a == b
+    if (a == b && a != DuckdbType::Interval)
         || matches!(
             (a, b),
             (DuckdbType::Signed { .. }, DuckdbType::Signed { .. })
@@ -211,6 +227,8 @@ fn binary_literal(bytes: &[u8]) -> String {
 fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
     use DuckdbType::{Blob, Date, Double, Timestamp, TimestampTz};
     match target {
+        DuckdbType::Time => Some(format!("{}L", time_micros(text)?)),
+        DuckdbType::Interval => Some(interval_sql(interval_text(text)?)),
         Blob => Some(binary_literal(&blob_text(text)?)),
         Double => {
             let value = match text.to_ascii_lowercase().as_str() {
@@ -262,6 +280,8 @@ pub(super) fn cast_type(source: DuckdbType, target: DuckdbType) -> Result<String
         };
     match target {
         Boolean if exact => Ok("BOOLEAN".to_owned()),
+        DuckdbType::Time if exact => Ok("BIGINT".to_owned()),
+        DuckdbType::Interval if exact => Ok("ARRAY<BIGINT>".to_owned()),
         DuckdbType::Date if exact => Ok("DATE".to_owned()),
         DuckdbType::Timestamp if exact => Ok("TIMESTAMP_NTZ".to_owned()),
         DuckdbType::TimestampTz if exact => Ok("TIMESTAMP".to_owned()),
@@ -297,6 +317,16 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
     let fields = understood(payload, "literal", &["literal_type", "value"])?;
     let text = field(fields, "value").as_str().unwrap_or_default();
     match field(fields, "literal_type").as_str() {
+        Some(tag @ ("date" | "time" | "timestamp")) if !negative => {
+            let ty = match tag {
+                "date" => DuckdbType::Date,
+                "time" => DuckdbType::Time,
+                _ => DuckdbType::Timestamp,
+            };
+            typed_text(text, ty)
+                .map(|sql| (sql, ty))
+                .ok_or_else(|| outside(kind, format!("unsupported {tag} literal")))
+        }
         Some("string") if !negative && !text.contains('\0') => {
             let sql = if text.contains(['\'', '\\', '$']) {
                 format!("DECODE({}, 'UTF-8')", binary_literal(text.as_bytes()))

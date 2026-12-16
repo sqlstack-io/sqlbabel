@@ -5,12 +5,13 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
+use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{FIXTURE_RULE, QUERY_RULE};
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let _rule = log.rule(QUERY_RULE);
@@ -37,7 +38,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         fixture = Some((alias, columns));
     }
     let (from, input) = if field(select, "from").is_null() {
-        (String::new(), Vec::new())
+        (String::new(), Input::default())
     } else {
         let from = understood(field(select, "from"), "from", &["expressions"])?;
         match list(from, "expressions") {
@@ -55,7 +56,18 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             _ => return Err(refused("from", "expected one input relation".to_owned())),
         }
     };
-    let (projection, columns) = project(list(select, "expressions"), &input, log)?;
+    let (projection, output) = project(list(select, "expressions"), Some(&input), log)?;
+    let columns = output.columns;
+    if !output.infinite.is_empty()
+        || columns
+            .iter()
+            .any(|(_, ty)| matches!(ty, DuckdbType::Time | DuckdbType::Interval))
+    {
+        return Err(outside(
+            "select",
+            "no native Databricks result for this temporal value".to_owned(),
+        ));
+    }
     sql.push_str(&format!("SELECT {projection}{from}"));
     if !field(select, "where_clause").is_null() {
         let predicate = understood(field(select, "where_clause"), "where", &["this"])?;
@@ -85,7 +97,13 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         for item in list(order, "expressions") {
             let term = understood(item, "order_by", &["this", "desc", "nulls_first"])?;
             let key = &field(term, "this")["column"];
-            let (alias, _) = column(key, &columns).or_else(|_| column(key, &input))?;
+            let (alias, ty) = column(key, &columns).or_else(|_| column(key, &input.columns))?;
+            if matches!(ty, DuckdbType::Interval) || input.infinite.contains(&alias) {
+                return Err(outside(
+                    "order_by",
+                    "cannot order intervals or infinite temporal values".to_owned(),
+                ));
+            }
             terms.push(order_term(
                 &alias,
                 flag(term, "desc"),
@@ -105,10 +123,12 @@ fn order_term(alias: &str, descending: bool, first: bool) -> String {
 
 fn project(
     items: &[Value],
-    input: &Columns,
+    source: Option<&Input>,
     log: &ProvenanceLog,
-) -> Result<(String, Columns), Refusal> {
-    let mut columns = Columns::new();
+) -> Result<(String, Input), Refusal> {
+    let empty = Input::default();
+    let input = source.unwrap_or(&empty);
+    let mut output = Input::default();
     let mut fields: Vec<String> = Vec::new();
     for item in items {
         let (alias, value) = match node_kind(item) {
@@ -116,8 +136,8 @@ fn project(
                 let alias = understood(payload, "alias", &["alias", "this"])?;
                 (name(field(alias, "alias"))?, field(alias, "this"))
             }
-            Some(("column", payload)) => (column(payload, input)?.0, item),
-            Some(("star", payload)) if items.len() == 1 && !input.is_empty() => {
+            Some(("column", payload)) => (column(payload, &input.columns)?.0, item),
+            Some(("star", payload)) if items.len() == 1 && !input.columns.is_empty() => {
                 understood(payload, "star", &[])?;
                 return Ok(("*".to_owned(), input.clone()));
             }
@@ -128,9 +148,17 @@ fn project(
                 ));
             }
         };
-        let (sql, ty) = expression(value, input, log)?;
+        let (sql, ty) = if source.is_none()
+            && let Some(ty) = infinite_literal(value)?
+        {
+            output.infinite.push(alias.clone());
+            ("NULL".to_owned(), ty)
+        } else {
+            expression(value, input, log)?
+        };
         if ty == DuckdbType::Null
-            || columns
+            || output
+                .columns
                 .iter()
                 .any(|(other, _)| other.eq_ignore_ascii_case(&alias))
         {
@@ -140,12 +168,12 @@ fn project(
             ));
         }
         fields.push(format!("{sql} AS `{alias}`"));
-        columns.push((alias, ty));
+        output.columns.push((alias, ty));
     }
-    Ok((fields.join(", "), columns))
+    Ok((fields.join(", "), output))
 }
 
-fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
     if let Some(union) = node.get("union") {
         let fields = understood(union, "union", &["left", "right", "all"])?;
         let (left, columns) = rows(field(fields, "left"), log)?;
@@ -159,11 +187,11 @@ fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal>
         return Ok((format!("{left} UNION ALL {right}"), columns));
     }
     let select = understood(&node["select"], "select", &["expressions"])?;
-    let (items, columns) = project(list(select, "expressions"), &Vec::new(), log)?;
+    let (items, columns) = project(list(select, "expressions"), None, log)?;
     Ok((format!("SELECT {items}"), columns))
 }
 
-fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
     let subquery = understood(node, "subquery", &["this", "alias", "column_aliases"])?;
     let values = understood(
         &field(subquery, "this")["values"],
@@ -177,7 +205,7 @@ fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusa
         let fields = understood(row, "row", &["expressions"])?;
         let mut cells: Vec<String> = Vec::new();
         for (i, cell) in list(fields, "expressions").iter().enumerate() {
-            let (sql, ty) = expression(cell, &Vec::new(), log)?;
+            let (sql, ty) = expression(cell, &Input::default(), log)?;
             if rows.is_empty() {
                 let alias = aliases
                     .get(i)
@@ -216,6 +244,9 @@ fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusa
         .join(", ");
     Ok((
         format!(" FROM VALUES {} AS `v` ({names})", rows.join(", ")),
-        columns,
+        Input {
+            columns,
+            ..Input::default()
+        },
     ))
 }

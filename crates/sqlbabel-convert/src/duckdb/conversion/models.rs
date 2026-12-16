@@ -3,6 +3,15 @@
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
+/// Typed rows available to a Databricks expression, identical across UNION ALL branches.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct DatabricksInput {
+    /// The names and DuckDB types in projection order.
+    pub(crate) columns: Vec<(String, DuckdbType)>,
+    /// Only consumers with a known result for either sign may read these columns.
+    pub(crate) infinite: Vec<String>,
+}
+
 /// A DuckDB type a converted value is known to have, among those BigQuery holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Hash)]
 #[serde(rename_all = "snake_case")]

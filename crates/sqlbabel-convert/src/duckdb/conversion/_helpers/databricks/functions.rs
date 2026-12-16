@@ -6,16 +6,17 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
-use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{MATH_RULE, TEMPORAL_RULE, TEXT_RULE};
+use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::DuckdbType;
 
 pub(super) fn call(
     payload: &Value,
-    columns: &Columns,
+    columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{
@@ -35,7 +36,11 @@ pub(super) fn call(
             "expected an ordinary scalar call".to_owned(),
         ));
     }
-    let args = list(fields, "args")
+    let raw = list(fields, "args");
+    if let Some(value) = temporal_call(&name, raw, columns, log)? {
+        return Ok(value);
+    }
+    let args = raw
         .iter()
         .map(|arg| expression(arg, columns, log))
         .collect::<Result<Vec<_>, _>>()?;
@@ -112,7 +117,9 @@ pub(super) fn call(
                 .join(", ");
             (format!("CONCAT_WS('', {parts})"), Varchar)
         }
-        ("greatest" | "least", [(_, ty), _, ..]) if args.iter().all(|(_, other)| other == ty) => {
+        ("greatest" | "least", [(_, ty), _, ..])
+            if *ty != DuckdbType::Interval && args.iter().all(|(_, other)| other == ty) =>
+        {
             (format!("{function}({sql})"), *ty)
         }
         ("add" | "subtract" | "multiply", [left, right]) => arithmetic(&name, left, right, log)?,
@@ -155,24 +162,6 @@ pub(super) fn call(
                 Boolean,
             )
         }
-        (
-            "year" | "month" | "day" | "dayofmonth" | "dayofyear" | "quarter" | "weekofyear"
-            | "hour" | "minute",
-            [(_, Date | Timestamp | TimestampTz)],
-        ) => long(format!("{function}({sql})")),
-        ("dayofweek" | "dow" | "weekday", [(_, Date | Timestamp | TimestampTz)]) => {
-            long(format!("DAYOFWEEK({sql}) - 1"))
-        }
-        ("isodow", [(_, Date | Timestamp | TimestampTz)]) => long(format!("WEEKDAY({sql}) + 1")),
-        ("week", [(_, Date | Timestamp | TimestampTz)]) => long(format!("WEEKOFYEAR({sql})")),
-        ("last_day", [(_, Date | Timestamp | TimestampTz)]) => (format!("LAST_DAY({sql})"), Date),
-        ("days_in_month", [(_, Date | Timestamp | TimestampTz)]) => {
-            long(format!("DAY(LAST_DAY({sql}))"))
-        }
-        ("epoch_us", [(_, Date | Timestamp | TimestampTz)]) => (
-            format!("UNIX_MICROS(CAST({sql} AS TIMESTAMP))"),
-            DuckdbType::BIGINT,
-        ),
         _ => {
             return Err(refused_function(
                 &name,

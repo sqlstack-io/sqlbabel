@@ -7,6 +7,21 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "the end of the day is distinct from midnight",
+            query: "SELECT hour(TIME '24:00:00') AS n",
+            expected_sql: "SELECT CAST(86400000000L DIV 3600000000L AS BIGINT) AS `n`",
+        },
+        ConvertTestCase {
+            description: "negative instants use a nonnegative offset within the minute",
+            query: "SELECT microsecond(TIMESTAMP '1969-12-31 23:59:59.999999') AS n",
+            expected_sql: "SELECT CAST(PMOD(UNIX_MICROS(CAST(CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS TIMESTAMP)), 60000000L) AS BIGINT) AS `n`",
+        },
+        ConvertTestCase {
+            description: "infinite dates are not NULL even though their year is NULL",
+            query: "SELECT isinf(DATE '-infinity') AS i, year(DATE 'infinity') AS n",
+            expected_sql: "SELECT true AS `i`, CAST(YEAR(CAST(NULL AS DATE)) AS BIGINT) AS `n`",
+        },
+        ConvertTestCase {
             description: "DuckDB checks the product at 18 digits even when the target allows more",
             query: "SELECT CAST(1 AS DECIMAL(18,3)) * CAST(2 AS DECIMAL(18,3)) AS n",
             expected_sql: "SELECT CAST((CAST(CAST('1' AS INT) AS DECIMAL(18,3)) * CAST(CAST('2' AS INT) AS DECIMAL(18,3))) AS DECIMAL(18,6)) AS `n`",
@@ -70,6 +85,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a star must not expose an internal interval array",
+            query: "WITH t AS (SELECT INTERVAL 1 MONTH AS x) SELECT * FROM t",
+            expected_reason: "no native Databricks result",
+        },
+        RefuseTestCase {
+            description: "infinite input columns cannot silently become NULL",
+            query: "WITH t AS (SELECT DATE 'infinity' AS x) SELECT x IS NULL AS n FROM t",
+            expected_reason: "cannot represent an infinite date",
+        },
+        RefuseTestCase {
+            description: "ordering by infinity would lose the sign",
+            query: "WITH t AS (SELECT DATE 'infinity' AS x UNION ALL SELECT DATE '-infinity' AS x) SELECT year(x) AS n FROM t ORDER BY x",
+            expected_reason: "cannot order intervals or infinite temporal values",
+        },
         RefuseTestCase {
             description: "mixed numeric types require a separate promotion rule",
             query: "SELECT 1 + CAST(1 AS DOUBLE) AS n",
