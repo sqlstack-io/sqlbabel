@@ -135,6 +135,7 @@ fn metric(
         ("NOT_FRIDAY", Date) => "isodow(v) <> 5",
         ("NOT_SATURDAY", Date) => "isodow(v) <> 6",
         ("NOT_SUNDAY", Date) => "isodow(v) <> 7",
+        (_, Varchar) => invalid_format(measure)?,
         _ => return None,
     };
     let hits = format!("COUNT(CASE WHEN {predicate} THEN 1 END)");
@@ -147,7 +148,39 @@ fn metric(
     }
 }
 
-/// Divide by all rows, rounding the fraction for fixed results and the percentage for date, boolean and empty string metrics.
+/// Match the whole value without trimming it or checking that an identifier was issued.
+fn invalid_format(measure: &str) -> Option<&'static str> {
+    Some(match measure {
+        "INVALID_INTEGER" => "NOT regexp_full_match(v, '[+-]?[0-9]+')",
+        "INVALID_UUID" => {
+            "NOT regexp_full_match(v, '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}')"
+        }
+        "INVALID_EMAIL" => {
+            r"NOT regexp_full_match(v, '[a-zA-Z0-9_%+-]+(\.[a-zA-Z0-9_%+-]+)*@([a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}')"
+        }
+        "INVALID_ISO8601_FORMAT" => {
+            "NOT regexp_full_match(v, '[0-9]{4}-[0-9]{2}-[0-9]{2}((T[0-9]{2}|[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}([.,][0-9]+)?)?)(Z|[+-][0-9]{2}(:?[0-9]{2})?)?)?')"
+        }
+        "INVALID_USA_PHONE" => {
+            r"NOT regexp_full_match(v, '(\+?1[ .-]?)?(\([2-9][0-9]{2}\)|[2-9][0-9]{2})[ .-]?[2-9][0-9]{2}[ .-]?[0-9]{4}')"
+        }
+        "INVALID_USA_STATE_CODE" => {
+            "NOT regexp_full_match(upper(v), 'AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY')"
+        }
+        "INVALID_USA_ZIP_CODE" => "NOT regexp_full_match(v, '[0-9]{5}(-[0-9]{4})?')",
+        "INVALID_CA_POSTAL_CODE" => {
+            "NOT regexp_full_match(upper(v), '[ABCEGHJ-NPRSTVXY][0-9][ABCEGHJ-NPRSTV-Z] ?[0-9][ABCEGHJ-NPRSTV-Z][0-9]')"
+        }
+        "INVALID_DE_POSTAL_CODE" => "NOT regexp_full_match(v, '(0[1-9]|[1-9][0-9])[0-9]{3}')",
+        "INVALID_FR_POSTAL_CODE" => "NOT regexp_full_match(v, '([0-8][0-9]|9[0-578])[0-9]{3}')",
+        "INVALID_UK_POSTAL_CODE" => {
+            "NOT regexp_full_match(upper(v), 'GIR ?0AA|XM4 ?5HQ|[A-PR-UWYZ]([0-9][0-9A-HJKPSTUW]?|[A-HK-Y][0-9][0-9ABEHMNPRVWXY]?) ?[0-9][ABD-HJLNP-UW-Z]{2}')"
+        }
+        _ => return None,
+    })
+}
+
+/// Divide by all rows, rounding either the fraction or the percentage where required.
 fn percent(measure: &str, hits: &str) -> (String, SnowflakeType) {
     let rounded = |factor: &str, unit: &str| {
         format!(
@@ -166,9 +199,24 @@ fn percent(measure: &str, hits: &str) -> (String, SnowflakeType) {
     match measure {
         "BLANK" => fixed(22),
         "NULL" => fixed(27),
-        "TRUE" | "FALSE" | "EMPTY_STRING" | "UNIX_ZERO" | "NOT_WEEKDAY" | "NOT_MONDAY"
-        | "NOT_TUESDAY" | "NOT_WEDNESDAY" | "NOT_THURSDAY" | "NOT_FRIDAY" | "NOT_SATURDAY"
-        | "NOT_SUNDAY" => (rounded("100000000000", "0.000000001"), SnowflakeType::Float),
+        "TRUE"
+        | "FALSE"
+        | "EMPTY_STRING"
+        | "UNIX_ZERO"
+        | "NOT_WEEKDAY"
+        | "NOT_MONDAY"
+        | "NOT_TUESDAY"
+        | "NOT_WEDNESDAY"
+        | "NOT_THURSDAY"
+        | "NOT_FRIDAY"
+        | "NOT_SATURDAY"
+        | "NOT_SUNDAY"
+        | "INVALID_CA_POSTAL_CODE"
+        | "INVALID_DE_POSTAL_CODE"
+        | "INVALID_FR_POSTAL_CODE"
+        | "INVALID_UK_POSTAL_CODE" => {
+            (rounded("100000000000", "0.000000001"), SnowflakeType::Float)
+        }
         _ => (
             format!("{hits} / NULLIF(COUNT(*), 0) * 100"),
             SnowflakeType::Float,
