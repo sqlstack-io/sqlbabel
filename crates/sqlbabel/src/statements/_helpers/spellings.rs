@@ -261,6 +261,22 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
             | EvidenceDialect::ClickHouse => None,
         };
         if let Some(key) = keyword.or_else(|| node_key(node, windowed)) {
+            if dialect == EvidenceDialect::Snowflake
+                && let Expression::MethodCall(call) = node
+                && let Expression::Column(path) = &call.this
+                && let Some(database) = &path.table
+                && !database.quoted
+                && !path.name.quoted
+                && !call.method.quoted
+                && database.name.eq_ignore_ascii_case("SNOWFLAKE")
+                && path.name.name.eq_ignore_ascii_case("CORE")
+                && matches!(call.args.as_slice(), [Expression::Subquery(_)])
+            {
+                keys.insert(format!(
+                    "fn:SNOWFLAKE.CORE.{}",
+                    call.method.name.to_ascii_uppercase()
+                ));
+            }
             keys.insert(key);
         }
         if let Some(key) = clause_call_key(node, windowed) {
