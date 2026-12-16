@@ -176,6 +176,38 @@ fn invalid_format(measure: &str) -> Option<&'static str> {
         "INVALID_UK_POSTAL_CODE" => {
             "NOT regexp_full_match(upper(v), 'GIR ?0AA|XM4 ?5HQ|[A-PR-UWYZ]([0-9][0-9A-HJKPSTUW]?|[A-HK-Y][0-9][0-9ABEHMNPRVWXY]?) ?[0-9][ABD-HJLNP-UW-Z]{2}')"
         }
+        _ => return invalid_identifier(measure),
+    })
+}
+
+/// These metrics check the shape of the identifier, not its checksum.
+fn invalid_identifier(measure: &str) -> Option<&'static str> {
+    Some(match measure {
+        "INVALID_CUSIP" => "NOT regexp_full_match(v, '[A-Z0-9*@#]{8}[0-9]')",
+        "INVALID_FIGI" => {
+            "NOT regexp_full_match(v, '[B-DF-HJ-NP-TV-Z]{2}G[B-DF-HJ-NP-TV-Z0-9]{8}[0-9]')"
+        }
+        "INVALID_ISIN" => "NOT regexp_full_match(v, '[A-Z]{2}[A-Z0-9]{9}[0-9]')",
+        "INVALID_LEI" => "NOT regexp_full_match(v, '[A-Z0-9]{18}[0-9]{2}')",
+        "INVALID_PERM_ID" => "NOT regexp_full_match(v, '1-[0-9]{1,15}')",
+        "INVALID_SEDOL" => "NOT regexp_full_match(v, '[B-DF-HJ-NP-TV-Z0-9]{6}[0-9]')",
+        "INVALID_CA_SIN" => "NOT regexp_full_match(v, '[0-9]{3}([ -]?[0-9]{3}){2}')",
+        "INVALID_CH_OASI" => r"NOT regexp_full_match(v, '756(\.?[0-9]{4}){2}\.?[0-9]{2}')",
+        "INVALID_DE_TAX_ID" | "INVALID_TR_ID_NO" => "NOT regexp_full_match(v, '[1-9][0-9]{10}')",
+        "INVALID_ES_DNI" => "NOT regexp_full_match(upper(v), '[0-9]{8}[A-HJ-NP-TV-Z]')",
+        "INVALID_FR_INSEE_CODE" => {
+            "NOT regexp_full_match(upper(v), '(0[1-9]|1[0-9]|2[AB1-9]|[3-8][0-9]|9[0-5])[0-9]{3}|(97[1-8]|98[6-8])[0-9]{2}')"
+        }
+        "INVALID_IT_FISCAL_CODE" => {
+            "NOT regexp_full_match(upper(v), '[A-Z]{6}[0-9L-NP-V]{2}[ABCDEHLMPRST]([04LQ][1-9MNP-V]|[1256MNRS][0-9L-NP-V]|[37PT][01LM])[A-Z][0-9L-NP-V]{3}[A-Z]')"
+        }
+        "INVALID_NL_BSN" => "NOT regexp_full_match(v, '[0-9]{8,9}')",
+        "INVALID_PL_PESEL" => {
+            "NOT regexp_full_match(v, '[0-9]{2}([02468][1-9]|[13579][0-2])(0[1-9]|[12][0-9]|3[01])[0-9]{5}')"
+        }
+        "INVALID_UK_NINO" => {
+            "NOT regexp_full_match(upper(v), '[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]([0-9]{6}|( [0-9]{2}){3} )[A-D]') OR left(upper(v), 2) IN ('BG','GB','KN','NK','NT','TN','ZZ')"
+        }
         _ => return None,
     })
 }

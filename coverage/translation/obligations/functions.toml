@@ -36637,3 +36637,515 @@ cases = [
 ]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-ca-sin-count.t001"
+form = "sf.functions.dmf-invalid-ca-sin-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_CA_SIN_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_CA_SIN_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-ca-sin-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-ca-sin-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-ca-sin-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-ca-sin-percent.t001"
+form = "sf.functions.dmf-invalid-ca-sin-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_CA_SIN_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_CA_SIN_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-ca-sin-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-ca-sin-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-ca-sin-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-ch-oasi-count.t001"
+form = "sf.functions.dmf-invalid-ch-oasi-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_CH_OASI_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_CH_OASI_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-ch-oasi-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-ch-oasi-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-ch-oasi-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-ch-oasi-percent.t001"
+form = "sf.functions.dmf-invalid-ch-oasi-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_CH_OASI_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_CH_OASI_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-ch-oasi-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-ch-oasi-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-ch-oasi-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-cusip-count.t001"
+form = "sf.functions.dmf-invalid-cusip-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_CUSIP_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_CUSIP_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-cusip-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-cusip-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-cusip-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-cusip-percent.t001"
+form = "sf.functions.dmf-invalid-cusip-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_CUSIP_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_CUSIP_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-cusip-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-cusip-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-cusip-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-de-tax-id-count.t001"
+form = "sf.functions.dmf-invalid-de-tax-id-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_DE_TAX_ID_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_DE_TAX_ID_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-de-tax-id-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-de-tax-id-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-de-tax-id-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-de-tax-id-percent.t001"
+form = "sf.functions.dmf-invalid-de-tax-id-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_DE_TAX_ID_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_DE_TAX_ID_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-de-tax-id-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-de-tax-id-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-de-tax-id-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-es-dni-count.t001"
+form = "sf.functions.dmf-invalid-es-dni-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_ES_DNI_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_ES_DNI_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-es-dni-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-es-dni-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-es-dni-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-es-dni-percent.t001"
+form = "sf.functions.dmf-invalid-es-dni-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_ES_DNI_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_ES_DNI_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-es-dni-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-es-dni-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-es-dni-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-figi-count.t001"
+form = "sf.functions.dmf-invalid-figi-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_FIGI_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_FIGI_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-figi-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-figi-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-figi-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-figi-percent.t001"
+form = "sf.functions.dmf-invalid-figi-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_FIGI_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_FIGI_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-figi-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-figi-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-figi-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-fr-insee-code-count.t001"
+form = "sf.functions.dmf-invalid-fr-insee-code-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_FR_INSEE_CODE_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_FR_INSEE_CODE_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-fr-insee-code-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-fr-insee-code-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-fr-insee-code-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-fr-insee-code-percent.t001"
+form = "sf.functions.dmf-invalid-fr-insee-code-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_FR_INSEE_CODE_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_FR_INSEE_CODE_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-fr-insee-code-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-fr-insee-code-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-fr-insee-code-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-isin-count.t001"
+form = "sf.functions.dmf-invalid-isin-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_ISIN_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_ISIN_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-isin-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-isin-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-isin-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-isin-percent.t001"
+form = "sf.functions.dmf-invalid-isin-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_ISIN_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_ISIN_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-isin-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-isin-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-isin-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-it-fiscal-code-count.t001"
+form = "sf.functions.dmf-invalid-it-fiscal-code-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_IT_FISCAL_CODE_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_IT_FISCAL_CODE_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-it-fiscal-code-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-it-fiscal-code-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-it-fiscal-code-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-it-fiscal-code-percent.t001"
+form = "sf.functions.dmf-invalid-it-fiscal-code-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_IT_FISCAL_CODE_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_IT_FISCAL_CODE_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-it-fiscal-code-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-it-fiscal-code-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-it-fiscal-code-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-lei-count.t001"
+form = "sf.functions.dmf-invalid-lei-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_LEI_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_LEI_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-lei-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-lei-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-lei-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-lei-percent.t001"
+form = "sf.functions.dmf-invalid-lei-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_LEI_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_LEI_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-lei-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-lei-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-lei-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-nl-bsn-count.t001"
+form = "sf.functions.dmf-invalid-nl-bsn-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_NL_BSN_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_NL_BSN_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-nl-bsn-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-nl-bsn-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-nl-bsn-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-nl-bsn-percent.t001"
+form = "sf.functions.dmf-invalid-nl-bsn-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_NL_BSN_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_NL_BSN_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-nl-bsn-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-nl-bsn-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-nl-bsn-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-perm-id-count.t001"
+form = "sf.functions.dmf-invalid-perm-id-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_PERM_ID_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_PERM_ID_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-perm-id-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-perm-id-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-perm-id-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-perm-id-percent.t001"
+form = "sf.functions.dmf-invalid-perm-id-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_PERM_ID_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_PERM_ID_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-perm-id-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-perm-id-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-perm-id-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-pl-pesel-count.t001"
+form = "sf.functions.dmf-invalid-pl-pesel-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_PL_PESEL_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_PL_PESEL_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-pl-pesel-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-pl-pesel-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-pl-pesel-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-pl-pesel-percent.t001"
+form = "sf.functions.dmf-invalid-pl-pesel-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_PL_PESEL_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_PL_PESEL_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-pl-pesel-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-pl-pesel-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-pl-pesel-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-sedol-count.t001"
+form = "sf.functions.dmf-invalid-sedol-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_SEDOL_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_SEDOL_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-sedol-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-sedol-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-sedol-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-sedol-percent.t001"
+form = "sf.functions.dmf-invalid-sedol-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_SEDOL_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_SEDOL_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-sedol-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-sedol-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-sedol-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-tr-id-no-count.t001"
+form = "sf.functions.dmf-invalid-tr-id-no-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_TR_ID_NO_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_TR_ID_NO_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-tr-id-no-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-tr-id-no-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-tr-id-no-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-tr-id-no-percent.t001"
+form = "sf.functions.dmf-invalid-tr-id-no-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_TR_ID_NO_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_TR_ID_NO_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-tr-id-no-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-tr-id-no-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-tr-id-no-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-uk-nino-count.t001"
+form = "sf.functions.dmf-invalid-uk-nino-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_UK_NINO_COUNT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_UK_NINO_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-uk-nino-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-uk-nino-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-uk-nino-count.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-uk-nino-percent.t001"
+form = "sf.functions.dmf-invalid-uk-nino-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_UK_NINO_PERCENT on mixed, boundary and NULL-bearing inputs."
+catches = "accepting a malformed value or counting SQL NULL as invalid text"
+reading = "SNOWFLAKE.CORE.INVALID_UK_NINO_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-uk-nino-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-uk-nino-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-uk-nino-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
