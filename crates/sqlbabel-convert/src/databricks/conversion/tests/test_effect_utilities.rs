@@ -189,6 +189,52 @@ fn given_show_and_describe_when_converted_then_they_return_the_rows_databricks_r
  {
     let test_cases = [
         EffectTestCase {
+            description: "SHOW CREATE preserves the view's source query, not the translated SELECT",
+            setup: &[
+                "CREATE TABLE items (qty INT)",
+                "CREATE VIEW stock AS SELECT qty  FROM items",
+            ],
+            statements: &["SHOW CREATE TABLE stock"],
+            expected_statements: &[
+                "SELECT 'CREATE VIEW main.stock (\n  qty)\nWITH SCHEMA COMPENSATION\nAS SELECT qty  FROM items\n' AS \"createtab_stmt\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "ALTER VIEW invalidates the original query text",
+            setup: &[
+                "CREATE TABLE items (qty INT, id INT)",
+                "CREATE VIEW stock AS SELECT qty FROM items",
+                "ALTER VIEW stock AS SELECT id FROM items",
+            ],
+            statements: &["SHOW CREATE TABLE stock"],
+            expected_statements: &[],
+            expected_refusal: "original single-column view query",
+        },
+        EffectTestCase {
+            description: "a table's DDL includes warehouse settings not present in the script",
+            setup: &["CREATE TABLE items (qty INT)"],
+            statements: &["SHOW CREATE TABLE items"],
+            expected_statements: &[],
+            expected_refusal: "warehouse defaults",
+        },
+        EffectTestCase {
+            description: "SHOW TABLES LIKE of a plain name lists the tables of the case's schema it matches",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["SHOW TABLES LIKE 't'"],
+            expected_statements: &[
+                "SELECT table_schema AS \"database\", table_name AS \"tableName\", false AS \"isTemporary\" FROM information_schema.tables WHERE table_catalog = current_database() AND table_schema = current_schema() AND regexp_full_match(lower(table_name), '(t)') ORDER BY 2",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a populated extended listing cannot be reconstructed from the table definition",
+            setup: &["CREATE TABLE items (qty INT)"],
+            statements: &["SHOW TABLE EXTENDED LIKE 'items'"],
+            expected_statements: &[],
+            expected_refusal: "generated identifiers and physical sizes",
+        },
+        EffectTestCase {
             description: "DESCRIBE TABLE shows the comment an ALTER COLUMN gave, not the one the table was created with",
             setup: &["CREATE TABLE t (a INT COMMENT 'k', b DECIMAL(10,2))"],
             statements: &[
