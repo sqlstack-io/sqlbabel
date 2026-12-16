@@ -13,6 +13,7 @@ from typing import cast
 
 import pyarrow as pa
 
+from sqlbabel_record.pending.main.load_pending import load_pending
 from sqlbabel_record.recording.exceptions import RecorderError, StatementNotRecordableError
 from sqlbabel_record.recording.main.record_pending import record_pending
 from sqlbabel_record.recording.main.record_session_defaults import record_session_defaults
@@ -24,6 +25,7 @@ from sqlbabel_record.recording.models import (
     WarehouseFailure,
 )
 from sqlbabel_record.recording.types import SessionParameters, WarehouseSession
+from tests.unit.recorder.src.sqlbabel_record.pending.helpers import CASE_HASH, PENDING_FILE
 from tests.unit.recorder.src.sqlbabel_record.recording._test_types import RecordedFile
 
 _COLUMNS: tuple[ColumnDescription, ...] = (
@@ -116,11 +118,12 @@ class FakeSession:
         missing: bool = statement in self.needs_setup and not self._set_up
         return failures[statement in self.uncompilable or missing]
 
-    def execute(self, statement: str) -> None:
+    def execute(self, statement: str) -> int | None:
         self._log.append(" ".join(statement.split()[:2]).lower())
         self._set_up = True
         for _ in self.failing_setup.intersection({statement}):
             raise RecorderError("setup statement failed: 002003 (42S02): Table 'T' does not exist")
+        return {"INSERT": 1}.get(statement.split()[0])
 
     def current_schema(self) -> str | None:
         return "ORDERS"
@@ -130,6 +133,62 @@ class FakeSession:
 
     def close(self) -> None:
         self._log.append("close")
+
+
+def record_effect(directory: Path, *, stale: bool, failed: bool) -> tuple[list[str], list[int]]:
+    """An empty table gains one row; the recorded files, not the fake, supply the counts."""
+    document: dict[str, object] = json.loads(PENDING_FILE)
+    statement = "INSERT INTO orders VALUES (1)"
+    probe = "SELECT * FROM orders ORDER BY 1"
+    document["setup"] = ["CREATE TABLE orders (id INT)"]
+    document["source_sql"] = statement
+    parts: dict[str, object] = {
+        "setup": document["setup"],
+        "state": [{"table": "orders"}],
+        "parameters": document["session_parameters"],
+        "statements": [statement],
+    }
+    hashes: dict[str, str] = {
+        f"{k}_sha256": hashlib.sha256(
+            json.dumps(v, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+        for k, v in parts.items()
+    }
+    document["effect"] = {"statements": [statement], "probes": [probe], "parts": hashes}
+    document["setup"] = {False: document["setup"], True: ["CREATE TABLE orders (other INT)"]}[stale]
+    (directory / f"{CASE_HASH}.json").write_text(json.dumps(document))
+    log: list[str] = []
+    results: Path = directory / "results"
+
+    class OrdersSession(FakeSession):
+        def run_one(self, *, statement: str, expected_error: bool = False) -> StatementResult:
+            log.append(statement)
+            inserted: bool = "insert into" in log
+            rows: pa.Table = pa.table({"ID": pa.array([1][: int(inserted)], type=pa.int64())})
+            result: StatementResult = StatementResult(
+                None, (ColumnDescription("ID", 0, "FIXED", 38, 0, None, True),), rows, None
+            )
+            return {True: _FAILURE, False: result}[inserted and failed]
+
+    record_pending(
+        cases=load_pending(directory),
+        results=results,
+        batch_size=1,
+        open_session=lambda params: OrdersSession(
+            responses={}, batch_fails=False, log=log, parameters=params
+        ),
+        clock=lambda: "2026-01-01T00:00:00Z",
+    )
+    metadata: dict[str, str] = json.loads((results / f"{CASE_HASH}.json").read_text())
+    receipt: dict = json.loads((results / f"{CASE_HASH}.effect.json").read_text())
+    assert receipt["outcomes"] == [{"outcome": "done", "command": "INSERT", "affected_rows": 1}]
+    counts: list[int] = []
+    for phase in ("before", "after"):
+        data: bytes = (results / f"{CASE_HASH}.p0.{phase}.arrow").read_bytes()
+        reading: dict[str, object] = receipt["probes"][0][phase]
+        counts.append(pa.ipc.open_file(data).read_all().num_rows)
+        log.append(str(hashlib.sha256(data).hexdigest() == reading["arrow_sha256"]))
+    return [*log, metadata["outcome"], receipt["outcomes"][0]["outcome"]], counts
 
 
 def _pending_case(

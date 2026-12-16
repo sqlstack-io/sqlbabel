@@ -8,5 +8,5 @@ pub(crate) mod duckdb_conversion;
 pub(crate) mod override_definition;
 pub(crate) mod postgres_conversion;
 pub(crate) mod python_signature;
-pub(crate) mod snowflake_source_types;
+pub(crate) mod snowflake_conversion;
 pub(crate) mod sqlite_conversion;

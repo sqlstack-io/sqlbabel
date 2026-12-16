@@ -479,6 +479,30 @@ pub(crate) fn bit_position(
         other => Err(refuse(format!("{name} of {other}"))),
     };
     let (sql, precision) = match (name, args.as_slice()) {
+        ("BITNOT", [x]) if x.data_type == SnowflakeType::Binary => {
+            return Ok(Emitted::new(
+                format!(
+                    "list_transform([{}], lambda b: CASE WHEN octet_length(b) = 0 THEN b ELSE (~ b::BIT)::BLOB END)[1]",
+                    x.sql
+                ),
+                SnowflakeType::Binary,
+            ));
+        }
+        ("BITSHIFTRIGHT", [x, y]) if x.data_type == SnowflakeType::Binary => {
+            let Some(Literal::Number(n)) = &y.literal else {
+                return Err(refuse("binary shift needs a constant integer".to_owned()));
+            };
+            let shift = n
+                .parse::<u16>()
+                .map_err(|_| refuse("binary shift outside the supported range".to_owned()))?;
+            return Ok(Emitted::new(
+                format!(
+                    "list_transform([{}], lambda b: CASE WHEN octet_length(b) = 0 THEN b ELSE (b::BIT >> {shift})::BLOB END)[1]",
+                    x.sql
+                ),
+                SnowflakeType::Binary,
+            ));
+        }
         ("BITNOT", [x]) => (format!("(-1 - {})", integer(x)?), MAX_PRECISION),
         ("BITSHIFTRIGHT" | "GETBIT", [x, y]) => {
             let shift = format!("({} >> {})", integer(x)?, integer(y)?);

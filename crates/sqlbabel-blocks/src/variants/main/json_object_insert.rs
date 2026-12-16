@@ -1,4 +1,4 @@
-//! `json_object_insert`: OBJECT_INSERT of one literal key.
+//! `json_object_insert`: OBJECT_INSERT of one text key.
 
 use sqlbabel_diagnostics::failures::constants::{OBJECT_KEY_EXISTS, VARIANT_NOT_CAST};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -6,9 +6,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use crate::semi_structured::constants::{
     JSON_OBJECT_INSERT, KEY_EXISTS_MESSAGE, NOT_AN_OBJECT_MESSAGE,
 };
-use crate::variants::_helpers::objects::{
-    bound, json_error, key_list, object_entries, sorted_object,
-};
+use crate::variants::_helpers::objects::{bound, json_error, object_entries, sorted_object};
 
 /// The object with `key` set to JSON `value`; a NULL value keeps it, or removes it when updating.
 pub fn json_object_insert(
@@ -17,7 +15,7 @@ pub fn json_object_insert(
     log: &ProvenanceLog,
 ) -> String {
     log.building_block(JSON_OBJECT_INSERT);
-    let keys = key_list(&[key.to_owned()]);
+    let keys = "[a['k']]";
     let nulled = match update {
         true => sorted_object(&format!(
             "list_filter({}, lambda e: NOT list_contains({keys}, e['key']))",
@@ -33,15 +31,15 @@ pub fn json_object_insert(
         ),
     };
     bound(
-        &format!("struct_pack(o := {sql}, v := CAST({value} AS JSON))"),
+        &format!("struct_pack(o := {sql}, v := CAST({value} AS JSON), k := {key})"),
         "a",
         &format!(
             "(CASE WHEN a['o'] IS NULL OR json_type(a['o']) = 'NULL' THEN NULL WHEN json_type(a['o']) <> 'OBJECT' THEN {} \
-             WHEN a['v'] IS NULL THEN {nulled}{existing} ELSE {} END)",
+             WHEN a['k'] IS NULL THEN a['o'] WHEN a['v'] IS NULL THEN {nulled}{existing} ELSE {} END)",
             json_error(VARIANT_NOT_CAST, NOT_AN_OBJECT_MESSAGE),
             sorted_object(&format!(
                 "list_append(list_filter({}, lambda e: NOT list_contains({keys}, e['key'])), \
-                 struct_pack(key := {keys}[1], value := a['v']))",
+                 struct_pack(key := a['k'], value := a['v']))",
                 object_entries("a['o']")
             ))
         ),

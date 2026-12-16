@@ -1,0 +1,154 @@
+//! Snowflake result types and isolated replay of Snowflake's local integer table and view fixtures.
+
+use sqlbabel_convert::snowflake::analysis::models::Analysis;
+use sqlbabel_evidence::cases::models::LoadedCase;
+use sqlbabel_evidence::constants::NO_EFFECT_RULE;
+use sqlbabel_evidence::dialects::types::EvidenceProfile;
+use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
+use sqlbabel_evidence::verify::models::EffectConversion;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+use crate::analysis::constants::STATEMENT_REFUSAL;
+use crate::analysis::main::local_script::local_script;
+
+/// Replay only the statements checked by the recording profile.
+pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion {
+    let refused = || EffectConversion::Refused {
+        reasons: vec![NO_EFFECT_RULE.to_owned()],
+        constructs: vec![STATEMENT_REFUSAL.to_owned()],
+    };
+    let Some(effect) = &case.effect else {
+        return refused();
+    };
+    if effect.returning
+        || !case.setup_sql.is_empty()
+        || !case.overrides.is_empty()
+        || !case.functions.is_empty()
+    {
+        return refused();
+    }
+    let source: Vec<&str> = case
+        .setup
+        .iter()
+        .chain(&effect.statements)
+        .map(String::as_str)
+        .collect();
+    let converted = if effect.state.iter().any(|probe| probe.table.is_some()) {
+        local_script(&source.join(";\n"), source.len())
+    } else {
+        source.into_iter().map(local_sql).collect()
+    };
+    let Some(mut setup) = converted else {
+        return refused();
+    };
+    let statements = setup.split_off(case.setup.len());
+    let probes = effect
+        .state
+        .iter()
+        .map(|probe| SnowflakeEvidence.probe_sql(probe))
+        .collect::<Result<Vec<_>, _>>();
+    match probes {
+        Ok(probes) => EffectConversion::Converted {
+            setup,
+            statements,
+            probes,
+            provenance: Box::default(),
+        },
+        Err(_) => refused(),
+    }
+}
+
+/// INT is NUMBER(38,0). LIKE copies the empty shape; the fixture grammar has no defaults.
+pub(crate) fn local_sql(sql: &str) -> Option<String> {
+    if !SnowflakeEvidence::local_statement(sql) {
+        return None;
+    }
+    let normalized = sql
+        .replace('=', " = ")
+        .split_ascii_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_uppercase();
+    let words = normalized.split_ascii_whitespace().collect::<Vec<_>>();
+    match words.as_slice() {
+        ["CREATE", "TABLE", name, "LIKE", source] => Some(format!(
+            "CREATE TABLE {name} AS SELECT * FROM {source} LIMIT 0"
+        )),
+        ["CREATE", "TABLE", ..] if normalized.contains('(') => {
+            let (prefix, columns) = normalized.split_once('(')?;
+            let table = prefix.strip_prefix("CREATE TABLE ")?.trim_end();
+            let mut definitions: Vec<String> = Vec::new();
+            for column in columns.strip_suffix(')')?.split(',') {
+                let parts = column.split_ascii_whitespace().collect::<Vec<_>>();
+                let definition = match parts.as_slice() {
+                    [name, "INT"] => format!("\"{name}\" DECIMAL(38,0)"),
+                    [name, "INT", "NOT", "NULL"] => format!("\"{name}\" DECIMAL(38,0) NOT NULL"),
+                    _ => return None,
+                };
+                definitions.push(definition);
+            }
+            Some(format!(
+                "CREATE TABLE \"{table}\" ({})",
+                definitions.join(", ")
+            ))
+        }
+        ["ALTER", "TABLE", name, "ADD", "COLUMN", column, "INT"] => Some(format!(
+            "ALTER TABLE \"{name}\" ADD COLUMN \"{column}\" DECIMAL(38,0)"
+        )),
+        ["INSERT", "INTO", name, ..] => Some(format!(
+            "INSERT INTO \"{name}\" VALUES ({})",
+            normalized.split_once('(')?.1.strip_suffix(')')?
+        )),
+        ["TRUNCATE", "TABLE", name] => Some(format!("TRUNCATE TABLE \"{name}\"")),
+        ["DELETE", "FROM", name, "WHERE", key, "=", id] => {
+            Some(format!("DELETE FROM \"{name}\" WHERE \"{key}\" = {id}"))
+        }
+        [
+            "UPDATE",
+            name,
+            "SET",
+            column,
+            "=",
+            value,
+            "WHERE",
+            key,
+            "=",
+            id,
+        ] => Some(format!(
+            "UPDATE \"{name}\" SET \"{column}\" = {value} WHERE \"{key}\" = {id}"
+        )),
+        _ => Some(normalized),
+    }
+}
+
+/// The connector's names of the result column types of the one statement `analysis` converted, `None` when it refused or a column is semi-structured, whose VARIANT, OBJECT or ARRAY the type leaves open.
+pub(crate) fn snowflake_source_types(analysis: &Analysis) -> Option<Vec<String>> {
+    let [converted] = analysis.conversions.as_slice() else {
+        return None;
+    };
+    if !analysis.refusals.is_empty() {
+        return None;
+    }
+    converted
+        .columns
+        .iter()
+        .map(|column| connector_name(column.data_type).map(str::to_owned))
+        .collect()
+}
+
+/// The name the Snowflake connector reports for `data_type`, `None` for a semi-structured or untyped one.
+fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
+    Some(match data_type {
+        SnowflakeType::Number { .. } => "FIXED",
+        SnowflakeType::Float => "REAL",
+        SnowflakeType::Varchar => "TEXT",
+        SnowflakeType::Binary => "BINARY",
+        SnowflakeType::Boolean => "BOOLEAN",
+        SnowflakeType::Date => "DATE",
+        SnowflakeType::Time { .. } => "TIME",
+        SnowflakeType::TimestampNtz { .. } => "TIMESTAMP_NTZ",
+        SnowflakeType::TimestampTz { .. } => "TIMESTAMP_TZ",
+        SnowflakeType::TimestampLtz { .. } => "TIMESTAMP_LTZ",
+        SnowflakeType::SemiStructured | SnowflakeType::Null => return None,
+    })
+}

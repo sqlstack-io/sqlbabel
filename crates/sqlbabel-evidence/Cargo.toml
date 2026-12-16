@@ -44,12 +44,14 @@ databricks = ["dep:sqlbabel-syntax-databricks"]
 duckdb = ["dep:sqlbabel-syntax-duckdb"]
 # Cases recorded on PostgreSQL: their source SQL, results kept as text, journal import, and the scope of effect cases.
 postgres = ["dep:sqlbabel-syntax-postgres", "dep:sqlbabel-semantics"]
+# Local Snowflake effects with before and after Arrow readings.
+snowflake = []
 # Cases recorded on SQLite: their source SQL, results kept with each cell's storage class, journal import, and the scope of effect cases.
 sqlite = ["dep:sqlbabel-syntax-sqlite"]
 
 [dev-dependencies]
 # The tests read every warehouse's evidence.
-sqlbabel-evidence = { workspace = true, features = ["bigquery", "clickhouse", "databricks", "duckdb", "postgres", "sqlite"] }
+sqlbabel-evidence = { workspace = true, features = ["bigquery", "clickhouse", "databricks", "duckdb", "postgres", "snowflake", "sqlite"] }
 
 [lints]
 workspace = true

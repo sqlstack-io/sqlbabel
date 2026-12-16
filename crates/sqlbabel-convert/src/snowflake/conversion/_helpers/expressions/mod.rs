@@ -11,6 +11,8 @@ pub(crate) mod held;
 pub(crate) mod intervals;
 pub(crate) mod ip_addresses;
 pub(crate) mod lambdas;
+pub(crate) mod maps;
+pub(crate) mod metric_statistics;
 pub(crate) mod named_aggregates;
 pub(crate) mod numeric_functions;
 pub(crate) mod objects;

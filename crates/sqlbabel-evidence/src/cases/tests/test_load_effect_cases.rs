@@ -1845,14 +1845,42 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
 }
 
 #[test]
-fn given_an_effect_case_when_its_warehouse_checks_no_effect_scope_then_it_is_refused() {
+fn given_an_effect_case_when_loading_then_the_warehouse_checks_its_scope() {
     let test_cases = [
         DialectLoadTestCase {
-            description: "Snowflake records no effect cases",
+            description: "Snowflake requires isolated setup",
             dialect: "snowflake",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("this warehouse's evidence records no effect cases"),
+            expected_problem: Some("Snowflake effects require setup"),
+        },
+        DialectLoadTestCase {
+            description: "Snowflake reads local rows and tables around an insert",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }, { catalogue = \"tables\" }]",
+            expected_problem: None,
+        },
+        DialectLoadTestCase {
+            description: "Snowflake needs probe values",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\nvalues = false\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("Snowflake effects require successful row probes"),
+        },
+        DialectLoadTestCase {
+            description: "Snowflake rejects a write in another schema",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"DELETE FROM other.t WHERE i = 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        DialectLoadTestCase {
+            description: "Snowflake rejects an out-of-schema probe",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"TRUNCATE TABLE t\"]\nstate = [{ table = \"other.t\" }]",
+            expected_problem: Some("Snowflake reads only local table rows"),
         },
         DialectLoadTestCase {
             description: "Databricks checks the scope and loads it",

@@ -305,6 +305,14 @@ pub(crate) struct OwnLayoutTestCase {
     pub(crate) expected_own_layout: Option<bool>,
 }
 
+/// An integer update, including a predicate that leaves the table untouched.
+pub(crate) struct SnowflakeReplayTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statement: &'static str,
+    pub(crate) expected_count: u64,
+    pub(crate) expected_first: &'static str,
+}
+
 /// A Databricks REPLACE run through the converter and DuckDB: the rows of the query it replaces with, and what the statement reports and the table holds afterwards.
 pub(crate) struct ReplaceReplayTestCase {
     pub(crate) description: &'static str,

@@ -47,7 +47,9 @@ use crate::analysis::_helpers::override_definition::load_override;
 use crate::analysis::_helpers::postgres_conversion::{
     postgres_conversion, postgres_effect_conversion, postgres_source_types,
 };
-use crate::analysis::_helpers::snowflake_source_types::snowflake_source_types;
+use crate::analysis::_helpers::snowflake_conversion::{
+    snowflake_effect_conversion, snowflake_source_types,
+};
 use crate::analysis::_helpers::sqlite_conversion::{
     sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
 };
@@ -285,7 +287,8 @@ impl CaseConverter for PipelineConverter {
                 duckdb_effect_conversion(case)
             }
             EvidenceDialect::Bigquery => bigquery_effect_conversion(case),
-            _ => EffectConversion::Refused {
+            EvidenceDialect::Snowflake => snowflake_effect_conversion(case),
+            EvidenceDialect::ClickHouse | EvidenceDialect::Duckdb => EffectConversion::Refused {
                 reasons: vec![NO_EFFECT_RULE.to_owned()],
                 constructs: vec![STATEMENT_REFUSAL.to_owned()],
             },

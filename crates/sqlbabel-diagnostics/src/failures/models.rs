@@ -4,6 +4,8 @@ use std::fmt::{self, Display};
 
 use serde::{Deserialize, Serialize};
 
+use crate::failures::constants::SNOWFLAKE_ERRORS;
+
 /// What kind of failure an error is, the same for Snowflake and DuckDB.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -88,6 +90,16 @@ pub struct SnowflakeCode {
     pub errno: i64,
     /// The SQLSTATE.
     pub sqlstate: &'static str,
+}
+
+impl SnowflakeCode {
+    /// The failure kind only when both parts of the recorded code agree.
+    pub fn kind(errno: i64, sqlstate: &str) -> Option<ErrorKind> {
+        SNOWFLAKE_ERRORS
+            .iter()
+            .find(|(code, _)| code.errno == errno && code.sqlstate == sqlstate)
+            .map(|(_, kind)| *kind)
+    }
 }
 
 /// A way a rule's converted SQL may fail, and the Snowflake errors that mean the same failure.

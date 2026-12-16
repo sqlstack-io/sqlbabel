@@ -90,7 +90,7 @@ impl Parser {
             },
             "BINARY" => {
                 let length = if self.match_token(TokenType::LParen) {
-                    let n = Some(self.expect_number()? as u32);
+                    let n = Some(self.binary_length()?);
                     self.expect_token(TokenType::RParen)?;
                     n
                 } else {
@@ -509,7 +509,7 @@ impl Parser {
                         name: "VARBINARY(MAX)".to_string(),
                     }
                 } else {
-                    let n = self.expect_number()? as u32;
+                    let n = self.binary_length()?;
                     self.expect_token(TokenType::RParen)?;
                     DataType::VarBinary { length: Some(n) }
                 }

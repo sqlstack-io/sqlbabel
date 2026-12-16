@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from pathlib import Path
 
 from sqlbabel_record.recording.constants import (
     CASE_SETUP_KEY,
     COMPILE_ERROR_KEY,
+    EFFECT_FIELDS,
+    EFFECT_KEY,
     EVIDENCE_FORMAT,
     EXPECTED_ERROR_KEY,
     HASH_NAME_LENGTH,
@@ -16,10 +20,12 @@ from sqlbabel_record.recording.constants import (
     PENDING_KEYS,
     PINNED_KEY,
     SETUP_KEY,
+    SNOWFLAKE_DIALECT,
+    TABLES_PROBE,
     VALUES_KEY,
 )
 from sqlbabel_record.recording.exceptions import RecorderError
-from sqlbabel_record.recording.models import PendingCase
+from sqlbabel_record.recording.models import PendingCase, PendingEffect
 from sqlbabel_record.recording.types import SessionValue
 
 
@@ -60,6 +66,29 @@ def parse_pending(path: Path) -> PendingCase:
     pinned: object = document.get(PINNED_KEY, {})
     if not isinstance(pinned, dict):
         raise RecorderError(f"{path.name}: pinned_parameters is not an object")
+    effect: PendingEffect | None = None
+    if EFFECT_KEY in document:
+        if (
+            not case_setup
+            or document["source_dialect"] != SNOWFLAKE_DIALECT
+            or compile_error
+            or expected_error
+            or not values
+        ):
+            raise RecorderError(f"{path.name}: effects require Snowflake setup and comparable rows")
+        effect = _effect(path=path, value=document[EFFECT_KEY])
+        if document["source_sql"] != ";\n".join(effect.statements):
+            raise RecorderError(f"{path.name}: effect statements differ from source SQL")
+        parts: dict[str, object] = {
+            "statements_sha256": effect.statements,
+            "setup_sha256": case_setup,
+            "parameters_sha256": parameters,
+            "state_sha256": [_probe_state(sql) for sql in effect.probes],
+        }
+        for key, part in parts.items():
+            data: str = json.dumps(part, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            if hashlib.sha256(data.encode()).hexdigest() != effect.parts[key]:
+                raise RecorderError(f"{path.name}: stale effect {key}")
     return PendingCase(
         case_hash=str(document["case_hash"]),
         case_reference=str(document["case_reference"]),
@@ -77,7 +106,46 @@ def parse_pending(path: Path) -> PendingCase:
         ),
         compile_error=compile_error,
         expected_error=expected_error,
+        effect=effect,
     )
+
+
+def _probe_state(sql: str) -> dict[str, str]:
+    table: re.Match[str] | None = re.fullmatch(
+        r"SELECT \* FROM ([A-Za-z][A-Za-z0-9_]*) ORDER BY 1", sql
+    )
+    if table:
+        return {"table": table[1]}
+    if sql == TABLES_PROBE:
+        return {"catalogue": "tables"}
+    raise RecorderError("unsupported Snowflake effect probe")
+
+
+def _effect(*, path: Path, value: object) -> PendingEffect:
+    if not isinstance(value, dict) or set(value) != EFFECT_FIELDS:
+        raise RecorderError(f"{path.name}: expected effect statements, probes and parts")
+    for key in ("statements", "probes"):
+        items: object = value[key]
+        if (
+            not isinstance(items, list)
+            or not items
+            or not all(isinstance(sql, str) and sql.strip() for sql in items)
+        ):
+            raise RecorderError(f"{path.name}: effect {key} must be a nonempty list of SQL strings")
+    parts: object = value["parts"]
+    keys: set[str] = {"statements_sha256", "setup_sha256", "state_sha256", "parameters_sha256"}
+    if (
+        not isinstance(parts, dict)
+        or set(parts) != keys
+        or not all(
+            isinstance(digest, str)
+            and len(digest) == HASH_NAME_LENGTH
+            and set(digest) <= HEX_DIGITS
+            for digest in parts.values()
+        )
+    ):
+        raise RecorderError(f"{path.name}: invalid effect part hashes")
+    return PendingEffect(tuple(value["statements"]), tuple(value["probes"]), parts)
 
 
 def _value(*, path: Path, value: object) -> SessionValue:

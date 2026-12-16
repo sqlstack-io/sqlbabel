@@ -23,6 +23,8 @@ pub mod postgres;
 pub mod replay;
 pub mod results;
 pub mod reverse;
+#[cfg(feature = "snowflake")]
+pub mod snowflake;
 #[cfg(feature = "sqlite")]
 pub mod sqlite;
 pub mod verify;

@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::snowflake::typing::_helpers::targets::{
-    fractional, number_target, parse_arguments, text_target,
+    fractional, number_target, parse_arguments, sized_target,
 };
 use crate::snowflake::typing::constants::{
     CAST_TARGET, NUMBER_38_0, STRUCTURED_TYPES, STRUCTURED_UNSUPPORTED,
@@ -48,9 +48,12 @@ pub fn cast_target(name: &str, log: &ProvenanceLog) -> Result<CastTarget, String
             plain(SnowflakeType::Float)
         }
         "VARCHAR" | "STRING" | "TEXT" | "NVARCHAR" | "NVARCHAR2" | "CHARVARYING" => {
-            text_target(&arguments, None, name)
+            sized_target(SnowflakeType::Varchar, &arguments, None, name)
         }
-        "CHAR" | "CHARACTER" | "NCHAR" => text_target(&arguments, Some(1), name),
+        "CHAR" | "CHARACTER" | "NCHAR" => {
+            sized_target(SnowflakeType::Varchar, &arguments, Some(1), name)
+        }
+        "BINARY" | "VARBINARY" => sized_target(SnowflakeType::Binary, &arguments, None, name),
         "BOOLEAN" => plain(SnowflakeType::Boolean),
         "DATE" => plain(SnowflakeType::Date),
         "TIME" => fractional(&arguments, name).map(|precision| CastTarget {

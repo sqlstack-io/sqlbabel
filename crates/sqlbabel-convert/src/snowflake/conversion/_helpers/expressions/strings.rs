@@ -59,7 +59,14 @@ pub(crate) fn text_operand(
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<String, Refusal> {
-    let emitted = convert_expression(node, site)?;
+    as_text(convert_expression(node, site)?, construct, site)
+}
+
+pub(super) fn as_text(
+    emitted: Emitted,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
     match emitted.data_type {
         SnowflakeType::Varchar | SnowflakeType::Null => Ok(emitted.sql),
         SnowflakeType::Date => Ok(format!("CAST({} AS VARCHAR)", emitted.sql)),
@@ -70,6 +77,55 @@ pub(crate) fn text_operand(
             construct.clone(),
             format!("a {other} operand needs an implicit conversion to text"),
         )),
+    }
+}
+
+/// Map each byte to one private-use character so offsets always count whole bytes.
+pub(super) fn sequence(
+    node: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<(String, bool), Refusal> {
+    let value = convert_expression(node, site)?;
+    if value.data_type == SnowflakeType::Binary {
+        Ok((
+            format!(
+                "array_to_string(list_transform(regexp_extract_all(hex({}), '..'), lambda b: chr(57344 + CAST('0x' || b AS INTEGER))), '')",
+                value.sql
+            ),
+            true,
+        ))
+    } else {
+        Ok((as_text(value, construct, site)?, false))
+    }
+}
+
+pub(super) fn same_sequence(
+    node: &Value,
+    binary: bool,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    let (sql, other) = sequence(node, construct, site)?;
+    if binary != other {
+        return Err(outside_conditions(
+            construct.clone(),
+            "mixed binary and text operands".to_owned(),
+        ));
+    }
+    Ok(sql)
+}
+
+pub(super) fn sequence_result(sql: String, binary: bool) -> Emitted {
+    if binary {
+        Emitted::new(
+            format!(
+                "unhex(array_to_string(list_transform(regexp_extract_all({sql}, '.'), lambda c: lpad(hex(unicode(c) - 57344), 2, '0')), ''))"
+            ),
+            SnowflakeType::Binary,
+        )
+    } else {
+        Emitted::new(sql, SnowflakeType::Varchar)
     }
 }
 
@@ -302,7 +358,21 @@ pub(crate) fn concatenate_with_separator(
             SnowflakeType::Varchar,
         ));
     }
-    let texts = operand_texts(&interleaved, construct, site)?;
+    let values = interleaved
+        .iter()
+        .map(|part| convert_expression(part, site))
+        .collect::<Result<Vec<_>, _>>()?;
+    if values.iter().all(|v| v.data_type == SnowflakeType::Binary) {
+        let bytes = values.into_iter().map(|v| v.sql).collect::<Vec<_>>();
+        return Ok(Emitted::new(
+            null_propagating_concat(&bytes, site.context.log),
+            SnowflakeType::Binary,
+        ));
+    }
+    let texts = values
+        .iter()
+        .map(|v| emitted_text(v, construct, site))
+        .collect::<Result<Vec<_>, _>>()?;
     Ok(Emitted::new(
         format!(
             "CAST({} AS VARCHAR)",
@@ -323,6 +393,13 @@ pub(crate) fn concatenate(
         .iter()
         .map(|part| convert_expression(part, site))
         .collect::<Result<Vec<Emitted>, Refusal>>()?;
+    if !emitted.is_empty() && emitted.iter().all(|v| v.data_type == SnowflakeType::Binary) {
+        let bytes = emitted.into_iter().map(|v| v.sql).collect::<Vec<_>>();
+        return Ok(Emitted::new(
+            null_propagating_concat(&bytes, site.context.log),
+            SnowflakeType::Binary,
+        ));
+    }
     let mut folded = String::new();
     for part in &emitted {
         match &part.literal {
@@ -593,6 +670,10 @@ pub(crate) fn decodes_bytes(node: &Value) -> bool {
 /// Bytes as upper-case hex digits, for byte-aware consumers only.
 pub(super) fn binary_operand(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
     match node_kind(node) {
+        Some(("column" | "cast" | "try_cast", _)) => {
+            let value = convert_expression(node, site)?;
+            Ok((value.data_type == SnowflakeType::Binary).then(|| format!("hex({})", value.sql)))
+        }
         Some(("function", payload)) => {
             let name = payload
                 .get("name")
