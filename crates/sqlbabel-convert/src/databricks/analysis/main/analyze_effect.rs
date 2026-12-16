@@ -13,13 +13,13 @@ pub fn analyze_effect(
     probes: &[EffectProbe],
     returning: bool,
 ) -> Result<ConvertedEffect, Refusal> {
-    let setup: Vec<Expression> = setup
+    convert_effect((&parsed(setup)?, &parsed(statements)?), probes, returning)
+}
+
+/// SHOW CREATE TABLE returns a view's query as written, including its original spacing.
+fn parsed(statements: &[String]) -> Result<Vec<(Expression, &str)>, Refusal> {
+    statements
         .iter()
-        .map(|sql| one_statement(sql))
-        .collect::<Result<_, _>>()?;
-    let statements: Vec<Expression> = statements
-        .iter()
-        .map(|sql| one_statement(sql))
-        .collect::<Result<_, _>>()?;
-    convert_effect((&setup, &statements), probes, returning)
+        .map(|sql| Ok((one_statement(sql)?, sql.as_str())))
+        .collect()
 }

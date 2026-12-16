@@ -568,6 +568,13 @@ default = "allow"
 failure = "loud"
 reason = "Snowflake reads text compared with a NUMBER as a number; recordings show spellings exact at the NUMBER's scale, not how text with more fraction digits or an exponent is rounded. The converted SQL compares text exact at that scale and raises for other numeric text. The failure is loud, never a wrong value."
 
+[divergences.cbrt_rounding]
+constructs = ["fn:CBRT"]
+replay = "refuse"
+default = "refuse"
+failure = "value"
+reason = "CBRT can round differently across DuckDB builds. Snowflake returned 3.0000000000000004 for 27 where DuckDB returned 3.0. Even that small difference can change a comparison."
+
 [divergences.hash]
 constructs = ["fn:HASH", "fn:HASH_AGG"]
 replay = "refuse"

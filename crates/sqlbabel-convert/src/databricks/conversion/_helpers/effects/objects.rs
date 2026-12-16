@@ -1003,7 +1003,9 @@ pub(crate) fn alter_view(
         (None, Some(query)) => {
             catalog.unviewed("alter_view", Some(&name))?;
             let (sql, columns) = view_query(query, (&name, "create_view"), (catalog, log))?;
-            catalog.relation_mut(&name)?.columns = columns;
+            let view = catalog.relation_mut(&name)?;
+            view.view_source = None;
+            view.columns = columns;
             Ok(format!("CREATE OR REPLACE VIEW {} AS {sql}", quoted(&name)))
         }
         _ => Err(refused(

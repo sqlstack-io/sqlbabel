@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_syntax::Expression;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::as_type;
@@ -13,6 +14,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::MAX_EFFECT_NAME_BYTES;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, SearchPath};
+
+/// A parsed effect statement and the original SQL its spans index.
+pub(crate) type Statement<'a> = (Expression, &'a str);
 
 /// One column of a table the case defined.
 #[derive(Clone, Debug)]
@@ -43,6 +47,8 @@ pub(crate) struct Relation {
     pub(crate) columns: Vec<Column>,
     /// Whether it is a view.
     pub(crate) view: bool,
+    /// Original SELECT text for a view whose definition SHOW CREATE TABLE can reproduce.
+    pub(crate) view_source: Option<String>,
     /// Whether its columns may have defaults: `delta.feature.allowColumnDefaults` is supported.
     pub(crate) defaults: bool,
     /// Whether it commits through the catalog, so a transaction may write it: `delta.feature.catalogManaged` is supported.
