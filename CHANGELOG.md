@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.95.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.94.0...v0.95.0) (2026-12-16)
+
+
+### Features
+
+* **snowflake:** translate outlier, probability and statistical data metrics ([#768](https://github.com/sqlstack-io/sqlbabel/issues/768)) ([9ddcc8a](https://github.com/sqlstack-io/sqlbabel/commit/9ddcc8a58f725f3e58290ebcb069ea5a157cb015))
+
 ## [0.94.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.93.0...v0.94.0) (2026-12-16)
 
 
