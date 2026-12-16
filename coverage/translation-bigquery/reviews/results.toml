@@ -487,3 +487,115 @@ subject = "declared-refusal:listagg-order"
 sha256 = "410273380725ad2ac2c572bdb4a3025ad5027d279bee03e302eb74cfe0ab7f25"
 scope = "full"
 reviewed_utc = "2026-12-15T10:13:19Z"
+
+[limits."bq.ddl.alter-column-drop-generated.o001"]
+hash = "589677d8ec642699f0c50267dec2082bbbc0d09312a8561f59908262536da757"
+reason = "BigQuery removes the identity attribute from an existing generated column. Conversion cannot reproduce that change to later inserts."
+
+[limits."bq.ddl.alter-column-set-generated.o001"]
+hash = "66357e1eb8a942ee5a0607aa4a82134c23b33e80e072afdd3b193cf66928d01a"
+reason = "BigQuery accepts SET GENERATED ALWAYS on the temporary integer column. Conversion does not track its identity generator."
+
+[limits."bq.ddl.alter-materialized-view-set-options.o001"]
+hash = "5c8c0a8dd312a6f07427f2144d9bfbf17801a319095ecd655862bc224a08cdab"
+reason = "The materialized view description changed to Item count. SQLBabel does not preserve that option."
+
+[limits."bq.ddl.alter-schema-set-default-collate.o001"]
+hash = "0335706105a85360054baf0d21fa06ff9604087e0ad0854969981a3872da7fac"
+reason = "Dataset metadata shows und:ci after the change. The converter cannot propagate that default to future tables."
+
+[limits."bq.ddl.alter-schema-set-options.o001"]
+hash = "506c0dbf87f910fa16fac128749573eaacc3b4b583377cfb7aedfd765815a68b"
+reason = "The dataset description changed to Synthetic control. Conversion does not write dataset metadata."
+
+[limits."bq.ddl.alter-table-set-default-collate.o001"]
+hash = "ed5892d44de841ab109a3e4cbe88c6ce0a88bdfe52078480dcbd94be56065bad"
+reason = "BigQuery accepts the new case-insensitive default before adding a column. The converter cannot carry that table default into later DDL."
+
+[limits."bq.ddl.create-function.returns-language-as.o001"]
+hash = "a561e5d76df208ee71f49c3b9f4acefca58b3594d5d2cefe48ee305b1afd8dd4"
+reason = "BigQuery executes the temporary JavaScript body and returns 6. The SQL function rule cannot run that body."
+
+[limits."bq.ddl.create-function.returns-language-options-as.o001"]
+hash = "5b17ef606c2bcfc0893b0d084b0d7b84c91ee8e0ae18a809a5dcf1cf3b3991cf"
+reason = "The JavaScript function accepts a typed empty library list and returns 6. Conversion cannot preserve its runtime options."
+
+[limits."bq.ddl.create-materialized-view.o001"]
+hash = "6888c274437202e663791e38818307979c0daf718933b6afd482b9e6b92bb261"
+reason = "BigQuery created a stored count with automatic refresh disabled. An ordinary view would recompute it on read."
+
+[limits."bq.ddl.create-table-function.t001"]
+hash = "f5ac4fb954afa153170cb6644596e2490050700fa19abd99172b47c5954ef17b"
+reason = "Creation precedes the dry-run failure on an unqualified table function call. Replaying just the creation would hide the failed INSERT."
+
+[limits."bq.ddl.create-view.t001"]
+hash = "cbc58b7a5319e3e44922890b7bbc225643fa86855e741f2261ad3fdbcd7c86a6"
+reason = "The INSERT cannot resolve the unqualified view after creation. Resolving it as a local view would change the recorded failure."
+
+[limits."bq.ddl.data-definition-language.alter-column-set-generated-default-mode.o001"]
+hash = "c74626fcba3bce39b3909335f8515a370df95341c19f707b716a6a6679aea40e"
+reason = "The identity clause succeeds without an explicit generation mode. SQLBabel cannot preserve this implicit mode."
+
+[limits."bq.ddl.data-definition-language.alter-column-set-options-append.o001"]
+hash = "28be9aa2c044db20d531ed6a6c0e495ccdd378e218da7dc8ea24bee70d1f10e1"
+reason = "The column acquired an ALWAYS_NULL masking policy. A plain column would lose the policy attachment."
+
+[limits."bq.ddl.drop-materialized-view.o001"]
+hash = "e8ffd336524c98b14b5630ed3d3c2c79dc2a722b4699e9e12a73b57745e75423"
+reason = "The materialized object disappeared after DROP. Dropping a logical view does not remove the same kind of object."
+
+[limits."bq.expressions.lexical.named-query-parameters.o001"]
+hash = "d85ad6011a36b61a44540bba2155faa48b05945e1320f8ae6c5b9c0f3bc92a69"
+reason = "The named INT64 binding supplies 41 by name. SQL text alone cannot supply the value of @quantity."
+
+[limits."bq.expressions.lexical.positional-parameter.o001"]
+hash = "a4c480bfc4c210b0570f0e457ab719f17293ddcd0c7c81d1685072fcd2caf831"
+reason = "The first positional INT64 parameter supplies 41. Conversion has no ordered parameter binding for this marker."
+
+[limits."bq.expressions.lexical.range-literals.t002"]
+hash = "7c8448f484aa38692a43e7bc578c6f6e4b8396d83c72c830e2ecfba0d46ac629"
+reason = "BigQuery rejects reversed range bounds at analysis. A conversion refusal does not reproduce that error in DuckDB."
+
+[limits."bq.functions.aggregate.agg.o001"]
+hash = "987e00130a9a9463d562aff591582b640f77a86006798930852cae3af89bbf72"
+reason = "The graph measure returns 7 for one place linked to two shops. Summing the expanded rows would count that place twice."
+
+[limits."bq.functions.bqml.ml-correlation.o001"]
+hash = "f8b27e69f92f72997cedaac28a82ebf739369758901027fbc98babbe67d22402"
+reason = "The table-valued call returns a correlation of 1 for the pair x and y. A scalar correlation would lose the pair metadata."
+
+[limits."bq.functions.bqml.ml-entity-features-at-time.o001"]
+hash = "74dea583c302c634635393d4b58cddd057d56442e61cf70d7bae0dc706daddbc"
+reason = "The entity and time input selects quantity 42 for entity a. Conversion cannot join this table function to the entity input."
+
+[limits."bq.functions.bqml.ml-features-at-time.o001"]
+hash = "6c73b44c96507b6ae2783da662ad82516b524f72a1c2156ab33dd5001c92bc7b"
+reason = "The snapshot returns quantity 42 at the requested time. SQLBabel has no feature snapshot table source."
+
+[limits."bq.functions.bqml.ml-hash-bucketize.o001"]
+hash = "f70682c1facd79e1d85ffa8f2b3ac9f6efb3a2fba03453f4697cd3daba742eed"
+reason = "The three strings map to buckets 4, 2 and 2. The converter does not implement this bucket mapping."
+
+[limits."bq.functions.bqml.ml-metrics.o001"]
+hash = "005c7f8b61b677af7512fabdbe4f3d69e598ed8bf494d0a745dea84d76ff3f50"
+reason = "The regression call returns a row of six metrics, including mean absolute error 0.5. The converter cannot expand this table source."
+
+[limits."bq.functions.bqml.ml-standard-scaler.o001"]
+hash = "64377e1fd2a7a85b474127fb842e701f5b43fd87bf0511e5b423c943a7717ce6"
+reason = "Standard scaling uses the whole input population. SQLBabel does not reproduce these three floating-point results."
+
+[limits."bq.functions.bqml.ml-tf-idf.o001"]
+hash = "d20a20681b1cfe930f572ff7fb15227dc783c80ca83aa31bbcacde69ff8832ef"
+reason = "The default frequency filter assigns these short documents to index zero. The window rule does not build indexed TF-IDF vectors."
+
+[limits."bq.query.aggregation-threshold.t001"]
+hash = "2679805f07f639c2c821b673326a73dd25aec9d471dce3592758ef6eab2b5b4a"
+reason = "The threshold suppresses group b despite two rows because both belong to one privacy unit. Removing the clause would expose the group."
+
+[limits."bq.query.call-pipe.o001"]
+hash = "309201953a473109c34261f9cadcb86d680b041dc8a5620ebf78207bfec90c7c"
+reason = "BigQuery stopped before the pipe ran: Query error: CREATE TEMPORARY TABLE FUNCTION statements are not currently supported. at [1:1] This limits temporary setup only."
+
+[limits."bq.transaction_session.system-variables.set-system-variable.o001"]
+hash = "e5a0238ecc642accc5ea8e0d7568789d1b62a00cbddd7d4e866cc92967d0ddd4"
+reason = "Setting the time zone changes the date to January 31. Assuming the default UTC session would give February 1."

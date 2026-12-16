@@ -319,3 +319,47 @@ subject = "declared-refusal:zoned-day-bucket-range"
 sha256 = "f16ba6e26c447a56b883700aaa53e7783e8d4513f4d4aeb397007e5e8d44702d"
 scope = "full"
 reviewed_utc = "2026-12-15T12:49:37Z"
+
+[limits."dd.ddl.alter-table.add-primary-key.t001"]
+hash = "e0b134fcf410efbd3406b4ce6f5ee661b0263a2fffcee1bb15f8de20268bbea0"
+reason = "DuckDB enforces the added primary key. A BigQuery NOT ENFORCED key cannot reject later duplicates."
+
+[limits."dd.ddl.alter-view.t001"]
+hash = "596e887ded985b2bc34de9601e4deb4161c80ad4ddc583ac49c5d5d331009a7e"
+reason = "Renaming the view must preserve its definition for a later INSERT. Conversion stops at ALTER VIEW rather than silently leaving the old name."
+
+[limits."dd.ddl.constraints.t001"]
+hash = "0f7ac324cc01e50cd34891a258a8ee00a564e1087ec2846bc0e52bfba5457d45"
+reason = "The CREATE TABLE combines a positive-value check with uniqueness. BigQuery cannot enforce both constraints on writes."
+
+[limits."dd.dml.insert.t005"]
+hash = "d35171869be942a7e0bfc4946899299747f9ec9f27f4580ea4ad7bfdf0ffd183"
+reason = "Setup requires an enforced primary key to decide which existing row INSERT OR REPLACE overwrites. The INSERT itself remains untested."
+
+[limits."dd.dml.insert.t006"]
+hash = "4ac422449722473b4583dccfa81c56e7917e149497e5c81f4e33922485fd006a"
+reason = "ON CONFLICT DO NOTHING depends on duplicate detection. Conversion stops at the primary key in setup before it can test the skipped insert."
+
+[limits."dd.dml.update.returning.t001"]
+hash = "8b067d58902efecbaf45360a17725d4c288c500bfb551b1f2c628a8d2fdd98e4"
+reason = "BigQuery UPDATE does not return the modified rows as a result relation. A later SELECT would read a different snapshot."
+
+[limits."dd.query.friendly-sql.replacement-scan.o001"]
+hash = "165a1a433585f68e853666303ae78b8adc7292ba26cca7fd68a0ec3ab2d658b3"
+reason = "A replacement scan reads a local CSV. A BigQuery external table needs a supported remote data source, not the local path."
+
+[limits."dd.query.sample.o001"]
+hash = "dd4a1d2283eae50192d9572ed801ed4277a9b419afd10685708f9ec0b0a26fe3"
+reason = "DuckDB selects exactly two rows from a derived relation. BigQuery samples percentages of table blocks and excludes subqueries."
+
+[limits."dd.query.with.data-modifying.o001"]
+hash = "3e04a5fef4ef4e5ce5a303cfb593906e53ca3841d79720306a39d32c58e834c0"
+reason = "The CTE inserts a row and returns it to the outer query. GoogleSQL requires a query expression as the CTE body."
+
+[limits."dd.query.with.using-key-aggregates.o001"]
+hash = "448d3e707fe12b87e8c3fc316a9b348c636e6b874b4247005431f71dece1e818"
+reason = "DuckDB retains the minimum payload per key. BigQuery recursive UNION ALL retains every iteration instead of replacing keyed rows."
+
+[limits."dd.utility.call.o001"]
+hash = "2f8a4fa1d732d8184faa5733aeb8e0762a4cefbd3b6bd37a4cf36eeae255a381"
+reason = "DuckDB CALL returns three rows from a table function. BigQuery CALL invokes a procedure, not a table function."
