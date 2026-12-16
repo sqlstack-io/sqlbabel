@@ -22,6 +22,8 @@ pub mod pending;
 pub mod postgres;
 pub mod replay;
 pub mod results;
+#[cfg(feature = "snowflake")]
+pub mod snowflake;
 #[cfg(feature = "sqlite")]
 pub mod sqlite;
 pub mod verify;

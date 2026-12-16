@@ -81,3 +81,12 @@ class PrecheckTestCase:
     expected_message: str
     expected_log: tuple[str, ...]
     expected_files_written: int
+
+
+@dataclass(frozen=True)
+class EffectTestCase:
+    description: str
+    stale: bool
+    failed: bool
+    expected_log: list[str]
+    expected_counts: list[int]
