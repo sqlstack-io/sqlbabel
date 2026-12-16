@@ -65,7 +65,7 @@ pub(crate) fn hierarchy(
     let condition = connect
         .get("connect")
         .ok_or_else(|| refuse("CONNECT BY without a condition"))?;
-    let (from_sql, relations) = convert_from(select, outer, context)?;
+    let (from_sql, relations) = convert_from(select, outer, context, false)?;
     let [relation] = relations.as_slice() else {
         return Err(refuse("CONNECT BY over other than one relation"));
     };

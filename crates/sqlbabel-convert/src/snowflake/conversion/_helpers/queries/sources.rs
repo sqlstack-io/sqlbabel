@@ -111,6 +111,7 @@ pub(crate) fn convert_from(
     select: &Payload,
     outer: Option<&Scope<'_>>,
     context: &Context<'_>,
+    indexed: bool,
 ) -> Result<(String, Vec<ScopeRelation>), Refusal> {
     let construct = node_construct("from");
     let Some(from) = select.get("from").filter(|from| !from.is_null()) else {
@@ -134,16 +135,16 @@ pub(crate) fn convert_from(
     for (position, source) in sources.iter().enumerate() {
         let before = events();
         let lateral = match position {
-            0 => source.get(LATERAL_KEY).cloned(),
+            0 if !indexed => source.get(LATERAL_KEY).cloned(),
             _ => lateral_payload(source),
         };
         if let Some(lateral) = lateral {
             let flattened = match position {
-                0 => Err(missing(
+                0 if !indexed => Err(missing(
                     node_construct(LATERAL_KEY),
                     "LATERAL as the first FROM source".to_owned(),
                 )),
-                _ => lateral_flatten(&lateral, &relations, outer, context)
+                _ => lateral_flatten(&lateral, &relations, (outer, indexed), context)
                     .map(|flattened| (flattened.sql, flattened.relation)),
             }
             .map_err(|refusal| context.locator.placed(refusal, source));
@@ -275,7 +276,7 @@ fn convert_join(
         .filter(|matching| !matching.is_null());
     let before = events();
     if let (Some(lateral), "Implicit" | "Cross", None) = (lateral_payload(source), kind, on) {
-        let flattened = lateral_flatten(&lateral, earlier, outer, context)
+        let flattened = lateral_flatten(&lateral, earlier, (outer, false), context)
             .map(|flattened| (flattened.sql, flattened.relation));
         return recovered(flattened, source, (before, earlier.len()));
     }
