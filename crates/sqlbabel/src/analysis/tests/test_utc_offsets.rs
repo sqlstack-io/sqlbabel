@@ -5,6 +5,25 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_convert() {
     let test_cases = [
         FirstValueTestCase {
+            description: "epoch microseconds span dates beyond the nanosecond clock",
+            sql: "SELECT DATE_PART(EPOCH_MICROSECOND, column1::TIMESTAMP_NTZ(9)) AS v FROM VALUES ('9999-12-31 23:59:59.999999999')",
+            expected_outcome: Ok("253402300799999999"),
+        },
+        FirstValueTestCase {
+            description: "an empty pair of minima formats the common future fallback",
+            sql: "SELECT TO_CHAR(LEAST(COALESCE(MIN(x),'9999-12-31'::TIMESTAMP_NTZ(9)), \
+                  COALESCE(MIN(y),'9999-12-31'::TIMESTAMP_NTZ(9))),'YYYY-MM-DD HH24:MI:SS.FF9') AS v \
+                  FROM (SELECT '2025-01-01'::TIMESTAMP_NTZ(9) AS x, '2025-02-01'::TIMESTAMP_NTZ(9) AS y) AS t WHERE FALSE",
+            expected_outcome: Ok("9999-12-31 00:00:00.000000000"),
+        },
+        FirstValueTestCase {
+            description: "a finite minimum beats the fallback without losing its ninth digit",
+            sql: "SELECT TO_CHAR(LEAST(COALESCE(MIN(x),'9999-12-31'::TIMESTAMP_NTZ(9)), \
+                  COALESCE(MIN(y),'9999-12-31'::TIMESTAMP_NTZ(9))),'YYYY-MM-DD HH24:MI:SS.FF9') AS v \
+                  FROM (SELECT NULL::TIMESTAMP_NTZ(9) AS x, '2025-01-01 00:00:00.000000002'::TIMESTAMP_NTZ(9) AS y) AS t",
+            expected_outcome: Ok("2025-01-01 00:00:00.000000002"),
+        },
+        FirstValueTestCase {
             description: "epoch nanoseconds retain the remainder before the epoch",
             sql: "SELECT DATE_PART(EPOCH_NANOSECOND, '1969-12-31 23:59:59.999998999'::TIMESTAMP_NTZ) AS v",
             expected_outcome: Ok("-1001"),

@@ -5,6 +5,61 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "an odd wide MEDIAN keeps the exact middle integer",
+            sql: "SELECT MEDIAN(column1::NUMBER(38,0)) AS m FROM VALUES (0),(9007199254740993),(9007199254740995),(NULL)",
+            expected_outcome: Ok("9007199254740993.000"),
+        },
+        FirstValueTestCase {
+            description: "an even wide MEDIAN averages scaled integers in double precision",
+            sql: "SELECT MEDIAN(column1::NUMBER(38,0)) AS m FROM VALUES (-9007199254740993),(-9007199254740994)",
+            expected_outcome: Ok("-9007199254740994.048"),
+        },
+        FirstValueTestCase {
+            description: "wide MEDIAN still raises beyond the recorded range",
+            sql: "SELECT MEDIAN(column1::NUMBER(38,0)) AS m FROM VALUES (99999999999999999999999999999999999998),(99999999999999999999999999999999999999)",
+            expected_outcome: Err("percentile_interpolation"),
+        },
+        FirstValueTestCase {
+            description: "FLOAT rounds its decimal spelling before the final digit",
+            sql: "SELECT TO_CHAR('1.005'::FLOAT,'FM990.00') AS v",
+            expected_outcome: Ok("1.01"),
+        },
+        FirstValueTestCase {
+            description: "the next FLOAT below a decimal tie may share its spelling",
+            sql: "SELECT TO_VARCHAR('12.449999999999998'::FLOAT,'FM9990.0') AS v",
+            expected_outcome: Ok("12.5"),
+        },
+        FirstValueTestCase {
+            description: "a finite FLOAT below the tie rounds down",
+            sql: "SELECT TO_VARCHAR('12.449999999999994'::FLOAT,'FM9990.0') AS v",
+            expected_outcome: Ok("12.4"),
+        },
+        FirstValueTestCase {
+            description: "negative zero retains its sign",
+            sql: "SELECT TO_CHAR('-0.0'::FLOAT,'FM9999990.0000') AS v",
+            expected_outcome: Ok("-0.0000"),
+        },
+        FirstValueTestCase {
+            description: "NUMBER rounding can carry into the first unavailable digit",
+            sql: "SELECT TO_CHAR(-9999.95::NUMBER(25,15),'FM9990.0') AS v",
+            expected_outcome: Ok("-####.#"),
+        },
+        FirstValueTestCase {
+            description: "NaN uses the overflow picture",
+            sql: "SELECT TO_CHAR('NaN'::FLOAT,'FM9990.0') AS v",
+            expected_outcome: Ok("####.#"),
+        },
+        FirstValueTestCase {
+            description: "positive infinity uses the overflow picture",
+            sql: "SELECT TO_VARCHAR('inf'::FLOAT,'FM9990.0') AS v",
+            expected_outcome: Ok("####.#"),
+        },
+        FirstValueTestCase {
+            description: "negative infinity keeps the minus before the overflow picture",
+            sql: "SELECT TO_CHAR('-inf'::FLOAT,'FM9990.0') AS v",
+            expected_outcome: Ok("-####.#"),
+        },
+        FirstValueTestCase {
             description: "AVG skips NULLs in both the exact sum and the count",
             sql: "SELECT AVG(column1::FLOAT) AS a FROM VALUES (1),(NULL),(3)",
             expected_outcome: Ok("2.0"),

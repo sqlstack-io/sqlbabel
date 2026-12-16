@@ -399,7 +399,7 @@ constructs = ["fn:PERCENTILE_CONT", "fn:MEDIAN"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Snowflake's PERCENTILE_CONT interpolates between two different values with rounding error in the last digits that recordings do not reproduce from any exact or double formula. The converted SQL returns the value where the fraction lands on a row, or between equal values, and raises where it would interpolate. MEDIAN of NUMBER was recorded as a double average that loses digits for wide values; the converted SQL returns the exact median where both middle values are below 10^(12-s) for scale s, and raises otherwise. The failure is loud, never a wrong value."
+reason = "Snowflake's PERCENTILE_CONT interpolates between two different values with rounding error in the last digits that recordings do not reproduce from any exact or double formula. The converted SQL returns the value where the fraction lands on a row, or between equal values, and raises where it would interpolate. MEDIAN of NUMBER was recorded as a double average that loses digits for wide values; the converted SQL returns the exact median where both middle values are below 10^(12-s) for scale s. For NUMBER(38,0) with middle magnitudes below 2e34, it keeps an odd middle exactly or averages thousandths in double precision for even counts. Wider middles raise. The failure is loud, never a wrong value."
 
 [divergences.time_zone_spelling]
 constructs = ["fn:CONVERT_TIMEZONE"]
