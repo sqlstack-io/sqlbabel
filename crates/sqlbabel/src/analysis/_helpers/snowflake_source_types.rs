@@ -24,6 +24,7 @@ fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
         SnowflakeType::Number { .. } => "FIXED",
         SnowflakeType::Float => "REAL",
         SnowflakeType::Varchar => "TEXT",
+        SnowflakeType::Binary => "BINARY",
         SnowflakeType::Boolean => "BOOLEAN",
         SnowflakeType::Date => "DATE",
         SnowflakeType::Time { .. } => "TIME",

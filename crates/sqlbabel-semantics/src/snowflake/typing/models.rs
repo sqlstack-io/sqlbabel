@@ -20,6 +20,8 @@ pub enum SnowflakeType {
     Float,
     /// `VARCHAR`; the declared length never changes a value.
     Varchar,
+    /// `BINARY`, a sequence of bytes.
+    Binary,
     /// `BOOLEAN`.
     Boolean,
     /// `DATE`.
@@ -72,6 +74,7 @@ impl Display for SnowflakeType {
             Self::Number { precision, scale } => write!(formatter, "NUMBER({precision},{scale})"),
             Self::Float => formatter.write_str("FLOAT"),
             Self::Varchar => formatter.write_str("VARCHAR"),
+            Self::Binary => formatter.write_str("BINARY"),
             Self::Boolean => formatter.write_str("BOOLEAN"),
             Self::Date => formatter.write_str("DATE"),
             Self::Time { precision } => write!(formatter, "TIME({precision})"),
@@ -84,11 +87,11 @@ impl Display for SnowflakeType {
     }
 }
 
-/// A cast's target: its type and, for text, the longest value it accepts.
+/// A cast's target: its type and, for text or bytes, the longest value it accepts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct CastTarget {
     /// The target type.
     pub data_type: SnowflakeType,
-    /// For VARCHAR(n) and CHAR(n): `n`; longer values raise an error.
+    /// For VARCHAR(n), CHAR(n) and BINARY(n): `n`; longer values raise an error.
     pub max_length: Option<u32>,
 }

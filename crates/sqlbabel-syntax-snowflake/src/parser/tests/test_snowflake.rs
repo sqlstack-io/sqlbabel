@@ -472,6 +472,18 @@ fn given_unsupported_snowflake_sql_when_parsing_then_parsing_fails() {
             expected_error: "Parse error",
         },
         ParseErrorTestCase {
+            description: "a BINARY length cannot wrap to one byte",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT CAST('00' AS BINARY(4294967297))",
+            expected_error: "Binary length out of range",
+        },
+        ParseErrorTestCase {
+            description: "a VARBINARY length cannot wrap to two bytes",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT '00'::VARBINARY(4294967298)",
+            expected_error: "Binary length out of range",
+        },
+        ParseErrorTestCase {
             description: "an empty NUMBER parameter list is rejected",
             dialect: Some(DialectType::Snowflake),
             sql: "SELECT CAST(NULL AS NUMBER())",

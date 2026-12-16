@@ -79,7 +79,21 @@ pub(crate) fn encoding(
     }
 }
 
-/// Internal byte representation for HEX_ENCODE and BASE64_ENCODE only.
+/// Materialize validated hexadecimal pairs as bytes, including embedded zeroes.
+pub(super) fn binary_value(
+    name: &str,
+    arguments: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let digits = binary_digits(name, arguments, construct, site)?;
+    Ok(Emitted::new(
+        format!("unhex({digits})"),
+        SnowflakeType::Binary,
+    ))
+}
+
+/// Internal byte representation for encoding and decoding.
 pub(super) fn binary_digits(
     name: &str,
     arguments: &[Value],
@@ -188,7 +202,7 @@ fn base64_encode(
     Ok(Emitted::new(sql, SnowflakeType::Varchar))
 }
 
-fn decode(
+pub(super) fn decode(
     name: &str,
     text: &str,
     rest: &[Value],

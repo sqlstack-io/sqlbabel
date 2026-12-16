@@ -87,6 +87,30 @@ pub(crate) fn statistic_metric(
             ),
             AVERAGE,
         ),
+        ("STDDEV" | "VARIANCE", [_]) if decimal => {
+            let variance = "round(var_samp(cents) / 10000, 10)";
+            let expression = match name {
+                "STDDEV" => format!("sqrt({variance})"),
+                _ => variance.to_owned(),
+            };
+            (
+                format!(
+                    "SELECT {expression} FROM (SELECT (v - min(v) OVER ()) * 100 AS cents FROM {source}) AS centered"
+                ),
+                VARIANCE_RULE,
+            )
+        }
+        ("R_SQUARED", [_, second]) if decimal && second.data_type == input => {
+            let values = format!(
+                "SELECT CAST(prediction AS DOUBLE) AS p, CAST(actual AS DOUBLE) AS a, avg(actual) OVER () AS m FROM ({sql}) AS pairs(prediction, actual) WHERE prediction IS NOT NULL AND actual IS NOT NULL"
+            );
+            (
+                format!(
+                    "SELECT CASE WHEN min(a) <> max(a) THEN 1 - sum(power(a - p, 2)) / nullif(sum(power(a - m, 2)), 0) END FROM ({values}) AS observations"
+                ),
+                VARIANCE_RULE,
+            )
+        }
         (_, [_]) if decimal => {
             let Some((hits, sample)) = outliers(name, &source) else {
                 return Ok(None);
