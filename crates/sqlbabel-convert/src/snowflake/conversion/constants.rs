@@ -1419,8 +1419,12 @@ pub(crate) const LEAF_KIND_CALLS: [&str; 8] = [
     "IFF",
 ];
 /// The array builders ARRAY_SIZE reads through, counting a SQL NULL element as Snowflake does.
-pub(crate) const COUNTED_ARRAY_FUNCTIONS: [&str; 3] =
-    ["ARRAY_APPEND", "ARRAY_CAT", "ARRAY_CONSTRUCT"];
+pub(crate) const COUNTED_ARRAY_FUNCTIONS: [&str; 4] = [
+    "ARRAY_APPEND",
+    "ARRAY_PREPEND",
+    "ARRAY_CAT",
+    "ARRAY_CONSTRUCT",
+];
 /// Why SYSTEM$TYPEOF text refuses where its storage suffix would be read.
 pub(crate) const TYPE_SUFFIX_UNREMOVED: &str = "SYSTEM$TYPEOF text read before \
     REGEXP_REPLACE(..., '\\[.*\\]$', '') removes its storage suffix, which depends on Snowflake's plan";
@@ -1510,6 +1514,23 @@ pub const ARRAY_FLATTEN_RULE: &str = "rule.array_flatten";
 pub const TO_ARRAY_RULE: &str = "rule.to_array";
 /// AS functions that keep values of the requested kind without coercing strings.
 pub const AS_VARIANT_RULE: &str = "rule.as_variant";
+/// Type-specific VARIANT readers.
+pub(crate) const AS_VARIANT_CONSTRUCTS: &[&str] = &[
+    "fn:AS_ARRAY",
+    "fn:AS_OBJECT",
+    "fn:AS_BOOLEAN",
+    "fn:AS_CHAR",
+    "fn:AS_VARCHAR",
+    "fn:AS_DOUBLE",
+    "fn:AS_REAL",
+    "fn:AS_INTEGER",
+    "fn:AS_NUMBER",
+    "fn:AS_DECIMAL",
+    "fn:AS_DATE",
+    "fn:AS_TIME",
+    "fn:AS_TIMESTAMP_NTZ",
+    "fn:AS_BINARY",
+];
 /// ARRAY_REMOVE_AT.
 pub const ARRAY_REMOVE_AT_RULE: &str = "rule.array_remove_at";
 /// ARRAYS_ZIP.

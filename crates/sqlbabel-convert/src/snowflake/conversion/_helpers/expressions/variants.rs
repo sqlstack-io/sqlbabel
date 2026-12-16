@@ -35,7 +35,7 @@ use crate::snowflake::conversion::_helpers::expressions::arrays::array_function;
 use crate::snowflake::conversion::_helpers::expressions::casts::number_literal_text;
 use crate::snowflake::conversion::_helpers::expressions::held::{built, leaves, read_json};
 use crate::snowflake::conversion::_helpers::expressions::objects::{
-    free_variant, refused, semi_structured, text_literal, variant,
+    free_variant, refused, semi_structured, text_key, variant,
 };
 use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::{
     sorted_array_agg, unordered_array_agg_call,
@@ -44,10 +44,10 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::{
     call_name, convert_expression, convert_held,
 };
 use crate::snowflake::conversion::_helpers::expressions::strings::text_operand;
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
+use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
-use crate::snowflake::conversion::_helpers::support::scope::{
-    Context, Emitted, Literal, VariantRoot,
-};
+use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, VariantRoot};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, function_construct, is_distinct, list, node_kind, require_understood,
@@ -72,21 +72,44 @@ pub(crate) fn direct_kind(
 ) -> Result<Option<Emitted>, Refusal> {
     let rule = match name {
         "TYPEOF" => VARIANT_TYPE_NAME,
+        "AS_DATE" | "AS_BINARY" | "AS_TIME" | "AS_TIMESTAMP_NTZ" => AS_VARIANT_RULE,
         _ if TYPED_CHECKS.contains(&name) => VARIANT_TYPED_CHECK,
         "IS_CHAR" | "IS_VARCHAR" | "IS_DOUBLE" | "IS_REAL" | "IS_DECIMAL" | "IS_INTEGER"
         | "IS_BOOLEAN" | "IS_OBJECT" | "IS_ARRAY" => VARIANT_KIND_RULE,
         _ => return Ok(None),
     };
-    let column =
-        if let Some([column]) = super::temporal_functions::builtin(value, "TO_VARIANT", site) {
-            column
-        } else if let Some((column, target)) = super::structured::plain_cast(value)
-            && super::casts::data_type_name(target).as_deref() == Some("VARIANT")
-        {
-            column
-        } else {
-            return Ok(None);
-        };
+    let target = match name {
+        "AS_DATE" => Some(SnowflakeType::Date),
+        "AS_BINARY" => Some(SnowflakeType::Binary),
+        "AS_TIME" => Some(SnowflakeType::Time { precision: 9 }),
+        "AS_TIMESTAMP_NTZ" => Some(SnowflakeType::TimestampNtz { precision: 9 }),
+        _ => None,
+    };
+    let log = site.context.log;
+    let construct = function_construct(name);
+    if let Some(data_type) = target
+        && builtin(value, "PARSE_JSON", site).is_some()
+    {
+        let _rule = log.rule(rule);
+        let json = variant(value, &construct, site)?;
+        let kind = name.trim_start_matches("AS_");
+        let sql = cast(
+            &format!("CASE WHEN json_type({json}) = '{kind}' THEN CAST({json} AS VARCHAR) END"),
+            data_type,
+            log,
+        )
+        .map_err(|reason| refused(&construct, &reason))?;
+        return Ok(Some(Emitted::new(sql, data_type)));
+    }
+    let column = if let Some([column]) = builtin(value, "TO_VARIANT", site) {
+        column
+    } else if let Some((column, target)) = super::structured::plain_cast(value)
+        && super::casts::data_type_name(target).as_deref() == Some("VARIANT")
+    {
+        column
+    } else {
+        return Ok(None);
+    };
     if column.get("column").is_none() {
         return Ok(None);
     }
@@ -105,10 +128,16 @@ pub(crate) fn direct_kind(
         SnowflakeType::Boolean => "BOOLEAN",
         _ => return Ok(None),
     };
-    let log = site.context.log;
     let _rule = log.rule(rule);
     let _cast = log.rule(TO_VARIANT_RULE);
     log.typing(sqlbabel_semantics::snowflake::typing::constants::CAST_TARGET);
+    if let Some(data_type) = target {
+        if name.strip_prefix("AS_") == Some(kind) {
+            return Ok(Some(operand));
+        }
+        let sql = cast("NULL", data_type, log).map_err(|reason| refused(&construct, &reason))?;
+        return Ok(Some(Emitted::new(sql, data_type)));
+    }
     let (result, data_type) = if rule == VARIANT_TYPE_NAME {
         (format!("'{kind}'"), SnowflakeType::Varchar)
     } else {
@@ -289,7 +318,7 @@ fn parsed_scalar(
     let [value, rest @ ..] = arguments else {
         return Err(invalid());
     };
-    let Some([text]) = super::temporal_functions::builtin(value, "PARSE_JSON", site) else {
+    let Some([text]) = builtin(value, "PARSE_JSON", site) else {
         return Err(invalid());
     };
     if !matches!(node_kind(text), Some(("literal" | "column", _))) {
@@ -453,10 +482,10 @@ pub(crate) fn variant_function(
         ("ARRAY_SIZE", [array]) => {
             let _rule = log.rule(ARRAY_SIZE_RULE);
             let mark = site.context.order.mark();
-            let array = counted_array(array, construct, site.order_free(true))?;
+            let size = array_size(array, construct, site.order_free(true))?;
             site.context.order.absorb(mark);
             Ok(Emitted::new(
-                json_array_size(&array, log),
+                size,
                 SnowflakeType::Number {
                     precision: 9,
                     scale: 0,
@@ -539,7 +568,7 @@ pub(crate) fn variant_function(
     }
 }
 
-/// OBJECT_PICK of literal text keys, or of one array of strings an array builder makes.
+/// OBJECT_PICK of text keys, or of one array of strings an array builder makes.
 fn object_pick(
     object: &Value,
     keys: &[Value],
@@ -550,19 +579,13 @@ fn object_pick(
     let _rule = log.rule(OBJECT_PICK_RULE);
     let object = variant(object, construct, site)?;
     let picked = match keys {
-        [array] if !matches!(literal(array, site)?, Some(Literal::Text(_))) => {
-            if !built_array(array) {
-                return Err(refused(
-                    construct,
-                    "OBJECT_PICK of keys in a VARIANT, which Snowflake does not pick by its elements",
-                ));
-            }
+        [array] if built_array(array) => {
             diverge(site.context, JSON_FIDELITY, construct)?;
             PickedKeys::Array(variant(array, construct, site)?)
         }
-        _ => PickedKeys::Literal(
+        _ => PickedKeys::Text(
             keys.iter()
-                .map(|key| text_literal(key, construct, site))
+                .map(|key| text_key(key, construct, site))
                 .collect::<Result<Vec<String>, Refusal>>()?,
         ),
     };
@@ -574,10 +597,6 @@ fn built_array(node: &Value) -> bool {
     node_kind(node).is_some_and(|(kind, payload)| {
         kind == FUNCTION_KIND && PICKED_ARRAY_FUNCTIONS.contains(&call_name(payload).as_str())
     })
-}
-
-fn literal(node: &Value, site: Site<'_>) -> Result<Option<Literal>, Refusal> {
-    Ok(convert_expression(node, site)?.literal)
 }
 
 /// TO_VARIANT or `::VARIANT` of a converted value: a FLOAT is held as a DuckDB VARIANT.
@@ -632,6 +651,38 @@ pub(crate) fn written_array(
     )
 }
 
+/// Count sparse positions without materialising padding or losing undefined elements.
+fn array_size(node: &Value, construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
+    let log = site.context.log;
+    if let Some([array, position, value]) = builtin(node, "ARRAY_INSERT", site) {
+        let _rule = log.rule(ARRAY_APPEND_RULE);
+        let called = function_construct("ARRAY_INSERT");
+        let array = counted_array(array, &called, site)?;
+        let pos = integer_operand(position, &called, site)?;
+        let single = counted_elements(std::slice::from_ref(value), &called, site)?;
+        let error = raised(&format!(
+            "{JSON_FIDELITY}: expected an array and a valid negative index"
+        ));
+        return Ok(format!(
+            "list_transform([({array}, {pos}, {single})], lambda args: CAST(CASE \
+            WHEN args[1] IS NULL OR args[2] IS NULL THEN NULL \
+            WHEN json_type(args[1]) <> 'ARRAY' OR args[2] < -CAST(json_array_length(args[1]) AS BIGINT) THEN {error} \
+            ELSE greatest(CAST(json_array_length(args[1]) AS BIGINT), args[2]) + json_array_length(args[3]) END AS DECIMAL(9,0)))[1]"
+        ));
+    }
+    if let Some([value, count]) = builtin(node, "ARRAY_REPEAT", site) {
+        let _rule = log.rule(ARRAY_APPEND_RULE);
+        let called = function_construct("ARRAY_REPEAT");
+        let count = integer_operand(count, &called, site)?;
+        let single = counted_elements(std::slice::from_ref(value), &called, site)?;
+        return Ok(format!(
+            "list_transform([({count}, {single})], lambda args: CAST(CASE WHEN args[1] IS NOT NULL \
+            THEN greatest(args[1], 0) * json_array_length(args[2]) END AS DECIMAL(9,0)))[1]"
+        ));
+    }
+    Ok(json_array_size(&counted_array(node, construct, site)?, log))
+}
+
 /// Preserve undefined positions as JSON nulls where ARRAY_SIZE counts them or ARRAYS_ZIP writes them as null.
 pub(crate) fn counted_array(
     node: &Value,
@@ -659,11 +710,14 @@ pub(crate) fn counted_array(
             let _rule = log.rule(ARRAY_CONSTRUCT_RULE);
             counted_elements(values, &called, site)
         }
-        ("ARRAY_APPEND", [array, value]) => {
+        ("ARRAY_APPEND" | "ARRAY_PREPEND", [array, value]) => {
             let _rule = log.rule(ARRAY_APPEND_RULE);
             let array = counted_array(array, construct, site)?;
-            let appended = counted_elements(std::slice::from_ref(value), &called, site)?;
-            Ok(json_array_cat((&array, &appended), log))
+            let single = counted_elements(std::slice::from_ref(value), &called, site)?;
+            Ok(match name.as_str() {
+                "ARRAY_PREPEND" => json_array_cat((&single, &array), log),
+                _ => json_array_cat((&array, &single), log),
+            })
         }
         ("ARRAY_CAT", [left, right]) => {
             let _rule = log.rule(ARRAY_CAT_RULE);

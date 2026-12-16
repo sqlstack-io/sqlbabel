@@ -14,7 +14,7 @@ use crate::snowflake::conversion::_helpers::expressions::objects::{
 use crate::snowflake::conversion::_helpers::expressions::operators::boolean_operand;
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
-use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::function_construct;
 use crate::snowflake::conversion::constants::{IFF, MAP_RULE};
@@ -41,22 +41,54 @@ fn duplicate() -> String {
     raised(&tagged_message(OBJECT_KEY_EXISTS, "Duplicate field key"))
 }
 
-fn construct_map(args: &[Value], construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
+fn construct_map(
+    args: &[Value],
+    keys_only: bool,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
     let mut pairs: Vec<String> = Vec::new();
+    let mut numeric = false;
     for pair in args.chunks(2) {
         let [k, v] = pair else {
             return Err(refused(construct, "an unpaired key"));
         };
-        let k = key(k, construct, site)?;
-        let v = integer(v, construct, site)?;
+        let key = convert_expression(k, site)?;
+        if pairs.is_empty() && keys_only {
+            numeric = matches!(key.data_type, SnowflakeType::Number { scale: 0, .. });
+        }
+        let (k, v) = if numeric {
+            let digits = matches!(&key.literal, Some(Literal::Text(s)) if !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()));
+            if !digits && !matches!(key.data_type, SnowflakeType::Number { scale: 0, .. }) {
+                return Err(refused(
+                    construct,
+                    "a map key other than a whole number or digit literal",
+                ));
+            }
+            let value = convert_expression(v, site)?;
+            if value.data_type != SnowflakeType::Varchar {
+                return Err(refused(construct, "a numeric-key map with non-text values"));
+            }
+            (format!("CAST({} AS DECIMAL(38,0))", key.sql), value.sql)
+        } else {
+            if key.data_type != SnowflakeType::Varchar {
+                return Err(refused(construct, "a map key other than text"));
+            }
+            (key.sql, integer(v, construct, site)?)
+        };
         pairs.push(format!("({k}, {v})"));
     }
+    let types = if numeric {
+        "DECIMAL(38,0), VARCHAR"
+    } else {
+        "VARCHAR, DECIMAL(38,0)"
+    };
     let entries = pairs.join(", ");
     let error = duplicate();
     Ok(format!(
         "list_transform([list_filter([{entries}], lambda pair: pair[1] IS NOT NULL)], \
         lambda pairs: CASE WHEN list_unique(list_transform(pairs, lambda pair: pair[1])) < len(pairs) \
-        THEN CAST({error} AS MAP(VARCHAR, DECIMAL(38,0))) ELSE map_from_entries(pairs) END)[1]"
+        THEN CAST({error} AS MAP({types})) ELSE map_from_entries(pairs) END)[1]"
     ))
 }
 
@@ -111,7 +143,7 @@ fn map_sql(node: &Value, site: Site<'_>) -> Result<String, Refusal> {
     let invalid = || refused(&construct, "expected a constructed text-to-integer map");
     let args = builtin(node, &name, site).ok_or_else(invalid)?;
     match (name.as_str(), args) {
-        ("MAP_CONSTRUCT", [_, _, ..]) => construct_map(args, &construct, site),
+        ("MAP_CONSTRUCT", [_, _, ..]) => construct_map(args, false, &construct, site),
         ("MAP_INSERT", _) => insert(args, &construct, site),
         ("MAP_CAT", [a, b]) => {
             let a = map_sql(a, site)?;
@@ -122,6 +154,20 @@ fn map_sql(node: &Value, site: Site<'_>) -> Result<String, Refusal> {
         }
         ("MAP_PICK" | "MAP_DELETE", [source, keys @ ..]) if !keys.is_empty() => {
             let map = map_sql(source, site)?;
+            if let ("MAP_PICK", [array]) = (name.as_str(), keys)
+                && let Some(to) = array.pointer("/cast/to")
+                && super::casts::data_type_name(to).as_deref() == Some("ARRAY")
+            {
+                let array = super::objects::variant(array, &construct, site)?;
+                let error = raised("MAP_PICK requires an array of text keys");
+                return Ok(format!(
+                    "list_transform([({map}, {array})], lambda args: CASE WHEN args[2] IS NULL \
+                    OR json_type(args[2]) <> 'ARRAY' OR len(list_filter(json_extract(args[2], '$[*]'), \
+                    lambda k: json_type(k) <> 'VARCHAR')) > 0 THEN CAST({error} AS MAP(VARCHAR, DECIMAL(38,0))) \
+                    ELSE map_from_entries(list_filter(map_entries(args[1]), lambda pair: \
+                    list_contains(json_extract_string(args[2], '$[*]'), pair['key']))) END)[1]"
+                ));
+            }
             let keys = keys
                 .iter()
                 .map(|k| key(k, &construct, site))
@@ -175,7 +221,12 @@ pub(super) fn read(
             ))
         }
         ("MAP_KEYS" | "MAP_ENTRIES", [source]) => {
-            let map = map_sql(source, site)?;
+            let map = match (name, builtin(source, "MAP_CONSTRUCT", site)) {
+                ("MAP_KEYS", Some(pairs @ [_, _, ..])) => {
+                    construct_map(pairs, true, construct, site)?
+                }
+                _ => map_sql(source, site)?,
+            };
             Ok(semi_structured(format!("to_json({name}({map}))")))
         }
         ("MAP_CONTAINS_KEY", [k, source]) => {

@@ -693,7 +693,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: OBJECT_PICK_RULE,
         constructs: &["fn:OBJECT_PICK"],
-        conditions: "A VARIANT and literal text keys, or one array of strings built by ARRAY_CONSTRUCT or ARRAY_EXCEPT (a VARIANT holding an array is not picked by, as recorded, so it refuses): keys matched exactly and case-sensitively, missing keys ignored, keys kept in byte order; SQL NULL and JSON null objects give SQL NULL, other non-objects raise; an array holding other than strings raises, relying on json_fidelity.",
+        conditions: "A VARIANT and text keys, or one array of strings built by ARRAY_CONSTRUCT or ARRAY_EXCEPT (a VARIANT holding an array is not picked by, as recorded, so it refuses): keys matched exactly and case-sensitively, missing keys ignored, keys kept in byte order; SQL NULL and JSON null objects give SQL NULL, other non-objects raise; an array holding other than strings raises, relying on json_fidelity.",
         failures: &[FailureMode {
             kind: ErrorKind::VariantCast,
             snowflake: &[VARIANT_NOT_CAST],
@@ -722,7 +722,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ARRAY_SIZE_RULE,
         constructs: &["fn:ARRAY_SIZE"],
-        conditions: "A VARIANT or ARRAY: an array's element count as NUMBER(9,0), as recorded; SQL NULL, JSON null and values other than arrays give NULL, as Snowflake documents. Of ARRAY_CONSTRUCT, ARRAY_APPEND or ARRAY_CAT calls written directly in it, a SQL NULL element, which Snowflake keeps as undefined, counts as one element, as recorded.",
+        conditions: "A VARIANT or ARRAY: an array's element count as NUMBER(9,0), as recorded; SQL NULL, JSON null and values other than arrays give NULL, as Snowflake documents. Of ARRAY_CONSTRUCT, ARRAY_APPEND, ARRAY_PREPEND, ARRAY_INSERT, ARRAY_REPEAT or ARRAY_CAT calls written directly in it, a SQL NULL element, which Snowflake keeps as undefined, counts as one element, as recorded.",
         failures: &[],
     },
     RuleSpec {
@@ -814,7 +814,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: OBJECT_DELETE_RULE,
         constructs: &["fn:OBJECT_DELETE"],
-        conditions: "A VARIANT and literal text keys, matched exactly and case-sensitively, never read as paths: missing keys leave the object unchanged, SQL NULL and JSON null give SQL NULL, and other non-objects raise.",
+        conditions: "A VARIANT and text keys, matched exactly and case-sensitively, never read as paths: missing keys leave the object unchanged, SQL NULL and JSON null give SQL NULL, and other non-objects raise.",
         failures: &[FailureMode {
             kind: ErrorKind::VariantCast,
             snowflake: &[VARIANT_NOT_CAST],
@@ -823,7 +823,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: OBJECT_INSERT_RULE,
         constructs: &["fn:OBJECT_INSERT"],
-        conditions: "A VARIANT, a literal text key, a VARIANT, text, boolean or NUMBER(p,0) value and an optional literal update flag: a SQL NULL value leaves the object unchanged, or with the update flag removes the key; JSON null is inserted, an existing key raises unless updating, keys stay in byte order; SQL NULL and JSON null objects give SQL NULL, other non-objects raise. NUMBER values rely on json_fidelity.",
+        conditions: "A VARIANT, a text key, a VARIANT, text, boolean or NUMBER(p,0) value and an optional literal update flag: a SQL NULL value leaves the object unchanged, or with the update flag removes the key; JSON null is inserted, an existing key raises unless updating, keys stay in byte order; SQL NULL and JSON null objects give SQL NULL, other non-objects raise. NUMBER values rely on json_fidelity.",
         failures: &[
             FailureMode {
                 kind: ErrorKind::VariantCast,
@@ -857,7 +857,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: crate::snowflake::conversion::constants::MAP_RULE,
         constructs: crate::snowflake::conversion::constants::MAP_CONSTRUCTS,
-        conditions: "Local maps of text keys and integer values. MAP_CONSTRUCT drops NULL keys and keeps NULL values. Duplicate keys raise. MAP_CAT prefers the right map. MAP_PICK and MAP_DELETE match keys by case. MAP_INSERT requires an explicit update for existing keys. Read the size, keys, entries or membership directly, or cast the map to VARIANT.",
+        conditions: "Local maps of text keys and integer values. MAP_PICK also takes a text key array. MAP_KEYS also reads maps starting with a whole-number key, followed by whole numbers or digit literals, with text values. MAP_CONSTRUCT drops NULL keys and keeps NULL values. Duplicate keys raise. MAP_CAT prefers the right map. MAP_PICK and MAP_DELETE match keys by case. MAP_INSERT requires an explicit update for existing keys. Read the size, keys, entries or membership directly, or cast the map to VARIANT.",
         failures: sqlbabel_diagnostics::failures::constants::MAP_FAILURES,
     },
     RuleSpec {
@@ -1240,19 +1240,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: AS_VARIANT_RULE,
-        constructs: &[
-            "fn:AS_ARRAY",
-            "fn:AS_OBJECT",
-            "fn:AS_BOOLEAN",
-            "fn:AS_CHAR",
-            "fn:AS_VARCHAR",
-            "fn:AS_DOUBLE",
-            "fn:AS_REAL",
-            "fn:AS_INTEGER",
-            "fn:AS_NUMBER",
-            "fn:AS_DECIMAL",
-        ],
-        conditions: "AS_ARRAY and AS_OBJECT keep a VARIANT of the requested kind. On PARSE_JSON, AS_BOOLEAN keeps booleans, AS_CHAR and AS_VARCHAR keep strings, AS_INTEGER keeps whole numbers, and AS_DOUBLE and AS_REAL read numbers. AS_NUMBER and AS_DECIMAL round fixed-point tokens to the requested scale and ignore exponent numbers. Other kinds including JSON null give NULL.",
+        constructs: crate::snowflake::conversion::constants::AS_VARIANT_CONSTRUCTS,
+        conditions: "AS_BINARY, AS_DATE, AS_TIME and AS_TIMESTAMP_NTZ read the corresponding typed column directly through a VARIANT conversion. AS_ARRAY and AS_OBJECT keep a VARIANT of the requested kind. On PARSE_JSON, AS_BOOLEAN keeps booleans, AS_CHAR and AS_VARCHAR keep strings, AS_INTEGER keeps whole numbers, and AS_DOUBLE and AS_REAL read numbers. AS_NUMBER and AS_DECIMAL round fixed-point tokens to the requested scale and ignore exponent numbers. Other kinds including JSON null give NULL.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1289,8 +1278,13 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: ARRAY_APPEND_RULE,
-        constructs: &["fn:ARRAY_APPEND"],
-        conditions: "ARRAY_APPEND of a VARIANT array and a value: ARRAY_CAT of the array with ARRAY_CONSTRUCT of the value, so the value is held as ARRAY_CONSTRUCT holds it, as recorded.",
+        constructs: &[
+            "fn:ARRAY_APPEND",
+            "fn:ARRAY_PREPEND",
+            "fn:ARRAY_INSERT",
+            "fn:ARRAY_REPEAT",
+        ],
+        conditions: "ARRAY_APPEND and ARRAY_PREPEND concatenate a singleton after or before the array, as recorded. ARRAY_INSERT counts negative positions from the end and raises if padding is needed. ARRAY_REPEAT repeats the singleton or returns an empty array for a nonpositive count. Undefined elements raise where JSON cannot represent them.",
         failures: NOT_AN_ARRAY_FAILURES,
     },
     RuleSpec {

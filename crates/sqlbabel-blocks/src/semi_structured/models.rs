@@ -34,8 +34,8 @@ pub(crate) struct CheckedRead<'a> {
 /// The keys OBJECT_PICK keeps.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PickedKeys {
-    /// Literal keys.
-    Literal(Vec<String>),
+    /// Converted text key expressions.
+    Text(Vec<String>),
     /// The SQL of a VARIANT array of strings.
     Array(String),
 }

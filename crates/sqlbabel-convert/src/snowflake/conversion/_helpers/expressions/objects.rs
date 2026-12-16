@@ -39,7 +39,7 @@ use crate::snowflake::conversion::constants::{
 };
 use sqlbabel_policy::policy::constants::SESSION_TIMEZONE_UTC;
 
-/// OBJECT_DELETE of a VARIANT and literal text keys.
+/// OBJECT_DELETE of a VARIANT and text keys.
 pub(crate) fn object_delete(
     arguments: &[Value],
     construct: &Construct,
@@ -55,7 +55,7 @@ pub(crate) fn object_delete(
     let object = variant(object, construct, site)?;
     let keys = keys
         .iter()
-        .map(|key| text_literal(key, construct, site))
+        .map(|key| text_key(key, construct, site))
         .collect::<Result<Vec<String>, Refusal>>()?;
     Ok(semi_structured(json_object_delete(
         &object,
@@ -64,7 +64,7 @@ pub(crate) fn object_delete(
     )))
 }
 
-/// OBJECT_INSERT of a VARIANT, a literal key, a value and an optional literal update flag.
+/// OBJECT_INSERT of a VARIANT, a text key, a value and an optional literal update flag.
 pub(crate) fn object_insert(
     arguments: &[Value],
     construct: &Construct,
@@ -94,7 +94,7 @@ pub(crate) fn object_insert(
             &format!("an object argument of type {}", object.data_type),
         ));
     }
-    let key = text_literal(key, construct, site)?;
+    let key = text_key(key, construct, site)?;
     let value = convert_held(value, site)?;
     let (leaves, held) = leaves(vec![object, value], construct, site.context)?;
     let [object, value] = leaves.as_slice() else {
@@ -353,14 +353,15 @@ pub(crate) fn free_variant(
     }
 }
 
-pub(crate) fn text_literal(
+pub(super) fn text_key(
     node: &Value,
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<String, Refusal> {
-    match convert_expression(node, site)?.literal {
-        Some(Literal::Text(text)) => Ok(text),
-        _ => Err(refused(construct, "a key other than a text literal")),
+    let key = convert_expression(node, site)?;
+    match key.data_type {
+        SnowflakeType::Varchar => Ok(key.sql),
+        _ => Err(refused(construct, "a key other than text")),
     }
 }
 
