@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.92.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.91.0...v0.92.0) (2026-12-16)
+
+
+### Features
+
+* **coverage:** classify BigQuery and DuckDB translation limits without changing scores ([#758](https://github.com/sqlstack-io/sqlbabel/issues/758)) ([2497712](https://github.com/sqlstack-io/sqlbabel/commit/24977125d429c0474f50108e039f25e9de25f987))
+* **snowflake:** distinguish malformed JSON tokens from single-quoted text ([#757](https://github.com/sqlstack-io/sqlbabel/issues/757)) ([97725fc](https://github.com/sqlstack-io/sqlbabel/commit/97725fcdfd7df54e0a95d3d6090edf8fbec97e5d))
+* **snowflake:** skip undefined array positions in isolated FLATTEN calls ([#755](https://github.com/sqlstack-io/sqlbabel/issues/755)) ([ced4dd2](https://github.com/sqlstack-io/sqlbabel/commit/ced4dd2ab0f051940e7269c74c18a907fe023474))
+
 ## [0.91.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.90.0...v0.91.0) (2026-12-16)
 
 
