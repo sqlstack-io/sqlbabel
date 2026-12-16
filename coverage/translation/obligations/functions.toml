@@ -36054,66 +36054,12 @@ required = true
 expects = "rows"
 
 [[obligation]]
-id = "sf.functions.dmf-r-squared.t001"
-form = "sf.functions.dmf-r-squared"
-kind = "type_combination"
-target = "NUMBER(12,2)"
-note = "Compare R_SQUARED on mixed, boundary and NULL-bearing inputs."
-catches = "losing precision when adjacent decimal values share a large offset"
-reading = "SNOWFLAKE.CORE.R_SQUARED takes a query projecting prediction and actual columns of type NUMBER(12,2) from a table."
-cases = [
-  "cases/translation/functions/dmf-r-squared.toml#t001_type",
-  "cases/translation/functions/dmf-r-squared.toml#t002_boundary",
-  "cases/translation/functions/dmf-r-squared.toml#t003_null",
-  "cases/translation/functions/dmf-r-squared-shifted.toml#s001_ascending",
-  "cases/translation/functions/dmf-r-squared-shifted.toml#s002_descending",
-]
-required = true
-expects = "rows"
-
-[[obligation]]
-id = "sf.functions.dmf-stddev.t001"
-form = "sf.functions.dmf-stddev"
-kind = "type_combination"
-target = "NUMBER(12,2)"
-note = "Compare STDDEV on mixed, boundary and NULL-bearing inputs."
-catches = "losing precision when adjacent decimal values share a large offset"
-reading = "SNOWFLAKE.CORE.STDDEV takes a query projecting one NUMBER(12,2) column from a table."
-cases = [
-  "cases/translation/functions/dmf-stddev.toml#t001_type",
-  "cases/translation/functions/dmf-stddev.toml#t002_boundary",
-  "cases/translation/functions/dmf-stddev.toml#t003_null",
-  "cases/translation/functions/dmf-stddev-shifted.toml#s001_ascending",
-  "cases/translation/functions/dmf-stddev-shifted.toml#s002_descending",
-]
-required = true
-expects = "rows"
-
-[[obligation]]
-id = "sf.functions.dmf-variance.t001"
-form = "sf.functions.dmf-variance"
-kind = "type_combination"
-target = "NUMBER(12,2)"
-note = "Compare VARIANCE on mixed, boundary and NULL-bearing inputs."
-catches = "losing precision when adjacent decimal values share a large offset"
-reading = "SNOWFLAKE.CORE.VARIANCE takes a query projecting one NUMBER(12,2) column from a table."
-cases = [
-  "cases/translation/functions/dmf-variance.toml#t001_type",
-  "cases/translation/functions/dmf-variance.toml#t002_boundary",
-  "cases/translation/functions/dmf-variance.toml#t003_null",
-  "cases/translation/functions/dmf-variance-shifted.toml#s001_ascending",
-  "cases/translation/functions/dmf-variance-shifted.toml#s002_descending",
-]
-required = true
-expects = "rows"
-
-[[obligation]]
 id = "sf.functions.dmf-all-space-count.t001"
 form = "sf.functions.dmf-all-space-count"
 kind = "type_combination"
 target = "VARCHAR"
 note = "Compare ALL_SPACE_COUNT on mixed, boundary and NULL-bearing inputs."
-catches = "confusing missing values with empty text or including the wrong whitespace characters"
+catches = "counting SQL NULL or confusing empty strings with whitespace"
 reading = "SNOWFLAKE.CORE.ALL_SPACE_COUNT takes a query projecting one VARCHAR column from a table."
 cases = [
   "cases/translation/functions/dmf-all-space-count.toml#t001_type",
@@ -36129,7 +36075,7 @@ form = "sf.functions.dmf-all-space-percent"
 kind = "type_combination"
 target = "VARCHAR"
 note = "Compare ALL_SPACE_PERCENT on mixed, boundary and NULL-bearing inputs."
-catches = "confusing missing values with empty text or including the wrong whitespace characters"
+catches = "counting SQL NULL or confusing empty strings with whitespace"
 reading = "SNOWFLAKE.CORE.ALL_SPACE_PERCENT takes a query projecting one VARCHAR column from a table."
 cases = [
   "cases/translation/functions/dmf-all-space-percent.toml#t001_type",
@@ -36145,9 +36091,11 @@ form = "sf.functions.dmf-case-format-violation-count"
 kind = "type_combination"
 target = "VARCHAR"
 note = "Compare CASE_FORMAT_VIOLATION_COUNT on mixed, boundary and NULL-bearing inputs."
-catches = "classifying lowercase or uppercase words as inconsistent casing"
+catches = "missing mixed-case violations or treating consistent title case as a violation"
 reading = "SNOWFLAKE.CORE.CASE_FORMAT_VIOLATION_COUNT takes a query projecting one VARCHAR column from a table."
 cases = [
+  "cases/translation/functions/dmf-case-format-violation-count-spellings.toml#s001_mixed",
+  "cases/translation/functions/dmf-case-format-violation-count-spellings.toml#s002_inconsistent",
   "cases/translation/functions/dmf-case-format-violation-count.toml#t001_type",
   "cases/translation/functions/dmf-case-format-violation-count.toml#t002_boundary",
   "cases/translation/functions/dmf-case-format-violation-count.toml#t003_null",
@@ -36161,9 +36109,11 @@ form = "sf.functions.dmf-case-format-violation-percent"
 kind = "type_combination"
 target = "VARCHAR"
 note = "Compare CASE_FORMAT_VIOLATION_PERCENT on mixed, boundary and NULL-bearing inputs."
-catches = "classifying lowercase or uppercase words as inconsistent casing"
+catches = "missing mixed-case violations or treating consistent title case as a violation"
 reading = "SNOWFLAKE.CORE.CASE_FORMAT_VIOLATION_PERCENT takes a query projecting one VARCHAR column from a table."
 cases = [
+  "cases/translation/functions/dmf-case-format-violation-percent-spellings.toml#s001_mixed",
+  "cases/translation/functions/dmf-case-format-violation-percent-spellings.toml#s002_inconsistent",
   "cases/translation/functions/dmf-case-format-violation-percent.toml#t001_type",
   "cases/translation/functions/dmf-case-format-violation-percent.toml#t002_boundary",
   "cases/translation/functions/dmf-case-format-violation-percent.toml#t003_null",
@@ -36177,9 +36127,12 @@ form = "sf.functions.dmf-null-keyword-count"
 kind = "type_combination"
 target = "VARCHAR"
 note = "Compare NULL_KEYWORD_COUNT on mixed, boundary and NULL-bearing inputs."
-catches = "confusing missing values with empty text or including the wrong whitespace characters"
+catches = "missing mixed-case keywords or counting SQL NULL as a keyword"
 reading = "SNOWFLAKE.CORE.NULL_KEYWORD_COUNT takes a query projecting one VARCHAR column from a table."
 cases = [
+  "cases/translation/functions/dmf-null-keyword-count-spellings.toml#s001_spellings",
+  "cases/translation/functions/dmf-null-keyword-count-spellings.toml#s002_padded",
+  "cases/translation/functions/dmf-null-keyword-count-spellings.toml#s003_other",
   "cases/translation/functions/dmf-null-keyword-count.toml#t001_type",
   "cases/translation/functions/dmf-null-keyword-count.toml#t002_boundary",
   "cases/translation/functions/dmf-null-keyword-count.toml#t003_null",
@@ -36193,12 +36146,36 @@ form = "sf.functions.dmf-null-keyword-percent"
 kind = "type_combination"
 target = "VARCHAR"
 note = "Compare NULL_KEYWORD_PERCENT on mixed, boundary and NULL-bearing inputs."
-catches = "confusing missing values with empty text or including the wrong whitespace characters"
+catches = "missing mixed-case keywords or counting SQL NULL as a keyword"
 reading = "SNOWFLAKE.CORE.NULL_KEYWORD_PERCENT takes a query projecting one VARCHAR column from a table."
 cases = [
+  "cases/translation/functions/dmf-null-keyword-percent-spellings.toml#s001_spellings",
+  "cases/translation/functions/dmf-null-keyword-percent-spellings.toml#s002_padded",
+  "cases/translation/functions/dmf-null-keyword-percent-spellings.toml#s003_other",
   "cases/translation/functions/dmf-null-keyword-percent.toml#t001_type",
   "cases/translation/functions/dmf-null-keyword-percent.toml#t002_boundary",
   "cases/translation/functions/dmf-null-keyword-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-r-squared.t001"
+form = "sf.functions.dmf-r-squared"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare R_SQUARED on mixed, boundary and NULL-bearing inputs."
+catches = "losing precision on shifted decimal observations or returning a value for a singleton"
+reading = "SNOWFLAKE.CORE.R_SQUARED takes a query projecting prediction and actual columns of type NUMBER(12,2) from a table."
+cases = [
+  "cases/translation/functions/dmf-r-squared-boundary.toml#s001_constant",
+  "cases/translation/functions/dmf-r-squared-boundary.toml#s002_all_null",
+  "cases/translation/functions/dmf-r-squared-boundary.toml#s003_singleton",
+  "cases/translation/functions/dmf-r-squared-shifted.toml#s001_ascending",
+  "cases/translation/functions/dmf-r-squared-shifted.toml#s002_descending",
+  "cases/translation/functions/dmf-r-squared.toml#t001_type",
+  "cases/translation/functions/dmf-r-squared.toml#t002_boundary",
+  "cases/translation/functions/dmf-r-squared.toml#t003_null",
 ]
 required = true
 expects = "rows"
@@ -36209,7 +36186,7 @@ form = "sf.functions.dmf-special-character-count"
 kind = "type_combination"
 target = "VARCHAR"
 note = "Compare SPECIAL_CHARACTER_COUNT on mixed, boundary and NULL-bearing inputs."
-catches = "accepting punctuation or non-ASCII letters as ASCII alphanumeric text"
+catches = "treating punctuation or non-ASCII characters as alphanumeric"
 reading = "SNOWFLAKE.CORE.SPECIAL_CHARACTER_COUNT takes a query projecting one VARCHAR column from a table."
 cases = [
   "cases/translation/functions/dmf-special-character-count.toml#t001_type",
@@ -36225,7 +36202,7 @@ form = "sf.functions.dmf-special-character-percent"
 kind = "type_combination"
 target = "VARCHAR"
 note = "Compare SPECIAL_CHARACTER_PERCENT on mixed, boundary and NULL-bearing inputs."
-catches = "accepting punctuation or non-ASCII letters as ASCII alphanumeric text"
+catches = "treating punctuation or non-ASCII characters as alphanumeric"
 reading = "SNOWFLAKE.CORE.SPECIAL_CHARACTER_PERCENT takes a query projecting one VARCHAR column from a table."
 cases = [
   "cases/translation/functions/dmf-special-character-percent.toml#t001_type",
@@ -36236,12 +36213,33 @@ required = true
 expects = "rows"
 
 [[obligation]]
+id = "sf.functions.dmf-stddev.t001"
+form = "sf.functions.dmf-stddev"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare STDDEV on mixed, boundary and NULL-bearing inputs."
+catches = "losing precision on shifted decimal observations or returning a value for a singleton"
+reading = "SNOWFLAKE.CORE.STDDEV takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-stddev-boundary.toml#s001_constant",
+  "cases/translation/functions/dmf-stddev-boundary.toml#s002_all_null",
+  "cases/translation/functions/dmf-stddev-boundary.toml#s003_singleton",
+  "cases/translation/functions/dmf-stddev-shifted.toml#s001_ascending",
+  "cases/translation/functions/dmf-stddev-shifted.toml#s002_descending",
+  "cases/translation/functions/dmf-stddev.toml#t001_type",
+  "cases/translation/functions/dmf-stddev.toml#t002_boundary",
+  "cases/translation/functions/dmf-stddev.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
 id = "sf.functions.dmf-untrimmed-string-count.t001"
 form = "sf.functions.dmf-untrimmed-string-count"
 kind = "type_combination"
 target = "VARCHAR"
 note = "Compare UNTRIMMED_STRING_COUNT on mixed, boundary and NULL-bearing inputs."
-catches = "confusing missing values with empty text or including the wrong whitespace characters"
+catches = "counting SQL NULL or confusing empty strings with whitespace"
 reading = "SNOWFLAKE.CORE.UNTRIMMED_STRING_COUNT takes a query projecting one VARCHAR column from a table."
 cases = [
   "cases/translation/functions/dmf-untrimmed-string-count.toml#t001_type",
@@ -36257,12 +36255,33 @@ form = "sf.functions.dmf-untrimmed-string-percent"
 kind = "type_combination"
 target = "VARCHAR"
 note = "Compare UNTRIMMED_STRING_PERCENT on mixed, boundary and NULL-bearing inputs."
-catches = "confusing missing values with empty text or including the wrong whitespace characters"
+catches = "counting SQL NULL or confusing empty strings with whitespace"
 reading = "SNOWFLAKE.CORE.UNTRIMMED_STRING_PERCENT takes a query projecting one VARCHAR column from a table."
 cases = [
   "cases/translation/functions/dmf-untrimmed-string-percent.toml#t001_type",
   "cases/translation/functions/dmf-untrimmed-string-percent.toml#t002_boundary",
   "cases/translation/functions/dmf-untrimmed-string-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-variance.t001"
+form = "sf.functions.dmf-variance"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare VARIANCE on mixed, boundary and NULL-bearing inputs."
+catches = "losing precision on shifted decimal observations or returning a value for a singleton"
+reading = "SNOWFLAKE.CORE.VARIANCE takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-variance-boundary.toml#s001_constant",
+  "cases/translation/functions/dmf-variance-boundary.toml#s002_all_null",
+  "cases/translation/functions/dmf-variance-boundary.toml#s003_singleton",
+  "cases/translation/functions/dmf-variance-shifted.toml#s001_ascending",
+  "cases/translation/functions/dmf-variance-shifted.toml#s002_descending",
+  "cases/translation/functions/dmf-variance.toml#t001_type",
+  "cases/translation/functions/dmf-variance.toml#t002_boundary",
+  "cases/translation/functions/dmf-variance.toml#t003_null",
 ]
 required = true
 expects = "rows"
