@@ -36052,3 +36052,57 @@ cases = [
 ]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-r-squared.t001"
+form = "sf.functions.dmf-r-squared"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare R_SQUARED on mixed, boundary and NULL-bearing inputs."
+catches = "losing precision when adjacent decimal values share a large offset"
+reading = "SNOWFLAKE.CORE.R_SQUARED takes a query projecting prediction and actual columns of type NUMBER(12,2) from a table."
+cases = [
+  "cases/translation/functions/dmf-r-squared.toml#t001_type",
+  "cases/translation/functions/dmf-r-squared.toml#t002_boundary",
+  "cases/translation/functions/dmf-r-squared.toml#t003_null",
+  "cases/translation/functions/dmf-r-squared-shifted.toml#s001_ascending",
+  "cases/translation/functions/dmf-r-squared-shifted.toml#s002_descending",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-stddev.t001"
+form = "sf.functions.dmf-stddev"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare STDDEV on mixed, boundary and NULL-bearing inputs."
+catches = "losing precision when adjacent decimal values share a large offset"
+reading = "SNOWFLAKE.CORE.STDDEV takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-stddev.toml#t001_type",
+  "cases/translation/functions/dmf-stddev.toml#t002_boundary",
+  "cases/translation/functions/dmf-stddev.toml#t003_null",
+  "cases/translation/functions/dmf-stddev-shifted.toml#s001_ascending",
+  "cases/translation/functions/dmf-stddev-shifted.toml#s002_descending",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-variance.t001"
+form = "sf.functions.dmf-variance"
+kind = "type_combination"
+target = "NUMBER(12,2)"
+note = "Compare VARIANCE on mixed, boundary and NULL-bearing inputs."
+catches = "losing precision when adjacent decimal values share a large offset"
+reading = "SNOWFLAKE.CORE.VARIANCE takes a query projecting one NUMBER(12,2) column from a table."
+cases = [
+  "cases/translation/functions/dmf-variance.toml#t001_type",
+  "cases/translation/functions/dmf-variance.toml#t002_boundary",
+  "cases/translation/functions/dmf-variance.toml#t003_null",
+  "cases/translation/functions/dmf-variance-shifted.toml#s001_ascending",
+  "cases/translation/functions/dmf-variance-shifted.toml#s002_descending",
+]
+required = true
+expects = "rows"
