@@ -740,7 +740,7 @@ fn to_blob(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
 }
 
 /// Known text as a BLOB, read as DuckDB reads it: ASCII as written and `\xHH` as one byte.
-fn blob_text(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn blob_text(text: &str) -> Option<Vec<u8>> {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut index = 0;

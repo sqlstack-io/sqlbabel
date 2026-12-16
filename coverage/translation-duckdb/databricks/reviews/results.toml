@@ -374,6 +374,30 @@ syntax_case = "dd.expressions.map.op-subscript.kfc9fb847d7bc"
 hash = "fc9fb847d7bcb26eb1d1e17bdf3daf7e06e2f22b4f51861d2977df8083cddf0d"
 reason = "dd.expressions.map.op-subscript: SBL0002 node:alias: give each computed result an alias"
 
+[limits."dd.expressions.pattern-matching.op-bang-tilde.t001"]
+hash = "b37cb57aaa28646fe1b7be505797e15426217647cd6cc88b4c8620955cabfae2"
+reason = "translation/expressions/pattern-matching.op-bang-tilde.toml#t001_types: missing rule: no Databricks rule for these arguments to regexp_matches"
+
+[limits."dd.expressions.pattern-matching.op-bang-tilde.t002"]
+hash = "4c36da10d3c7514c8fac889c4b9f20e897b8d4b38e6061f41f6d483169e6bb63"
+reason = "translation/expressions/pattern-matching.op-bang-tilde.toml#t002_null: missing rule: no Databricks rule for these arguments to regexp_matches"
+
+[limits."dd.expressions.pattern-matching.op-tilde.t001"]
+hash = "cd7c2313d33f96eeda6b12dba78ee6823131673d9151c537af5a35031519771a"
+reason = "translation/expressions/pattern-matching.op-tilde.toml#t001_types: missing rule: no Databricks rule for these arguments to regexp_matches"
+
+[limits."dd.expressions.pattern-matching.op-tilde.t002"]
+hash = "621a99b240159bcc906ac5acf75130d0caa4c71fbbf640600ec9957123cc5ddf"
+reason = "translation/expressions/pattern-matching.op-tilde.toml#t002_null: missing rule: no Databricks rule for these arguments to regexp_matches"
+
+[limits."dd.expressions.pattern-matching.op-tilde.t003"]
+hash = "bab1b261c433eb63442319461ad9171181a8ee1e1fae4d1197635b4cb0861522"
+reason = "translation/expressions/pattern-matching.op-tilde.toml#t005_types: missing rule: no Databricks rule for these arguments to regexp_matches"
+
+[limits."dd.expressions.pattern-matching.op-tilde.t004"]
+hash = "ab4d313160a2702190614adabf3d5585d80537612d67bd4b1672accdf7c7db09"
+reason = "translation/expressions/pattern-matching.op-tilde.toml#t006_null: missing rule: no Databricks rule for these arguments to regexp_matches"
+
 [limits."dd.expressions.prepared-statements.auto-parameter.t001"]
 hash = "618826d9b066c6fc380cf61e40afb752885192deeff245366b126e4eecaacc56"
 reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
@@ -389,6 +413,22 @@ reason = "translation/expressions/prepared-statements.positional-parameter.hand.
 [limits."dd.expressions.prepared-statements.positional-parameter.t002"]
 hash = "271400ef89e1c1e46e96c58d6ae8a6aab1a9df6a7a79a587d08524588c013066"
 reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+
+[limits."dd.expressions.struct.row.t001"]
+hash = "b33421a351d9a919ee208ef1bfd2e45cd136b5f932c4c536baccfe16a605236c"
+reason = "translation/expressions/struct.row.toml#t001_types: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.expressions.struct.row.t002"]
+hash = "d3765531315512ee58afe9efd376625c61912abb83799453792da2ece6011a2b"
+reason = "translation/expressions/struct.row.toml#t002_null: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.expressions.struct.row.t003"]
+hash = "bde0e7c3c36ac7a218daa828ff876ec1fb600bd4d3de11a35c6f1c2e7dd7f2e8"
+reason = "translation/expressions/struct.row.toml#t003_null: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.expressions.struct.row.t004"]
+hash = "1ad7a9e46d2bc72210a7cef9c462a2a85378aeedd9c7beff18c6d1089c0cc9a2"
+reason = "translation/expressions/struct.row.toml#t006_literal: missing rule: no Databricks rule for these arguments to row"
 
 [limits."dd.expressions.union.op-dot.o001"]
 syntax_case = "dd.expressions.union.op-dot.k5c806a9ab184"
@@ -1040,6 +1080,34 @@ reason = "dd.functions.read-duckdb.read-duckdb: SBL0002 node:subquery: the subqu
 syntax_case = "dd.functions.secrets-manager.which-secret.k17feb07e2fb2"
 hash = "17feb07e2fb259054d69a87b9e560c9b6eff5b7b346cea403be729ee97585c0f"
 reason = "dd.functions.secrets-manager.which-secret: SBL0002 node:subquery: the subquery node has no fields"
+
+[limits."dd.functions.sql-to-and-from-json.json-deserialize-sql.t001"]
+hash = "1ec909c8bf955ed855d0d87be4fa3b3ed4512d0d864ca2ae8605d56dc01964f7"
+reason = "translation/functions/sql-to-and-from-json.json-deserialize-sql.toml#t001_literal: missing rule: no Databricks rule for these arguments to json_serialize_sql"
+
+[limits."dd.functions.struct.struct-contains.t001"]
+hash = "beb2d5d542d248a6b96ad575a365dec1d4faa4d5570eaa1fbab60839532593ec"
+reason = "translation/functions/struct.struct-contains.toml#t001_types: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.functions.struct.struct-contains.t002"]
+hash = "116fd9ef887b4a6e22f082dcaf6c4988db9cd1898dcf97a4f1b81edfe11c1f5d"
+reason = "translation/functions/struct.struct-contains.toml#t002_null: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.functions.struct.struct-contains.t003"]
+hash = "f4636c9dd4b0d34f4b29d16559657d56ac3fa0423a67552683769fbd63ae6631"
+reason = "translation/functions/struct.struct-contains.toml#t003_null: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.functions.struct.struct-position.t001"]
+hash = "6131f6310ff0471d23ec54ffce0fe952d21807f29ec63bb174242fef74970db6"
+reason = "translation/functions/struct.struct-position.toml#t001_types: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.functions.struct.struct-position.t002"]
+hash = "edbc6d0812a2a1b814e6ef1360eec4b4e25a4cb5b81ccaf896e659a74db1d87d"
+reason = "translation/functions/struct.struct-position.toml#t002_null: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.functions.struct.struct-position.t003"]
+hash = "a997b507a34e096096892064b189cf7194fe05d0775aec9495d68776c341b893"
+reason = "translation/functions/struct.struct-position.toml#t003_null: missing rule: no Databricks rule for these arguments to row"
 
 [limits."dd.functions.text.hash.o001"]
 syntax_case = "dd.functions.text.hash.k05c6a29d4d3c"

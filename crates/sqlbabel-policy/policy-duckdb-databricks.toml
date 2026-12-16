@@ -13,6 +13,11 @@ float32 = 0
 float64 = 0
 
 [[comparator.type_equality]]
+snowflake = "TINYINT"
+duckdb = "TINYINT"
+reason = "Both are signed 8-bit integers."
+
+[[comparator.type_equality]]
 snowflake = "INT"
 duckdb = "INTEGER"
 reason = "Both are signed 32-bit integers."
@@ -41,6 +46,26 @@ reason = "Both represent UTF-8 text."
 snowflake = "BOOLEAN"
 duckdb = "BOOLEAN"
 reason = "Both represent true, false and NULL."
+
+[[comparator.type_equality]]
+snowflake = "BINARY"
+duckdb = "BLOB"
+reason = "Both represent the same sequence of bytes."
+
+[[comparator.type_equality]]
+snowflake = "DATE"
+duckdb = "DATE"
+reason = "Both represent a calendar day."
+
+[[comparator.type_equality]]
+snowflake = "TIMESTAMP_NTZ"
+duckdb = "TIMESTAMP"
+reason = "Both are wall-clock timestamps without a zone."
+
+[[comparator.type_equality]]
+snowflake = "TIMESTAMP"
+duckdb = "TIMESTAMPTZ"
+reason = "Both represent an instant at microsecond precision."
 
 # The shared DuckDB source files use this profile name for their UTC inputs.
 [session_profiles.bigquery-default-v1]

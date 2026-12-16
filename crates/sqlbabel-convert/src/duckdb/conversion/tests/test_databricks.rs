@@ -7,6 +7,21 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "bit_count counts the source width even after sign extension",
+            query: "SELECT bit_count(-1) AS n",
+            expected_sql: "SELECT CAST(BIT_COUNT((CAST(CAST('-1' AS INT) AS BIGINT) & 4294967295L)) AS TINYINT) AS `n`",
+        },
+        ConvertTestCase {
+            description: "blob escapes name bytes, not characters",
+            query: r"SELECT hex('\x01A'::BLOB) AS n",
+            expected_sql: "SELECT HEX(UNHEX('0141')) AS `n`",
+        },
+        ConvertTestCase {
+            description: "apply the explicit zone offset without losing the last microsecond",
+            query: "SELECT epoch_us(TIMESTAMPTZ '1970-01-01 02:00:00.000001+02:00') AS n",
+            expected_sql: "SELECT UNIX_MICROS(CAST(TIMESTAMP_MICROS(1) AS TIMESTAMP)) AS `n`",
+        },
+        ConvertTestCase {
             description: "negate null-safe equality for IS DISTINCT FROM",
             query: "SELECT 1 IS DISTINCT FROM CAST(NULL AS INT) AS different",
             expected_sql: "SELECT (NOT (CAST('1' AS INT) <=> CAST(NULL AS INT))) AS `different`",
@@ -35,6 +50,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "DuckDB reverses graphemes rather than code points",
+            query: "SELECT reverse('e\u{301}x') AS r",
+            expected_reason: "no Databricks rule for these arguments to reverse",
+        },
+        RefuseTestCase {
+            description: "DuckDB counts edits on UTF-8 bytes",
+            query: "SELECT levenshtein('🐦', 'a') AS r",
+            expected_reason: "no Databricks rule for these arguments to levenshtein",
+        },
+        RefuseTestCase {
+            description: "reject an impossible calendar date",
+            query: "SELECT CAST('2023-02-29' AS DATE) AS r",
+            expected_reason: "no Databricks cast from Varchar to Date",
+        },
         RefuseTestCase {
             description: "the conversion does not implement single precision",
             query: "SELECT CAST(NULL AS FLOAT) AS r",

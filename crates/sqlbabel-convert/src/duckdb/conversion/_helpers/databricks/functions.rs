@@ -1,0 +1,182 @@
+//! Scalar calls with a known result type and null behavior in both dialects.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
+use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, list, refused_function, understood,
+};
+use crate::duckdb::conversion::constants::{MATH_RULE, TEMPORAL_RULE, TEXT_RULE};
+use crate::duckdb::conversion::models::DuckdbType;
+
+pub(super) fn call(
+    payload: &Value,
+    columns: &Columns,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{
+        Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz, Varchar,
+    };
+    let fields = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+    let name = field(fields, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if !matches!(
+        field(fields, "set_quantifier").as_str(),
+        None | Some("none")
+    ) {
+        return Err(refused_function(
+            &name,
+            "expected an ordinary scalar call".to_owned(),
+        ));
+    }
+    let args = list(fields, "args")
+        .iter()
+        .map(|arg| expression(arg, columns, log))
+        .collect::<Result<Vec<_>, _>>()?;
+    let sql = args
+        .iter()
+        .map(|(sql, _)| sql.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let function = name.to_ascii_uppercase();
+    let _rule = log.rule(match args.first().map(|arg| arg.1) {
+        Some(Varchar | Blob) => TEXT_RULE,
+        Some(Date | Timestamp | TimestampTz) => TEMPORAL_RULE,
+        _ => MATH_RULE,
+    });
+    let long = |body: String| (format!("CAST({body} AS BIGINT)"), DuckdbType::BIGINT);
+    let result = match (name.as_str(), args.as_slice()) {
+        ("length" | "len" | "char_length" | "character_length", [(_, Varchar)]) => {
+            long(format!("LENGTH({sql})"))
+        }
+        ("strlen", [(_, Varchar)]) | ("octet_length", [(_, Blob)]) => {
+            long(format!("OCTET_LENGTH({sql})"))
+        }
+        ("bit_length", [(_, Varchar)]) => long(format!("BIT_LENGTH({sql})")),
+        ("encode", [(_, Varchar)]) => (format!("ENCODE({sql}, 'UTF-8')"), Blob),
+        ("hex" | "to_hex", [(_, Blob | Varchar | DuckdbType::BIGINT)]) => {
+            (format!("HEX({sql})"), Varchar)
+        }
+        ("bin" | "to_binary", [(_, DuckdbType::BIGINT)]) => (format!("BIN({sql})"), Varchar),
+        ("md5" | "sha1", [(_, Blob | Varchar)]) => (format!("{function}({sql})"), Varchar),
+        ("sha256", [(_, Blob | Varchar)]) => (format!("SHA2({sql}, 256)"), Varchar),
+        ("to_base64" | "base64", [(_, Blob)]) => (
+            format!("REPLACE(BASE64({sql}), CONCAT(CHR(13), CHR(10)), '')"),
+            Varchar,
+        ),
+        ("contains", [(_, Varchar), (_, Varchar)]) => (format!("CONTAINS({sql})"), Boolean),
+        ("prefix" | "starts_with", [(_, Varchar), (_, Varchar)]) => {
+            (format!("STARTSWITH({sql})"), Boolean)
+        }
+        ("suffix" | "ends_with", [(_, Varchar), (_, Varchar)]) => {
+            (format!("ENDSWITH({sql})"), Boolean)
+        }
+        ("instr" | "strpos", [(_, Varchar), (_, Varchar)]) => long(format!("INSTR({sql})")),
+        ("ltrim" | "rtrim" | "trim", [(text, Varchar), (chars, Varchar)]) => {
+            let side = match name.as_str() {
+                "ltrim" => "LEADING",
+                "rtrim" => "TRAILING",
+                _ => "BOTH",
+            };
+            (format!("TRIM({side} {chars} FROM {text})"), Varchar)
+        }
+        ("ltrim" | "rtrim" | "trim", [(_, Varchar)]) => {
+            let pattern = match name.as_str() {
+                "ltrim" => r"^\p{Zs}+",
+                "rtrim" => r"\p{Zs}+\z",
+                _ => r"^\p{Zs}+|\p{Zs}+\z",
+            };
+            (format!("REGEXP_REPLACE({sql}, r'{pattern}', '')"), Varchar)
+        }
+        ("replace" | "translate", [(_, Varchar), (_, Varchar), (_, Varchar)]) => {
+            (format!("{function}({sql})"), Varchar)
+        }
+        ("concat_ws", [_, _, ..]) if args.iter().all(|(_, ty)| *ty == Varchar) => {
+            (format!("CONCAT_WS({sql})"), Varchar)
+        }
+        ("concat", [_, ..])
+            if args
+                .iter()
+                .all(|(_, ty)| matches!(ty, Varchar | Signed { .. } | DuckdbType::Null)) =>
+        {
+            let parts = args
+                .iter()
+                .map(|(arg, _)| format!("CAST({arg} AS STRING)"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            (format!("CONCAT_WS('', {parts})"), Varchar)
+        }
+        ("greatest" | "least", [(_, ty), _, ..]) if args.iter().all(|(_, other)| other == ty) => {
+            (format!("{function}({sql})"), *ty)
+        }
+        ("abs", [(_, ty @ (Signed { .. } | Decimal { .. } | Double))]) => {
+            (format!("ABS({sql})"), *ty)
+        }
+        ("sign", [(_, Signed { .. } | Decimal { .. } | Double)]) => (
+            format!("CAST(NANVL(SIGN({sql}), 0D) AS TINYINT)"),
+            Signed { bits: 8 },
+        ),
+        ("bit_count", [(_, Signed { bits })]) => {
+            let value = if *bits < i64::BITS as u8 {
+                let mask = (1_u64 << bits) - 1;
+                format!("(CAST({sql} AS BIGINT) & {mask}L)")
+            } else {
+                sql
+            };
+            (
+                format!("CAST(BIT_COUNT({value}) AS TINYINT)"),
+                Signed { bits: 8 },
+            )
+        }
+        ("xor", [(a, ty @ Signed { .. }), (b, other)]) if ty == other => {
+            (format!("({a} ^ {b})"), *ty)
+        }
+        ("pi", []) => ("PI()".to_owned(), Double),
+        ("isinf", [(_, Double)]) => (
+            format!("(ABS({sql}) = CAST('Infinity' AS DOUBLE))"),
+            Boolean,
+        ),
+        ("isnan", [(_, Double)]) => (format!("({sql} = CAST('NaN' AS DOUBLE))"), Boolean),
+        ("isfinite", [(_, Double)]) => (
+            format!("(ABS({sql}) < CAST('Infinity' AS DOUBLE))"),
+            Boolean,
+        ),
+        ("isfinite" | "isinf", [(_, Date | Timestamp | TimestampTz)]) => {
+            let answer = matches!(name.as_str(), "isfinite");
+            (
+                format!("IF({sql} IS NULL, CAST(NULL AS BOOLEAN), {answer})"),
+                Boolean,
+            )
+        }
+        (
+            "year" | "month" | "day" | "dayofmonth" | "dayofyear" | "quarter" | "weekofyear"
+            | "hour" | "minute",
+            [(_, Date | Timestamp | TimestampTz)],
+        ) => long(format!("{function}({sql})")),
+        ("dayofweek" | "dow" | "weekday", [(_, Date | Timestamp | TimestampTz)]) => {
+            long(format!("DAYOFWEEK({sql}) - 1"))
+        }
+        ("isodow", [(_, Date | Timestamp | TimestampTz)]) => long(format!("WEEKDAY({sql}) + 1")),
+        ("week", [(_, Date | Timestamp | TimestampTz)]) => long(format!("WEEKOFYEAR({sql})")),
+        ("last_day", [(_, Date | Timestamp | TimestampTz)]) => (format!("LAST_DAY({sql})"), Date),
+        ("days_in_month", [(_, Date | Timestamp | TimestampTz)]) => {
+            long(format!("DAY(LAST_DAY({sql}))"))
+        }
+        ("epoch_us", [(_, Date | Timestamp | TimestampTz)]) => (
+            format!("UNIX_MICROS(CAST({sql} AS TIMESTAMP))"),
+            DuckdbType::BIGINT,
+        ),
+        _ => {
+            return Err(refused_function(
+                &name,
+                format!("no Databricks rule for these arguments to {name}"),
+            ));
+        }
+    };
+    Ok(result)
+}
