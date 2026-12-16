@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "ignore null elements and fold the first value into XOR only once",
+            query: "SELECT list_bit_xor([5, NULL, 3]) AS n",
+            expected_sql: "SELECT AGGREGATE(ARRAY_COMPACT(CAST(ARRAY(CAST('5' AS INT), NULL, CAST('3' AS INT)) AS ARRAY<INT>)), CAST(NULL AS INT), (a, b) -> IF(a IS NULL, b, a ^ b)) AS `n`",
+        },
+        ConvertTestCase {
+            description: "return null for zero or out-of-range positions instead of raising",
+            query: "SELECT [1, 2][0] AS n",
+            expected_sql: "SELECT TRY_ELEMENT_AT(CAST(ARRAY(CAST('1' AS INT), CAST('2' AS INT)) AS ARRAY<INT>), CASE WHEN CAST('0' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('0' AS INT) AS INT), 0) END) AS `n`",
+        },
+        ConvertTestCase {
             description: "count rows separately from non-null values within a group",
             query: "SELECT g, count(*) AS n, count(x) AS m FROM (VALUES (1, 2), (1, NULL::INT)) t(g,x) GROUP BY g",
             expected_sql: "SELECT `g` AS `g`, COUNT(*) AS `n`, COUNT(`x`) AS `m` FROM VALUES (CAST('1' AS INT), CAST('2' AS INT)), (CAST('1' AS INT), CAST(NULL AS INT)) AS `v` (`g`, `x`) GROUP BY `g`",
@@ -100,6 +110,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a fixed-length cast cannot silently change the required length",
+            query: "SELECT len([1, 2]::INT[3]) AS n",
+            expected_reason: "fixed array length does not match",
+        },
         RefuseTestCase {
             description: "a duplicate sort key cannot determine which row supplies the preceding value",
             query: "WITH t AS (SELECT 1 AS k, 3 AS x UNION ALL SELECT 1 AS k, 4 AS x) SELECT lag(x) OVER (ORDER BY k) AS r FROM t",

@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
+use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, refused_function, understood,
@@ -44,6 +45,13 @@ pub(super) fn call(
         .iter()
         .map(|arg| expression(arg, columns, log))
         .collect::<Result<Vec<_>, _>>()?;
+    if let [
+        (sql, ty @ (DuckdbType::List(_) | DuckdbType::Array { .. })),
+        rest @ ..,
+    ] = args.as_slice()
+    {
+        return list_call(&name, (sql, *ty), rest, log);
+    }
     let sql = args
         .iter()
         .map(|(sql, _)| sql.as_str())
