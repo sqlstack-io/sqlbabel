@@ -20,8 +20,16 @@ echo "SELECT 1 AS total" | sqlbabel convert --no-config --json
 echo "SELECT x FROM (VALUES (1), (2)) t(x) WHERE x >= 2" | sqlbabel convert --dialect duckdb --target databricks
 ```
 
-For Databricks, use a single `SELECT` with typed literals or inline rows. Give each computed
-column an alias. SQLBabel refuses external tables, scripts and unsupported expressions.
+To convert DuckDB SQL to Databricks, use a single `SELECT` with typed literals or inline rows.
+Give each computed column an alias. Run the result in ANSI mode with UTC and binary collation.
+
+```bash
+echo "SELECT bit_count(-1) AS bits, 'a' || CAST(NULL AS VARCHAR) AS label" | sqlbabel convert --dialect duckdb --target databricks
+```
+
+The result counts the 32 bits of the DuckDB integer and keeps `label` null. Use `concat` instead
+of `||` to skip null arguments. SQLBabel refuses external tables, scripts and expressions it
+cannot preserve, including `reverse` and `levenshtein` on Unicode text.
 
 `PATH` is a SQL file. Without one, or with `-`, `convert` reads standard input. The tables the SQL
 reads come from the [project](/docs/project/) in the current folder. The DuckDB SQL goes
