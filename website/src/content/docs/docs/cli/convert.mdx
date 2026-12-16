@@ -30,6 +30,11 @@ echo "SELECT bit_count(-1) AS bits, 'a' || CAST(NULL AS VARCHAR) AS label" | sql
 The result counts the 32 bits of the DuckDB integer and keeps `label` null. Use `concat` instead
 of `||` to skip null arguments.
 
+For a list or array, return an element, a count or a membership test. For example,
+`CASE WHEN list_contains([1, NULL, 3], 2) THEN 'yes' ELSE 'no' END AS answer` returns `no`.
+The null element does not count as a match. Indexes start at 1. An out-of-range index returns
+null for a list and an empty string for text.
+
 For dates and times, return a part or a difference rather than a raw `TIME` or `INTERVAL`.
 For example, `hour(TIME '24:00:00') AS h` returns 24. Use `date_diff` to count boundaries
 and `date_sub` to count whole units. From January 31 to February 1, the month boundary count
