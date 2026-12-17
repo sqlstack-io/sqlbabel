@@ -8320,7 +8320,7 @@
     "translation/functions/approx-top-k.approx-top-k.toml#t001_k": 1252,
     "translation/functions/approx-top-k.approx-top-k.toml#t002_default_k": 1252,
     "translation/functions/approx-top-k.approx-top-k.toml#t003_counters": 1253,
-    "translation/functions/approx-top-k.approx-top-k.toml#t004_number": 1096,
+    "translation/functions/approx-top-k.approx-top-k.toml#t004_number": 1113,
     "translation/functions/approx-top-k.approx-top-k.toml#t005_null_expr": 1163,
     "translation/functions/approx-top-k.approx-top-k.toml#t006_empty_input": 992,
     "translation/functions/array-agg.array-agg-over.toml#t009_unordered_sorted": 2615,

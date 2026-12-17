@@ -87,14 +87,13 @@ pub(super) fn estimate(
         return Err(refuse());
     }
     let value = convert_expression(input, site)?;
-    if !matches!(
-        value.data_type,
-        SnowflakeType::Varchar | SnowflakeType::Number { scale: 0, .. }
-    ) {
-        return Err(refuse());
-    }
+    let key = match value.data_type {
+        SnowflakeType::Varchar => value.sql,
+        SnowflakeType::Number { scale: 0, .. } => format!("CAST({} AS HUGEINT)", value.sql),
+        _ => return Err(refuse()),
+    };
     Ok(Emitted::new(
-        frequencies(&value.sql, over, k, capacity),
+        frequencies(&key, over, k, capacity),
         SnowflakeType::SemiStructured,
     ))
 }

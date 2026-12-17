@@ -206,6 +206,23 @@ fn given_a_tuple_in_against_a_subquery_when_converting_then_it_is_refused() {
 }
 
 #[test]
+fn given_a_narrow_whole_number_when_reading_a_top_k_key_then_it_is_an_integer() {
+    let test_cases = [ChainValueTestCase {
+        description: "a narrow decimal key retains its integer tag in the result array",
+        sql: "SELECT IFF(IS_INTEGER(APPROX_TOP_K(1::NUMBER(9,0))[0][0]), 'yes', 'no') AS r",
+        expected_value: "yes",
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_top_k_when_counts_are_not_proven_then_raise_before_returning_a_rank() {
     let test_cases = [
         RunErrorTestCase {
