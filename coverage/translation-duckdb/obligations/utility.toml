@@ -82,6 +82,28 @@ cases = ["cases/translation/utility/pragmas.pragma-call.hand.toml#h001"]
 required = true
 
 [[obligation]]
+id = "dd.utility.prepare.execute.t001"
+form = "dd.utility.prepare.execute"
+kind = "effect"
+target = "no input"
+note = "Execute the same insert twice with distinct arguments."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/prepare.execute.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.utility.prepare.prepare-as.t001"
+form = "dd.utility.prepare.prepare-as"
+kind = "effect"
+target = "no input"
+note = "Prepare a parameterized insert and run it with integer and text arguments."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/prepare.prepare-as.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.utility.profiling.explain.t001"
 form = "dd.utility.profiling.explain"
 kind = "type_combination"

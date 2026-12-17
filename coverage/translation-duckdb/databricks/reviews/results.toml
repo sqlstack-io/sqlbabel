@@ -194,22 +194,6 @@ reason = "translation/dml/update.returning.toml#e001: missing rule: no rule hand
 hash = "d81bf1f3c6de7c8a0e43bec773255e211f6e00b842128c726726a597a141b84f"
 reason = "translation/dml/update.toml#e004: missing rule: the source key must contain distinct integers"
 
-[limits."dd.expressions.prepared-statements.auto-parameter.t001"]
-hash = "618826d9b066c6fc380cf61e40afb752885192deeff245366b126e4eecaacc56"
-reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: missing rule: prepare is outside single-table row mutations"
-
-[limits."dd.expressions.prepared-statements.named-parameter.t001"]
-hash = "67f0bed2ec7e713a9f6306844f67256a42156200f93d2e3185bfc05c04df6763"
-reason = "translation/expressions/prepared-statements.named-parameter.hand.toml#h001: missing rule: prepare is outside single-table row mutations"
-
-[limits."dd.expressions.prepared-statements.positional-parameter.t001"]
-hash = "94b62cbff616d7aae743ee8d967a11b2d69ba2ec2ceaa4c16b1bf6ff547f1b26"
-reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h001: missing rule: prepare is outside single-table row mutations"
-
-[limits."dd.expressions.prepared-statements.positional-parameter.t002"]
-hash = "271400ef89e1c1e46e96c58d6ae8a6aab1a9df6a7a79a587d08524588c013066"
-reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: missing rule: prepare is outside single-table row mutations"
-
 [limits."dd.query.with.data-modifying.o001"]
 syntax_case = "dd.query.with.data-modifying.kf21232dedee2"
 hash = "f21232dedee2af0ca669248f1b8e897700af810293d3577a9fc7df5c0ee5ffd4"
@@ -348,16 +332,6 @@ reason = "dd.utility.pragmas.pragma-assign: SBL0002 node:pragma: PRAGMA requires
 syntax_case = "dd.utility.prepare.deallocate.k765056f7191b"
 hash = "765056f7191b683e376a8259eb8ec69f91910e22b61e90f9b85903fa09721028"
 reason = "dd.utility.prepare.deallocate: SBL0002 node:utility_statement: DEALLOCATE is outside self-contained query conversion"
-
-[limits."dd.utility.prepare.execute.o001"]
-syntax_case = "dd.utility.prepare.execute.kd96ce88e1e4a"
-hash = "d96ce88e1e4a9f95b137359e4cadc68357c6335ec9acb58fc5f097625d096ca6"
-reason = "dd.utility.prepare.execute: SBL0002 node:execute: EXECUTE is outside self-contained query conversion"
-
-[limits."dd.utility.prepare.prepare-as.o019"]
-syntax_case = "dd.utility.prepare.prepare-as.kc0c3982d869f"
-hash = "c0c3982d869f21093027da2357f7af45c083c62c0172c19935ca8f991f63fda5"
-reason = "dd.utility.prepare.prepare-as: SBL0002 node:prepare: PREPARE is outside self-contained query conversion"
 
 [limits."dd.utility.update-extensions.o001"]
 syntax_case = "dd.utility.update-extensions.k093d630f1bf0"

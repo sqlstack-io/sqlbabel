@@ -150,13 +150,12 @@ forms = [
 
 [[group]]
 id = "prepared-and-session"
-reason = "SET and RESET change settings of the DuckDB process and session, such as threads, memory_limit and search_path, and PREPARE, EXECUTE and DEALLOCATE manage statements the DuckDB session keeps by name; BigQuery has neither those settings nor named prepared statements, so no BigQuery statement has the same effect."
+reason = "BigQuery has no equivalent for DuckDB process settings or for executing and deallocating a named statement retained by a DuckDB session. A script that prepares and runs its own insert can instead use DECLARE and EXECUTE IMMEDIATE."
 forms = [
   "dd.transaction_session.set.reset",
   "dd.transaction_session.set.set-to",
   "dd.utility.prepare.deallocate",
   "dd.utility.prepare.execute",
-  "dd.utility.prepare.prepare-as",
 ]
 
 [[group]]

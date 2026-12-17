@@ -4688,6 +4688,8 @@
   "translation/utility/list-tables.show-tables.hand.toml#h001": "SBL0002",
   "translation/utility/pragmas.pragma-call.hand.toml#h001": "SBL0002",
   "translation/utility/pragmas.pragma.hand.toml#h001": "SBL0002",
+  "translation/utility/prepare.execute.hand.toml#h001": "SBL0002",
+  "translation/utility/prepare.prepare-as.hand.toml#h001": "SBL0002",
   "translation/utility/profiling.explain-analyze.hand.toml#h001": "SBL0002",
   "translation/utility/profiling.explain-sql.hand.toml#h001": "SBL0002",
   "translation/utility/profiling.explain.hand.toml#h001": "SBL0002",

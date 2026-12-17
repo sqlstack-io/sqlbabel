@@ -40,9 +40,9 @@ reviewed_utc = "2026-12-13T09:40:00Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "86661f4f2b2317969934b7d73b56c72b10271e4173d3b5c9c84610908c991348"
+sha256 = "223b12690d61dc9f6ad515e2bf68087e9a005c8238f96b11969b776b1de000e6"
 scope = "full"
-reviewed_utc = "2026-12-17T20:45:00Z"
+reviewed_utc = "2026-12-17T21:58:22Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
@@ -58,9 +58,9 @@ reviewed_utc = "2026-12-08T22:48:00Z"
 
 [[signoff]]
 subject = "not-translatable:prepared-and-session"
-sha256 = "20e6768e244ec208d5d16cfa5cebc7f1e65099ec00d1062879c540140075cf5f"
+sha256 = "5afd76aa10e8320a60c40eed604051712e376d1efb2bc7e594dc427a702a8373"
 scope = "full"
-reviewed_utc = "2026-12-08T22:48:00Z"
+reviewed_utc = "2026-12-17T21:58:22Z"
 
 [[signoff]]
 subject = "declared-refusal:json-number-raise"

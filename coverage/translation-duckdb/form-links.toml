@@ -1379,6 +1379,16 @@ forms = ["dd.utility.call"]
 reason = "Only a standalone table function call exercises the result of CALL."
 constructs = ["node:call"]
 
+[[cited_forms]]
+forms = ["dd.utility.prepare.prepare-as"]
+reason = "Preparing an insert and running it tests the statement separately from the choice of parameter spelling."
+constructs = ["node:prepare"]
+
+[[cited_forms]]
+forms = ["dd.utility.prepare.execute"]
+reason = "Repeated executions of the same prepared insert must each bind their own arguments."
+constructs = ["node:execute"]
+
 [[no_form]]
 constructs = ["node:describe", "node:show", "node:pragma", "node:call", "node:property"]
 reason = "The command and option nodes count only through their cited cases. A property alone does not identify EXPLAIN (SQL)."
