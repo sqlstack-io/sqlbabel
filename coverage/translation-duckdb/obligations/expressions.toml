@@ -280,6 +280,61 @@ cases = ["cases/translation/expressions/array.array-type.toml#t005_literal"]
 required = true
 
 [[obligation]]
+id = "dd.expressions.bitstring.op-amp.t001"
+form = "dd.expressions.bitstring.op-amp"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST((CAST(x1 AS BIT) & CAST('11001' AS BIT)) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/bitstring.op-amp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.bitstring.op-pipe.t001"
+form = "dd.expressions.bitstring.op-pipe"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST((CAST(x1 AS BIT) | CAST('01010' AS BIT)) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/bitstring.op-pipe.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.bitstring.op-shift-left.t001"
+form = "dd.expressions.bitstring.op-shift-left"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST((CAST(x1 AS BIT) << 2) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/bitstring.op-shift-left.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.bitstring.op-shift-right.t001"
+form = "dd.expressions.bitstring.op-shift-right"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST((CAST(x1 AS BIT) >> 1) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/bitstring.op-shift-right.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.bitstring.op-tilde.t001"
+form = "dd.expressions.bitstring.op-tilde"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST((~CAST(x1 AS BIT)) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/bitstring.op-tilde.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.blob.op-concat.t001"
 form = "dd.expressions.blob.op-concat"
 kind = "type_combination"
@@ -1908,6 +1963,17 @@ cases = ["cases/translation/expressions/data-types.bignum.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "dd.expressions.data-types.bit.t001"
+form = "dd.expressions.data-types.bit"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(CAST(x1 AS BIT) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bit.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.data-types.blob.t001"
 form = "dd.expressions.data-types.blob"
 kind = "type_combination"
@@ -2304,6 +2370,17 @@ cases = ["cases/translation/expressions/data-types.float.toml#t006_null"]
 required = true
 
 [[obligation]]
+id = "dd.expressions.data-types.geometry.t001"
+form = "dd.expressions.data-types.geometry"
+kind = "type_combination"
+target = "VARCHAR"
+note = "st_astext(CAST(x1 AS GEOMETRY)) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.geometry.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.data-types.hugeint.t001"
 form = "dd.expressions.data-types.hugeint"
 kind = "type_combination"
@@ -2477,6 +2554,17 @@ note = "CAST(x1 AS INTEGER[]) of a NULL VARCHAR."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/data-types.list.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.map.t001"
+form = "dd.expressions.data-types.map"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_keys(CAST(MAP {'b': x1, 'a': 4} AS MAP(VARCHAR, INTEGER))) over INTEGER input, returning VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.map.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -2810,6 +2898,17 @@ cases = ["cases/translation/expressions/data-types.uinteger.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "dd.expressions.data-types.union.t001"
+form = "dd.expressions.data-types.union"
+kind = "type_combination"
+target = "INTEGER"
+note = "(CAST(union_value(i := x1) AS UNION(i INTEGER, s VARCHAR))).i over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.union.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.data-types.usmallint.t001"
 form = "dd.expressions.data-types.usmallint"
 kind = "type_combination"
@@ -2983,6 +3082,17 @@ note = "CAST(x1 AS STRING) of a NULL BIGINT."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/data-types.varchar.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.variant.t001"
+form = "dd.expressions.data-types.variant"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(CAST(x1 AS VARIANT) AS INTEGER) over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.variant.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -3173,6 +3283,17 @@ cases = ["cases/translation/expressions/date.op-plus.toml#t005_null"]
 required = true
 
 [[obligation]]
+id = "dd.expressions.enum.enum-type.t001"
+form = "dd.expressions.enum.enum-type"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(CAST(x1 AS ENUM('red', 'green', 'blue')) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/enum.enum-type.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.friendly-sql.trailing-comma.t001"
 form = "dd.expressions.friendly-sql.trailing-comma"
 kind = "type_combination"
@@ -3313,6 +3434,28 @@ note = "x1.round(1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/functions-overview.dot-call.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.geometry.geometry-crs-type.t001"
+form = "dd.expressions.geometry.geometry-crs-type"
+kind = "type_combination"
+target = "VARCHAR"
+note = "st_crs(CAST(x1 AS GEOMETRY('OGC:CRS84'))) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.geometry-crs-type.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.geometry.op-and-and.t001"
+form = "dd.expressions.geometry.op-and-and"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS GEOMETRY) && CAST('POINT (1 2)' AS GEOMETRY) over VARCHAR input, returning BOOLEAN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-and-and.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -5282,6 +5425,39 @@ note = "NOT x1 with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/logical-operators.not.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.map.map-literal.t001"
+form = "dd.expressions.map.map-literal"
+kind = "type_combination"
+target = "INTEGER"
+note = "(MAP {'b': x1, 'a': 4})['b'] over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/map.map-literal.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.map.map-type.t001"
+form = "dd.expressions.map.map-type"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_extract_value(CAST(MAP {'b': x1, 'a': 4} AS MAP(VARCHAR, INTEGER)), 'b') over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/map.map-type.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.map.op-subscript.t001"
+form = "dd.expressions.map.op-subscript"
+kind = "type_combination"
+target = "INTEGER"
+note = "(MAP {'b': x1, 'a': 4})['a'] over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/map.op-subscript.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -8648,6 +8824,28 @@ note = "TRY of a cast of text to an integer over text DuckDB reads as a number p
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/try.try.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.union.op-dot.t001"
+form = "dd.expressions.union.op-dot"
+kind = "type_combination"
+target = "INTEGER"
+note = "(union_value(i := x1)).i over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/union.op-dot.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.union.union-type.t001"
+form = "dd.expressions.union.union-type"
+kind = "type_combination"
+target = "INTEGER"
+note = "union_extract(CAST(union_value(i := x1) AS UNION(i INTEGER, s VARCHAR)), 'i') over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/union.union-type.hand.toml#h001"]
 required = true
 
 [[obligation]]

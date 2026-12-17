@@ -1,0 +1,52 @@
+# A BIT argument is a string of bits, not a number, a blob or a string of characters.
+[[form]]
+id = "dd.functions.text.length"
+first = ["VARCHAR"]
+
+[[form]]
+id = "dd.functions.list.length"
+first = ["INTEGER[]", "BIGINT[]", "VARCHAR[]", "DOUBLE[]", "BOOLEAN[]", "DATE[]", "TIMESTAMP[]"]
+
+[[form]]
+id = "dd.functions.text.bit-length"
+first = ["VARCHAR"]
+
+[[form]]
+id = "dd.functions.blob.octet-length"
+first = ["BLOB"]
+
+[[form]]
+id = "dd.functions.aggregates.bit-and"
+first = ["TINYINT", "SMALLINT", "INT", "INTEGER", "BIGINT", "HUGEINT", "UTINYINT", "USMALLINT", "UINTEGER", "UBIGINT", "UHUGEINT"]
+
+[[form]]
+id = "dd.functions.aggregates.bit-or"
+first = ["TINYINT", "SMALLINT", "INT", "INTEGER", "BIGINT", "HUGEINT", "UTINYINT", "USMALLINT", "UINTEGER", "UBIGINT", "UHUGEINT"]
+
+[[form]]
+id = "dd.functions.aggregates.bit-xor"
+first = ["TINYINT", "SMALLINT", "INT", "INTEGER", "BIGINT", "HUGEINT", "UTINYINT", "USMALLINT", "UINTEGER", "UBIGINT", "UHUGEINT"]
+
+[[form]]
+id = "dd.functions.bitstring.length"
+first = ["BIT"]
+
+[[form]]
+id = "dd.functions.bitstring.bit-length"
+first = ["BIT"]
+
+[[form]]
+id = "dd.functions.bitstring.octet-length"
+first = ["BIT"]
+
+[[form]]
+id = "dd.functions.bitstring.bit-and"
+first = ["BIT"]
+
+[[form]]
+id = "dd.functions.bitstring.bit-or"
+first = ["BIT"]
+
+[[form]]
+id = "dd.functions.bitstring.bit-xor"
+first = ["BIT"]
