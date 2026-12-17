@@ -1,0 +1,221 @@
+//! A SELECT reads only its own typed rows, never an external relation.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
+use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, flag, list, node_kind, outside, refused, understood,
+};
+use crate::duckdb::conversion::constants::{FIXTURE_RULE, QUERY_RULE};
+use crate::duckdb::conversion::models::DuckdbType;
+
+pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+    let _rule = log.rule(QUERY_RULE);
+    let select = understood(
+        &node["select"],
+        "select",
+        &["expressions", "with", "from", "where_clause", "order_by"],
+    )?;
+    let mut sql = String::new();
+    let mut fixture = None;
+    if !field(select, "with").is_null() {
+        let _rule = log.rule(FIXTURE_RULE);
+        let with = understood(field(select, "with"), "with", &["ctes"])?;
+        let [cte] = list(with, "ctes") else {
+            return Err(refused(
+                "with",
+                "expected a single literal relation".to_owned(),
+            ));
+        };
+        let cte = understood(cte, "cte", &["alias", "this"])?;
+        let alias = name(field(cte, "alias"))?;
+        let (body, columns) = rows(field(cte, "this"), log)?;
+        sql = format!("WITH `{alias}` AS ({body}) ");
+        fixture = Some((alias, columns));
+    }
+    let (from, input) = if field(select, "from").is_null() {
+        (String::new(), Vec::new())
+    } else {
+        let from = understood(field(select, "from"), "from", &["expressions"])?;
+        match list(from, "expressions") {
+            [relation] if relation.get("table").is_some() => {
+                let table = understood(&relation["table"], "table", &["name"])?;
+                let wanted = name(field(table, "name"))?;
+                let (alias, columns) = fixture
+                    .filter(|(alias, _)| alias.eq_ignore_ascii_case(&wanted))
+                    .ok_or_else(|| {
+                        outside("table", format!("{wanted} is not defined in this query"))
+                    })?;
+                (format!(" FROM `{alias}`"), columns)
+            }
+            [relation] => values(&relation["subquery"], log)?,
+            _ => return Err(refused("from", "expected one input relation".to_owned())),
+        }
+    };
+    let (projection, columns) = project(list(select, "expressions"), &input, log)?;
+    sql.push_str(&format!("SELECT {projection}{from}"));
+    if !field(select, "where_clause").is_null() {
+        let predicate = understood(field(select, "where_clause"), "where", &["this"])?;
+        let (filter, ty) = expression(field(predicate, "this"), &input, log)?;
+        if ty != DuckdbType::Boolean {
+            return Err(outside("where", "expected a boolean predicate".to_owned()));
+        }
+        sql.push_str(&format!(" WHERE {filter}"));
+    }
+    if !field(select, "order_by").is_null() {
+        let order = understood(
+            field(select, "order_by"),
+            "order_by",
+            &["expressions", "all"],
+        )?;
+        let mut terms: Vec<String> = Vec::new();
+        if !field(order, "all").is_null() {
+            let all = understood(field(order, "all"), "order_by", &["desc", "nulls_first"])?;
+            for (alias, _) in &columns {
+                terms.push(order_term(
+                    alias,
+                    flag(all, "desc"),
+                    flag(all, "nulls_first"),
+                ));
+            }
+        }
+        for item in list(order, "expressions") {
+            let term = understood(item, "order_by", &["this", "desc", "nulls_first"])?;
+            let key = &field(term, "this")["column"];
+            let (alias, _) = column(key, &columns).or_else(|_| column(key, &input))?;
+            terms.push(order_term(
+                &alias,
+                flag(term, "desc"),
+                flag(term, "nulls_first"),
+            ));
+        }
+        sql.push_str(&format!(" ORDER BY {}", terms.join(", ")));
+    }
+    Ok((sql, columns))
+}
+
+fn order_term(alias: &str, descending: bool, first: bool) -> String {
+    let direction = if descending { "DESC" } else { "ASC" };
+    let nulls = if first { "FIRST" } else { "LAST" };
+    format!("`{alias}` {direction} NULLS {nulls}")
+}
+
+fn project(
+    items: &[Value],
+    input: &Columns,
+    log: &ProvenanceLog,
+) -> Result<(String, Columns), Refusal> {
+    let mut columns = Columns::new();
+    let mut fields: Vec<String> = Vec::new();
+    for item in items {
+        let (alias, value) = match node_kind(item) {
+            Some(("alias", payload)) => {
+                let alias = understood(payload, "alias", &["alias", "this"])?;
+                (name(field(alias, "alias"))?, field(alias, "this"))
+            }
+            Some(("column", payload)) => (column(payload, input)?.0, item),
+            Some(("star", payload)) if items.len() == 1 && !input.is_empty() => {
+                understood(payload, "star", &[])?;
+                return Ok(("*".to_owned(), input.clone()));
+            }
+            _ => {
+                return Err(refused(
+                    "alias",
+                    "give each computed result an alias".to_owned(),
+                ));
+            }
+        };
+        let (sql, ty) = expression(value, input, log)?;
+        if ty == DuckdbType::Null
+            || columns
+                .iter()
+                .any(|(other, _)| other.eq_ignore_ascii_case(&alias))
+        {
+            return Err(outside(
+                "select",
+                "expected distinct names and typed output columns".to_owned(),
+            ));
+        }
+        fields.push(format!("{sql} AS `{alias}`"));
+        columns.push((alias, ty));
+    }
+    Ok((fields.join(", "), columns))
+}
+
+fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+    if let Some(union) = node.get("union") {
+        let fields = understood(union, "union", &["left", "right", "all"])?;
+        let (left, columns) = rows(field(fields, "left"), log)?;
+        let (right, other) = rows(field(fields, "right"), log)?;
+        if !flag(fields, "all") || columns != other {
+            return Err(outside(
+                "union",
+                "expected UNION ALL with equal column types and names".to_owned(),
+            ));
+        }
+        return Ok((format!("{left} UNION ALL {right}"), columns));
+    }
+    let select = understood(&node["select"], "select", &["expressions"])?;
+    let (items, columns) = project(list(select, "expressions"), &Vec::new(), log)?;
+    Ok((format!("SELECT {items}"), columns))
+}
+
+fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+    let subquery = understood(node, "subquery", &["this", "alias", "column_aliases"])?;
+    let values = understood(
+        &field(subquery, "this")["values"],
+        "values",
+        &["expressions"],
+    )?;
+    let aliases = list(subquery, "column_aliases");
+    let mut columns = Columns::new();
+    let mut rows: Vec<String> = Vec::new();
+    for row in list(values, "expressions") {
+        let fields = understood(row, "row", &["expressions"])?;
+        let mut cells: Vec<String> = Vec::new();
+        for (i, cell) in list(fields, "expressions").iter().enumerate() {
+            let (sql, ty) = expression(cell, &Vec::new(), log)?;
+            if rows.is_empty() {
+                let alias = aliases
+                    .get(i)
+                    .map(name)
+                    .transpose()?
+                    .unwrap_or_else(|| format!("col{i}"));
+                if columns
+                    .iter()
+                    .any(|(other, _)| other.eq_ignore_ascii_case(&alias))
+                    || ty == DuckdbType::Null
+                {
+                    return Err(outside(
+                        "values",
+                        "expected unique names and a typed first row".to_owned(),
+                    ));
+                }
+                columns.push((alias, ty));
+            }
+            if ty != DuckdbType::Null && columns.get(i).map(|c| c.1) != Some(ty) {
+                return Err(outside("values", "mixed VALUES types".to_owned()));
+            }
+            cells.push(sql);
+        }
+        if cells.len() != columns.len() || (!aliases.is_empty() && aliases.len() != columns.len()) {
+            return Err(outside(
+                "values",
+                "VALUES rows and aliases need equal widths".to_owned(),
+            ));
+        }
+        rows.push(format!("({})", cells.join(", ")));
+    }
+    let names = columns
+        .iter()
+        .map(|(alias, _)| format!("`{alias}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Ok((
+        format!(" FROM VALUES {} AS `v` ({names})", rows.join(", ")),
+        columns,
+    ))
+}

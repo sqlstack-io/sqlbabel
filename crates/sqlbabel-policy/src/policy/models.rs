@@ -29,12 +29,26 @@ pub struct Policy {
     /// The warehouse the cases were recorded on; absent, Snowflake.
     #[serde(default)]
     pub source_dialect: EvidenceDialect,
+    /// Where a DuckDB query's conversion is recorded. Existing policies record on BigQuery.
+    #[serde(default)]
+    pub duckdb_target: DuckdbTarget,
     /// Effect statements only one engine reports an affected-row count for, by the source engine's command tag, each with why; every other count is compared.
     #[serde(default)]
     pub uncounted_statements: BTreeMap<String, String>,
     /// Recorded cases whose guard raises a divergence, by `<file>#<id>` under the cases directory, for cases whose file cannot name it; a listed case may not also declare `expected_divergence`.
     #[serde(default)]
     pub expected_divergences: BTreeMap<String, String>,
+}
+
+/// Recording targets for DuckDB input.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DuckdbTarget {
+    /// BigQuery GoogleSQL.
+    #[default]
+    Bigquery,
+    /// Databricks SQL.
+    Databricks,
 }
 
 /// The warehouse a policy's cases were recorded on, which fixes how a case's source SQL is written.
