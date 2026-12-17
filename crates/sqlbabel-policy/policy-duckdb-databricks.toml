@@ -1,0 +1,63 @@
+# DuckDB supplies the expected rows. Databricks records the converted query.
+schema_version = 2
+source_dialect = "duckdb"
+duckdb_target = "databricks"
+
+[comparator]
+column_names = "exact"
+null_order = "nulls_last"
+timestamp_tz = "instant"
+
+[comparator.float_ulps]
+float32 = 0
+float64 = 0
+
+[[comparator.type_equality]]
+snowflake = "INT"
+duckdb = "INTEGER"
+reason = "Both are signed 32-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "BIGINT"
+duckdb = "BIGINT"
+reason = "Both are signed 64-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "DECIMAL(p,s)"
+duckdb = "DECIMAL(p,s)"
+reason = "Precision and scale must agree."
+
+[[comparator.type_equality]]
+snowflake = "DOUBLE"
+duckdb = "DOUBLE"
+reason = "Both are IEEE 754 doubles."
+
+[[comparator.type_equality]]
+snowflake = "STRING"
+duckdb = "VARCHAR"
+reason = "Both represent UTF-8 text."
+
+[[comparator.type_equality]]
+snowflake = "BOOLEAN"
+duckdb = "BOOLEAN"
+reason = "Both represent true, false and NULL."
+
+# The shared DuckDB source files use this profile name for their UTC inputs.
+[session_profiles.bigquery-default-v1]
+description = "DuckDB UTC inputs converted to Databricks SQL in ANSI mode with binary collation."
+duckdb_time_zone = "UTC"
+
+[session_profiles.bigquery-default-v1.snowflake]
+
+[session_profiles.bigquery-default-v1.pinned]
+TIMEZONE = "UTC"
+ANSI_MODE = true
+COLLATION = "UTF8_BINARY"
+
+[edge_cases.translation]
+description = "Each DuckDB form has a typed input."
+required = ["type-combination"]
+
+[edge_cases.effect]
+description = "Keep effects visible even when the target refuses them."
+required = ["effect"]

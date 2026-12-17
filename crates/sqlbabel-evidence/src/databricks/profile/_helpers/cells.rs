@@ -374,16 +374,27 @@ fn boolean(text: &str) -> Result<bool, String> {
     }
 }
 
-/// Fails unless `text` is plain decimal digits with at most `scale` after the point.
+/// Count every fractional place before Arrow casts, including the shift in small values like `1E-9`.
 fn exact_decimal(text: &str, scale: i8) -> Result<(), String> {
     let digits = text.strip_prefix('-').unwrap_or(text);
+    let (digits, shift) = match digits.split_once("E-") {
+        Some((mantissa, exponent)) if exponent.bytes().all(|b| b.is_ascii_digit()) => {
+            let places = exponent
+                .parse::<usize>()
+                .map_err(|error| format!("`{text}` is not a decimal of scale {scale}: {error}"))?;
+            (mantissa, places)
+        }
+        _ => (digits, 0),
+    };
     let (whole, fraction) = digits.split_once(DECIMAL_POINT).unwrap_or((digits, ""));
     let plain = !whole.is_empty()
         && whole
             .bytes()
             .chain(fraction.bytes())
             .all(|byte| byte.is_ascii_digit());
-    let fits = usize::try_from(scale).is_ok_and(|scale| fraction.len() <= scale);
+    let fits = shift
+        .checked_add(fraction.len())
+        .is_some_and(|places| usize::try_from(scale).is_ok_and(|scale| places <= scale));
     match plain && fits {
         true => Ok(()),
         false => Err(format!("`{text}` is not a decimal of scale {scale}")),

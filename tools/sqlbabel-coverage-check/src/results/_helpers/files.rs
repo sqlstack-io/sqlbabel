@@ -13,14 +13,14 @@ use crate::results::_helpers::obligations::{case_forms, load_obligations};
 use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
     ARGUMENT_TYPES_FILE, CAST_KEYWORD, CAST_OPEN, CAST_PREFIX, CONVERT_REFUSAL_HASH_PREFIX,
-    CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE, DECLARED_CONVERT_REFUSAL_SUBJECT,
-    DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, DISTINCT_COLUMNS, DISTINCT_EXEMPTION_SUBJECT,
-    DISTINCT_EXEMPTIONS_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY,
-    LINK_SUBJECTS, LINKS_FILE, MOVED_STATEMENTS_FILE, NOT_TRANSLATABLE_FILE,
-    NOT_TRANSLATABLE_SUBJECT, NULL_CELL, RAISING_FORM_SUBJECT, RAISING_FORMS_FILE,
-    RESULTS_REVIEW_FILE, RETIRED_STATEMENT_SUBJECT, RETIRED_STATEMENTS_FILE, RULE_CHANGE_SUBJECT,
-    RULE_CHANGES_FILE, TYPE_NAME_PUNCTUATION, TYPE_SUFFIX, UNFITTED_CASES_FILE,
-    UNREACHED_CITATIONS_FILE, UNSIGNED_SIGNOFFS_FILE,
+    CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE, DATABRICKS_TARGET,
+    DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE,
+    DISTINCT_COLUMNS, DISTINCT_EXEMPTION_SUBJECT, DISTINCT_EXEMPTIONS_FILE, FORM_LINKS_SUBJECT,
+    FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINK_SUBJECTS, LINKS_FILE, MOVED_STATEMENTS_FILE,
+    NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, NULL_CELL, RAISING_FORM_SUBJECT,
+    RAISING_FORMS_FILE, RESULTS_REVIEW_FILE, RETIRED_STATEMENT_SUBJECT, RETIRED_STATEMENTS_FILE,
+    RULE_CHANGE_SUBJECT, RULE_CHANGES_FILE, TYPE_NAME_PUNCTUATION, TYPE_SUFFIX,
+    UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE, UNSIGNED_SIGNOFFS_FILE,
 };
 use crate::results::models::{
     ArgumentTypesFile, CaseRows, CaseRowsFile, CorrectedForm, CorrectedFormsFile,
@@ -368,8 +368,17 @@ pub(crate) fn load_files(
     families: &BTreeMap<&str, &str>,
 ) -> Result<ResultsFiles, Vec<String>> {
     let catalogued: &BTreeSet<&str> = &families.keys().copied().collect();
+    let shared = directory
+        .parent()
+        .filter(|_| directory.ends_with(DATABRICKS_TARGET))
+        .unwrap_or(directory);
     let read = |name: &str| {
-        let path = directory.join(name);
+        let path = if name == LINKS_FILE {
+            shared
+        } else {
+            directory
+        }
+        .join(name);
         read_text(&path).map(|text| (path, text))
     };
     let (
@@ -396,8 +405,28 @@ pub(crate) fn load_files(
         parse(&list_path, &list_text).map_err(|problem| vec![problem])?;
     let declared_refusals: DeclaredRefusalsFile =
         parse(&declared_path, &declared_text).map_err(|problem| vec![problem])?;
-    let review: ResultsReviewFile =
+    let mut review: ResultsReviewFile =
         parse(&review_path, &review_text).map_err(|problem| vec![problem])?;
+    if shared != directory {
+        let path = shared.join(RESULTS_REVIEW_FILE);
+        let text = read_text(&path).map_err(|problem| vec![problem])?;
+        let source: ResultsReviewFile = parse(&path, &text).map_err(|problem| vec![problem])?;
+        review
+            .signoffs
+            .extend(source.signoffs.into_iter().filter(|entry| {
+                LINK_SUBJECTS.contains(&entry.subject.as_str())
+                    || entry.subject.starts_with(RETIRED_STATEMENT_SUBJECT)
+            }));
+    } else if review
+        .limits
+        .iter()
+        .flat_map(|limits| limits.values())
+        .any(|limit| limit.syntax_case.is_some())
+    {
+        return Err(vec![
+            "syntax refusal controls require the Databricks replay".to_owned(),
+        ]);
+    }
     let problems: Vec<String> = [
         check_links(&links, catalogued),
         check_list(&not_translatable, catalogued),
@@ -409,13 +438,13 @@ pub(crate) fn load_files(
         return Err(problems);
     }
     let argument_types = load_argument_types(directory, families)?;
-    let (obligations, retired) = load_obligations((directory, cases), families)?;
+    let (obligations, retired) = load_obligations((shared, cases), families)?;
     let unreached = load_unreached(directory, &obligations)?;
     let unfitted = load_unfitted(directory)?;
     let case_forms = case_forms(cases)?;
     let moved = load_moved(directory)?;
     let corrected_forms = load_corrected(directory)?;
-    let retired_statements = load_retired_statements(directory)?;
+    let retired_statements = load_retired_statements(shared)?;
     let unsigned_signoffs = load_unsigned(directory)?;
     let raising = load_raising(directory, catalogued)?;
     let rule_changes = load_rule_changes(directory)?;

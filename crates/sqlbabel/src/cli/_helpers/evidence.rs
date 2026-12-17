@@ -8,12 +8,16 @@ use std::path::Path;
 use sqlbabel_convert::snowflake::analysis::models::ConversionChoices;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
+use sqlbabel_evidence::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
 use sqlbabel_evidence::cases::main::load_cases::load_cases;
 use sqlbabel_evidence::cases::models::LoadedCase;
+use sqlbabel_evidence::databricks::profile::main::databricks_evidence::databricks_evidence;
+use sqlbabel_evidence::reverse::types::ReverseTarget;
 use sqlbabel_parse::parsing::main::checked_call_depth::checked_call_depth;
 use sqlbabel_policy::config::models::UserConfig;
+use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
-use sqlbabel_policy::policy::models::Policy;
+use sqlbabel_policy::policy::models::{DuckdbTarget, Policy};
 
 use crate::cli::models::{EvidencePaths, PolicyArguments};
 
@@ -22,10 +26,28 @@ pub(crate) struct Evidence {
     pub(crate) cases: Vec<LoadedCase>,
 }
 
+/// Validate the shared DuckDB inputs with their inline BigQuery annotations, without adding those allowances to Databricks replay.
 pub(crate) fn load_evidence(paths: &EvidencePaths) -> Result<Evidence, String> {
     let policy = load_policy(&paths.evidence).map_err(|error| error.to_string())?;
-    let cases = load_cases(&paths.cases, &policy).map_err(|error| error.to_string())?;
+    let cases = match policy.duckdb_target {
+        DuckdbTarget::Bigquery => load_cases(&paths.cases, &policy),
+        DuckdbTarget::Databricks => {
+            let mut source = policy.clone();
+            source
+                .divergences
+                .extend(duckdb_policy().divergences.clone());
+            load_cases(&paths.cases, &source)
+        }
+    }
+    .map_err(|error| error.to_string())?;
     Ok(Evidence { policy, cases })
+}
+
+pub(crate) fn reverse_target(target: DuckdbTarget) -> &'static dyn ReverseTarget {
+    match target {
+        DuckdbTarget::Bigquery => bigquery_evidence(),
+        DuckdbTarget::Databricks => databricks_evidence(),
+    }
 }
 
 /// The known differences the caller's choices allow, with the user's `[allow]` applied.

@@ -57,7 +57,10 @@ fn given_a_policy_when_naming_its_recording_engine_then_duckdb_cases_name_bigque
     ];
     for test_case in test_cases {
         assert_eq!(
-            recording_engine(test_case.dialect),
+            recording_engine(&sqlbabel_policy::policy::models::Policy {
+                source_dialect: test_case.dialect,
+                ..Default::default()
+            }),
             test_case.expected_engine,
             "{}",
             test_case.description
