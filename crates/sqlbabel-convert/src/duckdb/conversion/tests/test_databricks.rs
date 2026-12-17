@@ -42,6 +42,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT CAST(IF(ARRAY_SIZE(ARRAY_COMPACT(CAST(ARRAY(CAST('1' AS INT), CAST('2' AS INT)) AS ARRAY<INT>))) = 0, NULL, AGGREGATE(ARRAY_COMPACT(CAST(ARRAY(CAST('1' AS INT), CAST('2' AS INT)) AS ARRAY<INT>)), 0L, (a, x) -> a + x)) AS DECIMAL(38,0)) AS `n`",
         },
         ConvertTestCase {
+            description: "scientific zero retains its negative sign when printed",
+            query: "WITH t AS (SELECT -0e0 AS x) SELECT printf('%.2f',x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('-0.0' AS DOUBLE) AS `x`) SELECT CONCAT(CASE `x` WHEN CAST('-0.0' AS DOUBLE) THEN '-0.00' ELSE IF(`x` IS NULL, NULL, RAISE_ERROR('Unexpected numeric value')) END) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "printf writes signed integers as text",
             query: "SELECT printf('%s=%d','k',7) AS r",
             expected_sql: "SELECT CONCAT('k', '=', CAST(CAST('7' AS INT) AS STRING)) AS `r`",
@@ -444,6 +449,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "the generated alias cannot qualify an input column",
             query: "WITH t AS (SELECT 1 AS i) SELECT s.i FROM t, range(2) AS s",
             expected_reason: "no input named s",
+        },
+        RefuseTestCase {
+            description: "a numeric CASE cannot distinguish the two signs of scientific zero",
+            query: "WITH t AS (SELECT 0e0 AS x UNION ALL SELECT -0E0 AS x) SELECT printf('%.2f',x) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments to printf",
         },
         RefuseTestCase {
             description: "a zero step is not an empty range",

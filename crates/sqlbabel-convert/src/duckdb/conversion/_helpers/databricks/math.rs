@@ -32,10 +32,11 @@ pub(super) fn numeric_values(node: &Value, index: usize) -> Option<Vec<Option<f6
             .get("neg")
             .map_or(value, |neg| &neg["this"])
             .get("literal")?;
-        let Ok(mut x) = literal["value"].as_str()?.parse::<f64>() else {
+        let text = literal["value"].as_str()?;
+        let Ok(mut x) = text.parse::<f64>() else {
             return None;
         };
-        if value.get("neg").is_some() && x != ZERO {
+        if value.get("neg").is_some() && (x != ZERO || text.contains(['e', 'E'])) {
             x = -x;
         }
         if x == ZERO
