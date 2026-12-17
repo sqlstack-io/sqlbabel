@@ -66,10 +66,9 @@ use crate::snowflake::conversion::constants::{
     VALUE_AT_EXTREME_KEY, VALUES_ROWS, VARIANCE_FLOAT_RULE, VARIANCE_RULE, VARIANT_CAST,
     VARIANT_COMPUTED_GET, VARIANT_EQUALITY, VARIANT_EQUALITY_BY_TEXT, VARIANT_INSPECT,
     VARIANT_KIND_CAST, VARIANT_KIND_RULE, VARIANT_MAX, VARIANT_ORDER_KEY, VARIANT_PARTITION,
-    VARIANT_PATH, VARIANT_TEXT_BRANCHES, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME,
-    VARIANT_TYPED_CHECK, VECTOR_METRIC, WEEKDAY_RULE, WHERE, WINDOW_AGGREGATE, WINDOW_FIRST_LAST,
-    WINDOW_OFFSET, WINDOW_RANKING, WINDOW_VALUE_FRAME, ZERO_IF_NULL_RULE, ZONE_COLUMNS,
-    ZONED_PARTS,
+    VARIANT_TEXT_BRANCHES, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
+    VECTOR_METRIC, WEEKDAY_RULE, WHERE, WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_OFFSET,
+    WINDOW_RANKING, WINDOW_VALUE_FRAME, ZERO_IF_NULL_RULE, ZONE_COLUMNS, ZONED_PARTS,
 };
 use crate::snowflake::conversion::models::RuleSpec;
 
@@ -642,18 +641,7 @@ pub const RULES: &[RuleSpec] = &[
             snowflake: &[JSON_NOT_PARSED],
         }],
     },
-    RuleSpec {
-        id: VARIANT_PATH,
-        constructs: &[
-            "node:j_s_o_n_extract",
-            "node:subscript",
-            "fn:GET",
-            "fn:GET_PATH",
-            "fn:GET_IGNORE_CASE",
-        ],
-        conditions: "A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. Computed GET_PATH accepts plain names, double-quoted bracket keys of ASCII letters, digits, spaces or underscores, and nonnegative indexes of up to nine digits without leading zeros. GET_IGNORE_CASE prefers the exact key, else the one ASCII-case match. Unsupported computed paths, ambiguous matches and non-ASCII lookups raise under json_fidelity.",
-        failures: &[],
-    },
+    crate::snowflake::conversion::constants::VARIANT_PATH_SPEC,
     RuleSpec {
         id: SYSTEM_TYPE_NAME,
         constructs: &["fn:SYSTEM$TYPEOF"],

@@ -512,6 +512,23 @@ pub const PARSE_JSON_RULE: &str = "rule.parse_json";
 pub const GET_PATH_NAME: &str = "GET_PATH";
 /// Paths into a VARIANT: `v:a.b[0]`, `v[0]`, GET, GET_PATH and GET_IGNORE_CASE.
 pub const VARIANT_PATH: &str = "rule.variant_path";
+/// Literal and computed reads from a VARIANT.
+pub const VARIANT_PATH_SPEC: crate::snowflake::conversion::models::RuleSpec =
+    crate::snowflake::conversion::models::RuleSpec {
+        id: VARIANT_PATH,
+        constructs: &[
+            "node:j_s_o_n_extract",
+            "node:subscript",
+            "fn:GET",
+            "fn:GET_PATH",
+            "fn:GET_IGNORE_CASE",
+        ],
+        conditions: "GET accepts literal keys including empty and escaped keys. A nonnegative integer literal passed as the entire GET_PATH path raises 100073. A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. Computed GET_PATH accepts plain names, double-quoted bracket keys of ASCII letters, digits, spaces or underscores, and nonnegative indexes of up to nine digits without leading zeros. GET_IGNORE_CASE prefers the exact key, else the one ASCII-case match. Unsupported computed paths, ambiguous matches and non-ASCII lookups raise under json_fidelity.",
+        failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
+            kind: sqlbabel_diagnostics::failures::models::ErrorKind::InvalidArgument,
+            snowflake: &[sqlbabel_diagnostics::failures::constants::INVALID_FIELD_PATH],
+        }],
+    };
 /// TYPEOF of a VARIANT.
 pub const VARIANT_TYPE_NAME: &str = "rule.variant_typeof";
 /// ROUND's rounding mode to the nearest even digit.

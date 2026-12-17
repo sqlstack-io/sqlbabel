@@ -11,6 +11,7 @@ use sqlbabel_blocks::held::main::variant_json::variant_json;
 use sqlbabel_blocks::held::main::variant_text::variant_text;
 use sqlbabel_blocks::held::main::variant_type_name::variant_type_name;
 use sqlbabel_blocks::held::main::variant_written::variant_written;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::VARIANT_TYPED_VALUES;
 use sqlbabel_blocks::semi_structured::constants::{JSON_FIDELITY, JSON_NULL, PATH_READ_KEYS};
 use sqlbabel_blocks::semi_structured::main::json_get_computed::json_get_computed;
@@ -27,6 +28,8 @@ use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::variants::main::json_type_name::json_type_name;
 use sqlbabel_blocks::variants::main::json_typed_text::json_typed_text;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::failures::constants::INVALID_FIELD_PATH;
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -193,6 +196,19 @@ pub(crate) fn variant_get(
         )),
         "GET" => {
             let key = convert_expression(key, site)?;
+            if key.data_type == SnowflakeType::Null {
+                return Ok(semi_structured(variant_null(site.context.log)));
+            }
+            if let Some(Literal::Text(text)) = &key.literal
+                && (PATH_READ_KEYS.contains(&text.as_str()) || text.contains(['"', '\\']))
+            {
+                let sql = json_get_computed(
+                    &read_json(&base, site.context),
+                    (&key.sql, false),
+                    site.context.log,
+                );
+                return Ok(extracted(&base, sql));
+            }
             match step_of(&key, construct) {
                 Ok(step) => located(&base, &[step], construct, site.context),
                 Err(refusal) => computed_get((base, key), refusal, site),
@@ -201,6 +217,18 @@ pub(crate) fn variant_get(
         _ => {
             let key = convert_expression(key, site)?;
             let text = match &key.literal {
+                Some(Literal::Number(digits))
+                    if name == GET_PATH_NAME && digits.bytes().all(|b| b.is_ascii_digit()) =>
+                {
+                    let error = raised(&tagged_message(
+                        INVALID_FIELD_PATH,
+                        &format!("Bad compound object's field path name '{digits}' in GET_PATH"),
+                    ));
+                    let json = read_json(&base, site.context);
+                    return Ok(semi_structured(format!(
+                        "CASE WHEN {json} IS NULL THEN NULL ELSE CAST({error} AS JSON) END"
+                    )));
+                }
                 Some(Literal::Text(text)) => Some(text.as_str()),
                 None if key.data_type == SnowflakeType::Varchar => None,
                 _ => {

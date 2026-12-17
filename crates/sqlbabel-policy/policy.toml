@@ -490,11 +490,11 @@ failure = "loud"
 reason = "Snowflake writes a FLOAT as text with max(10, min(15, whole digits + 9)) significant digits, as C's %g does with that many, which the converted SQL follows everywhere it was recorded. A FLOAT at the root of a VARIANT cast to text is written as Java writes it when Snowflake folds a constant and with %g otherwise, which the conversion cannot tell apart; the converted SQL raises for it. The failure is loud, never a wrong value."
 
 [divergences.regexp_pattern_syntax]
-constructs = ["fn:REGEXP_LIKE", "fn:REGEXP_COUNT", "fn:REGEXP_INSTR", "fn:REGEXP_REPLACE", "fn:REGEXP_SUBSTR", "fn:REGEXP_SUBSTR_ALL"]
+constructs = ["fn:REGEXP_LIKE", "fn:RLIKE", "fn:REGEXP_COUNT", "fn:REGEXP_INSTR", "fn:REGEXP_REPLACE", "fn:REGEXP_SUBSTR", "fn:REGEXP_SUBSTR_ALL"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "A REGEXP_LIKE pattern from a column cannot be checked before it runs. Snowflake and RE2 were recorded reading literal characters, '.', groups, alternation, plain bracket expressions, single '*', '+' and '?' and anchors at the ends alike; the converted SQL raises for a pattern with any other syntax, such as escapes, counted repetition, POSIX classes or lazy quantifiers. REGEXP_COUNT and REGEXP_INSTR, and REGEXP_REPLACE and REGEXP_SUBSTR of a column pattern, raise for a pattern that matches empty text, whose empty matches no recording shows; REGEXP_SUBSTR_ALL also guards against empty matches for computed arguments. Column parameters outside c, i and s raise. Column patterns for REGEXP_REPLACE, REGEXP_SUBSTR and REGEXP_SUBSTR_ALL are checked as REGEXP_LIKE's are. The failure is loud, never a wrong value."
+reason = "A REGEXP_LIKE or RLIKE pattern from a column cannot be checked before it runs. Snowflake and RE2 were recorded reading literal characters, '.', groups, alternation, plain bracket expressions, single '*', '+' and '?' and anchors at the ends alike; the converted SQL raises for a pattern with any other syntax, such as escapes, counted repetition, POSIX classes or lazy quantifiers. REGEXP_COUNT and REGEXP_INSTR, and REGEXP_REPLACE and REGEXP_SUBSTR of a column pattern, raise for a pattern that matches empty text, whose empty matches no recording shows; REGEXP_SUBSTR_ALL also guards against empty matches for computed arguments. Column parameters outside c, i and s raise. Column patterns for REGEXP_REPLACE, REGEXP_SUBSTR and REGEXP_SUBSTR_ALL are checked as REGEXP_LIKE's are. The failure is loud, never a wrong value."
 
 [divergences.not_in_constant_set]
 constructs = ["node:in"]
