@@ -7,7 +7,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::aggregates::{distinct_keys, key, projection};
 use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::nonempty;
+use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::math::numeric_values;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
@@ -15,7 +17,7 @@ use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{FIXTURE_RULE, QUERY_RULE};
+use crate::duckdb::conversion::constants::{FIXTURE_RULE, LIST_RULE, QUERY_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
@@ -180,6 +182,56 @@ pub(super) fn order_term(alias: &str, descending: bool, first: bool) -> String {
     format!("`{alias}` {direction} NULLS {nulls}")
 }
 
+/// Multiple DuckDB generators zip their rows rather than forming a Cartesian product.
+fn generator(
+    value: &Value,
+    items: &[Value],
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some(call) = value.get("function") else {
+        return Ok(None);
+    };
+    let op = call["name"]
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if !matches!(op.as_str(), "unnest" | "generate_subscripts") {
+        return Ok(None);
+    }
+    let _rule = log.rule(LIST_RULE);
+    let (_, args) = scalar(call)?;
+    let invalid = || {
+        outside(
+            "generator",
+            "expected one list generator alongside plain columns".to_owned(),
+        )
+    };
+    if items
+        .iter()
+        .filter(|item| item.get("column").is_none())
+        .count()
+        != 1
+    {
+        return Err(invalid());
+    }
+    let (sql, ty) = expression(args.first().ok_or_else(invalid)?, input, log)?;
+    let element = element_type(ty)?;
+    match (op.as_str(), args) {
+        ("unnest", [_]) => Ok(Some((format!("EXPLODE({sql})"), element))),
+        ("generate_subscripts", [_, dim])
+            if dim["literal"]["literal_type"].as_str() == Some("number")
+                && dim["literal"]["value"].as_str() == Some("1") =>
+        {
+            Ok(Some((
+                format!("EXPLODE(TRANSFORM({sql}, (x, i) -> i + 1L))"),
+                DuckdbType::BIGINT,
+            )))
+        }
+        _ => Err(invalid()),
+    }
+}
+
 fn project(
     items: &[Value],
     source: Option<&Input>,
@@ -207,7 +259,11 @@ fn project(
                 ));
             }
         };
-        let (sql, ty) = if let Some(record) = record_projection(value, input, log)? {
+        let (sql, ty) = if source.is_some()
+            && let Some(result) = generator(value, items, input, log)?
+        {
+            result
+        } else if let Some(record) = record_projection(value, input, log)? {
             if !record.fields.is_empty() {
                 output.records.push((alias.clone(), record.fields));
             }

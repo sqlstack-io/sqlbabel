@@ -7,7 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
     arithmetic, common_factor, double_call, rounding,
 };
-use crate::duckdb::conversion::_helpers::databricks::collections::collection_call;
+use crate::duckdb::conversion::_helpers::databricks::collections::{collection_call, set_consumer};
 use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
@@ -30,7 +30,7 @@ fn literal_scale(name: &str, arg: &Value) -> Result<u8, Refusal> {
         .map_err(|_| refused_function(name, "expected a nonnegative literal scale".to_owned()))
 }
 
-fn scalar(payload: &Value) -> Result<(String, &[Value]), Refusal> {
+pub(super) fn scalar(payload: &Value) -> Result<(String, &[Value]), Refusal> {
     let fields = understood(payload, "function", &["name", "args", "set_quantifier"])?;
     let name = field(fields, "name")
         .as_str()
@@ -57,6 +57,12 @@ pub(super) fn call(
         Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz, Varchar,
     };
     let (name, raw) = scalar(payload)?;
+    if let [arg] = raw
+        && let Some(inner) = arg.get("function")
+        && let Some(result) = set_consumer(&name, inner, columns, log)?
+    {
+        return Ok(result);
+    }
     if let [_, lambda, ..] = raw
         && lambda.get("lambda").is_some()
     {

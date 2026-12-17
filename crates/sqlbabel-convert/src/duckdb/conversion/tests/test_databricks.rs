@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a missing right list contributes no values to a sorted intersection",
+            query: "WITH t AS (SELECT [2] AS a, NULL::INTEGER[] AS b) SELECT list_sort(list_intersect(a, b)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY(CAST('2' AS INT)) AS ARRAY<INT>) AS `a`, CAST(NULL AS ARRAY<INT>) AS `b`) SELECT ARRAY_SORT(ARRAY_INTERSECT(ARRAY_COMPACT(`a`), COALESCE(ARRAY_COMPACT(`b`), ARRAY()))) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "list subscripts include null elements and start at one",
+            query: "SELECT generate_subscripts([7, NULL], 1) AS pos",
+            expected_sql: "SELECT EXPLODE(TRANSFORM(CAST(ARRAY(CAST('7' AS INT), NULL) AS ARRAY<INT>), (x, i) -> i + 1L)) AS `pos`",
+        },
+        ConvertTestCase {
             description: "lambda positions start at one and widen integer arithmetic",
             query: "SELECT [v - pos FOR v, pos IN [3, 7]] AS r",
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY(CAST('3' AS INT), CAST('7' AS INT)) AS ARRAY<INT>), (x, i) -> x - (i + 1L)) AS `r`",
@@ -220,6 +230,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "two generators must not replace a zip with a cross product",
+            query: "SELECT unnest([1]) AS a, unnest([2,3]) AS b",
+            expected_reason: "expected one list generator alongside plain columns",
+        },
+        RefuseTestCase {
+            description: "an unsorted projection exposes distinct element order",
+            query: "SELECT list_distinct([2,1,2]) AS r",
+            expected_reason: "no Databricks list rule for these arguments to list_distinct",
+        },
         RefuseTestCase {
             description: "one empty row leaves an unseeded fold without a first element",
             query: "WITH t AS (SELECT [3] AS xs UNION ALL SELECT []::INTEGER[] AS xs) SELECT list_reduce(xs, lambda a,b: a+b) AS r FROM t",

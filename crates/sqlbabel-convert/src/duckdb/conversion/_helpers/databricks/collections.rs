@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, expression};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, list_call};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, outside, refused_function, understood,
@@ -13,6 +14,51 @@ use crate::duckdb::conversion::constants::LIST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 type Scalar = (String, DuckdbType);
+
+/// DuckDB's hash-table traversal order is visible unless the consumer sorts or counts the set.
+pub(super) fn set_consumer(
+    outer: &str,
+    inner: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let count = match outer {
+        "length" | "len" | "array_length" | "list_count" => true,
+        "list_sort" | "list_reverse_sort" => false,
+        _ => return Ok(None),
+    };
+    let (op, args) = scalar(inner)?;
+    let (left, right) = match (op.as_str(), args) {
+        ("list_distinct" | "array_distinct", [items]) => (items, None),
+        ("list_intersect" | "array_intersect", [items, other]) => (items, Some(other)),
+        _ => return Ok(None),
+    };
+    let _rule = log.rule(LIST_RULE);
+    let (sql, ty) = expression(left, input, log)?;
+    if !matches!(ty, DuckdbType::List(_)) || !count && element_type(ty)? == DuckdbType::Double {
+        return Err(outside(
+            outer,
+            "set ordering needs elements without signed zero".to_owned(),
+        ));
+    }
+    let set = if let Some(other) = right {
+        let (rhs, right_ty) = expression(other, input, log)?;
+        if ty != right_ty {
+            return Err(outside(outer, "expected equal list types".to_owned()));
+        }
+        format!("ARRAY_INTERSECT(ARRAY_COMPACT({sql}), COALESCE(ARRAY_COMPACT({rhs}), ARRAY()))")
+    } else {
+        format!("ARRAY_DISTINCT(ARRAY_COMPACT({sql}))")
+    };
+    Ok(Some(if count {
+        (
+            format!("CAST(ARRAY_SIZE({set}) AS BIGINT)"),
+            DuckdbType::BIGINT,
+        )
+    } else {
+        (sorted(outer, &set, &[])?, ty)
+    }))
+}
 
 pub(super) fn list_operator(
     op: &str,
