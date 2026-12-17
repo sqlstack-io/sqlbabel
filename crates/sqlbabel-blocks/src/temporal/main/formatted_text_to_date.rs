@@ -43,7 +43,7 @@ pub fn formatted_text_to_date(
     })
 }
 
-/// The conversion of the plain operand `sql`, each group's text as `extract` writes it.
+/// Convert `sql` using anchored extraction, which leaves the year NULL for a separator mismatch.
 fn converted(
     sql: &str,
     (format, trying): (&DateFormat, bool),
@@ -80,13 +80,6 @@ fn converted(
         "YYYY-MM-DD" => r"| \d{4}-\d\d-\d\d ",
         _ => "",
     };
-    let rejected = match (trying, format.null_pattern) {
-        (true, Some(rejected)) => format!(
-            "WHEN NOT regexp_full_match({sql}, '{pattern}') \
-             AND regexp_full_match({sql}, '{rejected}{padded}') THEN NULL "
-        ),
-        _ => String::new(),
-    };
     let (empty, impossible) = match trying {
         true => (
             format!("{sql} = '' OR {}", digitless(sql)),
@@ -97,6 +90,20 @@ fn converted(
             raised(&tagged_message(DATE_FORMAT_MISMATCH, UNPARSED_DATE_MESSAGE)),
         ),
     };
+    let mismatch = match (trying, format.snowflake) {
+        (false, "YYYY-MM-DD") => format!(r" OR regexp_full_match({sql}, '\d{{4}}/\d\d/\d\d')"),
+        _ => String::new(),
+    };
+    let rejected = match (trying, format.snowflake, format.null_pattern) {
+        (true, "YYYY/MM/DD", Some(rejected)) => {
+            format!("WHEN regexp_full_match({sql}, '{rejected}') THEN NULL ")
+        }
+        (true, _, Some(rejected)) => format!(
+            "WHEN NOT regexp_full_match({sql}, '{pattern}') \
+             AND regexp_full_match({sql}, '{rejected}{padded}') THEN NULL "
+        ),
+        _ => String::new(),
+    };
     let foreign = match format.named_month {
         true => {
             format!("WHEN regexp_matches({sql}, '[^\\x00-\\x7F]') THEN {spelling} ")
@@ -105,7 +112,7 @@ fn converted(
     };
     format!(
         "(CASE WHEN {sql} IS NULL OR {empty} THEN NULL {foreign}\
-         WHEN regexp_full_match({sql}, '{pattern}') AND {year} > 0 THEN \
+         WHEN {year} > 0{mismatch} THEN \
          coalesce(try(make_date({year}, {month}, {})), {impossible}) \
          {rejected}ELSE {spelling} END)",
         field(day_group)
