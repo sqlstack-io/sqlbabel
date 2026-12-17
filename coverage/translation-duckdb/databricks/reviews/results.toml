@@ -503,11 +503,6 @@ syntax_case = "dd.functions.blob.read-blob.k16825536f8ae"
 hash = "16825536f8aee191f0a98f81907f9c8701e9568942eb6ddd4167018ddbe97383"
 reason = "dd.functions.blob.read-blob: SBL0002 node:subquery: the subquery node has no fields"
 
-[limits."dd.functions.collations.pragma-collations.o001"]
-syntax_case = "dd.functions.collations.pragma-collations.k9cf43a1eda78"
-hash = "9cf43a1eda78d479538fad342224a8fdf406ebb9ca1e9e8116dbf43b0937832f"
-reason = "dd.functions.collations.pragma-collations: SBL0002 node:subquery: the subquery node has no fields"
-
 [limits."dd.functions.create-sequence.setval.o001"]
 syntax_case = "dd.functions.create-sequence.setval.kf50fbc655895"
 hash = "f50fbc655895c54fe79f1cd96608a3b1cee963356601a07ffd88c2c4629a64fc"
@@ -517,161 +512,6 @@ reason = "dd.functions.create-sequence.setval: SBL0002 node:alias: give each com
 syntax_case = "dd.functions.csv-overview.read-csv.k9ab4fb852968"
 hash = "9ab4fb852968d91f7d79380c78f022692afaf3a92005d8223dbf7879a3047e26"
 reason = "dd.functions.csv-overview.read-csv: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-available-metrics.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-available-metrics.k21d768d66865"
-hash = "21d768d6686596ff9b0481ddab8b9d9072c89c347105b0ea765e807876db9a2f"
-reason = "dd.functions.duckdb-table-functions.duckdb-available-metrics: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-columns.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-columns.k7cb3002a0eba"
-hash = "7cb3002a0ebafede1cbb1a9a01510360b68cee3c3bee1d89affbd3392562407f"
-reason = "dd.functions.duckdb-table-functions.duckdb-columns: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-connection-count.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-connection-count.k5d867517e3f4"
-hash = "5d867517e3f44b8d8bc44c6b7a175e334004e0af4aedfe5a348fd6001ac2ebc8"
-reason = "dd.functions.duckdb-table-functions.duckdb-connection-count: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-constraints.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-constraints.k3ee3d3697977"
-hash = "3ee3d369797711f5643b6855a07e75f07da890cbd9a1f6fd009acce2023b67c9"
-reason = "dd.functions.duckdb-table-functions.duckdb-constraints: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-coordinate-systems.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-coordinate-systems.k0de109dc2719"
-hash = "0de109dc27196dbc4d1904fc6e3cfe0ee26b28e4d9320dd9ba113fa161264472"
-reason = "dd.functions.duckdb-table-functions.duckdb-coordinate-systems: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-databases.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-databases.kd9e4c82670fb"
-hash = "d9e4c82670fb756777c5d39769c6dae3656d3116bf4b50b7a477687e3d5f9533"
-reason = "dd.functions.duckdb-table-functions.duckdb-databases: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-dependencies.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-dependencies.k93461f9c8f79"
-hash = "93461f9c8f7934fef6c31212e997e220e809cce859d7d9a64284889f2e49d8ce"
-reason = "dd.functions.duckdb-table-functions.duckdb-dependencies: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-extension-repositories.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-extension-repositories.keeaea219841b"
-hash = "eeaea219841bacf6db4445c3151da9239e94d344b36dd11c81c4a5ae9780d58a"
-reason = "dd.functions.duckdb-table-functions.duckdb-extension-repositories: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-extensions.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-extensions.k96df1867e218"
-hash = "96df1867e2185c73344a596ab3bbce0b64078533d79780e407f4db410059b91a"
-reason = "dd.functions.duckdb-table-functions.duckdb-extensions: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-functions.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-functions.k43a66d4b6dca"
-hash = "43a66d4b6dca06181d5f5b68b9c921c750ab4c42056ee01c099f4bb0ea1bd269"
-reason = "dd.functions.duckdb-table-functions.duckdb-functions: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-grammar-extensions.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-grammar-extensions.ke447ef3c94f0"
-hash = "e447ef3c94f0c7cad0f7fe423e650ae1ef839e4946e29a5ec1ffd840966c3ffe"
-reason = "dd.functions.duckdb-table-functions.duckdb-grammar-extensions: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-indexes.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-indexes.k1615e68ad3d3"
-hash = "1615e68ad3d3787d6043f086aaef56934e636baa6f745c98e1f93ddd41699906"
-reason = "dd.functions.duckdb-table-functions.duckdb-indexes: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-keywords.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-keywords.kdd4954a41878"
-hash = "dd4954a418782a251ed2e46ae4d014b2f42790cba44fb3a238511438d258b001"
-reason = "dd.functions.duckdb-table-functions.duckdb-keywords: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-log-contexts.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-log-contexts.k680f95241b24"
-hash = "680f95241b241cc8bc91643c7036af057ecf49d0647ce8c259992590124ea3ee"
-reason = "dd.functions.duckdb-table-functions.duckdb-log-contexts: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-logs.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-logs.k6c3778d41c1e"
-hash = "6c3778d41c1e1b95c73ac9372881a5192cb20fbc8b5b9ad3b99bbdd89e214ac5"
-reason = "dd.functions.duckdb-table-functions.duckdb-logs: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-memory.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-memory.k90f5ca0c87d1"
-hash = "90f5ca0c87d1592a12087f23778aa652696b0719268d5b70740413b4d29e213b"
-reason = "dd.functions.duckdb-table-functions.duckdb-memory: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-optimizers.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-optimizers.k05f3c498fe59"
-hash = "05f3c498fe59a6239a97fc0ef1af90f1b667df0bca4077e923d5588591d03403"
-reason = "dd.functions.duckdb-table-functions.duckdb-optimizers: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-prepared-statements.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-prepared-statements.k7c917d8fdb0f"
-hash = "7c917d8fdb0f3d504fa25a29cbf2fa8e5afe496e70a1b2cb14dab110070fbf61"
-reason = "dd.functions.duckdb-table-functions.duckdb-prepared-statements: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-profiling-settings.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-profiling-settings.k9e6fbf0b9035"
-hash = "9e6fbf0b9035f491adc044f9e1cf8ddbe51a90f50a8f08a49a6ac63c1ac90853"
-reason = "dd.functions.duckdb-table-functions.duckdb-profiling-settings: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-schemas.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-schemas.kfdd7e9d698af"
-hash = "fdd7e9d698afdbd84eaf764e32f545847f6ec5835a04e3c395331aa267f22b8b"
-reason = "dd.functions.duckdb-table-functions.duckdb-schemas: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-secret-type-parameters.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-secret-type-parameters.kacb541a5c0d8"
-hash = "acb541a5c0d846b2afae2b91cdb635e10e55ebea5f83f125d74da348cb44335e"
-reason = "dd.functions.duckdb-table-functions.duckdb-secret-type-parameters: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-secret-types.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-secret-types.k0cda330829e5"
-hash = "0cda330829e536afabd4f32399b9cc79600ff3ced66d535465e1381d0799508d"
-reason = "dd.functions.duckdb-table-functions.duckdb-secret-types: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-secrets.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-secrets.k4603df76a08a"
-hash = "4603df76a08a32fdc6ca88459b890219ef8d2339d816c86697442b0aa24316cc"
-reason = "dd.functions.duckdb-table-functions.duckdb-secrets: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-sequences.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-sequences.kb6e79d77f65e"
-hash = "b6e79d77f65e5af8a680562ad7a9df67cd9f652272e6eae0708312703bce15c5"
-reason = "dd.functions.duckdb-table-functions.duckdb-sequences: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-settings.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-settings.kaa48ae4b6707"
-hash = "aa48ae4b6707b4250b314ad88d2d07441d3934848b32e8600d2801a6e4b55716"
-reason = "dd.functions.duckdb-table-functions.duckdb-settings: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-tables.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-tables.k202dab426af1"
-hash = "202dab426af101bfd0ee806d017ca1e10d5ede4ec2e14fcb64475c8987c5abd6"
-reason = "dd.functions.duckdb-table-functions.duckdb-tables: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-temporary-files.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-temporary-files.kd2dc4964663a"
-hash = "d2dc4964663a478689197a2067659ff11aa99c71b348bc7881b557ed87aac6b9"
-reason = "dd.functions.duckdb-table-functions.duckdb-temporary-files: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-triggers.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-triggers.kf72a36dee84d"
-hash = "f72a36dee84d2a1412c7b0f28b43024ec0b0556d09c8741d79f23438eb8d9814"
-reason = "dd.functions.duckdb-table-functions.duckdb-triggers: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-types.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-types.kb2f956314775"
-hash = "b2f956314775ed8b7e9e0f5477f4bf154de87f83f8002f3e80ee55b236d2023d"
-reason = "dd.functions.duckdb-table-functions.duckdb-types: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-variables.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-variables.k2329abdcc2d9"
-hash = "2329abdcc2d9e72c56c529cfa8d349c526c9a33f5d0ad32c5a05ad59ec028d9b"
-reason = "dd.functions.duckdb-table-functions.duckdb-variables: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-views.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-views.kb32bff533a71"
-hash = "b32bff533a713db18764de3078283bb70337aae82e9ff4337d7a768c27c4a160"
-reason = "dd.functions.duckdb-table-functions.duckdb-views: SBL0002 node:subquery: the subquery node has no fields"
 
 [limits."dd.functions.enum.enum-code.o001"]
 syntax_case = "dd.functions.enum.enum-code.kae7b23502aa5"
@@ -727,11 +567,6 @@ reason = "dd.functions.geometry.st-intersects-extent: SBL0002 node:alias: give e
 syntax_case = "dd.functions.geometry.st-setcrs.k4f1961fbb401"
 hash = "4f1961fbb4014fa402eb0f17e643de323b12f994a43e215bfd253b61e26a135c"
 reason = "dd.functions.geometry.st-setcrs: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.how-to-tune-workloads.duckdb-external-file-cache.o001"]
-syntax_case = "dd.functions.how-to-tune-workloads.duckdb-external-file-cache.kbc4a9aa44e1c"
-hash = "bc4a9aa44e1c99af70555e5817c60b0c13564d3af33b1cae0f14be55b09d5931"
-reason = "dd.functions.how-to-tune-workloads.duckdb-external-file-cache: SBL0002 node:subquery: the subquery node has no fields"
 
 [limits."dd.functions.list.list-approx-count-distinct.o001"]
 syntax_case = "dd.functions.list.list-approx-count-distinct.kb3dd172bc5f9"
@@ -918,31 +753,6 @@ syntax_case = "dd.functions.peg-parser.check-peg-parser.k797d49db96f0"
 hash = "797d49db96f0771f408e829b82b7184c1547c1c2a10f9af079a4e72aa5e58e56"
 reason = "dd.functions.peg-parser.check-peg-parser: SBL0002 node:subquery: the subquery node has no fields"
 
-[limits."dd.functions.pragmas.pragma-database-size.o001"]
-syntax_case = "dd.functions.pragmas.pragma-database-size.k004ddc89633c"
-hash = "004ddc89633ceb7336e7ba59d8a4aebd73005db86de44cc376277b7ed8ea64c5"
-reason = "dd.functions.pragmas.pragma-database-size: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.pragmas.pragma-platform.o001"]
-syntax_case = "dd.functions.pragmas.pragma-platform.k67c36008a244"
-hash = "67c36008a2447cdb1e307d778d8e90f0951447d77028b43b7652d0ddb71dab56"
-reason = "dd.functions.pragmas.pragma-platform: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.pragmas.pragma-storage-info.o001"]
-syntax_case = "dd.functions.pragmas.pragma-storage-info.kac5c33602306"
-hash = "ac5c33602306a77be8caf80d4c3be00c29e1bb02dad08356f177b665d5b70c21"
-reason = "dd.functions.pragmas.pragma-storage-info: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.pragmas.pragma-table-info.o001"]
-syntax_case = "dd.functions.pragmas.pragma-table-info.k2ffb42f0e0d2"
-hash = "2ffb42f0e0d24f6c3eb016806cfce50af106aef9d8cbe1d00e57a753f07130b8"
-reason = "dd.functions.pragmas.pragma-table-info: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.pragmas.pragma-version.o001"]
-syntax_case = "dd.functions.pragmas.pragma-version.k9757c1b05b71"
-hash = "9757c1b05b71e306641a57ef19d6c2682afd2bcfcc428006e77d372aa8873f8e"
-reason = "dd.functions.pragmas.pragma-version: SBL0002 node:subquery: the subquery node has no fields"
-
 [limits."dd.functions.read-duckdb.read-duckdb.o001"]
 syntax_case = "dd.functions.read-duckdb.read-duckdb.k95a5afef7808"
 hash = "95a5afef78088b6776537f43144028a9c10fc497d8a03dd56e770cb60fd970dd"
@@ -991,20 +801,10 @@ syntax_case = "dd.functions.text.read-text.ke69c7c9e6dc5"
 hash = "e69c7c9e6dc577d1a09374a15fdccc090f8bcbce21750cde1a2c153e9b61dfe8"
 reason = "dd.functions.text.read-text: SBL0002 node:subquery: the subquery node has no fields"
 
-[limits."dd.functions.timestamp.icu-calendar-names.o001"]
-syntax_case = "dd.functions.timestamp.icu-calendar-names.k137972202dbd"
-hash = "137972202dbdebfda46e8a26c7979ad9f865213f58eb060b798a853d45bd7baf"
-reason = "dd.functions.timestamp.icu-calendar-names: SBL0002 node:subquery: the subquery node has no fields"
-
 [limits."dd.functions.timestamptz.timetz-byte-comparable.o001"]
 syntax_case = "dd.functions.timestamptz.timetz-byte-comparable.k03c5c3907c98"
 hash = "03c5c3907c980584295c7f3cfc161e74012aa2193bec474e56df32afed050116"
 reason = "dd.functions.timestamptz.timetz-byte-comparable: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.timezones.pg-timezone-names.o001"]
-syntax_case = "dd.functions.timezones.pg-timezone-names.k1be97eb74df2"
-hash = "1be97eb74df2269d4a9d70b286b70b4696bc3d69bb738a0f2ac82213d25615f7"
-reason = "dd.functions.timezones.pg-timezone-names: SBL0002 node:subquery: the subquery node has no fields"
 
 [limits."dd.functions.union.union-extract.o001"]
 syntax_case = "dd.functions.union.union-extract.k31bc2e8a999e"

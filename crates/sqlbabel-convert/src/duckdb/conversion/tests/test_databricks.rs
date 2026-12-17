@@ -471,6 +471,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
+            description: "the local column catalog belongs to the source engine",
+            query: "SELECT count(*) AS r FROM duckdb_columns()",
+            expected_reason: "duckdb_columns: Databricks cannot inspect DuckDB's local catalog",
+        },
+        RefuseTestCase {
             description: "a nearest join cannot choose between equally distant rows",
             query: "WITH t AS (SELECT 1 AS i, 3::BIGINT AS x, 2::BIGINT AS y UNION ALL SELECT 2 AS i, 5::BIGINT AS x, 4::BIGINT AS y) SELECT a.i AS l, b.i AS r FROM t a JOIN t b NEAREST 1 BY DISTANCE abs(a.x - b.y)",
             expected_reason: "unique nearest row",

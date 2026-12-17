@@ -3844,6 +3844,17 @@ cases = ["cases/translation/functions/cast.cast-to-type.toml#t006_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.collations.pragma-collations.t001"
+form = "dd.functions.collations.pragma-collations"
+kind = "type_combination"
+target = "no input"
+note = "Read collname (VARCHAR) from pragma_collations. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/collations.pragma-collations.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.creating-json.json-array.t001"
 form = "dd.functions.creating-json.json-array"
 kind = "type_combination"
@@ -5868,6 +5879,347 @@ cases = ["cases/translation/functions/datepart.yearweek.toml#t003_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-available-metrics.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-available-metrics"
+kind = "type_combination"
+target = "no input"
+note = "Read metric_name (VARCHAR) from duckdb_available_metrics. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-available-metrics.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-columns.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-columns"
+kind = "type_combination"
+target = "no input"
+note = "Read column_name (VARCHAR) from duckdb_columns. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-columns.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-connection-count.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-connection-count"
+kind = "type_combination"
+target = "no input"
+note = "Read count (UBIGINT) from duckdb_connection_count. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-connection-count.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-constraints.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-constraints"
+kind = "type_combination"
+target = "no input"
+note = "Read constraint_type (VARCHAR) from duckdb_constraints. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-constraints.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-coordinate-systems.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-coordinate-systems"
+kind = "type_combination"
+target = "no input"
+note = "Read database_name (VARCHAR) from duckdb_coordinate_systems. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-coordinate-systems.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-databases.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-databases"
+kind = "type_combination"
+target = "no input"
+note = "Read database_name (VARCHAR) from duckdb_databases. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-databases.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-dependencies.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-dependencies"
+kind = "type_combination"
+target = "no input"
+note = "Read classid (BIGINT) from duckdb_dependencies. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-dependencies.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-extension-repositories.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-extension-repositories"
+kind = "type_combination"
+target = "no input"
+note = "Read repository_name (VARCHAR) from duckdb_extension_repositories. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-extension-repositories.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-extensions.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-extensions"
+kind = "type_combination"
+target = "no input"
+note = "Read extension_name (VARCHAR) from duckdb_extensions. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-extensions.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-functions.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-functions"
+kind = "type_combination"
+target = "no input"
+note = "Read function_name (VARCHAR) from duckdb_functions. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-functions.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-grammar-extensions.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-grammar-extensions"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_grammar_extensions. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-grammar-extensions.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-indexes.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-indexes"
+kind = "type_combination"
+target = "no input"
+note = "Read index_name (VARCHAR) from duckdb_indexes. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-indexes.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-keywords.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-keywords"
+kind = "type_combination"
+target = "no input"
+note = "Read keyword_name (VARCHAR) from duckdb_keywords. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-keywords.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-log-contexts.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-log-contexts"
+kind = "type_combination"
+target = "no input"
+note = "Read scope (VARCHAR) from duckdb_log_contexts. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-log-contexts.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-logs.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-logs"
+kind = "type_combination"
+target = "no input"
+note = "Read type (VARCHAR) from duckdb_logs. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-logs.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-memory.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-memory"
+kind = "type_combination"
+target = "no input"
+note = "Read tag (VARCHAR) from duckdb_memory. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-memory.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-optimizers.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-optimizers"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_optimizers. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-optimizers.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-prepared-statements.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-prepared-statements"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_prepared_statements. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-prepared-statements.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-profiling-settings.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-profiling-settings"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_profiling_settings. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-profiling-settings.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-schemas.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-schemas"
+kind = "type_combination"
+target = "no input"
+note = "Read schema_name (VARCHAR) from duckdb_schemas. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-schemas.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-secret-type-parameters.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-secret-type-parameters"
+kind = "type_combination"
+target = "no input"
+note = "Read type (VARCHAR) from duckdb_secret_type_parameters. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-secret-type-parameters.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-secret-types.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-secret-types"
+kind = "type_combination"
+target = "no input"
+note = "Read type (VARCHAR) from duckdb_secret_types. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-secret-types.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-secrets.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-secrets"
+kind = "type_combination"
+target = "no input"
+note = "Read type (VARCHAR) from duckdb_secrets. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-secrets.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-sequences.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-sequences"
+kind = "type_combination"
+target = "no input"
+note = "Read sequence_name (VARCHAR) from duckdb_sequences. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-sequences.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-settings.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-settings"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_settings. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-settings.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-tables.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-tables"
+kind = "type_combination"
+target = "no input"
+note = "Read table_name (VARCHAR) from duckdb_tables. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-tables.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-temporary-files.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-temporary-files"
+kind = "type_combination"
+target = "no input"
+note = "Read size (BIGINT) from duckdb_temporary_files. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-temporary-files.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-triggers.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-triggers"
+kind = "type_combination"
+target = "no input"
+note = "Read database_name (VARCHAR) from duckdb_triggers. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-triggers.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-types.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-types"
+kind = "type_combination"
+target = "no input"
+note = "Read type_name (VARCHAR) from duckdb_types. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-types.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-variables.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-variables"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_variables. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-variables.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-views.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-views"
+kind = "type_combination"
+target = "no input"
+note = "Read view_name (VARCHAR) from duckdb_views. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-views.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.grouping-sets.grouping-id.t001"
 form = "dd.functions.grouping-sets.grouping-id"
 kind = "type_combination"
@@ -5876,6 +6228,17 @@ note = "SELECT g, GROUPING_ID(g) AS r, count(*) AS c FROM input GROUP BY CUBE (g
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/grouping-sets.grouping-id.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.how-to-tune-workloads.duckdb-external-file-cache.t001"
+form = "dd.functions.how-to-tune-workloads.duckdb-external-file-cache"
+kind = "type_combination"
+target = "no input"
+note = "Read nr_bytes (BIGINT) from duckdb_external_file_cache. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/how-to-tune-workloads.duckdb-external-file-cache.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -13898,6 +14261,61 @@ cases = ["cases/translation/functions/partitioned-writes.path-join.hand.toml#h00
 required = true
 
 [[obligation]]
+id = "dd.functions.pragmas.pragma-database-size.t001"
+form = "dd.functions.pragmas.pragma-database-size"
+kind = "type_combination"
+target = "no input"
+note = "Read database_name (VARCHAR) from pragma_database_size. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/pragmas.pragma-database-size.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.pragmas.pragma-platform.t001"
+form = "dd.functions.pragmas.pragma-platform"
+kind = "type_combination"
+target = "no input"
+note = "Read platform (VARCHAR) from pragma_platform. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/pragmas.pragma-platform.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.pragmas.pragma-storage-info.t001"
+form = "dd.functions.pragmas.pragma-storage-info"
+kind = "type_combination"
+target = "no input"
+note = "Read row_group_id (BIGINT) from pragma_storage_info. Storage segments describe the physical DuckDB table."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/pragmas.pragma-storage-info.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.pragmas.pragma-table-info.t001"
+form = "dd.functions.pragmas.pragma-table-info"
+kind = "type_combination"
+target = "no input"
+note = "Read cid (INTEGER) from pragma_table_info. The column layout belongs to the DuckDB catalog view."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/pragmas.pragma-table-info.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.pragmas.pragma-version.t001"
+form = "dd.functions.pragmas.pragma-version"
+kind = "type_combination"
+target = "no input"
+note = "Read library_version (VARCHAR) from pragma_version. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/pragmas.pragma-version.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.regular-expressions.regexp-extract.t009"
 form = "dd.functions.regular-expressions.regexp-extract"
 kind = "type_combination"
@@ -19662,6 +20080,17 @@ cases = ["cases/translation/functions/timestamp.greatest.toml#t003_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.timestamp.icu-calendar-names.t001"
+form = "dd.functions.timestamp.icu-calendar-names"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from icu_calendar_names. The calendar inventory depends on the source ICU build."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.icu-calendar-names.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.timestamp.isfinite.t001"
 form = "dd.functions.timestamp.isfinite"
 kind = "type_combination"
@@ -21177,6 +21606,17 @@ note = "SELECT transaction_timestamp() = now() AS r FROM input ORDER BY ordinal 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/timestamptz.transaction-timestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timezones.pg-timezone-names.t001"
+form = "dd.functions.timezones.pg-timezone-names"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from pg_timezone_names. The time zone inventory depends on the source time zone database."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timezones.pg-timezone-names.hand.toml#h001"]
 required = true
 
 [[obligation]]
