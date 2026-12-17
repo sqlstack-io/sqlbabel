@@ -73,6 +73,21 @@ fn given_decoded_or_parsed_values_when_converting_then_they_read_as_recorded() {
             expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
+            description: "the wrong date separator raises a format error",
+            sql: "SELECT TO_DATE(v, 'YYYY-MM-DD') AS v FROM VALUES ('2025/01/02') AS t(v)",
+            expected_outcome: Err("Can't parse the text as date with the format"),
+        },
+        FirstValueTestCase {
+            description: "a slash format reads short fields",
+            sql: "SELECT TRY_TO_DATE('2025/1/2', 'YYYY/MM/DD')::VARCHAR AS v",
+            expected_outcome: Ok("2025-01-02"),
+        },
+        FirstValueTestCase {
+            description: "a hyphen is not a slash under TRY_TO_DATE",
+            sql: "SELECT TRY_TO_DATE('2025-01-02', 'YYYY/MM/DD') IS NULL AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "TRY_TO_DATE rejects a full ISO date padded on both sides",
             sql: "SELECT TRY_TO_DATE(' 2024-02-09 ', 'YYYY-MM-DD') IS NULL AS v",
             expected_outcome: Ok("true"),

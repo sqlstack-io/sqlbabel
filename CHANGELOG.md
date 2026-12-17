@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.101.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.100.0...v0.101.0) (2026-12-17)
+
+
+### Features
+
+* **databricks:** translate DuckDB repeated rows, ordered limits and text patterns ([#790](https://github.com/sqlstack-io/sqlbabel/issues/790)) ([3be7afb](https://github.com/sqlstack-io/sqlbabel/commit/3be7afb75b010291dc7aaa075403c690aff707c9))
+* **snowflake:** preserve typed fields and exact numeric inputs ([#788](https://github.com/sqlstack-io/sqlbabel/issues/788)) ([9edbc41](https://github.com/sqlstack-io/sqlbabel/commit/9edbc4143d59707d433063c85caed52f8ce9217d))
+
 ## [0.100.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.99.0...v0.100.0) (2026-12-17)
 
 
