@@ -480,7 +480,7 @@ fn decode_shape(
     let text_shape = if geographic {
         text_shape
     } else {
-        format!("IF(regexp_matches(s,'[0-9][+-]'),NULL,{text_shape})")
+        format!(r"IF(regexp_matches(s,'\d[+-]'),NULL,{text_shape})")
     };
     let text_srid = format!("nullif(regexp_extract(s,'{ewkt}',1),'')::INT");
     let binary_srid =
@@ -493,9 +493,7 @@ fn decode_shape(
             WHEN regexp_matches(s,'^[0-9A-F]+$|^\s*[\{{\[]') THEN {unsupported}
             ELSE {text_shape} END"#
             ),
-            format!(
-                "CASE WHEN starts_with(s,'0101000020') THEN {binary_srid} ELSE {text_srid} END"
-            ),
+            format!("IF(starts_with(s,'0101000020'),{binary_srid},{text_srid})"),
             INVALID_GEOMETRY,
         )
     } else if binary {
