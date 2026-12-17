@@ -6,6 +6,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::casts::text_projection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression};
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -60,6 +61,11 @@ pub(super) fn projection(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{Boolean, Double, Interval, Signed};
+    if let Some(cast) = node.get("cast")
+        && let Some(result) = text_projection(cast, input, log)?
+    {
+        return Ok(result);
+    }
     if let Some(window) = node.get("window_function") {
         let _rule = log.rule(WINDOW_RULE);
         return analytic(window, input, log);

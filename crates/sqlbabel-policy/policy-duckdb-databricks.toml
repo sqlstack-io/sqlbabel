@@ -18,6 +18,11 @@ duckdb = "TINYINT"
 reason = "Both are signed 8-bit integers."
 
 [[comparator.type_equality]]
+snowflake = "SMALLINT"
+duckdb = "SMALLINT"
+reason = "Both are signed 16-bit integers."
+
+[[comparator.type_equality]]
 snowflake = "INT"
 duckdb = "INTEGER"
 reason = "Both are signed 32-bit integers."

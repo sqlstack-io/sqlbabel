@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "an offset in an inline string denotes an instant, not a wall clock",
+            query: "WITH t AS (SELECT '1970-01-01 00:00:00+02' AS x UNION ALL SELECT NULL::VARCHAR AS x) SELECT x::TIMESTAMPTZ AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '1970-01-01 00:00:00+02' AS `x` UNION ALL SELECT CAST(NULL AS STRING) AS `x`) SELECT CASE `x` WHEN '1970-01-01 00:00:00+02' THEN TIMESTAMP_MICROS(-7200000000) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a narrow integer keeps its overflow boundary",
+            query: "WITH t AS (SELECT '128' AS x) SELECT x::TINYINT AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '128' AS `x`) SELECT CAST(`x` AS TINYINT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a missing list contributes no elements but an appended null keeps its position",
             query: "SELECT list_append(NULL::INTEGER[], NULL::INTEGER) AS a",
             expected_sql: "SELECT CONCAT(COALESCE(CAST(NULL AS ARRAY<INT>), ARRAY()), ARRAY(CAST(NULL AS INT))) AS `a`",
@@ -175,6 +185,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a valid first row cannot prove a later computed date",
+            query: "WITH t AS (SELECT '2024-02-29' AS x UNION ALL SELECT '2024-' || '02-28' AS x) SELECT x::DATE AS r FROM t",
+            expected_reason: "no Databricks cast from Varchar to Date",
+        },
+        RefuseTestCase {
+            description: "integer casts do not assume decimal strings truncate",
+            query: "WITH t AS (SELECT '2' AS x UNION ALL SELECT '-1.5' AS x) SELECT x::INT AS r FROM t",
+            expected_reason: "no Databricks cast from Varchar to Signed",
+        },
         RefuseTestCase {
             description: "ORDER BY ALL cannot use Spark's ordering of lists with null elements",
             query: "SELECT [1, NULL] AS a ORDER BY ALL",

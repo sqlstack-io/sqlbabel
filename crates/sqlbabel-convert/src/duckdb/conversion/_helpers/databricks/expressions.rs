@@ -325,7 +325,15 @@ pub(super) fn binary_literal(bytes: &[u8]) -> String {
     format!("UNHEX('{hex}')")
 }
 
-fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
+pub(super) fn string_literal(text: &str) -> String {
+    if text.contains(['\'', '\\', '$']) {
+        format!("DECODE({}, 'UTF-8')", binary_literal(text.as_bytes()))
+    } else {
+        format!("'{text}'")
+    }
+}
+
+pub(super) fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
     use DuckdbType::{Blob, Date, Double, Timestamp, TimestampTz};
     match target {
         DuckdbType::Time => Some(format!("{}L", time_micros(text)?)),
@@ -434,12 +442,7 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
                 .ok_or_else(|| outside(kind, format!("unsupported {tag} literal")))
         }
         Some("string") if !negative && !text.contains('\0') => {
-            let sql = if text.contains(['\'', '\\', '$']) {
-                format!("DECODE({}, 'UTF-8')", binary_literal(text.as_bytes()))
-            } else {
-                format!("'{text}'")
-            };
-            Ok((sql, DuckdbType::Varchar))
+            Ok((string_literal(text), DuckdbType::Varchar))
         }
         Some("number") => {
             let value = number(text, negative).map_err(|mut failure| {

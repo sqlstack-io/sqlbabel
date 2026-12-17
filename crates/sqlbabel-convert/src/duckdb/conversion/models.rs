@@ -12,6 +12,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) infinite: Vec<String>,
     /// Integer keys whose literal values prove a total order across all rows.
     pub(crate) distinct: Vec<String>,
+    /// Complete sets of non-null text literals for columns with no computed inputs.
+    pub(crate) text_values: Vec<(String, Vec<String>)>,
 }
 
 /// A DuckDB type a converted value is known to have, among those BigQuery holds.

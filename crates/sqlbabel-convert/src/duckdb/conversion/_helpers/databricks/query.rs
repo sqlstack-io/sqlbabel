@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::aggregates::{distinct_keys, key, projection};
+use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
 use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -43,6 +44,13 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         let alias = name(field(cte, "alias"))?;
         let (body, mut columns) = rows(field(cte, "this"), log)?;
         columns.distinct = distinct_keys(field(cte, "this"), &columns);
+        for (index, (name, ty)) in columns.columns.iter().enumerate() {
+            if *ty == DuckdbType::Varchar
+                && let Some(values) = text_values(field(cte, "this"), index)
+            {
+                columns.text_values.push((name.clone(), values));
+            }
+        }
         sql = format!("WITH `{alias}` AS ({body}) ");
         fixture = Some((alias, columns));
     }
