@@ -341,7 +341,7 @@ impl Ordered<'_> {
                     precision: precision + PERCENTILE_EXTRA_DIGITS,
                     scale: scale + PERCENTILE_EXTRA_DIGITS,
                 };
-                (cast(&key.sql, widened, log).map_err(refuse)?, widened)
+                (key.sql, widened)
             }
             false if descending => (format!("-({})", key.sql), key.data_type),
             false => (key.sql, key.data_type),
@@ -352,14 +352,14 @@ impl Ordered<'_> {
         };
         let sql = if continuous {
             let between = raised(&format!(
-                "{PERCENTILE_INTERPOLATION}: PERCENTILE_CONT between two different values, \
-                 which Snowflake interpolates inexactly"
+                "{PERCENTILE_INTERPOLATION}: inexact PERCENTILE_CONT"
             ));
             format!(
                 "list_transform([list_sort(list({operand}) FILTER (WHERE {operand} IS NOT NULL){over}, 'ASC')], \
                  lambda xs: list_transform([(len(xs)::HUGEINT - 1) * {fraction}], lambda p: \
-                 CASE WHEN xs IS NULL OR p % {unit} = 0 OR xs[(p // {unit})::BIGINT + 1] = xs[(p // {unit})::BIGINT + 2] \
-                 THEN xs[(p // {unit})::BIGINT + 1] ELSE {between} END)[1])[1]",
+                 list_transform([(p // {unit})::BIGINT + 1], lambda i: \
+                 CASE WHEN xs IS NULL OR p % {unit} = 0 OR xs[i] = xs[i+1] \
+                 THEN xs[i] ELSE {between} END)[1])[1])[1]",
                 over = self.over,
                 unit = PERCENTILE_DECIMALS
             )
