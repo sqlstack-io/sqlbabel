@@ -375,9 +375,9 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         details: Some(
             "The checked syntax is literal characters, '.', groups, alternation, plain \
                        bracket expressions, single '*', '+' and '?', and anchors at the ends. How \
-                       REGEXP_COUNT, REGEXP_INSTR, REGEXP_REPLACE and REGEXP_SUBSTR treat empty \
+                       REGEXP_COUNT, REGEXP_INSTR, REGEXP_REPLACE, REGEXP_SUBSTR and REGEXP_SUBSTR_ALL treat empty \
                        matches has not been checked against Snowflake, so a pattern that matches \
-                       empty text raises an error.",
+                       empty text raises an error. A parameter column can contain only c, i and s.",
         ),
         fine_when: "Column patterns use only the checked syntax.",
         wrong_when: "A column pattern uses other syntax, such as escapes or counted repetition: \

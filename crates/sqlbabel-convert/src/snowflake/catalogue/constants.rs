@@ -1393,7 +1393,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:REGEXP_SUBSTR",
             "node:regexp_like",
         ],
-        conditions: "A literal pattern without lookarounds, group modifiers, lazy quantifiers (except +?, *? and ?? in REGEXP_SUBSTR, recorded reading as optional greedy repetitions, so as *, * and ?, and .*? between two escaped punctuation delimiters in REGEXP_REPLACE, which spans to the last delimiter), POSIX classes or escapes other than \\d \\s \\w (ASCII, as recorded), their negations, escaped punctuation and, in REGEXP_SUBSTR and REGEXP_SUBSTR_ALL, \\n, \\t and \\r; in those and REGEXP_LIKE, outside a bracket expression, the ASCII word boundary \\b, as recorded beside digits, underscores, punctuation and non-ASCII letters, with and without the parameters c and i. REGEXP_LIKE matches the whole text; REGEXP_REPLACE replaces every match, or only the first, from position 1, case-sensitively or with 'i', with group references only; REGEXP_SUBSTR from position 1, any occurrence, with parameters of c, i, m, s and e and a group, which implies e (1 with e and without one, 0 without either), NULL when there is no match or the group is past the pattern's last; a position, occurrence or group from a NUMBER column is read as recorded: NULL gives NULL, a position or occurrence below 1 or a negative group raises 100050, a start position past the end gives NULL and ^ anchors at the start position (a pattern with \\b and such a position is not converted); a pattern matching empty text, at occurrence 1 and group 0, gives its first match from the start position, empty text one past the end and NULL beyond, as recorded, and raises regexp_pattern_syntax with another occurrence or group, its matches unrecorded; REGEXP_SUBSTR_ALL the same, every match as an ARRAY of strings, empty without one. A ':' opening a bracket expression is literal, and ']' first in one is literal. REGEXP_LIKE also takes a VARCHAR pattern from a column, with or without literal parameters, relying on regexp_pattern_syntax: it runs only where the pattern is literal characters, '.', groups, alternation, plain bracket expressions, [0-9] repeated a fixed 1 to 99 times, single '*', '+' or '?' and anchors at its ends, and raises otherwise.",
+        conditions: "A literal pattern without lookarounds, group modifiers, lazy quantifiers (except +?, *? and ?? in REGEXP_SUBSTR, recorded reading as optional greedy repetitions, so as *, * and ?, and .*? between two escaped punctuation delimiters in REGEXP_REPLACE, which spans to the last delimiter), POSIX classes or escapes other than \\d \\s \\w (ASCII, as recorded), their negations, escaped punctuation and, in REGEXP_SUBSTR and REGEXP_SUBSTR_ALL, \\n, \\t and \\r; in those and REGEXP_LIKE, outside a bracket expression, the ASCII word boundary \\b, as recorded beside digits, underscores, punctuation and non-ASCII letters, with and without the parameters c and i. REGEXP_LIKE matches the whole text; REGEXP_REPLACE replaces every match or a selected occurrence from a character position, case-sensitively or with 'i', with group references only; REGEXP_SUBSTR from position 1, any occurrence, with parameters of c, i, m, s and e and a group, which implies e (1 with e and without one, 0 without either), NULL when there is no match or the group is past the pattern's last; a position, occurrence or group from a NUMBER column is read as recorded: NULL gives NULL, a position or occurrence below 1 or a negative group raises 100050, a start position past the end gives NULL and ^ anchors at the start position (a pattern with \\b and such a position is not converted); a pattern matching empty text, at occurrence 1 and group 0, gives its first match from the start position, empty text one past the end and NULL beyond, as recorded, and raises regexp_pattern_syntax with another occurrence or group, its matches unrecorded; REGEXP_SUBSTR_ALL the same, every match as an ARRAY of strings, empty without one. A ':' opening a bracket expression is literal, and ']' first in one is literal. REGEXP_LIKE also takes a VARCHAR pattern from a column, with literal or computed c, i and s parameters, relying on regexp_pattern_syntax: it runs only where the pattern is literal characters, '.', groups, alternation, plain bracket expressions, [0-9] repeated a fixed 1 to 99 times, single '*', '+' or '?' and anchors at its ends, and raises otherwise.",
         failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {
@@ -1431,6 +1431,7 @@ pub const RULES: &[RuleSpec] = &[
         constructs: &[
             "fn:REGEXP_REPLACE",
             "fn:REGEXP_SUBSTR",
+            "fn:REGEXP_SUBSTR_ALL",
             "fn:REGEXP_COUNT",
             "fn:REGEXP_INSTR",
         ],
@@ -1440,13 +1441,13 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: REGEXP_COUNTING,
         constructs: &["fn:REGEXP_COUNT", "fn:REGEXP_INSTR"],
-        conditions: "Non-overlapping matches of supported literal or column patterns. COUNT accepts a whole start position. INSTR returns the first match position or zero with default positions and literal flags. Empty matches raise regexp_pattern_syntax.",
+        conditions: "Non-overlapping matches of supported literal or column patterns. COUNT accepts a whole start position. INSTR locates a non-overlapping match from a character position and returns its start or end, or zero if absent. Empty matches raise regexp_pattern_syntax.",
         failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {
         id: REGEXP_PARAMETERS,
         constructs: &["fn:REGEXP_LIKE", "fn:REGEXP_SUBSTR", "fn:REGEXP_SUBSTR_ALL"],
-        conditions: "REGEXP_LIKE or REGEXP_SUBSTR with a literal parameter string of c, i and s (and e and m for REGEXP_SUBSTR and REGEXP_SUBSTR_ALL), as RE2 inline flags: i matches case-insensitively, c case-sensitively (the last wins), s lets . match a line feed, m lets ^ and $ match at line feeds.",
+        conditions: "REGEXP_LIKE, REGEXP_SUBSTR or REGEXP_SUBSTR_ALL with a computed or literal parameter string of c, i and s (and e and m for REGEXP_SUBSTR and REGEXP_SUBSTR_ALL), as RE2 inline flags: i matches case-insensitively, c case-sensitively (the last wins), s lets . match a line feed, m lets ^ and $ match at line feeds.",
         failures: &[],
     },
     RuleSpec {

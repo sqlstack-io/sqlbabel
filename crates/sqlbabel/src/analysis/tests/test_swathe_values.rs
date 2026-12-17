@@ -192,6 +192,21 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
+            description: "a computed last case flag wins before a dot-all flag",
+            sql: "SELECT REGEXP_LIKE('A' || CHR(10), 'a.', f) AS m FROM (SELECT 'cis' AS f) AS t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "the end of the second match counts characters and both match lengths",
+            sql: "SELECT REGEXP_INSTR('éaabbbaaa', 'a+', 1, n, 1) AS m FROM (SELECT 2 AS n) AS t",
+            expected_outcome: Ok("10"),
+        },
+        FirstValueTestCase {
+            description: "replacement counts occurrences from the supplied position",
+            sql: "SELECT REGEXP_REPLACE('xéxx', 'x', 'ab', n, 2) AS m FROM (SELECT 2 AS n) AS t",
+            expected_outcome: Ok("xéxab"),
+        },
+        FirstValueTestCase {
             description: "REGEXP_LIKE with a NULL pattern from a column is NULL",
             sql: "SELECT CAST(REGEXP_LIKE(s, p) AS VARCHAR) IS NULL AS m FROM \
                   (SELECT 'x' AS s, CAST(NULL AS VARCHAR) AS p) AS t",
