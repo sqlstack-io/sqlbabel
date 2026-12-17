@@ -18,6 +18,7 @@ use sqlbabel_blocks::temporal::main::date_trunc_value::date_trunc_value;
 use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
 use sqlbabel_blocks::temporal::main::formatted_text_to_date::formatted_text_to_date;
 use sqlbabel_blocks::temporal::main::formatted_text_to_timestamp::formatted_text_to_timestamp;
+use sqlbabel_blocks::temporal::main::submicro_check::submicro_check;
 use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
 use sqlbabel_blocks::temporal::main::timestamp_format::timestamp_format;
 use sqlbabel_blocks::temporal::main::timestamp_from_parts::timestamp_from_parts;
@@ -86,7 +87,7 @@ use sqlbabel_policy::policy::constants::{
 };
 
 /// The canonical Snowflake name of a unit written as a keyword, string or parsed field name.
-fn unit_name(node: &Value) -> Option<String> {
+pub(crate) fn unit_name(node: &Value) -> Option<String> {
     let text = match node {
         Value::String(text) => text.clone(),
         Value::Object(object) => match (
@@ -512,7 +513,11 @@ pub(crate) fn last_day(
         ),
         _ => return Err(refuse("LAST_DAY needs a date and optional unit".to_owned())),
     };
-    let (operand, _) = temporal_operand(value, construct, site)?;
+    let operand = convert_expression(value, site)?;
+    let operand = match operand.local_literal() {
+        Some(local) if !operand.utc_offset => local,
+        _ => temporal_or_refused(operand, construct, site.context)?.0,
+    };
     let date = match operand.data_type {
         SnowflakeType::TimestampNtz { precision } => {
             truncate_timestamp_to_date(&operand.sql, precision, site.context.log)
@@ -665,6 +670,23 @@ fn shift(
         }
         _ => operand,
     };
+    if !operand.utc_offset
+        && let (Some(local), Some(text)) = (operand.local_literal(), &operand.clock_text)
+    {
+        let wall = shift((unit, amount), local, month_end, (construct, site))?;
+        let log = site.context.log;
+        let shifted = format!(
+            "strftime({}, '%Y-%m-%d %H:%M:%S.%n') || regexp_extract({text}, ' [+-][0-9:]+$')",
+            wall.sql
+        );
+        let instant = text_to_zoned(&shifted, TextFailure::Text, log);
+        let sql = utc_zoned(&submicro_check(&instant, log), log);
+        return Ok(Emitted {
+            literal_clock: Some(wall.sql),
+            clock_text: Some(shifted),
+            ..Emitted::new(sql, operand.data_type)
+        });
+    }
     let (operand, zoned) = match operand.data_type {
         SnowflakeType::Time { .. } => (operand, None),
         local @ SnowflakeType::TimestampLtz { precision } => {
@@ -789,29 +811,32 @@ fn date_diff_of(
     let end = date_diff_operand(end, construct, site)?;
     let log = site.context.log;
     let zoned = |emitted: &Emitted| matches!(emitted.data_type, SnowflakeType::TimestampTz { .. });
-    if matches!(
-        (unit.as_str(), start.utc_offset),
-        ("MINUTE" | "NANOSECOND", _) | ("HOUR", true)
-    ) && let (Some(a), Some(b)) = (&start.clock_text, &end.clock_text)
+    if matches!(unit.as_str(), "MINUTE" | "NANOSECOND" | "HOUR")
+        && let (Some(a), Some(b)) = (&start.clock_text, &end.clock_text)
     {
         let instant = |text| text_to_zoned(text, TextFailure::Text, log);
         let (a, b) = (instant(a), instant(b));
         let ns = SnowflakeType::TimestampNtz {
             precision: NANOSECOND_DIGITS,
         };
-        let (sql, precision) = match unit.as_str() {
-            "NANOSECOND" => (
-                format!("(CAST(epoch_ns({b}) AS HUGEINT) - CAST(epoch_ns({a}) AS HUGEINT))"),
-                MAX_PRECISION,
-            ),
-            _ => (
-                date_diff_value((&a, &b), &unit, (ns, ns), log).map_err(refuse)?,
-                DATEDIFF_PRECISIONS
-                    .iter()
-                    .find(|(name, _)| *name == unit)
-                    .map_or(MAX_PRECISION, |(_, p)| *p),
-            ),
+        let sql = match unit.as_str() {
+            "NANOSECOND" => {
+                format!("(CAST(epoch_ns({b}) AS HUGEINT) - CAST(epoch_ns({a}) AS HUGEINT))")
+            }
+            "HOUR" if !start.utc_offset => {
+                let local = start
+                    .literal_clock
+                    .as_ref()
+                    .ok_or_else(|| refuse(zoned_local("DATEDIFF in HOUR", start.data_type)))?;
+                let minutes = date_diff_value((&a, &b), "MINUTE", (ns, ns), log).map_err(refuse)?;
+                format!("floor(({minutes} + minute({local})) / 60)")
+            }
+            _ => date_diff_value((&a, &b), &unit, (ns, ns), log).map_err(refuse)?,
         };
+        let precision = DATEDIFF_PRECISIONS
+            .iter()
+            .find(|(name, _)| *name == unit)
+            .map_or(MAX_PRECISION, |(_, p)| *p);
         let target = SnowflakeType::Number {
             precision,
             scale: 0,
@@ -822,7 +847,7 @@ fn date_diff_of(
         ));
     }
     let (start, end) = match (start.utc_offset, end.utc_offset) {
-        _ if matches!(unit.as_str(), "DAY" | "YEAR")
+        _ if matches!(unit.as_str(), "DAY" | "MONTH" | "YEAR")
             && let (Some(a), Some(b)) = (start.local_literal(), end.local_literal()) =>
         {
             (a, b)

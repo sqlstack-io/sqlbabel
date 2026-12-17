@@ -1008,7 +1008,7 @@ fn given_powers_of_ten_when_converting_power_then_the_nearest_double_is_kept() {
 }
 
 #[test]
-fn given_zoned_timestamps_when_counting_seconds_and_minutes_then_utc_instants_are_compared() {
+fn given_zoned_timestamps_when_counting_boundaries_then_hours_use_the_starting_offset() {
     let test_cases = [
         FirstValueTestCase {
             description: "seconds between +02:00 and +00:00 values are those between the instants",
@@ -1023,10 +1023,16 @@ fn given_zoned_timestamps_when_counting_seconds_and_minutes_then_utc_instants_ar
             expected_outcome: Ok("1"),
         },
         FirstValueTestCase {
-            description: "hours between zoned values refuse",
+            description: "a half-hour offset crosses a local hour without crossing a UTC hour",
             sql: "SELECT DATEDIFF('hour', '2024-06-01 10:59:00 +05:30'::TIMESTAMP_TZ, \
                   '2024-06-01 11:01:00 +05:30'::TIMESTAMP_TZ) AS v",
-            expected_outcome: Err("which reads the local time of an offset"),
+            expected_outcome: Ok("1"),
+        },
+        FirstValueTestCase {
+            description: "counting backwards floors a negative minute across the starting hour",
+            sql: "SELECT DATEDIFF('hour', '2024-06-01 10:00:00 +05:45'::TIMESTAMP_TZ, \
+                  '2024-06-01 04:14:59 +00:00'::TIMESTAMP_TZ) AS v",
+            expected_outcome: Ok("-1"),
         },
     ];
     for test_case in test_cases {

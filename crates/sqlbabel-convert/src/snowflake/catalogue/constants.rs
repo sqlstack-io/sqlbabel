@@ -464,7 +464,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ADD_MONTHS_RULE,
         constructs: &["fn:ADD_MONTHS"],
-        conditions: "ADD_MONTHS of a DATE, a TIMESTAMP_NTZ, or a TIMESTAMP_TZ with its UTC offset known, and a NUMBER of months rounded half away from zero, as DATEADD by month: the day clamped to the month's end, and a month's last day moved on to the last day of the month it lands in, the time of day kept, as recorded; a TIMESTAMP_TZ moves on its wall clock. NULL where either argument is NULL.",
+        conditions: "ADD_MONTHS of a DATE, a TIMESTAMP_NTZ, or a TIMESTAMP_TZ with a known UTC or explicit local clock, and a NUMBER of months rounded half away from zero, as DATEADD by month: the day clamped to the month's end, and a month's last day moved on to the last day of the month it lands in, the time of day kept, as recorded; a TIMESTAMP_TZ moves on its wall clock. NULL where either argument is NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -624,7 +624,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TIMEDIFF",
             "fn:TIMESTAMPDIFF",
         ],
-        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; explicit offset literals, directly or through one simple CTE including VALUES, count DAY and YEAR boundaries on their respective local clocks and MINUTE and NANOSECOND boundaries between instants, also HOUR when starting at UTC. Other units of unknown-offset values refuse.",
+        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; explicit offset literals, directly or through one simple CTE including VALUES, count DAY, MONTH and YEAR boundaries on their respective local clocks, MINUTE and NANOSECOND boundaries between instants, and HOUR boundaries in the starting offset. DATEADD shifts explicit local clocks and preserves their original offsets. Other units of unknown-offset values refuse.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1755,7 +1755,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LAST_DAY_RULE,
         constructs: &["fn:LAST_DAY"],
-        conditions: "A DATE or TIMESTAMP_NTZ, or a TIMESTAMP_TZ known to hold UTC: the last DATE of its month (default), year, quarter or Monday-based week; NULL for NULL.",
+        conditions: "A DATE or TIMESTAMP_NTZ, or a TIMESTAMP_TZ with a known UTC or explicit local clock: the last DATE of its month (default), year, quarter or Monday-based week; NULL for NULL.",
         failures: &[],
     },
     RuleSpec {
