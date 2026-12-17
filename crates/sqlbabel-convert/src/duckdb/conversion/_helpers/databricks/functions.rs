@@ -4,7 +4,9 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
+use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
+    arithmetic, common_factor, double_call, rounding,
+};
 use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
@@ -206,7 +208,27 @@ pub(super) fn call(
         {
             (format!("{function}({sql})"), *ty)
         }
-        ("add" | "subtract" | "multiply", [left, right]) => arithmetic(&name, left, right, log)?,
+        ("add" | "subtract" | "multiply" | "divide" | "mod" | "fdiv" | "fmod", [left, right]) => {
+            arithmetic(&name, left, right, log)?
+        }
+        (
+            "gcd" | "greatest_common_divisor" | "lcm" | "least_common_multiple",
+            [(x, Signed { .. }), (y, Signed { .. })],
+        ) => (common_factor(&name, x, y), DuckdbType::BIGINT),
+        ("ceil" | "ceiling" | "floor" | "trunc" | "round", [(x, ty)]) => {
+            rounding(&name, x, *ty, 0)?
+        }
+        ("round" | "round_even" | "roundbankers", [(x, ty), (_, DuckdbType::INTEGER)]) => {
+            let places = raw[1]["literal"]["value"]
+                .as_str()
+                .unwrap_or_default()
+                .parse()
+                .map_err(|_| {
+                    refused_function(&name, "expected a nonnegative literal scale".to_owned())
+                })?;
+            rounding(&name, x, *ty, places)?
+        }
+        ("sqrt" | "even", [(x, ty)]) if ty.is_numeric() => (double_call(&name, x, *ty)?, Double),
         ("abs" | "@", [(_, ty @ (Signed { .. } | Decimal { .. } | Double))]) => {
             (format!("ABS({sql})"), *ty)
         }

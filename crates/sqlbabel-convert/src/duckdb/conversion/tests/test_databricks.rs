@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "integer division truncates toward zero and retains the dividend width",
+            query: "SELECT -7 // 3 AS n",
+            expected_sql: "SELECT CAST((CAST('-7' AS INT) DIV CAST('3' AS INT)) AS INT) AS `n`",
+        },
+        ConvertTestCase {
+            description: "round decimal ties to even without changing precision",
+            query: "SELECT round_even(1.25, 1) AS n",
+            expected_sql: "SELECT CAST(BROUND(CAST('1.25' AS DECIMAL(3,2)), 1) AS DECIMAL(3,1)) AS `n`",
+        },
+        ConvertTestCase {
             description: "a vector pair must supply both coordinates and keep double precision",
             query: "SELECT list_distance([1]::DOUBLE[], [2]::DOUBLE[]) AS d",
             expected_sql: "SELECT SQRT(AGGREGATE(ZIP_WITH(CAST(ARRAY(CAST(CAST('1' AS INT) AS DOUBLE)) AS ARRAY<DOUBLE>), CAST(ARRAY(CAST(CAST('2' AS INT) AS DOUBLE)) AS ARRAY<DOUBLE>), (x, y) -> ARRAY_COMPACT(ARRAY(x, y))), 0D, (s, p) -> s + (p[0] - p[1]) * (p[0] - p[1]))) AS `d`",
@@ -155,6 +165,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a varying decimal scale has no single result type",
+            query: "SELECT round(1.25, n) AS r FROM (VALUES (1), (2)) t(n)",
+            expected_reason: "nonnegative literal scale",
+        },
         RefuseTestCase {
             description: "integer sums return HUGEINT, not DOUBLE",
             query: "SELECT list_sum([1,2]) AS n",

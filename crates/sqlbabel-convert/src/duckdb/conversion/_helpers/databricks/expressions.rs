@@ -69,6 +69,15 @@ pub(super) fn expression(
         }
         "extract" => extract(payload, columns, log),
         CASE_KIND => case(payload, columns, log),
+        "operator" if matches!(payload["operator"]["var"]["this"].as_str(), Some("//")) => {
+            let fields = understood(payload, kind, &["this", "operator", "expression"])?;
+            arithmetic(
+                "divide",
+                &emit(field(fields, "this"))?,
+                &emit(field(fields, "expression"))?,
+                log,
+            )
+        }
         "array_slice" | "operator" | "like" | "glob" => text_operator(kind, payload, columns, log),
         "array" => array(payload, None, columns, log),
         "subscript" => {
@@ -99,11 +108,20 @@ pub(super) fn expression(
             let _rule = log.rule(rule);
             Ok((format!("({symbol}{sql})"), ty))
         }
-        "add" | "sub" | "mul" | "bitwise_and" | "bitwise_or" | "concat" => {
+        "add"
+        | "sub"
+        | "mul"
+        | "div"
+        | "mod"
+        | "bitwise_left_shift"
+        | "bitwise_right_shift"
+        | "bitwise_and"
+        | "bitwise_or"
+        | "concat" => {
             let pair = understood(payload, kind, &["left", "right"])?;
             let left = emit(field(pair, "left"))?;
             let right = emit(field(pair, "right"))?;
-            if matches!(kind, "add" | "sub" | "mul") {
+            if !matches!(kind, "bitwise_and" | "bitwise_or" | "concat") {
                 return arithmetic(kind, &left, &right, log);
             }
             let ((a, ty), (b, other)) = (left, right);
