@@ -26,7 +26,7 @@ pub fn text_to_time(
     log.building_block(TEXT_TO_TIME);
     let text = "x";
     let (pattern, rejected) = match format {
-        TimeFormat::Auto => (AUTO_TIME_PATTERN, AUTO_TIME_REJECTED),
+        TimeFormat::Auto | TimeFormat::AutoClockPart => (AUTO_TIME_PATTERN, AUTO_TIME_REJECTED),
         TimeFormat::HourMinute => (HOUR_MINUTE_PATTERN, HOUR_MINUTE_REJECTED),
         TimeFormat::CompactHourMinute => {
             (COMPACT_HOUR_MINUTE_PATTERN, COMPACT_HOUR_MINUTE_REJECTED)
@@ -34,14 +34,14 @@ pub fn text_to_time(
     };
     let pattern = string_literal(pattern, log);
     let names = match format {
-        TimeFormat::Auto => "['h', 'm', 'r', 's', 'q', 'f']",
+        TimeFormat::Auto | TimeFormat::AutoClockPart => "['h', 'm', 'r', 's', 'q', 'f']",
         TimeFormat::HourMinute | TimeFormat::CompactHourMinute => "['h', 'm']",
     };
     let number =
         |name: &str| format!("CAST(coalesce(nullif({TIME_GROUPS}['{name}'], ''), '0') AS BIGINT)");
     let (hour, minute) = (number("h"), number("m"));
     let (second, fraction) = match format {
-        TimeFormat::Auto => (
+        TimeFormat::Auto | TimeFormat::AutoClockPart => (
             number("s"),
             format!("CAST(rpad({TIME_GROUPS}['f'], 9, '0') AS BIGINT)"),
         ),
@@ -51,7 +51,13 @@ pub fn text_to_time(
         "({hour} * {} + {minute} * {NANOS_PER_MINUTE} + {second} * {NANOS_PER_SECOND} + {fraction})",
         NANOS_PER_MINUTE * 60
     );
-    let failed = time_failure(failure, format != TimeFormat::Auto);
+    let failed = time_failure(
+        failure,
+        matches!(
+            format,
+            TimeFormat::HourMinute | TimeFormat::CompactHourMinute
+        ),
+    );
     let unproven = raised(&format!(
         "{DATE_TEXT_SPELLING}: text spelled as no recording shows Snowflake reading or rejecting \
          as a time"

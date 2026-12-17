@@ -445,6 +445,31 @@ fn cast_rule<'a>(id: &str, log: &'a ProvenanceLog) -> RuleScope<'a> {
     scope
 }
 
+/// A numeric clock field keeps the low digits that TIME result transport loses.
+pub(super) fn clock_part_operand(value: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some((text, target)) = super::structured::plain_cast(value)
+        && text.get("column").is_some()
+        && let Some(name) = data_type_name(target)
+        && matches!(name.as_str(), "TIME" | "TIME(9)")
+        && let input = convert_expression(text, site)?
+        && input.data_type == SnowflakeType::Varchar
+    {
+        let log = site.context.log;
+        let _rule = cast_rule(CAST_TEXT_TIME, log);
+        diverge(site.context, DATE_TEXT_SPELLING, &node_construct("cast"))?;
+        return Ok(Emitted::new(
+            text_to_time(
+                &input.sql,
+                (TimeFormat::AutoClockPart, 9),
+                text_failure(false),
+                log,
+            ),
+            SnowflakeType::Time { precision: 9 },
+        ));
+    }
+    convert_expression(value, site)
+}
+
 fn cast_sql(
     operand: &Emitted,
     target: CastTarget,

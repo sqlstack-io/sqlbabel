@@ -1809,7 +1809,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:SECOND",
             "fn:DATE_PART",
         ],
-        conditions: "TIME operands: DATEADD and TIMEADD of whole hours, minutes or milliseconds wrap at midnight, an amount beyond 2^53 failing as Snowflake's error 100046; DATEDIFF in seconds or milliseconds between two TIMEs counts boundaries crossed, as NUMBER(9,0); HOUR, MINUTE and SECOND read the clock fields.",
+        conditions: "TIME operands: DATEADD and TIMEADD of whole hours, minutes or milliseconds wrap at midnight, an amount beyond 2^53 failing as Snowflake's error 100046; DATEDIFF in seconds or milliseconds between two TIMEs counts boundaries crossed, as NUMBER(9,0); HOUR, MINUTE and SECOND read the clock fields. DATE_PART(NANOSECOND, time) reads the fractional second, keeping nine digits for a direct cast from a text column to TIME and truncating at lower precisions.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],

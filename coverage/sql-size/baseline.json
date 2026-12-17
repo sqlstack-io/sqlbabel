@@ -8260,6 +8260,8 @@
     "translation/expressions/data-types-datetime.datetime.toml#t002_from_date": 300,
     "translation/expressions/data-types-datetime.datetime.toml#t003_null": 335,
     "translation/expressions/data-types-datetime.interval.toml#t003_plural": 933,
+    "translation/expressions/data-types-datetime.time.toml#t001_precision": 6390,
+    "translation/expressions/data-types-datetime.time.toml#t002_range_edges": 4762,
     "translation/expressions/data-types-datetime.time.toml#t003_null": 1908,
     "translation/expressions/data-types-datetime.timestamp.toml#t001_alias_ntz": 518,
     "translation/expressions/data-types-datetime.timestamp.toml#t002_precision": 741,
