@@ -29,6 +29,7 @@ use sqlbabel_blocks::temporal::main::zone_checked::zone_checked;
 use sqlbabel_blocks::temporal::main::zone_to_zone::zone_to_zone;
 use sqlbabel_blocks::temporal::models::TimestampField;
 use sqlbabel_blocks::times::constants::{NANOS_PER_DAY, NANOS_PER_SECOND};
+use sqlbabel_blocks::times::main::epoch_clock::epoch_clock;
 use sqlbabel_blocks::times::main::text_to_time::text_to_time;
 use sqlbabel_blocks::times::main::time_add_value::time_add_value;
 use sqlbabel_blocks::times::main::time_diff_value::time_diff_value;
@@ -1411,22 +1412,18 @@ pub(crate) fn temporal_text(
             operand.data_type,
         )));
     }
-    let operand = convert_expression(value, site)?;
+    let formatted = if written == CLOCK_NANOS_FORMAT {
+        super::temporal::formatted_clock(value, site)?
+    } else {
+        None
+    };
+    let from_text = formatted.is_some();
+    let operand = match formatted {
+        Some(clock) => clock,
+        None => convert_expression(value, site)?,
+    };
     if let SnowflakeType::Time { precision } = operand.data_type {
-        let from_parts = value
-            .pointer("/function/name")
-            .and_then(Value::as_str)
-            .is_some_and(|name| name.eq_ignore_ascii_case("TIME_FROM_PARTS"))
-            && !site
-                .context
-                .schema
-                .functions
-                .contains_key("TIME_FROM_PARTS")
-            && !site
-                .context
-                .options
-                .overrides
-                .contains_key("TIME_FROM_PARTS");
+        let from_parts = builtin(value, "TIME_FROM_PARTS", site).is_some();
         let clock = match builtin(value, "TO_TIME", site) {
             Some([source]) => Some(source),
             _ => value.pointer("/cast/this"),
@@ -1439,7 +1436,7 @@ pub(crate) fn temporal_text(
             });
         if !clock_format(
             &written,
-            from_parts || from_clock || builtin(value, "AS_TIME", site).is_some(),
+            from_text || from_parts || from_clock || builtin(value, "AS_TIME", site).is_some(),
         ) {
             return Err(refuse(format!(
                 "the TIME format '{written}', which no recording shows"
@@ -1723,7 +1720,7 @@ pub(crate) fn current_time(
     })
 }
 
-/// TO_TIME and TRY_TO_TIME of text, without a format or with `HH24:MI` or `HH24MI`.
+/// TO_TIME and TRY_TO_TIME of text in the recorded clock formats.
 pub(crate) fn to_time(
     name: &str,
     arguments: &[Value],
@@ -1734,10 +1731,19 @@ pub(crate) fn to_time(
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let (text, format) = match arguments {
         [text] => (text, TimeFormat::Auto),
+        [text, mask] if mask.get("column").is_some() => {
+            return super::temporal::clock_format_column(
+                (text, mask),
+                name.starts_with("TRY_"),
+                construct,
+                site,
+            );
+        }
         [text, format] => match convert_expression(format, site)?.literal {
             Some(Literal::Text(format)) => match format.as_str() {
                 "HH24:MI" => (text, TimeFormat::HourMinute),
                 "HH24MI" => (text, TimeFormat::CompactHourMinute),
+                "HH12:MI AM" => (text, TimeFormat::HourMinutePeriod),
                 other => return Err(refuse(format!("{name} with the format '{other}'"))),
             },
             _ => return Err(refuse(format!("{name} with a format other than a literal"))),
@@ -1798,15 +1804,17 @@ pub(crate) fn to_time(
     let data_type = SnowflakeType::Time {
         precision: NANOSECOND_DIGITS,
     };
-    Ok(Emitted::new(
+    let sql = if format == TimeFormat::Auto && text.get("column").is_some() {
+        epoch_clock(&operand.sql, false, failure, site.context.log)
+    } else {
         text_to_time(
             &operand.sql,
             (format, NANOSECOND_DIGITS),
             failure,
             site.context.log,
-        ),
-        data_type,
-    ))
+        )
+    };
+    Ok(Emitted::new(sql, data_type))
 }
 
 /// DATE_FROM_PARTS(year, month, day) of rounded numbers, with overflowing parts carried.

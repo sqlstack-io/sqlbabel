@@ -440,11 +440,11 @@ failure = "loud"
 reason = "Text read as TIMESTAMP_TZ carries its offset, which a DuckDB instant does not keep, so its wall time, date and parts would be UTC's. The converted SQL holds such a value only where the text's offset is +00:00, Z or absent, and raises for any other offset rather than give a wrong wall time."
 
 [divergences.date_text_spelling]
-constructs = ["fn:TRY_TO_DATE", "fn:TO_DATE", "node:try_cast", "node:cast", "fn:TO_TIMESTAMP", "fn:TO_TIMESTAMP_NTZ", "fn:DATE", "fn:TRY_TO_TIMESTAMP", "fn:TRY_TO_TIMESTAMP_NTZ", "fn:TRY_TO_TIMESTAMP_TZ", "fn:TO_TIME", "fn:TRY_TO_TIME", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:in", "fn:TO_TIMESTAMP_TZ", "fn:TO_TIMESTAMP_LTZ", "fn:TRY_TO_TIMESTAMP_LTZ"]
+constructs = ["fn:TRY_TO_DATE", "fn:TO_DATE", "node:try_cast", "node:cast", "fn:TO_TIMESTAMP", "fn:TO_TIMESTAMP_NTZ", "fn:DATE", "fn:TRY_TO_TIMESTAMP", "fn:TRY_TO_TIMESTAMP_NTZ", "fn:TRY_TO_TIMESTAMP_TZ", "fn:TO_TIME", "fn:TIME", "fn:TRY_TO_TIME", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:in", "fn:TO_TIMESTAMP_TZ", "fn:TO_TIMESTAMP_LTZ", "fn:TRY_TO_TIMESTAMP_LTZ"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "TRY_TO_DATE and TRY_CAST to DATE return NULL in Snowflake for text it cannot read, but Snowflake's AUTO detection reads more spellings than the recordings show. The converted SQL returns NULL only for empty text, impossible values in recorded spellings, and the spellings recorded returning NULL; any other spelling raises rather than return NULL where Snowflake might return a date. With a literal format, recordings show Snowflake also reading unpadded fields and, for some formats, surrounding spaces, so only text spelled exactly in the format's digits and separators converts and other text raises. The failure is loud, never a wrong value. Non-TRY casts and TO_DATE, TO_TIMESTAMP and TO_TIMESTAMP_NTZ of text in a spelling no recording shows raise this divergence rather than claim Snowflake's error, since Snowflake may read the text. Text read as a TIME, by a cast, TO_TIME or TRY_TO_TIME, follows the same pattern with the time spellings recordings show."
+reason = "TRY_TO_DATE and TRY_CAST to DATE return NULL in Snowflake for text it cannot read, but Snowflake's AUTO detection reads more spellings than the recordings show. The converted SQL returns NULL only for empty text, impossible values in recorded spellings, and the spellings recorded returning NULL; any other spelling raises rather than return NULL where Snowflake might return a date. With a literal format, recordings show Snowflake also reading unpadded fields and, for some formats, surrounding spaces, so only text spelled exactly in the format's digits and separators converts and other text raises. The failure is loud, never a wrong value. Non-TRY casts and TO_DATE, TO_TIMESTAMP and TO_TIMESTAMP_NTZ of text in a spelling no recording shows raise this divergence rather than claim Snowflake's error, since Snowflake may read the text. Text read as a TIME, by a cast, TO_TIME, TIME or TRY_TO_TIME, follows the same pattern with the time spellings recordings show."
 
 [divergences.array_undefined_as_null]
 constructs = ["fn:ARRAY_CONSTRUCT", "node:array_func"]
@@ -609,11 +609,11 @@ failure = "value"
 reason = "CURRENT_DATE, CURRENT_TIMESTAMP and SYSDATE read the clock, so their values differ between Snowflake and DuckDB and between runs. The converted SQL reads DuckDB's clock in the session's time zone with the recorded types, and SYSDATE's in UTC; recordings prove only expressions whose result does not depend on the moment, such as comparisons with fixed past dates."
 
 [divergences.time_submicro]
-constructs = ["node:cast", "node:try_cast", "fn:TO_TIME", "fn:TRY_TO_TIME"]
+constructs = ["node:cast", "node:try_cast", "fn:TO_TIME", "fn:TIME", "fn:TRY_TO_TIME"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Recordings hold TIME values at microseconds. Direct casts of valid clock literals keep the requested precision in DuckDB TIME_NS. Text columns with a non-zero sub-microsecond part raise above precision six, and TO_TIME refuses such literals. The failure is loud, never a wrong value."
+reason = "Recordings hold TIME values at microseconds. Direct casts of valid clock literals keep the requested precision in DuckDB TIME_NS. Text columns with a non-zero sub-microsecond part raise above precision six, and TO_TIME and TIME refuse such literals. The failure is loud, never a wrong value."
 
 # ANY_VALUE is documented to return some value of its group, so another value of the same group is
 # as right as Snowflake's: a recorded case passes when the converted value is one of its group's.
