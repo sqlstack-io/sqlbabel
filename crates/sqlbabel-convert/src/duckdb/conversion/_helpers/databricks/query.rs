@@ -49,6 +49,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         fixture = Some((alias, columns));
     }
     let (from, mut input) = relation(select, fixture, log)?;
+    input.grouped = !field(select, "group_by").is_null();
     if let Some([key]) = field(select, "group_by")["expressions"]
         .as_array()
         .map(Vec::as_slice)
@@ -90,7 +91,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         }
         sql.push_str(&format!(" WHERE {filter}"));
     }
-    if !field(select, "group_by").is_null() {
+    if input.grouped {
         let group = understood(field(select, "group_by"), "group_by", &["expressions"])?;
         let keys = list(group, "expressions")
             .iter()

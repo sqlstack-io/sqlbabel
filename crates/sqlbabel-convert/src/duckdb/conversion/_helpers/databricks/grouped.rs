@@ -66,9 +66,10 @@ pub(super) fn filtered_sum(
     };
     let sql = format!("IF({condition}, `{item}`, NULL)");
     match ty {
-        DuckdbType::Signed { .. } if exact_integer_sum(input, &item) => {
-            Ok((format!("SUM({sql})"), DuckdbType::Hugeint))
-        }
+        DuckdbType::Signed { .. } if exact_integer_sum(input, &item) => Ok((
+            format!("CAST(SUM({sql}) AS DECIMAL(38,0))"),
+            DuckdbType::Hugeint,
+        )),
         DuckdbType::Double if finite(input, &item) => {
             let rows = gathered(sequence(input)?, &sql);
             let sum = statistic("list_sum", &format!("ARRAY_COMPACT({rows})"), ty)
@@ -245,15 +246,12 @@ pub(super) fn reduction(
             | "GEOMEAN"
             | "GEOMETRIC_MEAN"
             | "SKEWNESS"
-            | "KURTOSIS"
             | "KURTOSIS_POP"
             | "CORR"
             | "COVAR_POP"
             | "COVAR_SAMP"
             | "REGR_SXY"
             | "REGR_SLOPE"
-            | "REGR_INTERCEPT"
-            | "REGR_COUNT"
             | "REGR_R2"
             | "WEIGHTED_AVG"
             | "WAVG"
@@ -333,7 +331,7 @@ pub(super) fn reduction(
                 Double,
             )
         }
-        "SUM" | "AVG"
+        "SUM" | "AVG" | "DECIMAL_AVERAGE"
             if matches!(
                 ty,
                 DuckdbType::Decimal {
@@ -354,28 +352,33 @@ pub(super) fn reduction(
                     },
                 )));
             }
+            if matches!(name, "DECIMAL_AVERAGE") {
+                if numbers(input, sequence(input)?)?.len() >= DECIMAL_AVG_LIMIT {
+                    return Err(unsupported());
+                }
+                return Ok(Some((
+                    format!("CAST(BROUND(AVG({value}), {scale}) AS {})", ty.name()),
+                    ty,
+                )));
+            }
+            if input.grouped {
+                let factor = 10_u64.pow(u32::from(scale));
+                return Ok(Some((
+                    format!(
+                        "TRY_DIVIDE(CAST(SUM({value} * {factor}) AS DOUBLE), COUNT({value}) * {factor}D)"
+                    ),
+                    Double,
+                )));
+            }
             (
                 format!("TRY_DIVIDE(CAST(SUM({value}) AS DOUBLE), COUNT({value}))"),
                 Double,
             )
         }
-        "SUM" if matches!(ty, Signed { .. }) && exact_integer_sum(input, &item) => {
-            (format!("SUM({value})"), DuckdbType::Hugeint)
-        }
-        "DECIMAL_AVERAGE"
-            if matches!(
-                ty,
-                DuckdbType::Decimal {
-                    precision: 1..=18,
-                    ..
-                }
-            ) =>
-        {
-            if numbers(input, sequence(input)?)?.len() >= DECIMAL_AVG_LIMIT {
-                return Err(unsupported());
-            }
-            (format!("CAST(AVG({value}) AS {})", ty.name()), ty)
-        }
+        "SUM" if matches!(ty, Signed { .. }) && exact_integer_sum(input, &item) => (
+            format!("CAST(SUM({value}) AS DECIMAL(38,0))"),
+            DuckdbType::Hugeint,
+        ),
         "MIN" | "MAX" if finite(input, &item) => (format!("{name}({value})"), ty),
         "JSON_GROUP_ARRAY" if matches!(ty, Signed { .. }) && input.singleton_groups => {
             let rows = gathered(sequence(input)?, &value);
@@ -395,7 +398,7 @@ pub(super) fn reduction(
             let values = format!("ARRAY_COMPACT({rows})");
             let sql = match name {
                 "FAVG" | "FSUM" => compensated(name, &values),
-                "SKEWNESS" | "KURTOSIS" | "KURTOSIS_POP"
+                "SKEWNESS" | "KURTOSIS_POP"
                     if numbers(input, &item)?
                         .iter()
                         .flatten()
@@ -442,12 +445,6 @@ fn paired(
         || !finite(input, &x)
     {
         return Err(unsupported());
-    }
-    if matches!(name, "REGR_COUNT") {
-        return Ok((
-            format!("COUNT(`{y}`, `{x}`)"),
-            DuckdbType::Unsigned { bits: 32 },
-        ));
     }
     if !matches!(name, "REGR_AVGX" | "REGR_AVGY" | "REGR_SXX" | "REGR_SYY") {
         if numbers(input, y)?
