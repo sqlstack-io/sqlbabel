@@ -525,11 +525,11 @@ failure = "loud"
 reason = "Snowflake adds FLOAT values in an order DuckDB does not share: recordings show 0.1 + 0.2 + 0.3 as 0.6 and 1e16 + 1 - 1e16 as 0, neither in input order nor exactly. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, and raises otherwise. The failure is loud, never a wrong value."
 
 [divergences.correlation_range]
-constructs = ["fn:CORR", "fn:REGR_R2"]
+constructs = ["fn:CORR", "fn:REGR_R2", "fn:REGR_SXX", "fn:REGR_SXY", "fn:REGR_SYY", "fn:REGR_SLOPE", "fn:REGR_INTERCEPT"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "CORR and REGR_R2 require exact pair moments. For two or more complete pairs, DuckDB raises unless both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216."
+reason = "Correlation and regression moments require exact sums. For two or more complete pairs, DuckDB raises unless both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216."
 
 [divergences.extreme_key_ties]
 constructs = ["fn:MAX_BY", "fn:MIN_BY", "node:min", "node:max", "fn:MIN", "fn:MAX"]

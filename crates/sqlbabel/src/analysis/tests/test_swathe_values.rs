@@ -103,6 +103,27 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("1.0"),
         },
         FirstValueTestCase {
+            description: "a regression sum checks the unrounded dependent coordinate",
+            sql: "SELECT REGR_SXY(column1,column2) AS r FROM VALUES
+                (1.000000000000000001,1),(1.000000000000000002,2)",
+            expected_outcome: Err("correlation_range"),
+        },
+        FirstValueTestCase {
+            description: "a single complete pair has zero centered sum",
+            sql: "SELECT REGR_SYY(column1,column2) AS r FROM VALUES (1.01,1),(2,NULL)",
+            expected_outcome: Ok("0.0"),
+        },
+        FirstValueTestCase {
+            description: "an incomplete pair does not move the intercept",
+            sql: "SELECT REGR_INTERCEPT(column1,column2) AS r FROM VALUES (5,1),(11,4),(30,NULL)",
+            expected_outcome: Ok("3.0"),
+        },
+        FirstValueTestCase {
+            description: "a fractional predictor lacks a recorded rounding rule",
+            sql: "SELECT REGR_SLOPE(column1,column2) AS r FROM VALUES (5,1.25),(11,4.5)",
+            expected_outcome: Err("whole NUMBER x coordinate"),
+        },
+        FirstValueTestCase {
             description: "a running average counts only rows in its frame",
             sql: "SELECT AVG(column1::FLOAT) OVER (ORDER BY column1 ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS a FROM VALUES (1),(2),(4) ORDER BY column1 DESC",
             expected_outcome: Ok("3.0"),

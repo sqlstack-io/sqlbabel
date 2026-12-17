@@ -504,7 +504,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: REGRESSION_PAIR,
         constructs: REGRESSION_CONSTRUCTS,
-        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), compute coordinate means using order-independent sums under float_sum_order, or compute CORR and its square REGR_R2 with exact pair moments under correlation_range. No DISTINCT.",
+        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), compute coordinate means using order-independent sums under float_sum_order, or compute CORR, REGR_R2, centered sums, slope and intercept with exact pair sums under correlation_range. The centered sums, slope and intercept require whole NUMBER x coordinates. No DISTINCT.",
         failures: &[],
     },
     RuleSpec {
@@ -1013,7 +1013,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:APPROXIMATE_SIMILARITY",
             "fn:APPROXIMATE_JACCARD_INDEX",
         ],
-        conditions: "APPROXIMATE_SIMILARITY of MINHASH(100, ...) over non-null whole numbers and text, grouped or partitioned, optionally combined. Compare equal or disjoint nonempty sets. Raise on partial overlap or insufficient states. No sketch bytes leave the query.",
+        conditions: "APPROXIMATE_SIMILARITY of MINHASH(100, ...) over non-null whole numbers and text, grouped or partitioned, optionally combined. Compare equal or disjoint nonempty sets. Raise on partial overlap or insufficient states. Nullable MINHASH inputs refuse because the estimate depends on Snowflake’s hash functions. No sketch bytes leave the query.",
         failures: &[],
     },
     RuleSpec {

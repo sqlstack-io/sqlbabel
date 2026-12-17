@@ -560,6 +560,10 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         {
             least_greatest(&name, parts, &construct, site)
         }
+        ("MINHASH", _) => Err(outside_conditions(
+            construct,
+            "MINHASH requires a supported similarity reader and non-null inputs; nullable tuples need Snowflake's hash functions".to_owned(),
+        )),
         _ => Err(missing(construct, format!("no rule converts fn:{name}"))),
     }
 }

@@ -368,9 +368,9 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 #### `correlation_range`
 
-**CORR and REGR_R2 require exact pair moments.** Allowed by default.
+**Correlation and regression require exact pair sums.** Allowed by default.
 
-- **What differs:** DuckDB raises an error when rounding the sums could change the correlation.
+- **What differs:** DuckDB raises an error when rounding the sums could change CORR, REGR_R2, REGR_SXX, REGR_SXY, REGR_SYY, REGR_SLOPE or REGR_INTERCEPT.
 - **Fine when:** There are fewer than two complete pairs, or both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216.
 - **Wrong when:** For other pairs, DuckDB raises an error where Snowflake can return a value, never a different value.
 

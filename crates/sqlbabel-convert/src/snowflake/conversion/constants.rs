@@ -867,6 +867,11 @@ pub(crate) const REGRESSION_CONSTRUCTS: &[&str] = &[
     "fn:REGR_AVGY",
     "fn:CORR",
     "fn:REGR_R2",
+    "fn:REGR_SXX",
+    "fn:REGR_SXY",
+    "fn:REGR_SYY",
+    "fn:REGR_SLOPE",
+    "fn:REGR_INTERCEPT",
 ];
 pub(crate) const REGR_COUNT: &str = "REGR_COUNT";
 pub(crate) const REGR_R2: &str = "REGR_R2";

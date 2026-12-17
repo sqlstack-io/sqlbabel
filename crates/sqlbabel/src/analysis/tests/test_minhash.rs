@@ -31,7 +31,7 @@ fn given_minhash_states_when_comparing_sets_then_only_endpoints_are_returned() {
         BuiltFirstValueTestCase {
             description: "a nullable tuple cannot prove equality",
             sql: query.replace("('b',1)", "('b',NULL)"),
-            expected_outcome: Err("MINHASH"),
+            expected_outcome: Err("nullable tuples need Snowflake's hash functions"),
         },
     ];
     for test_case in test_cases {
