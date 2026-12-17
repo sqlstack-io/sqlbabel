@@ -16,6 +16,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) text_values: Vec<(String, Vec<String>)>,
     /// Numeric literal columns in row order, including nulls so binary calls stay aligned.
     pub(crate) numeric_values: Vec<(String, Vec<Option<f64>>)>,
+    /// List columns whose non-null rows all supply an initial reduction value.
+    pub(crate) nonempty_lists: Vec<String>,
     /// Ordered field names and types must agree across all branches, even for null records.
     pub(crate) records: Vec<(String, Vec<(String, DuckdbType)>)>,
 }

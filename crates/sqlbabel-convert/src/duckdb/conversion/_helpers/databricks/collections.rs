@@ -68,6 +68,55 @@ fn sorted(name: &str, sql: &str, args: &[Scalar]) -> Result<String, Refusal> {
     }
 }
 
+/// SEQUENCE is inclusive and rejects a step pointing away from its endpoint.
+fn series(name: &str, args: &[Scalar]) -> Result<Scalar, Refusal> {
+    let invalid = || {
+        outside(
+            name,
+            "expected one to three signed integer arguments".to_owned(),
+        )
+    };
+    if !args
+        .iter()
+        .all(|(_, ty)| matches!(ty, DuckdbType::Signed { .. }))
+    {
+        return Err(invalid());
+    }
+    let (start, end, step) = match args {
+        [(end, _)] => ("0L", end.as_str(), "1L"),
+        [(start, _), (end, _)] => (start.as_str(), end.as_str(), "1L"),
+        [(start, _), (end, _), (step, DuckdbType::INTEGER)] => {
+            (start.as_str(), end.as_str(), step.as_str())
+        }
+        _ => return Err(invalid()),
+    };
+    let (up, down, last) = if matches!(name, "range") {
+        (
+            "<",
+            ">",
+            format!("CAST({end} AS BIGINT) - IF({step} > 0, 1L, -1L)"),
+        )
+    } else {
+        ("<=", ">=", format!("CAST({end} AS BIGINT)"))
+    };
+    let sql = format!(
+        "CASE WHEN {start} IS NULL OR {end} IS NULL OR {step} IS NULL THEN NULL WHEN ({step} > 0 AND {start} {up} {end}) OR ({step} < 0 AND {start} {down} {end}) THEN SEQUENCE(CAST({start} AS BIGINT), {last}, CAST({step} AS BIGINT)) ELSE ARRAY() END"
+    );
+    Ok((sql, DuckdbType::list_of(DuckdbType::BIGINT)))
+}
+
+/// Keep the inputs outside the lambdas so a column named like a parameter cannot be captured.
+fn select(sql: &str, other: &str, mask: bool) -> String {
+    let selected = if mask {
+        "TRANSFORM(FILTER(ZIP_WITH(p.items, p.indices, (v, keep) -> NAMED_STRUCT('v', v, 'keep', keep)), x -> x.keep), x -> x.v)"
+    } else {
+        "TRANSFORM(p.indices, i -> IF(i > 0, GET(p.items, i - 1), NULL))"
+    };
+    format!(
+        "GET(TRANSFORM(ARRAY(NAMED_STRUCT('items', {sql}, 'indices', {other})), p -> CASE WHEN p.items IS NULL OR p.indices IS NULL THEN NULL WHEN EXISTS(p.indices, i -> i IS NULL) THEN RAISE_ERROR('NULL list index') ELSE {selected} END), 0)"
+    )
+}
+
 pub(super) fn collection_call(
     name: &str,
     args: &[Scalar],
@@ -78,6 +127,10 @@ pub(super) fn collection_call(
     let Some((first, ty)) = args.first() else {
         return Ok(None);
     };
+    if matches!(name, "range" | "generate_series") {
+        let _rule = log.rule(LIST_RULE);
+        return series(name, args).map(Some);
+    }
     if matches!(name, "list_value" | "list_pack" | "unpivot_list")
         && args.iter().all(|(_, t)| t == ty || *t == Null)
         && !matches!(ty, List(_) | Null)
@@ -100,6 +153,12 @@ pub(super) fn collection_call(
     let element = element_type(ty)?;
     let _rule = log.rule(LIST_RULE);
     let body = match (name, rest) {
+        ("list_select", [(indices, List(t))]) if t.get() == DuckdbType::INTEGER => {
+            select(sql, indices, false)
+        }
+        ("list_where", [(mask, List(t))]) if t.get() == DuckdbType::Boolean => {
+            select(sql, mask, true)
+        }
         ("list_reverse" | "array_reverse", []) => format!("REVERSE({sql})"),
         ("array_pop_back", []) => format!("SLICE({sql}, 1, GREATEST(0, ARRAY_SIZE({sql}) - 1))"),
         ("array_pop_front", []) => format!("SLICE({sql}, 2, ARRAY_SIZE({sql}))"),

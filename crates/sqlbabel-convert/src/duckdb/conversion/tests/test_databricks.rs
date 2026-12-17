@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "lambda positions start at one and widen integer arithmetic",
+            query: "SELECT [v - pos FOR v, pos IN [3, 7]] AS r",
+            expected_sql: "SELECT TRANSFORM(CAST(ARRAY(CAST('3' AS INT), CAST('7' AS INT)) AS ARRAY<INT>), (x, i) -> x - (i + 1L)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "an unseeded fold starts with the first element and consumes only the tail",
+            query: "WITH t AS (SELECT NULL::INTEGER[] AS xs) SELECT list_reduce(xs, lambda total, v: total - v) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(NULL AS ARRAY<INT>) AS `xs`) SELECT AGGREGATE(SLICE(`xs`, 2, ARRAY_SIZE(`xs`)), `xs`[0], (a, b) -> a - b) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a null exponent does not shift the following row's reciprocal",
             query: "WITH t AS (SELECT 3 AS x, NULL::INT AS y UNION ALL SELECT 4 AS x, -1 AS y) SELECT x ^ y AS p FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `x`, CAST(NULL AS INT) AS `y` UNION ALL SELECT CAST('4' AS INT) AS `x`, CAST('-1' AS INT) AS `y`) SELECT CASE WHEN CAST(`x` AS DOUBLE) = CAST('4.0' AS DOUBLE) AND CAST(`y` AS DOUBLE) = CAST('-1.0' AS DOUBLE) THEN CAST('0.25' AS DOUBLE) ELSE CAST(NULL AS DOUBLE) END AS `p` FROM `t`",
@@ -210,6 +220,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "one empty row leaves an unseeded fold without a first element",
+            query: "WITH t AS (SELECT [3] AS xs UNION ALL SELECT []::INTEGER[] AS xs) SELECT list_reduce(xs, lambda a,b: a+b) AS r FROM t",
+            expected_reason: "an unseeded reduction needs a nonempty list",
+        },
+        RefuseTestCase {
+            description: "a lambda must not capture an unrelated outer column as its position",
+            query: "WITH t AS (SELECT 7 AS i) SELECT list_transform([1], lambda v, pos: v + i) AS r FROM t",
+            expected_reason: "expected a numeric list and a binary expression over its parameters",
+        },
         RefuseTestCase {
             description: "equality cannot separate both signs of zero in one column",
             query: "WITH t AS (SELECT '-0'::DOUBLE AS x UNION ALL SELECT '0'::DOUBLE AS x) SELECT signbit(x) AS s FROM t",

@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
 use crate::duckdb::conversion::_helpers::databricks::collections::collection_call;
 use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
+use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
 use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
@@ -29,14 +30,7 @@ fn literal_scale(name: &str, arg: &Value) -> Result<u8, Refusal> {
         .map_err(|_| refused_function(name, "expected a nonnegative literal scale".to_owned()))
 }
 
-pub(super) fn call(
-    payload: &Value,
-    columns: &Input,
-    log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    use DuckdbType::{
-        Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz, Varchar,
-    };
+fn scalar(payload: &Value) -> Result<(String, &[Value]), Refusal> {
     let fields = understood(payload, "function", &["name", "args", "set_quantifier"])?;
     let name = field(fields, "name")
         .as_str()
@@ -51,7 +45,23 @@ pub(super) fn call(
             "expected an ordinary scalar call".to_owned(),
         ));
     }
-    let raw = list(fields, "args");
+    Ok((name, list(fields, "args")))
+}
+
+pub(super) fn call(
+    payload: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{
+        Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz, Varchar,
+    };
+    let (name, raw) = scalar(payload)?;
+    if let [_, lambda, ..] = raw
+        && lambda.get("lambda").is_some()
+    {
+        return lambda_call(&name, raw, columns, log);
+    }
     if name.starts_with("json")
         && let [doc, rest @ ..] = raw
         && doc.get("column").is_some()

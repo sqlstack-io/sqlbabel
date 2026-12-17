@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::functions::call;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
+use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
@@ -123,6 +124,7 @@ pub(super) fn expression(
             )
         }
         "array_slice" | "operator" | "like" | "glob" => text_operator(kind, payload, columns, log),
+        "comprehension" => comprehension(payload, columns, log),
         "array" => array(payload, None, columns, log),
         "subscript" => subscript(payload, columns, log),
         "interval" => {
@@ -334,8 +336,12 @@ fn cast(
     }
     if let Some(literal) = value.get("literal") {
         let fields = understood(literal, "literal", &["literal_type", "value"])?;
-        if field(fields, "literal_type").as_str() == Some("string")
-            && let Some(text) = field(fields, "value").as_str()
+        let kind = field(fields, "literal_type").as_str();
+        if let Some(text) = field(fields, "value").as_str()
+            && (kind == Some("string")
+                || (target == DuckdbType::Double
+                    && kind == Some("number")
+                    && text.contains(['e', 'E'])))
             && let Some(sql) = typed_text(text, target)
         {
             return Ok((sql, target));
