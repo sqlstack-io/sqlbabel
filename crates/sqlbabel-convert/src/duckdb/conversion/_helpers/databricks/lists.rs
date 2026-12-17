@@ -48,6 +48,7 @@ pub(super) fn array(
         ));
     }
     let mut element = target.map(element_type).transpose()?;
+    let mut text_source = None;
     let mut cells: Vec<String> = Vec::new();
     for item in items {
         let (sql, ty) = expression(item, input, log)?;
@@ -56,9 +57,20 @@ pub(super) fn array(
             continue;
         }
         let expected = *element.get_or_insert(ty);
+        if expected == DuckdbType::Varchar && *text_source.get_or_insert(ty) != ty {
+            return Err(outside(
+                "array",
+                "mixed list elements need a common type".to_owned(),
+            ));
+        }
         if ty == expected {
             cells.push(sql);
-        } else if target.is_some() && matches!(expected, DuckdbType::Double | DuckdbType::BIGINT) {
+        } else if target.is_some()
+            && matches!(
+                expected,
+                DuckdbType::Double | DuckdbType::BIGINT | DuckdbType::Varchar
+            )
+        {
             cells.push(format!("CAST({sql} AS {})", cast_type(ty, expected)?));
         } else {
             return Err(outside(

@@ -83,6 +83,14 @@ fn converted(name: &str, values: &[String], target: DuckdbType, spelling: &str) 
                 "true" | "false" | "t" | "f" | "1" | "0"
             )
         }),
+        DuckdbType::List(element) if element.get() == DuckdbType::INTEGER => {
+            for text in values {
+                if serde_json::from_str::<Vec<i32>>(text).is_err() {
+                    return None;
+                }
+            }
+            return Some(format!("FROM_JSON(`{name}`, 'ARRAY<INT>')"));
+        }
         Blob | Date | Double | Timestamp | TimestampTz => {
             if values.is_empty() {
                 return Some(format!("CAST(`{name}` AS {spelling})"));
