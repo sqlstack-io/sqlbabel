@@ -7,6 +7,7 @@ pub(crate) mod collections;
 pub(crate) mod expressions;
 pub(crate) mod functions;
 pub(crate) mod grouped;
+pub(crate) mod inline_text;
 pub(crate) mod json;
 pub(crate) mod json_pairs;
 pub(crate) mod lambdas;

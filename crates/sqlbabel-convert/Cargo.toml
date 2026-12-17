@@ -21,7 +21,10 @@ rust-version.workspace = true
 [features]
 default = []
 bigquery = ["sqlbabel-parse/bigquery", "sqlbabel-semantics/duckdb"]
-duckdb = ["sqlbabel-parse/bigquery", "sqlbabel-parse/duckdb"]
+duckdb = [
+  "sqlbabel-parse/bigquery", "sqlbabel-parse/duckdb", "dep:percent-encoding", "dep:strsim",
+  "dep:unicode-case-mapping", "dep:unicode-normalization", "dep:unicode-segmentation",
+]
 # Databricks refusals name casts with the classifier's type names, which sqlbabel-diagnostics keeps
 # under its `snowflake` feature; that feature adds no dependency.
 databricks = ["sqlbabel-diagnostics/snowflake", "sqlbabel-parse/databricks"]
@@ -40,6 +43,7 @@ snowflake = [
 ]
 
 [dependencies]
+percent-encoding = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 sqlbabel-diagnostics.workspace = true
@@ -49,6 +53,10 @@ sqlbabel-policy.workspace = true
 sqlbabel-semantics.workspace = true
 sqlbabel-syntax.workspace = true
 sqlbabel-tokenize.workspace = true
+strsim = { workspace = true, optional = true }
+unicode-case-mapping = { workspace = true, optional = true }
+unicode-normalization = { workspace = true, optional = true }
+unicode-segmentation = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The tests run the Snowflake, Databricks, PostgreSQL, SQLite, BigQuery and ClickHouse rules and pipelines, and bind what

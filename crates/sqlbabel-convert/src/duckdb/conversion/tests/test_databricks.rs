@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "reverse splits CRLF only in an all-ASCII value",
+            query: "SELECT reverse('a\r\n') AS a, reverse('é\r\n') AS b",
+            expected_sql: "SELECT CASE 'a\r\n' WHEN 'a\r\n' THEN '\n\ra' END AS `a`, CASE 'é\r\n' WHEN 'é\r\n' THEN '\r\né' END AS `b`",
+        },
+        ConvertTestCase {
+            description: "reverse keeps the combining accent attached and edit distance counts bytes",
+            query: "SELECT reverse('e\u{301}x') AS r, levenshtein('🐦', 'a') AS d, upper('ß') AS s",
+            expected_sql: "SELECT CASE 'e\u{301}x' WHEN 'e\u{301}x' THEN 'xe\u{301}' END AS `r`, CASE '🐦' WHEN '🐦' THEN CASE 'a' WHEN 'a' THEN 4L ELSE CAST(NULL AS BIGINT) END END AS `d`, CASE 'ß' WHEN 'ß' THEN 'ẞ' END AS `s`",
+        },
+        ConvertTestCase {
             description: "a last-bit difference in an exponential cannot flip a comparison",
             query: "WITH t AS (SELECT 1 AS x, '2.718281828459045'::DOUBLE AS y) SELECT exp(x) = y AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x`, CAST('2.718281828459045' AS DOUBLE) AS `y`) SELECT (IF(`x` IS NULL OR (EXP(CAST(`x` AS DOUBLE))) = CASE WHEN CAST(`x` AS DOUBLE) = CAST('1.0' AS DOUBLE) THEN CAST('2.718281828459045' AS DOUBLE) END, EXP(CAST(`x` AS DOUBLE)), RAISE_ERROR('Math result differs from DuckDB')) = `y`) AS `r` FROM `t`",
@@ -676,14 +686,24 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no exact Databricks arithmetic",
         },
         RefuseTestCase {
-            description: "DuckDB reverses graphemes rather than code points",
-            query: "SELECT reverse('e\u{301}x') AS r",
+            description: "a computed string may contain graphemes spanning multiple code points",
+            query: "SELECT reverse(concat('e', '\u{301}x')) AS r",
             expected_reason: "no Databricks rule for these arguments to reverse",
         },
         RefuseTestCase {
-            description: "DuckDB counts edits on UTF-8 bytes",
-            query: "SELECT levenshtein('🐦', 'a') AS r",
+            description: "computed values do not establish a closed set of byte strings",
+            query: "SELECT levenshtein(repeat('🐦', 2), 'a') AS r",
             expected_reason: "no Databricks rule for these arguments to levenshtein",
+        },
+        RefuseTestCase {
+            description: "hamming compares byte lengths, even for one character on each side",
+            query: "SELECT hamming('é', 'a') AS r",
+            expected_reason: "no Databricks rule for these arguments to hamming",
+        },
+        RefuseTestCase {
+            description: "jaccard rejects an empty operand",
+            query: "SELECT jaccard('a', '') AS r",
+            expected_reason: "no Databricks rule for these arguments to jaccard",
         },
         RefuseTestCase {
             description: "reject an impossible calendar date",
