@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.103.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.102.0...v0.103.0) (2026-12-17)
+
+
+### Features
+
+* **databricks:** translate guarded DuckDB expressions, time buckets and grouped statistics ([#797](https://github.com/sqlstack-io/sqlbabel/issues/797)) ([781becf](https://github.com/sqlstack-io/sqlbabel/commit/781becff6a41955ecd14d79bee596dabb4bb2936))
+* **snowflake:** translate bounded spatial, sketch and numeric expressions ([#796](https://github.com/sqlstack-io/sqlbabel/issues/796)) ([c94fc1b](https://github.com/sqlstack-io/sqlbabel/commit/c94fc1bdc03c644bda9ce114741c4a29bd499991))
+
 ## [0.102.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.101.0...v0.102.0) (2026-12-17)
 
 
