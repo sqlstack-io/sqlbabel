@@ -7,6 +7,26 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "group by all excludes aggregate outputs",
+            query: "WITH t AS (SELECT 1 AS k) SELECT k, count(*) AS n FROM t GROUP BY ALL",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `k`) SELECT `k` AS `k`, COUNT(*) AS `n` FROM `t` GROUP BY `k`",
+        },
+        ConvertTestCase {
+            description: "distinct on uses the final ordering to pick the first row per key",
+            query: "WITH t AS (SELECT 1 AS k, 2 AS i UNION ALL SELECT 1 AS k, 3 AS i) SELECT DISTINCT ON (k) k, i FROM t ORDER BY i DESC NULLS LAST",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `k`, CAST('2' AS INT) AS `i` UNION ALL SELECT CAST('1' AS INT) AS `k`, CAST('3' AS INT) AS `i`) SELECT `k` AS `k`, `i` AS `i` FROM `t` QUALIFY ROW_NUMBER() OVER (PARTITION BY `k` ORDER BY `i` DESC NULLS LAST) = 1 ORDER BY `i` DESC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "excluded and renamed columns keep input order",
+            query: "WITH t AS (SELECT 1 AS x, 2 AS y, 3 AS z) SELECT t.* EXCLUDE (y) RENAME (z AS a) FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x`, CAST('2' AS INT) AS `y`, CAST('3' AS INT) AS `z`) SELECT `x` AS `x`, `z` AS `a` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "unpacked columns follow the input rather than alphabetical order",
+            query: "WITH t AS (SELECT 1 AS x2, 2 AS y, 3 AS x1) SELECT coalesce(UNPACK(COLUMNS('x'))) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x2`, CAST('2' AS INT) AS `y`, CAST('3' AS INT) AS `x1`) SELECT COALESCE(`x2`, `x1`) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "recursion keeps the seed when the first test is false",
             query: "WITH RECURSIVE seq(i) AS (SELECT 7 UNION ALL SELECT i+1 FROM seq WHERE i < 2) SELECT i FROM seq",
             expected_sql: "WITH `seq` AS (SELECT CAST(id + 7L AS INT) AS `i` FROM RANGE(1)) SELECT `i` AS `i` FROM `seq`",
@@ -450,6 +470,26 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a nearest join cannot choose between equally distant rows",
+            query: "WITH t AS (SELECT 1 AS i, 3::BIGINT AS x, 2::BIGINT AS y UNION ALL SELECT 2 AS i, 5::BIGINT AS x, 4::BIGINT AS y) SELECT a.i AS l, b.i AS r FROM t a JOIN t b NEAREST 1 BY DISTANCE abs(a.x - b.y)",
+            expected_reason: "unique nearest row",
+        },
+        RefuseTestCase {
+            description: "distinct on refuses tied ordering keys",
+            query: "WITH t AS (SELECT 1 AS k, 2 AS i UNION ALL SELECT 1 AS k, 3 AS i) SELECT DISTINCT ON (k) k, i FROM t ORDER BY k",
+            expected_reason: "unique input key",
+        },
+        RefuseTestCase {
+            description: "a column pattern cannot quote past the full match anchor",
+            query: "WITH t AS (SELECT 'a' AS x, '\\Qa' AS p) SELECT regexp_full_match(x, p) AS r FROM t",
+            expected_reason: "shared nonempty literal pattern",
+        },
+        RefuseTestCase {
+            description: "a qualified star cannot read a hidden relation",
+            query: "WITH t AS (SELECT 1 AS x, 2 AS y) SELECT t.* EXCLUDE (x) FROM t AS u",
+            expected_reason: "visible input columns",
+        },
         RefuseTestCase {
             description: "DuckDB can reorder equal values in a long grade",
             query: "SELECT list_grade_up([0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1]) AS r",

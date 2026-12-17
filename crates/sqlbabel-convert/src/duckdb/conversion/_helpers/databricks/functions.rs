@@ -109,6 +109,14 @@ fn conditional(
     sql: &str,
 ) -> Result<(String, DuckdbType), Refusal> {
     match (name, args) {
+        ("coalesce", _)
+            if args.iter().any(|(_, ty)| *ty == DuckdbType::BIGINT)
+                && args
+                    .iter()
+                    .all(|(_, ty)| matches!(*ty, DuckdbType::INTEGER | DuckdbType::BIGINT)) =>
+        {
+            Ok((format!("COALESCE({sql})"), DuckdbType::BIGINT))
+        }
         ("coalesce", [(_, ty), ..]) | ("ifnull" | "nullif", [(_, ty), _])
             if *ty != DuckdbType::Interval && args.iter().all(|(_, other)| other == ty) =>
         {

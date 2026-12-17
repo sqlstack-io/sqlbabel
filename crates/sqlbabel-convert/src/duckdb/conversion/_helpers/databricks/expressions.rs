@@ -325,6 +325,49 @@ fn predicate(
     let logic = matches!(kind, "and" | "or");
     let _rule = log.rule(if logic { LOGIC_RULE } else { COMPARISON_RULE });
     let fields = understood(payload, kind, &["left", "right"])?;
+    if !logic && let Some(payload) = field(fields, "left").get("collation") {
+        let collate = understood(payload, "collation", &["this", "collation"])?;
+        let invalid = || {
+            outside(
+                "collation",
+                "expected NOCASE on text with shared lowercase mappings".to_owned(),
+            )
+        };
+        if !field(collate, "collation")
+            .as_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case("nocase"))
+        {
+            return Err(invalid());
+        }
+        let lower = |node: &Value| {
+            let (key, ty) = column(&node["column"], &columns.columns)?;
+            let (_, values) = columns
+                .text_values
+                .iter()
+                .find(|(k, _)| *k == key)
+                .ok_or_else(invalid)?;
+            if ty != DuckdbType::Varchar
+                || values
+                    .iter()
+                    .flat_map(|s| s.chars())
+                    .any(|c| !matches!(c, '\0'..='\u{ff}' | '\u{1f300}'..='\u{1faff}'))
+            {
+                return Err(invalid());
+            }
+            Ok(format!("LOWER(`{key}`)"))
+        };
+        let left = lower(field(collate, "this"))?;
+        let right = lower(field(fields, "right"))?;
+        let sql = format!("({left} {operator} {right})");
+        return Ok((
+            if matches!(kind, "null_safe_neq") {
+                format!("(NOT {sql})")
+            } else {
+                sql
+            },
+            DuckdbType::Boolean,
+        ));
+    }
     let bound = &field(fields, "right")["literal"];
     if let Some(call) = field(fields, "left").get("function")
         && matches!(bound["literal_type"].as_str(), Some("number"))

@@ -114,6 +114,29 @@ pub(super) fn regex_call(
     if ty != Varchar {
         return Err(invalid());
     }
+    if matches!(name, "regexp_full_match")
+        && rest.is_empty()
+        && let Some(node) = pattern.get("column")
+    {
+        let (key, ty) = column(node, &input.columns)?;
+        let Some((_, values)) = input.text_values.iter().find(|(k, _)| *k == key) else {
+            return Err(invalid());
+        };
+        if ty != Varchar
+            || values
+                .iter()
+                .flat_map(|s| s.split('|'))
+                .any(|part| part.contains(['(', ')', ':']) || common(part).is_none())
+        {
+            return Err(invalid());
+        }
+        let start = string_literal(r"(?d)\A(?:");
+        let end = string_literal(r")\z");
+        return Ok((
+            format!("({sql} RLIKE CONCAT({start}, `{key}`, {end}))"),
+            Boolean,
+        ));
+    }
     let mut body = common(literal(pattern)?).ok_or_else(invalid)?;
     let groups = regex_groups(&body).ok_or_else(invalid)?;
     let (index, options) = match (name, rest) {

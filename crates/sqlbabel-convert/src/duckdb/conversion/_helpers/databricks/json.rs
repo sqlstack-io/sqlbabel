@@ -86,6 +86,23 @@ pub(super) fn create_json(
             }
             format!("TO_JSON({}, MAP('ignoreNullFields', 'false'))", record.sql)
         }
+        ("json_object", [key, value]) if key.get("column").is_some() => {
+            let (key, Varchar) = column(&key["column"], &input.columns)? else {
+                return Err(invalid());
+            };
+            let (sql, Signed { .. }) = expression(value, input, log)? else {
+                return Err(invalid());
+            };
+            let (_, texts) = input
+                .text_values
+                .iter()
+                .find(|(k, _)| *k == key)
+                .ok_or_else(invalid)?;
+            if texts.iter().any(|s| s.chars().any(char::is_control)) {
+                return Err(invalid());
+            }
+            format!("TO_JSON(MAP(`{key}`, {sql}))")
+        }
         ("json_object", [_, _, ..]) if args.len().is_multiple_of(2) => {
             let mut pairs: Vec<String> = Vec::new();
             for [field, value] in args.as_chunks::<2>().0 {

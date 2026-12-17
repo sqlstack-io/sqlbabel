@@ -73,6 +73,85 @@ pub(super) fn key(item: &Value, input: &Input) -> Result<String, Refusal> {
     Ok(format!("`{name}`"))
 }
 
+pub(super) fn grouping(
+    node: &Value,
+    items: &[Value],
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let group = understood(node, "group_by", &["expressions", "all"])?;
+    let invalid = || {
+        outside(
+            "group_by",
+            "expected grouping columns or simple grouping sets".to_owned(),
+        )
+    };
+    let keys = list(group, "expressions");
+    if flag(group, "all") {
+        let mut columns: Vec<String> = Vec::new();
+        for item in items {
+            if item.get("column").is_some() {
+                columns.push(key(item, input)?);
+            } else if !matches!(scalar(&item["alias"]["this"]["function"]), Ok((op, _)) if op == "count")
+            {
+                return Err(invalid());
+            }
+        }
+        if !keys.is_empty() || columns.is_empty() {
+            return Err(invalid());
+        }
+        return Ok(columns.join(", "));
+    }
+    if let [item] = keys
+        && let Some(sets) = item.get("grouping_sets")
+    {
+        let fields = understood(sets, "grouping_sets", &["expressions"])?;
+        let mut groups: Vec<String> = Vec::new();
+        for set in list(fields, "expressions") {
+            if let Some(tuple) = set.get("tuple") {
+                understood(tuple, "tuple", &[])?;
+                groups.push("()".to_owned());
+                continue;
+            }
+            let paren = understood(&set["paren"], "paren", &["this"])?;
+            let term = field(paren, "this");
+            let fields = understood(&term["column"], "column", &["name"])?;
+            let alias = identifier(field(fields, "name"))?;
+            let value = if input
+                .columns
+                .iter()
+                .any(|(k, _)| k.eq_ignore_ascii_case(&alias))
+            {
+                key(term, input)?
+            } else {
+                let item = items
+                    .iter()
+                    .find(|x| x["alias"]["alias"]["name"].as_str() == Some(&alias))
+                    .ok_or_else(invalid)?;
+                let predicate = &item["alias"]["this"];
+                if !matches!(node_kind(predicate), Some(("gt" | "lt" | "eq", p)) if p["left"].get("column").is_some() && p["right"].get("literal").is_some())
+                {
+                    return Err(invalid());
+                }
+                expression(predicate, input, log)?.0
+            };
+            groups.push(format!("({value})"));
+        }
+        if groups.is_empty() {
+            return Err(invalid());
+        }
+        return Ok(format!("GROUPING SETS ({})", groups.join(", ")));
+    }
+    if keys.is_empty() {
+        return Err(invalid());
+    }
+    Ok(keys
+        .iter()
+        .map(|item| key(item, input))
+        .collect::<Result<Vec<_>, _>>()?
+        .join(", "))
+}
+
 pub(super) fn projection(
     node: &Value,
     input: &Input,
