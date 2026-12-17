@@ -4,17 +4,208 @@ use crate::helpers::{
 use crate::test_types::{ChainValueTestCase, RunErrorTestCase, ValueTestCase};
 
 #[test]
-fn given_a_missing_separator_when_wrapped_in_geography_then_refuse_the_unsupported_reader() {
-    let test_cases = [ValueTestCase {
-        description: "a geography wrapper must not return a normalized planar point",
-        sql: "SELECT ST_ASWKT(TO_GEOGRAPHY(TO_GEOMETRY('POINT(1-2)',4326))) AS r",
-        expected_value: "SBL0003",
-    }];
+fn given_h3_cells_when_reading_digits_then_respect_pentagon_and_resolution_boundaries() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a pentagon has no first nonzero digit one",
+            sql: "SELECT H3_IS_VALID_CELL('81087ffffffffff')::VARCHAR AS r",
+            expected_value: "false",
+        },
+        ChainValueTestCase {
+            description: "a pentagon's six children include just one pentagon",
+            sql: "SELECT ARRAY_SIZE(H3_CELL_TO_CHILDREN_STRING('8009FFFFFFFFFFF',2))::VARCHAR AS r",
+            expected_value: "41",
+        },
+        ChainValueTestCase {
+            description: "the deleted direction has the right parent bits but is not a child",
+            sql: "SELECT ARRAY_CONTAINS('81087ffffffffff'::VARIANT,H3_CELL_TO_CHILDREN_STRING('8009fffffffffff',1))::VARCHAR AS r",
+            expected_value: "false",
+        },
+        ChainValueTestCase {
+            description: "parent output uses lowercase and fills unused digits",
+            sql: "SELECT H3_CELL_TO_PARENT('89283082803FFFF',7) AS r",
+            expected_value: "872830828ffffff",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_ambiguous_h3_inputs_when_validating_then_never_truncate_or_wrap() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "a readable prefix does not prove a canonical cell",
+            sql: "SELECT H3_IS_VALID_CELL('89283082803ffffZ') AS r",
+            expected_mention: "canonical H3",
+        },
+        RunErrorTestCase {
+            description: "a leading zero is outside the recorded spelling domain",
+            sql: "SELECT H3_STRING_TO_INT('089283082803ffff') AS r",
+            expected_mention: "canonical H3",
+        },
+        RunErrorTestCase {
+            description: "a number beyond BIGINT raises instead of returning false",
+            sql: "SELECT H3_IS_VALID_CELL(9223372036854775808) AS r",
+            expected_mention: "100046",
+        },
+        RunErrorTestCase {
+            description: "a finer cell cannot be an ancestor",
+            sql: "SELECT H3_CELL_TO_PARENT('8009fffffffffff',1) AS r",
+            expected_mention: "100415",
+        },
+    ];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|e| e.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_geography_when_reading_a_line_vertex_then_keep_its_reference_and_axis_order() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a negative index counts backwards from the final vertex",
+            sql: "SELECT ST_ASEWKT(ST_POINTN(ST_GEOGFROMTEXT('LINESTRING(5 6,-7 12,9 0)'), -2)) AS r",
+            expected_value: "SRID=4326;POINT(-7 12)",
+        },
+        ChainValueTestCase {
+            description: "the line keeps its planar reference instead of adopting the geographic one",
+            sql: "SELECT ST_ASEWKT(ST_ENDPOINT(TO_GEOMETRY('LINESTRING(5 6,-7 12,9 0)', 3857))) AS r",
+            expected_value: "SRID=3857;POINT(9 0)",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_geography_when_measuring_then_follow_great_circle_edges() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "degrees cannot stand in for metres",
+            sql: "SELECT ROUND(ST_LENGTH(TO_GEOGRAPHY('LINESTRING(0 0,1 0)')),6)::VARCHAR AS r",
+            expected_value: "111195.101177",
+        },
+        ChainValueTestCase {
+            description: "an arc can reach north of both endpoints",
+            sql: "SELECT ROUND(ST_YMAX(TO_GEOGRAPHY('LINESTRING(0 60,90 60)')),3)::VARCHAR AS r",
+            expected_value: "67.792",
+        },
+        ChainValueTestCase {
+            description: "the northern arc encloses a point outside the planar box",
+            sql: "SELECT ST_CONTAINS(TO_GEOGRAPHY('POLYGON((-45 0,45 0,45 60,-45 60,-45 0))'),ST_MAKEPOINT(0,65))::VARCHAR AS r",
+            expected_value: "true",
+        },
+        ChainValueTestCase {
+            description: "the southern arc also bends north",
+            sql: "SELECT ST_DISJOINT(TO_GEOGRAPHY('POLYGON((-45 60,45 60,45 75,-45 75,-45 60))'),ST_MAKEPOINT(0,65))::VARCHAR AS r",
+            expected_value: "true",
+        },
+        ChainValueTestCase {
+            description: "one square degree on the equator uses square metres",
+            sql: "SELECT ROUND(ST_AREA(TO_GEOGRAPHY('POLYGON((0 0,1 0,1 1,0 1,0 0))')),2)::VARCHAR AS r",
+            expected_value: "12364036567.08",
+        },
+        ChainValueTestCase {
+            description: "the north edge switches arcs halfway through the overlap",
+            sql: "SELECT ROUND(ST_AREA(ST_INTERSECTION(TO_GEOGRAPHY('POLYGON((-45 0,45 0,45 60,-45 60,-45 0))'),TO_GEOGRAPHY('POLYGON((-70 0,20 0,20 60,-70 60,-70 0))'))))::BIGINT::VARCHAR AS r",
+            expected_value: "41561842728722",
+        },
+        ChainValueTestCase {
+            description: "a diagonal segment has two round caps and a strip twice the radius wide",
+            sql: "SELECT ROUND(ST_AREA(ST_BUFFER(TO_GEOMETRY('LINESTRING(1 2,4 6)'),2)),2)::VARCHAR AS r",
+            expected_value: "32.49",
+        },
+        ChainValueTestCase {
+            description: "a NULL hash gives a non-NULL planar point but a NULL geography",
+            sql: "SELECT (ST_GEOMPOINTFROMGEOHASH(NULL::VARCHAR) IS NOT NULL AND ST_GEOGPOINTFROMGEOHASH(NULL::VARCHAR) IS NULL)::VARCHAR AS r",
+            expected_value: "true",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_geography_when_a_reader_needs_planar_edges_then_refuse_even_through_a_vertex() {
+    let test_cases = [
+        ValueTestCase {
+            description: "assigning 4326 to a planar point does not turn it into a geography",
+            sql: "SELECT ST_DISTANCE(TO_GEOMETRY('POINT(1 2)',4326), ST_MAKEPOINT(0,0)) AS r",
+            expected_value: "SBL0002",
+        },
+        ValueTestCase {
+            description: "an endpoint is still a geography",
+            sql: "SELECT ST_DISTANCE(ST_ENDPOINT(TO_GEOGRAPHY('LINESTRING(1 2,3 4)')), ST_MAKEPOINT(0,0)) AS r",
+            expected_value: "SBL0002",
+        },
+    ];
     for test_case in test_cases {
         let (output, error) = convert_streams(test_case.sql, &["--no-config"]);
         assert!(
             output.is_empty() && error.contains(test_case.expected_value),
             "{}: {error}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_ambiguous_geography_coordinates_when_rendering_then_raise_before_normalizing() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "the planar reader rejects a missing separator before DuckDB normalizes it",
+            sql: "SELECT ST_ASWKT(TO_GEOGRAPHY(TO_GEOMETRY('POINT(1-2)',4326))) AS r",
+            expected_mention: "Error parsing geometry input",
+        },
+        RunErrorTestCase {
+            description: "a sign cannot stand in for coordinate whitespace",
+            sql: "SELECT ST_ASWKT(TRY_TO_GEOGRAPHY('POINT(1-2)')) AS r",
+            expected_mention: "supported geography domain",
+        },
+        RunErrorTestCase {
+            description: "an integer cast would lose the sign of longitude zero",
+            sql: "SELECT ST_ASWKT(ST_MAKEPOINT('-0'::FLOAT,5)) AS r",
+            expected_mention: "supported geography domain",
+        },
+        RunErrorTestCase {
+            description: "latitude negative zero is guarded independently",
+            sql: "SELECT ST_Y(ST_MAKEPOINT(5,'-0'::FLOAT)) AS r",
+            expected_mention: "supported geography domain",
+        },
+    ];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|e| e.contains(test_case.expected_mention)),
+            "{}: {error:?}",
             test_case.description
         );
     }
@@ -104,8 +295,8 @@ fn given_unsupported_planar_inputs_when_measuring_then_raise_instead_of_approxim
 fn given_planar_text_when_reading_then_keep_the_reference_and_allowed_vertices() {
     let test_cases = [
         ChainValueTestCase {
-            description: "a separated negative coordinate keeps its sign",
-            sql: "SELECT ST_ASWKT(TO_GEOMETRY('POINT(1 -2)',4326)) AS r",
+            description: "a separated negative coordinate survives conversion to geography",
+            sql: "SELECT ST_ASWKT(TO_GEOGRAPHY(TO_GEOMETRY('POINT(1 -2)',4326))) AS r",
             expected_value: "POINT(1 -2)",
         },
         ChainValueTestCase {

@@ -450,7 +450,11 @@ pub(crate) fn calendar_name(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(DAY_NAME_RULE);
-    let (operand, _) = temporal_operand(value, construct, site)?;
+    let emitted = convert_expression(value, site)?;
+    let operand = match emitted.local_literal() {
+        Some(local) => local,
+        None => temporal_or_refused(emitted, construct, site.context)?.0,
+    };
     Ok(Emitted::new(
         format!("strftime({}, '{pattern}')", operand.sql),
         SnowflakeType::Varchar,

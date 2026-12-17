@@ -17,6 +17,35 @@ const ORDERED: &str = "SELECT id, amount * 2 AS doubled FROM raw.shop.orders ORD
 const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
 
 #[test]
+fn given_numeric_text_when_combining_bits_then_each_value_rounds_before_the_aggregate() {
+    let test_cases = [
+        ValueTestCase {
+            description: "round 6.6 to seven before masking",
+            sql: "SELECT BITAND_AGG(x)::VARCHAR AS v FROM VALUES ('6.6'), ('3') AS t(x)",
+            expected_value: "3",
+        },
+        ValueTestCase {
+            description: "round signed halves away from zero",
+            sql: "SELECT BITXOR_AGG(x)::VARCHAR AS v FROM VALUES ('-2.5'), ('2.5') AS t(x)",
+            expected_value: "-2",
+        },
+        ValueTestCase {
+            description: "retain ten whole digits",
+            sql: "SELECT BITOR_AGG(x)::VARCHAR AS v FROM VALUES ('1000000001'), ('1000000001') AS t(x)",
+            expected_value: "1000000001",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_constructed_string_array_when_indexing_its_structured_cast_then_the_result_is_text() {
     let test_cases = [
         ValueTestCase {

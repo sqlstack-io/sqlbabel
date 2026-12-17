@@ -11,7 +11,10 @@ use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_average::exact_float_average;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::failures::constants::INVALID_PARAMETER_VALUE;
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -30,13 +33,15 @@ use crate::snowflake::conversion::_helpers::expressions::casts::zoned_text;
 use crate::snowflake::conversion::_helpers::expressions::casts::{
     to_boolean_call, to_double_call, to_number_call, to_varchar_call,
 };
-use crate::snowflake::conversion::_helpers::expressions::conditionals::unified;
 use crate::snowflake::conversion::_helpers::expressions::conditionals::{
     decode, div0, null_if_zero, nvl2, zero_if_null,
 };
+use crate::snowflake::conversion::_helpers::expressions::conditionals::{
+    unified, unified_reading_text,
+};
 use crate::snowflake::conversion::_helpers::expressions::encodings::encoding;
 use crate::snowflake::conversion::_helpers::expressions::geometry::{
-    geometry_reader, planar_relation,
+    geometry_reader, spatial_relation,
 };
 use crate::snowflake::conversion::_helpers::expressions::hashing::hash_call;
 use crate::snowflake::conversion::_helpers::expressions::lambdas::{lambda_call, reduce_call};
@@ -112,13 +117,14 @@ fn generator_sequence(
     let log = site.context.log;
     let _rule = log.rule(GENERATOR_RULE);
     let signed = match arguments {
-        [] => false,
-        [sign] if integer_literal(sign) == Some(0) => false,
-        [sign] if integer_literal(sign) == Some(1) => true,
+        [] => Some(false),
+        [sign] if sign.get("null").is_some() => None,
+        [sign] if integer_literal(sign) == Some(0) => Some(false),
+        [sign] if integer_literal(sign) == Some(1) => Some(true),
         _ => {
             return Err(outside_conditions(
                 construct.clone(),
-                format!("{name} needs a literal sign of 0 or 1"),
+                format!("{name} needs a literal sign of 0, 1 or NULL"),
             ));
         }
     };
@@ -149,10 +155,14 @@ fn generator_sequence(
         quoted_identifier(&relation.alias, log),
         quoted_identifier(GENERATOR_SEQUENCE_COLUMN, log)
     );
-    let read = match wrap {
-        Some(bound) if signed => format!("(({read} + {bound}) % {} - {bound})", bound * 2),
-        Some(bound) => format!("({read} % {bound})"),
-        None => read,
+    let read = match (signed, wrap) {
+        (None, _) => raised(&tagged_message(
+            INVALID_PARAMETER_VALUE,
+            "Invalid parameter value: NULL. Reason: sign must not be NULL",
+        )),
+        (Some(true), Some(bound)) => format!("(({read} + {bound}) % {} - {bound})", bound * 2),
+        (_, Some(bound)) => format!("({read} % {bound})"),
+        (_, None) => read,
     };
     Ok(Emitted::new(
         cast(&read, data_type, log)
@@ -191,6 +201,12 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
     };
     require_understood(payload, understood, &construct)?;
     let arguments = list(payload, "args");
+    if matches!(name.as_str(), "BITMAP_COUNT" | "BITMAP_TO_ARRAY") {
+        return super::bitmaps::read(&name, arguments, site);
+    }
+    if let Some(result) = super::h3::read(&name, arguments, site)? {
+        return Ok(result);
+    }
     if let ("ARRAY_SIZE" | "MAP_SIZE", [value]) = (name.as_str(), arguments)
         && let Some(result) =
             super::structured::read(value, super::structured::Read::Size(&name), site)
@@ -330,16 +346,19 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             site.context,
         ),
         (
-            "ST_ASWKT" | "ST_ASTEXT" | "ST_ASEWKT" | "ST_SRID" | "ST_ISVALID" | "ST_X" | "ST_Y"
-            | "ST_XMIN" | "ST_YMIN" | "ST_XMAX" | "ST_YMAX" | "ST_AREA" | "ST_LENGTH"
-            | "ST_PERIMETER",
+            "ST_ASWKT" | "ST_ASGEOJSON" | "ST_ASTEXT" | "ST_ASEWKT" | "ST_ASWKB" | "ST_ASBINARY"
+            | "ST_ASEWKB" | "ST_SRID" | "ST_ISVALID" | "ST_X" | "ST_Y" | "ST_XMIN" | "ST_YMIN"
+            | "ST_XMAX" | "ST_YMAX" | "ST_AREA" | "ST_LENGTH" | "ST_PERIMETER",
             [value],
         ) => geometry_reader(&name, value, &construct, site),
         (
             "ST_CONTAINS" | "ST_WITHIN" | "ST_COVERS" | "ST_COVEREDBY" | "ST_DISJOINT"
             | "ST_INTERSECTS" | "ST_DISTANCE" | "ST_AZIMUTH",
             [left, right],
-        ) => planar_relation(&name, (left, right), &construct, site),
+        ) => spatial_relation(&name, (left, right), &construct, site),
+        ("ST_DWITHIN", [left, right, radius]) => {
+            super::geometry::within_distance((left, right), radius, &construct, site)
+        }
         ("ZEROIFNULL", parts) => zero_if_null(parts, &construct, site),
         ("DIV0", parts) => div0(parts, false, &construct, site),
         ("DIV0NULL", parts) => div0(parts, true, &construct, site),
@@ -551,10 +570,27 @@ fn least_greatest(
     for argument in arguments {
         converted.push(convert_expression(argument, site)?);
     }
-    for other in converted.iter().skip(1) {
-        comparable(converted[0].clone(), other.clone(), construct, site.context)?;
-    }
-    let (branches, target) = unified(&converted, construct, site.context)?;
+    let (branches, target) = match converted.as_slice() {
+        [text, number]
+            if text.data_type == SnowflakeType::Varchar
+                && text.literal.is_none()
+                && matches!(
+                    number.data_type,
+                    SnowflakeType::Number {
+                        precision: MAX_PRECISION,
+                        scale: 0
+                    }
+                ) =>
+        {
+            unified_reading_text(&converted, construct, site.context)?
+        }
+        _ => {
+            for other in converted.iter().skip(1) {
+                comparable(converted[0].clone(), other.clone(), construct, site.context)?;
+            }
+            unified(&converted, construct, site.context)?
+        }
+    };
     let (function, ignoring) = match name.strip_suffix(IGNORE_NULLS_SUFFIX) {
         Some(function) => (function.to_ascii_lowercase(), true),
         None => (name.to_ascii_lowercase(), false),

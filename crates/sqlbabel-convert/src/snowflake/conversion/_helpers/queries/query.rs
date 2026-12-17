@@ -205,7 +205,8 @@ fn convert_query_kind(
             let construct = node_construct("select");
             let select = payload_object(payload, &construct)?;
             require_understood(select, SELECT_FIELDS, &construct)?;
-            convert_select(select, outer, context, output)
+            let bitmap = super::bitmap_projection::read(select, context);
+            convert_select(bitmap.as_ref().unwrap_or(select), outer, context, output)
         }
         "union" | "except" | "intersect" => {
             let request = QueryRequest {
@@ -360,7 +361,10 @@ fn convert_select(
             (&walk.select, walk.from_sql.clone(), walk.relations.clone())
         }
         _ => {
-            let (from_sql, relations) = convert_from(select, outer, &context, indexed.is_some())?;
+            let (from_sql, relations) = match super::numeric_groups::source(select, &context)? {
+                Some(source) => source,
+                None => convert_from(select, outer, &context, indexed.is_some())?,
+            };
             (select, from_sql, relations)
         }
     };

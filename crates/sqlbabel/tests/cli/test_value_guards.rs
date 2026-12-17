@@ -1,5 +1,52 @@
-use crate::helpers::{convert_outcome, converted_run_error, run_convert};
-use crate::test_types::{ConvertTestCase, RunErrorTestCase};
+use crate::helpers::{convert_outcome, converted_first_value, converted_run_error, run_convert};
+use crate::test_types::{ChainValueTestCase, ConvertTestCase, RunErrorTestCase};
+
+#[test]
+fn given_mixed_variant_groups_when_only_text_is_read_then_the_first_type_does_not_matter() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "fixed-point keys first still produce one group",
+            sql: "WITH src AS (SELECT 0.10 AS n, 0.1::FLOAT AS f) \
+                  SELECT COUNT(*)::VARCHAR AS r FROM (SELECT v::VARCHAR AS t, COUNT(*) AS c \
+                  FROM (SELECT TO_VARIANT(n) AS v FROM src UNION ALL SELECT TO_VARIANT(f) FROM src) GROUP BY v)",
+            expected_value: "1",
+        },
+        ChainValueTestCase {
+            description: "trim fractional zeroes alone, leaving significant integer zeroes",
+            sql: "WITH src AS (SELECT 10.00 AS n, 10::FLOAT AS f) \
+                  SELECT v::VARCHAR AS t FROM (SELECT TO_VARIANT(f) AS v FROM src UNION ALL SELECT TO_VARIANT(n) FROM src) GROUP BY v",
+            expected_value: "10",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_float_between_cents_when_grouping_then_do_not_round_it_into_a_decimal_key() {
+    let test_cases = [RunErrorTestCase {
+        description: "a nearby value cannot join the 0.10 group",
+        sql: "WITH src AS (SELECT 0.10 AS n, 0.101::FLOAT AS f) \
+              SELECT v::VARCHAR AS t FROM (SELECT TO_VARIANT(f) AS v FROM src UNION ALL SELECT TO_VARIANT(n) FROM src) GROUP BY v",
+        expected_mention: "numeric VARIANT group key",
+    }];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|message| message.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_paired_not_in_when_converting_then_only_proven_conditions_pass() {
@@ -153,6 +200,111 @@ fn given_a_tuple_in_against_a_subquery_when_converting_then_it_is_refused() {
             run_convert(test_case.sql, test_case.flags, test_case.mention),
             test_case.expected_outcome,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_bitmap_when_a_position_is_outside_the_bucket_then_raise() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "the next bucket must not wrap to zero",
+            sql: "SELECT BITMAP_COUNT(BITMAP_CONSTRUCT_AGG(32768)) AS r",
+            expected_mention: "Bitmap bit position",
+        },
+        RunErrorTestCase {
+            description: "a negative position must not become array element zero",
+            sql: "SELECT BITMAP_TO_ARRAY(BITMAP_CONSTRUCT_AGG(-1)) AS r",
+            expected_mention: "Bitmap bit position",
+        },
+    ];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|message| message.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_percentile_when_outside_small_exact_midpoints_then_raise() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "repeats still contribute to the sample size",
+            sql: "SELECT APPROX_PERCENTILE(column1,0.5) AS r FROM VALUES (1),(2),(3),(4),(5),(6),(6)",
+            expected_mention: "six uncompressed observations",
+        },
+        RunErrorTestCase {
+            description: "a window cannot silently round a wide integer",
+            sql: "SELECT APPROX_PERCENTILE(9007199254740993,0.5) OVER () AS r",
+            expected_mention: "quarter steps",
+        },
+        RunErrorTestCase {
+            description: "a fractional observation outside the exact grid",
+            sql: "SELECT APPROX_PERCENTILE_ESTIMATE(APPROX_PERCENTILE_ACCUMULATE(0.1::FLOAT),0.5) AS r",
+            expected_mention: "quarter steps",
+        },
+    ];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|message| message.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_narrow_whole_number_when_reading_a_top_k_key_then_it_is_an_integer() {
+    let test_cases = [ChainValueTestCase {
+        description: "a narrow decimal key retains its integer tag in the result array",
+        sql: "SELECT IFF(IS_INTEGER(APPROX_TOP_K(1::NUMBER(9,0))[0][0]), 'yes', 'no') AS r",
+        expected_value: "yes",
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_top_k_when_counts_are_not_proven_then_raise_before_returning_a_rank() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "three distinct keys evict a counter even if the winner looks clear",
+            sql: "SELECT APPROX_TOP_K(column1,1,2) AS r FROM VALUES (1),(1),(1),(2),(3)",
+            expected_mention: "counter capacity",
+        },
+        RunErrorTestCase {
+            description: "a tie across the cutoff makes the second key ambiguous",
+            sql: "SELECT APPROX_TOP_K(column1,2) AS r FROM VALUES ('x'),('x'),('b'),('c')",
+            expected_mention: "frequencies tie",
+        },
+        RunErrorTestCase {
+            description: "a tie inside the output leaves its order unspecified",
+            sql: "SELECT APPROX_TOP_K(column1,2) OVER () AS r FROM VALUES ('x'),('y')",
+            expected_mention: "frequencies tie",
+        },
+    ];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|message| message.contains(test_case.expected_mention)),
+            "{}: {error:?}",
             test_case.description
         );
     }

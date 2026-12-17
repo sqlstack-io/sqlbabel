@@ -1,0 +1,327 @@
+//! Read a scalar directly from a derived shape without rounding its coordinates through WKT.
+
+use serde_json::Value;
+use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+use crate::snowflake::conversion::_helpers::expressions::casts::number_literal_text;
+use crate::snowflake::conversion::_helpers::expressions::geometry::{
+    bounds, coordinates, direct_geography, geometry,
+};
+use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
+use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+use crate::snowflake::conversion::_helpers::support::site::Site;
+use crate::snowflake::conversion::_helpers::support::tree::{integer_literal, node_kind};
+use crate::snowflake::conversion::constants::GEOMETRY_READER;
+
+pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    let Some(("function", payload)) = node_kind(node) else {
+        return Ok(None);
+    };
+    let name = call_name(payload);
+    let Some(args) = builtin(node, &name, site) else {
+        return Ok(None);
+    };
+    let guard = raised("Outside the supported derived shape domain");
+    let null = match (name.as_str(), reader) {
+        ("ST_BUFFER" | "ST_GEOMPOINTFROMGEOHASH", "IS_NULL") => "1",
+        ("ST_BUFFER" | "ST_GEOMPOINTFROMGEOHASH", _) => &guard,
+        _ => "NULL",
+    };
+    let (input, value) = match (name.as_str(), args) {
+        ("ST_MAKEPOLYGON" | "ST_MAKEPOLYGONORIENTED", [input]) => {
+            return polygon((reader, &name), input, site, &guard);
+        }
+        ("ST_GEOGPOINTFROMGEOHASH" | "ST_GEOMPOINTFROMGEOHASH" | "ST_GEOMFROMGEOHASH", _) => {
+            let (hash, precision) = match args {
+                [hash] => (hash, 20),
+                [hash, n] if matches!(name.as_str(), "ST_GEOMFROMGEOHASH") => {
+                    let Some(precision @ 1..=20) = integer_literal(n) else {
+                        return Ok(None);
+                    };
+                    (hash, precision)
+                }
+                _ => return Ok(None),
+            };
+            let Some(value) = geohash(reader, matches!(name.as_str(), "ST_GEOMFROMGEOHASH")) else {
+                return Ok(None);
+            };
+            let hash = convert_expression(hash, site)?;
+            if !matches!(hash.data_type, SnowflakeType::Varchar) {
+                return Ok(None);
+            }
+            let _rule = site.context.log.rule(GEOMETRY_READER);
+            let sql = format!(
+                "list_transform([{}],lambda h: CASE WHEN h IS NULL THEN {null} WHEN regexp_full_match(h,'[0-9bcdefghjkmnpqrstuvwxyz]{{1,20}}') THEN list_transform([array_to_string(list_transform(string_split(left(h,{precision}),''),lambda c: lpad(bin(strpos('0123456789bcdefghjkmnpqrstuvwxyz',c) - 1),5,'0')),'')],lambda bits: {value})[1] ELSE {guard} END)[1]",
+                hash.sql
+            );
+            return Ok(Some(Emitted::new(sql, SnowflakeType::Float)));
+        }
+        ("ST_UNION" | "ST_INTERSECTION" | "ST_DIFFERENCE" | "ST_SYMDIFFERENCE", [a, b])
+            if direct_geography(a) && direct_geography(b) =>
+        {
+            let Some(value) = overlay(reader, &name, &guard) else {
+                return Ok(None);
+            };
+            let (Some(left), Some(right)) = (geometry(a, site, true)?, geometry(b, site, true)?)
+            else {
+                return Ok(None);
+            };
+            let _rule = site.context.log.rule(GEOMETRY_READER);
+            let sql = format!(
+                "list_transform([row({left},{right})],lambda pair: CASE WHEN pair[1] IS NULL OR pair[2] IS NULL THEN NULL ELSE {value} END)[1]"
+            );
+            return Ok(Some(Emitted::new(sql, SnowflakeType::Float)));
+        }
+        ("ST_BUFFER", [input, radius]) if matches!(reader, "ST_AREA" | "IS_NULL") => {
+            let Some(radius) = number_literal_text(radius) else {
+                return Ok(None);
+            };
+            let Ok(radius) = radius.parse::<i32>() else {
+                return Ok(None);
+            };
+            (input, buffer(radius, &guard))
+        }
+        ("ST_TRANSFORM", [input, to]) if integer_literal(to) == Some(3857) => {
+            let Some(value) = mercator(reader, false, &guard) else {
+                return Ok(None);
+            };
+            (input, value)
+        }
+        ("ST_TRANSFORM", [input, from, to])
+            if integer_literal(from) == Some(4326) && integer_literal(to) == Some(3857) =>
+        {
+            let Some(value) = mercator(reader, true, &guard) else {
+                return Ok(None);
+            };
+            (input, value)
+        }
+        ("ST_ENVELOPE" | "ST_CENTROID", [input]) => {
+            let Some(value) = centre_or_box(reader, &name, direct_geography(input), &guard) else {
+                return Ok(None);
+            };
+            (input, value)
+        }
+        _ => return Ok(None),
+    };
+    let allow_geography =
+        matches!(name.as_str(), "ST_ENVELOPE" | "ST_CENTROID") && direct_geography(input);
+    let Some(shape) = geometry(input, site, allow_geography)? else {
+        return Ok(None);
+    };
+    let _rule = site.context.log.rule(GEOMETRY_READER);
+    let (cast, kind) = match reader {
+        "ST_SRID" => (
+            "DECIMAL(38,0)",
+            SnowflakeType::Number {
+                precision: MAX_PRECISION,
+                scale: 0,
+            },
+        ),
+        _ => ("DOUBLE", SnowflakeType::Float),
+    };
+    let points = coordinates("w");
+    Ok(Some(Emitted::new(
+        format!(
+            "list_transform([{shape}],lambda g: CASE WHEN g IS NULL THEN {null} ELSE list_transform([g['wkt']],lambda w: list_transform([{points}],lambda p: ({value})::{cast})[1])[1] END)[1]"
+        ),
+        kind,
+    )))
+}
+
+/// A clockwise ring selects the spherical complement only for the oriented constructor.
+fn polygon(
+    (reader, name): (&str, &str),
+    input: &Value,
+    site: Site<'_>,
+    guard: &str,
+) -> Result<Option<Emitted>, Refusal> {
+    let oriented = matches!(name, "ST_MAKEPOLYGONORIENTED");
+    let _rule = site.context.log.rule(GEOMETRY_READER);
+    let ring = "'POLYGON(' || substr(w,11) || ')'";
+    let points = coordinates("w");
+    if let Some([text]) = builtin(input, "TO_GEOGRAPHY", site) {
+        if !matches!(reader, "ST_AREA" | "IS_NULL") {
+            return Ok(None);
+        }
+        let text = convert_expression(text, site)?;
+        if !matches!(text.data_type, SnowflakeType::Varchar) {
+            return Ok(None);
+        }
+        let number = "(0|-?([1-9]|[1-7][0-9]|80))";
+        let line = format!("LINESTRING[(]{number} {number}(,{number} {number}){{4}}[)]");
+        let rectangle = bounds(ring);
+        let area = if oriented {
+            "CASE WHEN signed_area < 0 THEN 4 * pi() + signed_area ELSE signed_area END"
+        } else {
+            "abs(signed_area)"
+        };
+        let sql = format!(
+            "list_transform([upper({})], lambda w: CASE WHEN w IS NULL THEN NULL WHEN regexp_full_match(w,'{line}') AND {rectangle} IS NOT NULL THEN list_transform([{points}], lambda p: list_transform([2 * list_sum(list_transform([1,2,3,4], lambda i: atan(tan(radians(p[i][1] - p[i+1][1])/2) * sin(radians(p[i][2])))))], lambda signed_area: ({area}) * pow(6371010,2))[1])[1] ELSE {guard} END)[1]",
+            text.sql
+        );
+        return Ok(Some(Emitted::new(sql, SnowflakeType::Float)));
+    }
+    if oriented {
+        return Ok(None);
+    }
+    let (value, kind) = match reader {
+        "ST_ASWKT" | "ST_ASTEXT" => (ring, SnowflakeType::Varchar),
+        "ST_AREA" => (
+            "(b[3] - b[1])::DOUBLE * (b[4] - b[2])",
+            SnowflakeType::Float,
+        ),
+        "ST_SRID" | "IS_NULL" => (
+            "g['srid']::DECIMAL(38,0)",
+            SnowflakeType::Number {
+                precision: MAX_PRECISION,
+                scale: 0,
+            },
+        ),
+        _ => return Ok(None),
+    };
+    let Some(shape) = geometry(input, site, false)? else {
+        return Ok(None);
+    };
+    let checked_ring = if matches!(reader, "ST_ASWKT" | "ST_ASTEXT") {
+        "CASE WHEN len(p) = 4 THEN 'POLYGON(' || substr(w,11,length(w) - 11) || ',' || split_part(substr(w,12),',',1) || '))' ELSE 'POLYGON(' || substr(w,11) || ')' END"
+    } else {
+        ring
+    };
+    let rectangle = bounds("r");
+    let sql = format!(
+        "list_transform([{shape}], lambda g: list_transform([g['wkt']], lambda w: list_transform([{points}], lambda p: CASE WHEN g IS NULL THEN NULL WHEN starts_with(w,'LINESTRING(') THEN list_transform([{checked_ring}], lambda r: list_transform([{rectangle}], lambda b: CASE WHEN b IS NOT NULL THEN {value} END)[1])[1] ELSE {guard} END)[1])[1])[1]"
+    );
+    Ok(Some(Emitted::new(sql, kind)))
+}
+
+/// Web Mercator on the WGS84 semimajor axis. Keep integer inputs away from the polar cutoff.
+fn mercator(reader: &str, explicit: bool, guard: &str) -> Option<String> {
+    let srid = if explicit { "IN (0,4326)" } else { "= 4326" };
+    let value = match reader {
+        "ST_X" => "6378137 * radians(p[1][1])",
+        "ST_Y" => "6378137 * asinh(tan(radians(p[1][2])))",
+        "ST_SRID" | "IS_NULL" => "3857",
+        _ => return None,
+    };
+    Some(format!(
+        "CASE WHEN g['srid'] {srid} AND starts_with(w,'POINT(') AND abs(p[1][1]) <= 180 AND abs(p[1][2]) <= 85 THEN {value} ELSE {guard} END"
+    ))
+}
+
+/// Snowflake's round joins use eight chords per quadrant. Only a single segment has two semicircular caps.
+fn buffer(radius: i32, guard: &str) -> String {
+    if radius <= 0 {
+        let rectangle = bounds("w");
+        let inset = -2 * i64::from(radius);
+        return format!(
+            "list_transform([{rectangle}], lambda box: CASE WHEN least(box[3] - box[1], box[4] - box[2]) > {inset} THEN (box[3] - box[1] - {inset}) * (box[4] - box[2] - {inset}) ELSE {guard} END)[1]"
+        );
+    }
+    format!(
+        "16 * sin(pi()/16) * pow({radius},2) + CASE WHEN starts_with(w,'POINT(') THEN 0 WHEN starts_with(w,'LINESTRING(') AND len(p)=2 AND p[1]<>p[2] THEN 2.0 * {radius} * list_distance(p[1]::DOUBLE[],p[2]::DOUBLE[]) ELSE {guard} END"
+    )
+}
+
+/// Alternate longitude and latitude bits, with each bit halving the remaining interval.
+fn geohash(reader: &str, cell: bool) -> Option<String> {
+    let offset = match (reader, cell) {
+        ("IS_NULL", _) => return Some("1.0::DOUBLE".to_owned()),
+        ("ST_X" | "ST_Y", false) => "0.5",
+        ("ST_XMIN" | "ST_YMIN", true) => "0",
+        ("ST_XMAX" | "ST_YMAX", true) => "1",
+        _ => return None,
+    };
+    let (start, span) = if reader.starts_with("ST_X") {
+        (1, 360)
+    } else {
+        (2, 180)
+    };
+    Some(format!(
+        "list_transform([range({start},length(bits) + 1,2)], lambda idx: {span} * (list_sum(list_transform(idx, lambda i,j: bits[i]::DOUBLE / pow(2,j))) + {offset} / pow(2,len(idx)) - 0.5))[1]"
+    ))
+}
+
+fn centre_or_box(reader: &str, name: &str, spherical: bool, guard: &str) -> Option<String> {
+    let point = match reader {
+        "ST_X" => "p[1][1]",
+        "ST_Y" => "p[1][2]",
+        "ST_SRID" | "IS_NULL" => "g['srid']",
+        _ => "0",
+    };
+    if spherical {
+        if !matches!(reader, "IS_NULL") {
+            return None;
+        }
+        return Some(format!(
+            "CASE WHEN starts_with(w,'POINT(') THEN {point} ELSE {guard} END"
+        ));
+    }
+    if matches!(name, "ST_CENTROID") {
+        let axis = match reader {
+            "ST_X" => 1,
+            "ST_Y" => 2,
+            "IS_NULL" | "ST_SRID" => 0,
+            _ => return None,
+        };
+        let value = if axis == 0 {
+            point.to_owned()
+        } else {
+            format!("(p[1][{axis}]+p[if(len(p)=2,2,3)][{axis}])/2")
+        };
+        let rectangle = bounds("w");
+        return Some(format!(
+            "CASE WHEN starts_with(w,'POINT(') THEN {point} WHEN starts_with(w,'LINESTRING(') AND len(p)=2 AND p[1]<>p[2] THEN {value} WHEN starts_with(w,'POLYGON(') AND {rectangle} IS NOT NULL THEN {value} ELSE {guard} END"
+        ));
+    }
+    let value = match reader {
+        "ST_XMIN" => "list_min(x)",
+        "ST_XMAX" => "list_max(x)",
+        "ST_YMIN" => "list_min(y)",
+        "ST_YMAX" => "list_max(y)",
+        "ST_AREA" => "(list_max(x)-list_min(x)) * (list_max(y)-list_min(y))",
+        "ST_SRID" | "IS_NULL" => point,
+        _ => return None,
+    };
+    Some(format!(
+        "list_transform([list_transform(p,lambda v: v[1])],lambda x: list_transform([list_transform(p,lambda v: v[2])],lambda y: {value})[1])[1]"
+    ))
+}
+
+/// Integrate the two halves of the inner arc for equal-width boxes sharing an equatorial base.
+fn overlay(reader: &str, name: &str, guard: &str) -> Option<String> {
+    let value = match (reader, name) {
+        ("IS_NULL", "ST_INTERSECTION") => "CASE WHEN overlap < 0 THEN NULL ELSE 1 END",
+        ("IS_NULL", "ST_DIFFERENCE") => "CASE WHEN b[1]<=a[1] AND b[3]>=a[3] THEN NULL ELSE 1 END",
+        ("IS_NULL", "ST_SYMDIFFERENCE") => "CASE WHEN a=b THEN NULL ELSE 1 END",
+        ("IS_NULL", "ST_UNION") => "1",
+        ("ST_XMIN", "ST_DIFFERENCE") => "a[1]",
+        ("ST_AREA", "ST_UNION") => "2*area-common",
+        ("ST_AREA", "ST_INTERSECTION") => "common",
+        ("ST_AREA", "ST_DIFFERENCE") => "area-common",
+        ("ST_AREA", "ST_SYMDIFFERENCE") => "2*(area-common)",
+        _ => return None,
+    };
+    let a = bounds("pair[1]['wkt']");
+    let b = bounds("pair[2]['wkt']");
+    let measure = if matches!(reader, "ST_XMIN") {
+        format!("CASE WHEN a[1]<b[1] THEN {value} ELSE {guard} END")
+    } else if matches!(reader, "IS_NULL") {
+        value.to_owned()
+    } else {
+        format!(
+            "CASE WHEN a[3]-a[1]<>b[3]-b[1] OR overlap<=0 OR a=b THEN {guard} ELSE list_transform([radians(a[3]-a[1])/2],lambda halfspan: list_transform([tan(radians(a[4]))/cos(halfspan)],lambda k: list_transform([atan(tan(halfspan)*sin(radians(a[4])))],lambda edge: list_transform([2*edge],lambda area: list_transform([2*(edge-asin(sin(halfspan-radians(overlap)/2)*k/sqrt(1+k*k)))],lambda common: ({value}))[1])[1])[1])[1])[1] END"
+        )
+    };
+    let scale = if matches!(reader, "ST_AREA") {
+        " * pow(6371010,2)"
+    } else {
+        ""
+    };
+    Some(format!(
+        "list_transform([{a}],lambda a: list_transform([{b}],lambda b: CASE WHEN a[2]=0 AND b[2]=0 AND a[4]=b[4] AND a[4]>0 THEN list_transform([least(a[3],b[3])-greatest(a[1],b[1])],lambda overlap: ({measure}){scale})[1] ELSE {guard} END)[1])[1]"
+    ))
+}

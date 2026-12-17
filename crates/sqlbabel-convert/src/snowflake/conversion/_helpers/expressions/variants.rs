@@ -66,7 +66,7 @@ use crate::snowflake::conversion::constants::{
     VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
 };
 
-/// Inspect a column before casting it to JSON would erase its Snowflake type.
+/// Inspect a column or binary point before casting it to JSON would erase its Snowflake type.
 pub(crate) fn direct_kind(
     name: &str,
     value: &Value,
@@ -112,7 +112,12 @@ pub(crate) fn direct_kind(
     } else {
         return Ok(None);
     };
-    if column.get("column").is_none() {
+    if column.get("column").is_none()
+        && !(rule == VARIANT_TYPE_NAME
+            && ["ST_ASBINARY", "ST_ASWKB", "ST_ASEWKB"]
+                .iter()
+                .any(|reader| builtin(column, reader, site).is_some()))
+    {
         return Ok(None);
     }
     let operand = convert_expression(column, site)?;
