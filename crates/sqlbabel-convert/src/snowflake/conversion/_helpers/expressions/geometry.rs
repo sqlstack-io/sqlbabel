@@ -270,9 +270,12 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
         _ => return Err(invalid()),
     };
     let ewkt = r"^\s*(?:SRID=(\d+);)?([^;]*)$";
-    let text_shape = format!("try_cast(regexp_extract(s,'{ewkt}',2) AS GEOMETRY)");
-    let text_srid = format!("CAST(nullif(regexp_extract(s,'{ewkt}',1),'') AS INTEGER)");
-    let binary_srid = "CAST('0x' || substr(s,17,2) || substr(s,15,2) || substr(s,13,2) || substr(s,11,2) AS INTEGER)";
+    let text_shape = format!(
+        r"IF(regexp_matches(s,'\d[+-]'),NULL,try_cast(regexp_extract(s,'{ewkt}',2) AS GEOMETRY))"
+    );
+    let text_srid = format!("nullif(regexp_extract(s,'{ewkt}',1),'')::INT");
+    let binary_srid =
+        "('0x' || substr(s,17,2) || substr(s,15,2) || substr(s,13,2) || substr(s,11,2))::INT";
     let (shape, reference, failure) = if auto {
         (
             format!(
@@ -281,9 +284,7 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
             WHEN regexp_matches(s,'^[0-9A-F]+$|^\s*[\{{\[]') THEN {unsupported}
             ELSE {text_shape} END"#
             ),
-            format!(
-                "CASE WHEN starts_with(s,'0101000020') THEN {binary_srid} ELSE {text_srid} END"
-            ),
+            format!("IF(starts_with(s,'0101000020'),{binary_srid},{text_srid})"),
             INVALID_GEOMETRY,
         )
     } else if binary {
@@ -330,8 +331,8 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
         format!("regexp_full_match(g[1], '{single}')")
     };
     Ok(Some(format!(
-        "list_transform([{input}], lambda s: CASE WHEN s IS NULL THEN NULL ELSE \
-         list_transform([row(replace(replace(CAST({shape} AS VARCHAR), ' (', '('), ', ', ','), {reference})], lambda g: \
+        "list_transform([{input}],lambda s: CASE WHEN s IS NULL THEN NULL ELSE \
+         list_transform([row(replace(replace(({shape})::VARCHAR,' (','('),', ',','),{reference})],lambda g: \
          CASE WHEN g[1] IS NULL THEN {malformed} WHEN {compatible}{domain} \
          THEN struct_pack(wkt := g[1], srid := {srid}) ELSE {unsupported} END)[1] END)[1]"
     )))
