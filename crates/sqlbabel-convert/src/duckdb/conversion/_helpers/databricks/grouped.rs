@@ -70,6 +70,16 @@ fn finite(input: &Input, key: &str) -> bool {
     matches!(input.numeric_values.iter().find(|(k, _)| k == key), Some((_, values)) if values.iter().flatten().all(|x| x.is_finite()))
 }
 
+/// Bound every partial sum because cancellation can hide rounding in a DOUBLE fold.
+pub(super) fn exact_integer_sum(input: &Input, key: &str) -> bool {
+    let Some((_, rows)) = input.numeric_values.iter().find(|(name, _)| name == key) else {
+        return false;
+    };
+    rows.iter().flatten().all(|x| x.trunc() == *x)
+        && rows.iter().flatten().map(|v| v.abs()).sum::<f64>()
+            < (1_u64 << f64::MANTISSA_DIGITS) as f64
+}
+
 pub(super) fn reduction(
     name: &str,
     call: &Value,
@@ -140,6 +150,12 @@ pub(super) fn reduction(
                 format!("IF(COUNT(*) = 0, NULL, TO_JSON({rows}))"),
                 DuckdbType::Json,
             )
+        }
+        "AVG" if matches!(ty, Signed { .. }) && !exact_integer_sum(input, &item) => {
+            return Err(outside(
+                "avg",
+                "integer sum may lose precision in DOUBLE".to_owned(),
+            ));
         }
         _ if matches!(ty, Signed { .. } | Double) && finite(input, &item) => {
             let rows = gathered(sequence(input)?, &format!("CAST({value} AS DOUBLE)"));

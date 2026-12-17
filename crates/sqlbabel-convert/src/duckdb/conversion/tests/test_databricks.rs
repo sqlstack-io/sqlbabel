@@ -296,6 +296,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
+            description: "a small average can conceal a lost unit before cancellation",
+            query: "WITH t AS (SELECT 1 AS i, 9007199254740992::BIGINT AS v UNION ALL SELECT 2 AS i, 1::BIGINT AS v UNION ALL SELECT 3 AS i, CAST(-9007199254740992 AS BIGINT) AS v) SELECT avg(v) AS r FROM t",
+            expected_reason: "integer sum may lose precision",
+        },
+        RefuseTestCase {
+            description: "individually exact integers can accumulate beyond the DOUBLE precision boundary",
+            query: "WITH t AS (SELECT 1 AS i, 4503599627370496::BIGINT AS v UNION ALL SELECT 2 AS i, 4503599627370496::BIGINT AS v UNION ALL SELECT 3 AS i, 1::BIGINT AS v) SELECT avg(v) AS r FROM t",
+            expected_reason: "integer sum may lose precision",
+        },
+        RefuseTestCase {
             description: "sorting on an arbitrary key would reorder first",
             query: "WITH t AS (SELECT 2 AS i UNION ALL SELECT 1 AS i) SELECT first(i) AS r FROM t",
             expected_reason: "no Databricks rule for these arguments to first",

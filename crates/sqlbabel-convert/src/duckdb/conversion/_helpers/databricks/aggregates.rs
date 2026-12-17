@@ -11,7 +11,9 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name as identifier,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
-use crate::duckdb::conversion::_helpers::databricks::grouped::{ordered_list, reduction};
+use crate::duckdb::conversion::_helpers::databricks::grouped::{
+    exact_integer_sum, ordered_list, reduction,
+};
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
@@ -158,9 +160,7 @@ pub(super) fn qualify(node: &Value, input: &Input, log: &ProvenanceLog) -> Resul
             && let [arg] = args
             && column(&arg["column"], &input.columns)?.0 == key
             && matches!(ty, DuckdbType::Signed { .. })
-            && let Some((_, rows)) = input.numeric_values.iter().find(|(name, _)| *name == key)
-            && rows.iter().flatten().map(|v| v.abs()).sum::<f64>()
-                < (1_u64 << f64::MANTISSA_DIGITS) as f64
+            && exact_integer_sum(input, &key)
         {
             return Ok(format!("`{key}` > AVG(`{key}`) OVER ()"));
         }
