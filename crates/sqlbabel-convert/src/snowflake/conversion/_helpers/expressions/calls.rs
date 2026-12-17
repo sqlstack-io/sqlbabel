@@ -191,6 +191,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
     };
     require_understood(payload, understood, &construct)?;
     let arguments = list(payload, "args");
+    if matches!(name.as_str(), "BITMAP_COUNT" | "BITMAP_TO_ARRAY") {
+        return super::bitmaps::read(&name, arguments, site);
+    }
     if let Some(result) = super::h3::read(&name, arguments, site)? {
         return Ok(result);
     }

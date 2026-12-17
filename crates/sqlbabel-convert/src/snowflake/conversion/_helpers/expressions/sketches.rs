@@ -36,7 +36,11 @@ fn frequencies(value: &str, over: &str, k: u64, capacity: u64) -> String {
     )
 }
 
-fn accumulated<'a>(input: &'a Value, name: &str, site: Site<'_>) -> Result<&'a [Value], Refusal> {
+pub(super) fn accumulated<'a>(
+    input: &'a Value,
+    name: &str,
+    site: Site<'_>,
+) -> Result<&'a [Value], Refusal> {
     let construct = function_construct(name);
     let refuse = || outside_conditions(construct.clone(), format!("expected a direct {name} call"));
     let Some(("aggregate_function", call)) = node_kind(input) else {

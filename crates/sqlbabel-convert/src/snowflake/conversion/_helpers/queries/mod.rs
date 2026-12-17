@@ -1,3 +1,4 @@
+pub(crate) mod bitmap_projection;
 pub(crate) mod clauses;
 pub(crate) mod flatten;
 pub(crate) mod function_body;

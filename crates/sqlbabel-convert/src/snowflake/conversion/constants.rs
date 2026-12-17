@@ -442,6 +442,16 @@ pub(crate) const BITOR_NAME: &str = "BITOR";
 pub(crate) const PAD_LEFT: &str = "LEFT";
 /// BITAND, BITOR and BITXOR.
 pub const BITWISE: &str = "rule.bitwise";
+pub(crate) const BITMAP_RULE: &str = "rule.bitmap_read";
+pub(crate) const BITMAP_COUNT: &str = "BITMAP_COUNT";
+pub(crate) const BITMAP_ARRAY: &str = "BITMAP_TO_ARRAY";
+pub(crate) const BITMAP_BUCKET: &str = "BITMAP_BUCKET_NUMBER";
+pub(crate) const BITMAP_BUILD: &str = "BITMAP_CONSTRUCT_AGG";
+pub(crate) const BITMAP_CONSTRUCTS: &[&str] = &[
+    "fn:BITMAP_COUNT",
+    "fn:BITMAP_TO_ARRAY",
+    "fn:BITMAP_CONSTRUCT_AGG",
+];
 /// Boolean functions round before testing for zero, unlike their aggregate counterparts.
 pub const BOOL_SCALAR: &str = "rule.boolean_scalar";
 /// Positions per Snowflake bitmap bucket.

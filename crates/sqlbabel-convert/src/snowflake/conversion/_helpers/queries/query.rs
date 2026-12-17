@@ -205,7 +205,8 @@ fn convert_query_kind(
             let construct = node_construct("select");
             let select = payload_object(payload, &construct)?;
             require_understood(select, SELECT_FIELDS, &construct)?;
-            convert_select(select, outer, context, output)
+            let bitmap = super::bitmap_projection::read(select, context);
+            convert_select(bitmap.as_ref().unwrap_or(select), outer, context, output)
         }
         "union" | "except" | "intersect" => {
             let request = QueryRequest {

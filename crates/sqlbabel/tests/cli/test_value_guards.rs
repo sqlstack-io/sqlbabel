@@ -206,6 +206,32 @@ fn given_a_tuple_in_against_a_subquery_when_converting_then_it_is_refused() {
 }
 
 #[test]
+fn given_a_bitmap_when_a_position_is_outside_the_bucket_then_raise() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "the next bucket must not wrap to zero",
+            sql: "SELECT BITMAP_COUNT(BITMAP_CONSTRUCT_AGG(32768)) AS r",
+            expected_mention: "Bitmap bit position",
+        },
+        RunErrorTestCase {
+            description: "a negative position must not become array element zero",
+            sql: "SELECT BITMAP_TO_ARRAY(BITMAP_CONSTRUCT_AGG(-1)) AS r",
+            expected_mention: "Bitmap bit position",
+        },
+    ];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|message| message.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_percentile_when_outside_small_exact_midpoints_then_raise() {
     let test_cases = [
         RunErrorTestCase {
