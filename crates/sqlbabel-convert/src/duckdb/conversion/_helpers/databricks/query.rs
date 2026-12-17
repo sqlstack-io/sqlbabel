@@ -300,7 +300,11 @@ fn relation(
                 columns.relation = Some((alias, visible));
                 (from, columns)
             }
-            [relation] if relation.get("function").is_some() => {
+            [relation]
+                if relation["function"]["name"].as_str().is_some_and(|op| {
+                    op.eq_ignore_ascii_case("repeat") || op.eq_ignore_ascii_case("repeat_row")
+                }) =>
+            {
                 repeated_rows(&relation["function"], log)?
             }
             [relation] => values(&relation["subquery"], log)?,
