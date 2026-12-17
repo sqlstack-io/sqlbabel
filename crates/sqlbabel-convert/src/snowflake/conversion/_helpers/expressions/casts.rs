@@ -497,16 +497,13 @@ fn cast_sql(
                 log,
             ))
         }
-        (SnowflakeType::TimestampLtz { precision }, SnowflakeType::TimestampNtz { .. }, _) => {
-            let _rule = cast_rule(CAST_UTC_ZONED, log);
-            diverge(context, SESSION_TIMEZONE_UTC, construct).map_err(|refusal| refusal.reason)?;
-            nanosecond_range(to, (context, construct))?;
-            temporal_cast(
-                &utc_wall_time(&operand.sql, log),
-                (SnowflakeType::TimestampNtz { precision }, to),
-                (context, construct),
-            )
-        }
+        (
+            SnowflakeType::TimestampLtz { precision },
+            SnowflakeType::TimestampNtz { .. }
+            | SnowflakeType::Date
+            | SnowflakeType::Time { precision: 9 },
+            _,
+        ) => local_timestamp_cast(&operand.sql, (precision, to), (context, construct)),
         (SnowflakeType::TimestampTz { precision }, SnowflakeType::Time { precision: 9 }, _)
             if operand.utc_offset || (!trying && operand.literal_clock.is_some()) =>
         {
@@ -557,6 +554,33 @@ fn cast_sql(
         }
         (from, _, _) => strict_cast(operand, from, target, log),
     }
+}
+
+/// Read LTZ in the session zone. Calendar fields need only DuckDB's microsecond wall clock.
+fn local_timestamp_cast(
+    sql: &str,
+    (precision, to): (u8, SnowflakeType),
+    (context, construct): (&Context<'_>, &Construct),
+) -> Result<String, String> {
+    let log = context.log;
+    let _rule = cast_rule(CAST_UTC_ZONED, log);
+    diverge(context, SESSION_TIMEZONE_UTC, construct).map_err(|refusal| refusal.reason)?;
+    let wall = utc_wall_time(sql, log);
+    if matches!(to, SnowflakeType::Time { .. }) {
+        let _time = log.rule(TIMESTAMP_TIME_RULE);
+        return Ok(timestamp_time(&wall, false, log));
+    }
+    nanosecond_range(to, (context, construct))?;
+    let precision = if to == SnowflakeType::Date {
+        precision.min(MICROSECOND_DIGITS)
+    } else {
+        precision
+    };
+    temporal_cast(
+        &wall,
+        (SnowflakeType::TimestampNtz { precision }, to),
+        (context, construct),
+    )
 }
 
 /// Relies on timestamp_range for a naive target held in DuckDB nanoseconds, whose range is narrower.
