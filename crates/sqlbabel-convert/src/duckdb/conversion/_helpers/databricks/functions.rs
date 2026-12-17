@@ -12,7 +12,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expre
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
-use crate::duckdb::conversion::_helpers::databricks::math::math_call;
+use crate::duckdb::conversion::_helpers::databricks::math::{exact_result, math_call};
 use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
 use crate::duckdb::conversion::_helpers::databricks::text::text_call;
@@ -351,32 +351,35 @@ fn typed_call(
             (format!("(CAST({value} AS STRING) LIKE '-%')"), Boolean)
         }
         ("signbit", [_]) => math_call(&name, (&raw[0], None), columns, log)?,
-        ("atan2", [(_, Double), (_, Double)]) => (format!("ATAN2({sql})"), Double),
+        ("atan2", [(_, Double), (_, Double)]) => (
+            exact_result(&name, raw, columns, format!("ATAN2({sql})"))?,
+            Double,
+        ),
         (
             "acos" | "acosh" | "asin" | "asinh" | "atan" | "atanh" | "cos" | "cosh" | "exp"
-            | "sinh" | "tan" | "tanh",
+            | "sinh" | "tan" | "tanh" | "cot" | "ln" | "log" | "log10",
             [(_, Double | Signed { .. })],
-        ) => (format!("{function}(CAST({sql} AS DOUBLE))"), Double),
-        ("cot", [(_, Double | Signed { .. })]) => {
+        ) => {
             let x = format!("CAST({sql} AS DOUBLE)");
-            let pole = format!("IF(CAST({x} AS STRING) LIKE '-%', '-Infinity', 'Infinity')");
-            (
-                format!("IF({x} = 0, CAST({pole} AS DOUBLE), COT({x}))"),
-                Double,
-            )
-        }
-        ("ln" | "log" | "log10", [(_, Double | Signed { .. })]) => {
-            let base = match name.as_str() {
-                "log" => "LOG10",
-                _ => &function,
+            let body = match name.as_str() {
+                "ln" | "log" | "log10" => {
+                    let base = if matches!(name.as_str(), "ln") {
+                        "LN"
+                    } else {
+                        "LOG10"
+                    };
+                    format!(
+                        "CASE WHEN {x} < 0 THEN CAST('NaN' AS DOUBLE) WHEN {x} = 0 THEN CAST('-Infinity' AS DOUBLE) ELSE {base}({x}) END"
+                    )
+                }
+                "cot" => {
+                    let pole =
+                        format!("IF(CAST({x} AS STRING) LIKE '-%', '-Infinity', 'Infinity')");
+                    format!("IF({x} = 0, CAST({pole} AS DOUBLE), COT({x}))")
+                }
+                _ => format!("{function}({x})"),
             };
-            let x = format!("CAST({sql} AS DOUBLE)");
-            (
-                format!(
-                    "CASE WHEN {x} < 0 THEN CAST('NaN' AS DOUBLE) WHEN {x} = 0 THEN CAST('-Infinity' AS DOUBLE) ELSE {base}({x}) END"
-                ),
-                Double,
-            )
+            (exact_result(&name, raw, columns, body)?, Double)
         }
         ("sqrt" | "even" | "degrees" | "radians", [(x, ty)]) if ty.is_numeric() => {
             (double_call(&name, x, *ty)?, Double)

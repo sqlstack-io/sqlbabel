@@ -7,9 +7,9 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
-            description: "unary log uses base ten and preserves both nonpositive domains",
-            query: "WITH t AS (SELECT -1 AS x UNION ALL SELECT 0 AS x UNION ALL SELECT 100 AS x) SELECT log(x) AS r FROM t",
-            expected_sql: "WITH `t` AS (SELECT CAST('-1' AS INT) AS `x` UNION ALL SELECT CAST('0' AS INT) AS `x` UNION ALL SELECT CAST('100' AS INT) AS `x`) SELECT CASE WHEN CAST(`x` AS DOUBLE) < 0 THEN CAST('NaN' AS DOUBLE) WHEN CAST(`x` AS DOUBLE) = 0 THEN CAST('-Infinity' AS DOUBLE) ELSE LOG10(CAST(`x` AS DOUBLE)) END AS `r` FROM `t`",
+            description: "a last-bit difference in an exponential cannot flip a comparison",
+            query: "WITH t AS (SELECT 1 AS x, '2.718281828459045'::DOUBLE AS y) SELECT exp(x) = y AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x`, CAST('2.718281828459045' AS DOUBLE) AS `y`) SELECT (IF(`x` IS NULL OR (EXP(CAST(`x` AS DOUBLE))) = CASE WHEN CAST(`x` AS DOUBLE) = CAST('1.0' AS DOUBLE) THEN CAST('2.718281828459045' AS DOUBLE) END, EXP(CAST(`x` AS DOUBLE)), RAISE_ERROR('Math result differs from DuckDB')) = `y`) AS `r` FROM `t`",
         },
         ConvertTestCase {
             description: "a small integer sum still needs the wide result type",

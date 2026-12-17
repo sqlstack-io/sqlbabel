@@ -7,7 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, typed_text};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
-use crate::duckdb::conversion::constants::MATH_RULE;
+use crate::duckdb::conversion::constants::{ATANH_SMALL_INPUT, MATH_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 const ZERO: f64 = 0.0;
@@ -48,6 +48,76 @@ pub(super) fn numeric_values(node: &Value, index: usize) -> Option<Vec<Option<f6
         values.push(Some(x));
     }
     Some(values)
+}
+
+/// Guard the native call before a comparison, filter or other consumer can use a rounded value.
+pub(super) fn exact_result(
+    op: &str,
+    args: &[Value],
+    input: &DatabricksInput,
+    body: String,
+) -> Result<String, Refusal> {
+    let invalid = || refused_function(op, "expected literal numeric columns".to_owned());
+    let lookup = |arg: &Value| {
+        let (key, _) = column(arg.get("column").ok_or_else(invalid)?, &input.columns)?;
+        input
+            .numeric_values
+            .iter()
+            .find(|(k, _)| *k == key)
+            .ok_or_else(invalid)
+    };
+    let (key, values) = lookup(&args[0])?;
+    let other = args.get(1).map(lookup).transpose()?;
+    let literal = |v: f64| typed_text(&format!("{v:?}"), DuckdbType::Double).ok_or_else(invalid);
+    let mut checks: Vec<String> = Vec::new();
+    for (i, &value) in values.iter().enumerate() {
+        let Some(x) = value else { continue };
+        let mut condition = format!("CAST(`{key}` AS DOUBLE) = {}", literal(x)?);
+        let expected = match op {
+            "acos" => x.acos(),
+            "acosh" => x.acosh(),
+            "asin" => x.asin(),
+            "asinh" => x.asinh(),
+            "atan" => x.atan(),
+            "atanh" => {
+                let a = x.abs();
+                let ratio = if a < ATANH_SMALL_INPUT {
+                    2.0 * a + 2.0 * a * a / (1.0 - a)
+                } else {
+                    2.0 * a / (1.0 - a)
+                };
+                (0.5 * ratio.ln_1p()).copysign(x)
+            }
+            "atan2" => {
+                let (second, ys) = other.ok_or_else(invalid)?;
+                let Some(y) = ys[i] else { continue };
+                condition.push_str(&format!(
+                    " AND CAST(`{second}` AS DOUBLE) = {}",
+                    literal(y)?
+                ));
+                x.atan2(y)
+            }
+            "cos" => x.cos(),
+            "cosh" => x.cosh(),
+            "cot" => x.tan().recip(),
+            "exp" => x.exp(),
+            "ln" => x.ln(),
+            "log" | "log10" => x.log10(),
+            "sinh" => x.sinh(),
+            "tan" => x.tan(),
+            "tanh" => x.tanh(),
+            _ => return Err(invalid()),
+        };
+        checks.push(format!("WHEN {condition} THEN {}", literal(expected)?));
+    }
+    if checks.is_empty() || (other.is_none() && values.iter().flatten().all(|v| !v.is_finite())) {
+        return Ok(body);
+    }
+    let null = other.map_or_else(String::new, |(second, _)| format!(" OR `{second}` IS NULL"));
+    let expected = checks.join(" ");
+    Ok(format!(
+        "IF(`{key}` IS NULL{null} OR ({body}) = CASE {expected} END, {body}, RAISE_ERROR('Math result differs from DuckDB'))"
+    ))
 }
 
 /// Bound each native result against the source platform's libm, never a relative epsilon.
