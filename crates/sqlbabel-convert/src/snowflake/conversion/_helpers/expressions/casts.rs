@@ -18,6 +18,7 @@ use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
+use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
 use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
 use sqlbabel_blocks::temporal::main::utc_to_zone::utc_to_zone;
 use sqlbabel_blocks::temporal::main::utc_wall_time::utc_wall_time;
@@ -29,6 +30,7 @@ use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::zones::main::text_to_utc_zoned::text_to_utc_zoned;
 use sqlbabel_blocks::zones::main::text_to_zoned::text_to_zoned;
+use sqlbabel_blocks::zones::main::utc_zoned::utc_zoned;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::{ProvenanceLog, RuleScope};
 use sqlbabel_diagnostics::refusals::main::missing::missing;
@@ -48,7 +50,7 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::{
     convert_expression, convert_held,
 };
 use crate::snowflake::conversion::_helpers::expressions::semi_structured::{
-    held_cast, variant_cast, variant_null,
+    held_cast, rendered_json, variant_cast, variant_null,
 };
 use crate::snowflake::conversion::_helpers::expressions::temporal::{
     is_temporal, literal_date, proven_time_text, temporal_cast, time_submicro, timestamp_literal,
@@ -67,8 +69,8 @@ use crate::snowflake::conversion::_helpers::support::scope::{
 use crate::snowflake::conversion::_helpers::support::shapes::type_family;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    LITERAL_NUMBER, LITERAL_STRING, field, node_construct, node_kind, payload_object,
-    require_understood,
+    LITERAL_NUMBER, LITERAL_STRING, field, identifier_name, node_construct, node_kind,
+    payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
     CAST_BOOLEAN, CAST_NUMERIC, CAST_PARSED_TEXT, CAST_SAME_TYPE, CAST_TEMPORAL, CAST_TEXT_LITERAL,
@@ -82,7 +84,7 @@ use crate::snowflake::conversion::constants::{
 use crate::snowflake::text_formats::constants::NTZ_OUTPUT_PATTERN;
 use sqlbabel_policy::policy::constants::{
     DATE_TEXT_SPELLING, SESSION_TIMEZONE_UTC, TIMESTAMP_RANGE, TIMESTAMP_TEXT_ROUNDING,
-    TIMESTAMP_TZ_OFFSET,
+    TIMESTAMP_TZ_OFFSET, TIMESTAMP_TZ_SUBMICRO,
 };
 
 /// Serialised kinds of Snowflake's structured types.
@@ -128,12 +130,28 @@ pub(crate) fn convert_cast(
     let operand_node = field(payload, "this", &construct)?;
     if let Some(digits) = number_literal_text(operand_node)
         && type_name != VARIANT_NAME
+        && !is_temporal(target.data_type)
     {
         let _rule = cast_rule(CAST_NUMERIC, log);
         let sql = number_literal_cast(&digits, target.data_type, log).map_err(refuse)?;
-        return Ok(Emitted::new(bounded(sql, target, log), target.data_type));
+        return Ok(Emitted {
+            not_null: matches!(kind, "cast")
+                && matches!(target.data_type, SnowflakeType::Number { .. }),
+            ..Emitted::new(bounded(sql, target, log), target.data_type)
+        });
     }
     let trying = matches!(construct.name.as_str(), "try_cast");
+    if !trying
+        && target.max_length.is_none()
+        && matches!(
+            target.data_type,
+            SnowflakeType::Binary | SnowflakeType::Varchar | SnowflakeType::Time { .. }
+        )
+        && let Some(leaf) = super::variants::typed_leaf(operand_node, target.data_type, site)?
+    {
+        let _rule = cast_rule(VARIANT_CAST, log);
+        return Ok(leaf);
+    }
     if target.data_type == SnowflakeType::Binary {
         return binary_cast(
             convert_expression(operand_node, site)?,
@@ -188,10 +206,19 @@ pub(crate) fn convert_cast(
         return Ok(sql);
     }
     let operand = convert_held(operand_node, site)?;
+    if !trying
+        && let Some(result) = temporal_pair(
+            (operand_node, &operand),
+            target.data_type,
+            (site.context, &construct),
+        )?
+    {
+        return Ok(result);
+    }
     if operand.is_variant_held() {
         if type_name == OBJECT_TYPE_NAME
             && !built_object(operand_node)
-            && operand.root != VariantRoot::Element
+            && !matches!(operand.root, VariantRoot::Element { .. })
         {
             return Err(refuse(
                 "a VARIANT built from a FLOAT cast to OBJECT, other than an OBJECT_CONSTRUCT or an \
@@ -242,7 +269,7 @@ pub(crate) fn convert_cast(
             SnowflakeType::Varchar
                 | SnowflakeType::Boolean
                 | SnowflakeType::Float
-                | SnowflakeType::Number { scale: 0, .. }
+                | SnowflakeType::Number { .. }
                 | SnowflakeType::Date
                 | SnowflakeType::TimestampNtz { .. }
                 | SnowflakeType::TimestampLtz { .. }
@@ -297,11 +324,107 @@ pub(crate) fn convert_cast(
     };
     Ok(Emitted {
         literal_clock,
+        temporal_scalar: match (operand.data_type, target.data_type) {
+            (
+                SnowflakeType::TimestampNtz { precision: from },
+                SnowflakeType::TimestampLtz { precision },
+            ) if from <= precision && !trying => Some(operand.sql),
+            _ => None,
+        },
         utc_offset: zoned_in_utc((operand.data_type, operand.utc_offset), target.data_type),
         declared: operand.declared.clone(),
         not_null: (operand.not_null || operand.literal.is_some()) && !trying,
         ..Emitted::new(sql, target.data_type)
     })
+}
+
+/// Explicit casts that return the input's scale or preserve a zoned instant.
+fn temporal_pair(
+    (node, operand): (&Value, &Emitted),
+    to: SnowflakeType,
+    (context, construct): (&Context<'_>, &Construct),
+) -> Result<Option<Emitted>, Refusal> {
+    use SnowflakeType::{
+        Boolean, Date, Float, Number, Time, TimestampLtz, TimestampNtz, TimestampTz,
+    };
+    let from = operand.data_type;
+    let log = context.log;
+    let scale = match (from, to) {
+        (TimestampLtz { precision: 9 }, SnowflakeType::Varchar)
+            if let Some(name) = node.pointer("/column/name").and_then(identifier_name)
+                && log
+                    .divergence_uses()
+                    .iter()
+                    .any(|usage| usage.id == TIMESTAMP_TZ_SUBMICRO)
+                && context
+                    .ctes
+                    .iter()
+                    .flat_map(|(_, columns)| columns)
+                    .any(|c| c.name == name && c.data_type == from) =>
+        {
+            return Err(outside_conditions(
+                construct.clone(),
+                "a projected TIMESTAMP_LTZ(9) can lose fractional digits before formatting"
+                    .to_owned(),
+            ));
+        }
+        (
+            Boolean | Float,
+            Date | Time { .. } | TimestampLtz { .. } | TimestampNtz { .. } | TimestampTz { .. },
+        )
+        | (
+            Date | Time { .. } | TimestampLtz { .. } | TimestampNtz { .. } | TimestampTz { .. },
+            Boolean | Float | Number { .. },
+        )
+        | (Number { .. }, Date | Time { .. })
+        | (Time { .. }, Date | TimestampLtz { .. } | TimestampNtz { .. } | TimestampTz { .. })
+        | (Date, Time { .. })
+        | (Boolean, Float)
+        | (Float, Boolean) => {
+            return Err(outside_conditions(
+                construct.clone(),
+                format!("Snowflake rejects CAST from {from} to {to} (error 1007)"),
+            ));
+        }
+        (TimestampLtz { precision: 9 }, TimestampTz { precision: 9 })
+        | (TimestampTz { precision: 9 }, TimestampLtz { precision: 9 }) => {
+            let _rule = cast_rule(CAST_TEMPORAL, log);
+            diverge(context, SESSION_TIMEZONE_UTC, construct)?;
+            return Ok(Some(Emitted {
+                utc_offset: matches!(to, TimestampTz { .. }),
+                ..Emitted::new(operand.sql.clone(), to)
+            }));
+        }
+        (
+            Number { scale, .. },
+            TimestampNtz { precision: 0 | 9 }
+            | TimestampLtz { precision: 9 }
+            | TimestampTz { precision: 9 },
+        ) if scale <= MICROSECOND_DIGITS => scale,
+        _ => return Ok(None),
+    };
+    let _rule = cast_rule(CAST_TEMPORAL, log);
+    diverge(context, TIMESTAMP_RANGE, construct)?;
+    let units = if scale == 0 {
+        operand.sql.clone()
+    } else {
+        format!(
+            "(CAST({} AS DECIMAL(38,{scale})) * {})",
+            operand.sql,
+            10_u64.pow(u32::from(scale))
+        )
+    };
+    let epoch = epoch_to_timestamp(&units, scale, log);
+    let data_type = match to {
+        TimestampLtz { .. } => TimestampLtz { precision: scale },
+        TimestampTz { .. } => TimestampTz { precision: scale },
+        _ => return Ok(Some(Emitted::new(epoch, TimestampNtz { precision: scale }))),
+    };
+    diverge(context, SESSION_TIMEZONE_UTC, construct)?;
+    Ok(Some(Emitted {
+        utc_offset: matches!(to, TimestampTz { .. }),
+        ..Emitted::new(utc_zoned(&epoch, log), data_type)
+    }))
 }
 
 /// The SQL casting `operand` to the type named `type_name`, as CAST or TRY_CAST does.
@@ -320,6 +443,31 @@ fn cast_rule<'a>(id: &str, log: &'a ProvenanceLog) -> RuleScope<'a> {
     let scope = log.rule(id);
     log.typing(CAST_TARGET);
     scope
+}
+
+/// A numeric clock field keeps the low digits that TIME result transport loses.
+pub(super) fn clock_part_operand(value: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some((text, target)) = super::structured::plain_cast(value)
+        && text.get("column").is_some()
+        && let Some(name) = data_type_name(target)
+        && matches!(name.as_str(), "TIME" | "TIME(9)")
+        && let input = convert_expression(text, site)?
+        && input.data_type == SnowflakeType::Varchar
+    {
+        let log = site.context.log;
+        let _rule = cast_rule(CAST_TEXT_TIME, log);
+        diverge(site.context, DATE_TEXT_SPELLING, &node_construct("cast"))?;
+        return Ok(Emitted::new(
+            text_to_time(
+                &input.sql,
+                (TimeFormat::AutoClockPart, 9),
+                text_failure(false),
+                log,
+            ),
+            SnowflakeType::Time { precision: 9 },
+        ));
+    }
+    convert_expression(value, site)
 }
 
 fn cast_sql(
@@ -379,19 +527,18 @@ fn cast_sql(
         }
         (SnowflakeType::Varchar, SnowflakeType::Time { precision }, literal) => {
             let _rule = cast_rule(CAST_TEXT_TIME, log);
+            if let Some(Literal::Text(text)) = literal
+                && proven_time_text(text)
+            {
+                return cast(
+                    &string_literal(&time_literal(text, precision), log),
+                    to,
+                    log,
+                );
+            }
             time_submicro((operand.literal.as_ref(), precision), construct, context)
                 .map_err(|refusal| refusal.reason)?;
-            match literal {
-                Some(Literal::Text(text)) if proven_time_text(text) => {
-                    return cast(
-                        &string_literal(&time_literal(text, precision), log),
-                        to,
-                        log,
-                    );
-                }
-                _ => diverge(context, DATE_TEXT_SPELLING, construct)
-                    .map_err(|refusal| refusal.reason)?,
-            }
+            diverge(context, DATE_TEXT_SPELLING, construct).map_err(|refusal| refusal.reason)?;
             Ok(text_to_time(
                 &operand.sql,
                 (TimeFormat::Auto, precision),
@@ -456,36 +603,28 @@ fn cast_sql(
             diverge(context, FLOAT_DECIMAL_DIGITS, construct).map_err(|refusal| refusal.reason)?;
             float_to_decimal(&operand.sql, to, log)
         }
-        (SnowflakeType::TimestampNtz { precision: 9 }, SnowflakeType::Varchar, _) => {
-            let _rule = cast_rule(CAST_TO_TEXT, log);
-            diverge(context, TIMESTAMP_TEXT_ROUNDING, construct)
-                .map_err(|refusal| refusal.reason)?;
-            let unproven = raised(&format!(
-                "{TIMESTAMP_TEXT_ROUNDING}: a timestamp whose dropped digits past the millisecond \
-                 decide between truncating and rounding, which no recording shows"
-            ));
-            Ok(bounded(
-                format!(
-                    "list_transform([{}], lambda ntz_text: CASE WHEN ((epoch_ns(ntz_text) % 1000000) \
-                     + 1000000) % 1000000 >= 500000 THEN CAST({unproven} AS VARCHAR) \
-                     ELSE strftime(ntz_text, {}) END)[1]",
-                    operand.sql,
-                    string_literal(NTZ_OUTPUT_PATTERN, log)
-                ),
-                target,
+        (SnowflakeType::TimestampNtz { precision }, SnowflakeType::Time { precision: 9 }, _) => {
+            let _rule = cast_rule(CAST_TEMPORAL, log);
+            let _time = log.rule(TIMESTAMP_TIME_RULE);
+            Ok(timestamp_time(
+                &operand.sql,
+                precision > MICROSECOND_DIGITS,
                 log,
             ))
         }
-        (SnowflakeType::TimestampLtz { precision }, SnowflakeType::TimestampNtz { .. }, _) => {
-            let _rule = cast_rule(CAST_UTC_ZONED, log);
-            diverge(context, SESSION_TIMEZONE_UTC, construct).map_err(|refusal| refusal.reason)?;
-            nanosecond_range(to, (context, construct))?;
-            temporal_cast(
-                &utc_wall_time(&operand.sql, log),
-                (SnowflakeType::TimestampNtz { precision }, to),
-                (context, construct),
-            )
-        }
+        (
+            SnowflakeType::TimestampLtz { precision: 9 }
+            | SnowflakeType::TimestampNtz { precision: 9 },
+            SnowflakeType::Varchar,
+            _,
+        ) => timestamp_text(operand, target, (context, construct)),
+        (
+            SnowflakeType::TimestampLtz { precision },
+            SnowflakeType::TimestampNtz { .. }
+            | SnowflakeType::Date
+            | SnowflakeType::Time { precision: 9 },
+            _,
+        ) => local_timestamp_cast(&operand.sql, (precision, to), (context, construct)),
         (SnowflakeType::TimestampTz { precision }, SnowflakeType::Time { precision: 9 }, _)
             if operand.utc_offset || (!trying && operand.literal_clock.is_some()) =>
         {
@@ -536,6 +675,33 @@ fn cast_sql(
         }
         (from, _, _) => strict_cast(operand, from, target, log),
     }
+}
+
+/// Read LTZ in the session zone. Calendar fields need only DuckDB's microsecond wall clock.
+fn local_timestamp_cast(
+    sql: &str,
+    (precision, to): (u8, SnowflakeType),
+    (context, construct): (&Context<'_>, &Construct),
+) -> Result<String, String> {
+    let log = context.log;
+    let _rule = cast_rule(CAST_UTC_ZONED, log);
+    diverge(context, SESSION_TIMEZONE_UTC, construct).map_err(|refusal| refusal.reason)?;
+    let wall = utc_wall_time(sql, log);
+    if matches!(to, SnowflakeType::Time { .. }) {
+        let _time = log.rule(TIMESTAMP_TIME_RULE);
+        return Ok(timestamp_time(&wall, false, log));
+    }
+    nanosecond_range(to, (context, construct))?;
+    let precision = if to == SnowflakeType::Date {
+        precision.min(MICROSECOND_DIGITS)
+    } else {
+        precision
+    };
+    temporal_cast(
+        &wall,
+        (SnowflakeType::TimestampNtz { precision }, to),
+        (context, construct),
+    )
 }
 
 /// Relies on timestamp_range for a naive target held in DuckDB nanoseconds, whose range is narrower.
@@ -812,7 +978,7 @@ pub(crate) fn to_varchar_call(
         let _rule = site.context.log.rule(VARIANT_TO_VARCHAR);
         diverge(site.context, JSON_FIDELITY, construct)?;
         return Ok(Emitted::new(
-            json_text(&operand.sql, site.context.log),
+            json_text(&rendered_json(&operand, site.context.log), site.context.log),
             SnowflakeType::Varchar,
         ));
     }
@@ -1164,4 +1330,42 @@ fn binary_cast(
         }
     };
     Ok(Emitted::new(sql, SnowflakeType::Binary))
+}
+fn timestamp_text(
+    operand: &Emitted,
+    target: CastTarget,
+    (context, construct): (&Context, &Construct),
+) -> Result<String, String> {
+    let log = context.log;
+    let _rule = cast_rule(CAST_TO_TEXT, log);
+    if matches!(operand.data_type, SnowflakeType::TimestampLtz { .. }) {
+        diverge(context, SESSION_TIMEZONE_UTC, construct).map_err(|refusal| refusal.reason)?;
+        let wall = utc_wall_time(&operand.sql, log);
+        let pattern = string_literal(&format!("{NTZ_OUTPUT_PATTERN} Z"), log);
+        let unproven = raised("LTZ text requires a whole millisecond");
+        Ok(bounded(
+            format!(
+                "list_transform([{wall}], lambda t: CASE WHEN epoch_us(t) % 1000 <> 0 THEN CAST({unproven} AS VARCHAR) ELSE strftime(t, {pattern}) END)[1]"
+            ),
+            target,
+            log,
+        ))
+    } else {
+        diverge(context, TIMESTAMP_TEXT_ROUNDING, construct).map_err(|refusal| refusal.reason)?;
+        let unproven = raised(&format!(
+            "{TIMESTAMP_TEXT_ROUNDING}: a timestamp whose dropped digits past the millisecond \
+                 decide between truncating and rounding, which no recording shows"
+        ));
+        Ok(bounded(
+            format!(
+                "list_transform([{}], lambda ntz_text: CASE WHEN ((epoch_ns(ntz_text) % 1000000) \
+                     + 1000000) % 1000000 >= 500000 THEN CAST({unproven} AS VARCHAR) \
+                     ELSE strftime(ntz_text, {}) END)[1]",
+                operand.sql,
+                string_literal(NTZ_OUTPUT_PATTERN, log)
+            ),
+            target,
+            log,
+        ))
+    }
 }

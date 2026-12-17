@@ -124,7 +124,7 @@ pub(crate) fn object_construct(
     if let [argument] = arguments
         && let Some(("star", payload)) = node_kind(argument)
     {
-        let columns = star(payload, site)?;
+        let columns = star(payload, site, false)?;
         let mut keys: Vec<String> = Vec::new();
         let mut values: Vec<Emitted> = Vec::new();
         for (column, value) in columns {
@@ -194,10 +194,22 @@ fn constructed(
     } else {
         container_kind(&values)
     };
+    let tagged_key = match (&keys[..], &values[..]) {
+        ([key], [value]) if constant && name == OBJECT_CONSTRUCTOR => {
+            let tag = match value.data_type {
+                SnowflakeType::Date => Some("D"),
+                SnowflakeType::TimestampNtz { .. } => Some("N"),
+                _ => None,
+            };
+            tag.map(|tag| format!("coalesce('O{tag}' || to_json({key})::VARCHAR || ':' || CAST({} AS VARCHAR), 'J{{}}')", value.sql))
+        }
+        _ => None,
+    };
     let (values, held) = leaves(values, construct, context)?;
     let pairs: Vec<(String, String)> = keys.into_iter().zip(values).collect();
     Ok(Emitted {
         leaf_kind,
+        tagged_key,
         ..built(
             json_object_construct(
                 &pairs,

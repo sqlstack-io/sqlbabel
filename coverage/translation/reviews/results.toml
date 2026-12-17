@@ -128,18 +128,6 @@ scope = "full"
 reviewed_utc = "2026-12-16T13:15:41Z"
 
 [[signoff]]
-subject = "declared-convert-refusal:variant-typed-across-kinds-except"
-sha256 = "566391ac24a7802d8537beac18b62cc2f6f8e4ea75f8620ae50038e048862888"
-scope = "full"
-reviewed_utc = "2026-12-05T02:44:47Z"
-
-[[signoff]]
-subject = "declared-convert-refusal:variant-typed-across-kinds-intersect"
-sha256 = "2749bb5775d1837c72397d5d43b797faf90024b6eaf5b67ace9e2dc6a1702f31"
-scope = "full"
-reviewed_utc = "2026-12-05T02:44:47Z"
-
-[[signoff]]
 subject = "declared-convert-refusal:variant-typed-across-kinds-union"
 sha256 = "cf83f863129d761b897f59c8653519ee043cbccd72f272937e49022f56b60018"
 scope = "full"

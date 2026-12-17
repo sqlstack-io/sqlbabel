@@ -1,7 +1,7 @@
 //! DATE_PART, EXTRACT, DATE_TRUNC, DATEADD, DATEDIFF, CONVERT_TIMEZONE and TO_TIMESTAMP.
 
 use serde_json::Value;
-use sqlbabel_blocks::blocks::constants::NANOSECOND_DIGITS;
+use sqlbabel_blocks::blocks::constants::{NANOSECOND_DIGITS, SUBMICRO_MESSAGE};
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
@@ -18,6 +18,7 @@ use sqlbabel_blocks::temporal::main::date_trunc_value::date_trunc_value;
 use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
 use sqlbabel_blocks::temporal::main::formatted_text_to_date::formatted_text_to_date;
 use sqlbabel_blocks::temporal::main::formatted_text_to_timestamp::formatted_text_to_timestamp;
+use sqlbabel_blocks::temporal::main::submicro_check::submicro_check;
 use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
 use sqlbabel_blocks::temporal::main::timestamp_format::timestamp_format;
 use sqlbabel_blocks::temporal::main::timestamp_from_parts::timestamp_from_parts;
@@ -82,11 +83,11 @@ use sqlbabel_blocks::zones::constants::RECORDED_TIME_ZONES;
 use sqlbabel_blocks::zones::main::recorded_zone::recorded_zone;
 use sqlbabel_policy::policy::constants::{
     CURRENT_TIME, DATE_TEXT_SPELLING, SESSION_TIMEZONE_UTC, TIME_ZONE_SPELLING, TIMESTAMP_RANGE,
-    ZONE_RULES,
+    TIMESTAMP_TZ_SUBMICRO, ZONE_RULES,
 };
 
 /// The canonical Snowflake name of a unit written as a keyword, string or parsed field name.
-fn unit_name(node: &Value) -> Option<String> {
+pub(crate) fn unit_name(node: &Value) -> Option<String> {
     let text = match node {
         Value::String(text) => text.clone(),
         Value::Object(object) => match (
@@ -170,7 +171,7 @@ fn rezoned(result: Emitted, zoned: Option<SnowflakeType>, log: &ProvenanceLog) -
 /// A DATE_PART operand: an instant's epoch part, or a value whose clock fields are read.
 enum ZonedPart {
     Epoch(String),
-    Clock(Emitted),
+    Clock(Box<Emitted>),
 }
 
 /// A zoned operand's epoch part, or its UTC wall time where its offset is UTC; others as given.
@@ -183,13 +184,13 @@ fn zoned_part_operand(
     let (precision, utc) = match operand.data_type {
         SnowflakeType::TimestampLtz { precision } => (precision, true),
         SnowflakeType::TimestampTz { precision } => (precision, operand.utc_offset),
-        _ => return Ok(ZonedPart::Clock(operand)),
+        _ => return Ok(ZonedPart::Clock(Box::new(operand))),
     };
     if (!utc || operand.clock_text.is_none())
         && !unit.starts_with("EPOCH_")
         && let Some(local) = operand.local_literal()
     {
-        return Ok(ZonedPart::Clock(local));
+        return Ok(ZonedPart::Clock(Box::new(local)));
     }
     if utc && !matches!(unit, "EPOCH_SECOND" | "EPOCH_MILLISECOND") {
         rely_on_declared(&operand.declared, construct, site.context)
@@ -208,12 +209,12 @@ fn zoned_part_operand(
                 diverge(site.context, SESSION_TIMEZONE_UTC, construct)
                     .map_err(|refusal| refusal.reason)?;
             }
-            Ok(ZonedPart::Clock(Emitted::new(
+            Ok(ZonedPart::Clock(Box::new(Emitted::new(
                 utc_wall_time(&operand.sql, log),
                 SnowflakeType::TimestampNtz {
                     precision: precision.min(MICROSECOND_DIGITS),
                 },
-            )))
+            ))))
         }
         _ => Err(zoned_local(&format!("DATE_PART {unit}"), operand.data_type)),
     }
@@ -230,7 +231,12 @@ pub(crate) fn date_part(
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let unit = unit_name(unit).ok_or_else(|| refuse("an unreadable date part".to_owned()))?;
     let source = value;
-    let value = convert_expression(value, site)?;
+    let value = match unit.as_str() {
+        "HOUR" | "MINUTE" | "SECOND" | "NANOSECOND" => {
+            super::casts::clock_part_operand(value, site)?
+        }
+        _ => convert_expression(value, site)?,
+    };
     if value.data_type == SnowflakeType::Null {
         let _null = site.context.log.rule(NULL_BRANCHES);
         let null = cast("NULL", SnowflakeType::Varchar, site.context.log).map_err(refuse)?;
@@ -252,8 +258,8 @@ pub(crate) fn date_part(
             ));
         }
         ZonedPart::Clock(emitted) => match emitted.data_type {
-            SnowflakeType::Time { .. } => emitted,
-            _ => temporal_or_refused(emitted, construct, site.context)?.0,
+            SnowflakeType::Time { .. } => *emitted,
+            _ => temporal_or_refused(*emitted, construct, site.context)?.0,
         },
     };
     let precision = DATE_PARTS
@@ -266,6 +272,10 @@ pub(crate) fn date_part(
         (SnowflakeType::Time { .. }, "HOUR" | "MINUTE" | "SECOND") => {
             let _time = log.rule(TIME_ARITHMETIC);
             format!("{}({})", unit.to_ascii_lowercase(), operand.sql)
+        }
+        (SnowflakeType::Time { .. }, "NANOSECOND") => {
+            let _time = log.rule(TIME_ARITHMETIC);
+            format!("epoch_ns({}) % {NANOS_PER_SECOND}", operand.sql)
         }
         (SnowflakeType::Time { .. }, _) => {
             return Err(refuse(format!(
@@ -512,7 +522,11 @@ pub(crate) fn last_day(
         ),
         _ => return Err(refuse("LAST_DAY needs a date and optional unit".to_owned())),
     };
-    let (operand, _) = temporal_operand(value, construct, site)?;
+    let operand = convert_expression(value, site)?;
+    let operand = match operand.local_literal() {
+        Some(local) if !operand.utc_offset => local,
+        _ => temporal_or_refused(operand, construct, site.context)?.0,
+    };
     let date = match operand.data_type {
         SnowflakeType::TimestampNtz { precision } => {
             truncate_timestamp_to_date(&operand.sql, precision, site.context.log)
@@ -665,6 +679,23 @@ fn shift(
         }
         _ => operand,
     };
+    if !operand.utc_offset
+        && let (Some(local), Some(text)) = (operand.local_literal(), &operand.clock_text)
+    {
+        let wall = shift((unit, amount), local, month_end, (construct, site))?;
+        let log = site.context.log;
+        let shifted = format!(
+            "strftime({}, '%Y-%m-%d %H:%M:%S.%n') || regexp_extract({text}, ' [+-][0-9:]+$')",
+            wall.sql
+        );
+        let instant = text_to_zoned(&shifted, TextFailure::Text, log);
+        let sql = utc_zoned(&submicro_check(&instant, log), log);
+        return Ok(Emitted {
+            literal_clock: Some(wall.sql),
+            clock_text: Some(shifted),
+            ..Emitted::new(sql, operand.data_type)
+        });
+    }
     let (operand, zoned) = match operand.data_type {
         SnowflakeType::Time { .. } => (operand, None),
         local @ SnowflakeType::TimestampLtz { precision } => {
@@ -789,29 +820,32 @@ fn date_diff_of(
     let end = date_diff_operand(end, construct, site)?;
     let log = site.context.log;
     let zoned = |emitted: &Emitted| matches!(emitted.data_type, SnowflakeType::TimestampTz { .. });
-    if matches!(
-        (unit.as_str(), start.utc_offset),
-        ("MINUTE" | "NANOSECOND", _) | ("HOUR", true)
-    ) && let (Some(a), Some(b)) = (&start.clock_text, &end.clock_text)
+    if matches!(unit.as_str(), "MINUTE" | "NANOSECOND" | "HOUR")
+        && let (Some(a), Some(b)) = (&start.clock_text, &end.clock_text)
     {
         let instant = |text| text_to_zoned(text, TextFailure::Text, log);
         let (a, b) = (instant(a), instant(b));
         let ns = SnowflakeType::TimestampNtz {
             precision: NANOSECOND_DIGITS,
         };
-        let (sql, precision) = match unit.as_str() {
-            "NANOSECOND" => (
-                format!("(CAST(epoch_ns({b}) AS HUGEINT) - CAST(epoch_ns({a}) AS HUGEINT))"),
-                MAX_PRECISION,
-            ),
-            _ => (
-                date_diff_value((&a, &b), &unit, (ns, ns), log).map_err(refuse)?,
-                DATEDIFF_PRECISIONS
-                    .iter()
-                    .find(|(name, _)| *name == unit)
-                    .map_or(MAX_PRECISION, |(_, p)| *p),
-            ),
+        let sql = match unit.as_str() {
+            "NANOSECOND" => {
+                format!("(CAST(epoch_ns({b}) AS HUGEINT) - CAST(epoch_ns({a}) AS HUGEINT))")
+            }
+            "HOUR" if !start.utc_offset => {
+                let local = start
+                    .literal_clock
+                    .as_ref()
+                    .ok_or_else(|| refuse(zoned_local("DATEDIFF in HOUR", start.data_type)))?;
+                let minutes = date_diff_value((&a, &b), "MINUTE", (ns, ns), log).map_err(refuse)?;
+                format!("floor(({minutes} + minute({local})) / 60)")
+            }
+            _ => date_diff_value((&a, &b), &unit, (ns, ns), log).map_err(refuse)?,
         };
+        let precision = DATEDIFF_PRECISIONS
+            .iter()
+            .find(|(name, _)| *name == unit)
+            .map_or(MAX_PRECISION, |(_, p)| *p);
         let target = SnowflakeType::Number {
             precision,
             scale: 0,
@@ -822,7 +856,7 @@ fn date_diff_of(
         ));
     }
     let (start, end) = match (start.utc_offset, end.utc_offset) {
-        _ if matches!(unit.as_str(), "DAY" | "YEAR")
+        _ if matches!(unit.as_str(), "DAY" | "MONTH" | "YEAR")
             && let (Some(a), Some(b)) = (start.local_literal(), end.local_literal()) =>
         {
             (a, b)
@@ -1378,7 +1412,11 @@ pub(crate) fn temporal_text(
             _ => value.pointer("/cast/this"),
         };
         let from_clock = written == CLOCK_NANOS_FORMAT
-            && clock.is_some_and(|source| projected_clock(source, site));
+            && clock.is_some_and(|source| {
+                projected_clock(source, site)
+                    || (precision == NANOSECOND_DIGITS
+                        && super::variants::wrapped_column(source, site).is_some())
+            });
         if !clock_format(
             &written,
             from_parts || from_clock || builtin(value, "AS_TIME", site).is_some(),
@@ -1814,8 +1852,9 @@ fn clock_nanos(
     ))
 }
 
-/// TIMESTAMP_NTZ_FROM_PARTS(date, time), or six or seven numbers with overflowing parts carried.
+/// Carry overflowing numeric parts before applying the UTC session zone to LTZ and TZ calls.
 pub(crate) fn timestamp_from_parts_call(
+    name: &str,
     arguments: &[Value],
     construct: &Construct,
     site: Site<'_>,
@@ -1823,12 +1862,21 @@ pub(crate) fn timestamp_from_parts_call(
     let _rule = site.context.log.rule(FROM_PARTS);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let log = site.context.log;
-    let data_type = SnowflakeType::TimestampNtz {
-        precision: NANOSECOND_DIGITS,
+    let precision = NANOSECOND_DIGITS;
+    let data_type = match name {
+        "TIMESTAMP_LTZ_FROM_PARTS" => SnowflakeType::TimestampLtz { precision },
+        "TIMESTAMP_TZ_FROM_PARTS" => SnowflakeType::TimestampTz { precision },
+        _ => SnowflakeType::TimestampNtz { precision },
     };
-    diverge(site.context, TIMESTAMP_RANGE, construct)?;
+    let zoned = !matches!(data_type, SnowflakeType::TimestampNtz { .. });
+    if zoned && !matches!(arguments.len(), 6 | 7) {
+        return Err(refuse(format!(
+            "{name} requires six or seven numeric parts for UTC conversion"
+        )));
+    }
     let sql = match arguments {
         [date, time] => {
+            diverge(site.context, TIMESTAMP_RANGE, construct)?;
             let date = convert_expression(date, site)?;
             let time = convert_expression(time, site)?;
             if !matches!(date.data_type, SnowflakeType::Date | SnowflakeType::Null)
@@ -1838,7 +1886,7 @@ pub(crate) fn timestamp_from_parts_call(
                 )
             {
                 return Err(refuse(format!(
-                    "TIMESTAMP_NTZ_FROM_PARTS of {} and {}",
+                    "{name} of {} and {}",
                     date.data_type, time.data_type
                 )));
             }
@@ -1853,15 +1901,35 @@ pub(crate) fn timestamp_from_parts_call(
                 ),
                 log,
             );
-            let nanos = format!("({})::BIGINT", clock_nanos(clock, construct, site)?);
-            timestamp_from_parts(&date, &nanos, log)
+            let nanos = clock_nanos(clock, construct, site)?;
+            if zoned {
+                let micros = format!("(({nanos}) // 1000)::BIGINT");
+                let micros = if matches!(clock, [_, _, _, _]) {
+                    diverge(site.context, TIMESTAMP_TZ_SUBMICRO, construct)?;
+                    let error = raised(SUBMICRO_MESSAGE);
+                    format!(
+                        "CASE WHEN {date} IS NOT NULL AND ({nanos}) % 1000 <> 0 THEN {error} ELSE {micros} END"
+                    )
+                } else {
+                    micros
+                };
+                format!("({date} + to_microseconds({micros}))")
+            } else {
+                diverge(site.context, TIMESTAMP_RANGE, construct)?;
+                timestamp_from_parts(&date, &format!("({nanos})::BIGINT"), log)
+            }
         }
         _ => {
-            return Err(refuse(
-                "TIMESTAMP_NTZ_FROM_PARTS with these arguments".to_owned(),
-            ));
+            return Err(refuse(format!("{name} with these arguments")));
         }
     };
+    if zoned {
+        diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
+        return Ok(Emitted {
+            utc_offset: true,
+            ..Emitted::new(utc_zoned(&sql, log), data_type)
+        });
+    }
     Ok(Emitted::new(sql, data_type))
 }
 

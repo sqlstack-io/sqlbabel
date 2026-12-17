@@ -1093,6 +1093,8 @@ NUMBER_TEXT_TYPES: tuple[NumberType, ...] = (
 )
 NUMBER_TEXT_EXTRAS: tuple[str, ...] = ("' 7 '", "'+4'", "'1e2'", "'.5'", "'abc'", "''", "'1,0'")
 EPOCH_SCALES: tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7, 8, 9)
+EPOCH_SECONDS_MIN: int = -62_135_596_800
+EPOCH_SECONDS_MAX: int = 253_402_300_799
 EPOCH_WHOLE_SECONDS: tuple[int, ...] = (0, 1, -1, 1700000000, 951782400)
 PAD_FUNCTIONS: tuple[str, ...] = ("LPAD", "RPAD")
 PAD_FILLERS: tuple[tuple[str, str], ...] = (

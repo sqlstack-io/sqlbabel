@@ -32,30 +32,6 @@ statements = [
 ]
 
 [[refused]]
-id = "variant-typed-across-kinds-except"
-refusal = "SBL0003"
-construct = "node:except"
-reason = "EXCEPT of ARRAYs of TIMESTAMP_NTZ against ARRAYs of their text, of their LTZ and of NTZ(3). Snowflake keeps each typed and removes only equal values of the same kind: the recorded case removes the same value, its NTZ(3) and the NULL element, and keeps the text and the LTZ rows. The conversion stores a typed value in a VARIANT as the text Snowflake writes for it, so text and typed values are one string to DuckDB; it compares by text only values whose typed leaves are proven one kind, and refuses this mix rather than remove the text rows."
-receipts = [
-  "semi-structured/variant_typed_set_operations.toml#typed_except_timestamp_arrays",
-]
-statements = [
-  "semi-structured/variant_typed_set_operations.toml#typed_except_timestamp_arrays",
-]
-
-[[refused]]
-id = "variant-typed-across-kinds-intersect"
-refusal = "SBL0003"
-construct = "node:intersect"
-reason = "INTERSECT of OBJECTs of DATEs against OBJECTs of their text, of their midnight TIMESTAMP_NTZ and of another day. Snowflake keeps only the same DATE and the empty object both NULLs make, as recorded. The conversion stores a typed value as its text, so a DATE and its text would intersect; it refuses the mix of kinds."
-receipts = [
-  "semi-structured/variant_typed_set_operations.toml#typed_intersect_date_objects",
-]
-statements = [
-  "semi-structured/variant_typed_set_operations.toml#typed_intersect_date_objects",
-]
-
-[[refused]]
 id = "variant-typed-across-kinds-union"
 refusal = "SBL0003"
 construct = "node:union"

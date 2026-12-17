@@ -190,6 +190,14 @@ pub(crate) fn identifier_name(identifier: &Value) -> Option<String> {
     resolved_identifier(identifier, &SNOWFLAKE)
 }
 
+pub(crate) fn column(node: &Value) -> Option<String> {
+    let fields = node.get("column")?.as_object()?;
+    if !unexpected_fields(fields, &["name"]).is_empty() {
+        return None;
+    }
+    identifier_name(fields.get("name")?)
+}
+
 /// The text of an integer literal node.
 pub(crate) fn integer_literal(node: &Value) -> Option<u64> {
     let ("literal", payload) = node_kind(node)? else {

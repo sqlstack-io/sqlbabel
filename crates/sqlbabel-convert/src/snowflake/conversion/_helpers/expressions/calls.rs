@@ -322,6 +322,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
                 None => temporal_text((value, format), &construct, site),
             }
         }
+        ("DECOMPRESS_BINARY" | "DECOMPRESS_STRING", parts) => {
+            super::encodings::decompress(&name, parts, &construct, site)
+        }
         (
             "TRY_BASE64_DECODE_BINARY"
             | "BASE64_DECODE_BINARY"
@@ -440,7 +443,13 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ("TO_TIME" | "TRY_TO_TIME" | "TIME", parts) => to_time(&name, parts, &construct, site),
         ("DATE_FROM_PARTS", parts) => date_from_parts_call(parts, &construct, site),
         ("TIME_FROM_PARTS", parts) => time_from_parts(parts, &construct, site),
-        ("TIMESTAMP_NTZ_FROM_PARTS", parts) => timestamp_from_parts_call(parts, &construct, site),
+        (
+            "TIMESTAMP_FROM_PARTS"
+            | "TIMESTAMP_NTZ_FROM_PARTS"
+            | "TIMESTAMP_LTZ_FROM_PARTS"
+            | "TIMESTAMP_TZ_FROM_PARTS",
+            parts,
+        ) => timestamp_from_parts_call(&name, parts, &construct, site),
         ("CURRENT_DATE" | "CURRENT_TIMESTAMP" | "SYSDATE", parts) => {
             current_time(&name, parts, &construct, site)
         }
@@ -554,6 +563,26 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         {
             least_greatest(&name, parts, &construct, site)
         }
+        ("MINHASH", _) => Err(outside_conditions(
+            construct,
+            "MINHASH requires a supported similarity reader and non-null inputs; nullable tuples need Snowflake's hash functions".to_owned(),
+        )),
+        ("ST_NPOINTS", _) => Err(missing(
+            construct,
+            "Snowflake reports ST_NPOINTS as NUMBER(0,0), which has no matching DuckDB decimal precision".to_owned(),
+        )),
+        ("TO_DECFLOAT" | "TRY_TO_DECFLOAT", _) => Err(missing(
+            construct,
+            format!("{name} needs a decimal floating-point type; DuckDB DOUBLE loses significant digits"),
+        )),
+        ("HLL_ESTIMATE" | "HLL_ACCUMULATE" | "HLL_COMBINE" | "HLL_EXPORT" | "HLL_IMPORT", _) => Err(missing(
+            construct,
+            format!("{name} needs Snowflake's sketch format and estimator; a distinct count cannot reproduce them"),
+        )),
+        ("DATASKETCHES_HLL_ESTIMATE" | "DATASKETCHES_HLL_ACCUMULATE" | "DATASKETCHES_HLL_COMBINE", _) => Err(missing(
+            construct,
+            format!("{name} needs a compatible DataSketches HLL state and estimator"),
+        )),
         _ => Err(missing(construct, format!("no rule converts fn:{name}"))),
     }
 }

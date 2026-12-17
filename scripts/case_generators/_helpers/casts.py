@@ -7,6 +7,10 @@ from decimal import Decimal, InvalidOperation
 
 from scripts.case_generators.constants import (
     BOUNDARY_MARKERS,
+    CAST_LTZ,
+    CAST_NTZ,
+    CAST_NTZ_0,
+    CAST_NUMBER_38_0,
     CAST_NUMBER_LIMITS,
     CAST_SOURCES,
     CAST_TARGETS,
@@ -18,6 +22,8 @@ from scripts.case_generators.constants import (
     DATE_TEXT_FORMATS,
     DATE_TEXT_VALUES,
     EPOCH_SCALES,
+    EPOCH_SECONDS_MAX,
+    EPOCH_SECONDS_MIN,
     EPOCH_WHOLE_SECONDS,
     NAIVE_SOURCES,
     NANOSECOND_TARGETS,
@@ -134,6 +140,17 @@ def cast_cases(*, source: CastType, target: CastType) -> list[Case]:
             rows=tuple((value,) for value in inside),
             expression=f"CAST(x AS {target.name})",
             tags=tuple(tags),
+            expected_divergence=(
+                TIMESTAMP_RANGE
+                if source == CAST_NUMBER_38_0
+                and target in (CAST_NTZ, CAST_NTZ_0, CAST_LTZ, CAST_TZ)
+                and any(
+                    not EPOCH_SECONDS_MIN <= int(value) <= EPOCH_SECONDS_MAX
+                    for value in inside
+                    if value != NULL_CELL
+                )
+                else None
+            ),
         )
     ]
     if beyond:

@@ -5,6 +5,8 @@
 pub enum TimeFormat {
     /// Without a format: `H:M[:S[.fraction]]`.
     Auto,
+    /// The same spelling read immediately as a numeric field, without a TIME transport.
+    AutoClockPart,
     /// `HH24:MI`.
     HourMinute,
     /// `HH24MI`.

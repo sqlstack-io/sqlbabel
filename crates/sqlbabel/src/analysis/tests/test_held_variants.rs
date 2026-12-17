@@ -70,6 +70,56 @@ fn given_a_conditional_object_when_flattened_then_float_keys_keep_their_exact_te
 fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snowflake_json() {
     let test_cases = [
         FirstValueTestCase {
+            description: "two boxed numbers compare as doubles",
+            sql: "SELECT TO_VARIANT(1.25::FLOAT) <> TO_VARIANT(1.5::FLOAT) AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "an integer exactly representable in a double compares on either side",
+            sql: "SELECT 12 = TO_VARIANT(12::FLOAT) AND TO_VARIANT(13::FLOAT) <> 12 AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "two integers beyond the exact range must not collapse to one double",
+            sql: "SELECT TO_VARIANT(9007199254740992::FLOAT) = 9007199254740993 AS v",
+            expected_outcome: Err("a VARIANT built from a FLOAT"),
+        },
+        FirstValueTestCase {
+            description: "a projected object can be read by path and GET",
+            sql: "WITH t AS (SELECT OBJECT_CONSTRUCT('n',1.5::FLOAT) AS o) SELECT o:n = GET(o,'n') AND GET(o,'n') = 1.5::FLOAT AS v FROM t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a missing element compares as SQL NULL",
+            sql: "SELECT (ARRAY_CONSTRUCT(1.5::FLOAT)[2] = 1.5::FLOAT) IS NULL AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "AS_DOUBLE reads a projected FLOAT without parsing a numeric string",
+            sql: "WITH t AS (SELECT OBJECT_CONSTRUCT('n',1.5::FLOAT,'s','1.5') AS o) SELECT AS_DOUBLE(GET(o,'n')) = 1.5::FLOAT AND AS_DOUBLE(o:s) IS NULL AS v FROM t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "IS_DOUBLE distinguishes JSON null from an absent key",
+            sql: "WITH t AS (SELECT OBJECT_CONSTRUCT_KEEP_NULL('n',1.5::FLOAT,'k',NULL) AS o) SELECT IS_DOUBLE(o:n) AND NOT IS_DOUBLE(o:k) AND IS_DOUBLE(o:missing) IS NULL AS v FROM t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "REAL aliases inspect an element at a computed index",
+            sql: "WITH t AS (SELECT ARRAY_CONSTRUCT(2,1.5::FLOAT)[column1] AS n FROM VALUES (1)) SELECT IS_REAL(n) AND AS_REAL(n) = 1.5::FLOAT AS v FROM t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "adjacent doubles still differ with the box on the right",
+            sql: "SELECT 1.0::FLOAT <> TO_VARIANT(1.0000000000000002::FLOAT) AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a mixed object does not prove the selected key is numeric",
+            sql: "SELECT OBJECT_CONSTRUCT('k','1','x',2::FLOAT):k = 1::FLOAT AS v",
+            expected_outcome: Err("a VARIANT built from a FLOAT"),
+        },
+        FirstValueTestCase {
             description: "a FLOAT read from a held object is present",
             sql: "SELECT OBJECT_CONSTRUCT_KEEP_NULL('n',1.5::FLOAT):n IS NULL AS v",
             expected_outcome: Ok("false"),

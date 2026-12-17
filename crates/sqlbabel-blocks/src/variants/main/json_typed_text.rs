@@ -15,7 +15,7 @@ pub fn json_typed_text(sql: &str, source: TypedSource, log: &ProvenanceLog) -> S
         TypedSource::Date => ("false".to_owned(), "CAST(t AS VARCHAR)".to_owned()),
         TypedSource::Millis => (
             "false".to_owned(),
-            format!("{day} || strftime(t, ' %H:%M:%S.%g')"),
+            "strftime(t, '%Y-%m-%d %H:%M:%S.%g')".to_owned(),
         ),
         TypedSource::Timestamp => (
             "right(strftime(t, '%f'), 3) <> '000'".to_owned(),

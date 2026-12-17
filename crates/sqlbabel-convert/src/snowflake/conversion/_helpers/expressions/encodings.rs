@@ -24,6 +24,46 @@ use crate::snowflake::conversion::constants::{ENCODING_RULE, HEX_DECODE_MESSAGE}
 
 const STANDARD: &str = "+/=";
 
+/// Eliminate a matching codec pair only when no compressed bytes are observable.
+pub(super) fn decompress(
+    name: &str,
+    arguments: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(ENCODING_RULE);
+    let unsupported = || {
+        outside_conditions(
+            construct.clone(),
+            format!("{name} needs a direct COMPRESS of text with a matching recorded method"),
+        )
+    };
+    let [compressed, method] = arguments else {
+        return Err(unsupported());
+    };
+    let Some([input, codec]) = super::temporal_functions::builtin(compressed, "COMPRESS", site)
+    else {
+        return Err(unsupported());
+    };
+    let literal = |node| match convert_expression(node, site)?.literal {
+        Some(Literal::Text(text)) => Ok(text.to_ascii_uppercase()),
+        _ => Err(unsupported()),
+    };
+    match (literal(codec)?.as_str(), literal(method)?.as_str()) {
+        ("ZLIB" | "ZLIB(1)", "ZLIB") | ("ZSTD", "ZSTD") | ("BZ2", "BZ2") => {}
+        _ => return Err(unsupported()),
+    }
+    let text = convert_expression(input, site)?;
+    if text.data_type != SnowflakeType::Varchar {
+        return Err(unsupported());
+    }
+    Ok(if matches!(name, "DECOMPRESS_BINARY") {
+        Emitted::new(format!("encode({})", text.sql), SnowflakeType::Binary)
+    } else {
+        Emitted::new(text.sql, SnowflakeType::Varchar)
+    })
+}
+
 /// Encodings with a text or numeric result. Never expose binary as a text column.
 pub(crate) fn encoding(
     name: &str,

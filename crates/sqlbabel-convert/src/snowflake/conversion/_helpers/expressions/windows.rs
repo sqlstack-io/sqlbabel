@@ -41,7 +41,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, field, flag, function_construct, integer_literal, is_distinct, list, node_construct,
     node_kind, payload_object, require_understood,
 };
-use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
+use crate::snowflake::conversion::_helpers::support::typed_leaves::{
+    compared_by_text, comparison_key,
+};
 use crate::snowflake::conversion::constants::{
     ARRAY_AGG_NAME, CALL_KIND, DISTINCT_WINDOW_AGGREGATE, FRAME_FACET, FUNCTION_FACET, NEGATE_KIND,
     NO_PARTITION, NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS,
@@ -768,6 +770,12 @@ fn partition_key(
         SnowflakeType::SemiStructured => {
             let _rule = context.log.rule(VARIANT_PARTITION);
             diverge(context, JSON_FIDELITY, construct)?;
+            if !key.untainted
+                && let Some(sql) = comparison_key(&key, context)
+            {
+                compared_by_text((true, key.sourced), construct, context)?;
+                return Ok(Emitted::new(sql, SnowflakeType::Varchar));
+            }
             compared_by_text((key.untainted, key.sourced), construct, context)?;
             Ok(Emitted::new(
                 format!("CAST({} AS VARCHAR)", json_output(&key.sql, context.log)),

@@ -1008,7 +1008,7 @@ fn given_powers_of_ten_when_converting_power_then_the_nearest_double_is_kept() {
 }
 
 #[test]
-fn given_zoned_timestamps_when_counting_seconds_and_minutes_then_utc_instants_are_compared() {
+fn given_zoned_timestamps_when_counting_boundaries_then_hours_use_the_starting_offset() {
     let test_cases = [
         FirstValueTestCase {
             description: "seconds between +02:00 and +00:00 values are those between the instants",
@@ -1023,10 +1023,16 @@ fn given_zoned_timestamps_when_counting_seconds_and_minutes_then_utc_instants_ar
             expected_outcome: Ok("1"),
         },
         FirstValueTestCase {
-            description: "hours between zoned values refuse",
+            description: "a half-hour offset crosses a local hour without crossing a UTC hour",
             sql: "SELECT DATEDIFF('hour', '2024-06-01 10:59:00 +05:30'::TIMESTAMP_TZ, \
                   '2024-06-01 11:01:00 +05:30'::TIMESTAMP_TZ) AS v",
-            expected_outcome: Err("which reads the local time of an offset"),
+            expected_outcome: Ok("1"),
+        },
+        FirstValueTestCase {
+            description: "counting backwards floors a negative minute across the starting hour",
+            sql: "SELECT DATEDIFF('hour', '2024-06-01 10:00:00 +05:45'::TIMESTAMP_TZ, \
+                  '2024-06-01 04:14:59 +00:00'::TIMESTAMP_TZ) AS v",
+            expected_outcome: Ok("-1"),
         },
     ];
     for test_case in test_cases {
@@ -1489,8 +1495,13 @@ fn given_system_typeof_with_its_suffix_removed_when_converting_then_the_static_t
             expected_outcome: Ok("NUMBER(19,2)"),
         },
         BuiltFirstValueTestCase {
-            description: "bare SYSTEM$TYPEOF refuses, as its suffix depends on the plan",
+            description: "a small literal has a single-byte storage suffix",
             sql: "SELECT SYSTEM$TYPEOF(1) AS v".to_owned(),
+            expected_outcome: Ok("NUMBER(1,0)[SB1]"),
+        },
+        BuiltFirstValueTestCase {
+            description: "a computed NUMBER still depends on the plan",
+            sql: "SELECT SYSTEM$TYPEOF(1 + 1) AS v".to_owned(),
             expected_outcome: Err("storage suffix"),
         },
         BuiltFirstValueTestCase {
@@ -1515,9 +1526,9 @@ fn given_system_typeof_with_its_suffix_removed_when_converting_then_the_static_t
             expected_outcome: Ok("FLOAT[DOUBLE]"),
         },
         BuiltFirstValueTestCase {
-            description: "a FLOAT aggregate still requires its storage suffix to be removed",
+            description: "a covariance has the recorded DOUBLE storage suffix",
             sql: "SELECT SYSTEM$TYPEOF(COVAR_POP(column1,column2)) AS v FROM VALUES (1.25,2.50),(2.50,2.75),(4.10,3.00)".to_owned(),
-            expected_outcome: Err("storage suffix"),
+            expected_outcome: Ok("FLOAT[DOUBLE]"),
         },
         BuiltFirstValueTestCase {
             description: "a computed string of unknown width still refuses",
