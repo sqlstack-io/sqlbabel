@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
+use sqlbabel_blocks::text::constants::TEXT_COMPARED_WHOLE_DIGITS;
 use sqlbabel_diagnostics::diagnostics::constants::NOT_IN_NULLABLE_REASON;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -74,7 +75,7 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
     ))
 }
 
-/// [NOT] BETWEEN.
+/// [NOT] BETWEEN reads text with room for both integer bounds.
 pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct("between");
     let _rule = site.context.log.rule(BETWEEN);
@@ -83,6 +84,26 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     let value = convert_expression(field(payload, "this", &construct)?, site)?;
     let low = convert_expression(field(payload, "low", &construct)?, site)?;
     let high = convert_expression(field(payload, "high", &construct)?, site)?;
+    let (low, high) = match (value.data_type, low.data_type, high.data_type) {
+        (
+            SnowflakeType::Varchar,
+            SnowflakeType::Number {
+                precision: a,
+                scale: 0,
+            },
+            SnowflakeType::Number {
+                precision: b,
+                scale: 0,
+            },
+        ) => {
+            let data_type = SnowflakeType::Number {
+                precision: a.max(b).max(TEXT_COMPARED_WHOLE_DIGITS),
+                scale: 0,
+            };
+            (Emitted { data_type, ..low }, Emitted { data_type, ..high })
+        }
+        _ => (low, high),
+    };
     let (low_value, high_value, low, high) = match (
         same_family(value.data_type, low.data_type, &construct),
         same_family(value.data_type, high.data_type, &construct),
