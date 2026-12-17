@@ -11,6 +11,9 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name as identifier,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::grouped::{
+    exact_integer_sum, ordered_list, reduction,
+};
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
@@ -48,6 +51,18 @@ pub(super) fn distinct_keys(node: &Value, input: &Input) -> Vec<String> {
 }
 
 pub(super) fn key(item: &Value, input: &Input) -> Result<String, Refusal> {
+    if let Some((kind @ ("cube" | "rollup"), payload)) = node_kind(item) {
+        let fields = understood(payload, kind, &["expressions"])?;
+        if let [arg] = list(fields, "expressions")
+            && arg.get("column").is_some()
+        {
+            return Ok(format!(
+                "{}({})",
+                kind.to_ascii_uppercase(),
+                key(arg, input)?
+            ));
+        }
+    }
     let (name, ty) = column(&item["column"], &input.columns)?;
     if input.infinite.contains(&name) || matches!(ty, DuckdbType::Interval | DuckdbType::Double) {
         return Err(outside(
@@ -73,6 +88,10 @@ pub(super) fn projection(
         let _rule = log.rule(WINDOW_RULE);
         return analytic(window, input, log);
     }
+    if let Some(call) = node.get("aggregate_function") {
+        let _rule = log.rule(AGGREGATE_RULE);
+        return ordered_list(call, input);
+    }
     let Some(call) = node.get("function") else {
         return expression(node, input, log);
     };
@@ -80,6 +99,9 @@ pub(super) fn projection(
         .as_str()
         .unwrap_or_default()
         .to_ascii_uppercase();
+    if let Some(result) = reduction(&name, call, input, log)? {
+        return Ok(result);
+    }
     if !matches!(
         name.as_str(),
         "COUNT" | "MIN" | "MAX" | "BIT_AND" | "BIT_OR" | "BIT_XOR" | "BOOL_AND" | "BOOL_OR"
@@ -138,9 +160,7 @@ pub(super) fn qualify(node: &Value, input: &Input, log: &ProvenanceLog) -> Resul
             && let [arg] = args
             && column(&arg["column"], &input.columns)?.0 == key
             && matches!(ty, DuckdbType::Signed { .. })
-            && let Some((_, rows)) = input.numeric_values.iter().find(|(name, _)| *name == key)
-            && rows.iter().flatten().map(|v| v.abs()).sum::<f64>()
-                < (1_u64 << f64::MANTISSA_DIGITS) as f64
+            && exact_integer_sum(input, &key)
         {
             return Ok(format!("`{key}` > AVG(`{key}`) OVER ()"));
         }

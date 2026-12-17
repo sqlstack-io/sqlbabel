@@ -5,7 +5,11 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::collections::list_slice;
-use crate::duckdb::conversion::_helpers::databricks::expressions::{binary_literal, expression};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    binary_literal, column, expression, string_literal,
+};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::patterns::like_pattern;
 use crate::duckdb::conversion::_helpers::support::tree::{field, flag, outside, understood};
 use crate::duckdb::conversion::constants::{SUBSTRING_HIGH, SUBSTRING_LOW, TEXT_RULE};
@@ -76,6 +80,24 @@ pub(super) fn text_operator(
         }
         Ok(sql)
     };
+    let ascii = |node: &Value| {
+        let value = text(node)?;
+        let safe =
+            |s: &str| s.is_ascii() || (matches!(kind, "operator") && !s.contains(['K', 'ſ']));
+        let proven = if let Some(key) = node.get("column") {
+            let (name, _) = column(key, &input.columns)?;
+            matches!(input.text_values.iter().find(|(alias, _)| *alias == name), Some((_, values)) if values.iter().all(|v| safe(v)))
+        } else {
+            safe(literal(node)?)
+        };
+        if !proven {
+            return Err(outside(
+                kind,
+                "case folding requires known ASCII input".to_owned(),
+            ));
+        }
+        Ok(value)
+    };
     let sql = match kind {
         "array_slice" => {
             let fields = understood(payload, kind, &["this", "start", "end"])?;
@@ -97,6 +119,24 @@ pub(super) fn text_operator(
         }
         "operator" => {
             let fields = understood(payload, kind, &["this", "operator", "expression"])?;
+            if matches!(
+                field(fields, "operator")["var"]["this"].as_str(),
+                Some("~*")
+            ) {
+                let value = ascii(field(fields, "this"))?;
+                let pattern = literal(field(fields, "expression"))?;
+                if !pattern
+                    .replacen(".*", "", 1)
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b' ' | b'_' | b'-'))
+                {
+                    return Err(outside(kind, "expected text separated by .*".to_owned()));
+                }
+                return Ok((
+                    format!("({value} RLIKE '(?id){pattern}')"),
+                    DuckdbType::Boolean,
+                ));
+            }
             if !matches!(
                 field(fields, "operator")["var"]["this"].as_str(),
                 Some("^@")
@@ -107,6 +147,22 @@ pub(super) fn text_operator(
                 "STARTSWITH({}, {})",
                 text(field(fields, "this"))?,
                 text(field(fields, "expression"))?
+            )
+        }
+        "i_like" => {
+            let fields = understood(payload, kind, &["left", "right", "negated"])?;
+            let value = ascii(field(fields, "left"))?;
+            let pattern = literal(field(fields, "right"))?;
+            if !pattern.is_ascii() || pattern.contains(['\\', '\0']) {
+                return Err(outside(
+                    kind,
+                    "expected an unescaped ASCII pattern".to_owned(),
+                ));
+            }
+            let not = if flag(fields, "negated") { "NOT " } else { "" };
+            format!(
+                "(LOWER({value}) {not}LIKE {})",
+                string_literal(&pattern.to_ascii_lowercase())
             )
         }
         "glob" => {
@@ -127,8 +183,21 @@ pub(super) fn text_operator(
         }
         _ => {
             let fields = understood(payload, kind, &["left", "right", "negated", "escape"])?;
-            let value = text(field(fields, "left"))?;
             let right = field(fields, "right");
+            let left = field(fields, "left");
+            let value = if let Some(cast) = left.get("cast")
+                && let Some(call) = cast["this"].get("function")
+                && let (op, []) = scalar(call)?
+                && matches!(op.as_str(), "uuid" | "uuidv4" | "gen_random_uuid")
+                && target_type(&cast["to"])? == DuckdbType::Varchar
+                && field(fields, "escape").is_null()
+                && uuid_shape(literal(right)?)
+            {
+                understood(cast, "cast", &["this", "to"])?;
+                "UUID()".to_owned()
+            } else {
+                text(left)?
+            };
             let pattern = match field(fields, "escape") {
                 Value::Null => format!("REPLACE({}, CHR(92), REPEAT(CHR(92), 2))", text(right)?),
                 escape => escaped(right, escape)?,
@@ -138,6 +207,17 @@ pub(super) fn text_operator(
         }
     };
     Ok((sql, DuckdbType::Boolean))
+}
+
+/// Only separators and the version digit are fixed across random UUIDs.
+fn uuid_shape(pattern: &str) -> bool {
+    const VERSION_POSITION: usize = 14;
+    pattern.bytes().enumerate().all(|(index, byte)| match byte {
+        b'_' | b'%' => true,
+        b'-' => matches!(index, 8 | 13 | 18 | 23) && !pattern.contains('%'),
+        b'4' => index == VERSION_POSITION && !pattern.contains('%'),
+        _ => false,
+    })
 }
 
 fn path_part(name: &str, text: &str, args: &[Value]) -> Result<String, Refusal> {
