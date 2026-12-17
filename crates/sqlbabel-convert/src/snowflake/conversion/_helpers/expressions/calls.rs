@@ -571,6 +571,10 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             construct,
             "Snowflake reports ST_NPOINTS as NUMBER(0,0), which has no matching DuckDB decimal precision".to_owned(),
         )),
+        ("ENCRYPT_RAW" | "DECRYPT_RAW" | "TRY_DECRYPT_RAW", _) => Err(missing(
+            construct,
+            format!("{name} needs compatible encryption and authentication tags, which DuckDB does not provide as scalar functions"),
+        )),
         ("TO_DECFLOAT" | "TRY_TO_DECFLOAT", _) => Err(missing(
             construct,
             format!("{name} needs a decimal floating-point type; DuckDB DOUBLE loses significant digits"),

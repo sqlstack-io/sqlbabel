@@ -339,6 +339,11 @@ pub(crate) fn date_trunc(
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let unit = unit_name(unit).ok_or_else(|| refuse("an unreadable unit".to_owned()))?;
     let operand = convert_expression(value, site)?;
+    if matches!(operand.data_type, SnowflakeType::Time { .. }) && matches!(unit.as_str(), "DAY") {
+        return Err(refuse(
+            "Snowflake rejects truncating TIME to DAY (error 2152)".to_owned(),
+        ));
+    }
     if matches!(operand.data_type, SnowflakeType::Time { .. })
         && matches!(unit.as_str(), "HOUR" | "MINUTE")
     {
@@ -671,6 +676,18 @@ fn shift(
         other => return Err(refuse(format!("a {other} amount"))),
     }
     let operand = match operand.data_type {
+        SnowflakeType::Date if matches!(unit, "HOUR") => {
+            let midnight = SnowflakeType::TimestampNtz { precision: 0 };
+            Emitted::new(
+                cast(&operand.sql, midnight, site.context.log).map_err(refuse)?,
+                midnight,
+            )
+        }
+        SnowflakeType::Time { .. } if matches!(unit, "DAY") => {
+            return Err(refuse(
+                "Snowflake rejects adding DAY to TIME (error 2152)".to_owned(),
+            ));
+        }
         SnowflakeType::Varchar => {
             let ntz = SnowflakeType::TimestampNtz { precision: 9 };
             let sql = cast_to(&operand, &ntz.to_string(), false, (site.context, construct))
