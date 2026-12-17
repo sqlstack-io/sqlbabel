@@ -169,6 +169,11 @@ fn given_a_planar_rectangle_when_reading_its_boundary_then_only_covers_includes_
 fn given_unsupported_planar_inputs_when_measuring_then_raise_instead_of_approximating() {
     let test_cases = [
         RunErrorTestCase {
+            description: "a minus sign cannot replace the separator between coordinates",
+            sql: "SELECT ST_ASWKT(TO_GEOMETRY('POINT(1-2)',4326)) AS r",
+            expected_mention: "Error parsing geometry input",
+        },
+        RunErrorTestCase {
             description: "the shape cannot supply a second SRID",
             sql: "SELECT ST_ASEWKT(TO_GEOMETRY('SRID=3857;SRID=4326;POINT(1 2)')) AS r",
             expected_mention: "Error parsing geometry input",
@@ -219,6 +224,11 @@ fn given_unsupported_planar_inputs_when_measuring_then_raise_instead_of_approxim
 #[test]
 fn given_planar_text_when_reading_then_keep_the_reference_and_allowed_vertices() {
     let test_cases = [
+        ChainValueTestCase {
+            description: "a separated negative coordinate keeps its sign",
+            sql: "SELECT ST_ASWKT(TO_GEOMETRY('POINT(1 -2)',4326)) AS r",
+            expected_value: "POINT(1 -2)",
+        },
         ChainValueTestCase {
             description: "a separated negative coordinate survives conversion to geography",
             sql: "SELECT ST_ASWKT(TO_GEOGRAPHY(TO_GEOMETRY('POINT(1 -2)',4326))) AS r",
