@@ -613,7 +613,7 @@ constructs = ["node:cast", "node:try_cast", "fn:TO_TIME", "fn:TRY_TO_TIME"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Recordings hold TIME values at microseconds, so no recording shows a TIME with a non-zero sub-microsecond part, although Snowflake keeps nanoseconds. TIME is held in DuckDB's TIME_NS; text read as a TIME with a non-zero sub-microsecond part raises, and such a literal is refused. The failure is loud, never a wrong value."
+reason = "Recordings hold TIME values at microseconds. Direct casts of valid clock literals keep the requested precision in DuckDB TIME_NS. Text columns with a non-zero sub-microsecond part raise above precision six, and TO_TIME refuses such literals. The failure is loud, never a wrong value."
 
 # ANY_VALUE is documented to return some value of its group, so another value of the same group is
 # as right as Snowflake's: a recorded case passes when the converted value is one of its group's.

@@ -207,6 +207,21 @@ fn given_naive_and_local_timestamps_when_converting_then_they_compare_as_utc_wal
 fn given_timestamp_casts_when_converting_then_utc_text_and_naive_time_keep_their_precision() {
     let test_cases = [
         FirstValueTestCase {
+            description: "a literal clock retains the final nanosecond before midnight",
+            sql: "SELECT '23:59:59.999999999'::TIME(9) AS v",
+            expected_outcome: Ok("23:59:59.999999999"),
+        },
+        FirstValueTestCase {
+            description: "adjacent nanoseconds compare in clock order",
+            sql: "SELECT '00:00:00.000000001'::TIME(9) < '00:00:00.000000002'::TIME(9) AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a lower precision truncates rather than rounding a clock literal",
+            sql: "SELECT CAST('01:02:03.456789999' AS TIME(7)) AS v",
+            expected_outcome: Ok("01:02:03.4567899"),
+        },
+        FirstValueTestCase {
             description: "a pre-epoch cast keeps the final nanosecond",
             sql: "SELECT CAST('1969-12-31 23:59:59.999999999'::TIMESTAMP_NTZ AS TIME(9)) AS v",
             expected_outcome: Ok("23:59:59.999999999"),

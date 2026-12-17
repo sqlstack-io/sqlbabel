@@ -292,10 +292,10 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 #### `time_submicro`
 
-**TIME values finer than a microsecond raise an error.** Allowed by default.
+**Reading a TIME from text can raise below a microsecond.** Allowed by default.
 
-- **What differs:** Snowflake keeps a TIME to nanoseconds, but only TIME values to microseconds have been checked against Snowflake.
-- **Fine when:** TIME values have no part below a microsecond.
+- **What differs:** Snowflake keeps nanoseconds. DuckDB raises an error for text columns with nonzero digits past microseconds.
+- **Fine when:** The text has no part below a microsecond, or you cast a valid clock literal directly to TIME.
 - **Wrong when:** Text read as a TIME has a part below a microsecond.
 
 #### `timestamp_text_rounding`

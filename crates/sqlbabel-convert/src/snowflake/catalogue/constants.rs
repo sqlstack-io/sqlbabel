@@ -16,6 +16,11 @@ use sqlbabel_diagnostics::failures::constants::{
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
 
+const STRING_LENGTH_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::StringTooLong,
+    snowflake: &[STRING_TOO_LONG],
+}];
+
 /// Constructs DuckDB cannot express. Each entry needs a reason and evidence before it is added.
 pub const NOT_EXPRESSIBLE: &[NotExpressibleDeclaration] = &[];
 
@@ -538,10 +543,7 @@ pub const RULES: &[RuleSpec] = &[
         id: CAST_TO_TEXT,
         constructs: &["node:cast"],
         conditions: "From NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from TIMESTAMP_LTZ(9) at whole milliseconds unless a projected CTE column may have lost nanoseconds in the UTC session with a trailing Z, raising on finer fractions; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
-        failures: &[FailureMode {
-            kind: ErrorKind::StringTooLong,
-            snowflake: &[STRING_TOO_LONG],
-        }],
+        failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
         id: CAST_BOOLEAN,
@@ -580,10 +582,7 @@ pub const RULES: &[RuleSpec] = &[
         id: CAST_TEXT_LITERAL,
         constructs: &["node:cast", "node:try_cast"],
         conditions: "A string literal in a form both engines read the same: plain decimal for NUMBER, decimal with exponent for FLOAT, true or false for BOOLEAN, YYYY-MM-DD for DATE; YYYY-MM-DD[ HH:MI:SS[.f]] for timestamps, with a ' ±HH:MM' offset for TIMESTAMP_TZ and TIMESTAMP_LTZ, and no more fractional digits than the target precision. An NTZ(7-9) literal outside 1677-09-22..2262-04-10 is refused, since DuckDB's nanosecond timestamp would always raise; a zoned literal with a non-zero sub-microsecond part relies on timestamp_tz_submicro and raises.",
-        failures: &[FailureMode {
-            kind: ErrorKind::StringTooLong,
-            snowflake: &[STRING_TOO_LONG],
-        }],
+        failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
         id: DATE_PART_RULE,
@@ -1372,10 +1371,7 @@ pub const RULES: &[RuleSpec] = &[
         id: TEXT_TRANSLATE,
         constructs: &["fn:TRANSLATE"],
         conditions: "VARCHAR character lists, last mapping wins. A longer target raises; unmatched source characters are deleted.",
-        failures: &[FailureMode {
-            kind: ErrorKind::StringTooLong,
-            snowflake: &[STRING_TOO_LONG],
-        }],
+        failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
         id: TEXT_REPLACE,
@@ -1542,10 +1538,7 @@ pub const RULES: &[RuleSpec] = &[
         id: CAST_SAME_TYPE,
         constructs: &["node:cast", "node:try_cast"],
         conditions: "The operand already has the target type, or is NULL. TRY_CAST of a NUMBER to its own NUMBER type is the value, as recorded; to another NUMBER type Snowflake rejects it (error 1065), which refuses.",
-        failures: &[FailureMode {
-            kind: ErrorKind::StringTooLong,
-            snowflake: &[STRING_TOO_LONG],
-        }],
+        failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
         id: TRIM,
@@ -1798,7 +1791,7 @@ pub const RULES: &[RuleSpec] = &[
         id: TIME_CAST,
         constructs: &["node:cast", "fn:TO_VARCHAR", "fn:TO_CHAR"],
         conditions: "TIME(p) to TIME(q) drops digits past q; TIME to VARCHAR is HH24:MI:SS without the fraction, as the session's TIME_OUTPUT_FORMAT writes it.",
-        failures: &[],
+        failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
         id: TIME_ARITHMETIC,

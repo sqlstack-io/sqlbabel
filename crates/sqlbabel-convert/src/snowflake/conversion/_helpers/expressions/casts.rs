@@ -505,19 +505,18 @@ fn cast_sql(
         }
         (SnowflakeType::Varchar, SnowflakeType::Time { precision }, literal) => {
             let _rule = cast_rule(CAST_TEXT_TIME, log);
+            if let Some(Literal::Text(text)) = literal
+                && proven_time_text(text)
+            {
+                return cast(
+                    &string_literal(&time_literal(text, precision), log),
+                    to,
+                    log,
+                );
+            }
             time_submicro((operand.literal.as_ref(), precision), construct, context)
                 .map_err(|refusal| refusal.reason)?;
-            match literal {
-                Some(Literal::Text(text)) if proven_time_text(text) => {
-                    return cast(
-                        &string_literal(&time_literal(text, precision), log),
-                        to,
-                        log,
-                    );
-                }
-                _ => diverge(context, DATE_TEXT_SPELLING, construct)
-                    .map_err(|refusal| refusal.reason)?,
-            }
+            diverge(context, DATE_TEXT_SPELLING, construct).map_err(|refusal| refusal.reason)?;
             Ok(text_to_time(
                 &operand.sql,
                 (TimeFormat::Auto, precision),

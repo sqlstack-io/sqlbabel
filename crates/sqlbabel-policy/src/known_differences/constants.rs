@@ -581,11 +581,11 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "time_submicro",
-        title: "TIME values finer than a microsecond raise an error",
-        differs: "Snowflake keeps a TIME to nanoseconds, but only TIME values to microseconds \
-                  have been checked against Snowflake.",
-        details: Some("A TIME literal with a part below a microsecond is refused."),
-        fine_when: "TIME values have no part below a microsecond.",
+        title: "Reading a TIME from text can raise below a microsecond",
+        differs: "Snowflake keeps nanoseconds. DuckDB raises an error for text columns with \
+                  nonzero digits past microseconds.",
+        details: Some("Casting a literal such as '12:34:56.123456789' to TIME(9) keeps all nine digits. TO_TIME still refuses such a literal."),
+        fine_when: "The text has no part below a microsecond, or you cast a valid clock literal directly to TIME.",
         wrong_when: "Text read as a TIME has a part below a microsecond: DuckDB raises an error \
                      where Snowflake returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
