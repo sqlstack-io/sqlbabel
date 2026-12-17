@@ -128,31 +128,42 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
     } else {
         convert_expression
     };
-    let mut left = convert(field(payload, "left", &construct)?, site)?;
-    let mut right = convert(field(payload, "right", &construct)?, site)?;
-    if left.is_variant_held() || right.is_variant_held() {
-        let (boxed, scalar) = if left.is_variant_held() {
-            (&mut left, &right)
-        } else {
-            (&mut right, &left)
-        };
-        if !matches!(
-            boxed.root,
-            VariantRoot::Double | VariantRoot::Element { double: true }
-        ) || scalar.data_type != SnowflakeType::Float
-        {
-            return Err(outside_conditions(
-                construct,
-                VARIANT_HELD_UNREAD.to_owned(),
-            ));
-        }
-        let _rule = site.context.log.rule(VARIANT_EQUALITY);
-        *boxed = Emitted::new(
-            variant_double(&boxed.sql, site.context.log),
-            SnowflakeType::Float,
-        );
+    let left = convert(field(payload, "left", &construct)?, site)?;
+    let right = convert(field(payload, "right", &construct)?, site)?;
+    if !left.is_variant_held() && !right.is_variant_held() {
+        return Ok((left, right));
     }
-    Ok((left, right))
+    let _rule = site.context.log.rule(VARIANT_EQUALITY);
+    let numeric = |value: Emitted| {
+        let sql = match (value.data_type, value.root) {
+            (SnowflakeType::Float, _) => return Ok(value),
+            (
+                SnowflakeType::Number {
+                    precision: 1..=15,
+                    scale: 0,
+                },
+                _,
+            ) => format!("CAST({} AS DOUBLE)", value.sql),
+            (SnowflakeType::SemiStructured, VariantRoot::Double) => {
+                variant_double(&value.sql, site.context.log)
+            }
+            (SnowflakeType::SemiStructured, VariantRoot::Element { double: true }) => {
+                let number = variant_double("element_value", site.context.log);
+                format!(
+                    "list_transform([{}], lambda element_value: CASE WHEN json_type(CAST(element_value AS JSON)) = 'NULL' THEN error('JSON null in a FLOAT comparison') ELSE {number} END)[1]",
+                    value.sql
+                )
+            }
+            _ => {
+                return Err(outside_conditions(
+                    construct.clone(),
+                    VARIANT_HELD_UNREAD.to_owned(),
+                ));
+            }
+        };
+        Ok(Emitted::new(sql, SnowflakeType::Float))
+    };
+    Ok((numeric(left)?, numeric(right)?))
 }
 
 /// `+ - * /`.
