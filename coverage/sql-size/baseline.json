@@ -6980,6 +6980,7 @@
     "semi-structured/variant_set_operations.toml#intersect_and_union_variants": 1768,
     "semi-structured/variant_set_operations.toml#intersect_duplicates_both_sides": 1145,
     "semi-structured/variant_sets_and_keys.toml#distinct_variant_objects_kept": 1008,
+    "semi-structured/variant_sets_and_keys.toml#group_by_float_variant": 1342,
     "semi-structured/variant_sets_and_keys.toml#group_by_variant_kept": 1852,
     "semi-structured/variant_sets_and_keys.toml#group_by_variant_position_having": 2955,
     "semi-structured/variant_sets_and_keys.toml#group_by_variant_values": 2647,

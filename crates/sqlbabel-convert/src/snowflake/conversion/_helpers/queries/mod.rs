@@ -4,6 +4,7 @@ pub(crate) mod function_body;
 pub(crate) mod group_all;
 pub(crate) mod hierarchy;
 pub(crate) mod local_clocks;
+pub(crate) mod numeric_groups;
 pub(crate) mod output_names;
 pub(crate) mod pivot;
 pub(crate) mod python_table;

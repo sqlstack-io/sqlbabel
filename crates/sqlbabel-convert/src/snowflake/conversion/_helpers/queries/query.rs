@@ -360,7 +360,10 @@ fn convert_select(
             (&walk.select, walk.from_sql.clone(), walk.relations.clone())
         }
         _ => {
-            let (from_sql, relations) = convert_from(select, outer, &context, indexed.is_some())?;
+            let (from_sql, relations) = match super::numeric_groups::source(select, &context)? {
+                Some(source) => source,
+                None => convert_from(select, outer, &context, indexed.is_some())?,
+            };
             (select, from_sql, relations)
         }
     };

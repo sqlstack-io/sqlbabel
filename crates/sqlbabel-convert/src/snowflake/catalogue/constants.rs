@@ -223,7 +223,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SET_OPERATION,
         constructs: &["node:union", "node:except", "node:intersect"],
-        conditions: "Branches with the same column count whose types unify; differing branches are cast to the unified type; a VARIANT built from a FLOAT beside a JSON-held one holds both as a DuckDB VARIANT, raising for a JSON number it would retype; a set operation removing duplicates has no VARIANT column. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
+        conditions: "Branches with the same column count whose types unify; differing branches are cast to the unified type; a VARIANT built from a FLOAT beside a JSON-held one holds both as a DuckDB VARIANT, raising for a JSON number it would retype; a set operation removing duplicates has no VARIANT column. A two-branch UNION ALL of FLOAT and fixed-point TO_VARIANT columns can group by their common numeric value when only COUNT(*) and the key cast to VARCHAR are read. Require fixed scale at most two and an exact DECIMAL(8,2) round trip. Negative floating zero raises. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],

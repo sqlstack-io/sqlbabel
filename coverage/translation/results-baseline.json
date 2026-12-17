@@ -7388,7 +7388,7 @@
     "semi-structured/variant_set_operations.toml#intersect_duplicates_both_sides": "matching",
     "semi-structured/variant_sets_and_keys.toml#distinct_variant_objects_kept": "matching",
     "semi-structured/variant_sets_and_keys.toml#float_object_read_by_key": "refused",
-    "semi-structured/variant_sets_and_keys.toml#group_by_float_variant": "refused",
+    "semi-structured/variant_sets_and_keys.toml#group_by_float_variant": "matching",
     "semi-structured/variant_sets_and_keys.toml#group_by_variant_kept": "matching",
     "semi-structured/variant_sets_and_keys.toml#group_by_variant_position_having": "matching",
     "semi-structured/variant_sets_and_keys.toml#group_by_variant_values": "declared_divergence",

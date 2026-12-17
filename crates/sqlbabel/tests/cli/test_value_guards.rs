@@ -1,5 +1,52 @@
-use crate::helpers::{convert_outcome, converted_run_error, run_convert};
-use crate::test_types::{ConvertTestCase, RunErrorTestCase};
+use crate::helpers::{convert_outcome, converted_first_value, converted_run_error, run_convert};
+use crate::test_types::{ChainValueTestCase, ConvertTestCase, RunErrorTestCase};
+
+#[test]
+fn given_mixed_variant_groups_when_only_text_is_read_then_the_first_type_does_not_matter() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "fixed-point keys first still produce one group",
+            sql: "WITH src AS (SELECT 0.10 AS n, 0.1::FLOAT AS f) \
+                  SELECT COUNT(*)::VARCHAR AS r FROM (SELECT v::VARCHAR AS t, COUNT(*) AS c \
+                  FROM (SELECT TO_VARIANT(n) AS v FROM src UNION ALL SELECT TO_VARIANT(f) FROM src) GROUP BY v)",
+            expected_value: "1",
+        },
+        ChainValueTestCase {
+            description: "trim fractional zeroes alone, leaving significant integer zeroes",
+            sql: "WITH src AS (SELECT 10.00 AS n, 10::FLOAT AS f) \
+                  SELECT v::VARCHAR AS t FROM (SELECT TO_VARIANT(f) AS v FROM src UNION ALL SELECT TO_VARIANT(n) FROM src) GROUP BY v",
+            expected_value: "10",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_float_between_cents_when_grouping_then_do_not_round_it_into_a_decimal_key() {
+    let test_cases = [RunErrorTestCase {
+        description: "a nearby value cannot join the 0.10 group",
+        sql: "WITH src AS (SELECT 0.10 AS n, 0.101::FLOAT AS f) \
+              SELECT v::VARCHAR AS t FROM (SELECT TO_VARIANT(f) AS v FROM src UNION ALL SELECT TO_VARIANT(n) FROM src) GROUP BY v",
+        expected_mention: "numeric VARIANT group key",
+    }];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|message| message.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_paired_not_in_when_converting_then_only_proven_conditions_pass() {
