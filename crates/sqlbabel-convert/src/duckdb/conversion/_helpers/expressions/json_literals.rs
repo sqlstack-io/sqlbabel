@@ -5,10 +5,19 @@ use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_numb
 use crate::duckdb::conversion::constants::JSON_NULL;
 
 /// A JSON value with each scalar kept as its token's text.
-enum Node {
+pub(crate) enum Node {
     Scalar(String),
     Array(Vec<Node>),
     Object(Vec<(String, Node)>),
+}
+
+/// Validate before tokenizing, keeping duplicate keys in their original order.
+pub(crate) fn document(text: &str) -> Option<Node> {
+    if text.contains('\\') || serde_json::from_str::<serde_json::Value>(text).is_err() {
+        return None;
+    }
+    let (root, _) = node(&tokens(text), 0)?;
+    Some(root)
 }
 
 /// What DuckDB's read returns for the standard JSON literal `document` at the BigQuery path `path`, `Some(None)` for NULL; `None` where the literal holds an escape, or the read is a string or boolean as JSON, which the converted SQL reads instead.
@@ -108,7 +117,7 @@ fn node(tokens: &[String], at: usize) -> Option<(Node, usize)> {
 }
 
 /// The value at the BigQuery path `path`, `$` then `.key`, `."key"` and `[index]` steps, taking an object's first member of a key as DuckDB does; `Some(None)` where nothing is there.
-fn located<'a>(root: &'a Node, path: &str) -> Option<Option<&'a Node>> {
+pub(crate) fn located<'a>(root: &'a Node, path: &str) -> Option<Option<&'a Node>> {
     let mut rest = path.strip_prefix('$')?;
     let mut at = root;
     while !rest.is_empty() {
@@ -144,7 +153,7 @@ fn located<'a>(root: &'a Node, path: &str) -> Option<Option<&'a Node>> {
 }
 
 /// The value as DuckDB writes it: minified, each number as DuckDB prints it.
-fn written(node: &Node) -> Option<String> {
+pub(crate) fn written(node: &Node) -> Option<String> {
     Some(match node {
         Node::Scalar(token)
             if token.starts_with(['-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']) =>

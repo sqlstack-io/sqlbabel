@@ -7,9 +7,12 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
     arithmetic, common_factor, double_call, rounding,
 };
-use crate::duckdb::conversion::_helpers::databricks::collections::collection_call;
+use crate::duckdb::conversion::_helpers::databricks::collections::{collection_call, set_consumer};
 use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
+use crate::duckdb::conversion::_helpers::databricks::json::json_call;
+use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
+use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
 use crate::duckdb::conversion::_helpers::databricks::text::text_call;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -19,14 +22,15 @@ use crate::duckdb::conversion::constants::{CONDITIONAL_RULE, MATH_RULE, TEMPORAL
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::DuckdbType;
 
-pub(super) fn call(
-    payload: &Value,
-    columns: &Input,
-    log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    use DuckdbType::{
-        Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz, Varchar,
-    };
+fn literal_scale(name: &str, arg: &Value) -> Result<u8, Refusal> {
+    arg["literal"]["value"]
+        .as_str()
+        .unwrap_or_default()
+        .parse()
+        .map_err(|_| refused_function(name, "expected a nonnegative literal scale".to_owned()))
+}
+
+pub(super) fn scalar(payload: &Value) -> Result<(String, &[Value]), Refusal> {
     let fields = understood(payload, "function", &["name", "args", "set_quantifier"])?;
     let name = field(fields, "name")
         .as_str()
@@ -41,7 +45,35 @@ pub(super) fn call(
             "expected an ordinary scalar call".to_owned(),
         ));
     }
-    let raw = list(fields, "args");
+    Ok((name, list(fields, "args")))
+}
+
+pub(super) fn call(
+    payload: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{
+        Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz, Varchar,
+    };
+    let (name, raw) = scalar(payload)?;
+    if let [arg] = raw
+        && let Some(inner) = arg.get("function")
+        && let Some(result) = set_consumer(&name, inner, columns, log)?
+    {
+        return Ok(result);
+    }
+    if let [_, lambda, ..] = raw
+        && lambda.get("lambda").is_some()
+    {
+        return lambda_call(&name, raw, columns, log);
+    }
+    if name.starts_with("json")
+        && let [doc, rest @ ..] = raw
+        && doc.get("column").is_some()
+    {
+        return json_call(&name, (doc, rest), columns, log);
+    }
     if let Some(value) = temporal_call(&name, raw, columns, log)? {
         return Ok(value);
     }
@@ -223,16 +255,15 @@ pub(super) fn call(
             rounding(&name, x, *ty, 0)?
         }
         ("round" | "round_even" | "roundbankers", [(x, ty), (_, DuckdbType::INTEGER)]) => {
-            let places = raw[1]["literal"]["value"]
-                .as_str()
-                .unwrap_or_default()
-                .parse()
-                .map_err(|_| {
-                    refused_function(&name, "expected a nonnegative literal scale".to_owned())
-                })?;
-            rounding(&name, x, *ty, places)?
+            rounding(&name, x, *ty, literal_scale(&name, &raw[1])?)?
         }
-        ("sqrt" | "even", [(x, ty)]) if ty.is_numeric() => (double_call(&name, x, *ty)?, Double),
+        ("pow" | "power" | "nextafter", [_, _]) => {
+            math_call(&name, (&raw[0], Some(&raw[1])), columns, log)?
+        }
+        ("signbit", [_]) => math_call(&name, (&raw[0], None), columns, log)?,
+        ("sqrt" | "even" | "degrees" | "radians", [(x, ty)]) if ty.is_numeric() => {
+            (double_call(&name, x, *ty)?, Double)
+        }
         ("abs" | "@", [(_, ty @ (Signed { .. } | Decimal { .. } | Double))]) => {
             (format!("ABS({sql})"), *ty)
         }

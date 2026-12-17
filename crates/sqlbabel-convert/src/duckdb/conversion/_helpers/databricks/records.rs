@@ -1,0 +1,397 @@
+//! Flat records. Preserve field order, including when the whole record is null.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    cast_type, expression, name, string_literal,
+};
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::support::tree::{
+    bare_column, field, list, outside, understood,
+};
+use crate::duckdb::conversion::constants::STRUCT_RULE;
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+
+pub(super) struct RecordProjection {
+    pub(super) sql: String,
+    pub(super) ty: DuckdbType,
+    pub(super) fields: Columns,
+}
+
+fn unsupported() -> Refusal {
+    outside(
+        "struct",
+        "expected a flat record with known scalar fields".to_owned(),
+    )
+}
+
+fn simple(key: &str) -> bool {
+    !key.is_empty()
+        && !key.starts_with("_field_")
+        && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+fn scalar(ty: DuckdbType) -> bool {
+    matches!(
+        ty,
+        DuckdbType::INTEGER
+            | DuckdbType::BIGINT
+            | DuckdbType::Varchar
+            | DuckdbType::Boolean
+            | DuckdbType::Decimal { .. }
+    )
+}
+
+fn typed_cast(
+    cast: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<RecordProjection, Refusal> {
+    let parts = understood(cast, "cast", &["this", "to"])?;
+    let target = field(parts, "to");
+    let source = field(parts, "this");
+    let mut fields: Columns = Vec::new();
+    let mut types: Vec<String> = Vec::new();
+    let mut items: Vec<String> = Vec::new();
+    let members = target["fields"].as_array().ok_or_else(unsupported)?;
+    let tuple = members
+        .first()
+        .is_some_and(|m| matches!(m["name"].as_str(), Some("")));
+    let literal = source["struct"]["fields"].as_array();
+    let row = source
+        .get("function")
+        .filter(|f| matches!(f["name"].as_str(),Some(s) if s.eq_ignore_ascii_case("row")));
+    let existing = bare_column(source).and_then(|alias| {
+        input
+            .records
+            .iter()
+            .find(|(n, _)| n.eq_ignore_ascii_case(&alias))
+    });
+    if members.is_empty()
+        || literal.is_some_and(|v| tuple || v.len() != members.len())
+        || existing.is_some_and(|(_, v)| v.len() != members.len())
+    {
+        return Err(unsupported());
+    }
+    if let Some(row) = row {
+        let args = understood(row, "function", &["name", "args", "set_quantifier"])?;
+        if !tuple
+            || !matches!(row["set_quantifier"].as_str(), Some("none") | None)
+            || list(args, "args").len() != members.len()
+        {
+            return Err(unsupported());
+        }
+    }
+    for (i, m) in members.iter().enumerate() {
+        let raw = m["name"].as_str().ok_or_else(unsupported)?;
+        let key = if tuple && raw.is_empty() {
+            format!("_field_{}", i + 1)
+        } else if !tuple && simple(raw) {
+            raw.to_owned()
+        } else {
+            return Err(unsupported());
+        };
+        let ty = target_type(&m["data_type"])?;
+        if !scalar(ty) || fields.iter().any(|(k, _)| k.eq_ignore_ascii_case(&key)) {
+            return Err(unsupported());
+        }
+        let spelling = cast_type(ty, ty)?;
+        types.push(format!("`{key}`: {spelling}"));
+        if let Some((_, columns)) = existing {
+            let (other, from) = &columns[i];
+            if other != &key {
+                return Err(unsupported());
+            }
+            cast_type(*from, ty)?;
+        } else if source.get("null").is_none() {
+            let value = if let Some(values) = literal {
+                if values[i][0].as_str() != Some(raw) {
+                    return Err(unsupported());
+                }
+                &values[i][1]
+            } else {
+                &row.ok_or_else(unsupported)?["args"][i]
+            };
+            let (sql, from) = expression(value, input, log)?;
+            cast_type(from, ty)?;
+            items.push(format!("'{key}', CAST({sql} AS {spelling})"));
+        }
+        fields.push((key, ty));
+    }
+    let sql = if items.is_empty() {
+        let value = existing.map_or_else(|| "NULL".to_owned(), |(alias, _)| format!("`{alias}`"));
+        format!("CAST({value} AS STRUCT<{}>)", types.join(", "))
+    } else {
+        format!("NAMED_STRUCT({})", items.join(", "))
+    };
+    Ok(RecordProjection {
+        sql,
+        ty: DuckdbType::Struct,
+        fields,
+    })
+}
+
+fn position(arg: &Value) -> Result<usize, Refusal> {
+    if !matches!(arg["literal"]["literal_type"].as_str(), Some("number")) {
+        return Err(unsupported());
+    }
+    arg["literal"]["value"]
+        .as_str()
+        .ok_or_else(unsupported)?
+        .parse::<usize>()
+        .map_err(|_| unsupported())?
+        .checked_sub(1)
+        .ok_or_else(unsupported)
+}
+
+fn row_projection(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<RecordProjection>, Refusal> {
+    let (row, index) = if let Some(sub) = node.get("subscript") {
+        (&sub["this"], Some(&sub["index"]))
+    } else if matches!(node["function"]["name"].as_str(),Some(s) if s.eq_ignore_ascii_case("struct_extract"))
+    {
+        (
+            &node["function"]["args"][0],
+            Some(&node["function"]["args"][1]),
+        )
+    } else {
+        (node, None)
+    };
+    let call = &row["function"];
+    if !matches!(call["name"].as_str(),Some(s) if s.eq_ignore_ascii_case("row")) {
+        return Ok(None);
+    }
+    let _rule = log.rule(STRUCT_RULE);
+    if let Some(sub) = node.get("subscript") {
+        understood(sub, "subscript", &["this", "index"])?;
+    } else if index.is_some() {
+        let outer = understood(
+            &node["function"],
+            "function",
+            &["name", "args", "set_quantifier"],
+        )?;
+        if !matches!(list(outer, "args"), [_, _])
+            || !matches!(field(outer, "set_quantifier").as_str(), Some("none") | None)
+        {
+            return Err(unsupported());
+        }
+    }
+    let parts = understood(call, "function", &["name", "args", "set_quantifier"])?;
+    let args = list(parts, "args");
+    if args.is_empty() || !matches!(call["set_quantifier"].as_str(), Some("none") | None) {
+        return Err(unsupported());
+    }
+    let mut items: Vec<String> = Vec::new();
+    let mut fields: Columns = Vec::new();
+    for (i, arg) in args.iter().enumerate() {
+        if index.is_some() && bare_column(arg).is_none() {
+            return Err(unsupported());
+        }
+        let (sql, ty) = expression(arg, input, log)?;
+        if !scalar(ty) {
+            return Err(unsupported());
+        }
+        let key = format!("_field_{}", i + 1);
+        items.push(format!("'{key}', {sql}"));
+        fields.push((key, ty));
+    }
+    let sql = format!("NAMED_STRUCT({})", items.join(", "));
+    if let Some(index) = index {
+        let (key, ty) = fields.get(position(index)?).ok_or_else(unsupported)?;
+        return Ok(Some(RecordProjection {
+            sql: format!("{sql}.`{key}`"),
+            ty: *ty,
+            fields: Vec::new(),
+        }));
+    }
+    Ok(Some(RecordProjection {
+        sql,
+        ty: DuckdbType::Struct,
+        fields,
+    }))
+}
+
+pub(super) fn record_projection(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<RecordProjection>, Refusal> {
+    if let Some(cast) = node.get("cast")
+        && matches!(cast["to"]["data_type"].as_str(), Some("struct"))
+    {
+        let _rule = log.rule(STRUCT_RULE);
+        return typed_cast(cast, input, log).map(Some);
+    }
+    if let Some(row) = row_projection(node, input, log)? {
+        return Ok(Some(row));
+    }
+    if input.records.is_empty() {
+        return Ok(None);
+    }
+    let (alias, op, args) = if let Some(dot) = node.get("column")
+        && !dot["table"].is_null()
+    {
+        understood(dot, "column", &["name", "table"])?;
+        (name(&dot["table"])?, "dot".to_owned(), &[][..])
+    } else if let Some(sub) = node.get("subscript")
+        && let Some(alias) = bare_column(&sub["this"])
+    {
+        understood(sub, "subscript", &["this", "index"])?;
+        (
+            alias,
+            "subscript".to_owned(),
+            std::slice::from_ref(&sub["index"]),
+        )
+    } else if let Some(call) = node.get("function")
+        && let Some(alias) = bare_column(&call["args"][0])
+        && call["name"]
+            .as_str()
+            .is_some_and(|s| s.to_ascii_lowercase().starts_with("struct_"))
+    {
+        let parts = understood(call, "function", &["name", "args", "set_quantifier"])?;
+        if !matches!(call["set_quantifier"].as_str(), None | Some("none")) {
+            return Err(unsupported());
+        }
+        (
+            alias,
+            call["name"]
+                .as_str()
+                .unwrap_or_default()
+                .to_ascii_lowercase(),
+            &list(parts, "args")[1..],
+        )
+    } else {
+        return Ok(None);
+    };
+    let Some((alias, fields)) = input
+        .records
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case(&alias))
+    else {
+        return Ok(None);
+    };
+    let _rule = log.rule(STRUCT_RULE);
+    let col = format!("`{alias}`");
+    let lookup = |wanted: &str| {
+        fields
+            .iter()
+            .find(|(key, _)| simple(key) && key.eq_ignore_ascii_case(wanted))
+    };
+    let selected = match (op.as_str(), args) {
+        ("dot", []) => lookup(&name(&node["column"]["name"])?),
+        ("subscript" | "struct_extract", [arg])
+            if matches!(arg["literal"]["literal_type"].as_str(), Some("string")) =>
+        {
+            lookup(arg["literal"]["value"].as_str().ok_or_else(unsupported)?)
+        }
+        ("struct_extract_at", [arg]) => fields.get(position(arg)?),
+        ("struct_keys", []) if fields.iter().all(|(k, _)| simple(k)) => {
+            let keys = fields
+                .iter()
+                .map(|(k, _)| string_literal(k))
+                .collect::<Vec<_>>()
+                .join(", ");
+            return Ok(Some(RecordProjection {
+                sql: format!("IF({col} IS NULL, NULL, ARRAY({keys}))"),
+                ty: DuckdbType::list_of(DuckdbType::Varchar),
+                fields: Vec::new(),
+            }));
+        }
+        ("struct_values", []) => {
+            let mut output: Columns = Vec::new();
+            let mut items: Vec<String> = Vec::new();
+            for (i, (key, ty)) in fields.iter().enumerate() {
+                let unnamed = format!("_field_{}", i + 1);
+                items.push(format!("'{unnamed}', {col}.`{key}`"));
+                output.push((unnamed, *ty));
+            }
+            return Ok(Some(RecordProjection {
+                sql: format!(
+                    "IF({col} IS NULL, NULL, NAMED_STRUCT({}))",
+                    items.join(", ")
+                ),
+                ty: DuckdbType::Struct,
+                fields: output,
+            }));
+        }
+        ("struct_insert" | "struct_update" | "struct_concat", [arg]) => {
+            return edit(&col, fields, (&op, arg), (input, log)).map(Some);
+        }
+        _ => None,
+    };
+    let (key, ty) = selected.ok_or_else(unsupported)?;
+    Ok(Some(RecordProjection {
+        sql: format!("{col}.`{key}`"),
+        ty: *ty,
+        fields: Vec::new(),
+    }))
+}
+
+fn edit(
+    col: &str,
+    fields: &Columns,
+    (op, arg): (&str, &Value),
+    (input, log): (&DatabricksInput, &ProvenanceLog),
+) -> Result<RecordProjection, Refusal> {
+    let (key, value) = if matches!(op, "struct_concat") {
+        let [pair] = arg["struct"]["fields"]
+            .as_array()
+            .ok_or_else(unsupported)?
+            .as_slice()
+        else {
+            return Err(unsupported());
+        };
+        (
+            pair[0].as_str().ok_or_else(unsupported)?.to_owned(),
+            &pair[1],
+        )
+    } else {
+        let named = understood(
+            &arg["named_argument"],
+            "named_argument",
+            &["name", "value", "separator"],
+        )?;
+        (name(field(named, "name"))?, field(named, "value"))
+    };
+    if !simple(&key) || !fields.iter().all(|(k, _)| simple(k)) {
+        return Err(unsupported());
+    }
+    let (sql, ty) = expression(value, input, log)?;
+    if !scalar(ty) {
+        return Err(unsupported());
+    }
+    let mut output = fields.clone();
+    if let Some((k, old)) = output
+        .iter_mut()
+        .find(|(k, _)| k.eq_ignore_ascii_case(&key))
+    {
+        if !matches!(op, "struct_update") || *k != key {
+            return Err(unsupported());
+        }
+        *old = ty;
+    } else {
+        output.push((key.clone(), ty));
+    }
+    let items = output
+        .iter()
+        .map(|(k, _)| {
+            if *k == key {
+                format!("'{k}', {sql}")
+            } else {
+                format!("'{k}', {col}.`{k}`")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    Ok(RecordProjection {
+        sql: format!("NAMED_STRUCT({items})"),
+        ty: DuckdbType::Struct,
+        fields: output,
+    })
+}

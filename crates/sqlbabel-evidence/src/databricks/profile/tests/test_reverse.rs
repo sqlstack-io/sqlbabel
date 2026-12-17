@@ -172,4 +172,27 @@ tags = ["type-combination"]
         let verdict = verify(&cases, &array_query).verdict;
         assert_eq!(json!(verdict)["verdict"], expected, "{source}: {verdict:?}");
     }
+    let record = TargetQuery(
+        "SELECT NAMED_STRUCT('z', CAST(4.2 AS DECIMAL(2,1)), 'a', CAST(NULL AS STRING)) AS r",
+    );
+    write_reverse_pending(&cases, (target, &record), (&results, &pending), "v2.0.0")
+        .expect("record pending");
+    let mut record_line = array_line;
+    record_line["sql_sha256"] = json!(content_sha256(record.0.as_bytes()));
+    record_line["columns"][0]["type_name"] = json!("STRUCT");
+    record_line["columns"][0]["type_text"] = json!("STRUCT<z: DECIMAL(2,1) NOT NULL, a: STRING>");
+    record_line["rows"] = json!([[r#"{"a":null,"z":"4.2"}"#]]);
+    let journal = root.join("record.jsonl");
+    std::fs::write(&journal, record_line.to_string()).expect("record journal");
+    import_databricks_journal(&[journal], (&pending, &results), "2026.48").expect("record import");
+    for (source, expected) in [
+        ("SELECT {'z':4.2,'a':NULL::VARCHAR} AS r", "passed"),
+        ("SELECT {'a':4.2,'z':NULL::VARCHAR} AS r", "failed"),
+        ("SELECT {'z':4.20,'a':NULL::VARCHAR} AS r", "failed"),
+        ("SELECT {'z':4.2,'a':'null'} AS r", "failed"),
+    ] {
+        cases[0].source_sql = source.to_owned();
+        let verdict = verify(&cases, &record).verdict;
+        assert_eq!(json!(verdict)["verdict"], expected, "{source}: {verdict:?}");
+    }
 }

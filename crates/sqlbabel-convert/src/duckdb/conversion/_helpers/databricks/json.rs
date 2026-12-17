@@ -1,0 +1,261 @@
+//! Resolve literal JSON paths without reparsing documents as unordered Databricks maps.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::{column, string_literal};
+use crate::duckdb::conversion::_helpers::expressions::json_literals::{
+    Node, document, located, written,
+};
+use crate::duckdb::conversion::_helpers::support::tree::refused_function;
+use crate::duckdb::conversion::constants::{JSON_NULL, JSON_RULE};
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+
+pub(super) fn json_call(
+    name: &str,
+    (doc, rest): (&Value, &[Value]),
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{Boolean, Json, Varchar};
+    let _rule = log.rule(JSON_RULE);
+    let invalid = || {
+        refused_function(
+            name,
+            "expected literal JSON documents and a supported constant path".to_owned(),
+        )
+    };
+    let (key, ty) = column(doc.get("column").ok_or_else(invalid)?, &input.columns)?;
+    if ty != Json {
+        return Err(invalid());
+    }
+    let (_, values) = input
+        .text_values
+        .iter()
+        .find(|(alias, _)| *alias == key)
+        .ok_or_else(invalid)?;
+    let output = match (name, rest) {
+        ("json_keys", [] | [_]) => DuckdbType::list_of(Varchar),
+        ("json_exists", [_]) => Boolean,
+        ("json_type", [] | [_])
+        | ("json_extract_string" | "json_extract_path_text" | "json_value", [_])
+        | ("json_pretty" | "json_normalize", []) => Varchar,
+        ("json_extract" | "json_extract_path" | "json_remove", [_])
+        | ("json" | "json_strip_nulls", []) => Json,
+        ("json_insert" | "json_replace" | "json_set", [_, _]) => Json,
+        _ => return Err(invalid()),
+    };
+    let path = match rest.first() {
+        None => "$".to_owned(),
+        Some(arg) => simple_path(arg).ok_or_else(invalid)?,
+    };
+    let replacement = if let [_, arg] = rest {
+        let (alias, ty) = column(arg.get("column").ok_or_else(invalid)?, &input.columns)?;
+        if ty != DuckdbType::BIGINT {
+            return Err(invalid());
+        }
+        Some(format!("`{alias}`"))
+    } else {
+        None
+    };
+    let spelling = match output {
+        Boolean => "BOOLEAN",
+        DuckdbType::List(_) => "ARRAY<STRING>",
+        _ => "STRING",
+    };
+    let mut sql = format!("CASE `{key}`");
+    if values.is_empty() {
+        sql.push_str(" WHEN NULL THEN NULL");
+    }
+    for text in values {
+        let root = document(text).ok_or_else(invalid)?;
+        let result = evaluate(name, root, &path, replacement.as_deref()).ok_or_else(invalid)?;
+        sql.push_str(&format!(" WHEN {} THEN {result}", string_literal(text)));
+    }
+    sql.push_str(&format!(" ELSE CAST(NULL AS {spelling}) END"));
+    if let Some(value) = replacement {
+        sql = format!("IF({value} IS NULL, NULL, {sql})");
+    }
+    Ok((sql, output))
+}
+
+fn simple_path(arg: &Value) -> Option<String> {
+    let literal = arg.get("literal")?;
+    if !matches!(literal["literal_type"].as_str(), Some("string")) {
+        return None;
+    }
+    let path = literal["value"].as_str()?;
+    let simple =
+        |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    if simple(path) && !path.starts_with(|c: char| c.is_ascii_digit()) {
+        return Some(format!("$.{path}"));
+    }
+    let key = path.strip_prefix("$.")?;
+    if let Some((field, index)) = key.split_once('[') {
+        let index = index.strip_suffix(']')?;
+        if !simple(field)
+            || index.is_empty()
+            || !index.bytes().all(|b| b.is_ascii_digit())
+            || index.parse::<u32>().is_err()
+        {
+            return None;
+        }
+    } else if !simple(key) {
+        return None;
+    }
+    Some(path.to_owned())
+}
+
+fn evaluate(name: &str, mut root: Node, path: &str, replacement: Option<&str>) -> Option<String> {
+    use Node::{Array, Object, Scalar};
+    if matches!(
+        name,
+        "json_remove" | "json_insert" | "json_replace" | "json_set"
+    ) {
+        return edit(name, root, path, replacement);
+    }
+    let found = located(&root, path)?;
+    if matches!(name, "json_exists") {
+        return Some(found.is_some().to_string());
+    }
+    let Some(value) = found else {
+        return Some("NULL".to_owned());
+    };
+    match name {
+        "json_keys" => {
+            let keys = match value {
+                Object(members) => members
+                    .iter()
+                    .map(|(k, _)| string_literal(k))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                _ => String::new(),
+            };
+            Some(format!("ARRAY({keys})"))
+        }
+        "json_type" => Some(string_literal(kind(value))),
+        "json_extract_string" | "json_extract_path_text" | "json_value" if matches!(value,Scalar(s) if s == JSON_NULL) => {
+            Some("NULL".to_owned())
+        }
+        "json_value" if matches!(value, Array(_) | Object(_)) => Some("NULL".to_owned()),
+        "json_extract_string" | "json_extract_path_text" if matches!(value,Scalar(s) if s.starts_with('"')) => {
+            Some(string_literal(written(value)?.trim_matches('"')))
+        }
+        "json_normalize" | "json_strip_nulls" => {
+            normalize(&mut root, matches!(name, "json_strip_nulls"))?;
+            Some(string_literal(&written(&root)?))
+        }
+        "json_pretty" => Some(string_literal(&pretty(value, 0)?)),
+        _ => Some(string_literal(&written(value)?)),
+    }
+}
+
+fn kind(value: &Node) -> &'static str {
+    match value {
+        Node::Object(_) => "OBJECT",
+        Node::Array(_) => "ARRAY",
+        Node::Scalar(s) => match s.as_str() {
+            JSON_NULL => "NULL",
+            "true" | "false" => "BOOLEAN",
+            _ if s.starts_with('"') => "VARCHAR",
+            _ if s.starts_with('-')
+                && let Ok(_) = s.parse::<i64>() =>
+            {
+                "BIGINT"
+            }
+            _ if let Ok(_) = s.parse::<u64>() => "UBIGINT",
+            _ => "DOUBLE",
+        },
+    }
+}
+
+fn normalize(node: &mut Node, strip: bool) -> Option<()> {
+    match node {
+        Node::Object(members) => {
+            if strip {
+                members.retain(|(_, v)| !matches!(v, Node::Scalar(s) if s == JSON_NULL));
+            } else {
+                members.sort_by(|a, b| a.0.cmp(&b.0));
+                if members.windows(2).any(|w| w[0].0 == w[1].0) {
+                    return None;
+                }
+            }
+            for (_, v) in members {
+                normalize(v, strip)?;
+            }
+        }
+        Node::Array(items) => {
+            for item in items {
+                normalize(item, strip)?;
+            }
+        }
+        Node::Scalar(_) => (),
+    }
+    Some(())
+}
+
+fn pretty(node: &Node, depth: usize) -> Option<String> {
+    let indent = "    ".repeat(depth);
+    let (open, parts, close) = match node {
+        Node::Object(members) if !members.is_empty() => (
+            '{',
+            members
+                .iter()
+                .map(|(k, v)| Some(format!("\"{k}\": {}", pretty(v, depth + 1)?)))
+                .collect::<Option<Vec<_>>>()?,
+            '}',
+        ),
+        Node::Array(items) if !items.is_empty() => (
+            '[',
+            items
+                .iter()
+                .map(|v| pretty(v, depth + 1))
+                .collect::<Option<Vec<_>>>()?,
+            ']',
+        ),
+        _ => return written(node),
+    };
+    Some(format!(
+        "{open}\n{indent}    {}\n{indent}{close}",
+        parts.join(&format!(",\n{indent}    "))
+    ))
+}
+
+fn edit(name: &str, root: Node, path: &str, replacement: Option<&str>) -> Option<String> {
+    let key = path.strip_prefix("$.")?;
+    if key.contains('[') {
+        return None;
+    }
+    let Node::Object(members) = root else {
+        return Some(string_literal(&written(&root)?));
+    };
+    let mut pieces: Vec<String> = Vec::new();
+    let mut seen = false;
+    for (field, value) in members {
+        if field == key && !matches!(name, "json_insert") {
+            if !seen && let Some(sql) = replacement {
+                pieces.push(format!(
+                    "CONCAT({}, CAST({sql} AS STRING))",
+                    string_literal(&format!("\"{key}\":"))
+                ));
+            }
+        } else {
+            pieces.push(string_literal(&format!("\"{field}\":{}", written(&value)?)));
+        }
+        seen |= field == key;
+    }
+    if !seen
+        && !matches!(name, "json_replace")
+        && let Some(sql) = replacement
+    {
+        pieces.push(format!(
+            "CONCAT({}, CAST({sql} AS STRING))",
+            string_literal(&format!("\"{key}\":"))
+        ));
+    }
+    if pieces.is_empty() {
+        return Some("'{}'".to_owned());
+    }
+    Some(format!("CONCAT('{{', {}, '}}')", pieces.join(", ',', ")))
+}

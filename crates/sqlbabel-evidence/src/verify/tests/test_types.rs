@@ -163,6 +163,13 @@ pub(crate) struct CompileErrorTestCase {
     pub(crate) expected_rejected: bool,
 }
 
+pub(crate) struct ParameterRejectionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) errno: i64,
+    pub(crate) message: &'static str,
+    pub(crate) expected_rejected: bool,
+}
+
 pub(crate) struct UnclassedRejectionTestCase {
     pub(crate) description: &'static str,
     pub(crate) message: &'static str,
