@@ -8,6 +8,7 @@ use crate::snowflake::conversion::_helpers::support::scope::ProjectedClock;
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_STRING, Payload, identifier_name, list, unexpected_fields,
 };
+use crate::snowflake::conversion::constants::VALUES_COLUMN_PREFIX;
 
 /// Keep the original text in the CTE, without adding a column or changing any stored type.
 pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, ProjectedClock)>)> {
@@ -56,17 +57,19 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
                 return None;
             };
             let values = input.get("values")?.as_object()?;
-            if !unexpected_fields(values, &["expressions"]).is_empty() {
+            if !unexpected_fields(values, &["expressions", "alias", "column_aliases"]).is_empty() {
                 return None;
             }
             let rows = list(values, "expressions");
-            let position = rows
-                .first()?
-                .get("expressions")?
-                .as_array()?
-                .iter()
-                .enumerate()
-                .find_map(|(index, _)| (name == format!("COLUMN{}", index + 1)).then_some(index))?;
+            let aliases = list(values, "column_aliases");
+            let position = if aliases.is_empty() {
+                let width = rows.first()?.get("expressions")?.as_array()?.len();
+                (0..width).find(|index| name == format!("{VALUES_COLUMN_PREFIX}{}", index + 1))?
+            } else {
+                aliases
+                    .iter()
+                    .position(|alias| identifier_name(alias).as_ref() == Some(&name))?
+            };
             let mut utc = true;
             let mut seen = false;
             for row in rows {

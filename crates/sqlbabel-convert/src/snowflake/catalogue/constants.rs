@@ -1509,7 +1509,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_TEXT_TIMESTAMP,
         constructs: &["node:cast", "node:try_cast"],
-        conditions: "Direct wall-time reads of a VARCHAR cast to TIMESTAMP_TZ(9) validate the offset before reading the local fields. DATE_TRUNC retains the fixed offset of an explicit clock. A simple CTE may defer a TIMESTAMP_TZ(9) cast of explicit offset literals or a VALUES column of such strings and NULLs to the consuming SELECT, including a table alias and a WHERE filter, preserving local fields without changing stored timestamps. CAST of non-literal VARCHAR to TIMESTAMP_NTZ(p): the text read as rule.to_timestamp reads it without a format, then cast from TIMESTAMP_NTZ(9) to the precision; relies on timestamp_range. TRY_CAST reads it as TRY_TO_TIMESTAMP_NTZ does, NULL where that is NULL.",
+        conditions: "Direct wall-time reads of a VARCHAR cast to TIMESTAMP_TZ(9) validate the offset before reading the local fields. DATE_TRUNC retains the fixed offset of an explicit clock. A simple CTE may defer a TIMESTAMP_TZ(9) cast of explicit offset literals or a VALUES column of such strings and NULLs with a default or explicit column name to the consuming SELECT, including a table alias and a WHERE filter, preserving local fields without changing stored timestamps. CAST of non-literal VARCHAR to TIMESTAMP_NTZ(p): the text read as rule.to_timestamp reads it without a format, then cast from TIMESTAMP_NTZ(9) to the precision; relies on timestamp_range. TRY_CAST reads it as TRY_TO_TIMESTAMP_NTZ does, NULL where that is NULL.",
         failures: &[FailureMode {
             kind: ErrorKind::TimestampText,
             snowflake: &[TIMESTAMP_NOT_RECOGNIZED],
