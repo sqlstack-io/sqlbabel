@@ -538,7 +538,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_TO_TEXT,
         constructs: &["node:cast"],
-        conditions: "From NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
+        conditions: "From NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from TIMESTAMP_LTZ(9) at whole milliseconds in the UTC session with a trailing Z, raising on finer fractions; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
         failures: &[FailureMode {
             kind: ErrorKind::StringTooLong,
             snowflake: &[STRING_TOO_LONG],
@@ -1536,7 +1536,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_TEMPORAL,
         constructs: &["node:cast"],
-        conditions: "CAST between DATE, TIMESTAMP_NTZ, TIMESTAMP_TZ and TIMESTAMP_LTZ, not TRY_CAST: NTZ to fewer digits and NTZ to DATE truncate toward the past; NTZ or DATE to NTZ(7-9) from a microsecond source relies on timestamp_range; NTZ or DATE to TIMESTAMP_TZ or TIMESTAMP_LTZ reads the wall time in the session time zone, truncating to the target digits, and keeping 7-9 digits relies on timestamp_tz_submicro, raising on a non-zero sub-microsecond part. LTZ(9) and TZ(9) convert to each other as the same instant in the UTC session. NUMBER with scale 0-6 casts to NTZ(0), NTZ(9), LTZ(9) or TZ(9) as epoch seconds retaining the numeric scale under timestamp_range, with UTC for zoned targets.",
+        conditions: "CAST between DATE, TIMESTAMP_NTZ, TIMESTAMP_TZ and TIMESTAMP_LTZ, not TRY_CAST: NTZ to TIME(9) retains the time of day; NTZ to fewer digits and NTZ to DATE truncate toward the past; NTZ or DATE to NTZ(7-9) from a microsecond source relies on timestamp_range; NTZ or DATE to TIMESTAMP_TZ or TIMESTAMP_LTZ reads the wall time in the session time zone, truncating to the target digits, and keeping 7-9 digits relies on timestamp_tz_submicro, raising on a non-zero sub-microsecond part. LTZ(9) and TZ(9) convert to each other as the same instant in the UTC session. NUMBER with scale 0-6 casts to NTZ(0), NTZ(9), LTZ(9) or TZ(9) as epoch seconds retaining the numeric scale under timestamp_range, with UTC for zoned targets.",
         failures: &[],
     },
     RuleSpec {

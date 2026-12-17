@@ -560,26 +560,21 @@ fn cast_sql(
             diverge(context, FLOAT_DECIMAL_DIGITS, construct).map_err(|refusal| refusal.reason)?;
             float_to_decimal(&operand.sql, to, log)
         }
-        (SnowflakeType::TimestampNtz { precision: 9 }, SnowflakeType::Varchar, _) => {
-            let _rule = cast_rule(CAST_TO_TEXT, log);
-            diverge(context, TIMESTAMP_TEXT_ROUNDING, construct)
-                .map_err(|refusal| refusal.reason)?;
-            let unproven = raised(&format!(
-                "{TIMESTAMP_TEXT_ROUNDING}: a timestamp whose dropped digits past the millisecond \
-                 decide between truncating and rounding, which no recording shows"
-            ));
-            Ok(bounded(
-                format!(
-                    "list_transform([{}], lambda ntz_text: CASE WHEN ((epoch_ns(ntz_text) % 1000000) \
-                     + 1000000) % 1000000 >= 500000 THEN CAST({unproven} AS VARCHAR) \
-                     ELSE strftime(ntz_text, {}) END)[1]",
-                    operand.sql,
-                    string_literal(NTZ_OUTPUT_PATTERN, log)
-                ),
-                target,
+        (SnowflakeType::TimestampNtz { precision }, SnowflakeType::Time { precision: 9 }, _) => {
+            let _rule = cast_rule(CAST_TEMPORAL, log);
+            let _time = log.rule(TIMESTAMP_TIME_RULE);
+            Ok(timestamp_time(
+                &operand.sql,
+                precision > MICROSECOND_DIGITS,
                 log,
             ))
         }
+        (
+            SnowflakeType::TimestampLtz { precision: 9 }
+            | SnowflakeType::TimestampNtz { precision: 9 },
+            SnowflakeType::Varchar,
+            _,
+        ) => timestamp_text(operand, target, (context, construct)),
         (
             SnowflakeType::TimestampLtz { precision },
             SnowflakeType::TimestampNtz { .. }
@@ -1292,4 +1287,42 @@ fn binary_cast(
         }
     };
     Ok(Emitted::new(sql, SnowflakeType::Binary))
+}
+fn timestamp_text(
+    operand: &Emitted,
+    target: CastTarget,
+    (context, construct): (&Context, &Construct),
+) -> Result<String, String> {
+    let log = context.log;
+    let _rule = cast_rule(CAST_TO_TEXT, log);
+    if matches!(operand.data_type, SnowflakeType::TimestampLtz { .. }) {
+        diverge(context, SESSION_TIMEZONE_UTC, construct).map_err(|refusal| refusal.reason)?;
+        let wall = utc_wall_time(&operand.sql, log);
+        let pattern = string_literal(&format!("{NTZ_OUTPUT_PATTERN} Z"), log);
+        let unproven = raised("LTZ text requires a whole millisecond");
+        Ok(bounded(
+            format!(
+                "list_transform([{wall}], lambda t: CASE WHEN epoch_us(t) % 1000 <> 0 THEN CAST({unproven} AS VARCHAR) ELSE strftime(t, {pattern}) END)[1]"
+            ),
+            target,
+            log,
+        ))
+    } else {
+        diverge(context, TIMESTAMP_TEXT_ROUNDING, construct).map_err(|refusal| refusal.reason)?;
+        let unproven = raised(&format!(
+            "{TIMESTAMP_TEXT_ROUNDING}: a timestamp whose dropped digits past the millisecond \
+                 decide between truncating and rounding, which no recording shows"
+        ));
+        Ok(bounded(
+            format!(
+                "list_transform([{}], lambda ntz_text: CASE WHEN ((epoch_ns(ntz_text) % 1000000) \
+                     + 1000000) % 1000000 >= 500000 THEN CAST({unproven} AS VARCHAR) \
+                     ELSE strftime(ntz_text, {}) END)[1]",
+                operand.sql,
+                string_literal(NTZ_OUTPUT_PATTERN, log)
+            ),
+            target,
+            log,
+        ))
+    }
 }

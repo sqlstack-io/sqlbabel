@@ -202,3 +202,30 @@ fn given_naive_and_local_timestamps_when_converting_then_they_compare_as_utc_wal
         );
     }
 }
+
+#[test]
+fn given_timestamp_casts_when_converting_then_utc_text_and_naive_time_keep_their_precision() {
+    let test_cases = [
+        FirstValueTestCase {
+            description: "a pre-epoch cast keeps the final nanosecond",
+            sql: "SELECT CAST('1969-12-31 23:59:59.999999999'::TIMESTAMP_NTZ AS TIME(9)) AS v",
+            expected_outcome: Ok("23:59:59.999999999"),
+        },
+        FirstValueTestCase {
+            description: "a local timestamp renders at UTC",
+            sql: "SELECT CAST('2024-06-01 12:00:00.5 +0530'::TIMESTAMP_LTZ AS VARCHAR) AS v",
+            expected_outcome: Ok("2024-06-01 06:30:00.500 Z"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_first_outcome(test_case.sql, test_case.expected_outcome),
+            test_case
+                .expected_outcome
+                .map(str::to_owned)
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
