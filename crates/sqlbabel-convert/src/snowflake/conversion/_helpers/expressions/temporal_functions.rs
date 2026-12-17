@@ -171,7 +171,7 @@ fn rezoned(result: Emitted, zoned: Option<SnowflakeType>, log: &ProvenanceLog) -
 /// A DATE_PART operand: an instant's epoch part, or a value whose clock fields are read.
 enum ZonedPart {
     Epoch(String),
-    Clock(Emitted),
+    Clock(Box<Emitted>),
 }
 
 /// A zoned operand's epoch part, or its UTC wall time where its offset is UTC; others as given.
@@ -184,13 +184,13 @@ fn zoned_part_operand(
     let (precision, utc) = match operand.data_type {
         SnowflakeType::TimestampLtz { precision } => (precision, true),
         SnowflakeType::TimestampTz { precision } => (precision, operand.utc_offset),
-        _ => return Ok(ZonedPart::Clock(operand)),
+        _ => return Ok(ZonedPart::Clock(Box::new(operand))),
     };
     if (!utc || operand.clock_text.is_none())
         && !unit.starts_with("EPOCH_")
         && let Some(local) = operand.local_literal()
     {
-        return Ok(ZonedPart::Clock(local));
+        return Ok(ZonedPart::Clock(Box::new(local)));
     }
     if utc && !matches!(unit, "EPOCH_SECOND" | "EPOCH_MILLISECOND") {
         rely_on_declared(&operand.declared, construct, site.context)
@@ -209,12 +209,12 @@ fn zoned_part_operand(
                 diverge(site.context, SESSION_TIMEZONE_UTC, construct)
                     .map_err(|refusal| refusal.reason)?;
             }
-            Ok(ZonedPart::Clock(Emitted::new(
+            Ok(ZonedPart::Clock(Box::new(Emitted::new(
                 utc_wall_time(&operand.sql, log),
                 SnowflakeType::TimestampNtz {
                     precision: precision.min(MICROSECOND_DIGITS),
                 },
-            )))
+            ))))
         }
         _ => Err(zoned_local(&format!("DATE_PART {unit}"), operand.data_type)),
     }
@@ -253,8 +253,8 @@ pub(crate) fn date_part(
             ));
         }
         ZonedPart::Clock(emitted) => match emitted.data_type {
-            SnowflakeType::Time { .. } => emitted,
-            _ => temporal_or_refused(emitted, construct, site.context)?.0,
+            SnowflakeType::Time { .. } => *emitted,
+            _ => temporal_or_refused(*emitted, construct, site.context)?.0,
         },
     };
     let precision = DATE_PARTS
