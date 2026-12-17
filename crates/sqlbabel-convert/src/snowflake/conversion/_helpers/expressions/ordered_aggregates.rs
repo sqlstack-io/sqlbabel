@@ -350,33 +350,30 @@ impl Ordered<'_> {
             true => PERCENTILE_DECIMALS - fraction,
             false => fraction,
         };
-        let function = if continuous {
-            "quantile_cont"
+        let sql = if continuous {
+            let between = raised(&format!(
+                "{PERCENTILE_INTERPOLATION}: PERCENTILE_CONT between two different values, \
+                 which Snowflake interpolates inexactly"
+            ));
+            format!(
+                "list_transform([list_sort(list({operand}) FILTER (WHERE {operand} IS NOT NULL){over}, 'ASC')], \
+                 lambda xs: list_transform([(len(xs)::HUGEINT - 1) * {fraction}], lambda p: \
+                 CASE WHEN xs IS NULL OR p % {unit} = 0 OR xs[(p // {unit})::BIGINT + 1] = xs[(p // {unit})::BIGINT + 2] \
+                 THEN xs[(p // {unit})::BIGINT + 1] ELSE {between} END)[1])[1]",
+                over = self.over,
+                unit = PERCENTILE_DECIMALS
+            )
         } else {
-            "quantile_disc"
+            let sign = if descending { "-" } else { "" };
+            format!(
+                "{sign}quantile_disc({operand}, {}.{:0width$}){}",
+                fraction / PERCENTILE_DECIMALS,
+                fraction % PERCENTILE_DECIMALS,
+                self.over,
+                width = PERCENTILE_FRACTION_DIGITS
+            )
         };
-        let sql = cast(
-            &format!(
-                "{function}({operand}, {fraction}/{PERCENTILE_DECIMALS}){}",
-                self.over
-            ),
-            data_type,
-            log,
-        )
-        .map_err(refuse)?;
-        let sql = match continuous {
-            true => format!(
-                "(CASE WHEN {sql} IS NULL OR list_contains(list({operand}){over}, {sql}) THEN {sql} \
-                 ELSE {} END)",
-                raised(&format!(
-                    "{PERCENTILE_INTERPOLATION}: PERCENTILE_CONT between two different values, \
-                     which Snowflake interpolates inexactly"
-                )),
-                over = self.over
-            ),
-            false if descending => format!("-({sql})"),
-            false => sql,
-        };
+        let sql = cast(&sql, data_type, log).map_err(refuse)?;
         Ok(Emitted::new(sql, data_type))
     }
 }

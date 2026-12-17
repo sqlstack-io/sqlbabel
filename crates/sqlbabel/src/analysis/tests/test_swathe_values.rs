@@ -5,9 +5,28 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "the descending rank advances only above fourteen twenty-fifths",
+            sql: "SELECT PERCENTILE_DISC(0.559) WITHIN GROUP (ORDER BY column1 DESC)::VARCHAR || ',' || \
+                  PERCENTILE_DISC(0.560) WITHIN GROUP (ORDER BY column1 DESC)::VARCHAR || ',' || \
+                  PERCENTILE_DISC(0.561) WITHIN GROUP (ORDER BY column1 DESC)::VARCHAR AS q \
+                  FROM VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),\
+                  (16),(17),(18),(19),(20),(21),(22),(23),(24),(25)",
+            expected_outcome: Ok("12,12,11"),
+        },
+        FirstValueTestCase {
             description: "the first descending quartile picks the largest of four values",
             sql: "SELECT PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY column1 DESC) AS q FROM VALUES (-3),(2),(4),(8),(NULL)",
             expected_outcome: Ok("8"),
+        },
+        FirstValueTestCase {
+            description: "a continuous percentile on an exact rank keeps all integer digits",
+            sql: "SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY column1::NUMBER(20,0) DESC) OVER () AS q FROM VALUES (1),(9007199254740993),(9007199254740995),(NULL)",
+            expected_outcome: Ok("9007199254740993.000"),
+        },
+        FirstValueTestCase {
+            description: "a continuous percentile between distinct values still raises",
+            sql: "SELECT PERCENTILE_CONT(0.501) WITHIN GROUP (ORDER BY column1::NUMBER(20,0)) AS q FROM VALUES (1),(9007199254740993),(9007199254740995)",
+            expected_outcome: Err("percentile_interpolation"),
         },
         FirstValueTestCase {
             description: "an odd wide MEDIAN keeps the exact middle integer",
