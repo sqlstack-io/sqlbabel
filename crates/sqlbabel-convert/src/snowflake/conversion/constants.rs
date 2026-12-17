@@ -523,10 +523,13 @@ pub const VARIANT_PATH_SPEC: crate::snowflake::conversion::models::RuleSpec =
             "fn:GET_PATH",
             "fn:GET_IGNORE_CASE",
         ],
-        conditions: "GET accepts literal keys including empty and escaped keys. A nonnegative integer literal passed as the entire GET_PATH path raises 100073. A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. Computed GET_PATH accepts plain names, double-quoted bracket keys of ASCII letters, digits, spaces or underscores, and nonnegative indexes of up to nine digits without leading zeros. GET_IGNORE_CASE prefers the exact key, else the one ASCII-case match. Unsupported computed paths, ambiguous matches and non-ASCII lookups raise under json_fidelity.",
+        conditions: "GET accepts literal keys including empty and escaped keys. A literal integer index outside 0 through 2147483647 raises 1852. A nonnegative integer literal passed as the entire GET_PATH path raises 100073. A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. Computed GET_PATH accepts plain names, double-quoted bracket keys of ASCII letters, digits, spaces or underscores, and nonnegative indexes of up to nine digits without leading zeros. GET_IGNORE_CASE reads an unsigned integer literal as a decimal object key and preserves FLOAT fields. It prefers the exact key, else the one ASCII-case match. Unsupported computed paths, ambiguous matches and non-ASCII lookups raise under json_fidelity.",
         failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
             kind: sqlbabel_diagnostics::failures::models::ErrorKind::InvalidArgument,
-            snowflake: &[sqlbabel_diagnostics::failures::constants::INVALID_FIELD_PATH],
+            snowflake: &[
+                sqlbabel_diagnostics::failures::constants::INVALID_FIELD_PATH,
+                sqlbabel_diagnostics::failures::constants::INVALID_EXTRACTION_PATH,
+            ],
         }],
     };
 /// TYPEOF of a VARIANT.

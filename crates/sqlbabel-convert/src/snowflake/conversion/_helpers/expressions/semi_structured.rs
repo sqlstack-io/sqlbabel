@@ -28,7 +28,7 @@ use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::variants::main::json_type_name::json_type_name;
 use sqlbabel_blocks::variants::main::json_typed_text::json_typed_text;
 use sqlbabel_diagnostics::classification::models::Construct;
-use sqlbabel_diagnostics::failures::constants::INVALID_FIELD_PATH;
+use sqlbabel_diagnostics::failures::constants::{INVALID_EXTRACTION_PATH, INVALID_FIELD_PATH};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -47,7 +47,7 @@ use crate::snowflake::conversion::_helpers::support::scope::{
 };
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    field, node_construct, node_kind, payload_object, require_understood,
+    LITERAL_NUMBER, field, node_construct, node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
     GET_PATH_NAME, LITERAL_KIND, NEGATE_KIND, PARSE_JSON_RULE, PARSE_JSON_VARIANT, SUBSCRIPT_PAIR,
@@ -190,6 +190,13 @@ pub(crate) fn variant_get(
     };
     let base = variant_operand(value, construct, site)?;
     match name {
+        "GET" if invalid_index(key) => {
+            let error = raised(&tagged_message(
+                INVALID_EXTRACTION_PATH,
+                "GET index outside 0 through 2147483647",
+            ));
+            Ok(semi_structured(format!("CAST({error} AS JSON)")))
+        }
         "GET" if negative_literal(key) => Err(outside_conditions(
             construct.clone(),
             "GET at a negative constant index, which Snowflake rejects".to_owned(),
@@ -229,6 +236,10 @@ pub(crate) fn variant_get(
                         "CASE WHEN {json} IS NULL THEN NULL ELSE CAST({error} AS JSON) END"
                     )));
                 }
+                Some(Literal::Number(digits)) if digits.bytes().all(|b| b.is_ascii_digit()) => {
+                    let trimmed = digits.trim_start_matches('0');
+                    Some(if trimmed.is_empty() { "0" } else { trimmed })
+                }
                 Some(Literal::Text(text)) => Some(text.as_str()),
                 None if key.data_type == SnowflakeType::Varchar => None,
                 _ => {
@@ -247,15 +258,19 @@ pub(crate) fn variant_get(
                 return located(&base, &steps, construct, site.context);
             }
             diverge(site.context, JSON_FIDELITY, construct)?;
-            let base = json_only(base, construct)?;
             if name == GET_PATH_NAME {
+                let base = json_only(base, construct)?;
                 return json_path(&base, JsonPath::Computed(&key.sql), site.context.log)
                     .map(semi_structured)
                     .map_err(|reason| outside_conditions(construct.clone(), reason));
             }
-            json_get_ignore_case(&base, (&key.sql, text), site.context.log)
-                .map(semi_structured)
-                .map_err(|reason| outside_conditions(construct.clone(), reason))
+            json_get_ignore_case(
+                &read_json(&base, site.context),
+                (&key.sql, text),
+                site.context.log,
+            )
+            .map(|sql| extracted(&base, sql))
+            .map_err(|reason| outside_conditions(construct.clone(), reason))
         }
     }
 }
@@ -281,6 +296,24 @@ fn computed_get(
         site.context.log,
     );
     Ok(extracted(&base, sql))
+}
+
+/// Only literal indexes have a fixed upper bound. Per-row indexes can exceed 64 bits.
+fn invalid_index(node: &Value) -> bool {
+    let negative = negative_literal(node);
+    let index = if negative {
+        &node[NEGATE_KIND]["this"]
+    } else {
+        node
+    };
+    let literal = &index[LITERAL_KIND];
+    literal["literal_type"] == LITERAL_NUMBER
+        && literal["value"].as_str().is_some_and(|digits| {
+            digits.bytes().all(|byte| byte.is_ascii_digit())
+                && digits
+                    .parse::<u128>()
+                    .is_ok_and(|number| number > i32::MAX as u128 || (negative && number != 0))
+        })
 }
 
 /// Whether `node` is a negated number literal, a constant Snowflake checks when it compiles.
