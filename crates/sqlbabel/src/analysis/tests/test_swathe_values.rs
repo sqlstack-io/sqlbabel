@@ -5,6 +5,11 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "the first descending quartile picks the largest of four values",
+            sql: "SELECT PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY column1 DESC) AS q FROM VALUES (-3),(2),(4),(8),(NULL)",
+            expected_outcome: Ok("8"),
+        },
+        FirstValueTestCase {
             description: "an odd wide MEDIAN keeps the exact middle integer",
             sql: "SELECT MEDIAN(column1::NUMBER(38,0)) AS m FROM VALUES (0),(9007199254740993),(9007199254740995),(NULL)",
             expected_outcome: Ok("9007199254740993.000"),

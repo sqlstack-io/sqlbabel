@@ -1365,7 +1365,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:PERCENTILE_CONT",
             "fn:PERCENTILE_DISC",
         ],
-        conditions: "One NUMBER key and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; PERCENTILE_DISC keeps the key's type, ascending only. Alone or OVER (PARTITION BY ...).",
+        conditions: "One NUMBER key and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
         failures: &[],
     },
     RuleSpec {

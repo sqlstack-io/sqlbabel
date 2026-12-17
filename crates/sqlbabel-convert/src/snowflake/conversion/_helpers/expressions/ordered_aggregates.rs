@@ -343,12 +343,10 @@ impl Ordered<'_> {
                 };
                 (cast(&key.sql, widened, log).map_err(refuse)?, widened)
             }
-            false if descending => {
-                return Err(refuse("PERCENTILE_DISC in descending order".to_owned()));
-            }
+            false if descending => (format!("-({})", key.sql), key.data_type),
             false => (key.sql, key.data_type),
         };
-        let fraction = match descending {
+        let fraction = match continuous && descending {
             true => PERCENTILE_DECIMALS - fraction,
             false => fraction,
         };
@@ -376,6 +374,7 @@ impl Ordered<'_> {
                 )),
                 over = self.over
             ),
+            false if descending => format!("-({sql})"),
             false => sql,
         };
         Ok(Emitted::new(sql, data_type))
