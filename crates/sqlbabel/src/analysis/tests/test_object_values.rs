@@ -2,6 +2,54 @@ use crate::analysis::tests::helpers::shop_first_outcome;
 use crate::analysis::tests::test_types::FirstValueTestCase;
 
 #[test]
+fn given_star_modifiers_when_projecting_then_each_target_names_one_selected_input() {
+    let test_cases = [
+        FirstValueTestCase {
+            description: "filter before replacing, then rename the replaced column",
+            sql: "SELECT total FROM (SELECT o.* ILIKE 'a_o%' REPLACE (amount + 2 AS amount)
+                  RENAME amount AS total FROM orders o) ORDER BY total",
+            expected_outcome: Ok("4.50"),
+        },
+        FirstValueTestCase {
+            description: "an excluded column cannot be replaced",
+            sql: "SELECT * EXCLUDE amount REPLACE (1 AS amount) FROM orders",
+            expected_outcome: Err("REPLACE needs exactly one"),
+        },
+        FirstValueTestCase {
+            description: "a quoted replacement target keeps its case",
+            sql: "SELECT * REPLACE (1 AS \"amount\") FROM orders",
+            expected_outcome: Err("REPLACE needs exactly one"),
+        },
+        FirstValueTestCase {
+            description: "two inputs supply the same name",
+            sql: "SELECT * RENAME amount AS total FROM orders o CROSS JOIN orders p",
+            expected_outcome: Err("RENAME needs exactly one"),
+        },
+        FirstValueTestCase {
+            description: "renames cannot chain through the new name",
+            sql: "SELECT * RENAME (amount AS total, total AS subtotal) FROM orders",
+            expected_outcome: Err("RENAME needs exactly one"),
+        },
+        FirstValueTestCase {
+            description: "no name matches the filter",
+            sql: "SELECT * ILIKE 'missing%' FROM orders",
+            expected_outcome: Err("matches no column"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_first_outcome(test_case.sql, test_case.expected_outcome),
+            test_case
+                .expected_outcome
+                .map(str::to_owned)
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_star_or_a_scaled_number_when_building_an_object_then_it_converts_as_recorded() {
     let test_cases = [
         FirstValueTestCase {

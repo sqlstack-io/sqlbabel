@@ -292,10 +292,10 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 #### `time_submicro`
 
-**TIME values finer than a microsecond raise an error.** Allowed by default.
+**Reading a TIME from text can raise below a microsecond.** Allowed by default.
 
-- **What differs:** Snowflake keeps a TIME to nanoseconds, but only TIME values to microseconds have been checked against Snowflake.
-- **Fine when:** TIME values have no part below a microsecond.
+- **What differs:** Snowflake keeps nanoseconds. DuckDB raises an error for text columns with nonzero digits past microseconds.
+- **Fine when:** The text has no part below a microsecond, or you cast a valid clock literal directly to TIME.
 - **Wrong when:** Text read as a TIME has a part below a microsecond.
 
 #### `timestamp_text_rounding`
@@ -347,7 +347,7 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 **PERCENTILE_CONT and MEDIAN can raise an error instead of interpolating.** Allowed by default.
 
 - **What differs:** Snowflake's PERCENTILE_CONT rounds its last digits in a way no formula reproduces, and its MEDIAN of NUMBER loses digits for wide values.
-- **Fine when:** The percentile lands on a row or between equal values.
+- **Fine when:** The percentile lands on a row or between equal values, or at a quarter step between NUMBER(38,0) values below 10^12 in magnitude.
 - **Wrong when:** PERCENTILE_CONT would interpolate between different values, or MEDIAN's middle values are too wide.
 
 #### `mode_of_no_rows`
@@ -368,9 +368,9 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 #### `correlation_range`
 
-**CORR and REGR_R2 require exact pair moments.** Allowed by default.
+**Correlation and regression require exact pair sums.** Allowed by default.
 
-- **What differs:** DuckDB raises an error when rounding the sums could change the correlation.
+- **What differs:** DuckDB raises an error when rounding the sums could change CORR, REGR_R2, REGR_SXX, REGR_SXY, REGR_SYY, REGR_SLOPE or REGR_INTERCEPT.
 - **Fine when:** There are fewer than two complete pairs, or both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216.
 - **Wrong when:** For other pairs, DuckDB raises an error where Snowflake can return a value, never a different value.
 

@@ -145,15 +145,12 @@ pub(crate) fn convert_cast(
         && target.max_length.is_none()
         && matches!(
             target.data_type,
-            SnowflakeType::Binary | SnowflakeType::Varchar
+            SnowflakeType::Binary | SnowflakeType::Varchar | SnowflakeType::Time { .. }
         )
-        && let Some(bytes) = super::variants::binary_leaf(operand_node, site)?
+        && let Some(leaf) = super::variants::typed_leaf(operand_node, target.data_type, site)?
     {
         let _rule = cast_rule(VARIANT_CAST, log);
-        return Ok(match target.data_type {
-            SnowflakeType::Binary => bytes,
-            _ => Emitted::new(format!("hex({})", bytes.sql), SnowflakeType::Varchar),
-        });
+        return Ok(leaf);
     }
     if target.data_type == SnowflakeType::Binary {
         return binary_cast(
@@ -448,6 +445,31 @@ fn cast_rule<'a>(id: &str, log: &'a ProvenanceLog) -> RuleScope<'a> {
     scope
 }
 
+/// A numeric clock field keeps the low digits that TIME result transport loses.
+pub(super) fn clock_part_operand(value: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some((text, target)) = super::structured::plain_cast(value)
+        && text.get("column").is_some()
+        && let Some(name) = data_type_name(target)
+        && matches!(name.as_str(), "TIME" | "TIME(9)")
+        && let input = convert_expression(text, site)?
+        && input.data_type == SnowflakeType::Varchar
+    {
+        let log = site.context.log;
+        let _rule = cast_rule(CAST_TEXT_TIME, log);
+        diverge(site.context, DATE_TEXT_SPELLING, &node_construct("cast"))?;
+        return Ok(Emitted::new(
+            text_to_time(
+                &input.sql,
+                (TimeFormat::AutoClockPart, 9),
+                text_failure(false),
+                log,
+            ),
+            SnowflakeType::Time { precision: 9 },
+        ));
+    }
+    convert_expression(value, site)
+}
+
 fn cast_sql(
     operand: &Emitted,
     target: CastTarget,
@@ -505,19 +527,18 @@ fn cast_sql(
         }
         (SnowflakeType::Varchar, SnowflakeType::Time { precision }, literal) => {
             let _rule = cast_rule(CAST_TEXT_TIME, log);
+            if let Some(Literal::Text(text)) = literal
+                && proven_time_text(text)
+            {
+                return cast(
+                    &string_literal(&time_literal(text, precision), log),
+                    to,
+                    log,
+                );
+            }
             time_submicro((operand.literal.as_ref(), precision), construct, context)
                 .map_err(|refusal| refusal.reason)?;
-            match literal {
-                Some(Literal::Text(text)) if proven_time_text(text) => {
-                    return cast(
-                        &string_literal(&time_literal(text, precision), log),
-                        to,
-                        log,
-                    );
-                }
-                _ => diverge(context, DATE_TEXT_SPELLING, construct)
-                    .map_err(|refusal| refusal.reason)?,
-            }
+            diverge(context, DATE_TEXT_SPELLING, construct).map_err(|refusal| refusal.reason)?;
             Ok(text_to_time(
                 &operand.sql,
                 (TimeFormat::Auto, precision),

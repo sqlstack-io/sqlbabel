@@ -193,7 +193,7 @@ pub(crate) const HIERARCHY_NESTED_QUERIES: &[&str] = &[
 ];
 /// PIVOT in FROM as a grouped aggregate of each listed key.
 pub const PIVOT_RULE: &str = "rule.pivot";
-/// Greedy runs of rows satisfying one comparison with the previous row.
+/// Greedy runs and ordered spans of classified rows.
 pub const MATCH_RUNS: &str = "rule.match_runs";
 /// Similarity endpoints without exporting Snowflake's sketch representation.
 pub const MINHASH_RULE: &str = "rule.minhash_endpoints";
@@ -473,6 +473,10 @@ pub(crate) const BITMAP_CONSTRUCTS: &[&str] = &[
     "fn:BITMAP_COUNT",
     "fn:BITMAP_TO_ARRAY",
     "fn:BITMAP_CONSTRUCT_AGG",
+    "fn:BITMAP_AND_AGG",
+    "fn:BITMAP_OR_AGG",
+    "fn:BITMAP_AND",
+    "fn:BITMAP_OR",
 ];
 /// Boolean functions round before testing for zero, unlike their aggregate counterparts.
 pub const BOOL_SCALAR: &str = "rule.boolean_scalar";
@@ -867,6 +871,11 @@ pub(crate) const REGRESSION_CONSTRUCTS: &[&str] = &[
     "fn:REGR_AVGY",
     "fn:CORR",
     "fn:REGR_R2",
+    "fn:REGR_SXX",
+    "fn:REGR_SXY",
+    "fn:REGR_SYY",
+    "fn:REGR_SLOPE",
+    "fn:REGR_INTERCEPT",
 ];
 pub(crate) const REGR_COUNT: &str = "REGR_COUNT";
 pub(crate) const REGR_R2: &str = "REGR_R2";

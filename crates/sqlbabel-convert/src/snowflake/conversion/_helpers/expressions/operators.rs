@@ -123,7 +123,30 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
     let construct = node_construct(kind);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["left", "right"], &construct)?;
+    if matches!(kind, "eq" | "neq" | "lt" | "lte" | "gt" | "gte")
+        && let Some(left) = super::ip_addresses::address_cast(field(payload, "left", &construct)?)
+        && let Some(right) = super::ip_addresses::address_cast(field(payload, "right", &construct)?)
+    {
+        let key = |value| {
+            super::ip_addresses::cast_sql(value, true, site)
+                .map(|sql| Emitted::new(sql, SnowflakeType::Varchar))
+        };
+        return Ok((key(left)?, key(right)?));
+    }
     let convert = if matches!(kind, "eq" | "neq") {
+        let left = field(payload, "left", &construct)?;
+        let right = field(payload, "right", &construct)?;
+        for (wrapped, scalar) in [(left, right), (right, left)] {
+            if scalar.get("column").is_some()
+                && super::variants::wrapped_column(wrapped, site).is_some()
+                && let operand = convert_expression(scalar, site)?
+                && matches!(operand.data_type, SnowflakeType::Time { .. })
+                && let Some(leaf) = super::variants::typed_leaf(wrapped, operand.data_type, site)?
+            {
+                let _rule = site.context.log.rule(VARIANT_EQUALITY);
+                return Ok((leaf, operand));
+            }
+        }
         convert_held
     } else {
         convert_expression

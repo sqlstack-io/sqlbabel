@@ -1110,7 +1110,7 @@ impl Parser {
                     let expr = self.parse_expression()?;
                     self.expect_token(TokenType::As)?;
                     let alias =
-                        self.parse_unquoted_identifier(Self::expect_identifier_or_keyword)?;
+                        self.parse_quoting_identifier(Self::expect_identifier_or_keyword)?;
                     replacements.push(Alias::new(expr, alias));
                     if !self.match_token(TokenType::Comma) {
                         break;

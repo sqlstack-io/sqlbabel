@@ -231,7 +231,12 @@ pub(crate) fn date_part(
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let unit = unit_name(unit).ok_or_else(|| refuse("an unreadable date part".to_owned()))?;
     let source = value;
-    let value = convert_expression(value, site)?;
+    let value = match unit.as_str() {
+        "HOUR" | "MINUTE" | "SECOND" | "NANOSECOND" => {
+            super::casts::clock_part_operand(value, site)?
+        }
+        _ => convert_expression(value, site)?,
+    };
     if value.data_type == SnowflakeType::Null {
         let _null = site.context.log.rule(NULL_BRANCHES);
         let null = cast("NULL", SnowflakeType::Varchar, site.context.log).map_err(refuse)?;
@@ -267,6 +272,10 @@ pub(crate) fn date_part(
         (SnowflakeType::Time { .. }, "HOUR" | "MINUTE" | "SECOND") => {
             let _time = log.rule(TIME_ARITHMETIC);
             format!("{}({})", unit.to_ascii_lowercase(), operand.sql)
+        }
+        (SnowflakeType::Time { .. }, "NANOSECOND") => {
+            let _time = log.rule(TIME_ARITHMETIC);
+            format!("epoch_ns({}) % {NANOS_PER_SECOND}", operand.sql)
         }
         (SnowflakeType::Time { .. }, _) => {
             return Err(refuse(format!(
@@ -1403,7 +1412,11 @@ pub(crate) fn temporal_text(
             _ => value.pointer("/cast/this"),
         };
         let from_clock = written == CLOCK_NANOS_FORMAT
-            && clock.is_some_and(|source| projected_clock(source, site));
+            && clock.is_some_and(|source| {
+                projected_clock(source, site)
+                    || (precision == NANOSECOND_DIGITS
+                        && super::variants::wrapped_column(source, site).is_some())
+            });
         if !clock_format(
             &written,
             from_parts || from_clock || builtin(value, "AS_TIME", site).is_some(),

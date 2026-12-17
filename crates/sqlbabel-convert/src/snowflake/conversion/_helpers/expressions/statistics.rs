@@ -52,7 +52,16 @@ const MAX_QUARTER_TOTAL: u32 = 1 << 26;
 pub(crate) fn is_regression(name: &str) -> bool {
     matches!(
         name,
-        REGR_COUNT | "REGR_AVGX" | "REGR_AVGY" | "CORR" | REGR_R2
+        REGR_COUNT
+            | "REGR_AVGX"
+            | "REGR_AVGY"
+            | "CORR"
+            | REGR_R2
+            | "REGR_SXX"
+            | "REGR_SXY"
+            | "REGR_SYY"
+            | "REGR_SLOPE"
+            | "REGR_INTERCEPT"
     )
 }
 
@@ -132,12 +141,19 @@ pub(crate) fn statistic(
         }
         (_, _, [y, x]) if is_regression(name) && !distinct && numeric(x) && numeric(y) => {
             let _rule = context.log.rule(REGRESSION_PAIR);
-            if matches!(name, "CORR" | REGR_R2) {
+            if !matches!(name, "REGR_AVGX" | "REGR_AVGY") {
+                if !matches!(name, "CORR" | REGR_R2)
+                    && !matches!(x.data_type, SnowflakeType::Number { scale: 0, .. })
+                {
+                    return Err(refuse(format!(
+                        "{name} requires a whole NUMBER x coordinate"
+                    )));
+                }
                 diverge(context, CORRELATION_RANGE, construct)?;
                 let x = (x, as_float(x, (construct, context))?);
                 let y = (y, as_float(y, (construct, context))?);
                 return Ok(Emitted::new(
-                    correlation(x, y, over, name == REGR_R2),
+                    pair_statistic(x, y, over, name),
                     SnowflakeType::Float,
                 ));
             }
@@ -386,12 +402,12 @@ fn float_covariance(
     ))
 }
 
-/// Complete pairs only. Snowflake squares the rounded correlation for REGR_R2.
-fn correlation(
+/// Complete pairs only. Preserve the recorded order of rounding for each statistic.
+fn pair_statistic(
     (original_x, x): (&Emitted, String),
     (original_y, y): (&Emitted, String),
     over: &str,
-    squared: bool,
+    name: &str,
 ) -> String {
     let pair = format!("({x}) IS NOT NULL AND ({y}) IS NOT NULL");
     let aggregate =
@@ -412,27 +428,59 @@ fn correlation(
         let bound = aggregate("max", &format!("abs({units})"));
         format!("({grid} AND {bound} * {n} <= {MAX_QUARTER_TOTAL})")
     };
-    let moment = |a: &str, b: &str| {
+    let moment = |a: &str, b: &str, scaled: bool| {
         let products = aggregate("sum", &format!("({a}) * ({b})"));
         let left = aggregate("sum", a);
         let right = aggregate("sum", b);
-        format!("({n} * {products} - {left} * {right})")
+        if scaled {
+            format!("({n} * {products} - {left} * {right})")
+        } else {
+            format!("({products} - {left} * {right} / {n})")
+        }
     };
-    let xx = moment(&x, &x);
-    let yy = moment(&y, &y);
-    let xy = moment(&x, &y);
+    let error = raised(&format!("{CORRELATION_RANGE}: inexact pair moments"));
+    let guard = format!(
+        "WHEN NOT ({} AND {}) THEN {error}",
+        exact(original_x, &x),
+        exact(original_y, &y)
+    );
+    if matches!(name, "REGR_SXX" | "REGR_SXY" | "REGR_SYY") {
+        let value = match name {
+            "REGR_SXX" => moment(&x, &x, false),
+            "REGR_SYY" => moment(&y, &y, false),
+            _ => moment(&x, &y, false),
+        };
+        return format!(
+            "(CASE WHEN {n} = 0 THEN NULL WHEN {n} = 1 THEN 0.0 {guard} ELSE {value} END)"
+        );
+    }
+    let xx = moment(&x, &x, true);
+    if matches!(name, "REGR_SLOPE" | "REGR_INTERCEPT") {
+        let xy = moment(&x, &y, false);
+        let slope = format!("(({xy} / {n}) / ({xx} / ({n}::DOUBLE * {n})))");
+        let result = match name {
+            "REGR_SLOPE" => slope,
+            _ => format!(
+                "({} / {n} - {slope} * ({} / {n}))",
+                aggregate("sum", &y),
+                aggregate("sum", &x)
+            ),
+        };
+        return format!(
+            "(CASE WHEN {n} < 2 THEN NULL {guard} WHEN {xx} = 0 THEN NULL ELSE {result} END)"
+        );
+    }
+    let yy = moment(&y, &y, true);
+    let xy = moment(&x, &y, true);
     let corr = format!("({xy} / sqrt({xx} * {yy}))");
-    let (constant_y, result) = if squared {
+    let (constant_y, result) = if name == REGR_R2 {
         ("1.0", format!("({corr} * {corr})"))
     } else {
         ("NULL", corr)
     };
-    let error = raised(&format!("{CORRELATION_RANGE}: inexact pair moments"));
     format!(
-        "(CASE WHEN {n} < 2 THEN NULL WHEN NOT ({} AND {}) THEN {error} \
-         WHEN {xx} = 0 THEN NULL WHEN {yy} = 0 THEN {constant_y} ELSE {result} END)",
-        exact(original_x, &x),
-        exact(original_y, &y)
+        "(CASE WHEN {n} < 2 THEN NULL {guard} \
+         WHEN {xx} = 0 THEN NULL WHEN {yy} = 0 THEN {constant_y} ELSE {result} END)"
     )
 }
 

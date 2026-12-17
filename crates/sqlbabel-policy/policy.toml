@@ -404,7 +404,7 @@ constructs = ["fn:PERCENTILE_CONT", "fn:MEDIAN"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Snowflake's PERCENTILE_CONT interpolates between two different values with rounding error in the last digits that recordings do not reproduce from any exact or double formula. The converted SQL returns the value where the fraction lands on a row, or between equal values, and raises where it would interpolate. MEDIAN of NUMBER was recorded as a double average that loses digits for wide values; the converted SQL returns the exact median where both middle values are below 10^(12-s) for scale s. For NUMBER(38,0) with middle magnitudes below 2e34, it keeps an odd middle exactly or averages thousandths in double precision for even counts. Wider middles raise. The failure is loud, never a wrong value."
+reason = "Snowflake's PERCENTILE_CONT interpolates between two different values with rounding error in the last digits that recordings do not reproduce from any exact or double formula. The converted SQL returns the value where the fraction lands on a row, or between equal values, and raises where it would interpolate except for quarter steps between NUMBER(38,0) values below 10^12 in magnitude. MEDIAN of NUMBER was recorded as a double average that loses digits for wide values; the converted SQL returns the exact median where both middle values are below 10^(12-s) for scale s. For NUMBER(38,0) with middle magnitudes below 2e34, it keeps an odd middle exactly or averages thousandths in double precision for even counts. Wider middles raise. The failure is loud, never a wrong value."
 
 [divergences.time_zone_spelling]
 constructs = ["fn:CONVERT_TIMEZONE"]
@@ -490,11 +490,11 @@ failure = "loud"
 reason = "Snowflake writes a FLOAT as text with max(10, min(15, whole digits + 9)) significant digits, as C's %g does with that many, which the converted SQL follows everywhere it was recorded. A FLOAT at the root of a VARIANT cast to text is written as Java writes it when Snowflake folds a constant and with %g otherwise, which the conversion cannot tell apart; the converted SQL raises for it. The failure is loud, never a wrong value."
 
 [divergences.regexp_pattern_syntax]
-constructs = ["fn:REGEXP_LIKE", "fn:REGEXP_COUNT", "fn:REGEXP_INSTR", "fn:REGEXP_REPLACE", "fn:REGEXP_SUBSTR"]
+constructs = ["fn:REGEXP_LIKE", "fn:REGEXP_COUNT", "fn:REGEXP_INSTR", "fn:REGEXP_REPLACE", "fn:REGEXP_SUBSTR", "fn:REGEXP_SUBSTR_ALL"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "A REGEXP_LIKE pattern from a column cannot be checked before it runs. Snowflake and RE2 were recorded reading literal characters, '.', groups, alternation, plain bracket expressions, single '*', '+' and '?' and anchors at the ends alike; the converted SQL raises for a pattern with any other syntax, such as escapes, counted repetition, POSIX classes or lazy quantifiers. REGEXP_COUNT and REGEXP_INSTR, and REGEXP_REPLACE and REGEXP_SUBSTR of a column pattern, raise for a pattern that matches empty text, whose empty matches no recording shows; column patterns for REGEXP_REPLACE and REGEXP_SUBSTR are checked as REGEXP_LIKE's are. The failure is loud, never a wrong value."
+reason = "A REGEXP_LIKE pattern from a column cannot be checked before it runs. Snowflake and RE2 were recorded reading literal characters, '.', groups, alternation, plain bracket expressions, single '*', '+' and '?' and anchors at the ends alike; the converted SQL raises for a pattern with any other syntax, such as escapes, counted repetition, POSIX classes or lazy quantifiers. REGEXP_COUNT and REGEXP_INSTR, and REGEXP_REPLACE and REGEXP_SUBSTR of a column pattern, raise for a pattern that matches empty text, whose empty matches no recording shows; REGEXP_SUBSTR_ALL also guards against empty matches for computed arguments. Column parameters outside c, i and s raise. Column patterns for REGEXP_REPLACE, REGEXP_SUBSTR and REGEXP_SUBSTR_ALL are checked as REGEXP_LIKE's are. The failure is loud, never a wrong value."
 
 [divergences.not_in_constant_set]
 constructs = ["node:in"]
@@ -525,11 +525,11 @@ failure = "loud"
 reason = "Snowflake adds FLOAT values in an order DuckDB does not share: recordings show 0.1 + 0.2 + 0.3 as 0.6 and 1e16 + 1 - 1e16 as 0, neither in input order nor exactly. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, and raises otherwise. The failure is loud, never a wrong value."
 
 [divergences.correlation_range]
-constructs = ["fn:CORR", "fn:REGR_R2"]
+constructs = ["fn:CORR", "fn:REGR_R2", "fn:REGR_SXX", "fn:REGR_SXY", "fn:REGR_SYY", "fn:REGR_SLOPE", "fn:REGR_INTERCEPT"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "CORR and REGR_R2 require exact pair moments. For two or more complete pairs, DuckDB raises unless both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216."
+reason = "Correlation and regression moments require exact sums. For two or more complete pairs, DuckDB raises unless both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216."
 
 [divergences.extreme_key_ties]
 constructs = ["fn:MAX_BY", "fn:MIN_BY", "node:min", "node:max", "fn:MIN", "fn:MAX"]
@@ -613,7 +613,7 @@ constructs = ["node:cast", "node:try_cast", "fn:TO_TIME", "fn:TRY_TO_TIME"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Recordings hold TIME values at microseconds, so no recording shows a TIME with a non-zero sub-microsecond part, although Snowflake keeps nanoseconds. TIME is held in DuckDB's TIME_NS; text read as a TIME with a non-zero sub-microsecond part raises, and such a literal is refused. The failure is loud, never a wrong value."
+reason = "Recordings hold TIME values at microseconds. Direct casts of valid clock literals keep the requested precision in DuckDB TIME_NS. Text columns with a non-zero sub-microsecond part raise above precision six, and TO_TIME refuses such literals. The failure is loud, never a wrong value."
 
 # ANY_VALUE is documented to return some value of its group, so another value of the same group is
 # as right as Snowflake's: a recorded case passes when the converted value is one of its group's.

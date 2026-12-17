@@ -6,6 +6,18 @@ use crate::temporal::tests::test_types::{FormattedTimestampTestCase, RejectedFor
 fn given_formatted_texts_when_reading_them_then_fields_spaces_and_mismatches_behave_as_recorded() {
     let test_cases = [
         FormattedTimestampTestCase {
+            description: "the final digit survives before the Unix epoch",
+            format: "YYYY-MM-DD HH24:MI:SS.FF9",
+            text: "1969-12-31 23:59:59.999999999",
+            expected_timestamp: Ok(Some("1969-12-31 23:59:59.999999999")),
+        },
+        FormattedTimestampTestCase {
+            description: "NTZ reads the local time without shifting by the supplied offset",
+            format: "YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM",
+            text: "2024-02-29T00:05:07+05:30",
+            expected_timestamp: Ok(Some("2024-02-29 00:05:07")),
+        },
+        FormattedTimestampTestCase {
             description: "unpadded fields read one digit",
             format: "YYYY-MM-DD HH24:MI",
             text: "2024-2-9 9:05",
@@ -83,8 +95,8 @@ fn given_formatted_texts_when_reading_them_then_fields_spaces_and_mismatches_beh
 fn given_unrecorded_formats_when_reading_them_then_they_are_rejected() {
     let test_cases = [
         RejectedFormatTestCase {
-            description: "fractions have no recording",
-            format: "YYYY-MM-DD HH24:MI:SS.FF3",
+            description: "fractional seconds need a seconds field",
+            format: "YYYY-MM-DD HH24:MI.FF3",
             expected_rejected: true,
         },
         RejectedFormatTestCase {

@@ -574,6 +574,20 @@ pub(crate) fn regexp(
         (_, "REGEXP_LIKE") if pattern.data_type == SnowflakeType::Varchar => {
             return regexp_like_column(&text, &pattern.sql, rest, (construct, site));
         }
+        (_, "REGEXP_SUBSTR_ALL")
+            if pattern.data_type == SnowflakeType::Varchar && rest.is_empty() =>
+        {
+            let log = site.context.log;
+            let _column = log.rule(REGEXP_COLUMN_PATTERN);
+            let pattern = guarded_pattern(&pattern.sql, "", log);
+            let empty = empty_match_guard(name, "q", (construct, site))?;
+            return Ok(Emitted::new(
+                format!(
+                    "list_transform([{pattern}], lambda q: CASE WHEN {empty} THEN NULL ELSE to_json(regexp_extract_all({text}, q)) END)[1]"
+                ),
+                SnowflakeType::SemiStructured,
+            ));
+        }
         (_, "REGEXP_COUNT" | "REGEXP_INSTR") if pattern.data_type == SnowflakeType::Varchar => {
             let log = site.context.log;
             let _column = log.rule(REGEXP_COLUMN_PATTERN);
@@ -618,12 +632,27 @@ fn regexp_literal(
     for argument in rest {
         emitted.push(convert_expression(argument, site)?);
     }
-    let computed = emitted
-        .iter()
-        .enumerate()
-        .any(|(index, argument)| index != PARAMETERS_INDEX && argument.literal.is_none());
-    if computed && matches!(name, "REGEXP_SUBSTR") {
-        return regexp_substr_computed(text, pattern_text, &emitted, (construct, site));
+    if name == REGEXP_LIKE_NAME
+        && let [flags] = emitted.as_slice()
+        && flags.literal.is_none()
+    {
+        return regexp_like_parameters(text, &pattern, flags, (construct, site));
+    }
+    let computed = emitted.iter().any(|value| value.literal.is_none());
+    let needs_span = match (name, emitted.as_slice()) {
+        ("REGEXP_REPLACE", [_, _, ..]) => computed,
+        ("REGEXP_INSTR", [_, occurrence, ..]) => {
+            computed
+                || matches!(&occurrence.literal, Some(Literal::Number(n)) if positive_integer(n) && n != "1")
+        }
+        ("REGEXP_INSTR", [_]) => computed,
+        _ => false,
+    };
+    if needs_span {
+        return regexp_span(name, (text, pattern_text), &emitted, (construct, site));
+    }
+    if computed && matches!(name, "REGEXP_SUBSTR" | "REGEXP_SUBSTR_ALL") {
+        return regexp_substr_computed(name, (text, pattern_text), &emitted, (construct, site));
     }
     let replace = |replacement: &str, flags: &str| match pattern_text.is_empty() {
         true => format!("replace({text}, '', {replacement})"),
@@ -880,10 +909,10 @@ fn regexp_number(
     Ok(Emitted::new(sql, result_type))
 }
 
-/// REGEXP_SUBSTR whose position, occurrence or group is computed, read as A's receipts record.
+/// SUBSTR indexes one match; SUBSTR_ALL slices the same list from that occurrence onward.
 fn regexp_substr_computed(
-    text: &str,
-    pattern_text: &str,
+    name: &str,
+    (text, pattern_text): (&str, &str),
     arguments: &[Emitted],
     (construct, site): (&Construct, Site<'_>),
 ) -> Result<Emitted, Refusal> {
@@ -902,12 +931,21 @@ fn regexp_substr_computed(
     };
     let position = integer(arguments.first())?;
     let occurrence = integer(arguments.get(1))?;
+    let all = matches!(name, "REGEXP_SUBSTR_ALL");
+    let mut prefix = String::new();
     let parameters = match arguments
         .get(PARAMETERS_INDEX)
         .map(|argument| &argument.literal)
     {
         None => String::new(),
         Some(Some(Literal::Text(parameters))) => parameters.clone(),
+        Some(None) => {
+            prefix = format!(
+                "{} || ",
+                parameter_prefix(&arguments[PARAMETERS_INDEX], (construct, site))?
+            );
+            String::new()
+        }
         Some(_) => return Err(refuse("REGEXP_SUBSTR parameters other than a text literal")),
     };
     let flags = extracting_flags(&parameters)
@@ -925,15 +963,16 @@ fn regexp_substr_computed(
             "a word boundary after a start position, which no recording shows",
         ));
     }
-    let _parameters = (!flags.is_empty()).then(|| log.rule(REGEXP_PARAMETERS));
-    let pattern = string_literal(&format!("{flags}{}", greedy(pattern_text)), log);
+    let _parameters =
+        (!flags.is_empty() || !prefix.is_empty()).then(|| log.rule(REGEXP_PARAMETERS));
+    let literal = string_literal(&format!("{flags}{}", greedy(pattern_text)), log);
+    let pattern = format!("{prefix}{literal}");
     let groups = capture_groups(pattern_text);
+    let slice = if all { ":" } else { "" };
     let extracted: Vec<String> = (0..=groups)
         .map(|index| {
-            format!(
-                "WHEN {index} THEN regexp_extract_all(u, {pattern}, {index})\
-                 [CAST(least(r['o'], length(u) + 2) AS BIGINT)]"
-            )
+            let matches = format!("regexp_extract_all(u, {pattern}, {index})[CAST(least(r['o'], length(u) + 2) AS BIGINT){slice}]");
+            if all { format!("WHEN {index} THEN CAST(to_json({matches}) AS VARCHAR)") } else { format!("WHEN {index} THEN {matches}") }
         })
         .collect();
     let raise = |reason: &str| {
@@ -942,26 +981,41 @@ fn regexp_substr_computed(
             &format!("{INVALID_PARAMETER_MESSAGE} {reason}"),
         ))
     };
-    let empty_match = empty_match_guard("REGEXP_SUBSTR", &pattern, (construct, site))?;
-    Ok(Emitted::new(
-        format!(
-            "list_transform([struct_pack(t := {text}, p := {position}, o := {occurrence}, \
-             g := {group})], lambda r: CASE WHEN CASE WHEN r['o'] = 1 AND r['g'] = 0 THEN FALSE \
-             ELSE {empty_match} END THEN CAST(NULL AS VARCHAR) \
-             WHEN r['t'] IS NULL OR r['p'] IS NULL \
-             OR r['o'] IS NULL OR r['g'] IS NULL THEN NULL \
+    let empty_match = empty_match_guard(name, &pattern, (construct, site))?;
+    let guard = if all {
+        empty_match
+    } else {
+        format!("CASE WHEN r['o'] = 1 AND r['g'] = 0 THEN FALSE ELSE {empty_match} END")
+    };
+    let past_end = if all { "'[]'" } else { "NULL" };
+    let null_flags = if prefix.is_empty() {
+        String::new()
+    } else {
+        format!(" OR ({pattern}) IS NULL")
+    };
+    let sql = format!(
+        "list_transform([struct_pack(t := {text}, p := {position}, o := {occurrence}, \
+             g := {group})], lambda r: CASE WHEN r['t'] IS NULL OR r['p'] IS NULL \
+             OR r['o'] IS NULL OR r['g'] IS NULL{null_flags} THEN CAST(NULL AS VARCHAR) \
+             WHEN {guard} THEN NULL \
              WHEN r['p'] < 1 THEN CAST({} AS VARCHAR) WHEN r['o'] < 1 THEN CAST({} AS VARCHAR) \
-             WHEN r['g'] < 0 THEN CAST({} AS VARCHAR) WHEN r['p'] > length(r['t']) + 1 THEN NULL \
+             WHEN r['g'] < 0 THEN CAST({} AS VARCHAR) WHEN r['g'] > {groups} THEN NULL \
+             WHEN r['p'] > length(r['t']) + 1 THEN {past_end} \
              ELSE list_transform([substr(r['t'], CAST(least(r['p'], length(r['t']) + 1) AS BIGINT))], \
              lambda u: CASE CAST(least(r['g'], {}) AS BIGINT) {} ELSE NULL END)[1] END)[1]",
-            raise("Position must be positive"),
-            raise("Occurrence must be positive"),
-            raise("Capture group must be non-negative"),
-            groups + 1,
-            extracted.join(" ")
-        ),
-        SnowflakeType::Varchar,
-    ))
+        raise("Position must be positive"),
+        raise("Occurrence must be positive"),
+        raise("Capture group must be non-negative"),
+        groups + 1,
+        extracted.join(" ")
+    );
+    if all {
+        return Ok(Emitted::new(
+            format!("CAST({sql} AS JSON)"),
+            SnowflakeType::SemiStructured,
+        ));
+    }
+    Ok(Emitted::new(sql, SnowflakeType::Varchar))
 }
 
 /// The capturing groups of a pattern `shared_pattern` accepted, which has no group modifiers.
@@ -1065,6 +1119,198 @@ pub(crate) fn integer_operand(
     }
 }
 
+/// The last case flag wins even when dot-all flags intervene.
+fn parameter_prefix(
+    flags: &Emitted,
+    (construct, site): (&Construct, Site<'_>),
+) -> Result<String, Refusal> {
+    if !matches!(
+        flags.data_type,
+        SnowflakeType::Varchar | SnowflakeType::Null
+    ) {
+        return Err(outside_conditions(
+            construct.clone(),
+            "non-text REGEXP parameters".to_owned(),
+        ));
+    }
+    diverge(site.context, REGEXP_PATTERN_SYNTAX, construct)?;
+    let invalid = raised(&format!(
+        "{REGEXP_PATTERN_SYNTAX}: REGEXP parameters outside c, i and s"
+    ));
+    Ok(format!(
+        "list_transform([CAST({} AS VARCHAR)], lambda opts: CASE WHEN opts IS NULL THEN NULL \
+        WHEN regexp_full_match(opts, '[cis]*') THEN if(regexp_matches(opts, 'is*$'), '(?i)', '') || \
+        if(contains(opts, 's'), '(?s)', '') ELSE CAST({invalid} AS VARCHAR) END)[1]",
+        flags.sql
+    ))
+}
+
+fn regexp_like_parameters(
+    text: &str,
+    pattern: &str,
+    flags: &Emitted,
+    (construct, site): (&Construct, Site<'_>),
+) -> Result<Emitted, Refusal> {
+    let _parameters = site.context.log.rule(REGEXP_PARAMETERS);
+    let prefix = parameter_prefix(flags, (construct, site))?;
+    Ok(Emitted::new(
+        format!("regexp_full_match({text}, {prefix} || {pattern})"),
+        SnowflakeType::Boolean,
+    ))
+}
+
+/// Capture the prefix rather than searching for a group's text, which may occur earlier.
+fn group_offset(pattern: &str, site: Site<'_>) -> Option<String> {
+    if pattern.contains(['\\', '|', '*', '?', '{']) || pattern.contains(")+") {
+        return None;
+    }
+    let mut offsets: Vec<String> = Vec::new();
+    let mut open = None;
+    for (at, c) in pattern.char_indices() {
+        match c {
+            '(' if open.is_some() => return None,
+            '(' => open = Some(at),
+            ')' => {
+                let start = open.take()?;
+                let prefix = |end| {
+                    let (before, after) = pattern.split_at(end);
+                    string_literal(&format!("^({before}){after}$"), site.context.log)
+                };
+                offsets.push(format!(
+                    "WHEN {} THEN length(regexp_extract(m[o], if(r['e'] = 0, {}, {}), 1))",
+                    offsets.len() + 1,
+                    prefix(start),
+                    prefix(at + 1)
+                ));
+            }
+            _ => {}
+        }
+    }
+    if open.is_some() || offsets.is_empty() || offsets.len() != capture_groups(pattern) {
+        return None;
+    }
+    let invalid = raised(&format!(
+        "{REGEXP_PATTERN_SYNTAX}: group outside the pattern's captures"
+    ));
+    Some(format!(
+        "CASE r['g'] {} ELSE CAST({invalid} AS BIGINT) END",
+        offsets.join(" ")
+    ))
+}
+
+/// Count characters in gaps and earlier matches to locate a non-overlapping occurrence.
+fn regexp_span(
+    name: &str,
+    (text, pattern): (&str, &str),
+    args: &[Emitted],
+    (construct, site): (&Construct, Site<'_>),
+) -> Result<Emitted, Refusal> {
+    let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
+    let log = site.context.log;
+    let (replacement, options) = match (name, args) {
+        ("REGEXP_REPLACE", [value, rest @ ..]) => {
+            let Some(Literal::Text(value)) = &value.literal else {
+                return Err(refuse("a computed replacement with position options"));
+            };
+            if value.contains('\\') {
+                return Err(refuse("a replacement escape with computed positions"));
+            }
+            (Some(string_literal(value, log)), rest)
+        }
+        _ => (None, args),
+    };
+    let mut group = None;
+    let (numbers, flags) = match (replacement.is_some(), options) {
+        (false, [_, _, _, flags, index]) if matches!(&flags.literal, Some(Literal::Text(s)) if matches!(s.as_str(), "e")) =>
+        {
+            group = Some(index);
+            (&options[..options.len() - 2], "''".to_owned())
+        }
+        (true, [_, _, flags]) | (false, [_, _, _, flags]) => (
+            &options[..options.len() - 1],
+            parameter_prefix(flags, (construct, site))?,
+        ),
+        (_, [_] | [_, _]) | (false, [_, _, _]) => (options, "''".to_owned()),
+        _ => return Err(refuse("a capture group with a computed REGEXP span")),
+    };
+    if numbers.iter().chain(group).any(|arg| {
+        !matches!(
+            arg.data_type,
+            SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null
+        )
+    }) {
+        return Err(refuse(
+            "a REGEXP position, occurrence or return option other than an integer",
+        ));
+    }
+    let position = &numbers[0].sql;
+    let occurrence = numbers
+        .get(1)
+        .map_or(if replacement.is_some() { "0" } else { "1" }, |arg| {
+            arg.sql.as_str()
+        });
+    let end = numbers.get(2).map_or("0", |arg| arg.sql.as_str());
+    let (group_field, null_group, offset) = match group {
+        Some(index) => (
+            format!(", g := {}", index.sql),
+            " OR r['g'] IS NULL",
+            group_offset(pattern, site)
+                .ok_or_else(|| refuse("REGEXP_INSTR needs flat, required capture groups"))?,
+        ),
+        None => (
+            String::new(),
+            "",
+            "CAST(r['e'] AS BIGINT) * length(m[o])".to_owned(),
+        ),
+    };
+    let pattern = string_literal(&greedy(pattern), log);
+    let empty = empty_match_guard(name, "r['q']", (construct, site))?;
+    let invalid = raised(&tagged_message(
+        INVALID_PARAMETER_VALUE,
+        INVALID_PARAMETER_MESSAGE,
+    ));
+    let (minimum, missing, matched, ty, sql_type) = match replacement {
+        Some(value) => (
+            0,
+            "r['t']",
+            format!(
+                "CASE WHEN r['o'] = 0 THEN left(r['t'], p - 1) || regexp_replace(u, r['q'], {value}, 'g') ELSE left(r['t'], i - 1) || {value} || substr(r['t'], i + length(m[o])) END"
+            ),
+            SnowflakeType::Varchar,
+            "VARCHAR",
+        ),
+        None => (1, "0", format!("i + {offset}"), REGEXP_COUNT_TYPE, "BIGINT"),
+    };
+    let sql = format!(
+        "list_transform([struct_pack(t := {text}, q := {flags} || {pattern}, p := {position}, o := {occurrence}, e := {end}{group_field})], lambda r: CASE \
+        WHEN r['t'] IS NULL OR r['q'] IS NULL OR r['p'] IS NULL OR r['o'] IS NULL OR r['e'] IS NULL{null_group} THEN NULL \
+        WHEN r['p'] < 1 OR r['o'] < {minimum} OR r['e'] NOT IN (0,1) THEN CAST({invalid} AS {sql_type}) \
+        WHEN {empty} THEN NULL WHEN r['p'] > length(r['t']) OR r['o'] > length(r['t']) THEN {missing} ELSE \
+        list_transform([CAST(least(r['p'], length(r['t']) + 1) AS BIGINT)], lambda p: \
+        list_transform([CAST(least(r['o'], length(r['t']) + 1) AS BIGINT)], lambda o: \
+        list_transform([substr(r['t'], p)], lambda u: list_transform([regexp_extract_all(u, r['q'])], lambda m: \
+        CASE WHEN o > len(m) THEN {missing} ELSE list_transform([p + length(array_to_string(regexp_split_to_array(u, r['q'])[1:o], '')) + \
+        coalesce(length(array_to_string(m[1:o-1], '')), 0)], lambda i: {matched})[1] END)[1])[1])[1])[1] END)[1]"
+    );
+    if let SnowflakeType::Number { precision, scale } = ty {
+        let _counted = log.rule(REGEXP_COUNTING);
+        let precision =
+            numbers
+                .iter()
+                .chain(group)
+                .fold(precision, |width, arg| match arg.data_type {
+                    SnowflakeType::Number { precision, .. } => width.max(precision),
+                    _ => width,
+                });
+        let ty = SnowflakeType::Number { precision, scale };
+        return Ok(Emitted::new(
+            cast(&sql, ty, log).map_err(|reason| refuse(&reason))?,
+            ty,
+        ));
+    }
+    Ok(Emitted::new(sql, ty))
+}
+
 /// REGEXP_LIKE with a pattern from a column, raising for syntax no recording shows read alike.
 fn regexp_like_column(
     text: &str,
@@ -1078,9 +1324,18 @@ fn regexp_like_column(
         [] => String::new(),
         [parameters] => {
             let _parameters = log.rule(REGEXP_PARAMETERS);
-            match convert_expression(parameters, site)?.literal {
+            let value = convert_expression(parameters, site)?;
+            match value.literal {
                 Some(Literal::Text(parameters)) => inline_flags(&parameters)
                     .ok_or_else(|| refuse("REGEXP_LIKE parameters other than c, i and s"))?,
+                None => {
+                    return regexp_like_parameters(
+                        text,
+                        &guarded_pattern(pattern, "", log),
+                        &value,
+                        (construct, site),
+                    );
+                }
                 _ => return Err(refuse("a REGEXP argument other than a literal")),
             }
         }

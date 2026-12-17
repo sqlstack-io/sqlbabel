@@ -11,6 +11,7 @@ use sqlbabel_blocks::semi_structured::constants::{
 use sqlbabel_blocks::semi_structured::main::json_array_to_string::json_array_to_string;
 use sqlbabel_blocks::semi_structured::models::PickedKeys;
 use sqlbabel_blocks::text::main::json_parse_url::json_parse_url;
+use sqlbabel_blocks::times::main::time_text::time_text;
 use sqlbabel_blocks::variants::main::json_array_cat::json_array_cat;
 use sqlbabel_blocks::variants::main::json_array_compact::json_array_compact;
 use sqlbabel_blocks::variants::main::json_array_construct::json_array_construct;
@@ -91,7 +92,7 @@ fn singleton_column<'a>(value: &'a Value, site: Site<'_>) -> Option<&'a Value> {
 }
 
 /// Read a scalar directly, before JSON loses the distinction between bytes and hex text.
-fn wrapped_column<'a>(value: &'a Value, site: Site<'_>) -> Option<&'a Value> {
+pub(super) fn wrapped_column<'a>(value: &'a Value, site: Site<'_>) -> Option<&'a Value> {
     if value.get("j_s_o_n_extract").is_some() {
         return singleton_column(value, site);
     }
@@ -102,17 +103,28 @@ fn wrapped_column<'a>(value: &'a Value, site: Site<'_>) -> Option<&'a Value> {
     (super::casts::data_type_name(target).as_deref() == Some("VARIANT")).then_some(column)
 }
 
-pub(super) fn binary_leaf(value: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+pub(super) fn typed_leaf(
+    value: &Value,
+    target: SnowflakeType,
+    site: Site<'_>,
+) -> Result<Option<Emitted>, Refusal> {
     let Some(column) = wrapped_column(value, site).filter(|node| node.get("column").is_some())
     else {
         return Ok(None);
     };
     let operand = convert_expression(column, site)?;
-    if operand.data_type != SnowflakeType::Binary {
-        return Ok(None);
-    }
+    let sql = match (operand.data_type, target) {
+        (SnowflakeType::Binary, SnowflakeType::Varchar) => format!("hex({})", operand.sql),
+        (SnowflakeType::Time { .. }, SnowflakeType::Varchar) => {
+            time_text(&operand.sql, site.context.log)
+        }
+        (SnowflakeType::Binary | SnowflakeType::Time { .. }, to) if operand.data_type == to => {
+            operand.sql
+        }
+        _ => return Ok(None),
+    };
     record_wrapper(value, site);
-    Ok(Some(operand))
+    Ok(Some(Emitted::new(sql, target)))
 }
 
 fn record_wrapper(value: &Value, site: Site<'_>) {
@@ -134,13 +146,15 @@ pub(crate) fn direct_kind(
 ) -> Result<Option<Emitted>, Refusal> {
     let rule = match name {
         "TO_JSON" | "TO_VARCHAR" => {
-            let Some(bytes) = binary_leaf(value, site)? else {
+            let Some(text) = typed_leaf(value, SnowflakeType::Varchar, site)? else {
                 return Ok(None);
             };
-            let hex = format!("hex({})", bytes.sql);
             let (rule, sql) = match name {
-                "TO_JSON" => (VARIANT_INSPECT, format!("CAST(to_json({hex}) AS VARCHAR)")),
-                _ => (VARIANT_TO_VARCHAR, hex),
+                "TO_JSON" => (
+                    VARIANT_INSPECT,
+                    format!("CAST(to_json({}) AS VARCHAR)", text.sql),
+                ),
+                _ => (VARIANT_TO_VARCHAR, text.sql),
             };
             let _rule = site.context.log.rule(rule);
             return Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)));
@@ -190,7 +204,10 @@ pub(crate) fn direct_kind(
     if value.get("j_s_o_n_extract").is_some()
         && !matches!(
             operand.data_type,
-            SnowflakeType::Binary | SnowflakeType::Number { .. } | SnowflakeType::Float
+            SnowflakeType::Binary
+                | SnowflakeType::Time { .. }
+                | SnowflakeType::Number { .. }
+                | SnowflakeType::Float
         )
     {
         return Ok(None);

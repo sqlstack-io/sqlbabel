@@ -78,6 +78,7 @@ pub fn cast_target(name: &str, log: &ProvenanceLog) -> Result<CastTarget, String
             })
         }
         "VARIANT" | "OBJECT" | "ARRAY" => plain(SnowflakeType::SemiStructured),
+        "DECFLOAT" => Err("Snowflake DECFLOAT needs 38 significant digits and a variable exponent; DuckDB DECIMAL has a fixed scale".to_owned()),
         _ => Err(format!("unknown Snowflake type `{name}`")),
     }
 }

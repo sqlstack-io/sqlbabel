@@ -16,6 +16,11 @@ use sqlbabel_diagnostics::failures::constants::{
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
 
+const STRING_LENGTH_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::StringTooLong,
+    snowflake: &[STRING_TOO_LONG],
+}];
+
 /// Constructs DuckDB cannot express. Each entry needs a reason and evidence before it is added.
 pub const NOT_EXPRESSIBLE: &[NotExpressibleDeclaration] = &[];
 
@@ -199,8 +204,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: STAR,
         constructs: &["node:star"],
-        conditions: "Expands to the known columns, without those an EXCLUDE list names; each EXCLUDE \
-                     name unquoted and read by the star. No REPLACE or RENAME.",
+        conditions: "Expands known columns in source order, with unquoted EXCLUDE names. SELECT can filter ASCII names with an ASCII ILIKE pattern without escapes, then REPLACE expressions and RENAME columns. Each target must identify one remaining column.",
         failures: &[],
     },
     RuleSpec {
@@ -505,7 +509,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: REGRESSION_PAIR,
         constructs: REGRESSION_CONSTRUCTS,
-        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), compute coordinate means using order-independent sums under float_sum_order, or compute CORR and its square REGR_R2 with exact pair moments under correlation_range. No DISTINCT.",
+        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), compute coordinate means using order-independent sums under float_sum_order, or compute CORR, REGR_R2, centered sums, slope and intercept with exact pair sums under correlation_range. The centered sums, slope and intercept require whole NUMBER x coordinates. No DISTINCT.",
         failures: &[],
     },
     RuleSpec {
@@ -539,10 +543,7 @@ pub const RULES: &[RuleSpec] = &[
         id: CAST_TO_TEXT,
         constructs: &["node:cast"],
         conditions: "From NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from TIMESTAMP_LTZ(9) at whole milliseconds unless a projected CTE column may have lost nanoseconds in the UTC session with a trailing Z, raising on finer fractions; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
-        failures: &[FailureMode {
-            kind: ErrorKind::StringTooLong,
-            snowflake: &[STRING_TOO_LONG],
-        }],
+        failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
         id: CAST_BOOLEAN,
@@ -581,10 +582,7 @@ pub const RULES: &[RuleSpec] = &[
         id: CAST_TEXT_LITERAL,
         constructs: &["node:cast", "node:try_cast"],
         conditions: "A string literal in a form both engines read the same: plain decimal for NUMBER, decimal with exponent for FLOAT, true or false for BOOLEAN, YYYY-MM-DD for DATE; YYYY-MM-DD[ HH:MI:SS[.f]] for timestamps, with a ' ±HH:MM' offset for TIMESTAMP_TZ and TIMESTAMP_LTZ, and no more fractional digits than the target precision. An NTZ(7-9) literal outside 1677-09-22..2262-04-10 is refused, since DuckDB's nanosecond timestamp would always raise; a zoned literal with a non-zero sub-microsecond part relies on timestamp_tz_submicro and raises.",
-        failures: &[FailureMode {
-            kind: ErrorKind::StringTooLong,
-            snowflake: &[STRING_TOO_LONG],
-        }],
+        failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
         id: DATE_PART_RULE,
@@ -968,8 +966,10 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TRY_HEX_DECODE_BINARY",
             "fn:TO_BINARY",
             "fn:TRY_TO_BINARY",
+            "fn:DECOMPRESS_BINARY",
+            "fn:DECOMPRESS_STRING",
         ],
-        conditions: "Text digests and unsigned MD5 halves. SHA2 only at 256 bits. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8.",
+        conditions: "Text digests and unsigned MD5 halves. SHA2 only at 256 bits. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8. DECOMPRESS_STRING and DECOMPRESS_BINARY read a direct COMPRESS of text with matching literal ZLIB, ZSTD or BZ2 methods, including ZLIB(1) read with ZLIB. Compressed bytes alone are not converted.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[
@@ -1014,13 +1014,13 @@ pub const RULES: &[RuleSpec] = &[
             "fn:APPROXIMATE_SIMILARITY",
             "fn:APPROXIMATE_JACCARD_INDEX",
         ],
-        conditions: "APPROXIMATE_SIMILARITY of MINHASH(100, ...) over non-null whole numbers and text, grouped or partitioned, optionally combined. Compare equal or disjoint nonempty sets. Raise on partial overlap or insufficient states. No sketch bytes leave the query.",
+        conditions: "APPROXIMATE_SIMILARITY of MINHASH(100, ...) over non-null whole numbers and text, grouped or partitioned, optionally combined. Compare equal or disjoint nonempty sets. Raise on partial overlap or insufficient states. Nullable MINHASH inputs refuse because the estimate depends on Snowflake’s hash functions. No sketch bytes leave the query.",
         failures: &[],
     },
     RuleSpec {
         id: BITMAP_RULE,
         constructs: BITMAP_CONSTRUCTS,
-        conditions: "BITMAP_COUNT and BITMAP_TO_ARRAY directly or through one grouped projection over BITMAP_CONSTRUCT_AGG of whole positions from 0 through 32767. Ignore NULLs and duplicates, returning the count or sorted one-based positions. A positive 32-bit bucket shifts positions by 32768 per preceding bucket; a NULL bucket gives NULL. Empty groups give zero and an empty array. A NULL binary literal gives zero and NULL respectively. Refuse stored bytes and raise outside the position range.",
+        conditions: "BITMAP_COUNT and BITMAP_TO_ARRAY directly or through one grouped projection over BITMAP_CONSTRUCT_AGG of whole positions from 0 through 32767. Ignore NULLs and duplicates, returning the count or sorted one-based positions. A positive 32-bit bucket shifts positions by 32768 per preceding bucket; a NULL bucket gives NULL. Empty groups give zero and an empty array. A single reader may combine grouped sets with BITMAP_AND_AGG or BITMAP_OR_AGG, ignoring a trailing NULL row. BITMAP_AND and BITMAP_OR combine two grouped projections or give NULL with a NULL literal. A NULL binary literal gives zero and NULL respectively. Refuse stored bytes and raise outside the position range.",
         failures: &[],
     },
     RuleSpec {
@@ -1055,7 +1055,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TO_TIMESTAMP",
             "fn:TO_TIMESTAMP_NTZ",
         ],
-        conditions: "TO_TIMESTAMP_NTZ, TO_TIMESTAMP or their TRY_ forms of text with a literal format of YYYY, MM, DD, HH24, or HH12 with AM or PM, MI and SS, in any case, with punctuation (- : . / ,), quoted literals and letters that begin no format element as literal text: YYYY reads four digits, the other numbers one or two; under the TRY_ forms YY reads two digits, 00 to 69 as 2000 to 2069 and 70 to 99 as 1970 to 1999, and MON an English month name or abbreviation in any case, and text with a four-digit year in place of YY is NULL, as recorded; AM and PM either in any case, a space in the format any run of spaces, including none, and everything else itself, case-sensitively, as recorded. Text so spelled is its TIMESTAMP_NTZ(9); a field out of range or an impossible date is NULL under the TRY_ forms and raises 100096 otherwise; NULL is NULL, and empty text and text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded) are NULL under the TRY_ forms, and empty text raises 100096 otherwise, as recorded. Any other text raises, relying on date_text_spelling; timestamps rely on timestamp_range.",
+        conditions: "TO_TIMESTAMP_NTZ, TO_TIMESTAMP or their TRY_ forms of text with a literal format of YYYY, MM, DD, HH24, or HH12 with AM or PM, MI and SS, optional FF3 or FF9 fractions and signed TZH:TZM offsets discarded for NTZ, in any case, with punctuation (- : . / ,), quoted literals and letters that begin no format element as literal text: YYYY reads four digits, the other numbers one or two; under the TRY_ forms YY reads two digits, 00 to 69 as 2000 to 2069 and 70 to 99 as 1970 to 1999, and MON an English month name or abbreviation in any case, and text with a four-digit year in place of YY is NULL, as recorded; AM and PM either in any case, a space in the format any run of spaces, including none, and everything else itself, case-sensitively, as recorded. Text so spelled is its TIMESTAMP_NTZ(9); a field out of range or an impossible date is NULL under the TRY_ forms and raises 100096 otherwise; NULL is NULL, and empty text and text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded) are NULL under the TRY_ forms, and empty text raises 100096 otherwise, as recorded. Any other text raises, relying on date_text_spelling; timestamps rely on timestamp_range.",
         failures: &[FailureMode {
             kind: ErrorKind::TimestampText,
             snowflake: &[TIMESTAMP_FORMAT_MISMATCH],
@@ -1120,7 +1120,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TRY_TO_IPADDRESS",
             "fn:IPADDRESS_TRUNC",
         ],
-        conditions: "Text and NULL checks of dotted IPv4 and hexadecimal IPv6 addresses, optionally truncated to an integer prefix. Mixed dotted IPv6 notation is outside the supported domain. TRY returns NULL for malformed address text.",
+        conditions: "Text and NULL checks of dotted IPv4 and hexadecimal IPv6 addresses, optionally truncated to an integer prefix. Compare two IPADDRESS casts or typed literals by family, IPv4 first, then by numeric address. Mixed dotted IPv6 notation is outside the supported domain. TRY returns NULL for malformed address text.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[INVALID_IP, INVALID_PREFIX],
@@ -1328,7 +1328,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: crate::snowflake::conversion::constants::MATCH_RUNS,
         constructs: &["node:match_recognize"],
-        conditions: "MATCH_RECOGNIZE skips past each greedy run. DEFINE compares a NUMBER with LAG of the same column using > or <. Simple partition and order columns, with ties raising an error. A + run may start with one unconditional symbol. A summary may start with the opposite comparison followed by a bounded, optional or minimally repeated run. One row per match also supports positive bounds without a prefix, with MATCH_NUMBER(), FIRST, LAST and COUNT(*). All rows per match supports MATCH_NUMBER(), CLASSIFIER(), MATCH_SEQUENCE_NUMBER(), PREV of a column, PREV or NEXT with a fixed offset and integer default on whole numbers, and running or final NUMBER sums. Unmatched rows have NULL measures. A single * run supports match numbers and classifiers, counting even omitted empty matches.",
+        conditions: "MATCH_RECOGNIZE skips past greedy runs by default. Classified spans also support two-symbol permutations, ordered alternatives, anchored boundaries, exclusions, peaks using NEXT, and opposing runs with a leading row and final symbol measures. SKIP TO FIRST can restart at each row of a prefixed run, and SKIP TO LAST can reuse the last row of a reversal. DEFINE compares a NUMBER with LAG of the same column using > or <. Simple partition and order columns, with ties raising an error. A + run may start with one unconditional symbol. A summary may start with the opposite comparison followed by a bounded, optional or minimally repeated run. One row per match also supports positive bounds without a prefix, with MATCH_NUMBER(), FIRST, LAST and COUNT(*). All rows per match supports MATCH_NUMBER(), CLASSIFIER(), MATCH_SEQUENCE_NUMBER(), PREV of a column, PREV or NEXT with a fixed offset and integer default on whole numbers, and running or final NUMBER sums. Unmatched rows have NULL measures. A single * run supports match numbers and classifiers, counting even omitted empty matches.",
         failures: &[],
     },
     RuleSpec {
@@ -1366,17 +1366,17 @@ pub const RULES: &[RuleSpec] = &[
             "fn:PERCENTILE_CONT",
             "fn:PERCENTILE_DISC",
         ],
-        conditions: "One NUMBER key and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; PERCENTILE_DISC keeps the key's type, ascending only. Alone or OVER (PARTITION BY ...).",
-        failures: &[],
+        conditions: "One NUMBER key and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; NUMBER(38,s) at scale 0 or 10 returns NUMBER(38,s+3) at exact ranks or ties, raising on overflow. At quartiles NUMBER(38,0) also interpolates quarter steps between integers of magnitude below 10^12; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
+        failures: &[FailureMode {
+            kind: ErrorKind::NumericOverflow,
+            snowflake: &[NUMBER_OUT_OF_RANGE],
+        }],
     },
     RuleSpec {
         id: TEXT_TRANSLATE,
         constructs: &["fn:TRANSLATE"],
         conditions: "VARCHAR character lists, last mapping wins. A longer target raises; unmatched source characters are deleted.",
-        failures: &[FailureMode {
-            kind: ErrorKind::StringTooLong,
-            snowflake: &[STRING_TOO_LONG],
-        }],
+        failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
         id: TEXT_REPLACE,
@@ -1398,7 +1398,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:REGEXP_SUBSTR",
             "node:regexp_like",
         ],
-        conditions: "A literal pattern without lookarounds, group modifiers, lazy quantifiers (except +?, *? and ?? in REGEXP_SUBSTR, recorded reading as optional greedy repetitions, so as *, * and ?, and .*? between two escaped punctuation delimiters in REGEXP_REPLACE, which spans to the last delimiter), POSIX classes or escapes other than \\d \\s \\w (ASCII, as recorded), their negations, escaped punctuation and, in REGEXP_SUBSTR and REGEXP_SUBSTR_ALL, \\n, \\t and \\r; in those and REGEXP_LIKE, outside a bracket expression, the ASCII word boundary \\b, as recorded beside digits, underscores, punctuation and non-ASCII letters, with and without the parameters c and i. REGEXP_LIKE matches the whole text; REGEXP_REPLACE replaces every match, or only the first, from position 1, case-sensitively or with 'i', with group references only; REGEXP_SUBSTR from position 1, any occurrence, with parameters of c, i, m, s and e and a group, which implies e (1 with e and without one, 0 without either), NULL when there is no match or the group is past the pattern's last; a position, occurrence or group from a NUMBER column is read as recorded: NULL gives NULL, a position or occurrence below 1 or a negative group raises 100050, a start position past the end gives NULL and ^ anchors at the start position (a pattern with \\b and such a position is not converted); a pattern matching empty text, at occurrence 1 and group 0, gives its first match from the start position, empty text one past the end and NULL beyond, as recorded, and raises regexp_pattern_syntax with another occurrence or group, its matches unrecorded; REGEXP_SUBSTR_ALL the same, every match as an ARRAY of strings, empty without one. A ':' opening a bracket expression is literal, and ']' first in one is literal. REGEXP_LIKE also takes a VARCHAR pattern from a column, with or without literal parameters, relying on regexp_pattern_syntax: it runs only where the pattern is literal characters, '.', groups, alternation, plain bracket expressions, [0-9] repeated a fixed 1 to 99 times, single '*', '+' or '?' and anchors at its ends, and raises otherwise.",
+        conditions: "A literal pattern without lookarounds, group modifiers, lazy quantifiers (except +?, *? and ?? in REGEXP_SUBSTR, recorded reading as optional greedy repetitions, so as *, * and ?, and .*? between two escaped punctuation delimiters in REGEXP_REPLACE, which spans to the last delimiter), POSIX classes or escapes other than \\d \\s \\w (ASCII, as recorded), their negations, escaped punctuation and, in REGEXP_SUBSTR and REGEXP_SUBSTR_ALL, \\n, \\t and \\r; in those and REGEXP_LIKE, outside a bracket expression, the ASCII word boundary \\b, as recorded beside digits, underscores, punctuation and non-ASCII letters, with and without the parameters c and i. REGEXP_LIKE matches the whole text; REGEXP_REPLACE replaces every match or a selected occurrence from a character position, case-sensitively or with 'i', with group references only; REGEXP_SUBSTR from position 1, any occurrence, with parameters of c, i, m, s and e and a group, which implies e (1 with e and without one, 0 without either), NULL when there is no match or the group is past the pattern's last; a position, occurrence or group from a NUMBER column is read as recorded: NULL gives NULL, a position or occurrence below 1 or a negative group raises 100050, a start position past the end gives NULL and ^ anchors at the start position (a pattern with \\b and such a position is not converted); a pattern matching empty text, at occurrence 1 and group 0, gives its first match from the start position, empty text one past the end and NULL beyond, as recorded, and raises regexp_pattern_syntax with another occurrence or group, its matches unrecorded; REGEXP_SUBSTR_ALL the same, every match as an ARRAY of strings, empty without one. A ':' opening a bracket expression is literal, and ']' first in one is literal. REGEXP_LIKE also takes a VARCHAR pattern from a column, with literal or computed c, i and s parameters, relying on regexp_pattern_syntax: it runs only where the pattern is literal characters, '.', groups, alternation, plain bracket expressions, [0-9] repeated a fixed 1 to 99 times, single '*', '+' or '?' and anchors at its ends, and raises otherwise.",
         failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {
@@ -1436,6 +1436,7 @@ pub const RULES: &[RuleSpec] = &[
         constructs: &[
             "fn:REGEXP_REPLACE",
             "fn:REGEXP_SUBSTR",
+            "fn:REGEXP_SUBSTR_ALL",
             "fn:REGEXP_COUNT",
             "fn:REGEXP_INSTR",
         ],
@@ -1445,13 +1446,13 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: REGEXP_COUNTING,
         constructs: &["fn:REGEXP_COUNT", "fn:REGEXP_INSTR"],
-        conditions: "Non-overlapping matches of supported literal or column patterns. COUNT accepts a whole start position. INSTR returns the first match position or zero with default positions and literal flags. Empty matches raise regexp_pattern_syntax.",
+        conditions: "Non-overlapping matches of supported literal or column patterns. COUNT accepts a whole start position. INSTR locates a non-overlapping match from a character position and returns its start or end, or zero if absent. With e and a group number, it locates a required, non-nested capture and raises for an index outside the captures. Empty matches raise regexp_pattern_syntax.",
         failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {
         id: REGEXP_PARAMETERS,
         constructs: &["fn:REGEXP_LIKE", "fn:REGEXP_SUBSTR", "fn:REGEXP_SUBSTR_ALL"],
-        conditions: "REGEXP_LIKE or REGEXP_SUBSTR with a literal parameter string of c, i and s (and e and m for REGEXP_SUBSTR and REGEXP_SUBSTR_ALL), as RE2 inline flags: i matches case-insensitively, c case-sensitively (the last wins), s lets . match a line feed, m lets ^ and $ match at line feeds.",
+        conditions: "REGEXP_LIKE, REGEXP_SUBSTR or REGEXP_SUBSTR_ALL with a computed or literal parameter string of c, i and s (and e and m for REGEXP_SUBSTR and REGEXP_SUBSTR_ALL), as RE2 inline flags: i matches case-insensitively, c case-sensitively (the last wins), s lets . match a line feed, m lets ^ and $ match at line feeds.",
         failures: &[],
     },
     RuleSpec {
@@ -1515,7 +1516,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEMPORAL_TEXT_FORMAT,
         constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
-        conditions: "Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME or a TIME cast of a projected explicit clock), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
+        conditions: "Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME, a TIME cast of a projected explicit clock or a TIME(9) read back from a direct VARIANT wrapper or matching object key), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
         failures: &[],
     },
     RuleSpec {
@@ -1543,10 +1544,7 @@ pub const RULES: &[RuleSpec] = &[
         id: CAST_SAME_TYPE,
         constructs: &["node:cast", "node:try_cast"],
         conditions: "The operand already has the target type, or is NULL. TRY_CAST of a NUMBER to its own NUMBER type is the value, as recorded; to another NUMBER type Snowflake rejects it (error 1065), which refuses.",
-        failures: &[FailureMode {
-            kind: ErrorKind::StringTooLong,
-            snowflake: &[STRING_TOO_LONG],
-        }],
+        failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
         id: TRIM,
@@ -1799,7 +1797,7 @@ pub const RULES: &[RuleSpec] = &[
         id: TIME_CAST,
         constructs: &["node:cast", "fn:TO_VARCHAR", "fn:TO_CHAR"],
         conditions: "TIME(p) to TIME(q) drops digits past q; TIME to VARCHAR is HH24:MI:SS without the fraction, as the session's TIME_OUTPUT_FORMAT writes it.",
-        failures: &[],
+        failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
         id: TIME_ARITHMETIC,
@@ -1813,7 +1811,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:SECOND",
             "fn:DATE_PART",
         ],
-        conditions: "TIME operands: DATEADD and TIMEADD of whole hours, minutes or milliseconds wrap at midnight, an amount beyond 2^53 failing as Snowflake's error 100046; DATEDIFF in seconds or milliseconds between two TIMEs counts boundaries crossed, as NUMBER(9,0); HOUR, MINUTE and SECOND read the clock fields.",
+        conditions: "TIME operands: DATEADD and TIMEADD of whole hours, minutes or milliseconds wrap at midnight, an amount beyond 2^53 failing as Snowflake's error 100046; DATEDIFF in seconds or milliseconds between two TIMEs counts boundaries crossed, as NUMBER(9,0); HOUR, MINUTE and SECOND read the clock fields. DATE_PART(NANOSECOND, time) reads the fractional second, keeping nine digits for a direct cast from a text column to TIME and truncating at lower precisions.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],

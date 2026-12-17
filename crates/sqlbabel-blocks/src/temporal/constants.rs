@@ -156,6 +156,13 @@ pub const TIMESTAMP_FORMAT_ELEMENTS: &[(&str, TimestampField, &str)] = &[
     ("DD", TimestampField::Day, "([0-9]{1,2})"),
     ("MI", TimestampField::Minute, "([0-9]{1,2})"),
     ("SS", TimestampField::Second, "([0-9]{1,2})"),
+    ("FF3", TimestampField::Fraction, "([0-9]{1,3})"),
+    ("FF9", TimestampField::Fraction, "([0-9]{1,9})"),
+    (
+        "TZH:TZM",
+        TimestampField::Offset,
+        "([+-](?:0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00)",
+    ),
     ("AM", TimestampField::Meridiem, "([AaPp][Mm])"),
     ("PM", TimestampField::Meridiem, "([AaPp][Mm])"),
 ];

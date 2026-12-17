@@ -1,4 +1,4 @@
-//! MATCH_RECOGNIZE runs, skipping past the last matched row.
+//! MATCH_RECOGNIZE runs and spans of classified rows.
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
@@ -43,8 +43,12 @@ fn bounds(pattern: &Value) -> Option<(u64, Option<u64>)> {
     (min > 0 && max.is_none_or(|m| m >= min)).then_some((min, max))
 }
 
-fn comparison<'a>(definition: &Value, input: &'a ScopeRelation) -> Option<(&'a str, &'static str)> {
-    let (op, test) = node_kind(&definition[1])?;
+fn comparison<'a>(
+    condition: &Value,
+    input: &'a ScopeRelation,
+    navigation: &str,
+) -> Option<(&'a str, &'static str)> {
+    let (op, test) = node_kind(condition)?;
     let op = match op {
         "gt" => ">",
         "lt" => "<",
@@ -56,7 +60,7 @@ fn comparison<'a>(definition: &Value, input: &'a ScopeRelation) -> Option<(&'a s
         return None;
     };
     if !matches!(value.data_type, SnowflakeType::Number { .. })
-        || !lag["name"].as_str()?.eq_ignore_ascii_case("lag")
+        || !lag["name"].as_str()?.eq_ignore_ascii_case(navigation)
         || lag["quoted"] == true
         || lag["set_quantifier"] != NO_QUANTIFIER
         || column(arg, input)?.name != value.name
@@ -124,10 +128,10 @@ fn run_pattern(clause: &Payload, input: &ScopeRelation) -> Option<Pattern> {
     if identifier_name(&definition[0])? != symbol {
         return None;
     }
-    let (value, op) = comparison(definition, input)?;
+    let (value, op) = comparison(&definition[1], input, "lag")?;
     let opposite = match first {
         Some(d) if d[1]["boolean"]["value"] != true => {
-            let (other, dir) = comparison(d, input)?;
+            let (other, dir) = comparison(&d[1], input, "lag")?;
             if all || other != value || dir == op {
                 return None;
             }
@@ -198,7 +202,9 @@ pub(crate) fn runs(
     context: &Context<'_>,
 ) -> Option<(String, ScopeRelation)> {
     let _rule = context.log.rule(MATCH_RUNS);
-    let pattern = run_pattern(clause, &input)?;
+    let Some(pattern) = run_pattern(clause, &input) else {
+        return spans(clause, (sql, input), context);
+    };
     let Pattern {
         all,
         empty,
@@ -455,4 +461,359 @@ fn measure_expression(
         expr
     };
     Some((name, expr, ty))
+}
+
+/// A and B are internal row classes. Only fixed tokens, never user text, enter the regex.
+struct SpanPattern {
+    regex: &'static str,
+    classes: Vec<(String, String)>,
+    prefix: bool,
+    skip_first: bool,
+    exclude_second: bool,
+}
+
+fn repeated(node: &Value) -> Option<&Value> {
+    let q = node.get("Quantified")?;
+    (matches!(q["quantifier"].as_str(), Some("OneOrMore")) && q["reluctant"] == false)
+        .then_some(&q["this"])
+}
+
+fn sequence(node: &Value) -> Option<&[Value]> {
+    Some(
+        node.get("Group").unwrap_or(node)["Sequence"]
+            .as_array()?
+            .as_slice(),
+    )
+}
+
+fn alternatives(items: &[Value], definitions: &[Value]) -> Option<(&'static str, String, String)> {
+    let [left, right] = items else {
+        return None;
+    };
+    let symbol = |node: &Value| identifier_name(&node["Symbol"]);
+    let (regex, base, a, b) = match (sequence(left)?, sequence(right)?) {
+        ([start, base, a], [b, end])
+            if matches!((start.as_str(), end.as_str()), (Some("Start"), Some("End"))) =>
+        {
+            ("^.A|B$", base, a, b)
+        }
+        ([base, a], [b, other]) if symbol(b)? == symbol(other)? => (".A|BB", base, a, b),
+        _ => return None,
+    };
+    let base = symbol(base)?;
+    if definitions
+        .iter()
+        .any(|d| identifier_name(&d[0]).as_ref() == Some(&base))
+    {
+        return None;
+    }
+    Some((regex, symbol(a)?, symbol(b)?))
+}
+
+fn span_pattern(
+    clause: &Payload,
+    input: &ScopeRelation,
+    context: &Context<'_>,
+    window: &str,
+) -> Option<SpanPattern> {
+    let pattern = clause.get("row_pattern")?;
+    let after = clause.get("after").unwrap_or(&Value::Null);
+    let past = after.is_null() || matches!(after.as_str(), Some("PastLastRow"));
+    let symbol = |node: &Value| identifier_name(&node["Symbol"]);
+    let quote = |name: &str| quoted_identifier(name, context.log);
+    let mut plan = SpanPattern {
+        regex: "A",
+        classes: Vec::new(),
+        prefix: false,
+        skip_first: false,
+        exclude_second: false,
+    };
+    let definitions = list(clause, "define");
+    let definition = |name: &str| {
+        definitions
+            .iter()
+            .find(|d| identifier_name(&d[0]).as_deref() == Some(name))
+            .map(|d| &d[1])
+    };
+    if past
+        && definitions.len() == 1
+        && let Some(name) = symbol(pattern)
+    {
+        let both = definition(&name)?.get("and")?;
+        let (value, op) = comparison(&both["left"], input, "lag")?;
+        if comparison(&both["right"], input, "next")? != (value, op) {
+            return None;
+        }
+        let v = quote(value);
+        plan.classes.push((
+            name,
+            format!("{v} {op} lag({v}) OVER ({window}) AND {v} {op} lead({v}) OVER ({window})"),
+        ));
+        return Some(plan);
+    }
+    let (a, b) = if let Some(seq) = pattern["Sequence"].as_array() {
+        match seq.as_slice() {
+            [base, run] if definitions.len() == 1 => {
+                let name = symbol(repeated(run)?)?;
+                if symbol(base)? == name || identifier_name(&after["ToFirst"])? != name {
+                    return None;
+                }
+                let (value, op) = comparison(definition(&name)?, input, "lag")?;
+                let v = quote(value);
+                plan.classes
+                    .push((name, format!("{v} {op} lag({v}) OVER ({window})")));
+                plan.regex = "A+";
+                plan.prefix = true;
+                plan.skip_first = true;
+                return Some(plan);
+            }
+            [base, first, second] if first.get("Quantified").is_some() => {
+                let a = symbol(repeated(first)?)?;
+                let b = symbol(repeated(second)?)?;
+                if definition(&symbol(base)?).is_some()
+                    || (!past && identifier_name(&after["ToLast"])? != b)
+                {
+                    return None;
+                }
+                plan.prefix = true;
+                plan.regex = if past { ".A+B+" } else { "A+B+" };
+                (a, b)
+            }
+            [first, hidden, last] if past && symbol(first)? == symbol(last)? => {
+                plan.regex = "AB+A";
+                plan.exclude_second = true;
+                (symbol(first)?, symbol(repeated(&hidden["Exclusion"])?)?)
+            }
+            _ => return None,
+        }
+    } else if !past {
+        return None;
+    } else if let Some(items) = pattern["Permute"].as_array() {
+        let [first, second] = items.as_slice() else {
+            return None;
+        };
+        plan.regex = "AB|BA";
+        (symbol(first)?, symbol(second)?)
+    } else if let Some(items) = pattern["Alternation"].as_array() {
+        let (regex, a, b) = alternatives(items, definitions)?;
+        plan.regex = regex;
+        (a, b)
+    } else {
+        let [a, b] = repeated(pattern)?["Group"]["Alternation"]
+            .as_array()?
+            .as_slice()
+        else {
+            return None;
+        };
+        plan.regex = "[AB]+";
+        (symbol(a)?, symbol(b)?)
+    };
+    if a == b || !matches!(definitions, [_, _]) {
+        return None;
+    }
+    let (value, op) = comparison(definition(&a)?, input, "lag")?;
+    let v = quote(value);
+    let other = definition(&b)?;
+    let second = if let Some(test) = other.get("gte") {
+        if !matches!(plan.regex, "[AB]+") || column(&test["left"], input)?.name != value {
+            return None;
+        }
+        format!("{v} >= {}", integer_literal(&test["right"])?)
+    } else {
+        let (key, dir) = comparison(other, input, "lag")?;
+        if key != value || dir == op {
+            return None;
+        }
+        format!("{v} {dir} lag({v}) OVER ({window})")
+    };
+    plan.classes
+        .push((a, format!("{v} {op} lag({v}) OVER ({window})")));
+    plan.classes.push((b, second));
+    Some(plan)
+}
+
+/// Cumulative lengths of matches and single skipped rows recover positions before exclusions.
+fn spans(
+    clause: &Payload,
+    (sql, input): (String, ScopeRelation),
+    context: &Context<'_>,
+) -> Option<(String, ScopeRelation)> {
+    let all = match clause.get("rows").and_then(Value::as_str) {
+        Some("AllRowsPerMatch") => true,
+        Some("OneRowPerMatch") | None => false,
+        _ => return None,
+    };
+    if clause.get("alias").is_some_and(|v| !v.is_null())
+        || !list(clause, "define_semantics").is_empty()
+        || !list(clause, "options").is_empty()
+        || input
+            .columns
+            .iter()
+            .any(|c| c.name.to_ascii_lowercase().starts_with("__mr_"))
+    {
+        return None;
+    }
+    let quote = |name: &str| quoted_identifier(name, context.log);
+    let mut columns: Vec<ColumnSpec> = Vec::new();
+    for node in list(clause, "partition_by") {
+        columns.push(column(node, &input)?.clone());
+    }
+    let mut select: Vec<String> = columns.iter().map(|c| quote(&c.name)).collect();
+    let (order, keys) = order_keys(clause, &input, context, select.clone())?;
+    let (partition, id) = if select.is_empty() {
+        (String::new(), "1".to_owned())
+    } else {
+        let names = select.join(", ");
+        (
+            format!("PARTITION BY {names} "),
+            format!("dense_rank() OVER (ORDER BY {names})"),
+        )
+    };
+    let window = format!("{partition}ORDER BY {order}");
+    let plan = span_pattern(clause, &input, context, &window)?;
+    if all && (plan.prefix || plan.regex.contains('.')) || !all && plan.exclude_second {
+        return None;
+    }
+    let group = if all {
+        columns = input.columns.clone();
+        select = columns.iter().map(|c| quote(&c.name)).collect();
+        if plan.exclude_second {
+            " AND __mr_class <> 'B'".to_owned()
+        } else {
+            String::new()
+        }
+    } else {
+        format!(
+            " GROUP BY __mr_partition, __mr_number{}",
+            select.iter().map(|s| format!(", {s}")).collect::<String>()
+        )
+    };
+    for measure in list(clause, "measures") {
+        let alias = &measure["this"]["alias"];
+        let name = identifier_name(&alias["alias"])?;
+        if columns.iter().any(|c| c.name.eq_ignore_ascii_case(&name)) {
+            return None;
+        }
+        let (expr, ty) = span_measure(measure, (&input, context), &plan, all)?;
+        select.push(format!("{expr} AS {}", quote(&name)));
+        columns.push(ColumnSpec::new(name, ty));
+    }
+    if select.is_empty() {
+        return None;
+    }
+    let mut classes = String::new();
+    for (code, (_, test)) in ['A', 'B'].into_iter().zip(&plan.classes) {
+        classes.push_str(&format!(" WHEN {test} THEN '{code}'"));
+    }
+    let starts = if plan.skip_first {
+        "unnest(range((__mr_end - __mr_length)::BIGINT, __mr_end::BIGINT))"
+    } else if matches!(plan.regex, "A+B+") {
+        "__mr_end - __mr_length"
+    } else {
+        "__mr_end - __mr_length + 1"
+    };
+    let regex = plan.regex;
+    let select = select.join(", ");
+    let alias = quote(&input.alias);
+    let sql = format!("(WITH __mr_rows AS (SELECT *, {id} AS __mr_partition, row_number() OVER ({window}) AS __mr_pos,
+        CASE WHEN count(*) OVER (PARTITION BY {keys}) > 1 THEN error('ambiguous MATCH_RECOGNIZE order'){classes} ELSE 'X' END AS __mr_class FROM {sql}),
+        __mr_parts AS (SELECT __mr_partition, regexp_extract_all(string_agg(__mr_class, '' ORDER BY __mr_pos), '(({regex})|.)', ['piece','hit']) AS __mr_parts_list FROM __mr_rows GROUP BY __mr_partition),
+        __mr_edges AS (SELECT __mr_partition, length(part.piece) AS __mr_length, sum(length(part.piece)) OVER (PARTITION BY __mr_partition ORDER BY idx) AS __mr_end FROM __mr_parts, unnest(__mr_parts_list) WITH ORDINALITY AS pieces(part,idx) QUALIFY part.hit IS NOT NULL),
+        __mr_offsets AS (SELECT __mr_partition, {starts} AS __mr_start, __mr_end FROM __mr_edges),
+        __mr_spans AS (SELECT *, row_number() OVER (PARTITION BY __mr_partition ORDER BY __mr_start) AS __mr_number FROM __mr_offsets)
+        SELECT {select} FROM __mr_rows JOIN __mr_spans USING (__mr_partition) WHERE __mr_pos BETWEEN __mr_start AND __mr_end{group}) AS {alias}");
+    Some((sql, ScopeRelation { columns, ..input }))
+}
+
+fn span_measure(
+    measure: &Value,
+    (input, context): (&ScopeRelation, &Context<'_>),
+    plan: &SpanPattern,
+    all: bool,
+) -> Option<(String, SnowflakeType)> {
+    let expr = &measure["this"]["alias"]["this"];
+    let (kind, call) = node_kind(expr)?;
+    let number = SnowflakeType::Number {
+        precision: 18,
+        scale: 0,
+    };
+    if !measure["window_frame"].is_null()
+        && (all || !matches!(measure["window_frame"].as_str(), Some("Final")))
+    {
+        return None;
+    }
+    let filter = |table: &Value| {
+        let name = identifier_name(table)?;
+        let code = ['A', 'B']
+            .into_iter()
+            .zip(&plan.classes)
+            .find(|(_, (n, _))| n == &name)?
+            .0;
+        (plan.prefix && !plan.skip_first)
+            .then(|| format!(" FILTER (WHERE __mr_pos > __mr_start AND __mr_class = '{code}')"))
+    };
+    let endpoint = |arg: &Value, func: &str| {
+        let mut node = arg.clone();
+        let table = node["column"]
+            .as_object_mut()?
+            .remove("table")
+            .unwrap_or_default();
+        let condition = if table.is_null() {
+            String::new()
+        } else {
+            filter(&table)?
+        };
+        let c = column(&node, input)?;
+        let value = quoted_identifier(&c.name, context.log);
+        Some((
+            format!("{func}({value} ORDER BY __mr_pos){condition}"),
+            c.data_type,
+        ))
+    };
+    if !all && matches!(kind, "column") && !call["table"].is_null() {
+        return endpoint(expr, "last");
+    }
+    if call["quoted"] == true
+        || call["set_quantifier"] != NO_QUANTIFIER
+        || !call["filter"].is_null()
+    {
+        return None;
+    }
+    let func = call["name"].as_str()?.to_ascii_uppercase();
+    match (kind, func.as_str(), call["args"].as_array()?.as_slice()) {
+        ("function", "MATCH_NUMBER", []) => {
+            Some(("CAST(__mr_number AS DECIMAL(18,0))".to_owned(), number))
+        }
+        ("function", "CLASSIFIER", []) if all => {
+            let mut label = "CASE __mr_class".to_owned();
+            for (code, (name, _)) in ['A', 'B'].into_iter().zip(&plan.classes) {
+                label.push_str(&format!(
+                    " WHEN '{code}' THEN {}",
+                    string_literal(name, context.log)
+                ));
+            }
+            Some((format!("{label} END"), SnowflakeType::Varchar))
+        }
+        ("aggregate_function", "FIRST" | "LAST", [arg]) if !all => endpoint(arg, &func),
+        ("aggregate_function", "COUNT", [arg]) if !all => {
+            let star = arg["star"].as_object()?;
+            if star
+                .iter()
+                .any(|(key, v)| !matches!(key.as_str(), "table") && !v.is_null())
+            {
+                return None;
+            }
+            let table = &arg["star"]["table"];
+            let condition = if table.is_null() {
+                String::new()
+            } else {
+                filter(table)?
+            };
+            Some((
+                format!("CAST(count(*){condition} AS DECIMAL(18,0))"),
+                number,
+            ))
+        }
+        _ => None,
+    }
 }
