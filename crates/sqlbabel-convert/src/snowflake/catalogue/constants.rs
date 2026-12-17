@@ -77,7 +77,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DISTINCT,
         constructs: &["node:select"],
-        conditions: "DISTINCT over the converted columns; a JSON-held VARIANT column is compared as variant_equality_by_text compares it, and one built from a FLOAT refuses.",
+        conditions: "DISTINCT over the converted columns; a JSON-held VARIANT column is compared as variant_equality_by_text compares it. ARRAY_CONSTRUCT, OBJECT_CONSTRUCT and OBJECT_CONSTRUCT_KEEP_NULL with only FLOAT values compare as native VARIANT values. Other FLOAT-built values refuse.",
         failures: &[],
     },
     RuleSpec {

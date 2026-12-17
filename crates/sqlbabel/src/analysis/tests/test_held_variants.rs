@@ -110,9 +110,9 @@ fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snow
             expected_outcome: Ok("{\"k\":5.000000000000000e-01}"),
         },
         FirstValueTestCase {
-            description: "DISTINCT over a held column a star reads is refused",
+            description: "DISTINCT over a star keeps a homogeneous FLOAT array",
             sql: "WITH t AS (SELECT ARRAY_CONSTRUCT(0.5::FLOAT) AS v) SELECT DISTINCT * FROM t",
-            expected_outcome: Err("a VARIANT built from a FLOAT"),
+            expected_outcome: Ok("[5.000000000000000e-01]"),
         },
         FirstValueTestCase {
             description: "a held value from a scalar subquery keeps its type",
@@ -201,9 +201,9 @@ fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snow
             expected_outcome: Ok("inf"),
         },
         FirstValueTestCase {
-            description: "DISTINCT over a held output is refused",
+            description: "DISTINCT keeps a directly constructed FLOAT array",
             sql: "SELECT DISTINCT ARRAY_CONSTRUCT(0.5::FLOAT) AS v",
-            expected_outcome: Err("a VARIANT built from a FLOAT"),
+            expected_outcome: Ok("[5.000000000000000e-01]"),
         },
         FirstValueTestCase {
             description: "ORDER BY the position of a held output is refused",
