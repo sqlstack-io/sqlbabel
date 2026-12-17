@@ -4,9 +4,12 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, column, expression};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    cast_type, column, expression, string_literal, typed_text,
+};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::expressions::date_functions::parsed_stamp;
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::temporal::days_in_month;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
@@ -145,6 +148,17 @@ fn construct(name: &str, args: &[Value], input: &Input) -> Result<Scalar, Refusa
         )
     };
     const ZERO: f64 = 0.0;
+    const MODERN_YEARS: std::ops::RangeInclusive<f64> = 1970.0..=9998.0;
+    let (args, zone) = match (name, args) {
+        ("make_timestamptz", [fields @ .., zone]) if matches!(fields, [_, _, _, _, _, _]) => {
+            let zone = literal(zone)?;
+            if !matches!(zone, "UTC" | "America/New_York" | "Asia/Kolkata") {
+                return Err(invalid());
+            }
+            (fields, zone)
+        }
+        _ => (args, "UTC"),
+    };
     let mut columns: Vec<&[Option<f64>]> = Vec::new();
     let mut sql: Vec<String> = Vec::new();
     for arg in args {
@@ -165,6 +179,20 @@ fn construct(name: &str, args: &[Value], input: &Input) -> Result<Scalar, Refusa
     }
     for (row, _) in columns[0].iter().enumerate() {
         let field = |i: usize| columns[i][row].unwrap_or(1.0);
+        if !matches!(name, "make_time")
+            && !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&field(0))
+        {
+            if columns.iter().any(|values| values[row].is_none()) {
+                return Err(invalid());
+            }
+            continue;
+        }
+        if !matches!(zone, "UTC")
+            && (!MODERN_YEARS.contains(&field(0))
+                || matches!(zone, "America/New_York") && (1.0..3.0).contains(&field(3)))
+        {
+            return Err(invalid());
+        }
         let offset = if matches!(name, "make_time") {
             0
         } else {
@@ -200,8 +228,100 @@ fn construct(name: &str, args: &[Value], input: &Input) -> Result<Scalar, Refusa
             Time,
         ),
         "make_timestamp" => (format!("MAKE_TIMESTAMP_NTZ({fields})"), Timestamp),
-        _ => (format!("MAKE_TIMESTAMP({fields}, 'UTC')"), TimestampTz),
+        _ => (format!("MAKE_TIMESTAMP({fields}, '{zone}')"), TimestampTz),
     })
+}
+
+/// Only fold values known to parse, or known to fail every supplied format.
+fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result<Scalar, Refusal> {
+    let invalid = || {
+        outside(
+            name,
+            "expected a known timestamp and supported formats".to_owned(),
+        )
+    };
+    let formats = if let Some(array) = pattern.get("array") {
+        let fields = understood(array, "array", &["expressions"])?;
+        field(fields, "expressions")
+            .as_array()
+            .ok_or_else(invalid)?
+            .iter()
+            .map(literal)
+            .collect::<Result<Vec<_>, _>>()?
+    } else {
+        vec![literal(pattern)?]
+    };
+    let ty = match formats.as_slice() {
+        ["%Y-%m-%d %H:%M:%S%z"] => DuckdbType::TimestampTz,
+        ["%Y-%m-%d %H:%M:%S"] => DuckdbType::Timestamp,
+        [_, ..]
+            if formats
+                .iter()
+                .all(|f| matches!(*f, "%Y-%m-%d" | "%d/%m/%Y")) =>
+        {
+            DuckdbType::Timestamp
+        }
+        _ => return Err(invalid()),
+    };
+    let target = cast_type(ty, ty)?;
+    let null = format!("CAST(NULL AS {target})");
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let parse = |text: &str| {
+        let value = text.trim_matches(' ');
+        for format in &formats {
+            let mut normalized = value.to_owned();
+            if matches!(*format, "%Y-%m-%d")
+                && let [year, month, day] = value.split('-').collect::<Vec<_>>().as_slice()
+                && digits(month)
+                && digits(day)
+            {
+                normalized = format!("{year}-{month:0>2}-{day:0>2}");
+            }
+            if let Some(stamp) = parsed_stamp(&normalized, format) {
+                if let Some(stamp) = stamp {
+                    return typed_text(&stamp, ty).ok_or_else(invalid);
+                }
+                if matches!(name, "try_strptime") {
+                    return Ok(null.clone());
+                }
+                return Err(invalid());
+            }
+        }
+        if value.bytes().any(|b| b.is_ascii_digit()) {
+            return Err(invalid());
+        }
+        if matches!(name, "try_strptime") {
+            Ok(null.clone())
+        } else if value.is_empty() || !value.is_ascii() {
+            Ok(format!("CAST({} AS {target})", string_literal(text)))
+        } else {
+            Err(invalid())
+        }
+    };
+    let Some(col) = arg.get("column") else {
+        return Ok((parse(literal(arg)?)?, ty));
+    };
+    let (key, source) = column(col, &input.columns)?;
+    if source != DuckdbType::Varchar {
+        return Err(invalid());
+    }
+    let (_, values) = input
+        .text_values
+        .iter()
+        .find(|(k, _)| *k == key)
+        .ok_or_else(invalid)?;
+    if values.is_empty() {
+        return Ok((null, ty));
+    }
+    let mut sql = format!("CASE `{key}`");
+    for value in values {
+        sql.push_str(&format!(
+            " WHEN {} THEN {}",
+            string_literal(value),
+            parse(value)?
+        ));
+    }
+    Ok((format!("{sql} ELSE {null} END"), ty))
 }
 
 pub(super) fn temporal_call(
@@ -212,7 +332,9 @@ pub(super) fn temporal_call(
 ) -> Result<Option<Scalar>, Refusal> {
     let read = |node| nullable(node, input, log);
     let result = match (name, args) {
+        ("strptime" | "try_strptime", [arg, pattern]) => parse_time(name, arg, pattern, input)?,
         ("make_time" | "make_date", [_, _, _])
+        | ("make_timestamptz", [_, _, _, _, _, _, _])
         | ("make_timestamp" | "make_timestamptz", [_, _, _, _, _, _]) => {
             construct(name, args, input)?
         }

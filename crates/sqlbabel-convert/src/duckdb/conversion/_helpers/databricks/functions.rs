@@ -147,10 +147,16 @@ pub(super) fn call(
         && let [doc, rest @ ..] = raw
         && doc.get("column").is_some()
     {
+        if matches!(name.as_str(), "json_array_length") {
+            return Err(refused_function(&name, "Databricks has no unsigned BIGINT result type; cast the length to BIGINT in DuckDB".to_owned()));
+        }
         return json_call(&name, (doc, rest), columns, log);
     }
     if let Some(value) = temporal_call(&name, raw, columns, log)? {
         return Ok(value);
+    }
+    if matches!(name.as_str(), "str_split_regex" | "string_split_regex") {
+        return regex_call("regexp_split_to_array", raw, columns, log);
     }
     if name.starts_with("regexp_") && raw.len() > 1 {
         return regex_call(&name, raw, columns, log);
@@ -199,7 +205,7 @@ fn typed_call(
         .join(", ");
     let function = name.to_ascii_uppercase();
     if let [(text, Varchar), rest @ ..] = args.as_slice()
-        && let Some(result) = text_call(&name, text, (rest, &raw[1..]), log)?
+        && let Some(result) = text_call(&name, (text, rest, raw), columns, log)?
     {
         return Ok(result);
     }
@@ -217,7 +223,7 @@ fn typed_call(
     });
     let long = |body: String| (format!("CAST({body} AS BIGINT)"), DuckdbType::BIGINT);
     let result = match (name.as_str(), args.as_slice()) {
-        ("length" | "len" | "char_length" | "character_length", [(_, Varchar)]) => {
+        ("len" | "char_length" | "character_length", [(_, Varchar)]) => {
             long(format!("LENGTH({sql})"))
         }
         ("strlen", [(_, Varchar)]) | ("octet_length", [(_, Blob)]) => {

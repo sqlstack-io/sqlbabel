@@ -159,7 +159,7 @@ pub(super) fn expression(
                 log,
             )
         }
-        "array_slice" | "operator" | "like" | "i_like" | "glob" => {
+        "array_slice" | "operator" | "like" | "i_like" | "glob" | "similar_to" => {
             text_operator(kind, payload, columns, log)
         }
         "comprehension" => comprehension(payload, columns, log),
@@ -384,6 +384,14 @@ fn cast(
         failure
     })?;
     let value = field(cast, "this");
+    if target == DuckdbType::BIGINT
+        && let Some(call) = value.get("function")
+        && matches!(call["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("json_array_length"))
+        && let (name, [doc, rest @ ..]) = scalar(call)?
+    {
+        let (length, _) = json_call(&name, (doc, rest), columns, log)?;
+        return Ok((format!("CAST({length} AS BIGINT)"), target));
+    }
     if target == DuckdbType::Json {
         let (sql, source) = expression(value, columns, log)?;
         if source == DuckdbType::Null {

@@ -82,7 +82,7 @@ pub(super) fn json_call(
             return pair(name, (&key, values), arg, input).ok_or_else(invalid);
         }
         ("json_valid", []) => Boolean,
-        ("json_array_length", [] | [_]) => DuckdbType::BIGINT,
+        ("json_array_length", [] | [_]) => DuckdbType::Unsigned { bits: 64 },
         ("json_structure", []) => Json,
         ("json_quote", []) if ty == Varchar => Json,
         ("json_keys", [] | [_]) => DuckdbType::list_of(Varchar),
@@ -110,7 +110,7 @@ pub(super) fn json_call(
     };
     let spelling = match output {
         Boolean => "BOOLEAN",
-        DuckdbType::BIGINT => "BIGINT",
+        DuckdbType::Unsigned { .. } => "DECIMAL(20,0)",
         DuckdbType::List(_) => "ARRAY<STRING>",
         _ => "STRING",
     };
@@ -223,15 +223,11 @@ fn evaluate(name: &str, mut root: Node, path: &str, replacement: Option<&str>) -
             Some(format!("ARRAY({keys})"))
         }
         "json_type" => Some(string_literal(kind(value))),
+        "json_array_length" => Some(match value {
+            Array(items) => items.len().to_string(),
+            _ => "0".to_owned(),
+        }),
         "json_structure" => Some(string_literal(&structure(value)?)),
-        "json_array_length" => {
-            let count = if let Array(items) = value {
-                items.len()
-            } else {
-                0
-            };
-            Some(format!("{count}L"))
-        }
         "json_extract_string" | "json_extract_path_text" | "json_value" if matches!(value,Scalar(s) if s == JSON_NULL) => {
             Some("NULL".to_owned())
         }

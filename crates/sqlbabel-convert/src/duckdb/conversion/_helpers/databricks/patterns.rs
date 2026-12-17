@@ -14,7 +14,7 @@ use crate::duckdb::conversion::constants::TEXT_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 /// Only repeat single atoms. An empty match would advance differently on the two engines.
-fn common(pattern: &str) -> Option<String> {
+pub(super) fn common(pattern: &str) -> Option<String> {
     let body = pattern.replace("[[:alpha:]", "[a-zA-Z");
     let mut chars = body.strip_prefix('^').unwrap_or(&body).chars().peekable();
     let mut required = false;
@@ -46,7 +46,7 @@ fn common(pattern: &str) -> Option<String> {
                 }
             }
             '\\' if chars.next() == Some('w') => (),
-            _ if c.is_ascii_alphanumeric() || matches!(c, ',' | '-' | '_' | ' ') => (),
+            _ if c.is_ascii_alphanumeric() || matches!(c, ',' | '-' | '_' | ' ' | '.') => (),
             _ => return None,
         }
         if chars.next_if_eq(&'*').is_none() {
@@ -54,7 +54,43 @@ fn common(pattern: &str) -> Option<String> {
             required = true;
         }
     }
-    required.then_some(body)
+    required.then(|| {
+        if body.contains('.') {
+            format!("(?d){body}")
+        } else {
+            body
+        }
+    })
+}
+
+/// A first-only replacement captures the prefix, shifting each source group by one.
+fn replacement(text: &str, groups: usize, global: bool) -> Option<String> {
+    let mut out = if global {
+        String::new()
+    } else {
+        "$1".to_owned()
+    };
+    let mut after_group = !global;
+    let mut chars = text.chars();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '\\' => {
+                let index = chars.next()?.to_digit(10)? as usize;
+                if index == 0 || index > groups {
+                    return None;
+                }
+                out.push_str(&format!("${}", index + usize::from(!global)));
+                after_group = true;
+            }
+            '$' => return None,
+            _ if after_group && ch.is_ascii_digit() => return None,
+            _ => {
+                out.push(ch);
+                after_group = false;
+            }
+        }
+    }
+    Some(string_literal(&out))
 }
 
 pub(super) fn regex_call(
@@ -94,7 +130,7 @@ pub(super) fn regex_call(
         ("regexp_replace", [_, opts @ ..]) => (0, opts),
         _ => (0, rest),
     };
-    if index > groups {
+    if index > groups && !matches!(name, "regexp_extract") {
         return Err(invalid());
     }
     let flags = match options {
@@ -133,23 +169,17 @@ pub(super) fn regex_call(
             (format!("({sql} RLIKE {full})"), Boolean)
         }
         "regexp_split_to_array" => (format!("SPLIT({sql}, {regex}, -1)"), list),
+        "regexp_extract" if index > groups => (format!("IF({sql} IS NULL, NULL, '')"), Varchar),
         "regexp_extract" => (format!("REGEXP_EXTRACT({sql}, {regex}, {index})"), Varchar),
         "regexp_extract_all" => (format!("REGEXP_EXTRACT_ALL({sql}, {regex}, {index})"), list),
         "regexp_replace" if !rest.is_empty() => {
             let rewrite = literal(&rest[0])?;
-            if rewrite.contains(['$', '\\']) {
-                return Err(invalid());
-            }
-            let (pattern, replacement) = if matches!(flags, "g") {
-                (regex, string_literal(rewrite))
+            let global = matches!(flags, "g");
+            let replacement = replacement(rewrite, groups, global).ok_or_else(invalid)?;
+            let pattern = if global {
+                regex
             } else {
-                if rewrite.starts_with(|c: char| c.is_ascii_digit()) {
-                    return Err(invalid());
-                }
-                (
-                    string_literal(&format!(r"\A(?s:(.*?))(?:{body})")),
-                    string_literal(&format!("$1{rewrite}")),
-                )
+                string_literal(&format!(r"\A(?s:(.*?))(?:{body})"))
             };
             (
                 format!("REGEXP_REPLACE({sql}, {pattern}, {replacement})"),

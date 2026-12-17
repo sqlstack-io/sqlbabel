@@ -7,12 +7,16 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     cast_type, expression, name, string_literal,
 };
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar as scalar_call;
+use crate::duckdb::conversion::_helpers::databricks::patterns::common;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     bare_column, field, list, outside, understood,
 };
-use crate::duckdb::conversion::constants::STRUCT_RULE;
+use crate::duckdb::conversion::constants::{STRUCT_RULE, TEXT_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 pub(super) struct RecordProjection {
@@ -255,6 +259,43 @@ pub(super) fn record_projection(
     input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<Option<RecordProjection>, Refusal> {
+    if let Some(call) = node.get("function")
+        && matches!(call["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("regexp_extract"))
+        && let (_, [arg, pattern, names]) = scalar_call(call)?
+        && let Some(array) = names.get("array")
+    {
+        let _rule = log.rule(TEXT_RULE);
+        let (sql, ty) = expression(arg, input, log)?;
+        let body = common(literal(pattern)?).ok_or_else(unsupported)?;
+        let groups = regex_groups(&body).ok_or_else(unsupported)?;
+        let parts = understood(array, "array", &["expressions"])?;
+        let keys = list(parts, "expressions");
+        if ty != DuckdbType::Varchar || keys.is_empty() || keys.len() > groups {
+            return Err(unsupported());
+        }
+        let mut fields: Columns = Vec::new();
+        let mut items: Vec<String> = Vec::new();
+        let regex = string_literal(&body);
+        for (i, key) in keys.iter().enumerate() {
+            let key = literal(key)?;
+            if !simple(key) || fields.iter().any(|(k, _)| k.eq_ignore_ascii_case(key)) {
+                return Err(unsupported());
+            }
+            fields.push((key.to_owned(), DuckdbType::Varchar));
+            items.push(format!(
+                "'{key}', REGEXP_EXTRACT({sql}, {regex}, {})",
+                i + 1
+            ));
+        }
+        return Ok(Some(RecordProjection {
+            sql: format!(
+                "IF({sql} IS NULL, NULL, NAMED_STRUCT({}))",
+                items.join(", ")
+            ),
+            ty: DuckdbType::Struct,
+            fields,
+        }));
+    }
     if let Some(cast) = node.get("cast")
         && matches!(cast["to"]["data_type"].as_str(), Some("struct"))
     {

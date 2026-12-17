@@ -117,6 +117,36 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: r#"WITH `t` AS (SELECT '{"v":2}' AS `j`, 'null' AS `p`) SELECT CASE `p` WHEN 'null' THEN CASE `j` WHEN '{"v":2}' THEN '{"v":2}' ELSE 'null' END ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
         },
         ConvertTestCase {
+            description: "an explicit signed length cast checks overflow after computing the unsigned value",
+            query: "WITH t AS (SELECT '[1,2]'::JSON AS j) SELECT json_array_length(j)::BIGINT AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '[1,2]' AS `j`) SELECT CAST(CASE `j` WHEN '[1,2]' THEN 2 ELSE CAST(NULL AS DECIMAL(20,0)) END AS BIGINT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the offset is subtracted before the timestamp reaches the epoch",
+            query: "SELECT strptime('1970-01-01 00:00:00+0130', '%Y-%m-%d %H:%M:%S%z') AS r",
+            expected_sql: "SELECT TIMESTAMP_MICROS(-5400000000) AS `r`",
+        },
+        ConvertTestCase {
+            description: "invalid calendar days yield a typed null in try_strptime",
+            query: "SELECT try_strptime('1900-02-29', '%Y-%m-%d') AS r",
+            expected_sql: "SELECT CAST(NULL AS TIMESTAMP_NTZ) AS `r`",
+        },
+        ConvertTestCase {
+            description: "named captures retain source order",
+            query: "SELECT regexp_extract('ab', '(a)(b)', ['z','a']) AS r",
+            expected_sql: "SELECT IF('ab' IS NULL, NULL, NAMED_STRUCT('z', REGEXP_EXTRACT('ab', '(a)(b)', 1), 'a', REGEXP_EXTRACT('ab', '(a)(b)', 2))) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a literal dot is not a wildcard in string_split",
+            query: "SELECT string_split('x.y.', '.') AS r",
+            expected_sql: "SELECT SPLIT('x.y.', DECODE(UNHEX('5C512E5C45'), 'UTF-8'), -1) AS `r`",
+        },
+        ConvertTestCase {
+            description: "calendar fields include Gregorian leap days",
+            query: "WITH t AS (SELECT 2000 AS y, 2 AS m, 29 AS d) SELECT make_date(y,m,d) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('2000' AS INT) AS `y`, CAST('2' AS INT) AS `m`, CAST('29' AS INT) AS `d`) SELECT MAKE_DATE(CAST(`y` AS INT), CAST(`m` AS INT), CAST(`d` AS INT)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "default extraction returns the entire match even with captures",
             query: "SELECT regexp_extract('x12', 'x([0-9]+)') AS r",
             expected_sql: "SELECT REGEXP_EXTRACT('x12', 'x([0-9]+)', 0) AS `r`",
@@ -524,6 +554,26 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "duplicate merge keys require a separate ordering rule",
             query: r#"WITH t AS (SELECT '{"v":1,"v":2}'::JSON AS j, '{}'::JSON AS p) SELECT json_merge_patch(j, p) AS r FROM t"#,
             expected_reason: "supported constant path",
+        },
+        RefuseTestCase {
+            description: "an unproven pattern cannot be treated as a Java expression",
+            query: "WITH t AS (SELECT 'a' AS p) SELECT regexp_matches('abc',p) AS r FROM t",
+            expected_reason: "expected a constant string",
+        },
+        RefuseTestCase {
+            description: "a repeated wall clock hour has two possible instants",
+            query: "WITH t AS (SELECT 2024 AS y, 11 AS m, 3 AS d, 1 AS h, 30 AS i, 0 AS s) SELECT make_timestamptz(y,m,d,h,i,s,'America/New_York') AS r FROM t",
+            expected_reason: "in-range calendar fields",
+        },
+        RefuseTestCase {
+            description: "array length is unsigned even when a short array fits in BIGINT",
+            query: "WITH t AS (SELECT '[1]'::JSON AS j) SELECT json_array_length(j) AS r FROM t",
+            expected_reason: "unsigned BIGINT",
+        },
+        RefuseTestCase {
+            description: "a century divisible by 100 but not 400 has no leap day",
+            query: "WITH t AS (SELECT 1900 AS y, 2 AS m, 29 AS d) SELECT make_date(y,m,d) AS r FROM t",
+            expected_reason: "in-range calendar fields",
         },
         RefuseTestCase {
             description: "case-insensitive matching would miss the Kelvin sign",
