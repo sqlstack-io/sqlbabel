@@ -10,6 +10,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) relation: Option<(String, String)>,
     /// A second binding of the same inline relation in a correlated predicate.
     pub(crate) outer: Option<String>,
+    /// Alias and sole column introduced by a lateral table function.
+    pub(crate) generated: Option<(String, String)>,
     /// A named window local to this SELECT.
     pub(crate) window: Option<(String, serde_json::Value)>,
     /// The names and DuckDB types in projection order.

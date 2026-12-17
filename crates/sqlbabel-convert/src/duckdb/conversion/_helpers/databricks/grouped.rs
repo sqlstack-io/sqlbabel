@@ -249,6 +249,8 @@ pub(super) fn reduction(
     if !matches!(
         name,
         "GROUPING_ID"
+            | "COUNT_IF"
+            | "COUNTIF"
             | "GROUPING"
             | "QUANTILE"
             | "QUANTILE_CONT"
@@ -300,6 +302,15 @@ pub(super) fn reduction(
     let [arg, rest @ ..] = args else {
         return Err(unsupported());
     };
+    if matches!(name, "COUNT_IF" | "COUNTIF") && rest.is_empty() {
+        let (predicate, DuckdbType::Boolean) = expression(arg, input, log)? else {
+            return Err(unsupported());
+        };
+        return Ok(Some((
+            format!("SUM(CAST(CAST({predicate} AS INT) AS DECIMAL(38,0)))"),
+            DuckdbType::Hugeint,
+        )));
+    }
     if matches!(name, "MIN" | "MAX") && arg.get("column").is_none() {
         return Ok(None);
     }

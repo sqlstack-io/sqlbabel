@@ -30,9 +30,9 @@ const BAR_EIGHTHS: [&str; 8] = [
     "", "\u{258f}", "\u{258e}", "\u{258d}", "\u{258c}", "\u{258b}", "\u{258a}", "\u{2589}",
 ];
 /// DuckDB's bar width when none is given.
-const BAR_WIDTH: f64 = 80.0;
+pub(crate) const BAR_WIDTH: f64 = 80.0;
 /// The widest bar DuckDB draws.
-const BAR_MAX_WIDTH: f64 = 1000.0;
+pub(crate) const BAR_MAX_WIDTH: f64 = 1000.0;
 /// The units `parse_formatted_bytes` reads, lowercased, and the bytes each stands for.
 const BYTE_UNITS: &[(&[&str], u64)] = &[
     (&["b", "byte", "bytes"], 1),
@@ -51,16 +51,16 @@ type Rule = fn(&str, &[Emitted], Site<'_>) -> Result<Emitted, Refusal>;
 
 /// What a format field writes: text with `%s` or an integer with `%d`.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Kind {
+pub(crate) enum Kind {
     Text,
     Integer,
     Fixed(u8),
 }
 
 /// A format string as BigQuery's FORMAT reads it, and the argument and kind each of its fields writes, in order.
-struct Fields {
-    spec: String,
-    written: Vec<(usize, Kind)>,
+pub(crate) struct Fields {
+    pub(crate) spec: String,
+    pub(crate) written: Vec<(usize, Kind)>,
 }
 
 /// The formatting function `name` of converted arguments; `None` when `name` is none of these.
@@ -166,7 +166,7 @@ fn written(
 }
 
 /// A printf format string as BigQuery's FORMAT reads it: `%%`, and `%s` or `%d` (or `%i`) with flags and a width; `None` for any other field, and for `-` with `0` or `+` with a space, which DuckDB writes as `00042` and ` 42` where C lets `-` and `+` win.
-fn printf_fields(pattern: &str) -> Option<Fields> {
+pub(crate) fn printf_fields(pattern: &str) -> Option<Fields> {
     let mut spec = String::with_capacity(pattern.len());
     let mut written: Vec<(usize, Kind)> = Vec::new();
     let mut characters = pattern.chars().peekable();
@@ -204,7 +204,7 @@ fn printf_fields(pattern: &str) -> Option<Fields> {
 }
 
 /// An fmt format string as BigQuery's FORMAT reads it, given the values' types: `{{`, `}}`, and `{[index][:[<|>][sign][0][width][s|d]]}` of text or an integer; `None` for any other field.
-fn fmt_fields(pattern: &str, types: &[DuckdbType]) -> Option<Fields> {
+pub(crate) fn fmt_fields(pattern: &str, types: &[DuckdbType]) -> Option<Fields> {
     let mut spec = String::with_capacity(pattern.len());
     let mut written: Vec<(usize, Kind)> = Vec::new();
     let mut numbered: Option<bool> = None;
@@ -609,6 +609,23 @@ fn byte_size(value: i128, (base, units): (i128, &[&str])) -> String {
     format!("{sign}{magnitude} {noun}")
 }
 
+/// Render a known value with a validated width and finite span.
+pub(crate) fn bar_text(value: f64, min: f64, max: f64, width: f64) -> String {
+    let drawn = match value.is_nan() || value <= min {
+        true => 0.0,
+        false if value >= max => width,
+        false => width * (value - min) / (max - min),
+    };
+    let eighths = (drawn * 8.0) as i64;
+    let used = eighths / 8 + i64::from(eighths % 8 > 0);
+    format!(
+        "{}{}{}",
+        "\u{2588}".repeat((eighths / 8) as usize),
+        BAR_EIGHTHS[(eighths % 8) as usize],
+        " ".repeat((width as i64 - used).max(0) as usize)
+    )
+}
+
 /// `bar(x, min, max [, width])` with known bounds and width: full blocks for each whole unit of `width * (x - min) / (max - min)`, a partial block for its eighths, and spaces to `width`; none for NaN or at most `min`, all at least `max`.
 fn bar(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refusal> {
     let (x, min, max, width) = match args {
@@ -642,19 +659,7 @@ fn bar(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refusal
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
     if let Some(value) = known(x)? {
-        let drawn = match value.is_nan() || value <= min {
-            true => 0.0,
-            false if value >= max => width,
-            false => width * (value - min) / range,
-        };
-        let eighths = (drawn * 8.0) as i64;
-        let used = eighths / 8 + i64::from(eighths % 8 > 0);
-        let text = format!(
-            "{}{}{}",
-            "\u{2588}".repeat((eighths / 8) as usize),
-            BAR_EIGHTHS[(eighths % 8) as usize],
-            " ".repeat((whole - used).max(0) as usize)
-        );
+        let text = bar_text(value, min, max, width);
         return Ok(constant(Constant::Text(text), DuckdbType::Varchar));
     }
     let x = doubled(name, x)?;

@@ -164,6 +164,12 @@ pub(super) fn list_call(
     };
     let result = match (name, args) {
         ("length" | "len" | "array_length", []) => size(sql),
+        ("list_sum", []) if element == DuckdbType::INTEGER => (
+            format!(
+                "CAST(IF(ARRAY_SIZE({compact}) = 0, NULL, AGGREGATE({compact}, 0L, (a, x) -> a + x)) AS DECIMAL(38,0))"
+            ),
+            DuckdbType::Hugeint,
+        ),
         ("list_count", []) => size(&compact),
         ("list_first", []) => (format!("GET({sql}, 0)"), element),
         ("list_last", []) => (format!("TRY_ELEMENT_AT({sql}, -1)"), element),

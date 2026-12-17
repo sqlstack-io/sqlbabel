@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
 };
 use crate::duckdb::conversion::_helpers::databricks::collections::{collection_call, set_consumer};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression};
+use crate::duckdb::conversion::_helpers::databricks::formatting::formatted;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
@@ -172,22 +173,26 @@ pub(super) fn call(
             "array_to_string requires a string literal separator for Databricks".to_owned(),
         ));
     }
-    typed_call(name, raw, columns, log)
+    let args = raw
+        .iter()
+        .map(|arg| expression(arg, columns, log))
+        .collect::<Result<Vec<_>, _>>()?;
+    if let Some(sql) = formatted(&name, &args, raw, columns) {
+        let _rule = log.rule(TEXT_RULE);
+        return Ok((sql, DuckdbType::Varchar));
+    }
+    typed_call(name, (raw, args), columns, log)
 }
 
 fn typed_call(
     name: String,
-    raw: &[Value],
+    (raw, args): (&[Value], Vec<(String, DuckdbType)>),
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{
         Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz, Varchar,
     };
-    let args = raw
-        .iter()
-        .map(|arg| expression(arg, columns, log))
-        .collect::<Result<Vec<_>, _>>()?;
     if let Some(value) = collection_call(&name, &args, raw, log)? {
         return Ok(value);
     }

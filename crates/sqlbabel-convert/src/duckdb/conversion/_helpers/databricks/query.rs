@@ -14,12 +14,15 @@ use crate::duckdb::conversion::_helpers::databricks::lambdas::nonempty;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
+use crate::duckdb::conversion::_helpers::databricks::series::source;
 use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{FIXTURE_RULE, LIST_RULE, QUERY_RULE};
+use crate::duckdb::conversion::constants::{
+    FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, QUERY_RULE,
+};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
@@ -224,7 +227,26 @@ fn order_and_limit(
             ));
         }
         let count = match (field(select, "limit"), field(select, "fetch")) {
-            (limit, Value::Null) => field(understood(limit, "limit", &["this"])?, "this"),
+            (limit, Value::Null) => {
+                let limit = understood(limit, "limit", &["this", "percent"])?;
+                if flag(limit, "percent") {
+                    let percent = row_count(field(limit, "this"))?;
+                    if percent as u32 > FULL_SAMPLE_PERCENT
+                        || !field(select, "offset").is_null()
+                        || !field(select, "qualify").is_null()
+                    {
+                        return Err(outside(
+                            "limit",
+                            "expected a percentage up to 100 without offset or qualify".to_owned(),
+                        ));
+                    }
+                    return Ok(format!(
+                        " QUALIFY ROW_NUMBER() OVER ({}) <= FLOOR(({percent}D / 100D) * COUNT(*) OVER ()){sql}",
+                        sql.trim()
+                    ));
+                }
+                field(limit, "this")
+            }
             (Value::Null, fetch) => field(
                 understood(fetch, "fetch", &["direction", "count", "rows"])?,
                 "count",
@@ -312,7 +334,7 @@ fn relation(
     } else {
         let from = understood(field(select, "from"), "from", &["expressions"])?;
         match list(from, "expressions") {
-            [relation] if relation.get("table").is_some() => {
+            [relation, extra @ ..] if relation.get("table").is_some() && extra.len() <= 1 => {
                 let table = understood(&relation["table"], "table", &["name", "alias"])?;
                 let wanted = name(field(table, "name"))?;
                 let (alias, mut columns) = fixture
@@ -335,8 +357,74 @@ fn relation(
                     from.push_str(&format!(" AS `{visible}`"));
                     visible
                 };
-                columns.relation = Some((alias, visible));
+                columns.relation = Some((alias, visible.clone()));
+                if let [other] = extra {
+                    let binding = understood(&other["alias"], "alias", &["this", "alias"])?;
+                    let qualifier = name(field(binding, "alias"))?;
+                    let (sql, key, ty) =
+                        source(&field(binding, "this")["function"], &columns, log)?;
+                    if visible.eq_ignore_ascii_case(&qualifier)
+                        || columns
+                            .columns
+                            .iter()
+                            .any(|(k, _)| k.eq_ignore_ascii_case(&key))
+                        || !columns.records.is_empty()
+                    {
+                        return Err(outside(
+                            "from",
+                            "expected distinct source and column names".to_owned(),
+                        ));
+                    }
+                    if matches!(key.as_str(), "unnest") {
+                        from.push_str(&format!(
+                            " CROSS JOIN LATERAL {sql} AS `{qualifier}`(`unnest`)"
+                        ));
+                    } else {
+                        from.push_str(&format!(" CROSS JOIN {sql} AS `{qualifier}`"));
+                    }
+                    columns.distinct.clear();
+                    columns.generated = Some((qualifier, key.clone()));
+                    columns.columns.push((key, ty));
+                }
                 (from, columns)
+            }
+            [relation] if relation["alias"]["this"].get("function").is_some() => {
+                let binding = understood(
+                    &relation["alias"],
+                    "alias",
+                    &["this", "alias", "column_aliases"],
+                )?;
+                let qualifier = name(field(binding, "alias"))?;
+                let [key] = list(binding, "column_aliases") else {
+                    return Err(outside(
+                        "alias",
+                        "expected a single generated column name".to_owned(),
+                    ));
+                };
+                let key = name(key)?;
+                let mut input = Input::default();
+                let (sql, _, ty) = source(&field(binding, "this")["function"], &input, log)?;
+                input.columns.push((key.clone(), ty));
+                input.relation = Some((qualifier.clone(), qualifier.clone()));
+                (format!(" FROM {sql} AS `{qualifier}`(`{key}`)"), input)
+            }
+            [relation]
+                if relation["function"]["name"].as_str().is_some_and(|op| {
+                    matches!(
+                        op.to_ascii_lowercase().as_str(),
+                        "range" | "generate_series" | "unnest"
+                    )
+                }) =>
+            {
+                let mut input = Input::default();
+                let (sql, key, ty) = source(&relation["function"], &input, log)?;
+                let from = if matches!(key.as_str(), "unnest") {
+                    format!(" FROM (SELECT col AS `unnest` FROM {sql})")
+                } else {
+                    format!(" FROM {sql}")
+                };
+                input.columns.push((key, ty));
+                (from, input)
             }
             [relation]
                 if relation["function"]["name"].as_str().is_some_and(|op| {
@@ -540,6 +628,9 @@ fn project(
             Some(("alias", payload)) => {
                 let alias = understood(payload, "alias", &["alias", "this"])?;
                 (name(field(alias, "alias"))?, field(alias, "this"))
+            }
+            Some(("column", payload)) if input.generated.is_some() => {
+                (name(&payload["name"])?, item)
             }
             Some(("column", payload)) => (column(payload, &input.columns)?.0, item),
             Some(("star", payload)) if items.len() == 1 && !input.columns.is_empty() => {

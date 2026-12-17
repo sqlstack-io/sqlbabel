@@ -65,31 +65,35 @@ fn lookup(wanted: &str, columns: &Columns) -> Result<(String, DuckdbType), Refus
 
 fn input_column(payload: &Value, columns: &Input) -> Result<(String, DuckdbType), Refusal> {
     let fields = understood(payload, "column", &["name", "table"])?;
+    let (item, ty) = lookup(&name(field(fields, "name"))?, &columns.columns)?;
     let prefix = if field(fields, "table").is_null() {
         String::new()
     } else {
         let table = name(field(fields, "table"))?;
-        if !columns
+        let visible = columns
             .relation
             .as_ref()
             .is_some_and(|(_, visible)| visible.eq_ignore_ascii_case(&table))
-            && !columns
+            || columns
                 .outer
                 .as_ref()
-                .is_some_and(|outer| outer.eq_ignore_ascii_case(&table))
-        {
+                .is_some_and(|outer| outer.eq_ignore_ascii_case(&table));
+        let bound = match &columns.generated {
+            Some((alias, key)) if key == &item => alias.eq_ignore_ascii_case(&table),
+            _ => visible,
+        };
+        if !bound {
             return Err(unresolved_node("column", format!("no input named {table}")));
         }
         format!("`{table}`.")
     };
-    let (name, ty) = lookup(&name(field(fields, "name"))?, &columns.columns)?;
-    if columns.infinite.contains(&name) {
+    if columns.infinite.contains(&item) {
         return Err(outside(
             "column",
             "Databricks cannot represent an infinite date or timestamp".to_owned(),
         ));
     }
-    Ok((format!("{prefix}`{name}`"), ty))
+    Ok((format!("{prefix}`{item}`"), ty))
 }
 
 pub(super) fn expression(
@@ -598,10 +602,20 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
         {
             Ok((format!("UNHEX('{text}')"), DuckdbType::Blob))
         }
-        Some("string" | "dollar_string" | "tagged_dollar_string")
+        Some("string" | "escape_string" | "dollar_string" | "tagged_dollar_string")
             if !negative && !text.contains('\0') =>
         {
             Ok((string_literal(text), DuckdbType::Varchar))
+        }
+        Some("number") if text.contains(['e', 'E']) => {
+            let Ok(value) = text.parse::<f64>() else {
+                return Err(outside(kind, "invalid scientific notation".to_owned()));
+            };
+            if !value.is_finite() {
+                return Err(outside(kind, "expected a finite number".to_owned()));
+            }
+            let value = if negative { -value } else { value };
+            Ok((format!("CAST('{value:?}' AS DOUBLE)"), DuckdbType::Double))
         }
         Some("number") => {
             let value = number(text, negative).map_err(|mut failure| {

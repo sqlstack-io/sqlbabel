@@ -28,7 +28,7 @@ pub(super) fn subquery(
     let Some((cte, outer)) = &input.relation else {
         return Err(invalid());
     };
-    if input.outer.is_some() || !input.records.is_empty() {
+    if input.outer.is_some() || input.generated.is_some() || !input.records.is_empty() {
         return Err(invalid());
     }
     let query = match kind {

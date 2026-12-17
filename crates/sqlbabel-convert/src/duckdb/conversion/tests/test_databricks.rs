@@ -27,6 +27,26 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x` UNION ALL SELECT CAST('2' AS INT) AS `x`) SELECT CAST(SUM(`x`) AS DECIMAL(38,0)) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "the descending sequence includes an aligned endpoint only for generate_series",
+            query: "SELECT * FROM generate_series(5,1,-2)",
+            expected_sql: "SELECT * FROM (SELECT 5L + id * (-2L) AS `generate_series` FROM RANGE(3))",
+        },
+        ConvertTestCase {
+            description: "a percentage is applied after sorting and uses floating point division",
+            query: "SELECT r FROM range(100) AS s(r) ORDER BY r LIMIT 29 PERCENT",
+            expected_sql: "SELECT `r` AS `r` FROM (SELECT 0L + id * (1L) AS `range` FROM RANGE(100)) AS `s`(`r`) QUALIFY ROW_NUMBER() OVER (ORDER BY `r` ASC NULLS LAST) <= FLOOR((29D / 100D) * COUNT(*) OVER ()) ORDER BY `r` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "list_sum accumulates integers in a wider type and returns null for no values",
+            query: "SELECT list_sum([1,2]) AS n",
+            expected_sql: "SELECT CAST(IF(ARRAY_SIZE(ARRAY_COMPACT(CAST(ARRAY(CAST('1' AS INT), CAST('2' AS INT)) AS ARRAY<INT>))) = 0, NULL, AGGREGATE(ARRAY_COMPACT(CAST(ARRAY(CAST('1' AS INT), CAST('2' AS INT)) AS ARRAY<INT>)), 0L, (a, x) -> a + x)) AS DECIMAL(38,0)) AS `n`",
+        },
+        ConvertTestCase {
+            description: "printf writes signed integers as text",
+            query: "SELECT printf('%s=%d','k',7) AS r",
+            expected_sql: "SELECT CONCAT('k', '=', CAST(CAST('7' AS INT) AS STRING)) AS `r`",
+        },
+        ConvertTestCase {
             description: "the position from posexplode starts at zero",
             query: "SELECT * FROM unnest([7]) WITH ORDINALITY",
             expected_sql: "SELECT * FROM (SELECT col AS `unnest`, pos + 1L AS `ordinality` FROM POSEXPLODE(CAST(ARRAY(CAST('7' AS INT)) AS ARRAY<INT>)))",
@@ -421,6 +441,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "integer sum may lose precision",
         },
         RefuseTestCase {
+            description: "the generated alias cannot qualify an input column",
+            query: "WITH t AS (SELECT 1 AS i) SELECT s.i FROM t, range(2) AS s",
+            expected_reason: "no input named s",
+        },
+        RefuseTestCase {
+            description: "a zero step is not an empty range",
+            query: "SELECT * FROM range(1,2,0)",
+            expected_reason: "nonzero fixed step",
+        },
+        RefuseTestCase {
             description: "sorting on an arbitrary key would reorder first",
             query: "WITH t AS (SELECT 2 AS i UNION ALL SELECT 1 AS i) SELECT first(i) AS r FROM t",
             expected_reason: "no Databricks rule for these arguments to first",
@@ -537,7 +567,7 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
         },
         RefuseTestCase {
             description: "integer sums return HUGEINT, not DOUBLE",
-            query: "SELECT list_sum([1,2]) AS n",
+            query: "SELECT list_sum([1::BIGINT,2::BIGINT]) AS n",
             expected_reason: "no Databricks list rule",
         },
         RefuseTestCase {

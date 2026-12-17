@@ -15,7 +15,8 @@ use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::temporal::days_in_month;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::{
-    MAX_YEAR, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, TEMPORAL_RULE,
+    MAX_YEAR, MICROS_PER_HOUR, MICROS_PER_MILLISECOND, MICROS_PER_MINUTE, MICROS_PER_SECOND,
+    TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{DuckdbType, Span};
@@ -323,6 +324,40 @@ fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result
     Ok((format!("{sql} ELSE {null} END"), ty))
 }
 
+/// Limit epoch constructors to finite inputs whose microsecond counts fit exactly in DOUBLE.
+fn epoch_stamp(name: &str, arg: &Value, input: &Input) -> Result<Scalar, Refusal> {
+    const ZERO: f64 = 0.0;
+    const EXACT_MICROS: f64 = 9_007_199_254_740_991.0;
+    let invalid = || outside(name, "expected an exact finite epoch column".to_owned());
+    let (key, ty) = column(&arg["column"], &input.columns)?;
+    let (_, values) = input
+        .numeric_values
+        .iter()
+        .find(|(k, _)| *k == key)
+        .ok_or_else(invalid)?;
+    let scale = match (name, ty) {
+        ("to_timestamp", DuckdbType::Double) => MICROS_PER_SECOND,
+        ("make_timestamp_ms", DuckdbType::Signed { .. }) => MICROS_PER_MILLISECOND,
+        ("make_timestamp" | "make_timestamptz", DuckdbType::Signed { .. }) => 1,
+        _ => return Err(invalid()),
+    };
+    for value in values.iter().flatten() {
+        let micros = *value * scale as f64;
+        if !(-EXACT_MICROS..=EXACT_MICROS).contains(&micros) || micros.fract() != ZERO {
+            return Err(invalid());
+        }
+    }
+    let sql = format!("TIMESTAMP_MICROS(CAST(`{key}` * {scale}L AS BIGINT))");
+    if matches!(name, "make_timestamptz" | "to_timestamp") {
+        Ok((sql, DuckdbType::TimestampTz))
+    } else {
+        Ok((
+            format!("CAST({sql} AS TIMESTAMP_NTZ)"),
+            DuckdbType::Timestamp,
+        ))
+    }
+}
+
 pub(super) fn temporal_call(
     name: &str,
     args: &[Value],
@@ -332,6 +367,9 @@ pub(super) fn temporal_call(
     let read = |node| nullable(node, input, log);
     let result = match (name, args) {
         ("time_bucket", _) => bucket(args, input, log)?,
+        ("make_timestamp" | "make_timestamp_ms" | "make_timestamptz" | "to_timestamp", [arg]) => {
+            epoch_stamp(name, arg, input)?
+        }
         ("timezone", [zone, arg]) => return timezone(zone, arg, input, log).map(Some),
         ("strptime" | "try_strptime", [arg, pattern]) => parse_time(name, arg, pattern, input)?,
         ("make_time" | "make_date", [_, _, _])
