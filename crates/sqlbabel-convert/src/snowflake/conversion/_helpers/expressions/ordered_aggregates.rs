@@ -383,7 +383,7 @@ impl Ordered<'_> {
 }
 
 /// A literal from 0 to 1 with at most three decimals, in thousandths.
-fn thousandths(digits: &str) -> Option<u32> {
+pub(super) fn thousandths(digits: &str) -> Option<u32> {
     let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
     let plain = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
     if whole.is_empty() && fraction.is_empty()

@@ -24,6 +24,10 @@ pub(crate) const HASH_TYPE: SnowflakeType = SnowflakeType::Number {
 pub(crate) const HASH_MODULUS: &str = "18446744073709551616";
 /// MODE, the most frequent value.
 pub const MODE_RULE: &str = "rule.mode";
+pub(crate) const DIGEST_RULE: &str = "rule.approx_percentile";
+pub(crate) const DIGEST: &str = "APPROX_PERCENTILE";
+pub(crate) const DIGEST_ESTIMATE: &str = "APPROX_PERCENTILE_ESTIMATE";
+pub(crate) const DIGEST_ACCUMULATE: &str = "APPROX_PERCENTILE_ACCUMULATE";
 pub(crate) const TOP_K_RULE: &str = "rule.top_k";
 pub(crate) const TOP_K: &str = "APPROX_TOP_K";
 pub(crate) const TOP_K_ESTIMATE: &str = "APPROX_TOP_K_ESTIMATE";
@@ -32,7 +36,9 @@ pub(crate) const TOP_K_ACCUMULATE: &str = "APPROX_TOP_K_ACCUMULATE";
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
 /// The aggregates the parser keeps as named calls that convert.
 pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
+    DIGEST,
     TOP_K,
+    DIGEST_ESTIMATE,
     TOP_K_ESTIMATE,
     ANY_VALUE_NAME,
     "COUNT_IF",
@@ -97,6 +103,7 @@ pub const VOLATILE_SUBQUERY_IN_LAMBDA: &str = "a subquery calling a function who
 pub const DISTINCT_WINDOW_AGGREGATE: &str = "count";
 /// The named aggregates that convert over a window.
 pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
+    DIGEST,
     TOP_K,
     "COUNT_IF",
     "BOOLOR_AGG",
@@ -110,6 +117,7 @@ pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
 ];
 /// Window aggregates Snowflake accepts only over an unordered window.
 pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
+    DIGEST,
     TOP_K,
     "BOOLOR_AGG",
     "BOOLAND_AGG",
@@ -1743,3 +1751,24 @@ pub const VARIANT_ORDER_KEY: &str = "rule.variant_order_key";
 pub(crate) const UNALIASED_QUOTED_KINDS: &[&str] = &["j_s_o_n_extract", "literal", "subscript"];
 /// The most digits of a whole NUMBER put into a VARIANT unchecked, as JSON reads it as one integer.
 pub const WHOLE_JSON_DIGITS: u8 = 18;
+pub(crate) const NAMED_AGGREGATES_CONSTRUCTS: &[&str] = &[
+    "fn:ANY_VALUE",
+    "fn:COUNT_IF",
+    "fn:BOOLOR_AGG",
+    "fn:BOOLAND_AGG",
+    "fn:BOOLXOR_AGG",
+    "fn:BITAND_AGG",
+    "fn:BITOR_AGG",
+    "fn:BITXOR_AGG",
+    "fn:OBJECT_AGG",
+];
+pub(crate) const DIGEST_CONSTRUCTS: &[&str] = &[
+    "fn:APPROX_PERCENTILE",
+    "fn:APPROX_PERCENTILE_ACCUMULATE",
+    "fn:APPROX_PERCENTILE_ESTIMATE",
+];
+pub(crate) const TOP_K_CONSTRUCTS: &[&str] = &[
+    "fn:APPROX_TOP_K",
+    "fn:APPROX_TOP_K_ACCUMULATE",
+    "fn:APPROX_TOP_K_ESTIMATE",
+];

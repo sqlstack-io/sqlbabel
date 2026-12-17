@@ -1,4 +1,4 @@
-//! Space-Saving has exact counts while every distinct value fits in the counters.
+//! Sketch estimates restricted to inputs that need no eviction or compression.
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
@@ -7,13 +7,14 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
-use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
     function_construct, integer_literal, list, node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    TOP_K, TOP_K_ACCUMULATE, TOP_K_ESTIMATE, TOP_K_RULE,
+    DIGEST_ACCUMULATE, DIGEST_ESTIMATE, DIGEST_RULE, TOP_K, TOP_K_ACCUMULATE, TOP_K_ESTIMATE,
+    TOP_K_RULE,
 };
 
 const RECORDED_CAPACITY: u64 = 4;
@@ -35,7 +36,73 @@ fn frequencies(value: &str, over: &str, k: u64, capacity: u64) -> String {
     )
 }
 
-pub(super) fn estimate(
+fn accumulated<'a>(input: &'a Value, name: &str, site: Site<'_>) -> Result<&'a [Value], Refusal> {
+    let construct = function_construct(name);
+    let refuse = || outside_conditions(construct.clone(), format!("expected a direct {name} call"));
+    let Some(("aggregate_function", call)) = node_kind(input) else {
+        return Err(refuse());
+    };
+    if call_name(call) != name
+        || site.context.schema.functions.contains_key(name)
+        || site.context.options.overrides.contains_key(name)
+    {
+        return Err(refuse());
+    }
+    let call = payload_object(call, &construct)?;
+    require_understood(call, &["name", "args"], &construct)?;
+    Ok(list(call, "args"))
+}
+
+pub(super) fn percentile(
+    name: &str,
+    args: &[Value],
+    site: Site<'_>,
+    over: &str,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(DIGEST_RULE);
+    let refuse = || {
+        outside_conditions(
+            function_construct(name),
+            "expected a whole number or FLOAT and a literal median fraction of 0.5".to_owned(),
+        )
+    };
+    let [input, fraction] = args else {
+        return Err(refuse());
+    };
+    if !matches!(convert_expression(fraction, site)?.literal, Some(Literal::Number(digits)) if super::ordered_aggregates::thousandths(&digits) == Some(500))
+    {
+        return Err(refuse());
+    }
+    let input = if name == DIGEST_ESTIMATE {
+        let [value] = accumulated(input, DIGEST_ACCUMULATE, site)? else {
+            return Err(refuse());
+        };
+        value
+    } else {
+        input
+    };
+    let value = convert_expression(input, site)?;
+    if !matches!(
+        value.data_type,
+        SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Float
+    ) {
+        return Err(refuse());
+    }
+    let overflow = raised("Percentile exceeds six uncompressed observations");
+    let inexact = raised("Percentile requires exactly representable quarter steps within 2^50");
+    Ok(Emitted::new(
+        format!(
+            "list_transform([list_filter(list(CAST({} AS DOUBLE)){over}, lambda x: x IS NOT NULL)], \
+         lambda xs: CASE WHEN len(xs) > 6 THEN {overflow} \
+         WHEN list_bool_or(list_transform(xs, lambda x: abs(x) > 1125899906842624 OR x * 4 <> trunc(x * 4))) THEN {inexact} \
+         ELSE list_median(xs) END)[1]",
+            value.sql
+        ),
+        SnowflakeType::Float,
+    ))
+}
+
+pub(super) fn top_k(
     name: &str,
     args: &[Value],
     site: Site<'_>,
@@ -56,23 +123,7 @@ pub(super) fn estimate(
         _ => return Err(refuse()),
     };
     let (input, counters) = if name == TOP_K_ESTIMATE {
-        let Some(("aggregate_function", call)) = node_kind(input) else {
-            return Err(refuse());
-        };
-        if call_name(call) != TOP_K_ACCUMULATE
-            || site.context.schema.functions.contains_key(TOP_K_ACCUMULATE)
-            || site
-                .context
-                .options
-                .overrides
-                .contains_key(TOP_K_ACCUMULATE)
-        {
-            return Err(refuse());
-        }
-        let construct = function_construct(TOP_K_ACCUMULATE);
-        let call = payload_object(call, &construct)?;
-        require_understood(call, &["name", "args"], &construct)?;
-        match list(call, "args") {
+        match accumulated(input, TOP_K_ACCUMULATE, site)? {
             [value, n] => (value, Some(n)),
             _ => return Err(refuse()),
         }

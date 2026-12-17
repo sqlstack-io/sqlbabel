@@ -206,6 +206,37 @@ fn given_a_tuple_in_against_a_subquery_when_converting_then_it_is_refused() {
 }
 
 #[test]
+fn given_a_percentile_when_outside_small_exact_midpoints_then_raise() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "repeats still contribute to the sample size",
+            sql: "SELECT APPROX_PERCENTILE(column1,0.5) AS r FROM VALUES (1),(2),(3),(4),(5),(6),(6)",
+            expected_mention: "six uncompressed observations",
+        },
+        RunErrorTestCase {
+            description: "a window cannot silently round a wide integer",
+            sql: "SELECT APPROX_PERCENTILE(9007199254740993,0.5) OVER () AS r",
+            expected_mention: "quarter steps",
+        },
+        RunErrorTestCase {
+            description: "a fractional observation outside the exact grid",
+            sql: "SELECT APPROX_PERCENTILE_ESTIMATE(APPROX_PERCENTILE_ACCUMULATE(0.1::FLOAT),0.5) AS r",
+            expected_mention: "quarter steps",
+        },
+    ];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|message| message.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_narrow_whole_number_when_reading_a_top_k_key_then_it_is_an_integer() {
     let test_cases = [ChainValueTestCase {
         description: "a narrow decimal key retains its integer tag in the result array",

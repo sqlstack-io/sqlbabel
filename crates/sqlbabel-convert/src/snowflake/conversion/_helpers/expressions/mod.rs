@@ -36,7 +36,7 @@ pub(crate) mod temporal_functions;
 pub(crate) mod text_functions;
 pub(crate) mod text_scalars;
 pub(crate) mod text_search;
-pub(crate) mod top_k;
+pub(crate) mod sketches;
 pub(crate) mod variants;
 pub(crate) mod windows;
 pub(crate) mod xml;
