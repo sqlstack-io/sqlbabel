@@ -218,6 +218,36 @@ pub const INVALID_GEOMETRY: SnowflakeCode = SnowflakeCode {
     errno: 100_256,
     sqlstate: "P0000",
 };
+/// ST_X needs a point.
+pub const INVALID_X_ARGUMENT: SnowflakeCode = SnowflakeCode {
+    errno: 100_281,
+    sqlstate: "P0000",
+};
+/// ST_Y needs a point.
+pub const INVALID_Y_ARGUMENT: SnowflakeCode = SnowflakeCode {
+    errno: 100_282,
+    sqlstate: "P0000",
+};
+/// ST_AZIMUTH requires two points.
+pub const INVALID_AZIMUTH_ARGUMENT: SnowflakeCode = SnowflakeCode {
+    errno: 100_344,
+    sqlstate: "P0000",
+};
+/// The requested H3 hierarchy level is out of range for the cell.
+pub const INVALID_H3_RESOLUTION: SnowflakeCode = SnowflakeCode {
+    errno: 100_415,
+    sqlstate: "P0000",
+};
+/// Line vertex access requires a line string.
+pub const NOT_A_LINE: SnowflakeCode = SnowflakeCode {
+    errno: 100_401,
+    sqlstate: "P0000",
+};
+/// A line vertex index lies outside the line.
+pub const POINT_INDEX_OUT_OF_RANGE: SnowflakeCode = SnowflakeCode {
+    errno: 100_402,
+    sqlstate: "P0000",
+};
 /// A planar operation requires a common spatial reference.
 pub const INCOMPATIBLE_SRID: SnowflakeCode = SnowflakeCode {
     errno: 100_388,
@@ -306,6 +336,12 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_WKB, ErrorKind::InvalidArgument),
     (INVALID_GEOMETRY, ErrorKind::InvalidArgument),
     (INCOMPATIBLE_SRID, ErrorKind::InvalidArgument),
+    (INVALID_H3_RESOLUTION, ErrorKind::InvalidArgument),
+    (NOT_A_LINE, ErrorKind::InvalidArgument),
+    (INVALID_AZIMUTH_ARGUMENT, ErrorKind::InvalidArgument),
+    (INVALID_X_ARGUMENT, ErrorKind::InvalidArgument),
+    (INVALID_Y_ARGUMENT, ErrorKind::InvalidArgument),
+    (POINT_INDEX_OUT_OF_RANGE, ErrorKind::InvalidArgument),
     (UNEQUAL_BINARY_LENGTHS, ErrorKind::InvalidArgument),
     (BASE64_DECODE_FAILED, ErrorKind::InvalidArgument),
     (FLATTEN_ELEMENT_NOT_ARRAY, ErrorKind::InvalidArgument),
@@ -532,3 +568,29 @@ pub const VARIANT_CAST_FAILURES: &[FailureMode] = &[
         snowflake: &[STRING_TOO_LONG],
     },
 ];
+/// Invalid H3 target level or a cell outside signed integer range.
+pub const H3_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::InvalidArgument,
+        snowflake: &[INVALID_H3_RESOLUTION],
+    },
+    FailureMode {
+        kind: ErrorKind::NumericOverflow,
+        snowflake: &[NUMBER_OUT_OF_RANGE],
+    },
+];
+/// Spatial readers reject incompatible shapes, references and indices.
+pub const GEOMETRY_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::InvalidArgument,
+    snowflake: &[
+        INVALID_WKT,
+        INVALID_WKB,
+        INVALID_GEOMETRY,
+        INCOMPATIBLE_SRID,
+        NOT_A_LINE,
+        INVALID_AZIMUTH_ARGUMENT,
+        INVALID_X_ARGUMENT,
+        INVALID_Y_ARGUMENT,
+        POINT_INDEX_OUT_OF_RANGE,
+    ],
+}];

@@ -321,7 +321,11 @@ pub(crate) fn order_and_limit(
     }
     if let Some(value) = query.get("offset").filter(|value| !value.is_null()) {
         let _rule = site.context.log.rule(LIMIT);
-        let count = value.get("this").and_then(integer_literal).ok_or_else(|| {
+        let offset = value.get("this").unwrap_or(value);
+        if offset.get("null").is_some() {
+            return Ok(sql);
+        }
+        let count = integer_literal(offset).ok_or_else(|| {
             outside_conditions(
                 node_construct("offset"),
                 "OFFSET must be an integer literal".to_owned(),
@@ -360,12 +364,13 @@ fn row_limit(query: &Payload, site: Site<'_>) -> Result<Option<u64>, Refusal> {
         "fetch" => "count",
         _ => "this",
     };
-    let count = object
-        .get(count_field)
-        .and_then(integer_literal)
-        .ok_or_else(|| {
-            outside_conditions(construct, format!("{keyword} must be an integer literal"))
-        })?;
+    let value = object.get(count_field).unwrap_or(&query[clause]);
+    if matches!(clause, "limit") && value.get("null").is_some() {
+        return Ok(None);
+    }
+    let count = integer_literal(value).ok_or_else(|| {
+        outside_conditions(construct, format!("{keyword} must be an integer literal"))
+    })?;
     Ok(Some(count))
 }
 

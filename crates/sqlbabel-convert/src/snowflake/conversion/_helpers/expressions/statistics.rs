@@ -44,9 +44,14 @@ const SQUARED_PARAMETER: &str = "__sqlbabel_squared";
 /// The type name statistics cast NUMBER and text arguments to.
 const FLOAT_TYPE_NAME: &str = "FLOAT";
 
+/// Regression aggregates accept only whole groups or unordered partitions.
+pub(crate) fn is_regression(name: &str) -> bool {
+    matches!(name, REGR_COUNT | "REGR_AVGX" | "REGR_AVGY")
+}
+
 /// Whether `name` is a statistical aggregate converted here.
 pub(crate) fn is_statistic(name: &str) -> bool {
-    name == REGR_COUNT
+    is_regression(name)
         || VARIANCE_AGGREGATES
             .iter()
             .any(|(known, _, _)| *known == name)
@@ -116,6 +121,21 @@ pub(crate) fn statistic(
             Ok(Emitted::new(
                 cast(&sql, data_type, log).map_err(refuse)?,
                 data_type,
+            ))
+        }
+        (_, _, [y, x]) if is_regression(name) && !distinct && numeric(x) && numeric(y) => {
+            let _rule = context.log.rule(REGRESSION_PAIR);
+            diverge(context, FLOAT_SUM_ORDER, construct)?;
+            let (value, partner) = match name {
+                "REGR_AVGX" => (x, y),
+                _ => (y, x),
+            };
+            let value = as_float(value, (construct, context))?;
+            let paired = format!("CASE WHEN {} IS NOT NULL THEN {value} END", partner.sql);
+            let sum = exact_float_sum(&paired, "", over, context.log);
+            Ok(Emitted::new(
+                format!("({sum} / count({paired}){over})"),
+                SnowflakeType::Float,
             ))
         }
         (Some((_, population, root)), _, [value]) => {

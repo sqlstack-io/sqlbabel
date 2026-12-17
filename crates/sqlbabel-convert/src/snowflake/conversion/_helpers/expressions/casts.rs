@@ -72,12 +72,12 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::constants::{
     CAST_BOOLEAN, CAST_NUMERIC, CAST_PARSED_TEXT, CAST_SAME_TYPE, CAST_TEMPORAL, CAST_TEXT_LITERAL,
-    CAST_TEXT_TIME, CAST_TEXT_TIMESTAMP, CAST_TO_TEXT, CAST_UTC_ZONED, FLOAT_SCALE_FACET,
-    FLOAT_TO_DOUBLE, GROUPED_NUMBER, GROUPED_NUMBER_MASK, KEEP_NULL_CONSTRUCTOR, KIND_CAST_TARGETS,
-    MICROSECOND_DIGITS, OBJECT_CONSTRUCTOR, OBJECT_TYPE_NAME, TARGET_FACET, TEXT_TYPE_PAIR,
-    TEXT_TYPE_SPELLINGS, TIME_CAST, TIMESTAMP_TIME_RULE, TO_BOOLEAN_RULE, TO_DOUBLE_PAIR,
-    TO_NUMBER_PAIR, TO_VARCHAR_PAIR, TO_VARIANT_RULE, VARIANT_CAST, VARIANT_KIND_CAST,
-    VARIANT_NAME, VARIANT_TEXT_FUNCTION, VARIANT_TO_VARCHAR,
+    CAST_TEXT_TIME, CAST_TEXT_TIMESTAMP, CAST_TO_TEXT, CAST_UTC_ZONED, CURRENCY_NUMBER_MASK,
+    FLOAT_SCALE_FACET, FLOAT_TO_DOUBLE, GROUPED_NUMBER, GROUPED_NUMBER_MASK, KEEP_NULL_CONSTRUCTOR,
+    KIND_CAST_TARGETS, MICROSECOND_DIGITS, OBJECT_CONSTRUCTOR, OBJECT_TYPE_NAME, TARGET_FACET,
+    TEXT_TYPE_PAIR, TEXT_TYPE_SPELLINGS, TIME_CAST, TIMESTAMP_TIME_RULE, TO_BOOLEAN_RULE,
+    TO_DOUBLE_PAIR, TO_NUMBER_PAIR, TO_VARCHAR_PAIR, TO_VARIANT_RULE, VARIANT_CAST,
+    VARIANT_KIND_CAST, VARIANT_NAME, VARIANT_TEXT_FUNCTION, VARIANT_TO_VARCHAR,
 };
 use crate::snowflake::text_formats::constants::NTZ_OUTPUT_PATTERN;
 use sqlbabel_policy::policy::constants::{
@@ -665,16 +665,13 @@ pub(crate) fn to_number_call(
     let operand = convert_expression(value, site)?;
     let trying = name.starts_with("TRY_");
     if let Some(mask) = format {
-        if trying {
-            return Err(refuse(format!(
-                "{name} with a format cannot distinguish unrecorded spellings from invalid input"
-            )));
-        }
         let log = site.context.log;
         let _rule = log.rule(GROUPED_NUMBER);
-        if mask != GROUPED_NUMBER_MASK {
-            return Err(refuse(format!("{name} with an unsupported number format")));
-        }
+        let (pattern, digits) = match (trying, mask.as_str()) {
+            (false, GROUPED_NUMBER_MASK) => ("[0-9],[0-9]{3}[.][0-9]", "s"),
+            (true, CURRENCY_NUMBER_MASK) => ("[$][0-9],[0-9]{3}[.][0-9]{2}", "substr(s, 2)"),
+            _ => return Err(refuse(format!("{name} with an unsupported number format"))),
+        };
         if !matches!(
             operand.data_type,
             SnowflakeType::Varchar | SnowflakeType::Null
@@ -685,7 +682,7 @@ pub(crate) fn to_number_call(
         }
         let outside = raised("Number text outside the recorded grouped format");
         let normalized = format!(
-            "list_transform([{}], lambda s: CASE WHEN s IS NULL THEN NULL WHEN regexp_full_match(s, '[0-9],[0-9]{{3}}[.][0-9]') THEN replace(s, ',', '') ELSE CAST({outside} AS VARCHAR) END)[1]",
+            "list_transform([{}], lambda s: CASE WHEN s IS NULL THEN NULL WHEN regexp_full_match(s, '{pattern}') THEN replace({digits}, ',', '') ELSE CAST({outside} AS VARCHAR) END)[1]",
             operand.sql
         );
         let sql = text_to_number(
