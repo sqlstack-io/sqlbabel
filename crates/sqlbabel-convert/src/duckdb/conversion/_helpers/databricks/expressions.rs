@@ -5,9 +5,14 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
+use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::functions::call;
+use crate::duckdb::conversion::_helpers::databricks::json::json_call;
+use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
+use crate::duckdb::conversion::_helpers::databricks::math::math_call;
+use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
 use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type};
@@ -30,7 +35,11 @@ use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 pub(super) fn name(node: &Value) -> Result<String, Refusal> {
     let name = identifier(node)?;
-    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+    if name.trim().is_empty()
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b' '))
+    {
         return Err(outside(
             "identifier",
             "only simple identifier names are supported".to_owned(),
@@ -42,11 +51,44 @@ pub(super) fn name(node: &Value) -> Result<String, Refusal> {
 pub(super) fn column(node: &Value, columns: &Columns) -> Result<(String, DuckdbType), Refusal> {
     let fields = understood(node, "column", &["name"])?;
     let wanted = name(field(fields, "name"))?;
+    lookup(&wanted, columns)
+}
+
+fn lookup(wanted: &str, columns: &Columns) -> Result<(String, DuckdbType), Refusal> {
     columns
         .iter()
-        .find(|(candidate, _)| candidate.eq_ignore_ascii_case(&wanted))
+        .find(|(candidate, _)| candidate.eq_ignore_ascii_case(wanted))
         .cloned()
         .ok_or_else(|| unresolved_node("column", format!("no input column named {wanted}")))
+}
+
+fn input_column(payload: &Value, columns: &Input) -> Result<(String, DuckdbType), Refusal> {
+    let fields = understood(payload, "column", &["name", "table"])?;
+    let prefix = if field(fields, "table").is_null() {
+        String::new()
+    } else {
+        let table = name(field(fields, "table"))?;
+        if !columns
+            .relation
+            .as_ref()
+            .is_some_and(|(_, visible)| visible.eq_ignore_ascii_case(&table))
+            && !columns
+                .outer
+                .as_ref()
+                .is_some_and(|outer| outer.eq_ignore_ascii_case(&table))
+        {
+            return Err(unresolved_node("column", format!("no input named {table}")));
+        }
+        format!("`{table}`.")
+    };
+    let (name, ty) = lookup(&name(field(fields, "name"))?, &columns.columns)?;
+    if columns.infinite.contains(&name) {
+        return Err(outside(
+            "column",
+            "Databricks cannot represent an infinite date or timestamp".to_owned(),
+        ));
+    }
+    Ok((format!("{prefix}`{name}`"), ty))
 }
 
 pub(super) fn expression(
@@ -58,18 +100,29 @@ pub(super) fn expression(
         .ok_or_else(|| refused("expression", "expected one expression".to_owned()))?;
     let emit = |item: &Value| expression(item, columns, log);
     match kind {
-        "column" => {
-            let (name, ty) = column(payload, &columns.columns)?;
-            if columns.infinite.contains(&name) {
-                return Err(outside(
-                    "column",
-                    "Databricks cannot represent an infinite date or timestamp".to_owned(),
-                ));
-            }
-            Ok((format!("`{name}`"), ty))
-        }
+        "column" => input_column(payload, columns),
+        "exists" | "subquery" | "all" | "any" => subquery(kind, payload, columns, log),
         "extract" => extract(payload, columns, log),
         CASE_KIND => case(payload, columns, log),
+        "j_s_o_n_extract" | "operator"
+            if matches!(kind, "j_s_o_n_extract")
+                || matches!(payload["operator"]["var"]["this"].as_str(), Some("->>")) =>
+        {
+            let (name, keys): (&str, &[_]) = match kind {
+                "operator" => ("json_extract_string", &["this", "expression", "operator"]),
+                _ => ("json_extract", &["this", "expression"]),
+            };
+            let fields = understood(payload, kind, keys)?;
+            json_call(
+                name,
+                (
+                    field(fields, "this"),
+                    std::slice::from_ref(field(fields, "expression")),
+                ),
+                columns,
+                log,
+            )
+        }
         "operator" if matches!(payload["operator"]["var"]["this"].as_str(), Some("//")) => {
             let fields = understood(payload, kind, &["this", "operator", "expression"])?;
             arithmetic(
@@ -81,6 +134,17 @@ pub(super) fn expression(
         }
         "operator" if !matches!(payload["operator"]["var"]["this"].as_str(), Some("^@")) => {
             let fields = understood(payload, kind, &["this", "operator", "expression"])?;
+            if matches!(
+                field(fields, "operator")["var"]["this"].as_str(),
+                Some("^" | "**")
+            ) {
+                return math_call(
+                    "pow",
+                    (field(fields, "this"), Some(field(fields, "expression"))),
+                    columns,
+                    log,
+                );
+            }
             list_operator(
                 field(fields, "operator")["var"]["this"]
                     .as_str()
@@ -91,6 +155,7 @@ pub(super) fn expression(
             )
         }
         "array_slice" | "operator" | "like" | "glob" => text_operator(kind, payload, columns, log),
+        "comprehension" => comprehension(payload, columns, log),
         "array" => array(payload, None, columns, log),
         "subscript" => subscript(payload, columns, log),
         "interval" => {
@@ -193,8 +258,8 @@ pub(super) fn expression(
             let logic = matches!(kind, "and" | "or");
             let _rule = log.rule(if logic { LOGIC_RULE } else { COMPARISON_RULE });
             let fields = understood(payload, kind, &["left", "right"])?;
-            let (left, a) = emit(field(fields, "left"))?;
-            let (right, b) = emit(field(fields, "right"))?;
+            let (left, a) = clocks::operand(field(fields, "left"), columns, log)?;
+            let (right, b) = clocks::operand(field(fields, "right"), columns, log)?;
             if logic && (a != DuckdbType::Boolean || b != DuckdbType::Boolean) {
                 return Err(outside(
                     kind,
@@ -279,6 +344,22 @@ fn cast(
         failure
     })?;
     let value = field(cast, "this");
+    if target == DuckdbType::Json {
+        let (sql, source) = expression(value, columns, log)?;
+        if source == DuckdbType::Null {
+            return Ok(("CAST(NULL AS STRING)".to_owned(), target));
+        }
+        if source == DuckdbType::Varchar
+            && let Some(text) = value["literal"]["value"].as_str()
+            && let Ok(_) = serde_json::from_str::<Value>(text)
+        {
+            return Ok((sql, target));
+        }
+        return Err(outside(
+            "cast",
+            "expected a validated JSON literal".to_owned(),
+        ));
+    }
     if let Some(items) = value.get("array")
         && matches!(target, DuckdbType::List(_) | DuckdbType::Array { .. })
     {
@@ -286,8 +367,12 @@ fn cast(
     }
     if let Some(literal) = value.get("literal") {
         let fields = understood(literal, "literal", &["literal_type", "value"])?;
-        if field(fields, "literal_type").as_str() == Some("string")
-            && let Some(text) = field(fields, "value").as_str()
+        let kind = field(fields, "literal_type").as_str();
+        if let Some(text) = field(fields, "value").as_str()
+            && (kind == Some("string")
+                || (target == DuckdbType::Double
+                    && kind == Some("number")
+                    && text.contains(['e', 'E'])))
             && let Some(sql) = typed_text(text, target)
         {
             return Ok((sql, target));

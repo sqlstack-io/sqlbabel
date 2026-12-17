@@ -414,22 +414,6 @@ reason = "translation/expressions/prepared-statements.positional-parameter.hand.
 hash = "271400ef89e1c1e46e96c58d6ae8a6aab1a9df6a7a79a587d08524588c013066"
 reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
 
-[limits."dd.expressions.struct.row.t001"]
-hash = "b33421a351d9a919ee208ef1bfd2e45cd136b5f932c4c536baccfe16a605236c"
-reason = "translation/expressions/struct.row.toml#t001_types: missing rule: no Databricks rule for these arguments to row"
-
-[limits."dd.expressions.struct.row.t002"]
-hash = "d3765531315512ee58afe9efd376625c61912abb83799453792da2ece6011a2b"
-reason = "translation/expressions/struct.row.toml#t002_null: missing rule: no Databricks rule for these arguments to row"
-
-[limits."dd.expressions.struct.row.t003"]
-hash = "bde0e7c3c36ac7a218daa828ff876ec1fb600bd4d3de11a35c6f1c2e7dd7f2e8"
-reason = "translation/expressions/struct.row.toml#t003_null: missing rule: no Databricks rule for these arguments to row"
-
-[limits."dd.expressions.struct.row.t004"]
-hash = "1ad7a9e46d2bc72210a7cef9c462a2a85378aeedd9c7beff18c6d1089c0cc9a2"
-reason = "translation/expressions/struct.row.toml#t006_literal: missing rule: no Databricks rule for these arguments to row"
-
 [limits."dd.expressions.union.op-dot.o001"]
 syntax_case = "dd.expressions.union.op-dot.k5c806a9ab184"
 hash = "5c806a9ab184f6ce0dd24852578d88679a9e11c4e99e146e9e6e5865f9fe3c0d"
@@ -1353,6 +1337,10 @@ reason = "translation/query/unpivot.unpivot-pivot-longer-on.hand.toml#h002: miss
 syntax_case = "dd.query.with.data-modifying.kf21232dedee2"
 hash = "f21232dedee2af0ca669248f1b8e897700af810293d3577a9fc7df5c0ee5ffd4"
 reason = "dd.query.with.data-modifying: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.query.window.t001"]
+hash = "560aa9f5f9914b95bf80c64e97037e5c75b6e40c1f74c30f74413cd146e8396a"
+reason = "translation/query/window.toml#t001_types: missing rule: no Databricks window rule for SUM"
 
 [limits."dd.query.with.table-statement.t001"]
 hash = "21fc05b4676207a2e1e3473e734c9499445eab43dec9176664015b09ffaf5e0b"

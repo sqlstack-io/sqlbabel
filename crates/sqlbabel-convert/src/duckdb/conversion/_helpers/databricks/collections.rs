@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, expression};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, list_call};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, outside, refused_function, understood,
@@ -13,6 +14,68 @@ use crate::duckdb::conversion::constants::LIST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 type Scalar = (String, DuckdbType);
+
+/// DuckDB's hash-table traversal order is visible unless the consumer sorts or counts the set.
+pub(super) fn set_consumer(
+    outer: &str,
+    inner: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let count = match outer {
+        "length" | "len" | "array_length" | "list_count" => true,
+        "list_sort" | "list_reverse_sort" => false,
+        _ => return Ok(None),
+    };
+    let (op, args) = scalar(inner)?;
+    let (left, right) = match (op.as_str(), args) {
+        ("list_distinct" | "array_distinct", [items]) => (items, None),
+        ("list_intersect" | "array_intersect", [items, other]) => (items, Some(other)),
+        _ => return Ok(None),
+    };
+    let _rule = log.rule(LIST_RULE);
+    let (sql, ty) = expression(left, input, log)?;
+    if !matches!(ty, DuckdbType::List(_)) {
+        return Err(outside(outer, "expected a list".to_owned()));
+    }
+    let other = if let Some(other) = right {
+        let (rhs, right_ty) = expression(other, input, log)?;
+        if ty != right_ty {
+            return Err(outside(outer, "expected equal list types".to_owned()));
+        }
+        Some(format!("COALESCE(ARRAY_COMPACT({rhs}), ARRAY())"))
+    } else {
+        None
+    };
+    let set = if element_type(ty)? == DuckdbType::Double {
+        double_set(&sql, other.as_deref())
+    } else if let Some(other) = other {
+        format!("ARRAY_INTERSECT(ARRAY_COMPACT({sql}), {other})")
+    } else {
+        format!("ARRAY_DISTINCT(ARRAY_COMPACT({sql}))")
+    };
+    Ok(Some(if count {
+        (
+            format!("CAST(ARRAY_SIZE({set}) AS BIGINT)"),
+            DuckdbType::BIGINT,
+        )
+    } else {
+        (sorted(outer, &set, &[])?, ty)
+    }))
+}
+
+/// Compare zeros as equal, retaining the first left-hand representative and its sign.
+fn double_set(sql: &str, other: Option<&str>) -> String {
+    let values = match other {
+        None => format!("ARRAY_COMPACT({sql})"),
+        Some(rhs) => format!(
+            "GET(TRANSFORM(ARRAY(NAMED_STRUCT('xs', ARRAY_COMPACT({sql}), 'ys', {rhs})), p -> FILTER(p.xs, v -> ARRAY_CONTAINS(p.ys, v))), 0)"
+        ),
+    };
+    format!(
+        "AGGREGATE({values}, CAST(ARRAY() AS ARRAY<DOUBLE>), (seen, v) -> IF(ARRAY_CONTAINS(seen, v), seen, ARRAY_APPEND(seen, v)))"
+    )
+}
 
 pub(super) fn list_operator(
     op: &str,
@@ -68,6 +131,55 @@ fn sorted(name: &str, sql: &str, args: &[Scalar]) -> Result<String, Refusal> {
     }
 }
 
+/// SEQUENCE is inclusive and rejects a step pointing away from its endpoint.
+fn series(name: &str, args: &[Scalar]) -> Result<Scalar, Refusal> {
+    let invalid = || {
+        outside(
+            name,
+            "expected one to three signed integer arguments".to_owned(),
+        )
+    };
+    if !args
+        .iter()
+        .all(|(_, ty)| matches!(ty, DuckdbType::Signed { .. }))
+    {
+        return Err(invalid());
+    }
+    let (start, end, step) = match args {
+        [(end, _)] => ("0L", end.as_str(), "1L"),
+        [(start, _), (end, _)] => (start.as_str(), end.as_str(), "1L"),
+        [(start, _), (end, _), (step, DuckdbType::INTEGER)] => {
+            (start.as_str(), end.as_str(), step.as_str())
+        }
+        _ => return Err(invalid()),
+    };
+    let (up, down, last) = if matches!(name, "range") {
+        (
+            "<",
+            ">",
+            format!("CAST({end} AS BIGINT) - IF({step} > 0, 1L, -1L)"),
+        )
+    } else {
+        ("<=", ">=", format!("CAST({end} AS BIGINT)"))
+    };
+    let sql = format!(
+        "CASE WHEN {start} IS NULL OR {end} IS NULL OR {step} IS NULL THEN NULL WHEN ({step} > 0 AND {start} {up} {end}) OR ({step} < 0 AND {start} {down} {end}) THEN SEQUENCE(CAST({start} AS BIGINT), {last}, CAST({step} AS BIGINT)) ELSE ARRAY() END"
+    );
+    Ok((sql, DuckdbType::list_of(DuckdbType::BIGINT)))
+}
+
+/// Keep the inputs outside the lambdas so a column named like a parameter cannot be captured.
+fn select(sql: &str, other: &str, mask: bool) -> String {
+    let selected = if mask {
+        "TRANSFORM(FILTER(ZIP_WITH(p.items, p.indices, (v, keep) -> NAMED_STRUCT('v', v, 'keep', keep)), x -> x.keep), x -> x.v)"
+    } else {
+        "TRANSFORM(p.indices, i -> IF(i > 0, GET(p.items, i - 1), NULL))"
+    };
+    format!(
+        "GET(TRANSFORM(ARRAY(NAMED_STRUCT('items', {sql}, 'indices', {other})), p -> CASE WHEN p.items IS NULL OR p.indices IS NULL THEN NULL WHEN EXISTS(p.indices, i -> i IS NULL) THEN RAISE_ERROR('NULL list index') ELSE {selected} END), 0)"
+    )
+}
+
 pub(super) fn collection_call(
     name: &str,
     args: &[Scalar],
@@ -78,6 +190,10 @@ pub(super) fn collection_call(
     let Some((first, ty)) = args.first() else {
         return Ok(None);
     };
+    if matches!(name, "range" | "generate_series") {
+        let _rule = log.rule(LIST_RULE);
+        return series(name, args).map(Some);
+    }
     if matches!(name, "list_value" | "list_pack" | "unpivot_list")
         && args.iter().all(|(_, t)| t == ty || *t == Null)
         && !matches!(ty, List(_) | Null)
@@ -100,6 +216,12 @@ pub(super) fn collection_call(
     let element = element_type(ty)?;
     let _rule = log.rule(LIST_RULE);
     let body = match (name, rest) {
+        ("list_select", [(indices, List(t))]) if t.get() == DuckdbType::INTEGER => {
+            select(sql, indices, false)
+        }
+        ("list_where", [(mask, List(t))]) if t.get() == DuckdbType::Boolean => {
+            select(sql, mask, true)
+        }
         ("list_reverse" | "array_reverse", []) => format!("REVERSE({sql})"),
         ("array_pop_back", []) => format!("SLICE({sql}, 1, GREATEST(0, ARRAY_SIZE({sql}) - 1))"),
         ("array_pop_front", []) => format!("SLICE({sql}, 2, ARRAY_SIZE({sql}))"),
