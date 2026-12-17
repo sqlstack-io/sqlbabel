@@ -4,15 +4,16 @@ use crate::snowflake::catalogue::models::NotExpressibleDeclaration;
 use sqlbabel_diagnostics::failures::constants::{
     ARGUMENT_OUT_OF_RANGE, BASE64_DECODE_FAILED, BOOLEAN_NOT_RECOGNIZED, CHARACTER_CODE_FAILURES,
     DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO, DIVISION_FAILURES,
-    FLATTEN_FAILURES, HEX_DECODE_FAILED, HEX_DECODE_FAILURES, INCOMPATIBLE_SRID, INVALID_BUCKET,
-    INVALID_GEOMETRY, INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD, INVALID_POWER,
-    INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY, INVALID_WKB, INVALID_WKT,
-    INVALID_X_ARGUMENT, INVALID_Y_ARGUMENT, JSON_NOT_PARSED, KEY_EXISTS_FAILURES,
-    LOGARITHM_FAILURES, NOT_A_LINE, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES,
-    NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS,
-    POINT_INDEX_OUT_OF_RANGE, RANGE_STEP_FAILURES, REGEXP_PARAMETER_FAILURES, STRING_TOO_LONG,
-    STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
-    UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
+    FLATTEN_FAILURES, HEX_DECODE_FAILED, HEX_DECODE_FAILURES, INCOMPATIBLE_SRID,
+    INVALID_AZIMUTH_ARGUMENT, INVALID_BUCKET, INVALID_GEOMETRY, INVALID_IP,
+    INVALID_PARAMETER_VALUE, INVALID_PERIOD, INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES,
+    INVALID_WEEKDAY, INVALID_WKB, INVALID_WKT, INVALID_X_ARGUMENT, INVALID_Y_ARGUMENT,
+    JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_A_LINE, NOT_AN_ARRAY_ARGUMENT,
+    NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE,
+    OBJECT_KEY_EXISTS, POINT_INDEX_OUT_OF_RANGE, RANGE_STEP_FAILURES, REGEXP_PARAMETER_FAILURES,
+    STRING_TOO_LONG, STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH,
+    TIMESTAMP_NOT_RECOGNIZED, UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST,
+    ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
@@ -664,7 +665,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_TYPE_NAME,
         constructs: &["fn:TYPEOF"],
-        conditions: "A VARIANT: INTEGER, DECIMAL, VARCHAR, BOOLEAN, OBJECT, ARRAY or NULL_VALUE. A proven uniform string leaf kind yields DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ instead of VARCHAR. An immediate TO_VARIANT read of a projected explicit clock returns TIMESTAMP_TZ, or SQL NULL for SQL NULL.",
+        conditions: "A VARIANT: INTEGER, DECIMAL, VARCHAR, BOOLEAN, OBJECT, ARRAY or NULL_VALUE. A proven uniform string leaf kind yields DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ instead of VARCHAR. An immediate VARIANT read of point WKB or EWKB returns BINARY. An immediate TO_VARIANT read of a projected explicit clock returns TIMESTAMP_TZ, or SQL NULL for SQL NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -780,7 +781,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TO_VARIANT_RULE,
         constructs: &["fn:TO_VARIANT", "fn:AS_TIMESTAMP_TZ", "node:cast"],
-        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,0), stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. An explicit offset projected once from literal text or VALUES can pass directly through TO_VARIANT to AS_TIMESTAMP_TZ, TYPEOF or a TIMESTAMP_TZ(9) cast without storing JSON. Other types are refused.",
+        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,0), stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. An explicit offset projected once from literal text or VALUES can pass directly through TO_VARIANT to AS_TIMESTAMP_TZ, TYPEOF or a TIMESTAMP_TZ(9) cast without storing JSON. Binary point readers can pass directly to TYPEOF through VARIANT. Other types are refused.",
         failures: &[],
     },
     RuleSpec {
@@ -1122,7 +1123,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: GEOMETRY_READER,
         constructs: GEOMETRY_CONSTRUCTS,
-        conditions: "Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Only planar shapes support measurements, bounds and predicates. Line vertex indices must be nonzero integer literals. Unsupported shapes raise.",
+        conditions: "Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Two-vertex line longitude may range from -179 to 179. Geography uses a sphere of radius 6371010 metres for point distances, lengths, areas and perimeters. Bounds accept points and single arcs with equal endpoint latitudes. Predicates accept a rectangle and a point. ST_DWITHIN needs a nonnegative integer literal in metres. Guard ambiguous coordinates, negative zero and uncertain boundaries. WKB and EWKB output require points. Converting between planar and spherical points requires SRID 4326. Line vertex indices must be nonzero integer literals. Unsupported shapes raise.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[
@@ -1131,6 +1132,7 @@ pub const RULES: &[RuleSpec] = &[
                 INVALID_GEOMETRY,
                 INCOMPATIBLE_SRID,
                 NOT_A_LINE,
+                INVALID_AZIMUTH_ARGUMENT,
                 INVALID_X_ARGUMENT,
                 INVALID_Y_ARGUMENT,
                 POINT_INDEX_OUT_OF_RANGE,

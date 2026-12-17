@@ -28,16 +28,50 @@ fn given_geography_when_reading_a_line_vertex_then_keep_its_reference_and_axis_o
 }
 
 #[test]
+fn given_geography_when_measuring_then_follow_great_circle_edges() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "degrees cannot stand in for metres",
+            sql: "SELECT ROUND(ST_LENGTH(TO_GEOGRAPHY('LINESTRING(0 0,1 0)')),6)::VARCHAR AS r",
+            expected_value: "111195.101177",
+        },
+        ChainValueTestCase {
+            description: "an arc can reach north of both endpoints",
+            sql: "SELECT ROUND(ST_YMAX(TO_GEOGRAPHY('LINESTRING(0 60,90 60)')),3)::VARCHAR AS r",
+            expected_value: "67.792",
+        },
+        ChainValueTestCase {
+            description: "the northern arc encloses a point outside the planar box",
+            sql: "SELECT ST_CONTAINS(TO_GEOGRAPHY('POLYGON((-45 0,45 0,45 60,-45 60,-45 0))'),ST_MAKEPOINT(0,65))::VARCHAR AS r",
+            expected_value: "true",
+        },
+        ChainValueTestCase {
+            description: "the southern arc also bends north",
+            sql: "SELECT ST_DISJOINT(TO_GEOGRAPHY('POLYGON((-45 60,45 60,45 75,-45 75,-45 60))'),ST_MAKEPOINT(0,65))::VARCHAR AS r",
+            expected_value: "true",
+        },
+        ChainValueTestCase {
+            description: "one square degree on the equator uses square metres",
+            sql: "SELECT ROUND(ST_AREA(TO_GEOGRAPHY('POLYGON((0 0,1 0,1 1,0 1,0 0))')),2)::VARCHAR AS r",
+            expected_value: "12364036567.08",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_geography_when_a_reader_needs_planar_edges_then_refuse_even_through_a_vertex() {
     let test_cases = [
         ValueTestCase {
-            description: "degrees cannot stand in for metres",
-            sql: "SELECT ST_LENGTH(TO_GEOGRAPHY('LINESTRING(0 0,1 0)')) AS r",
-            expected_value: "SBL0002",
-        },
-        ValueTestCase {
-            description: "an arc can reach north of both endpoints",
-            sql: "SELECT ST_YMAX(TO_GEOGRAPHY('LINESTRING(0 60,90 60)')) AS r",
+            description: "assigning 4326 to a planar point does not turn it into a geography",
+            sql: "SELECT ST_DISTANCE(TO_GEOMETRY('POINT(1 2)',4326), ST_MAKEPOINT(0,0)) AS r",
             expected_value: "SBL0002",
         },
         ValueTestCase {
@@ -51,6 +85,37 @@ fn given_geography_when_a_reader_needs_planar_edges_then_refuse_even_through_a_v
         assert!(
             output.is_empty() && error.contains(test_case.expected_value),
             "{}: {error}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_ambiguous_geography_coordinates_when_rendering_then_raise_before_normalizing() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "a sign cannot stand in for coordinate whitespace",
+            sql: "SELECT ST_ASWKT(TRY_TO_GEOGRAPHY('POINT(1-2)')) AS r",
+            expected_mention: "supported geography domain",
+        },
+        RunErrorTestCase {
+            description: "an integer cast would lose the sign of longitude zero",
+            sql: "SELECT ST_ASWKT(ST_MAKEPOINT('-0'::FLOAT,5)) AS r",
+            expected_mention: "supported geography domain",
+        },
+        RunErrorTestCase {
+            description: "latitude negative zero is guarded independently",
+            sql: "SELECT ST_Y(ST_MAKEPOINT(5,'-0'::FLOAT)) AS r",
+            expected_mention: "supported geography domain",
+        },
+    ];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|e| e.contains(test_case.expected_mention)),
+            "{}: {error:?}",
             test_case.description
         );
     }

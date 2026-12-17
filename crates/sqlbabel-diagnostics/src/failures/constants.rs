@@ -228,6 +228,11 @@ pub const INVALID_Y_ARGUMENT: SnowflakeCode = SnowflakeCode {
     errno: 100_282,
     sqlstate: "P0000",
 };
+/// ST_AZIMUTH requires two points.
+pub const INVALID_AZIMUTH_ARGUMENT: SnowflakeCode = SnowflakeCode {
+    errno: 100_344,
+    sqlstate: "P0000",
+};
 /// Line vertex access requires a line string.
 pub const NOT_A_LINE: SnowflakeCode = SnowflakeCode {
     errno: 100_401,
@@ -327,6 +332,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_GEOMETRY, ErrorKind::InvalidArgument),
     (INCOMPATIBLE_SRID, ErrorKind::InvalidArgument),
     (NOT_A_LINE, ErrorKind::InvalidArgument),
+    (INVALID_AZIMUTH_ARGUMENT, ErrorKind::InvalidArgument),
     (INVALID_X_ARGUMENT, ErrorKind::InvalidArgument),
     (INVALID_Y_ARGUMENT, ErrorKind::InvalidArgument),
     (POINT_INDEX_OUT_OF_RANGE, ErrorKind::InvalidArgument),

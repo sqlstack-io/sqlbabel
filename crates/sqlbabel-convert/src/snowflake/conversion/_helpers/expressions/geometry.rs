@@ -22,6 +22,29 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::constants::GEOMETRY_READER;
 
+fn geography_constructor(name: &str) -> bool {
+    matches!(
+        name,
+        "ST_MAKEPOINT"
+            | "TO_GEOGRAPHY"
+            | "TRY_TO_GEOGRAPHY"
+            | "ST_GEOGRAPHYFROMWKT"
+            | "ST_GEOGRAPHYFROMTEXT"
+            | "ST_GEOGRAPHYFROMEWKT"
+            | "ST_GEOGFROMWKT"
+            | "ST_GEOGFROMTEXT"
+            | "ST_GEOGFROMEWKT"
+            | "ST_GEOGRAPHYFROMWKB"
+            | "ST_GEOGRAPHYFROMEWKB"
+            | "ST_GEOGFROMWKB"
+            | "ST_GEOGFROMEWKB"
+    )
+}
+
+fn direct_geography(node: &Value) -> bool {
+    matches!(node_kind(node), Some(("function", payload)) if geography_constructor(&call_name(payload)))
+}
+
 /// Only readers independent of the edge model may share the planar representation.
 pub(crate) fn geometry_reader(
     name: &str,
@@ -29,11 +52,21 @@ pub(crate) fn geometry_reader(
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let geographic = matches!(
+    let neutral = matches!(
         name,
-        "ST_ASWKT" | "ST_ASTEXT" | "ST_ASEWKT" | "ST_SRID" | "ST_X" | "ST_Y" | "ST_ISVALID"
+        "ST_ASWKT"
+            | "ST_ASTEXT"
+            | "ST_ASEWKT"
+            | "ST_ASWKB"
+            | "ST_ASBINARY"
+            | "ST_ASEWKB"
+            | "ST_SRID"
+            | "ST_X"
+            | "ST_Y"
+            | "ST_ISVALID"
     );
-    let sql = geometry(node, site, geographic)?.ok_or_else(|| match name {
+    let spherical = !neutral && direct_geography(node);
+    let sql = geometry(node, site, neutral || spherical)?.ok_or_else(|| match name {
         "ST_ASWKT" | "ST_SRID" => outside_conditions(
             construct.clone(),
             "expected a geometry constructor".to_owned(),
@@ -45,6 +78,7 @@ pub(crate) fn geometry_reader(
     })?;
     Ok(match name {
         "ST_ASWKT" | "ST_ASTEXT" => Emitted::new(format!("({sql})['wkt']"), SnowflakeType::Varchar),
+        "ST_ASWKB" | "ST_ASBINARY" | "ST_ASEWKB" => point_bytes(&sql, matches!(name, "ST_ASEWKB")),
         "ST_ASEWKT" => Emitted::new(
             format!(
                 "list_transform([{sql}], lambda g: 'SRID=' || g['srid'] || ';' || g['wkt'])[1]"
@@ -59,12 +93,29 @@ pub(crate) fn geometry_reader(
                 scale: 0,
             },
         ),
+        _ if spherical => super::geography::measure(name, &sql),
         _ => Emitted::new(measure(name, &sql), SnowflakeType::Float),
     })
 }
 
+/// EWKB sets the SRID flag in the type word and inserts the little-endian SRID before the coordinates.
+fn point_bytes(sql: &str, extended: bool) -> Emitted {
+    let unsupported = raised("Expected a point for binary output");
+    let value = if extended {
+        "list_transform([lpad(hex(g['srid']),8,'0')],lambda h: unhex('0101000020' || substr(h,7,2) || substr(h,5,2) || substr(h,3,2) || substr(h,1,2) || substr(hex(g['wkt']::GEOMETRY::BLOB),11)))[1]"
+    } else {
+        "g['wkt']::GEOMETRY::BLOB"
+    };
+    Emitted::new(
+        format!(
+            "list_transform([{sql}],lambda g: CASE WHEN g IS NULL THEN NULL WHEN starts_with(g['wkt'],'POINT(') THEN {value} ELSE {unsupported} END)[1]"
+        ),
+        SnowflakeType::Binary,
+    )
+}
+
 /// Parse the integer coordinates of one normalized point, line or ring.
-fn coordinates(wkt: &str) -> String {
+pub(super) fn coordinates(wkt: &str) -> String {
     format!(
         r"list_transform(regexp_extract_all({wkt}, '-?[0-9]+ -?[0-9]+'), lambda xy: string_split(xy, ' ')::HUGEINT[])"
     )
@@ -122,7 +173,33 @@ fn bounds(wkt: &str) -> String {
     )
 }
 
-pub(crate) fn planar_relation(
+pub(super) fn within_distance(
+    (left, right): (&Value, &Value),
+    radius: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let invalid = || {
+        outside_conditions(
+            construct.clone(),
+            "expected two geography points and a nonnegative literal distance in metres".to_owned(),
+        )
+    };
+    if !direct_geography(left) || !direct_geography(right) {
+        return Err(invalid());
+    }
+    let radius = integer_literal(radius).ok_or_else(invalid)?;
+    let distance = spatial_relation("ST_DISTANCE", (left, right), construct, site)?.sql;
+    let guard = raised("Distance too close to the requested threshold");
+    Ok(Emitted::new(
+        format!(
+            "list_transform([{distance}],lambda d: CASE WHEN d = 0 THEN TRUE WHEN abs(d - {radius}) < 1e-6 THEN {guard} ELSE d < {radius} END)[1]"
+        ),
+        SnowflakeType::Boolean,
+    ))
+}
+
+pub(crate) fn spatial_relation(
     name: &str,
     (left, right): (&Value, &Value),
     construct: &Construct,
@@ -134,12 +211,16 @@ pub(crate) fn planar_relation(
             format!("no rule converts fn:{name} without two supported planar constructors"),
         )
     };
-    let left = geometry(left, site, false)?.ok_or_else(unsupported)?;
-    let right = geometry(right, site, false)?.ok_or_else(unsupported)?;
+    let spherical = direct_geography(left) && direct_geography(right);
+    let left = geometry(left, site, spherical)?.ok_or_else(unsupported)?;
+    let right = geometry(right, site, spherical)?.ok_or_else(unsupported)?;
     let (left, right) = match name {
         "ST_WITHIN" | "ST_COVEREDBY" => (right, left),
         _ => (left, right),
     };
+    if spherical {
+        return Ok(super::geography::relation(name, &left, &right));
+    }
     let mismatch = raised(&tagged_message(INCOMPATIBLE_SRID, "Incompatible SRID"));
     let guard = raised("Expected two distinct planar points");
     let (value,kind) = match name {
@@ -169,7 +250,7 @@ fn validity(sql: &str) -> String {
     )
 }
 
-fn valid_member() -> String {
+pub(super) fn valid_member() -> String {
     let unsupported = raised("Outside the supported planar geometry domain");
     let points = coordinates("w");
     format!(
@@ -194,22 +275,7 @@ pub(crate) fn geometry(
         return Ok(None);
     };
     let name = call_name(payload);
-    let geographic = matches!(
-        name.as_str(),
-        "ST_MAKEPOINT"
-            | "TO_GEOGRAPHY"
-            | "TRY_TO_GEOGRAPHY"
-            | "ST_GEOGRAPHYFROMWKT"
-            | "ST_GEOGRAPHYFROMTEXT"
-            | "ST_GEOGRAPHYFROMEWKT"
-            | "ST_GEOGFROMWKT"
-            | "ST_GEOGFROMTEXT"
-            | "ST_GEOGFROMEWKT"
-            | "ST_GEOGRAPHYFROMWKB"
-            | "ST_GEOGRAPHYFROMEWKB"
-            | "ST_GEOGFROMWKB"
-            | "ST_GEOGFROMEWKB"
-    );
+    let geographic = geography_constructor(&name);
     let binary = match name.as_str() {
         _ if geographic && !allow_geography => return Ok(None),
         _ if geographic => name.ends_with("WKB"),
@@ -298,13 +364,19 @@ pub(crate) fn geometry(
                 }
             };
             let (x, y) = (number(x)?, number(y)?);
-            let (limit, srid) = if geographic {
-                ("81", 4326)
+            let (domain, srid) = if geographic {
+                (
+                    "list_bool_and(list_transform([pt[1],pt[2]],lambda n: abs(n) < 81 AND n = trunc(n) AND (n <> 0 OR NOT signbit(n))))",
+                    4326,
+                )
             } else {
-                ("1e12", 0)
+                (
+                    "pt[1] = trunc(pt[1]) AND pt[2] = trunc(pt[2]) AND abs(pt[1]) < 1e12 AND abs(pt[2]) < 1e12",
+                    0,
+                )
             };
             return Ok(Some(format!(
-                "list_transform([row({x},{y})],lambda pt: CASE WHEN pt[1] IS NULL OR pt[2] IS NULL THEN NULL WHEN pt[1] = trunc(pt[1]) AND pt[2] = trunc(pt[2]) AND abs(pt[1]) < {limit} AND abs(pt[2]) < {limit} THEN struct_pack(wkt := 'POINT(' || pt[1]::BIGINT || ' ' || pt[2]::BIGINT || ')', srid := {srid}) ELSE {unsupported} END)[1]"
+                "list_transform([row({x},{y})],lambda pt: CASE WHEN pt[1] IS NULL OR pt[2] IS NULL THEN NULL WHEN {domain} THEN struct_pack(wkt := 'POINT(' || pt[1]::BIGINT || ' ' || pt[2]::BIGINT || ')', srid := {srid}) ELSE {unsupported} END)[1]"
             )));
         }
         ("ST_MAKEGEOMPOINT" | "ST_MAKEPOINT" | "ST_SETSRID", _) => return Err(invalid()),
@@ -329,15 +401,38 @@ pub(crate) fn geometry(
         }
         _ => return Err(invalid()),
     };
-    let value = convert_expression(input, site)?;
     let auto = detects_format(&name);
+    let other_shape = if geographic {
+        matches!(node_kind(input), Some(("function", payload)) if matches!(call_name(payload).as_str(), "TO_GEOMETRY" | "TRY_TO_GEOMETRY"))
+    } else {
+        direct_geography(input)
+    };
+    if auto
+        && args.len() == 1
+        && !allow_invalid
+        && other_shape
+        && let Some(shape) = geometry(input, site, true)?
+    {
+        let guard = outside_shape_domain(geographic);
+        return Ok(Some(format!(
+            "list_transform([{shape}],lambda g: CASE WHEN g IS NULL THEN NULL WHEN g['srid'] = 4326 AND regexp_full_match(g['wkt'],'POINT[(]-?([0-9]|[1-7][0-9]|80) -?([0-9]|[1-7][0-9]|80)[)]') AND NOT contains(g['wkt'],'-0') THEN g ELSE {guard} END)[1]"
+        )));
+    }
+    let value = convert_expression(input, site)?;
     let input = match value.data_type {
         SnowflakeType::Varchar if auto => format!(
             r"list_transform([{}], lambda raw: IF(regexp_matches(raw, '^\s*[\{{\[]'), raw, upper(raw)))[1]",
             value.sql
         ),
         SnowflakeType::Varchar => format!("upper({})", value.sql),
-        SnowflakeType::Binary if binary || (geographic && auto) => format!("hex({})", value.sql),
+        SnowflakeType::Binary if binary || auto => format!("hex({})", value.sql),
+        SnowflakeType::SemiStructured if geographic && auto => {
+            let guard = outside_shape_domain(true);
+            format!(
+                "list_transform([{}],lambda j: CASE WHEN j IS NULL THEN NULL WHEN json_type(j) = 'OBJECT' THEN j::VARCHAR ELSE {guard} END)[1]",
+                value.sql
+            )
+        }
         _ => return Err(invalid()),
     };
     Ok(Some(decode_shape(
@@ -421,15 +516,7 @@ fn decode_shape(
     let single =
         format!(r"POINT\({coordinate}\)|LINESTRING\({coordinate}(,{coordinate})+\){polygon}");
     let domain = if geographic {
-        let points = coordinates("g[1]");
-        let ring = if allow_invalid {
-            "TRUE"
-        } else {
-            "list_bool_and(list_transform([1,2,3,4],lambda i: v[i][1]=v[i+1][1] OR v[i][2]=v[i+1][2]))"
-        };
-        format!(
-            "NOT regexp_matches(g[1], '-0[ ,)]') AND NOT regexp_matches(s, '[.]|[0-9]E[+-]?[0-9]+[ ) ,]') AND regexp_full_match(g[1], '{single}') AND list_transform([{points}], lambda v: list_bool_and(list_transform(v, lambda xy: abs(xy[1]) <= 80 AND abs(xy[2]) <= 80)) AND CASE WHEN starts_with(g[1],'POINT(') THEN TRUE WHEN starts_with(g[1],'LINESTRING(') THEN len(list_distinct(v)) = len(v) ELSE v[1] = v[-1] AND len(list_distinct(v)) = len(v) - 1 AND len(v) = 5 AND list_unique(list_transform(v,lambda xy: xy[1]))=2 AND list_unique(list_transform(v,lambda xy: xy[2]))=2 AND {ring} END)[1]"
-        )
+        super::geography::domain(&single, !polygon.is_empty(), allow_invalid)
     } else if auto && !allow_invalid {
         let pieces = members("g[1]");
         let valid = valid_member();
