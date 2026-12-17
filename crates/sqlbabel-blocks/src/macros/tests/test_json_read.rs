@@ -123,6 +123,45 @@ fn given_whole_tokens_when_trying_json_then_only_proven_invalid_forms_become_nul
 }
 
 #[test]
+fn given_unquoted_keys_when_trying_json_then_only_a_single_integer_field_is_normalized() {
+    let test_cases = [
+        JsonReadTestCase {
+            description: "a bare word as an object key",
+            text: "{status:1}",
+            expected_outcome: Ok(Some(r#"{"status":1}"#)),
+        },
+        JsonReadTestCase {
+            description: "a single bare key preserves case and sign",
+            text: " { Count_2 : -17 } ",
+            expected_outcome: Ok(Some(r#"{"Count_2":-17}"#)),
+        },
+        JsonReadTestCase {
+            description: "a string containing the same text remains a string",
+            text: r#""{a:1}""#,
+            expected_outcome: Ok(Some(r#""{a:1}""#)),
+        },
+        JsonReadTestCase {
+            description: "multiple fields still go through the fidelity guard",
+            text: "{a:1,b:2}",
+            expected_outcome: Err(
+                "json_fidelity#s: text DuckDB does not read as JSON, which Snowflake may read",
+            ),
+        },
+    ];
+    let connection = helpers();
+    let call = "sqlbabel.json_checked_v5('#s', ?, true, []::VARCHAR[], []::VARCHAR[])";
+    for test_case in test_cases {
+        let outcome = read(&connection, (call, test_case.text));
+        assert_eq!(
+            shown(&[outcome]),
+            [test_case.expected_outcome],
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_json_numbers_when_read_for_databricks_then_exponents_and_zero_fractions_read_as_duckdb_reads_them()
  {
     let snowflake_numbers = "json_fidelity#s: JSON with a number, word or comma DuckDB may read differently from Snowflake";

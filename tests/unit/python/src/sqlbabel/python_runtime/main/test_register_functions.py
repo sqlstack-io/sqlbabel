@@ -321,6 +321,19 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
             ),
         ),
         QualifiedCallTestCase(
+            description="XML fields keep attributes and nested children through an ordinary object",
+            sql="""SELECT TYPEOF(x) AS wrapper, XMLGET(x:xml, 'item') AS child,
+                          XMLGET(XMLGET(x:xml, 'item'), 'part') AS nested,
+                          XMLGET(x:xml, 'absent') AS missing
+                   FROM (SELECT OBJECT_CONSTRUCT('xml',
+                         PARSE_XML('<doc><item id="7"><part>a</part></item></doc>')) AS x)""",
+            session={},
+            bind_check=True,
+            expected_rows=(
+                ("OBJECT", '<item id="7"><part>a</part></item>', "<part>a</part>", None),
+            ),
+        ),
+        QualifiedCallTestCase(
             description="bounded XML casts measure the rendered markup",
             sql="""SELECT PARSE_XML('<x>1</x>')::VARCHAR(8) AS exact_width,
                           PARSE_XML('<x>1</x>')::VARCHAR(100) AS wider""",

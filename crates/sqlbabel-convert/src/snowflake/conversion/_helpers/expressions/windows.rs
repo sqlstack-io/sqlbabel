@@ -32,7 +32,7 @@ use crate::snowflake::conversion::_helpers::expressions::statistics::is_statisti
 use crate::snowflake::conversion::_helpers::expressions::temporal::unified_cast;
 use crate::snowflake::conversion::_helpers::support::declared::merged;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
+use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, VariantRoot};
 use crate::snowflake::conversion::_helpers::support::shapes::type_family;
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
@@ -812,6 +812,12 @@ pub(crate) fn variant_order_key(
     context: &Context<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = context.log.rule(VARIANT_ORDER_KEY);
+    if key.root == VariantRoot::Date {
+        return Ok(Emitted::new(
+            format!("CAST(json_extract_string({}, '$') AS DATE)", key.sql),
+            SnowflakeType::Date,
+        ));
+    }
     diverge(context, ARRAY_SORT_ORDER, construct)?;
     compared_by_text((key.untainted, key.sourced), construct, context)?;
     Ok(Emitted::new(

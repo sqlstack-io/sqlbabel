@@ -1,5 +1,24 @@
-use crate::helpers::{converted_first_value, converted_run_error, databricks_column};
-use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
+use crate::helpers::{
+    convert_streams, converted_first_value, converted_run_error, databricks_column,
+};
+use crate::test_types::{ChainValueTestCase, RunErrorTestCase, ValueTestCase};
+
+#[test]
+fn given_a_missing_separator_when_wrapped_in_geography_then_refuse_the_unsupported_reader() {
+    let test_cases = [ValueTestCase {
+        description: "a geography wrapper must not return a normalized planar point",
+        sql: "SELECT ST_ASWKT(TO_GEOGRAPHY(TO_GEOMETRY('POINT(1-2)',4326))) AS r",
+        expected_value: "SBL0003",
+    }];
+    for test_case in test_cases {
+        let (output, error) = convert_streams(test_case.sql, &["--no-config"]);
+        assert!(
+            output.is_empty() && error.contains(test_case.expected_value),
+            "{}: {error}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_planar_rectangle_when_reading_its_boundary_then_only_covers_includes_the_edge() {
@@ -28,6 +47,11 @@ fn given_a_planar_rectangle_when_reading_its_boundary_then_only_covers_includes_
 #[test]
 fn given_unsupported_planar_inputs_when_measuring_then_raise_instead_of_approximating() {
     let test_cases = [
+        RunErrorTestCase {
+            description: "a minus sign cannot replace the separator between coordinates",
+            sql: "SELECT ST_ASWKT(TO_GEOMETRY('POINT(1-2)',4326)) AS r",
+            expected_mention: "Error parsing geometry input",
+        },
         RunErrorTestCase {
             description: "the shape cannot supply a second SRID",
             sql: "SELECT ST_ASEWKT(TO_GEOMETRY('SRID=3857;SRID=4326;POINT(1 2)')) AS r",
@@ -79,6 +103,11 @@ fn given_unsupported_planar_inputs_when_measuring_then_raise_instead_of_approxim
 #[test]
 fn given_planar_text_when_reading_then_keep_the_reference_and_allowed_vertices() {
     let test_cases = [
+        ChainValueTestCase {
+            description: "a separated negative coordinate keeps its sign",
+            sql: "SELECT ST_ASWKT(TO_GEOMETRY('POINT(1 -2)',4326)) AS r",
+            expected_value: "POINT(1 -2)",
+        },
         ChainValueTestCase {
             description: "leading whitespace does not hide the spatial reference",
             sql: "SELECT ST_ASEWKT(TO_GEOMETRY(' SRID=4326;POINT(1 2)')) AS r",

@@ -2,8 +2,115 @@ use std::path::Path;
 
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 
-use crate::verify::tests::helpers::{compile_error_judgement_for, unclassed_rejection_for};
-use crate::verify::tests::test_types::{CompileErrorTestCase, UnclassedRejectionTestCase};
+use crate::verify::tests::helpers::{
+    compile_error_judgement_for, parameter_rejection_for, unclassed_rejection_for,
+};
+use crate::verify::tests::test_types::{
+    CompileErrorTestCase, ParameterRejectionTestCase, UnclassedRejectionTestCase,
+};
+
+#[test]
+fn given_parameter_errors_when_verifying_then_only_declared_snowflake_compile_failures_match() {
+    let policies = Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy");
+    let source = load_policy(&policies.join("policy.toml")).expect("Snowflake policy");
+    let control = load_policy(&policies.join("policy-databricks.toml")).expect("Databricks policy");
+    let boolean =
+        "SQL compilation error:\ninvalid type [TO_BOOLEAN(INPUT.X)] for parameter 'TO_BOOLEAN'";
+    let test_cases = [
+        ParameterRejectionTestCase {
+            description: "BOOLAND_AGG rejects a FLOAT",
+            errno: 1007,
+            message: boolean,
+            expected_rejected: true,
+        },
+        ParameterRejectionTestCase {
+            description: "BOOLOR_AGG rejects a FLOAT",
+            errno: 1007,
+            message: boolean,
+            expected_rejected: true,
+        },
+        ParameterRejectionTestCase {
+            description: "BOOLXOR_AGG rejects a FLOAT",
+            errno: 1007,
+            message: boolean,
+            expected_rejected: true,
+        },
+        ParameterRejectionTestCase {
+            description: "explicit BOOLEAN cast",
+            errno: 1007,
+            message: "SQL compilation error:\ninvalid type [CAST(INPUT.F AS BOOLEAN)] for parameter 'TO_BOOLEAN'",
+            expected_rejected: true,
+        },
+        ParameterRejectionTestCase {
+            description: "TO_BOOLEAN of a FLOAT",
+            errno: 1007,
+            message: "SQL compilation error:\ninvalid type [TO_BOOLEAN(INPUT.F)] for parameter 'TO_BOOLEAN'",
+            expected_rejected: true,
+        },
+        ParameterRejectionTestCase {
+            description: "negative row count",
+            errno: 1046,
+            message: "SQL compilation error:\nInvalid value [-1] for function 'GENERATOR', parameter ROWCOUNT:  must be non-negative.",
+            expected_rejected: true,
+        },
+        ParameterRejectionTestCase {
+            description: "runtime NULL sequence sign",
+            errno: 100050,
+            message: "Invalid parameter value: NULL. Reason: sign must not be NULL",
+            expected_rejected: false,
+        },
+        ParameterRejectionTestCase {
+            description: "missing compilation prefix",
+            errno: 1007,
+            message: "invalid type [TO_BOOLEAN(INPUT.X)] for parameter 'TO_BOOLEAN'",
+            expected_rejected: false,
+        },
+        ParameterRejectionTestCase {
+            description: "wrong error number despite matching message",
+            errno: 1046,
+            message: boolean,
+            expected_rejected: false,
+        },
+        ParameterRejectionTestCase {
+            description: "unrelated parameter type",
+            errno: 1007,
+            message: "SQL compilation error:\ninvalid type [INPUT.X] for parameter 'TO_DATE'",
+            expected_rejected: false,
+        },
+        ParameterRejectionTestCase {
+            description: "a different generator parameter",
+            errno: 1046,
+            message: "SQL compilation error:\nInvalid value [-1] for function 'GENERATOR', parameter TIMELIMIT: must be non-negative.",
+            expected_rejected: false,
+        },
+        ParameterRejectionTestCase {
+            description: "NTH_VALUE uses the same error number",
+            errno: 1046,
+            message: "SQL compilation error:\nInvalid value [1001] for function 'NTH_VALUE', parameter 2: N cannot be larger than 1000",
+            expected_rejected: false,
+        },
+        ParameterRejectionTestCase {
+            description: "invalid format string",
+            errno: 1046,
+            message: "SQL compilation error:\nInvalid value [{:L}] for function 'FORMAT_STRING_TEMPLATE', parameter 1: invalid format string",
+            expected_rejected: false,
+        },
+    ];
+    for test_case in test_cases {
+        let rejected = |dialect, declared, state| {
+            parameter_rejection_for(dialect, declared, state, test_case.errno, test_case.message)
+        };
+        assert_eq!(
+            rejected(source.source_dialect, true, "22023"),
+            test_case.expected_rejected,
+            "{}",
+            test_case.description
+        );
+        assert!(!rejected(source.source_dialect, false, "22023"));
+        assert!(!rejected(source.source_dialect, true, "22018"));
+        assert!(!rejected(control.source_dialect, true, "22023"));
+    }
+}
 
 #[test]
 fn given_a_recorded_error_when_verifying_then_compile_errors_are_declared_and_match_a_refusal() {
