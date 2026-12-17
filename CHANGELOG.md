@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.101.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.100.0...v0.101.0) (2026-12-17)
+
+
+### Features
+
+* **databricks:** translate DuckDB repeated rows, ordered limits and text patterns ([#790](https://github.com/sqlstack-io/sqlbabel/issues/790)) ([3be7afb](https://github.com/sqlstack-io/sqlbabel/commit/3be7afb75b010291dc7aaa075403c690aff707c9))
+* **snowflake:** preserve typed fields and exact numeric inputs ([#788](https://github.com/sqlstack-io/sqlbabel/issues/788)) ([9edbc41](https://github.com/sqlstack-io/sqlbabel/commit/9edbc4143d59707d433063c85caed52f8ce9217d))
+
+## [0.100.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.99.0...v0.100.0) (2026-12-17)
+
+
+### Features
+
+* **databricks:** translate more DuckDB JSON, record, list and query forms ([#787](https://github.com/sqlstack-io/sqlbabel/issues/787)) ([9556669](https://github.com/sqlstack-io/sqlbabel/commit/9556669740f1c7bc79546416b65feac9f2bee223))
+* **snowflake:** compare FLOAT arrays and objects before rendering DISTINCT results ([#781](https://github.com/sqlstack-io/sqlbabel/issues/781)) ([07f7d93](https://github.com/sqlstack-io/sqlbabel/commit/07f7d93513516839c18b1db28ec2cfa338f57501))
+
+
+### Bug Fixes
+
+* **evidence:** recognize declared Snowflake boolean and row-count compile failures ([#789](https://github.com/sqlstack-io/sqlbabel/issues/789)) ([4ffe335](https://github.com/sqlstack-io/sqlbabel/commit/4ffe335f16606b1f9d1f5d1e910a07a314752532))
+
 ## [0.99.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.98.0...v0.99.0) (2026-12-17)
 
 

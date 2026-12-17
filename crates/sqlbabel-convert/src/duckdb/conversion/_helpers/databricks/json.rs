@@ -69,6 +69,21 @@ pub(super) fn json_call(
         sql.push_str(" WHEN NULL THEN NULL");
     }
     for text in values {
+        if text.contains('\\')
+            && !matches!(
+                name,
+                "json_value"
+                    | "json_extract"
+                    | "json_extract_path"
+                    | "json_exists"
+                    | "json_type"
+                    | "json_extract_string"
+                    | "json_extract_path_text"
+                    | "json"
+            )
+        {
+            return Err(invalid());
+        }
         let root = document(text).ok_or_else(invalid)?;
         let result = evaluate(name, root, &path, replacement.as_deref()).ok_or_else(invalid)?;
         sql.push_str(&format!(" WHEN {} THEN {result}", string_literal(text)));
@@ -139,8 +154,12 @@ fn evaluate(name: &str, mut root: Node, path: &str, replacement: Option<&str>) -
             Some("NULL".to_owned())
         }
         "json_value" if matches!(value, Array(_) | Object(_)) => Some("NULL".to_owned()),
-        "json_extract_string" | "json_extract_path_text" if matches!(value,Scalar(s) if s.starts_with('"')) => {
-            Some(string_literal(written(value)?.trim_matches('"')))
+        "json_extract_string" | "json_extract_path_text" if matches!(value,Scalar(s) if s.starts_with('"')) =>
+        {
+            let Ok(decoded) = serde_json::from_str::<String>(&written(value)?) else {
+                return None;
+            };
+            (!decoded.contains('\0')).then(|| string_literal(&decoded))
         }
         "json_normalize" | "json_strip_nulls" => {
             normalize(&mut root, matches!(name, "json_strip_nulls"))?;
