@@ -148,6 +148,20 @@ fn given_offset_text_when_reading_fields_then_each_row_keeps_its_wall_clock() {
             expected_value: "2024-12-31",
         },
         ValueTestCase {
+            description: "a named second VALUES column keeps both clocks through a CTE",
+            sql: "WITH t AS (SELECT i.v::TIMESTAMP_TZ AS ts FROM VALUES \
+                  (1,'2025-01-01 00:15:00 +02:00'), (2,'2024-12-31 22:15:00 +00:00'), \
+                  (3,NULL) AS i(id,v)) SELECT COUNT(DISTINCT YEAR(ts))::VARCHAR AS years FROM t",
+            expected_value: "2",
+        },
+        ValueTestCase {
+            description: "a named offset column truncates to midnight in its own half-hour offset",
+            sql: "WITH t AS (SELECT v::TIMESTAMP_TZ AS ts FROM VALUES \
+                  ('2025-01-01 00:15:00 +05:30') AS i(v)) SELECT \
+                  (DATE_TRUNC('day', ts) = '2024-12-31 18:30:00 +00:00'::TIMESTAMP_TZ)::VARCHAR AS r FROM t",
+            expected_value: "true",
+        },
+        ValueTestCase {
             description: "midnight at +02 is 22:00 UTC on the previous day",
             sql: "WITH t AS (SELECT '2025-01-01 00:15:00 +02:00'::TIMESTAMP_TZ AS ts) \
                   SELECT (DATE_TRUNC('day', ts) = '2024-12-31 22:00:00 +00:00'::TIMESTAMP_TZ)::VARCHAR AS r FROM t",
