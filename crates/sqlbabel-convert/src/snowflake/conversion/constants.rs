@@ -24,10 +24,16 @@ pub(crate) const HASH_TYPE: SnowflakeType = SnowflakeType::Number {
 pub(crate) const HASH_MODULUS: &str = "18446744073709551616";
 /// MODE, the most frequent value.
 pub const MODE_RULE: &str = "rule.mode";
+pub(crate) const TOP_K_RULE: &str = "rule.top_k";
+pub(crate) const TOP_K: &str = "APPROX_TOP_K";
+pub(crate) const TOP_K_ESTIMATE: &str = "APPROX_TOP_K_ESTIMATE";
+pub(crate) const TOP_K_ACCUMULATE: &str = "APPROX_TOP_K_ACCUMULATE";
 /// ANY_VALUE, any one of its group's values; DISTINCT changes nothing.
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
 /// The aggregates the parser keeps as named calls that convert.
 pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
+    TOP_K,
+    TOP_K_ESTIMATE,
     ANY_VALUE_NAME,
     "COUNT_IF",
     "BOOLOR_AGG",
@@ -91,6 +97,7 @@ pub const VOLATILE_SUBQUERY_IN_LAMBDA: &str = "a subquery calling a function who
 pub const DISTINCT_WINDOW_AGGREGATE: &str = "count";
 /// The named aggregates that convert over a window.
 pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
+    TOP_K,
     "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
@@ -103,6 +110,7 @@ pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
 ];
 /// Window aggregates Snowflake accepts only over an unordered window.
 pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
+    TOP_K,
     "BOOLOR_AGG",
     "BOOLAND_AGG",
     "BOOLXOR_AGG",

@@ -38,8 +38,8 @@ use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_valu
 use crate::snowflake::conversion::constants::{
     ANY_VALUE_NAME, BIT_FLOAT_PRECISION, BITXOR_AGG_NAME, MAX_BY_FUNCTION, MEDIAN_EXACT_DIGITS,
     MEDIAN_EXTRA_DIGITS, MEDIAN_RULE, MODE_RULE, MULTI_COUNT, NAMED_AGGREGATE_NAMES,
-    NAMED_AGGREGATES, OBJECT_AGG_VALUE_PAIR, TO_VARIANT_RULE, VALUE_AT_EXTREME_KEY,
-    WINDOWED_NAMED_AGGREGATES,
+    NAMED_AGGREGATES, OBJECT_AGG_VALUE_PAIR, TO_VARIANT_RULE, TOP_K, TOP_K_ESTIMATE,
+    VALUE_AT_EXTREME_KEY, WINDOWED_NAMED_AGGREGATES,
 };
 use sqlbabel_policy::policy::constants::{
     ANY_VALUE_CHOICE, ANY_VALUE_FLOAT_ZERO, MODE_OF_NO_ROWS, MODE_TIES, PERCENTILE_INTERPOLATION,
@@ -78,6 +78,9 @@ pub(crate) fn named_aggregate(
         return Err(refuse(format!("{name} over a window")));
     }
     let site = site.placed(Placement::ROW);
+    if matches!(name, TOP_K | TOP_K_ESTIMATE) {
+        return super::top_k::estimate(name, list(payload, "args"), site, &over);
+    }
     let arguments: Vec<Emitted> = list(payload, "args")
         .iter()
         .enumerate()

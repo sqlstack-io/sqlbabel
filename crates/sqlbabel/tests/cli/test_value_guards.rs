@@ -159,6 +159,37 @@ fn given_a_tuple_in_against_a_subquery_when_converting_then_it_is_refused() {
 }
 
 #[test]
+fn given_top_k_when_counts_are_not_proven_then_raise_before_returning_a_rank() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "three distinct keys evict a counter even if the winner looks clear",
+            sql: "SELECT APPROX_TOP_K(column1,1,2) AS r FROM VALUES (1),(1),(1),(2),(3)",
+            expected_mention: "counter capacity",
+        },
+        RunErrorTestCase {
+            description: "a tie across the cutoff makes the second key ambiguous",
+            sql: "SELECT APPROX_TOP_K(column1,2) AS r FROM VALUES ('x'),('x'),('b'),('c')",
+            expected_mention: "frequencies tie",
+        },
+        RunErrorTestCase {
+            description: "a tie inside the output leaves its order unspecified",
+            sql: "SELECT APPROX_TOP_K(column1,2) OVER () AS r FROM VALUES ('x'),('y')",
+            expected_mention: "frequencies tie",
+        },
+    ];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|message| message.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_nanoseconds_read_as_a_timestamp_ltz_when_running_then_they_raise() {
     let test_cases = [RunErrorTestCase {
         description: "TO_TIMESTAMP_LTZ of a TIMESTAMP_NTZ(9) beside another TIMESTAMP_LTZ raises \
