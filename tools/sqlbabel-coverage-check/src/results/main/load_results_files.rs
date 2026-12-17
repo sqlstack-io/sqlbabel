@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use crate::formats::models::{ObligationKind, SyntaxCoverage};
+use crate::formats::models::{Expect, ObligationKind, SyntaxCoverage};
 use crate::results::_helpers::files::{load_control, load_files};
 use crate::results::models::ResultsFiles;
 use crate::translation::main::catalogued_forms::catalogued_forms;
@@ -49,7 +49,26 @@ fn load_limits(cases: &Path, coverage: &SyntaxCoverage, files: &mut ResultsFiles
             if limit.reason.trim().is_empty() || !reasons.insert(limit.reason.trim()) {
                 problems.push(format!("{id}: expected a specific, distinct reason"));
             }
-            if coverage
+            if let Some(case_id) = &limit.syntax_case {
+                let positive = coverage
+                    .obligations
+                    .values()
+                    .flatten()
+                    .any(|o| o.id == *id && o.required && o.kind == ObligationKind::Positive);
+                let bound = coverage.cases.values().flatten().any(|case| {
+                    case.case_id == *case_id
+                        && case.sql_sha256 == limit.hash
+                        && case.obligations.contains(id)
+                        && match case.expect {
+                            Some(Expect::Accept) => positive,
+                            Some(Expect::Observe) => true,
+                            _ => false,
+                        }
+                });
+                if !bound {
+                    problems.push(format!("{id}: invalid syntax control {case_id}"));
+                }
+            } else if coverage
                 .obligations
                 .values()
                 .flatten()
