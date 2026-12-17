@@ -351,6 +351,33 @@ fn typed_call(
             (format!("(CAST({value} AS STRING) LIKE '-%')"), Boolean)
         }
         ("signbit", [_]) => math_call(&name, (&raw[0], None), columns, log)?,
+        ("atan2", [(_, Double), (_, Double)]) => (format!("ATAN2({sql})"), Double),
+        (
+            "acos" | "acosh" | "asin" | "asinh" | "atan" | "atanh" | "cos" | "cosh" | "exp"
+            | "sinh" | "tan" | "tanh",
+            [(_, Double | Signed { .. })],
+        ) => (format!("{function}(CAST({sql} AS DOUBLE))"), Double),
+        ("cot", [(_, Double | Signed { .. })]) => {
+            let x = format!("CAST({sql} AS DOUBLE)");
+            let pole = format!("IF(CAST({x} AS STRING) LIKE '-%', '-Infinity', 'Infinity')");
+            (
+                format!("IF({x} = 0, CAST({pole} AS DOUBLE), COT({x}))"),
+                Double,
+            )
+        }
+        ("ln" | "log" | "log10", [(_, Double | Signed { .. })]) => {
+            let base = match name.as_str() {
+                "log" => "LOG10",
+                _ => &function,
+            };
+            let x = format!("CAST({sql} AS DOUBLE)");
+            (
+                format!(
+                    "CASE WHEN {x} < 0 THEN CAST('NaN' AS DOUBLE) WHEN {x} = 0 THEN CAST('-Infinity' AS DOUBLE) ELSE {base}({x}) END"
+                ),
+                Double,
+            )
+        }
         ("sqrt" | "even" | "degrees" | "radians", [(x, ty)]) if ty.is_numeric() => {
             (double_call(&name, x, *ty)?, Double)
         }

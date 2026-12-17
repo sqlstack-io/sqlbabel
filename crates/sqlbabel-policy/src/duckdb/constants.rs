@@ -8,6 +8,17 @@ pub const POLICY_TEXT: &str = include_str!("../../policy-duckdb.toml");
 /// The DuckDB → Databricks policy, compiled in.
 pub const DATABRICKS_POLICY_TEXT: &str = include_str!("../../policy-duckdb-databricks.toml");
 
+/// Direct floating results for the Databricks target only.
+pub const DATABRICKS_MATH: KnownDifference = KnownDifference {
+    name: "math_last_place",
+    title: "A floating result can differ in its last bit",
+    differs: "Databricks can round CBRT, LOG2 and SIN one representable DOUBLE away from DuckDB.",
+    details: Some("Only direct results qualify. A larger finite difference raises an error."),
+    fine_when: "You display rounded values away from a rounding boundary.",
+    wrong_when: "You compare exact DOUBLE values or depend on their last bit.",
+    failure: DivergenceFailure::Value,
+};
+
 /// One entry per `[divergences.<name>]` of `policy-duckdb.toml`, in its order.
 pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {

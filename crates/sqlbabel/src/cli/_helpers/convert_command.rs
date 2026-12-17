@@ -509,6 +509,7 @@ fn difference_warning(used: &KnownDifferenceUse, sql: &str) -> Diagnostic {
         snowflake_difference(&used.name),
         databricks_difference(&used.name),
         duckdb_difference(&used.name),
+        (DUCKDB_DATABRICKS_REPORTING.entry)(&used.name),
         postgres_difference(&used.name),
     ]
     .into_iter()
@@ -606,6 +607,7 @@ fn explain_difference(name: &str) -> Option<String> {
         snowflake_difference(name),
         databricks_difference(name),
         duckdb_difference(name),
+        (DUCKDB_DATABRICKS_REPORTING.entry)(name),
         postgres_difference(name),
     ]
         .into_iter()

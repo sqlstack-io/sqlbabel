@@ -1,10 +1,11 @@
-//! Fold exact operations over a closed relation without depending on either engine's libm.
+//! Fold exact operations and check rounding bounds over closed numeric inputs.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, typed_text};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::MATH_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
@@ -47,6 +48,62 @@ pub(super) fn numeric_values(node: &Value, index: usize) -> Option<Vec<Option<f6
         values.push(Some(x));
     }
     Some(values)
+}
+
+/// Bound each native result against the source platform's libm, never a relative epsilon.
+pub(super) fn rounded_result(
+    call: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+    index: usize,
+) -> Result<String, Refusal> {
+    let (op, args) = scalar(call)?;
+    let invalid = || refused_function(&op, "expected a literal numeric column".to_owned());
+    let [arg] = args else { return Err(invalid()) };
+    let (key, _) = column(arg.get("column").ok_or_else(invalid)?, &input.columns)?;
+    let (_, values) = input
+        .numeric_values
+        .iter()
+        .find(|(k, _)| *k == key)
+        .ok_or_else(invalid)?;
+    let _rule = log.rule(MATH_RULE);
+    let x = format!("CAST(`{key}` AS DOUBLE)");
+    let (body, evaluate): (_, fn(f64) -> f64) = match op.as_str() {
+        "sin" => (format!("SIN({x})"), f64::sin),
+        "cbrt" => (format!("CBRT({x})"), f64::cbrt),
+        "log2" => (
+            format!(
+                "CASE WHEN {x} < 0 THEN CAST('NaN' AS DOUBLE) WHEN {x} = 0 THEN CAST('-Infinity' AS DOUBLE) ELSE LOG2({x}) END"
+            ),
+            f64::log2,
+        ),
+        _ => return Err(invalid()),
+    };
+    let literal = |v: f64| typed_text(&format!("{v:?}"), DuckdbType::Double).ok_or_else(invalid);
+    let mut checks: Vec<String> = Vec::new();
+    for &value in values.iter().flatten() {
+        let y = evaluate(value);
+        if y.is_finite() {
+            let lo = literal(y.next_down())?;
+            let hi = literal(y.next_up())?;
+            checks.push(format!(
+                "({x} = {} AND ({body}) BETWEEN {lo} AND {hi})",
+                literal(value)?
+            ));
+        } else {
+            checks.push(format!("{x} = {}", literal(value)?));
+        }
+    }
+    let mark = log.divergence_mark();
+    log.divergence("math_last_place", &op);
+    log.column_divergences(mark..mark + 1, index);
+    if values.iter().flatten().all(|v| !v.is_finite()) {
+        return Ok(body);
+    }
+    let check = checks.join(" OR ");
+    Ok(format!(
+        "IF({x} IS NULL OR {check}, {body}, RAISE_ERROR('Math result exceeds one ULP'))"
+    ))
 }
 
 fn next_after(x: f64, y: f64) -> f64 {

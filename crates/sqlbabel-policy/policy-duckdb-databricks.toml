@@ -91,3 +91,11 @@ required = ["type-combination"]
 [edge_cases.effect]
 description = "Keep effects visible even when the target refuses them."
 required = ["effect"]
+
+[divergences.math_last_place]
+constructs = ["fn:CBRT", "fn:LOG2", "fn:SIN"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+float64_ulps = 1
+reason = "Direct CBRT, LOG2 and SIN results can differ by one unit in the last place. For finite inputs the query checks the neighboring doubles and raises outside that bound."

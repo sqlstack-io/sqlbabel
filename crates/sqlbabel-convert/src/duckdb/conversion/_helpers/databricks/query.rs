@@ -12,7 +12,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expre
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::nonempty;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
-use crate::duckdb::conversion::_helpers::databricks::math::numeric_values;
+use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -69,6 +69,29 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     }
     let (projection, output) = project(list(select, "expressions"), Some(&input), log)?;
     let columns = output.columns;
+    let order = field(select, "order_by");
+    if log.divergence_mark() > 0 {
+        let invalid = || {
+            outside(
+                "select",
+                "rounded results require ungrouped rows ordered only by input columns".to_owned(),
+            )
+        };
+        if input.grouped || !order["all"].is_null() {
+            return Err(invalid());
+        }
+        if let Some(keys) = order["expressions"].as_array() {
+            for key in keys {
+                let term = name(&key["this"]["column"]["name"])?;
+                if columns
+                    .iter()
+                    .any(|(alias, _)| alias.eq_ignore_ascii_case(&term))
+                {
+                    return Err(invalid());
+                }
+            }
+        }
+    }
     if !output.infinite.is_empty()
         || columns.iter().any(|(_, ty)| {
             matches!(
@@ -539,6 +562,15 @@ fn project(
                 output.records.push((alias.clone(), record.fields));
             }
             (record.sql, record.ty)
+        } else if source.is_some()
+            && value["function"]["name"].as_str().is_some_and(|name| {
+                matches!(name.to_ascii_lowercase().as_str(), "sin" | "cbrt" | "log2")
+            })
+        {
+            (
+                rounded_result(&value["function"], input, log, fields.len())?,
+                DuckdbType::Double,
+            )
         } else if let Some(source) = source {
             projection(value, source, log)?
         } else if let Some(ty) = infinite_literal(value)? {
