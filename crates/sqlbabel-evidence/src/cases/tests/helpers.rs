@@ -89,7 +89,7 @@ pub(crate) fn load_variant(
     load_in_dialect(directory, (replace, with), "snowflake")
 }
 
-fn load_in_dialect(
+pub(crate) fn load_in_dialect(
     directory: &Path,
     (replace, with): (&str, &str),
     dialect: &str,

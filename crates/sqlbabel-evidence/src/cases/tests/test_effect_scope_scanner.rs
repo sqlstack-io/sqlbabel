@@ -1,11 +1,91 @@
 //! DuckDB effect cases loaded with their scope checked by the DuckDB scanner: only tables the case makes, nothing that reaches a file or another database.
 
-use crate::cases::tests::helpers::observed_problem_in;
-use crate::cases::tests::test_types::DialectLoadTestCase;
+use crate::cases::tests::helpers::{load_in_dialect, observed_problem_in};
+use crate::cases::tests::test_types::{DialectLoadTestCase, UtilityQueryTestCase};
+
+#[test]
+fn given_duckdb_metadata_reads_when_loading_then_only_local_commands_run_without_an_input_cte() {
+    let test_cases = [
+        UtilityQueryTestCase {
+            description: "list local tables",
+            query: "PRAGMA show_tables",
+            expected_sql: Some("PRAGMA show_tables"),
+        },
+        UtilityQueryTestCase {
+            description: "read columns",
+            query: "PRAGMA table_info('items')",
+            expected_sql: Some("PRAGMA table_info('items')"),
+        },
+        UtilityQueryTestCase {
+            description: "call the metadata function",
+            query: "CALL pragma_table_info('items')",
+            expected_sql: Some("CALL pragma_table_info('items')"),
+        },
+        UtilityQueryTestCase {
+            description: "explain a query",
+            query: "EXPLAIN ANALYZE SELECT 1",
+            expected_sql: Some("EXPLAIN ANALYZE SELECT 1"),
+        },
+        UtilityQueryTestCase {
+            description: "no settings",
+            query: "PRAGMA threads=2",
+            expected_sql: None,
+        },
+        UtilityQueryTestCase {
+            description: "no arbitrary calls",
+            query: "CALL arbitrary_function()",
+            expected_sql: None,
+        },
+        UtilityQueryTestCase {
+            description: "one statement",
+            query: "PRAGMA show_tables; SELECT 1",
+            expected_sql: None,
+        },
+        UtilityQueryTestCase {
+            description: "no writes",
+            query: "EXPLAIN ANALYZE DELETE FROM items",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let result = load_in_dialect(
+            directory.path(),
+            ("SELECT a FROM input ORDER BY a", test_case.query),
+            "duckdb",
+        );
+        let sql = result
+            .as_ref()
+            .map(|cases| cases[1].source_sql.as_str())
+            .map_err(|message| message.rsplit(": ").next().unwrap_or(message));
+        assert_eq!(
+            sql,
+            test_case
+                .expected_sql
+                .ok_or("a query must start with SELECT or WITH"),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_duckdb_effect_case_when_loading_then_its_scope_is_checked_with_the_duckdb_scanner() {
     let test_cases = [
+        DialectLoadTestCase {
+            description: "a modifying CTE feeds a local insert",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"WITH moved AS (DELETE FROM t RETURNING a) INSERT INTO u SELECT a FROM moved\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        DialectLoadTestCase {
+            description: "extension maintenance is not a table update",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"UPDATE EXTENSIONS\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("updates extensions outside the case"),
+        },
         DialectLoadTestCase {
             description: "an insert loads",
             dialect: "duckdb",

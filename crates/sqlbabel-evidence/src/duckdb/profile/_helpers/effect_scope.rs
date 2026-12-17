@@ -10,6 +10,45 @@ use crate::duckdb::profile::constants::{
     VARIABLE_STATEMENTS, VARIABLE_WORD,
 };
 
+/// Metadata reads and plans cannot follow a WITH clause in DuckDB.
+pub(crate) fn utility_query(sql: &str) -> bool {
+    if !sql.split_whitespace().next().is_some_and(|head| {
+        matches!(
+            head.to_ascii_uppercase().as_str(),
+            "CALL" | "PRAGMA" | "EXPLAIN"
+        )
+    }) {
+        return false;
+    }
+    let tokens = scan(sql);
+    let words: Vec<String> = tokens
+        .iter()
+        .map(|token| token.value.to_ascii_uppercase())
+        .collect();
+    let names: Vec<&str> = words.iter().map(String::as_str).collect();
+    match names.as_slice() {
+        ["PRAGMA", "SHOW_TABLES"] => tokens.iter().all(|token| token.kind == TokenKind::Word),
+        ["CALL", "PRAGMA_TABLE_INFO", "(", _, ")"] | ["PRAGMA", "TABLE_INFO", "(", _, ")"] => {
+            matches!(tokens[1].kind, TokenKind::Word)
+                && matches!(tokens[2].kind, TokenKind::Char('('))
+                && matches!(tokens[3].kind, TokenKind::String(_))
+                && matches!(tokens[4].kind, TokenKind::Char(')'))
+        }
+        ["EXPLAIN", "SELECT", ..]
+        | ["EXPLAIN", "ANALYZE", "SELECT", ..]
+        | ["EXPLAIN", "(", "SQL", ")", "SELECT", ..] => tokens.iter().all(|token| {
+            matches!(
+                token.kind,
+                TokenKind::Word
+                    | TokenKind::Number
+                    | TokenKind::Op
+                    | TokenKind::Char('(' | ')' | ',')
+            ) && !reaches_outside(token)
+        }),
+        _ => false,
+    }
+}
+
 /// Why `case`'s setup or statements could reach outside the in-memory database it runs in.
 pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<String> {
     let Some(effect) = &case.effect else {
@@ -49,7 +88,40 @@ fn statement_problem(tokens: &[Token]) -> Option<String> {
     };
     let variable = VARIABLE_STATEMENTS.contains(&first)
         && words.get(1).map(String::as_str) == Some(VARIABLE_WORD);
-    if !EFFECT_STATEMENTS.contains(&first) && !SESSION_STATEMENTS.contains(&first) && !variable {
+    let local = match words
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .as_slice()
+    {
+        ["UPDATE", "EXTENSIONS", "SET", ..] => true,
+        ["UPDATE", "EXTENSIONS", ..] => {
+            return Some("updates extensions outside the case".to_owned());
+        }
+        ["COMMENT", "ON", "COLUMN" | "TABLE" | "SCHEMA", ..] => true,
+        ["CHECKPOINT"] | ["RESET", "DEFAULT_ORDER"] => return None,
+        ["PRAGMA" | "SET", "DEFAULT_ORDER", _, _]
+            if matches!(tokens[2].value.to_ascii_uppercase().as_str(), "TO" | "=")
+                && matches!(tokens[3].kind, TokenKind::String(_))
+                && matches!(
+                    tokens[3].value.to_ascii_uppercase().as_str(),
+                    "ASC" | "DESC"
+                ) =>
+        {
+            return None;
+        }
+        ["USE", schema] => !schema.is_empty(),
+        ["ANALYZE" | "VACUUM"] | ["VACUUM", "ANALYZE" | "FULL", ..] => true,
+        ["WITH", _, "AS", _, "DELETE" | "UPDATE" | "INSERT", ..] => {
+            tokens[3].kind == TokenKind::Char('(') && returning_insert(tokens, &words)
+        }
+        _ => false,
+    };
+    if !EFFECT_STATEMENTS.contains(&first)
+        && !SESSION_STATEMENTS.contains(&first)
+        && !variable
+        && !local
+    {
         return Some(format!(
             "is a {first} statement, which an effect case may not run"
         ));
@@ -86,6 +158,25 @@ fn statement_problem(tokens: &[Token]) -> Option<String> {
             pair[1].value
         )
     })
+}
+
+/// Only an INSERT may consume the rows returned by a single modifying CTE.
+fn returning_insert(tokens: &[Token], words: &[String]) -> bool {
+    let mut depth = 0;
+    let mut returning = false;
+    for (index, token) in tokens.iter().enumerate().skip(3) {
+        match token.kind {
+            TokenKind::Char('(') => depth += 1,
+            TokenKind::Char(')') if depth == 1 => {
+                return returning
+                    && matches!(words.get(index + 1).map(String::as_str), Some("INSERT"));
+            }
+            TokenKind::Char(')') => depth -= 1,
+            _ if depth == 1 && matches!(words[index].as_str(), "RETURNING") => returning = true,
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Whether a word or quoted name reaches outside the case: a word the list names, a file reader or scan, or a quoted name holding a path.

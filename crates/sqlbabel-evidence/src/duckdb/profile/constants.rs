@@ -25,7 +25,9 @@ pub const OBJECT_STATEMENTS: [&str; 3] = ["CREATE", "ALTER", "DROP"];
 /// The words that may stand between such a statement's keyword and the kind of object it acts on.
 pub const OBJECT_MODIFIERS: [&str; 6] = ["OR", "REPLACE", "TEMP", "TEMPORARY", "UNIQUE", "SECURE"];
 /// The kinds of object an effect case may create, alter or drop: those of the in-memory database it runs in.
-pub const OBJECT_KINDS: [&str; 6] = ["TABLE", "VIEW", "SCHEMA", "SEQUENCE", "INDEX", "TYPE"];
+pub const OBJECT_KINDS: [&str; 8] = [
+    "TABLE", "VIEW", "SCHEMA", "SEQUENCE", "INDEX", "TYPE", "MACRO", "TRIGGER",
+];
 /// Words that reach a file, another database, an extension, a secret, the environment or a setting, refused wherever they appear.
 pub const OUTSIDE_WORDS: [&str; 14] = [
     "attach",
