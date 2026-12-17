@@ -476,7 +476,7 @@ reason = "DuckDB nanosecond timestamps span 1677-09-21 to 2262-04-11; outside it
 native_errors = ["Out of Range Error: Overflow in multiplication of INT64*", "Conversion Error: Type INT32 with value * can't be cast to the destination type INT64*", "Conversion Error: Could not convert Timestamp to higher precision*", "Conversion Error: Could not convert string '*-*-* *:*:*' to INT64"]
 
 [divergences.timestamp_tz_submicro]
-constructs = ["node:cast", "node:try_cast", "fn:CONVERT_TIMEZONE", "fn:TRY_TO_TIMESTAMP_TZ", "fn:TO_TIMESTAMP_TZ", "fn:TO_TIMESTAMP_LTZ", "fn:TRY_TO_TIMESTAMP_LTZ", "fn:COALESCE", "fn:IFNULL", "fn:NVL", "fn:NVL2", "fn:IFF", "node:case", "fn:DECODE", "fn:LEAST", "fn:GREATEST", "fn:NULLIF", "fn:LAG", "fn:LEAD", "node:union", "node:intersect", "node:except", "node:coalesce", "node:nvl", "node:if_func", "node:lag", "node:lead"]
+constructs = ["node:cast", "node:try_cast", "fn:CONVERT_TIMEZONE", "fn:TRY_TO_TIMESTAMP_TZ", "fn:TO_TIMESTAMP_TZ", "fn:TO_TIMESTAMP_LTZ", "fn:TRY_TO_TIMESTAMP_LTZ", "fn:TIMESTAMP_LTZ_FROM_PARTS", "fn:TIMESTAMP_TZ_FROM_PARTS", "fn:COALESCE", "fn:IFNULL", "fn:NVL", "fn:NVL2", "fn:IFF", "node:case", "fn:DECODE", "fn:LEAST", "fn:GREATEST", "fn:NULLIF", "fn:LAG", "fn:LEAD", "node:union", "node:intersect", "node:except", "node:coalesce", "node:nvl", "node:if_func", "node:lag", "node:lead"]
 replay = "warn"
 default = "allow"
 failure = "loud"

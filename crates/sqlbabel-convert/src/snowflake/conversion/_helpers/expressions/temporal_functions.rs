@@ -1,7 +1,7 @@
 //! DATE_PART, EXTRACT, DATE_TRUNC, DATEADD, DATEDIFF, CONVERT_TIMEZONE and TO_TIMESTAMP.
 
 use serde_json::Value;
-use sqlbabel_blocks::blocks::constants::NANOSECOND_DIGITS;
+use sqlbabel_blocks::blocks::constants::{NANOSECOND_DIGITS, SUBMICRO_MESSAGE};
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
@@ -83,7 +83,7 @@ use sqlbabel_blocks::zones::constants::RECORDED_TIME_ZONES;
 use sqlbabel_blocks::zones::main::recorded_zone::recorded_zone;
 use sqlbabel_policy::policy::constants::{
     CURRENT_TIME, DATE_TEXT_SPELLING, SESSION_TIMEZONE_UTC, TIME_ZONE_SPELLING, TIMESTAMP_RANGE,
-    ZONE_RULES,
+    TIMESTAMP_TZ_SUBMICRO, ZONE_RULES,
 };
 
 /// The canonical Snowflake name of a unit written as a keyword, string or parsed field name.
@@ -1839,7 +1839,7 @@ fn clock_nanos(
     ))
 }
 
-/// Carry overflowing parts before applying the UTC session zone to whole-second LTZ and TZ calls.
+/// Carry overflowing numeric parts before applying the UTC session zone to LTZ and TZ calls.
 pub(crate) fn timestamp_from_parts_call(
     name: &str,
     arguments: &[Value],
@@ -1856,9 +1856,9 @@ pub(crate) fn timestamp_from_parts_call(
         _ => SnowflakeType::TimestampNtz { precision },
     };
     let zoned = !matches!(data_type, SnowflakeType::TimestampNtz { .. });
-    if zoned && !matches!(arguments, [_, _, _, _, _, _]) {
+    if zoned && !matches!(arguments.len(), 6 | 7) {
         return Err(refuse(format!(
-            "{name} requires six numeric parts for UTC conversion"
+            "{name} requires six or seven numeric parts for UTC conversion"
         )));
     }
     let sql = match arguments {
@@ -1890,7 +1890,17 @@ pub(crate) fn timestamp_from_parts_call(
             );
             let nanos = clock_nanos(clock, construct, site)?;
             if zoned {
-                format!("({date} + to_microseconds((({nanos}) // 1000)::BIGINT))")
+                let micros = format!("(({nanos}) // 1000)::BIGINT");
+                let micros = if matches!(clock, [_, _, _, _]) {
+                    diverge(site.context, TIMESTAMP_TZ_SUBMICRO, construct)?;
+                    let error = raised(SUBMICRO_MESSAGE);
+                    format!(
+                        "CASE WHEN {date} IS NOT NULL AND ({nanos}) % 1000 <> 0 THEN {error} ELSE {micros} END"
+                    )
+                } else {
+                    micros
+                };
+                format!("({date} + to_microseconds({micros}))")
             } else {
                 diverge(site.context, TIMESTAMP_RANGE, construct)?;
                 timestamp_from_parts(&date, &format!("({nanos})::BIGINT"), log)

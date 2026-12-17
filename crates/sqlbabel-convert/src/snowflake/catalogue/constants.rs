@@ -1848,7 +1848,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: FROM_PARTS,
         constructs: FROM_PARTS_CONSTRUCTS,
-        conditions: "NUMBER or FLOAT parts rounded half away from zero to integers; DATE_FROM_PARTS is January 1 of the year moved by the months and days past the first, so overflow carries. TIME_FROM_PARTS wraps hours, minutes, seconds and optional nanoseconds at midnight. TIMESTAMP_FROM_PARTS and TIMESTAMP_NTZ_FROM_PARTS of a DATE and a TIME, or of six or seven parts with hours, minutes, seconds and optional nanoseconds carried, produce TIMESTAMP_NTZ(9) under timestamp_range. TIMESTAMP_LTZ_FROM_PARTS and TIMESTAMP_TZ_FROM_PARTS take six numeric parts under session_timezone_utc.",
+        conditions: "NUMBER or FLOAT parts rounded half away from zero to integers; DATE_FROM_PARTS is January 1 of the year moved by the months and days past the first, so overflow carries. TIME_FROM_PARTS wraps hours, minutes, seconds and optional nanoseconds at midnight. TIMESTAMP_FROM_PARTS and TIMESTAMP_NTZ_FROM_PARTS of a DATE and a TIME, or of six or seven parts with hours, minutes, seconds and optional nanoseconds carried, produce TIMESTAMP_NTZ(9) under timestamp_range. TIMESTAMP_LTZ_FROM_PARTS and TIMESTAMP_TZ_FROM_PARTS take six numeric parts and optional nanoseconds under session_timezone_utc. Fractions smaller than a whole microsecond raise timestamp_tz_submicro.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],

@@ -50,7 +50,8 @@ use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverg
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, VariantRoot};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
-    Payload, function_construct, is_distinct, list, node_kind, require_understood,
+    LITERAL_STRING, Payload, function_construct, is_distinct, list, node_kind, require_understood,
+    unexpected_fields,
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::{
     built_kind, compared_by_text, comparison_key, container_kind,
@@ -61,14 +62,39 @@ use crate::snowflake::conversion::constants::{
     ARRAY_CONSTRUCT_COMPACT_RULE, ARRAY_CONSTRUCT_NAME, ARRAY_CONSTRUCT_RULE, ARRAY_CONTAINS_RULE,
     ARRAY_EXCEPT_RULE, ARRAY_POSITION_RULE, ARRAY_POSITION_TYPE, ARRAY_SIZE_RULE,
     ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, DATE_NAME, FUNCTION_KIND,
-    OBJECT_KEYS_RULE, OBJECT_PICK_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS,
-    SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS, VARCHAR_NAME,
-    VARIANT_INSPECT, VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME,
-    VARIANT_TYPED_CHECK,
+    OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_KEYS_RULE, OBJECT_PICK_RULE, PARSE_URL_RULE,
+    PICKED_ARRAY_FUNCTIONS, SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS,
+    VARCHAR_NAME, VARIANT_INSPECT, VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_PATH,
+    VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
 };
+
+/// A singleton object read back with the same plain key also returns SQL NULL when the key was omitted.
+fn singleton_column<'a>(value: &'a Value, site: Site<'_>) -> Option<&'a Value> {
+    let path = value.get("j_s_o_n_extract")?.as_object()?;
+    if !unexpected_fields(path, &["this", "expression", "variant_extract"]).is_empty() {
+        return None;
+    }
+    let [key, column] = builtin(path.get("this")?, OBJECT_CONSTRUCTOR, site)? else {
+        return None;
+    };
+    let text = key.pointer("/literal/value")?.as_str()?;
+    (key.pointer("/literal/literal_type")?.as_str()? == LITERAL_STRING
+        && !text.is_empty()
+        && text.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        && path
+            .get("expression")?
+            .pointer("/literal/value")?
+            .as_str()?
+            == text
+        && column.get("column").is_some())
+    .then_some(column)
+}
 
 /// Read a scalar directly, before JSON loses the distinction between bytes and hex text.
 fn wrapped_column<'a>(value: &'a Value, site: Site<'_>) -> Option<&'a Value> {
+    if value.get("j_s_o_n_extract").is_some() {
+        return singleton_column(value, site);
+    }
     if let Some([column]) = builtin(value, "TO_VARIANT", site) {
         return Some(column);
     }
@@ -85,11 +111,19 @@ pub(super) fn binary_leaf(value: &Value, site: Site<'_>) -> Result<Option<Emitte
     if operand.data_type != SnowflakeType::Binary {
         return Ok(None);
     }
-    let _rule = site.context.log.rule(TO_VARIANT_RULE);
-    site.context
-        .log
-        .typing(sqlbabel_semantics::snowflake::typing::constants::CAST_TARGET);
+    record_wrapper(value, site);
     Ok(Some(operand))
+}
+
+fn record_wrapper(value: &Value, site: Site<'_>) {
+    let log = site.context.log;
+    if value.get("j_s_o_n_extract").is_some() {
+        let _path = log.rule(VARIANT_PATH);
+        let _object = log.rule(OBJECT_CONSTRUCT_RULE);
+    } else {
+        let _cast = log.rule(TO_VARIANT_RULE);
+        log.typing(sqlbabel_semantics::snowflake::typing::constants::CAST_TARGET);
+    }
 }
 
 /// Inspect a column or binary point before casting it to JSON would erase its Snowflake type.
@@ -153,6 +187,14 @@ pub(crate) fn direct_kind(
         return Ok(None);
     }
     let operand = convert_expression(column, site)?;
+    if value.get("j_s_o_n_extract").is_some()
+        && !matches!(
+            operand.data_type,
+            SnowflakeType::Binary | SnowflakeType::Number { .. } | SnowflakeType::Float
+        )
+    {
+        return Ok(None);
+    }
     let kind = match operand.data_type {
         SnowflakeType::Date => "DATE",
         SnowflakeType::Time { .. } => "TIME",
@@ -168,8 +210,7 @@ pub(crate) fn direct_kind(
         _ => return Ok(None),
     };
     let _rule = log.rule(rule);
-    let _cast = log.rule(TO_VARIANT_RULE);
-    log.typing(sqlbabel_semantics::snowflake::typing::constants::CAST_TARGET);
+    record_wrapper(value, site);
     if let Some(data_type) = target {
         if name.strip_prefix("AS_") == Some(kind) {
             return Ok(Some(operand));
