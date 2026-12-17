@@ -43,7 +43,6 @@ use sqlbabel_semantics::snowflake::typing::models::{CastTarget, SnowflakeType};
 use sqlbabel_syntax::DataType;
 
 use crate::snowflake::conversion::_helpers::expressions::ip_addresses::ip_text;
-use crate::snowflake::conversion::_helpers::expressions::objects::as_json;
 use crate::snowflake::conversion::_helpers::expressions::operators::is_iso_date;
 use crate::snowflake::conversion::_helpers::expressions::scalar::{
     convert_expression, convert_held,
@@ -71,7 +70,6 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_NUMBER, LITERAL_STRING, field, node_construct, node_kind, payload_object,
     require_understood,
 };
-use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
 use crate::snowflake::conversion::constants::{
     CAST_BOOLEAN, CAST_NUMERIC, CAST_PARSED_TEXT, CAST_SAME_TYPE, CAST_TEMPORAL, CAST_TEXT_LITERAL,
     CAST_TEXT_TIME, CAST_TEXT_TIMESTAMP, CAST_TO_TEXT, CAST_UTC_ZONED, FLOAT_SCALE_FACET,
@@ -208,10 +206,6 @@ pub(crate) fn convert_cast(
             (site.context, &construct),
         );
     }
-    if operand.data_type == SnowflakeType::Float && type_name == VARIANT_NAME && !trying {
-        let _rule = cast_rule(TO_VARIANT_RULE, log);
-        return to_variant(operand, &construct, site.context);
-    }
     if let (SnowflakeType::Float, SnowflakeType::Number { scale, .. }) =
         (operand.data_type, target.data_type)
     {
@@ -247,6 +241,7 @@ pub(crate) fn convert_cast(
             operand.data_type,
             SnowflakeType::Varchar
                 | SnowflakeType::Boolean
+                | SnowflakeType::Float
                 | SnowflakeType::Number { scale: 0, .. }
                 | SnowflakeType::Date
                 | SnowflakeType::TimestampNtz { .. }
@@ -255,14 +250,7 @@ pub(crate) fn convert_cast(
             && operand.utc_offset))
     {
         let _rule = cast_rule(TO_VARIANT_RULE, log);
-        let leaf_kind = built_kind(std::slice::from_ref(&operand));
-        return Ok(Emitted {
-            leaf_kind,
-            ..Emitted::new(
-                as_json(operand, &construct, site.context)?,
-                SnowflakeType::SemiStructured,
-            )
-        });
+        return to_variant(operand, &construct, site.context);
     }
     if operand.data_type == SnowflakeType::Varchar
         && matches!(

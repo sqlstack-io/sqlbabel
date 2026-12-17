@@ -78,6 +78,11 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
         None
     }
 
+    /// Whether a failure outside the compile SQLSTATE classes identifies a compile-time rejection.
+    fn compile_failure(&self, _failure: &RecordedFailure) -> bool {
+        false
+    }
+
     /// A known compile rejection without a SQLSTATE, stripped of its source position.
     fn compile_rejection(&self, _message: &str) -> Option<&'static str> {
         None

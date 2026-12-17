@@ -55,8 +55,8 @@ fn given_text_duckdb_cannot_read_when_trying_to_parse_json_then_only_known_inval
             expected_null: true,
         },
         TryGuardedTestCase {
-            description: "a bare word as an object key",
-            text: "{status:1}",
+            description: "two bare words as object keys",
+            text: "{status:1,count:2}",
             expected_null: false,
         },
     ];

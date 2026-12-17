@@ -32,9 +32,12 @@ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::snowflake::conversion::_helpers::expressions::casts::number_text;
+use crate::snowflake::conversion::_helpers::expressions::casts::{
+    number_literal_text, number_text,
+};
 use crate::snowflake::conversion::_helpers::expressions::encodings::binary_digits;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+use crate::snowflake::conversion::_helpers::expressions::structured::plain_cast;
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
@@ -548,24 +551,36 @@ pub(crate) fn repeat(
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(TEXT_REPEAT);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
-    let [text, count] = arguments else {
+    let [text, count_node] = arguments else {
         return Err(refuse("REPEAT takes two arguments".to_owned()));
     };
     let text = convert_expression(text, site)?;
-    let count = convert_expression(count, site)?;
-    match (text.data_type, count.data_type) {
-        (
-            SnowflakeType::Varchar | SnowflakeType::Null,
-            SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null,
-        ) => Ok(Emitted::new(
-            format!(
-                "repeat(CAST({} AS VARCHAR), CAST({} AS BIGINT))",
-                text.sql, count.sql
-            ),
-            SnowflakeType::Varchar,
-        )),
-        (text, count) => Err(refuse(format!("REPEAT of {text} by {count}"))),
+    let count = convert_expression(count_node, site)?;
+    let whole = match count.data_type {
+        SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null => true,
+        SnowflakeType::Number { .. } => plain_cast(count_node)
+            .and_then(|(input, _)| number_literal_text(input))
+            .is_some_and(|digits| {
+                digits
+                    .trim_start_matches('-')
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit())
+            }),
+        _ => false,
+    };
+    if !whole || !matches!(text.data_type, SnowflakeType::Varchar | SnowflakeType::Null) {
+        return Err(refuse(format!(
+            "REPEAT of {} by {}",
+            text.data_type, count.data_type
+        )));
     }
+    Ok(Emitted::new(
+        format!(
+            "repeat(CAST({} AS VARCHAR), CAST({} AS BIGINT))",
+            text.sql, count.sql
+        ),
+        SnowflakeType::Varchar,
+    ))
 }
 
 /// HEX_ENCODE of text or bytes, with a whole-number case selector.

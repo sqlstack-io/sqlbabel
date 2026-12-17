@@ -5,8 +5,9 @@ use crate::macros::_helpers::guards::{
     site_fidelity_error, unreadable, zero_fractions_whole,
 };
 use crate::macros::constants::{
-    DATABRICKS_JSON_READ_V1, DATABRICKS_JSON_READ_V2, JSON_CHECKED_V2, JSON_READ_V1, JSON_READ_V2,
-    OBJECTS_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER, TRYING_PARAMETER, VALUES_PARAMETER,
+    DATABRICKS_JSON_READ_V1, DATABRICKS_JSON_READ_V2, JSON_CHECKED_V2, JSON_CHECKED_V4,
+    JSON_READ_V1, JSON_READ_V2, OBJECTS_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER,
+    TRYING_PARAMETER, VALUES_PARAMETER,
 };
 use crate::macros::main::helper_call::helper_call;
 use crate::macros::models::{BracketCount, JsonReader};
@@ -85,6 +86,24 @@ pub(crate) fn checked_body_v4() -> String {
     );
     helper_call(
         JSON_CHECKED_V2,
+        &[
+            SITE_PARAMETER,
+            &text,
+            TRYING_PARAMETER,
+            OBJECTS_PARAMETER,
+            VALUES_PARAMETER,
+        ],
+    )
+}
+
+/// Quote only a complete single-key object, never a substring inside a JSON string.
+pub(crate) fn checked_body_v5() -> String {
+    let pattern = r"^\s*\{\s*([A-Za-z_][A-Za-z_0-9]*)\s*:\s*(0|-?[1-9][0-9]{0,17})\s*\}\s*$";
+    let text = format!(
+        r#"CASE WHEN {TRYING_PARAMETER} THEN regexp_replace({TEXT_PARAMETER}, '{pattern}', '{{"\1":\2}}') ELSE {TEXT_PARAMETER} END"#
+    );
+    helper_call(
+        JSON_CHECKED_V4,
         &[
             SITE_PARAMETER,
             &text,

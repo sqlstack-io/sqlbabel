@@ -451,9 +451,10 @@ INVALID_JSON_TEXTS: tuple[str, ...] = (
     "tru",
 )
 BARE_UNDEFINED: str = "undefined"
+BARE_KEY_OBJECT: str = "{a:1}"
 LENIENT_JSON_TEXTS: tuple[str, ...] = (
     "{'a':'x'}",
-    "{a:1}",
+    BARE_KEY_OBJECT,
     '{"a":1,}',
     "[1,,2]",
     "[,1]",

@@ -77,12 +77,16 @@ impl<T: DialectType> ColumnSpec<T> {
     }
 }
 
-/// A typed leaf kind stored as text whose shape no other kind takes, so one kind compares by text.
+/// A proven uniform leaf type for comparing semi-structured values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LeafKind {
     Date,
     Timestamp,
     TimestampLocal,
+    /// A VARIANT array or object constructed entirely from FLOAT expressions.
+    FloatContainer,
+    /// An ordinary object whose fields all come from XML expressions.
+    XmlFields,
 }
 
 /// How a semi-structured value is held in the conversion target.
