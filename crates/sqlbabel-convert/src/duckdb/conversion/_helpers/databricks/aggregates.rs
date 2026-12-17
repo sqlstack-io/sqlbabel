@@ -7,7 +7,10 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::casts::text_projection;
-use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    column, expression, name as identifier,
+};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
@@ -108,6 +111,43 @@ pub(super) fn projection(
     Ok((format!("{name}({sql})"), result))
 }
 
+pub(super) fn qualify(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
+    let _rule = log.rule(WINDOW_RULE);
+    let invalid = || outside("qualify", "expected a window comparison".to_owned());
+    let (kind, payload) = node_kind(node).ok_or_else(invalid)?;
+    let fields = understood(payload, kind, &["left", "right"])?;
+    let left = field(fields, "left");
+    let right = field(fields, "right");
+    if matches!(kind, "eq")
+        && let Some(window) = left.get("window_function")
+    {
+        let (sql, ty) = analytic(window, input, log)?;
+        let (value, other) = expression(right, input, log)?;
+        if ty == DuckdbType::BIGINT && other.is_integer() {
+            return Ok(format!("{sql} = {value}"));
+        }
+    }
+    if matches!(kind, "gt")
+        && let Some(window) = right.get("window_function")
+    {
+        let fields = understood(window, "window_function", &["this", "over"])?;
+        understood(field(fields, "over"), "over", &[])?;
+        let (op, args) = scalar(&field(fields, "this")["function"])?;
+        let (key, ty) = column(&left["column"], &input.columns)?;
+        if matches!(op.as_str(), "avg")
+            && let [arg] = args
+            && column(&arg["column"], &input.columns)?.0 == key
+            && matches!(ty, DuckdbType::Signed { .. })
+            && let Some((_, rows)) = input.numeric_values.iter().find(|(name, _)| *name == key)
+            && rows.iter().flatten().map(|v| v.abs()).sum::<f64>()
+                < (1_u64 << f64::MANTISSA_DIGITS) as f64
+        {
+            return Ok(format!("`{key}` > AVG(`{key}`) OVER ()"));
+        }
+    }
+    Err(invalid())
+}
+
 fn analytic(
     window: &Value,
     input: &Input,
@@ -157,11 +197,18 @@ fn analytic(
         ));
     }
     let args = list(call, "args");
-    let over = understood(
-        field(fields, "over"),
-        "over",
-        &["partition_by", "order_by", "frame"],
-    )?;
+    let mut spec = field(fields, "over");
+    if !spec["window_name"].is_null() {
+        let reference = understood(spec, "over", &["window_name", "alias"])?;
+        let wanted = identifier(field(reference, "window_name"))?;
+        let (_, definition) = input
+            .window
+            .as_ref()
+            .filter(|(key, _)| key.eq_ignore_ascii_case(&wanted))
+            .ok_or_else(invalid)?;
+        spec = definition;
+    }
+    let over = understood(spec, "over", &["partition_by", "order_by", "frame"])?;
     let mut parts: Vec<String> = Vec::new();
     let partitions = list(over, "partition_by")
         .iter()
@@ -178,7 +225,7 @@ fn analytic(
         let alias = sql.trim_matches('`');
         total |= input.distinct.iter().any(|name| name == alias);
         ordered.push(order_term(
-            alias,
+            &sql,
             flag(term, "desc"),
             flag(term, "nulls_first"),
         ));

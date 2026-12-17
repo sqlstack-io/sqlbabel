@@ -208,6 +208,9 @@ pub(super) fn arithmetic(
     let sql = format!("({left} {symbol} {right})");
     match (*a, *b) {
         (DuckdbType::INTEGER | DuckdbType::BIGINT | Double, _) if a == b => Ok((sql, *a)),
+        (DuckdbType::INTEGER, DuckdbType::BIGINT) | (DuckdbType::BIGINT, DuckdbType::INTEGER) => {
+            Ok((sql, DuckdbType::BIGINT))
+        }
         (Decimal { precision: p, .. }, Decimal { precision: q, .. })
             if p.max(q) <= INT64_DECIMAL_WIDTH =>
         {

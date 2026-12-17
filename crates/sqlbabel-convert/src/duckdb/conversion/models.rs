@@ -6,6 +6,12 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
 /// Typed rows available to a Databricks expression, identical across UNION ALL branches.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct DatabricksInput {
+    /// The inline relation's definition name and its visible qualifier.
+    pub(crate) relation: Option<(String, String)>,
+    /// A second binding of the same inline relation in a correlated predicate.
+    pub(crate) outer: Option<String>,
+    /// A named window local to this SELECT.
+    pub(crate) window: Option<(String, serde_json::Value)>,
     /// The names and DuckDB types in projection order.
     pub(crate) columns: Vec<(String, DuckdbType)>,
     /// Only consumers with a known result for either sign may read these columns.

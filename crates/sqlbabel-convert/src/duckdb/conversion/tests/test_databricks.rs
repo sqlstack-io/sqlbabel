@@ -7,6 +7,21 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a column shadows a clock keyword regardless of case",
+            query: "WITH t AS (SELECT 3 AS localtime) SELECT LOCALTIME = 4 AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `localtime`) SELECT (`localtime` = CAST('4' AS INT)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a UTC time comparison retains microseconds",
+            query: "SELECT localtime > TIME '12:00:00.000001' AS r",
+            expected_sql: "SELECT (PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L) > 43200000001L) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a false ALL comparison takes precedence over a null input",
+            query: "WITH t AS (SELECT 3 AS n UNION ALL SELECT NULL::INT AS n) SELECT n > ALL (SELECT n FROM t) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `n` UNION ALL SELECT CAST(NULL AS INT) AS `n`) SELECT (`n` > (SELECT MAX(`n`) FROM `t` AS `t`) AND (SELECT IF(COUNT(*) = COUNT(`n`), TRUE, NULL) FROM `t` AS `t`)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a sorted double set retains the sign of the first zero",
             query: "WITH t AS (SELECT [-0.0::DOUBLE, 0.0::DOUBLE] AS a) SELECT list_sort(list_distinct(a)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(ARRAY((-CAST(CAST('0.0' AS DECIMAL(2,1)) AS DOUBLE)), CAST(CAST('0.0' AS DECIMAL(2,1)) AS DOUBLE)) AS ARRAY<DOUBLE>) AS `a`) SELECT ARRAY_SORT(AGGREGATE(ARRAY_COMPACT(`a`), CAST(ARRAY() AS ARRAY<DOUBLE>), (seen, v) -> IF(ARRAY_CONTAINS(seen, v), seen, ARRAY_APPEND(seen, v)))) AS `r` FROM `t`",
@@ -235,6 +250,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a subquery cannot read an unrelated table",
+            query: "WITH t AS (SELECT 1 AS n) SELECT EXISTS (SELECT 1 FROM orders) AS r FROM t",
+            expected_reason: "same inline relation",
+        },
+        RefuseTestCase {
+            description: "a table alias hides the original qualifier",
+            query: "WITH t AS (SELECT 1 AS n) SELECT t.n AS r FROM t AS other",
+            expected_reason: "no input named t",
+        },
+        RefuseTestCase {
+            description: "a QUALIFY row number cannot break ties arbitrarily",
+            query: "WITH t AS (SELECT 1 AS n UNION ALL SELECT 1 AS n) SELECT n FROM t QUALIFY row_number() OVER (ORDER BY n) = 1",
+            expected_reason: "ordering may leave ties",
+        },
         RefuseTestCase {
             description: "two generators must not replace a zip with a cross product",
             query: "SELECT unnest([1]) AS a, unnest([2,3]) AS b",
