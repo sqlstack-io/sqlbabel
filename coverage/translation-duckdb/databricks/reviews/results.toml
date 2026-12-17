@@ -5,35 +5,35 @@ reason = "dd.ddl.alter-database: SBL0001 statement: the SQL does not parse: Synt
 
 [limits."dd.ddl.alter-table.add-check.t001"]
 hash = "9e2c463df314c6e547c6509346abcabca4de8829efacb755bfcb791bc5f69934"
-reason = "translation/ddl/alter-table.add-check.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.add-check.toml#e001: missing rule: alter_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.add-constraint.t001"]
 hash = "531a67423c668323e8c34928bb2c2d81e3314612a83dd289d7042ca8ce4c0dc6"
-reason = "translation/ddl/alter-table.add-constraint.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.add-constraint.toml#e001: missing rule: alter_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.add-foreign-key.t001"]
 hash = "667c15ed9eac24a4b66a0e8845717dc5aa8cead3358a6bc484c566aa2b1001d0"
-reason = "translation/ddl/alter-table.add-foreign-key.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.add-foreign-key.toml#e001: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.add-primary-key.t001"]
 hash = "e0b134fcf410efbd3406b4ce6f5ee661b0263a2fffcee1bb15f8de20268bbea0"
-reason = "translation/ddl/alter-table.add-primary-key.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.add-primary-key.toml#e001: missing rule: alter_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.alter.t001"]
 hash = "7865f5746227257686d3387858d21d06359fd148ed7960e982d5a80b397570d8"
-reason = "translation/ddl/alter-table.alter.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.alter.toml#e001: missing rule: alter_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.alter.t002"]
 hash = "829c5a67478ac5788868e69e846c1f8b0a0e93399573bbe1e42eebe20ee49d4b"
-reason = "translation/ddl/alter-table.alter.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.alter.toml#e002: missing rule: alter_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.alter.t003"]
 hash = "5f1338c1fbc33aa0dc5f8b67d2bfbd7c78ae37611385b6d3f7639f1c174c96e5"
-reason = "translation/ddl/alter-table.alter.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.alter.toml#e003: missing rule: alter_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.alter.t004"]
 hash = "2b4f69c79d38d6aef67c63aa5207d3fa14f34dddd572abf561e8302122258050"
-reason = "translation/ddl/alter-table.alter.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.alter.hand.toml#h001: missing rule: alter_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.drop-constraint.o001"]
 syntax_case = "dd.ddl.alter-table.drop-constraint.k3ee2a4180944"
@@ -42,27 +42,27 @@ reason = "dd.ddl.alter-table.drop-constraint: SBL0001 statement: the SQL does no
 
 [limits."dd.ddl.alter-table.drop.t001"]
 hash = "27c8a64e26a047c00fb7ab7696b94960ad6fc2641d25e3192fe3c9ae504da38d"
-reason = "translation/ddl/alter-table.drop.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.drop.toml#e001: missing rule: alter_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.rename-to.syntax.t001"]
 hash = "d0f5ead615d655c6e42947504dc04daa1632230aa4cfd7059a82d3ce19b9d04c"
-reason = "translation/ddl/alter-table.rename-to.syntax.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.rename-to.syntax.toml#e001: missing rule: after CREATE TABLE the setup can only insert rows into that table"
 
 [limits."dd.ddl.alter-table.rename-to.t001"]
 hash = "bfc66a7a72f65632d0e3e06ce74efb341fde06d458711ac7dbc310cc48d1f352"
-reason = "translation/ddl/alter-table.rename-to.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.rename-to.toml#e001: missing rule: after CREATE TABLE the setup can only insert rows into that table"
 
 [limits."dd.ddl.alter-table.rename-to.t002"]
 hash = "63848c39807767622922cfe71599dee376eb635223b8a68fc2272edb0acaa61c"
-reason = "translation/ddl/alter-table.rename-to.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.rename-to.toml#e002: missing rule: alter_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.table-options.t001"]
 hash = "fff49cb07cb708a5683193a4305fd0f86fcaa5d6d3c966184215cc993ee106cc"
-reason = "translation/ddl/alter-table.table-options.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.table-options.toml#e001: missing rule: alter_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-view.t001"]
 hash = "596e887ded985b2bc34de9601e4deb4161c80ad4ddc583ac49c5d5d331009a7e"
-reason = "translation/ddl/alter-view.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-view.toml#e001: missing rule: create_view is outside single-table row mutations"
 
 [limits."dd.ddl.comment-on.o001"]
 syntax_case = "dd.ddl.comment-on.kd2c3fbd5bc3c"
@@ -76,7 +76,7 @@ reason = "dd.ddl.comment-on.schema-or-database: SBL0001 statement: the SQL does 
 
 [limits."dd.ddl.constraints.t001"]
 hash = "0f7ac324cc01e50cd34891a258a8ee00a564e1087ec2846bc0e52bfba5457d45"
-reason = "translation/ddl/constraints.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/constraints.toml#e001: missing rule: one probe must read the mutated table"
 
 [limits."dd.ddl.create-index.create-index-on.o001"]
 syntax_case = "dd.ddl.create-index.create-index-on.k7fb034ff2cba"
@@ -95,15 +95,15 @@ reason = "dd.ddl.create-macro: SBL0002 node:select: the select node has no field
 
 [limits."dd.ddl.create-schema.nested.t001"]
 hash = "51a00eb920455204cd41e1aff638691519eb3a48086c8e615d5bd7bea880b309"
-reason = "translation/ddl/create-schema.nested.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-schema.nested.toml#e001: missing rule: create_schema is outside single-table row mutations"
 
 [limits."dd.ddl.create-schema.t001"]
 hash = "959bdd7996dee91d2c5b8bdd3a4218701b6be694f9bc27e41d0fe1c9c9379470"
-reason = "translation/ddl/create-schema.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-schema.toml#e001: missing rule: create_schema is outside single-table row mutations"
 
 [limits."dd.ddl.create-schema.t002"]
 hash = "23a90044968669bbb397cb4a162595f95e45e4bb8d383994af9fe7da893e01a4"
-reason = "translation/ddl/create-schema.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-schema.toml#e002: missing rule: create_schema is outside single-table row mutations"
 
 [limits."dd.ddl.create-sequence.if-not-exists.o001"]
 syntax_case = "dd.ddl.create-sequence.if-not-exists.k1b45420e0498"
@@ -117,19 +117,19 @@ reason = "dd.ddl.create-sequence.sequence: SBL0002 node:select: the select node 
 
 [limits."dd.ddl.create-table.as.t001"]
 hash = "dfe99b0937e5a00541c78203c59991c1d4571fe5e4d07aa0829ef5d7fd3c9618"
-reason = "translation/ddl/create-table.as.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-table.as.toml#e001: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.ddl.create-table.as.t002"]
 hash = "fb0e08b591566222576a4d3e0e70e884f963c2700fc5630d739d90f30fe966d6"
-reason = "translation/ddl/create-table.as.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-table.as.toml#e002: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.ddl.create-table.foreign-key-on-delete-cascade.t001"]
 hash = "9cada7d28f5203b8b24e8fc7612ec85414b5902635c1a4b700b5f45eca8a0d90"
-reason = "translation/ddl/create-table.foreign-key-on-delete-cascade.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-table.foreign-key-on-delete-cascade.toml#e001: parse fidelity: the SQL does not parse: FOREIGN KEY constraints cannot use CASCADE, SET NULL or SET DEFAULT"
 
 [limits."dd.ddl.create-table.named-check.t001"]
 hash = "6561bf3bf227b11635b608361b684503d355236b8398f6280f6a7d0f3c77df16"
-reason = "translation/ddl/create-table.named-check.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-table.named-check.toml#e001: missing rule: one probe must read the mutated table"
 
 [limits."dd.ddl.create-trigger.create-trigger-before-after.o001"]
 syntax_case = "dd.ddl.create-trigger.create-trigger-before-after.kf88c4985e554"
@@ -163,27 +163,27 @@ reason = "dd.ddl.create-type.or-replace: SBL0002 node:select: the select node ha
 
 [limits."dd.ddl.create-view.secure.t001"]
 hash = "2d159bf55ed8dd796c2f793132df861326b3a3a72c672e8c0df476a94aeb8ac1"
-reason = "translation/ddl/create-view.secure.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-view.secure.toml#e001: missing rule: create_view is outside single-table row mutations"
 
 [limits."dd.ddl.create-view.view-as.t001"]
 hash = "51917d9f16f43ff140fc2648f98483174ea842a22c08fa39f50991c4db72a541"
-reason = "translation/ddl/create-view.view-as.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-view.view-as.toml#e001: missing rule: create_view is outside single-table row mutations"
 
 [limits."dd.ddl.create-view.view-as.t002"]
 hash = "ebfa194504a9069bc9f2f450bcdb9afba6a04769bffffa5d1041a841c1387d95"
-reason = "translation/ddl/create-view.view-as.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-view.view-as.toml#e002: missing rule: create_view is outside single-table row mutations"
 
 [limits."dd.ddl.drop.t001"]
 hash = "e14b77185feb770106cb365118f9d4caa1bd16e1c4cbe8b939a5a9525b3375cc"
-reason = "translation/ddl/drop.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/drop.toml#e001: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.ddl.drop.t002"]
 hash = "8aafc4fc113eca7beaa73529f88a5824b6e36b0c37a81e433c9468de2b69f558"
-reason = "translation/ddl/drop.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/drop.toml#e002: missing rule: drop_table is outside single-table row mutations"
 
 [limits."dd.ddl.drop.t003"]
 hash = "8779da580f63365aef80d6e1e56bae7d120f0322fd643f7eb538d6cc9ac61eb1"
-reason = "translation/ddl/drop.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/drop.toml#e003: missing rule: create_view is outside single-table row mutations"
 
 [limits."dd.ddl.enum.enum-from-select.o001"]
 syntax_case = "dd.ddl.enum.enum-from-select.kce1cc18ca820"
@@ -192,7 +192,7 @@ reason = "dd.ddl.enum.enum-from-select: SBL0002 node:select: the select node has
 
 [limits."dd.ddl.text.column-compression.t001"]
 hash = "8350a7ead46cb27a043e1b05d42425347ae4e516d47ddb60a94470c0b7ad34cb"
-reason = "translation/ddl/text.column-compression.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/text.column-compression.toml#e001: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.dml.copy.from-database-to-schema.o001"]
 syntax_case = "dd.dml.copy.from-database-to-schema.kebeda368caec"
@@ -214,101 +214,61 @@ syntax_case = "dd.dml.copy.to.kb19067bfb6e1"
 hash = "b19067bfb6e1fb3987f5c01370f1041b757a1111ba38b1ad60d5334328480064"
 reason = "dd.dml.copy.to: SBL0002 node:select: the select node has no fields"
 
-[limits."dd.dml.delete.delete-from.t001"]
-hash = "dd1c27a2511b306464bb102120763c4025993061e5b4cb7aae3edced56d8f206"
-reason = "translation/dml/delete.delete-from.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.delete.delete-from.t002"]
-hash = "9c54bbe40dec70b2969175bee0c86df0637f8cf7df962231da1f6396e90c30e8"
-reason = "translation/dml/delete.delete-from.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
 [limits."dd.dml.delete.delete-from.t003"]
 hash = "7ba1f23fed5e860b880796a5315004876a79d202581fce04e7f37f5f6ad861da"
-reason = "translation/dml/delete.delete-from.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.delete.truncate.t001"]
-hash = "d8db6de1d13bbbf5db47cf478f28c1d27481195ccec12f233ca3366be698b08a"
-reason = "translation/dml/delete.truncate.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.delete.truncate.t002"]
-hash = "a72f4674f38cd377fd3a99d084b78a96b1a3a5d1ad1a8ab3a8c1b556cc590d53"
-reason = "translation/dml/delete.truncate.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.insert.t001"]
-hash = "c29850698bb38db7b4b8f6b83ff39bd13cecaf9400a219640f7d620b0612a35c"
-reason = "translation/dml/insert.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.insert.t002"]
-hash = "1c4698791024079eda2314c6f3394b9cb8544b68404c837ef84b289293c34e3d"
-reason = "translation/dml/insert.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.insert.t003"]
-hash = "bd852f67904115163e8a752b55968d330678348bdf12327f979a129f8656f418"
-reason = "translation/dml/insert.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.insert.t004"]
-hash = "2c805271fbb118741f346b86e3154216ace37e1da6f33dc5cff8f204a365ef56"
-reason = "translation/dml/insert.toml#e004: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/delete.delete-from.toml#e003: missing rule: after CREATE TABLE the setup can only insert rows into that table"
 
 [limits."dd.dml.insert.t005"]
 hash = "d35171869be942a7e0bfc4946899299747f9ec9f27f4580ea4ad7bfdf0ffd183"
-reason = "translation/dml/insert.toml#e005: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/insert.toml#e005: missing rule: no rule handles `constraints`, `primary_key` set on column"
 
 [limits."dd.dml.insert.t006"]
 hash = "4ac422449722473b4583dccfa81c56e7917e149497e5c81f4e33922485fd006a"
-reason = "translation/dml/insert.toml#e006: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/insert.toml#e006: missing rule: no rule handles `constraints`, `primary_key` set on column"
 
 [limits."dd.dml.merge-into.t001"]
 hash = "6da51b07a7e50292ef9ea27d751b79fd80e853a92e196f266fb104da7283046c"
-reason = "translation/dml/merge-into.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/merge-into.toml#e001: missing rule: after CREATE TABLE the setup can only insert rows into that table"
 
 [limits."dd.dml.merge-into.t002"]
 hash = "05426048698d19f8b70a88b2f57c0d1da2f891fdbb0becd00fc6801575070b85"
-reason = "translation/dml/merge-into.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/merge-into.toml#e002: missing rule: after CREATE TABLE the setup can only insert rows into that table"
 
 [limits."dd.dml.merge-into.t003"]
 hash = "b20e3051c912d081e085d00bc35490466f2bf77fcfd581e3bfea912fe3d3fa1f"
-reason = "translation/dml/merge-into.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/merge-into.toml#e003: missing rule: after CREATE TABLE the setup can only insert rows into that table"
 
 [limits."dd.dml.merge-into.using-columns.t001"]
 hash = "78529fe00b540b6db9083335f86ad7866db84391317c9fbe688d421913a7ce49"
-reason = "translation/dml/merge-into.using-columns.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/merge-into.using-columns.toml#e001: missing rule: after CREATE TABLE the setup can only insert rows into that table"
 
 [limits."dd.dml.update.returning.t001"]
 hash = "8b067d58902efecbaf45360a17725d4c288c500bfb551b1f2c628a8d2fdd98e4"
-reason = "translation/dml/update.returning.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.update.t001"]
-hash = "a90e46871d71c4a3ce351814fb2c3fc10b1fbf360b8e7626a5b3fbe9a5495e15"
-reason = "translation/dml/update.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.update.t002"]
-hash = "7d184cbc0e0e26aca780d53f5f08c00d94d9c5f0c9e9b485e4cc3e1d0d59583b"
-reason = "translation/dml/update.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/update.returning.toml#e001: missing rule: no rule handles `returning` set on update"
 
 [limits."dd.dml.update.t003"]
 hash = "678c48152fe38a3ea80114dd243568809d48f826c919e6b376f2170f380104a0"
-reason = "translation/dml/update.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/update.toml#e003: missing rule: after CREATE TABLE the setup can only insert rows into that table"
 
 [limits."dd.dml.update.t004"]
 hash = "d81bf1f3c6de7c8a0e43bec773255e211f6e00b842128c726726a597a141b84f"
-reason = "translation/dml/update.toml#e004: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/update.toml#e004: missing rule: after CREATE TABLE the setup can only insert rows into that table"
 
 [limits."dd.expressions.prepared-statements.auto-parameter.t001"]
 hash = "618826d9b066c6fc380cf61e40afb752885192deeff245366b126e4eecaacc56"
-reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: missing rule: prepare is outside single-table row mutations"
 
 [limits."dd.expressions.prepared-statements.named-parameter.t001"]
 hash = "67f0bed2ec7e713a9f6306844f67256a42156200f93d2e3185bfc05c04df6763"
-reason = "translation/expressions/prepared-statements.named-parameter.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/expressions/prepared-statements.named-parameter.hand.toml#h001: missing rule: prepare is outside single-table row mutations"
 
 [limits."dd.expressions.prepared-statements.positional-parameter.t001"]
 hash = "94b62cbff616d7aae743ee8d967a11b2d69ba2ec2ceaa4c16b1bf6ff547f1b26"
-reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h001: missing rule: prepare is outside single-table row mutations"
 
 [limits."dd.expressions.prepared-statements.positional-parameter.t002"]
 hash = "271400ef89e1c1e46e96c58d6ae8a6aab1a9df6a7a79a587d08524588c013066"
-reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: missing rule: prepare is outside single-table row mutations"
 
 [limits."dd.query.with.data-modifying.o001"]
 syntax_case = "dd.query.with.data-modifying.kf21232dedee2"
@@ -331,19 +291,19 @@ reason = "dd.security_admin.create-secret.drop-secret: SBL0002 node:select: the 
 
 [limits."dd.transaction_session.indexes.begin.t001"]
 hash = "d0b029bbbfee51ed03ac896c761d5ceb9d406abfa84e08229fe2fb8b10fe0788"
-reason = "translation/transaction_session/indexes.begin.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/indexes.begin.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
 [limits."dd.transaction_session.set-variable.reset-variable.t001"]
 hash = "8b40e45dab0f9190404020aa6876fefe382617317d1ddbee8c36c40db97e8a20"
-reason = "translation/transaction_session/set-variable.reset-variable.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/set-variable.reset-variable.hand.toml#h001: missing rule: set_statement is outside single-table row mutations"
 
 [limits."dd.transaction_session.set-variable.set-variable-to.t001"]
 hash = "e8692a26321c06f038c3162f1d8070536f48290ab85e170b2844da80cca7cc7a"
-reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h001: missing rule: set_statement is outside single-table row mutations"
 
 [limits."dd.transaction_session.set-variable.set-variable-to.t002"]
 hash = "c8ca5d65f8d1cdeef7bfe006160488d38b3b316454a79e399fc4c9962eb50838"
-reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h002: missing rule: set_statement is outside single-table row mutations"
 
 [limits."dd.transaction_session.set.reset.o013"]
 syntax_case = "dd.transaction_session.set.reset.k57b1dfd6657a"
@@ -357,19 +317,19 @@ reason = "dd.transaction_session.set.set-to: SBL0002 node:select: the select nod
 
 [limits."dd.transaction_session.transactions.abort.t001"]
 hash = "94da9191ab0a7350b5eba19b8f0a87c4bb75a9df5e378f46d489f433f552a2e6"
-reason = "translation/transaction_session/transactions.abort.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/transactions.abort.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
 [limits."dd.transaction_session.transactions.begin.t001"]
 hash = "a38a4d5a886d0894ec85890bb083663df55ae86811a467d3d49eb36960154392"
-reason = "translation/transaction_session/transactions.begin.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/transactions.begin.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
 [limits."dd.transaction_session.transactions.commit.t001"]
 hash = "b0c87efb7e6f76aeb5530385fea45756cce4d049c317e4f762aa4f6853ad06c5"
-reason = "translation/transaction_session/transactions.commit.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/transactions.commit.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
 [limits."dd.transaction_session.transactions.rollback.t001"]
 hash = "aa6b389ac0755fea4fdc469365f8d2059461269d4bc6c86dfd2e23b31611f588"
-reason = "translation/transaction_session/transactions.rollback.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/transactions.rollback.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
 [limits."dd.transaction_session.use.o001"]
 syntax_case = "dd.transaction_session.use.k05edd822955c"

@@ -15,11 +15,10 @@ use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 pub(crate) fn setup_table(first: &Expression) -> Result<(String, Input, String), Refusal> {
     let create = tree(first)?;
-    let fields = understood(
-        &create["create_table"],
-        "create_table",
-        &["name", "columns"],
-    )?;
+    let Some(table_node) = create.get("create_table") else {
+        return Err(unsupported("the setup must start with CREATE TABLE"));
+    };
+    let fields = understood(table_node, "create_table", &["name", "columns"])?;
     let table = local_table(field(fields, "name"))?;
     let mut input = Input::default();
     let mut definitions: Vec<String> = Vec::new();

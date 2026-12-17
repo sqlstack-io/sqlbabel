@@ -24,7 +24,12 @@ pub(in crate::duckdb) fn convert_databricks_effect(
     let mut setup = vec![sql];
     for item in seed {
         let node = tree(item)?;
-        setup.push(insert(&node["insert"], &table, &input, &log)?);
+        let Some(seed_insert) = node.get("insert") else {
+            return Err(unsupported(
+                "after CREATE TABLE the setup can only insert rows into that table",
+            ));
+        };
+        setup.push(insert(seed_insert, &table, &input, &log)?);
     }
     let statements = statements
         .iter()
