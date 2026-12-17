@@ -32,6 +32,9 @@ pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<
         _ => "NULL",
     };
     let (input, value) = match (name.as_str(), args) {
+        ("ST_MAKEPOLYGON" | "ST_MAKEPOLYGONORIENTED", [input]) => {
+            return polygon((reader, &name), input, site, &guard);
+        }
         ("ST_GEOGPOINTFROMGEOHASH" | "ST_GEOMPOINTFROMGEOHASH" | "ST_GEOMFROMGEOHASH", _) => {
             let (hash, precision) = match args {
                 [hash] => (hash, 20),
@@ -127,6 +130,72 @@ pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<
         ),
         kind,
     )))
+}
+
+/// A clockwise ring selects the spherical complement only for the oriented constructor.
+fn polygon(
+    (reader, name): (&str, &str),
+    input: &Value,
+    site: Site<'_>,
+    guard: &str,
+) -> Result<Option<Emitted>, Refusal> {
+    let oriented = matches!(name, "ST_MAKEPOLYGONORIENTED");
+    let _rule = site.context.log.rule(GEOMETRY_READER);
+    let ring = "'POLYGON(' || substr(w,11) || ')'";
+    let points = coordinates("w");
+    if let Some([text]) = builtin(input, "TO_GEOGRAPHY", site) {
+        if !matches!(reader, "ST_AREA" | "IS_NULL") {
+            return Ok(None);
+        }
+        let text = convert_expression(text, site)?;
+        if !matches!(text.data_type, SnowflakeType::Varchar) {
+            return Ok(None);
+        }
+        let number = "(0|-?([1-9]|[1-7][0-9]|80))";
+        let line = format!("LINESTRING[(]{number} {number}(,{number} {number}){{4}}[)]");
+        let rectangle = bounds(ring);
+        let area = if oriented {
+            "CASE WHEN signed_area < 0 THEN 4 * pi() + signed_area ELSE signed_area END"
+        } else {
+            "abs(signed_area)"
+        };
+        let sql = format!(
+            "list_transform([upper({})], lambda w: CASE WHEN w IS NULL THEN NULL WHEN regexp_full_match(w,'{line}') AND {rectangle} IS NOT NULL THEN list_transform([{points}], lambda p: list_transform([2 * list_sum(list_transform([1,2,3,4], lambda i: atan(tan(radians(p[i][1] - p[i+1][1])/2) * sin(radians(p[i][2])))))], lambda signed_area: ({area}) * pow(6371010,2))[1])[1] ELSE {guard} END)[1]",
+            text.sql
+        );
+        return Ok(Some(Emitted::new(sql, SnowflakeType::Float)));
+    }
+    if oriented {
+        return Ok(None);
+    }
+    let (value, kind) = match reader {
+        "ST_ASWKT" | "ST_ASTEXT" => (ring, SnowflakeType::Varchar),
+        "ST_AREA" => (
+            "(b[3] - b[1])::DOUBLE * (b[4] - b[2])",
+            SnowflakeType::Float,
+        ),
+        "ST_SRID" | "IS_NULL" => (
+            "g['srid']::DECIMAL(38,0)",
+            SnowflakeType::Number {
+                precision: MAX_PRECISION,
+                scale: 0,
+            },
+        ),
+        _ => return Ok(None),
+    };
+    let Some(shape) = geometry(input, site, false)? else {
+        return Ok(None);
+    };
+    let checked_ring = if matches!(reader, "ST_ASWKT" | "ST_ASTEXT") {
+        "CASE WHEN len(p) = 4 THEN 'POLYGON(' || substr(w,11,length(w) - 11) || ',' || split_part(substr(w,12),',',1) || '))' ELSE 'POLYGON(' || substr(w,11) || ')' END"
+    } else {
+        ring
+    };
+    let rectangle = bounds("r");
+    let sql = format!(
+        "list_transform([{shape}], lambda g: list_transform([g['wkt']], lambda w: list_transform([{points}], lambda p: CASE WHEN g IS NULL THEN NULL WHEN starts_with(w,'LINESTRING(') THEN list_transform([{checked_ring}], lambda r: list_transform([{rectangle}], lambda b: CASE WHEN b IS NOT NULL THEN {value} END)[1])[1] ELSE {guard} END)[1])[1])[1]"
+    );
+    Ok(Some(Emitted::new(sql, kind)))
 }
 
 /// Web Mercator on the WGS84 semimajor axis. Keep integer inputs away from the polar cutoff.
