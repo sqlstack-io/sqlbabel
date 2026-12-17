@@ -14,21 +14,13 @@ use crate::snowflake::conversion::_helpers::queries::sources::convert_from;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Scope};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
-    Payload, flag, identifier_name, list, unexpected_fields,
+    Payload, column, flag, identifier_name, list, unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{
     FROM_SUBQUERY, SET_OPERATION, TO_VARIANT_RULE, UNALIASED_SUBQUERY_PREFIX, VARCHAR_NAME,
 };
 
 const BUILDER: &str = "TO_VARIANT";
-
-fn column(node: &Value) -> Option<String> {
-    let fields = node.get("column")?.as_object()?;
-    if !unexpected_fields(fields, &["name"]).is_empty() {
-        return None;
-    }
-    identifier_name(fields.get("name")?)
-}
 
 /// A typed projection could reveal which branch supplied the representative of a tie.
 fn text_key(select: &Payload) -> Option<String> {

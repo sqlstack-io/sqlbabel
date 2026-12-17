@@ -45,7 +45,9 @@ use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     field, node_construct, payload_object, require_understood,
 };
-use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
+use crate::snowflake::conversion::_helpers::support::typed_leaves::{
+    compared_by_text, comparison_key,
+};
 use crate::snowflake::conversion::constants::DATE_NAME;
 use sqlbabel_blocks::blocks::constants::NANOSECOND_DIGITS;
 
@@ -584,6 +586,21 @@ fn variant_equality(
         _ => "",
     };
     let direct = match (&variant.temporal_scalar, &other.temporal_scalar) {
+        _ if (!variant.untainted || !other.untainted)
+            && variant.array_keys.is_some()
+            && other.array_keys.is_some() =>
+        {
+            variant
+                .array_keys
+                .as_ref()
+                .zip(other.array_keys.as_ref())
+                .map(|(a, b)| format!("({a} = {b})"))
+        }
+        _ if variant.tagged_key.is_some() || other.tagged_key.is_some() => {
+            comparison_key(variant, context)
+                .zip(comparison_key(other, context))
+                .map(|(a, b)| format!("({a} = {b})"))
+        }
         (Some(a), Some(b)) if variant.leaf_kind == other.leaf_kind => Some(format!("({a} = {b})")),
         (Some(a), Some(b)) => Some(format!(
             "CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL ELSE FALSE END"

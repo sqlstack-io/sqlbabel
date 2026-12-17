@@ -113,6 +113,12 @@ pub(crate) fn convert_from(
     context: &Context<'_>,
     indexed: bool,
 ) -> Result<(String, Vec<ScopeRelation>), Refusal> {
+    if let Some(source) = super::numeric_groups::source(select, context)? {
+        return Ok(source);
+    }
+    if let Some(source) = super::set_operations::key_source(select, context)? {
+        return Ok(source);
+    }
     let construct = node_construct("from");
     let Some(from) = select.get("from").filter(|from| !from.is_null()) else {
         if !list(select, "joins").is_empty() {

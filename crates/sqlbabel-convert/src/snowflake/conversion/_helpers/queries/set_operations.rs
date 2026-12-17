@@ -32,14 +32,14 @@ use crate::snowflake::conversion::_helpers::support::divergence::{
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Scope};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
-    Payload, field, flag, identifier_name, list, node_construct, node_kind, payload_object,
-    require_understood,
+    Payload, column, field, flag, identifier_name, list, node_construct, node_kind, payload_object,
+    require_understood, unexpected_fields,
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::shared_kind;
 use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
 use crate::snowflake::conversion::constants::{
-    NULL_BRANCHES, SEMI_STRUCTURED_HOLDING, SET_OPERATION, TEXT_BRANCHES, UNION_BY_NAME,
-    VARCHAR_NAME, VARIANT_NAME, VARIANT_TEXT_BRANCHES,
+    FROM_SUBQUERY, NULL_BRANCHES, SEMI_STRUCTURED_HOLDING, SET_OPERATION, TEXT_BRANCHES,
+    UNALIASED_SUBQUERY_PREFIX, UNION_BY_NAME, VARCHAR_NAME, VARIANT_NAME, VARIANT_TEXT_BRANCHES,
 };
 use sqlbabel_semantics::schemas::models::{Holding, LeafKind};
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
@@ -52,6 +52,7 @@ const SET_REPEAT: &str =
     "in a set operation the converted SQL wraps, where DuckDB renames the second column";
 /// The relation name for a branch cast to the unified column types.
 const BRANCH: &str = "_BRANCH";
+const UNPROVEN_KEY: &str = "a set key without a proven constructor type";
 
 /// The node kind of a UNION.
 const UNION_KIND: &str = "union";
@@ -154,6 +155,7 @@ pub(crate) fn convert_set_operation(
             named: false,
             written: by_name,
             order_only: false,
+            key_only: output.key_only,
             bare,
         },
     )?;
@@ -526,6 +528,122 @@ fn chained(node: &Value, kind: &str, operation: &Payload) -> bool {
         && ["with", "order_by", "limit", "offset"]
             .iter()
             .all(|clause| branch.get(*clause).is_none_or(Value::is_null))
+}
+
+/// An outer projection of just the first column lets the second carry type tags through comparison.
+fn hidden_key(select: &Payload) -> Option<&Value> {
+    let [item] = list(select, "expressions") else {
+        return None;
+    };
+    let id = column(item)?;
+    let from = select.get("from")?.as_object()?;
+    let [source] = list(from, "expressions") else {
+        return None;
+    };
+    let subquery = source.get("subquery")?.as_object()?;
+    if !unexpected_fields(select, &["expressions", "from", "order_by", "with"]).is_empty()
+        || !unexpected_fields(from, &["expressions"]).is_empty()
+        || !unexpected_fields(subquery, &["this"]).is_empty()
+    {
+        return None;
+    }
+    if let Some(order) = select.get("order_by").and_then(Value::as_object) {
+        for sort in list(order, "expressions") {
+            if column(sort.get("this")?)? != id {
+                return None;
+            }
+        }
+    }
+    let node = subquery.get("this")?;
+    let ("intersect" | "except", op) = node_kind(node)? else {
+        return None;
+    };
+    let op = op.as_object()?;
+    if !unexpected_fields(op, &["left", "right", "distinct"]).is_empty() {
+        return None;
+    }
+    let left = op.get("left")?.get("select")?.as_object()?;
+    let right = op.get("right")?.get("select")?.as_object()?;
+    let [first, key] = list(left, "expressions") else {
+        return None;
+    };
+    let [other, choice] = list(right, "expressions") else {
+        return None;
+    };
+    if column(first)? != id
+        || column(other)? != id
+        || identifier_name(key.pointer("/alias/alias")?)? == id
+        || !matches!(
+            key.pointer("/alias/this/function/name")?.as_str()?,
+            "ARRAY_CONSTRUCT" | "OBJECT_CONSTRUCT"
+        )
+        || choice.get("case").is_none()
+        || [left, right].iter().any(|branch| {
+            !unexpected_fields(branch, &["expressions", "from", "where_clause"]).is_empty()
+        })
+    {
+        return None;
+    }
+    Some(node)
+}
+
+/// Only the hidden column can use the key in place of the original value.
+pub(super) fn tag_key(key_only: bool, outputs: &mut [(String, Emitted)]) -> Result<(), Refusal> {
+    if !key_only {
+        return Ok(());
+    }
+    let [_, (_, value)] = outputs else {
+        return Err(outside_conditions(
+            node_construct("select"),
+            "a set key alongside expanded columns".to_owned(),
+        ));
+    };
+    let key = value
+        .array_keys
+        .as_ref()
+        .map(|keys| format!("to_json({keys})::VARCHAR"))
+        .or_else(|| value.tagged_key.clone())
+        .ok_or_else(|| outside_conditions(node_construct("select"), UNPROVEN_KEY.to_owned()))?;
+    *value = Emitted::new(key, SnowflakeType::Varchar);
+    Ok(())
+}
+
+pub(super) fn key_source(
+    select: &Payload,
+    context: &Context<'_>,
+) -> Result<Option<(String, Vec<ScopeRelation>)>, Refusal> {
+    let Some(node) = hidden_key(select) else {
+        return Ok(None);
+    };
+    let _source = context.log.rule(FROM_SUBQUERY);
+    let converted = convert_output(
+        node,
+        None,
+        context,
+        Output {
+            named: true,
+            written: true,
+            bare: 0,
+            order_only: false,
+            key_only: true,
+        },
+    );
+    let (sql, columns) = match converted {
+        Err(error) if error.reason == UNPROVEN_KEY => return Ok(None),
+        result => result?,
+    };
+    let alias = format!("{UNALIASED_SUBQUERY_PREFIX}0");
+    Ok(Some((
+        format!(
+            " FROM ({sql}) AS {}",
+            quoted_identifier(&alias, context.log)
+        ),
+        vec![ScopeRelation {
+            alias,
+            columns,
+            merged: Vec::new(),
+        }],
+    )))
 }
 
 /// A deduplicated branch, its JSON-held VARIANTs written as Snowflake writes them, keys sorted.

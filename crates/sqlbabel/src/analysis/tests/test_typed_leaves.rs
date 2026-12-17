@@ -19,10 +19,10 @@ fn given_typed_leaves_when_compared_then_direct_boxes_keep_their_types_and_ambig
             expected_outcome: Ok("false"),
         },
         FirstValueTestCase {
-            description: "objects holding a DATE and its text are refused",
+            description: "objects holding a DATE and its text differ",
             sql: "SELECT OBJECT_CONSTRUCT('k', '2024-01-01'::DATE) \
                   = OBJECT_CONSTRUCT('k', '2024-01-01') AS e",
-            expected_outcome: Err(TYPED_REFUSAL),
+            expected_outcome: Ok("false"),
         },
         FirstValueTestCase {
             description: "a boxed timestamp differs from boxed text with <>",
@@ -42,17 +42,17 @@ fn given_typed_leaves_when_compared_then_direct_boxes_keep_their_types_and_ambig
             expected_outcome: Err(TYPED_REFUSAL),
         },
         FirstValueTestCase {
-            description: "PARTITION BY a VARIANT mixing a DATE and its text is refused",
+            description: "PARTITION BY separates a DATE from its text",
             sql: "SELECT COUNT(*) OVER (PARTITION BY IFF(o = 1, TO_VARIANT('2024-01-01'), \
                   TO_VARIANT('2024-01-01'::DATE))) AS n \
                   FROM (SELECT 1 AS o UNION ALL SELECT 2 AS o) AS t",
-            expected_outcome: Err(TYPED_REFUSAL),
+            expected_outcome: Ok("1"),
         },
         FirstValueTestCase {
-            description: "ARRAY_CONTAINS of a DATE in text elements is refused",
+            description: "ARRAY_CONTAINS of a DATE in text elements is false",
             sql: "SELECT ARRAY_CONTAINS(TO_VARIANT('2024-01-01'::DATE), \
                   ARRAY_CONSTRUCT('2024-01-01')) AS e",
-            expected_outcome: Err(TYPED_REFUSAL),
+            expected_outcome: Ok("false"),
         },
         FirstValueTestCase {
             description: "a comparison of values proven free of typed leaves converts beside one",
@@ -245,16 +245,29 @@ fn given_variants_whose_typed_leaves_are_one_kind_when_compared_then_they_conver
             expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
+            description: "an ordinary numeric array still compares when no temporal key applies",
+            sql: "WITH t AS (SELECT 7 AS i) SELECT i FROM (SELECT i, ARRAY_CONSTRUCT(i) AS v FROM t \
+                  INTERSECT SELECT i, CASE i WHEN 7 THEN ARRAY_CONSTRUCT(i) END FROM t)",
+            expected_outcome: Ok("7"),
+        },
+        FirstValueTestCase {
+            description: "the comparison key cannot replace a visible VARIANT",
+            sql: "WITH t AS (SELECT 7 AS i, '2024-01-01'::DATE AS d) SELECT v FROM (\
+                  SELECT i, OBJECT_CONSTRUCT('k', d) AS v FROM t INTERSECT SELECT i, \
+                  CASE i WHEN 7 THEN OBJECT_CONSTRUCT('k', d::VARCHAR) END FROM t)",
+            expected_outcome: Err(TYPED_REFUSAL),
+        },
+        FirstValueTestCase {
             description: "EXCEPT of an array of a DATE and an array of its text is refused",
             sql: "SELECT COUNT(*) AS n FROM (SELECT ARRAY_CONSTRUCT('2024-01-01'::DATE) AS v \
                   EXCEPT SELECT ARRAY_CONSTRUCT('2024-01-01') AS v) AS t",
             expected_outcome: Err(TYPED_REFUSAL),
         },
         FirstValueTestCase {
-            description: "= of a DATE and its midnight timestamp in arrays is refused",
+            description: "= of a DATE and its midnight timestamp in arrays is false",
             sql: "SELECT ARRAY_CONSTRUCT('2024-01-01'::DATE) \
                   = ARRAY_CONSTRUCT('2024-01-01 00:00:00'::TIMESTAMP_NTZ) AS e",
-            expected_outcome: Err(TYPED_REFUSAL),
+            expected_outcome: Ok("false"),
         },
         FirstValueTestCase {
             description: "a CASE mixing DATE and timestamp arrays, grouped, is refused",

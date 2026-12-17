@@ -53,7 +53,7 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, function_construct, is_distinct, list, node_kind, require_understood,
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::{
-    built_kind, compared_by_text, container_kind,
+    built_kind, compared_by_text, comparison_key, container_kind,
 };
 use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
 use crate::snowflake::conversion::constants::{
@@ -163,14 +163,60 @@ pub(crate) fn direct_kind(
     )))
 }
 
-/// A VARIANT operand, or a NULL literal as a NULL VARIANT.
-fn variant_or_null(node: &Value, construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
-    let emitted = convert_expression(node, site)?;
-    match emitted.data_type {
-        SnowflakeType::SemiStructured => Ok(emitted.sql),
-        SnowflakeType::Null => Ok("CAST(NULL AS JSON)".to_owned()),
-        other => Err(refused(construct, &format!("a needle of type {other}"))),
+/// Search a direct constructor before JSON turns undefined slots into nulls and dates into text.
+fn array_search(
+    (needle, array): (&Value, &Value),
+    position: bool,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    let context = site.context;
+    let reads = context.typed.reads();
+    let needle = convert_expression(needle, site)?;
+    let sql = match needle.data_type {
+        SnowflakeType::SemiStructured => &needle.sql,
+        SnowflakeType::Null if position => "CAST(NULL AS JSON)",
+        other => return Err(refused(construct, &format!("a needle of type {other}"))),
+    };
+    let mark = context.order.mark();
+    let direct_array = builtin(array, ARRAY_CONSTRUCT_NAME, site).is_some();
+    let array = convert_expression(
+        array,
+        if position {
+            site
+        } else {
+            site.order_free(true)
+        },
+    )?;
+    if !position {
+        context.order.absorb(mark);
     }
+    if array.data_type != SnowflakeType::SemiStructured {
+        return Err(refused(
+            construct,
+            &format!("an object argument of type {}", array.data_type),
+        ));
+    }
+    if direct_array
+        && needle.temporal_scalar.is_some()
+        && let Some(keys) = array.array_keys
+        && let Some(key) = comparison_key(&needle, context)
+    {
+        let index = format!("list_position({keys}, {key})");
+        return Ok(if position {
+            format!("({index} - 1)")
+        } else {
+            format!(
+                "(CASE WHEN {index} IS NOT NULL THEN TRUE WHEN {key} IS NOT NULL THEN FALSE END)"
+            )
+        });
+    }
+    compared_by_text(context.typed.since(reads), construct, context)?;
+    Ok(if position {
+        json_array_position((sql, &array.sql), context.log)
+    } else {
+        json_array_contains((sql, &array.sql), context.log)
+    })
 }
 
 /// ARRAY_CONSTRUCT, or with `compact` ARRAY_CONSTRUCT_COMPACT, of `values`, held when typed.
@@ -191,6 +237,24 @@ pub(crate) fn array_construct(
         .map(|value| convert_held(value, site))
         .collect::<Result<Vec<Emitted>, Refusal>>()?;
     let leaf_kind = container_kind(&values);
+    let array_keys = if compact || values.is_empty() {
+        None
+    } else {
+        values
+            .iter()
+            .map(|v| {
+                let (tag, sql) = match v.data_type {
+                    SnowflakeType::Date => ("D", &v.sql),
+                    SnowflakeType::TimestampNtz { .. } => ("N", &v.sql),
+                    SnowflakeType::TimestampLtz { .. } => ("L", v.temporal_scalar.as_ref()?),
+                    SnowflakeType::Varchar => ("S", &v.sql),
+                    _ => return None,
+                };
+                Some(format!("'{tag}' || CAST({sql} AS VARCHAR)"))
+            })
+            .collect::<Option<Vec<_>>>()
+            .map(|keys| format!("[{}]", keys.join(", ")))
+    };
     let (values, held) = leaves(values, construct, site.context)?;
     let sql = match compact {
         true => json_array_construct_compact(&values, log),
@@ -202,6 +266,7 @@ pub(crate) fn array_construct(
     };
     Ok(Emitted {
         leaf_kind,
+        array_keys,
         ..built(sql, held, VariantRoot::Container, site.context)
     })
 }
@@ -444,17 +509,10 @@ pub(crate) fn variant_function(
         ("ARRAY_POSITION", [needle, array]) => {
             let _rule = log.rule(ARRAY_POSITION_RULE);
             diverge(site.context, JSON_FIDELITY, construct)?;
-            let reads = site.context.typed.reads();
-            let needle = variant_or_null(needle, construct, site)?;
-            let array = variant(array, construct, site)?;
-            compared_by_text(site.context.typed.since(reads), construct, site.context)?;
+            let position = array_search((needle, array), true, construct, site)?;
             Ok(Emitted::new(
-                cast(
-                    &json_array_position((&needle, &array), log),
-                    ARRAY_POSITION_TYPE,
-                    log,
-                )
-                .map_err(|reason| refused(construct, &reason))?,
+                cast(&position, ARRAY_POSITION_TYPE, log)
+                    .map_err(|reason| refused(construct, &reason))?,
                 ARRAY_POSITION_TYPE,
             ))
         }
@@ -502,12 +560,8 @@ pub(crate) fn variant_function(
         ("ARRAY_CONTAINS", [value, array]) => {
             let _rule = log.rule(ARRAY_CONTAINS_RULE);
             diverge(site.context, JSON_FIDELITY, construct)?;
-            let reads = site.context.typed.reads();
-            let value = variant(value, construct, site)?;
-            let (array, _) = free_variant(array, construct, site)?;
-            compared_by_text(site.context.typed.since(reads), construct, site.context)?;
             Ok(Emitted::new(
-                json_array_contains((&value, &array), log),
+                array_search((value, array), false, construct, site)?,
                 SnowflakeType::Boolean,
             ))
         }

@@ -110,6 +110,8 @@ pub(crate) struct Output {
     pub(crate) bare: u64,
     /// The last projection is read only as a window ordering key in the consuming SELECT.
     pub(crate) order_only: bool,
+    /// The last projection is compared by a set operation and never read by its consumer.
+    pub(crate) key_only: bool,
 }
 
 /// The most digits of an integer literal written bare, so DuckDB reads it as at most a BIGINT.
@@ -160,6 +162,7 @@ pub(crate) fn convert_query(
         written: true,
         bare: 0,
         order_only: false,
+        key_only: false,
     };
     convert_output(node, outer, context, output)
 }
@@ -361,10 +364,7 @@ fn convert_select(
             (&walk.select, walk.from_sql.clone(), walk.relations.clone())
         }
         _ => {
-            let (from_sql, relations) = match super::numeric_groups::source(select, &context)? {
-                Some(source) => source,
-                None => convert_from(select, outer, &context, indexed.is_some())?,
-            };
+            let (from_sql, relations) = convert_from(select, outer, &context, indexed.is_some())?;
             (select, from_sql, relations)
         }
     };
@@ -408,6 +408,7 @@ fn convert_select(
         }
         scope.aliases = outputs.clone();
     }
+    super::set_operations::tag_key(output.key_only, &mut outputs)?;
     let mut positioned: Vec<usize> = Vec::new();
     for (index, (_, emitted)) in outputs.iter_mut().enumerate() {
         let position = u64::try_from(index + 1).unwrap_or(u64::MAX);
@@ -805,6 +806,7 @@ pub(crate) fn convert_with<'a>(
                 written: true,
                 bare: 0,
                 order_only: index + 1 == names.len() && window_key_only(select, cte, &name),
+                key_only: false,
             },
         )?;
         extended.clock_columns = clocks.unwrap_or_default();

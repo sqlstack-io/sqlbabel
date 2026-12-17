@@ -50,6 +50,10 @@ pub(crate) struct Emitted {
     pub(crate) leaf_kind: Option<LeafKind>,
     /// A temporal scalar boxed directly as VARIANT, before formatting drops submilliseconds.
     pub(crate) temporal_scalar: Option<String>,
+    /// A comparison-only spelling that distinguishes typed values from their JSON text.
+    pub(crate) tagged_key: Option<String>,
+    /// Direct array elements with type prefixes; NULL denotes an undefined slot.
+    pub(crate) array_keys: Option<String>,
     /// Whether the value is proven never NULL: a non-NULL literal, a column proven so, or a cast of one.
     pub(crate) not_null: bool,
     /// Whether the value depends on an array order Snowflake leaves undefined.
@@ -117,6 +121,8 @@ impl Emitted {
             sourced: false,
             leaf_kind: None,
             temporal_scalar: None,
+            tagged_key: None,
+            array_keys: None,
             not_null: false,
             unordered: false,
             suffixed: false,

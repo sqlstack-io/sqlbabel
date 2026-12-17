@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::types::models::TypedLeaves;
 
 use sqlbabel_blocks::semi_structured::constants::SOURCE_VARIANT_JSON;
+use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
@@ -15,6 +16,30 @@ use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
 
 /// A converted query's SQL and result columns, or its refusal.
 pub(crate) type ConvertedQuery = Result<(String, Vec<ColumnSpec>), Refusal>;
+
+/// Keep tags outside the JSON domain so no user string or object can impersonate one.
+pub(crate) fn comparison_key(value: &Emitted, context: &Context<'_>) -> Option<String> {
+    if value.data_type != SnowflakeType::SemiStructured || value.is_variant_held() {
+        return None;
+    }
+    if let Some(sql) = &value.temporal_scalar {
+        let tag = match value.leaf_kind? {
+            LeafKind::Date => "D",
+            LeafKind::Timestamp => "N",
+            LeafKind::TimestampLocal => "L",
+            _ => return None,
+        };
+        return Some(format!("('{tag}' || CAST({sql} AS VARCHAR))"));
+    }
+    value.tagged_key.clone().or_else(|| {
+        value.untainted.then(|| {
+            format!(
+                "('J' || CAST({} AS VARCHAR))",
+                json_output(&value.sql, context.log)
+            )
+        })
+    })
+}
 
 /// A converted query, refused when it compares by text where a typed leaf entered.
 pub(crate) fn checked(typed: &TypedLeaves, converted: ConvertedQuery) -> ConvertedQuery {
