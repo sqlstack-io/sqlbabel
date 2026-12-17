@@ -70,6 +70,21 @@ fn given_a_conditional_object_when_flattened_then_float_keys_keep_their_exact_te
 fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snowflake_json() {
     let test_cases = [
         FirstValueTestCase {
+            description: "AS_DOUBLE reads a projected FLOAT without parsing a numeric string",
+            sql: "WITH t AS (SELECT OBJECT_CONSTRUCT('n',1.5::FLOAT,'s','1.5') AS o) SELECT AS_DOUBLE(GET(o,'n')) = 1.5::FLOAT AND AS_DOUBLE(o:s) IS NULL AS v FROM t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "IS_DOUBLE distinguishes JSON null from an absent key",
+            sql: "WITH t AS (SELECT OBJECT_CONSTRUCT_KEEP_NULL('n',1.5::FLOAT,'k',NULL) AS o) SELECT IS_DOUBLE(o:n) AND NOT IS_DOUBLE(o:k) AND IS_DOUBLE(o:missing) IS NULL AS v FROM t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "REAL aliases inspect an element at a computed index",
+            sql: "WITH t AS (SELECT ARRAY_CONSTRUCT(2,1.5::FLOAT)[column1] AS n FROM VALUES (1)) SELECT IS_REAL(n) AND AS_REAL(n) = 1.5::FLOAT AS v FROM t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "adjacent doubles still differ with the box on the right",
             sql: "SELECT 1.0::FLOAT <> TO_VARIANT(1.0000000000000002::FLOAT) AS v",
             expected_outcome: Ok("true"),

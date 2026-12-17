@@ -17,6 +17,7 @@ use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
+use sqlbabel_semantics::snowflake::typing::main::literal_digits::literal_digits;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::named_aggregates::is_named_aggregate;
@@ -1478,7 +1479,27 @@ fn holds_aggregate(node: &Value) -> bool {
     }
 }
 
-/// SYSTEM$TYPEOF with recorded storage suffixes for text and FLOAT; other suffixes must be stripped before reading the result.
+/// A positive integer literal has a known magnitude, unlike a column with the same precision.
+fn integer_suffix(operand: &Value) -> Option<&'static str> {
+    let text = operand.pointer("/literal/value")?.as_str()?;
+    let Ok(digits) = literal_digits(text) else {
+        return None;
+    };
+    let Ok(value) = digits.parse::<i64>() else {
+        return None;
+    };
+    if value <= i64::from(i8::MAX) {
+        Some("[SB1]")
+    } else if value <= i64::from(i16::MAX) {
+        Some("[SB2]")
+    } else if value > i64::from(i32::MAX) {
+        Some("[SB8]")
+    } else {
+        None
+    }
+}
+
+/// SYSTEM$TYPEOF with recorded storage suffixes; other suffixes must be stripped before reading the result.
 pub(crate) fn type_name(
     operand: &Value,
     strip_suffix: bool,
@@ -1539,6 +1560,7 @@ pub(crate) fn type_name(
     let suffix = match data_type {
         SnowflakeType::Varchar | SnowflakeType::Null => Some("[LOB]"),
         SnowflakeType::Float if !aggregated || statistic => Some("[DOUBLE]"),
+        SnowflakeType::Number { scale: 0, .. } if !statistic => integer_suffix(operand),
         SnowflakeType::Number {
             precision: MAX_PRECISION,
             ..

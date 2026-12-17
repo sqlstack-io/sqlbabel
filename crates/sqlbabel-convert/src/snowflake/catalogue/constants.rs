@@ -42,13 +42,13 @@ use crate::snowflake::conversion::constants::{
     INTERVAL_ARITHMETIC, IP_TEXT, IS_NULL, JARO_WINKLER, JOIN_CROSS, JOIN_ON, JOIN_USING,
     LAMBDA_RULE, LAST_DAY_RULE, LATERAL_SUBQUERY, LEAST_GREATEST, LIKE, LIMIT, LISTAGG_RULE,
     LOGARITHM, LOGIC, MEDIAN_RULE, MIN_MAX, MIN_MAX_FLOAT, MODE_RULE, MONTHS_BETWEEN_RULE,
-    NAMED_AGGREGATES, NAMED_AGGREGATES_CONSTRUCTS, NEGATE, NOT_IN_SUBQUERY, NULL_ARITHMETIC,
-    NULL_BRANCHES, NULL_IF_ZERO_RULE, NULL_SAFE_COMPARISON, NULLIF, NUMBER_LITERAL,
-    NUMBER_TEXT_FORMAT, NUMERIC_FUNCTION, NVL2_RULE, OBJECT_CONSTRUCT_RULE, OBJECT_DELETE_RULE,
-    OBJECT_INSERT_RULE, OBJECT_KEYS_RULE, OBJECT_PICK_RULE, ORDER_BY, PARENTHESES, PARSE_JSON_RULE,
-    PARSE_JSON_VARIANT, PARSE_URL_RULE, PERCENTILE_RULE, PERIOD_RULE, PIVOT_RULE,
-    POSITIONAL_COLUMN, POWER_RULE, PROJECT_FUNCTION_CALL, PROJECT_TABLE_FUNCTION, QUALIFY,
-    REDUCE_RULE, REGEXP, REGEXP_COLUMN_PATTERN, REGEXP_COUNTING, REGEXP_PARAMETERS,
+    NAIVE_LOCAL_COMPARISON, NAMED_AGGREGATES, NAMED_AGGREGATES_CONSTRUCTS, NEGATE, NOT_IN_SUBQUERY,
+    NULL_ARITHMETIC, NULL_BRANCHES, NULL_IF_ZERO_RULE, NULL_SAFE_COMPARISON, NULLIF,
+    NUMBER_LITERAL, NUMBER_TEXT_FORMAT, NUMERIC_FUNCTION, NVL2_RULE, OBJECT_CONSTRUCT_RULE,
+    OBJECT_DELETE_RULE, OBJECT_INSERT_RULE, OBJECT_KEYS_RULE, OBJECT_PICK_RULE, ORDER_BY,
+    PARENTHESES, PARSE_JSON_RULE, PARSE_JSON_VARIANT, PARSE_URL_RULE, PERCENTILE_RULE, PERIOD_RULE,
+    PIVOT_RULE, POSITIONAL_COLUMN, POWER_RULE, PROJECT_FUNCTION_CALL, PROJECT_TABLE_FUNCTION,
+    QUALIFY, REDUCE_RULE, REGEXP, REGEXP_COLUMN_PATTERN, REGEXP_COUNTING, REGEXP_PARAMETERS,
     REGEXP_POSIX_SPACE, REGRESSION_CONSTRUCTS, REGRESSION_PAIR, ROUNDING, SCALAR_SUBQUERY, SELECT,
     SET_OPERATION, SIGN_RULE, SPLIT_RULE, SPLIT_TO_TABLE_RULE, STAR, STRUCTURED_READ, SUM,
     SUM_FLOAT, SYSTEM_TYPE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_AFFIX, TEXT_BRANCHES, TEXT_CHR,
@@ -68,8 +68,6 @@ use crate::snowflake::conversion::constants::{
 };
 use crate::snowflake::conversion::models::RuleSpec;
 
-/// A TIMESTAMP_NTZ compared with a TIMESTAMP_LTZ or TIMESTAMP_TZ in the UTC session.
-pub const NAIVE_LOCAL_COMPARISON: &str = "rule.naive_local_comparison";
 /// Every rule.
 pub const RULES: &[RuleSpec] = &[
     RuleSpec {
@@ -661,7 +659,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SYSTEM_TYPE_NAME,
         constructs: &["fn:SYSTEM$TYPEOF"],
-        conditions: "SYSTEM$TYPEOF(x) includes [LOB] for NULL, known VARCHAR declarations, nonempty ASCII literals and their concatenation, [DOUBLE] for nonaggregate FLOAT expressions and FLOAT statistics, and [SB16] for NUMBER(38,s) variances. Other types convert only where REGEXP_REPLACE(..., '\\\\[.*\\\\]$', '') removes the storage suffix Snowflake's plan decides, around the call or around a column of its text: until then the text passes only through projections, CTE and FROM subquery columns, UNION ALL branches and, as a SELECT's sole output, its own ORDER BY key, and refuses anywhere else that reads it. x's Snowflake type as text, NUMBER(p,s), FLOAT, BOOLEAN, DATE, TIME(p), TIMESTAMP_NTZ(p), TIMESTAMP_LTZ(p), TIMESTAMP_TZ(p) or NULL, as recorded; x is typed, not evaluated, so a cast whose conversion is unproven is typed as its target. Text without a known width or default declaration and semi-structured types refuse, as their length and kind are not tracked; so do DATEADD of a timestamp below nanoseconds, which Snowflake was recorded widening to TIMESTAMP_NTZ(9), and a BOOLEAN predicate other than ILIKE with a NULL operand, which it was recorded typing NULL for ILIKE.",
+        conditions: "SYSTEM$TYPEOF(x) includes [SB1], [SB2] or [SB8] for nonnegative integer literals whose smallest signed storage is one, two or eight bytes, [LOB] for NULL, known VARCHAR declarations, nonempty ASCII literals and their concatenation, [DOUBLE] for nonaggregate FLOAT expressions and FLOAT statistics, and [SB16] for NUMBER(38,s) variances. Other types convert only where REGEXP_REPLACE(..., '\\\\[.*\\\\]$', '') removes the storage suffix Snowflake's plan decides, around the call or around a column of its text: until then the text passes only through projections, CTE and FROM subquery columns, UNION ALL branches and, as a SELECT's sole output, its own ORDER BY key, and refuses anywhere else that reads it. x's Snowflake type as text, NUMBER(p,s), FLOAT, BOOLEAN, DATE, TIME(p), TIMESTAMP_NTZ(p), TIMESTAMP_LTZ(p), TIMESTAMP_TZ(p) or NULL, as recorded; x is typed, not evaluated, so a cast whose conversion is unproven is typed as its target. Text without a known width or default declaration and semi-structured types refuse, as their length and kind are not tracked; so do DATEADD of a timestamp below nanoseconds, which Snowflake was recorded widening to TIMESTAMP_NTZ(9), and a BOOLEAN predicate other than ILIKE with a NULL operand, which it was recorded typing NULL for ILIKE.",
         failures: &[],
     },
     RuleSpec {
@@ -1245,7 +1243,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: AS_VARIANT_RULE,
         constructs: crate::snowflake::conversion::constants::AS_VARIANT_CONSTRUCTS,
-        conditions: "AS_BINARY, AS_DATE, AS_TIME and AS_TIMESTAMP_NTZ read the corresponding typed column directly through a VARIANT conversion. AS_ARRAY and AS_OBJECT keep a VARIANT of the requested kind. On PARSE_JSON, AS_BOOLEAN keeps booleans, AS_CHAR and AS_VARCHAR keep strings, AS_INTEGER keeps whole numbers, and AS_DOUBLE and AS_REAL read numbers. AS_NUMBER and AS_DECIMAL round fixed-point tokens to the requested scale and ignore exponent numbers. Other kinds including JSON null give NULL.",
+        conditions: "AS_BINARY, AS_DATE, AS_TIME and AS_TIMESTAMP_NTZ read the corresponding typed column directly through a VARIANT conversion. AS_ARRAY and AS_OBJECT keep a VARIANT of the requested kind. On PARSE_JSON, AS_BOOLEAN keeps booleans, AS_CHAR and AS_VARCHAR keep strings, AS_INTEGER keeps whole numbers, and AS_DOUBLE and AS_REAL read numbers, including numbers held in FLOAT containers and their projected fields. AS_NUMBER and AS_DECIMAL round fixed-point tokens to the requested scale and ignore exponent numbers. Other kinds including JSON null give NULL.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1325,6 +1323,12 @@ pub const RULES: &[RuleSpec] = &[
         id: HIERARCHY_RULE,
         constructs: &["node:connect", "node:select"],
         conditions: "SELECT over one relation with START WITH and CONNECT BY of conjunctions of an unqualified child column = PRIOR an unqualified parent column, without WHERE, GROUP BY, HAVING, QUALIFY or NOCYCLE: the rows START WITH selects, then for each row every row whose columns equal its PRIOR columns, duplicates and rows reached by several paths repeated, as recorded; LEVEL from 1 as NUMBER(38,0), SYS_CONNECT_BY_PATH of a VARCHAR with a literal separator as the separator before each level's value, and CONNECT_BY_ROOT of a column as the start row's value. A walk deeper than 10,000 levels, as a cycle makes it, raises instead of growing without end (Snowflake never finishes one). Subqueries in the projection or ORDER BY and SELECT * over the walk are not converted.",
+        failures: &[],
+    },
+    RuleSpec {
+        id: crate::snowflake::conversion::constants::MATCH_RUNS,
+        constructs: &["node:match_recognize"],
+        conditions: "MATCH_RECOGNIZE with one row per match and a single greedy symbol repeated one or more times or with positive bounds, skipping past each match. DEFINE compares a NUMBER with LAG of the same column using > or <. Simple partition and order columns, with ties in the order raising an error. Measures are MATCH_NUMBER(), FIRST or LAST of a column, and COUNT(*).",
         failures: &[],
     },
     RuleSpec {

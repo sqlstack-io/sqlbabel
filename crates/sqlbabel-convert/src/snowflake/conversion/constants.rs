@@ -193,6 +193,8 @@ pub(crate) const HIERARCHY_NESTED_QUERIES: &[&str] = &[
 ];
 /// PIVOT in FROM as a grouped aggregate of each listed key.
 pub const PIVOT_RULE: &str = "rule.pivot";
+/// Greedy runs of rows satisfying one comparison with the previous row.
+pub const MATCH_RUNS: &str = "rule.match_runs";
 /// The aggregates a PIVOT converts, each as itself over the rows of one key.
 pub(crate) const PIVOT_AGGREGATES: &[&str] = &["SUM", "MAX"];
 /// TABLE(GENERATOR(ROWCOUNT => n)) and its sequence functions.
@@ -1816,3 +1818,5 @@ pub(crate) const TOP_K_CONSTRUCTS: &[&str] = &[
     "fn:APPROX_TOP_K_ACCUMULATE",
     "fn:APPROX_TOP_K_ESTIMATE",
 ];
+/// A TIMESTAMP_NTZ compared with a TIMESTAMP_LTZ or TIMESTAMP_TZ in the UTC session.
+pub const NAIVE_LOCAL_COMPARISON: &str = "rule.naive_local_comparison";

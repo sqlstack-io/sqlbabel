@@ -1,0 +1,46 @@
+use crate::analysis::tests::helpers::shop_first_outcome;
+use crate::analysis::tests::test_types::BuiltFirstValueTestCase;
+
+#[test]
+fn given_greedy_runs_when_a_tail_is_short_then_only_complete_matches_are_numbered() {
+    let query = "WITH items AS (SELECT column1::INT AS id, column2::INT AS qty FROM VALUES
+        (1,0),(2,1),(3,2),(4,3),(5,4),(6,0),(7,1),(8,2))
+        SELECT mn, lo, hi FROM items MATCH_RECOGNIZE(ORDER BY id
+        MEASURES MATCH_NUMBER() AS mn, FIRST(id) AS lo, LAST(id) AS hi
+        ONE ROW PER MATCH PATTERN (rise{2,3}) DEFINE rise AS qty > LAG(qty)) ORDER BY mn DESC";
+    let test_cases = [
+        BuiltFirstValueTestCase {
+            description: "the short tail does not consume a number",
+            sql: query.to_owned(),
+            expected_outcome: Ok("2"),
+        },
+        BuiltFirstValueTestCase {
+            description: "the first match consumes three rows",
+            sql: query
+                .replace("mn, lo, hi", "hi")
+                .replace("mn DESC", "mn ASC"),
+            expected_outcome: Ok("4"),
+        },
+        BuiltFirstValueTestCase {
+            description: "reluctant repetition",
+            sql: query.replace("rise{2,3}", "rise{2,3}?"),
+            expected_outcome: Err("one greedy row pattern"),
+        },
+        BuiltFirstValueTestCase {
+            description: "order ties",
+            sql: query.replace("(5,4)", "(4,4)"),
+            expected_outcome: Err("ambiguous MATCH_RECOGNIZE order"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_first_outcome(&test_case.sql, test_case.expected_outcome),
+            test_case
+                .expected_outcome
+                .map(str::to_owned)
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}

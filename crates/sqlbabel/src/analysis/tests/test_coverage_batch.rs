@@ -1495,8 +1495,13 @@ fn given_system_typeof_with_its_suffix_removed_when_converting_then_the_static_t
             expected_outcome: Ok("NUMBER(19,2)"),
         },
         BuiltFirstValueTestCase {
-            description: "bare SYSTEM$TYPEOF refuses, as its suffix depends on the plan",
+            description: "a small literal has a single-byte storage suffix",
             sql: "SELECT SYSTEM$TYPEOF(1) AS v".to_owned(),
+            expected_outcome: Ok("NUMBER(1,0)[SB1]"),
+        },
+        BuiltFirstValueTestCase {
+            description: "a computed NUMBER still depends on the plan",
+            sql: "SELECT SYSTEM$TYPEOF(1 + 1) AS v".to_owned(),
             expected_outcome: Err("storage suffix"),
         },
         BuiltFirstValueTestCase {

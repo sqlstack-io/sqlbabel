@@ -56,7 +56,7 @@ use crate::snowflake::conversion::_helpers::support::typed_leaves::{
 use crate::snowflake::conversion::constants::DATE_NAME;
 use sqlbabel_blocks::blocks::constants::NANOSECOND_DIGITS;
 
-use crate::snowflake::catalogue::constants::NAIVE_LOCAL_COMPARISON;
+use crate::snowflake::conversion::constants::NAIVE_LOCAL_COMPARISON;
 use crate::snowflake::conversion::constants::{
     COMPARISON, DATE_DAY_ARITHMETIC, DATE_LITERAL_COMPARISON, DATE_TIMESTAMP_COMPARISON, DAY_UNIT,
     DECIMAL_ARITHMETIC, DECIMAL_DIVISION, DECIMAL_MODULO, EQUALITY_KIND, FAR_TIMESTAMP_COMPARISON,

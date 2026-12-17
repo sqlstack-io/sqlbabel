@@ -538,6 +538,34 @@ fn parsed_scalar(
     Ok(Emitted::new(format!("(CASE {body} END)"), data_type))
 }
 
+/// Inspect the stored kind before attempting a conversion: a string of digits is not a number.
+fn held_number(value: &Value, construct: &Construct, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let read = construct.name.starts_with("AS_");
+    let _rule = site.context.log.rule(if read {
+        AS_VARIANT_RULE
+    } else {
+        VARIANT_KIND_RULE
+    });
+    let operand = convert_held(value, site)?;
+    if !operand.is_variant_held() {
+        return Err(refused(construct, "expected a held VARIANT or parsed JSON"));
+    }
+    let json = read_json(&operand, site.context);
+    let numeric = "json_type(v) IN ('DOUBLE', 'BIGINT', 'UBIGINT')";
+    let (body, data_type) = if read {
+        (
+            format!("CASE WHEN {numeric} THEN CAST(v AS DOUBLE) END"),
+            SnowflakeType::Float,
+        )
+    } else {
+        (numeric.to_owned(), SnowflakeType::Boolean)
+    };
+    Ok(Emitted::new(
+        format!("list_transform([{json}], lambda v: {body})[1]"),
+        data_type,
+    ))
+}
+
 /// One of the semi-structured functions this module converts, by its upper-case name.
 pub(crate) fn variant_function(
     name: &str,
@@ -547,6 +575,11 @@ pub(crate) fn variant_function(
 ) -> Result<Emitted, Refusal> {
     let log = site.context.log;
     match (name, arguments) {
+        ("AS_DOUBLE" | "AS_REAL" | "IS_DOUBLE" | "IS_REAL", [value])
+            if builtin(value, "PARSE_JSON", site).is_none() =>
+        {
+            held_number(value, construct, site)
+        }
         (
             "IS_CHAR" | "IS_VARCHAR" | "IS_REAL" | "IS_DOUBLE" | "IS_DATE_VALUE" | "AS_NUMBER"
             | "AS_DECIMAL",

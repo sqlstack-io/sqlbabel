@@ -732,6 +732,18 @@ fn convert_source_kind(
         Some(("function", _)) => table_function_source(source, None, context),
         Some(("alias", payload)) => aliased_source(payload, context),
         Some(("pivot", payload)) => pivot_source(payload, earlier, context),
+        Some(("match_recognize", payload)) => {
+            let construct = node_construct("match_recognize");
+            let clause = payload_object(payload, &construct)?;
+            let input = convert_source_kind(field(clause, "this", &construct)?, earlier, context)?;
+            super::matches::runs(clause, input, context).ok_or_else(|| {
+                outside_conditions(
+                    construct,
+                    "expected one greedy row pattern comparing a number to its previous value"
+                        .to_owned(),
+                )
+            })
+        }
         Some((other, _)) => Err(missing(
             node_construct(other),
             format!("no rule converts node:{other} in FROM"),
