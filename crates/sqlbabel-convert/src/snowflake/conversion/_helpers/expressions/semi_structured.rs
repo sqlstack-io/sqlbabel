@@ -33,7 +33,7 @@ use sqlbabel_semantics::snowflake::typing::models::{CastTarget, SnowflakeType};
 
 use crate::snowflake::conversion::_helpers::expressions::held::read_json;
 use crate::snowflake::conversion::_helpers::expressions::scalar::{
-    convert_expression, convert_held,
+    call_name, convert_expression, convert_held,
 };
 use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
@@ -45,7 +45,7 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     field, node_construct, node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    IS_INTEGER_NAME, KIND_CAST_TARGETS, VARIANT_KIND_CAST, VARIANT_KIND_RULE,
+    IS_INTEGER_NAME, KIND_CAST_TARGETS, OBJECT_CONSTRUCTOR, VARIANT_KIND_CAST, VARIANT_KIND_RULE,
 };
 use crate::snowflake::conversion::constants::{
     LITERAL_KIND, NEGATE_KIND, PARSE_JSON_RULE, PARSE_JSON_VARIANT, SUBSCRIPT_PAIR,
@@ -140,7 +140,17 @@ pub(crate) fn variant_path(payload: &Value, site: Site<'_>) -> Result<Emitted, R
             format!("the path `{text}` is not plain keys and indexes"),
         )
     })?;
-    located(&base, &steps, &construct, site.context)
+    let mut result = located(&base, &steps, &construct, site.context)?;
+    if base.is_variant_held()
+        && base.leaf_kind == Some(LeafKind::FloatContainer)
+        && matches!(steps.as_slice(), [PathStep::Key(_)])
+        && source
+            .get("function")
+            .is_some_and(|call| call_name(call) == OBJECT_CONSTRUCTOR)
+    {
+        result.root = VariantRoot::Element { double: true };
+    }
+    Ok(result)
 }
 
 /// `v[0]` or `v['key']` on a VARIANT.
@@ -447,10 +457,11 @@ pub(crate) fn held_cast(
     let sql = match (target.data_type, target.max_length) {
         (SnowflakeType::Varchar, max_length) => {
             diverge(context, JSON_FIDELITY, construct)?;
-            if !matches!(operand.root, VariantRoot::Container | VariantRoot::Element) {
+            let element = matches!(operand.root, VariantRoot::Element { .. });
+            if !element && operand.root != VariantRoot::Container {
                 diverge(context, FLOAT_TEXT, construct)?;
             }
-            let text = variant_text(&operand.sql, operand.root == VariantRoot::Element, log);
+            let text = variant_text(&operand.sql, element, log);
             match max_length {
                 Some(max_length) => varchar_length_check(&text, max_length, log),
                 None => text,
@@ -519,7 +530,7 @@ fn located(
 /// Both literal and computed paths can select a typed FLOAT from a held container.
 fn extracted(base: &Emitted, sql: String) -> Emitted {
     match base.is_variant_held() {
-        true => Emitted::variant_held(sql, VariantRoot::Element),
+        true => Emitted::variant_held(sql, VariantRoot::Element { double: false }),
         false if base.held == Holding::Xml || base.leaf_kind == Some(LeafKind::XmlFields) => {
             Emitted {
                 held: Holding::Xml,

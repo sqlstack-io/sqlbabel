@@ -7,6 +7,7 @@ use sqlbabel_blocks::blocks::main::double_arithmetic::double_arithmetic;
 use sqlbabel_blocks::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::Divisor;
+use sqlbabel_blocks::held::main::variant_double::variant_double;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_number_equal::json_number_equal;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
@@ -31,7 +32,9 @@ use sqlbabel_semantics::snowflake::typing::main::numeric_multiply::numeric_multi
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, literal_cast};
-use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+use crate::snowflake::conversion::_helpers::expressions::scalar::{
+    convert_expression, convert_held,
+};
 use crate::snowflake::conversion::_helpers::expressions::temporal::{
     FarTimestamp, far_timestamp, literal_date, timestamp_literal,
 };
@@ -57,6 +60,7 @@ use crate::snowflake::conversion::constants::{
     DECIMAL_ARITHMETIC, DECIMAL_DIVISION, DECIMAL_MODULO, EQUALITY_KIND, FAR_TIMESTAMP_COMPARISON,
     FLOAT_ARITHMETIC, FLOAT_MODULO, LOGIC, MICROSECOND_DIGITS, MOD_PAIR, NULL_ARITHMETIC,
     NULL_SAFE_COMPARISON, NULL_SUM_PRECISION, TEXT_NUMBER_COMPARISON, VARIANT_EQUALITY,
+    VARIANT_HELD_UNREAD,
 };
 use sqlbabel_policy::policy::constants::{NUMERIC_RANGE, SESSION_TIMEZONE_UTC, TIMESTAMP_RANGE};
 
@@ -117,10 +121,36 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
     let construct = node_construct(kind);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["left", "right"], &construct)?;
-    Ok((
-        convert_expression(field(payload, "left", &construct)?, site)?,
-        convert_expression(field(payload, "right", &construct)?, site)?,
-    ))
+    let convert = if matches!(kind, "eq" | "neq") {
+        convert_held
+    } else {
+        convert_expression
+    };
+    let mut left = convert(field(payload, "left", &construct)?, site)?;
+    let mut right = convert(field(payload, "right", &construct)?, site)?;
+    if left.is_variant_held() || right.is_variant_held() {
+        let (boxed, scalar) = if left.is_variant_held() {
+            (&mut left, &right)
+        } else {
+            (&mut right, &left)
+        };
+        if !matches!(
+            boxed.root,
+            VariantRoot::Double | VariantRoot::Element { double: true }
+        ) || scalar.data_type != SnowflakeType::Float
+        {
+            return Err(outside_conditions(
+                construct,
+                VARIANT_HELD_UNREAD.to_owned(),
+            ));
+        }
+        let _rule = site.context.log.rule(VARIANT_EQUALITY);
+        *boxed = Emitted::new(
+            variant_double(&boxed.sql, site.context.log),
+            SnowflakeType::Float,
+        );
+    }
+    Ok((left, right))
 }
 
 /// `+ - * /`.

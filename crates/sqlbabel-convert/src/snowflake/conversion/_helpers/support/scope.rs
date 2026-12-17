@@ -74,7 +74,7 @@ pub(crate) enum VariantRoot {
     /// A FLOAT, whose text Snowflake writes differently when it folds a constant.
     Double,
     /// A value a path reads out of another: a FLOAT there is written as its own text, folded or not.
-    Element,
+    Element { double: bool },
     /// Unknown until run time, such as a column.
     #[default]
     Dynamic,

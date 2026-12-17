@@ -191,7 +191,7 @@ pub(crate) fn convert_cast(
     if operand.is_variant_held() {
         if type_name == OBJECT_TYPE_NAME
             && !built_object(operand_node)
-            && operand.root != VariantRoot::Element
+            && !matches!(operand.root, VariantRoot::Element { .. })
         {
             return Err(refuse(
                 "a VARIANT built from a FLOAT cast to OBJECT, other than an OBJECT_CONSTRUCT or an \

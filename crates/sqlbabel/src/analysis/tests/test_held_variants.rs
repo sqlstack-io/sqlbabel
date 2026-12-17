@@ -70,6 +70,16 @@ fn given_a_conditional_object_when_flattened_then_float_keys_keep_their_exact_te
 fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snowflake_json() {
     let test_cases = [
         FirstValueTestCase {
+            description: "adjacent doubles still differ with the box on the right",
+            sql: "SELECT 1.0::FLOAT <> TO_VARIANT(1.0000000000000002::FLOAT) AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a mixed object does not prove the selected key is numeric",
+            sql: "SELECT OBJECT_CONSTRUCT('k','1','x',2::FLOAT):k = 1::FLOAT AS v",
+            expected_outcome: Err("a VARIANT built from a FLOAT"),
+        },
+        FirstValueTestCase {
             description: "a FLOAT read from a held object is present",
             sql: "SELECT OBJECT_CONSTRUCT_KEEP_NULL('n',1.5::FLOAT):n IS NULL AS v",
             expected_outcome: Ok("false"),
