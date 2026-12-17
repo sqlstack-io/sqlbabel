@@ -10,6 +10,21 @@ fn given_greedy_runs_when_a_tail_is_short_then_only_complete_matches_are_numbere
         ONE ROW PER MATCH PATTERN (rise{2,3}) DEFINE rise AS qty > LAG(qty)) ORDER BY mn DESC";
     let test_cases = [
         BuiltFirstValueTestCase {
+            description: "an optional rise consumes only one row after a drop",
+            sql: query
+                .replace("mn, lo, hi", "hi")
+                .replace("rise{2,3}", "drop_row rise?")
+                .replace("DEFINE rise", "DEFINE drop_row AS qty < LAG(qty), rise"),
+            expected_outcome: Ok("7"),
+        },
+        BuiltFirstValueTestCase {
+            description: "a prefix overlapping the repeated symbol is not a run boundary",
+            sql: query
+                .replace("rise{2,3}", "base rise?")
+                .replace("DEFINE rise", "DEFINE base AS qty > LAG(qty), rise"),
+            expected_outcome: Err("one greedy row pattern"),
+        },
+        BuiltFirstValueTestCase {
             description: "omitted empty matches still consume a number",
             sql: query
                 .replace("mn, lo, hi", "mn")

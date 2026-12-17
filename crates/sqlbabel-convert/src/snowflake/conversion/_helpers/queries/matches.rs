@@ -1,4 +1,4 @@
-//! Greedy MATCH_RECOGNIZE runs, skipping past the last matched row.
+//! MATCH_RECOGNIZE runs, skipping past the last matched row.
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
@@ -8,7 +8,7 @@ use sqlbabel_semantics::snowflake::typing::types::{ColumnSpec, ScopeRelation};
 
 use crate::snowflake::conversion::_helpers::support::scope::Context;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    Payload, identifier_name, list, node_kind,
+    Payload, identifier_name, integer_literal, list, node_kind,
 };
 use crate::snowflake::conversion::constants::{MATCH_RUNS, NO_QUANTIFIER};
 
@@ -43,26 +43,7 @@ fn bounds(pattern: &Value) -> Option<(u64, Option<u64>)> {
     (min > 0 && max.is_none_or(|m| m >= min)).then_some((min, max))
 }
 
-fn comparison<'a>(
-    clause: &Payload,
-    symbol: &str,
-    prefix: Option<&str>,
-    input: &'a ScopeRelation,
-) -> Option<(&'a str, &'static str)> {
-    let unconditional = |d: &Value| {
-        prefix.is_some()
-            && identifier_name(&d[0]).as_deref() == prefix
-            && d[1]["boolean"]["value"] == true
-    };
-    let definition = match list(clause, "define") {
-        [d] => d,
-        [a, b] if unconditional(a) => b,
-        [a, b] if unconditional(b) => a,
-        _ => return None,
-    };
-    if identifier_name(&definition[0])? != symbol || prefix == Some(symbol) {
-        return None;
-    }
+fn comparison<'a>(definition: &Value, input: &'a ScopeRelation) -> Option<(&'a str, &'static str)> {
     let (op, test) = node_kind(&definition[1])?;
     let op = match op {
         "gt" => ">",
@@ -92,9 +73,12 @@ struct Pattern {
     symbol: String,
     min: u64,
     max: Option<u64>,
+    value: String,
+    op: &'static str,
+    opposite: Option<&'static str>,
 }
 
-fn greedy(clause: &Payload, input: &ScopeRelation) -> Option<Pattern> {
+fn run_pattern(clause: &Payload, input: &ScopeRelation) -> Option<Pattern> {
     let rows = clause.get("rows").and_then(Value::as_str);
     let all = match rows {
         None | Some("OneRowPerMatch") => false,
@@ -127,15 +111,56 @@ fn greedy(clause: &Payload, input: &ScopeRelation) -> Option<Pattern> {
         _ => return None,
     };
     let symbol = identifier_name(&pattern["this"]["Symbol"])?;
+    if prefix.as_ref() == Some(&symbol) {
+        return None;
+    }
+    let is_prefix = |d: &Value| prefix.is_some() && identifier_name(&d[0]) == prefix;
+    let (definition, first) = match list(clause, "define") {
+        [d] => (d, None),
+        [a, b] if is_prefix(a) => (b, Some(a)),
+        [a, b] if is_prefix(b) => (a, Some(b)),
+        _ => return None,
+    };
+    if identifier_name(&definition[0])? != symbol {
+        return None;
+    }
+    let (value, op) = comparison(definition, input)?;
+    let opposite = match first {
+        Some(d) if d[1]["boolean"]["value"] != true => {
+            let (other, dir) = comparison(d, input)?;
+            if all || other != value || dir == op {
+                return None;
+            }
+            Some(dir)
+        }
+        _ => None,
+    };
     let empty = all
         && prefix.is_none()
         && matches!(pattern["quantifier"].as_str(), Some("ZeroOrMore"))
         && pattern["reluctant"] == false;
-    let (min, max) = if empty { (0, None) } else { bounds(pattern)? };
-    if (all || prefix.is_some()) && !empty && (min, max) != (1, None) {
+    let (min, max) = if opposite.is_some() {
+        let q = &pattern["quantifier"];
+        match (q.as_str(), pattern["reluctant"].as_bool()?) {
+            (Some("ZeroOrOne"), false) => (0, Some(1)),
+            (Some("OneOrMore"), true) => (1, Some(1)),
+            (None, false) if q["Between"]["min"].is_null() => {
+                (0, Some(q["Between"]["max"].as_u64()?))
+            }
+            _ => bounds(pattern)?,
+        }
+    } else if empty {
+        (0, None)
+    } else {
+        bounds(pattern)?
+    };
+    if opposite.is_none() && (all || prefix.is_some()) && !empty && (min, max) != (1, None) {
         return None;
     }
     Some(Pattern {
+        value: value.to_owned(),
+        op,
+        opposite,
         all,
         empty,
         prefix,
@@ -145,23 +170,47 @@ fn greedy(clause: &Payload, input: &ScopeRelation) -> Option<Pattern> {
     })
 }
 
+fn order_keys(
+    clause: &Payload,
+    input: &ScopeRelation,
+    context: &Context<'_>,
+    mut keys: Vec<String>,
+) -> Option<(String, String)> {
+    let mut order: Vec<String> = Vec::new();
+    for item in list(clause, "order_by") {
+        let key = quoted_identifier(&column(&item["this"], input)?.name, context.log);
+        let desc = item["desc"].as_bool()?;
+        let direction = if desc { "DESC" } else { "ASC" };
+        let nulls = if item["nulls_first"].as_bool().unwrap_or(desc) {
+            "FIRST"
+        } else {
+            "LAST"
+        };
+        order.push(format!("{key} {direction} NULLS {nulls}"));
+        keys.push(key);
+    }
+    (!order.is_empty()).then(|| (order.join(", "), keys.join(", ")))
+}
+
 pub(crate) fn runs(
     clause: &Payload,
     (sql, input): (String, ScopeRelation),
     context: &Context<'_>,
 ) -> Option<(String, ScopeRelation)> {
     let _rule = context.log.rule(MATCH_RUNS);
-    let pattern = greedy(clause, &input)?;
+    let pattern = run_pattern(clause, &input)?;
     let Pattern {
         all,
         empty,
         ref prefix,
-        ref symbol,
+        opposite,
+        op,
+        ref value,
         min,
         max,
+        ..
     } = pattern;
     let rows = clause.get("rows").and_then(Value::as_str);
-    let (value, op) = comparison(clause, symbol, prefix.as_deref(), &input)?;
     let quote = |name: &str| quoted_identifier(name, context.log);
     let value = quote(value);
     let mut columns: Vec<ColumnSpec> = Vec::new();
@@ -181,28 +230,14 @@ pub(crate) fn runs(
     } else {
         format!("{}, ", select.join(", "))
     };
-    let mut keys = select.clone();
-    let mut order: Vec<String> = Vec::new();
-    for item in list(clause, "order_by") {
-        let key = quote(&column(&item["this"], &input)?.name);
-        let desc = item["desc"].as_bool()?;
-        let direction = if desc { "DESC" } else { "ASC" };
-        let nulls = if item["nulls_first"].as_bool().unwrap_or(desc) {
-            "FIRST"
-        } else {
-            "LAST"
-        };
-        order.push(format!("{key} {direction} NULLS {nulls}"));
-        keys.push(key);
-    }
-    if order.is_empty() {
-        return None;
-    }
-    let window = format!("{partition}ORDER BY {}", order.join(", "));
-    let keys = keys.join(", ");
+    let (order, keys) = order_keys(clause, &input, context, select.clone())?;
+    let window = format!("{partition}ORDER BY {order}");
+    let first = opposite.map_or_else(String::new, |dir| {
+        format!(", ({value} {dir} lag({value}) OVER ({window})) IS TRUE AS __mr_first")
+    });
     let ordered = format!("SELECT *, row_number() OVER ({window}) AS __mr_pos,
         CASE WHEN count(*) OVER (PARTITION BY {keys}) > 1 THEN error('ambiguous MATCH_RECOGNIZE order')
-        ELSE ({value} {op} lag({value}) OVER ({window})) IS TRUE END AS __mr_ok FROM {sql}");
+        ELSE ({value} {op} lag({value}) OVER ({window})) IS TRUE END AS __mr_ok{first} FROM {sql}");
     let by_pos = format!("{partition}ORDER BY __mr_pos");
     let included = if prefix.is_some() {
         format!("__mr_ok OR lead(__mr_ok, 1, false) OVER ({by_pos})")
@@ -237,7 +272,15 @@ pub(crate) fn runs(
     );
     let select = select.join(", ");
     let alias = quote(&input.alias);
-    let sql = if all {
+    let sql = if opposite.is_some() {
+        let limit = max.map_or_else(String::new, |n| {
+            format!(" AND row_number() OVER ({within}) - 1 <= {n}")
+        });
+        format!("(SELECT {select} FROM (SELECT *, 0 AS __mr_chunk FROM (
+            SELECT *, count(*) FILTER (WHERE NOT __mr_ok) OVER ({by_pos}) AS __mr_run FROM ({ordered}))
+            QUALIFY first_value(__mr_first) OVER ({within}){limit})
+            GROUP BY {groups}__mr_run, __mr_chunk HAVING count(*) > {min}) AS {alias}")
+    } else if all {
         let start = if prefix.is_some() {
             "NOT __mr_ok AND __mr_in"
         } else if empty {
@@ -321,6 +364,36 @@ fn measure_expression(
                 (
                     format!("CASE WHEN __mr_ok THEN {label} ELSE {other} END"),
                     SnowflakeType::Varchar,
+                )
+            }
+            ("function", "PREV" | "NEXT", [arg, offset, default]) if !empty => {
+                let c = column(arg, input)?;
+                let SnowflakeType::Number {
+                    precision,
+                    scale: 0,
+                } = c.data_type
+                else {
+                    return None;
+                };
+                let Ok(distance) = i64::try_from(integer_literal(offset)?) else {
+                    return None;
+                };
+                let fallback = if let Some(n) = default.get("neg") {
+                    format!("-{}", integer_literal(&n["this"])?)
+                } else {
+                    integer_literal(default)?.to_string()
+                };
+                let nav = if matches!(func.as_str(), "PREV") {
+                    "lag"
+                } else {
+                    "lead"
+                };
+                (
+                    format!(
+                        "{nav}({}, {distance}, CAST({fallback} AS DECIMAL({precision},0))) OVER ({within})",
+                        quote(&c.name)
+                    ),
+                    c.data_type,
                 )
             }
             ("function", "PREV", [arg]) if !empty => {
