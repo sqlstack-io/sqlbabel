@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_convert() {
     let test_cases = [
         FirstValueTestCase {
+            description: "epoch seconds retain the numeric scale even with an NTZ(0) target",
+            sql: "SELECT DATE_PART(EPOCH_MILLISECOND, CAST(-1.25 AS TIMESTAMP_NTZ(0))) AS v",
+            expected_outcome: Ok("-1250"),
+        },
+        FirstValueTestCase {
+            description: "a whole second before the epoch uses the UTC session date",
+            sql: "SELECT CAST(CAST(-1 AS TIMESTAMP_TZ) AS DATE) AS v",
+            expected_outcome: Ok("1969-12-31"),
+        },
+        FirstValueTestCase {
+            description: "a FLOAT is not a fixed point epoch count",
+            sql: "SELECT CAST(1.5::FLOAT AS TIMESTAMP_NTZ) AS v",
+            expected_outcome: Err("error 1007"),
+        },
+        FirstValueTestCase {
             description: "negative nanoseconds carry across midnight in a UTC session",
             sql: "SELECT DATE_PART(EPOCH_MILLISECOND, TIMESTAMP_LTZ_FROM_PARTS(1970,1,1,0,0,0,-123000000)) AS v",
             expected_outcome: Ok("-123"),

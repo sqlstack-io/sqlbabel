@@ -18,6 +18,7 @@ use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
+use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
 use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
 use sqlbabel_blocks::temporal::main::utc_to_zone::utc_to_zone;
 use sqlbabel_blocks::temporal::main::utc_wall_time::utc_wall_time;
@@ -29,6 +30,7 @@ use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::zones::main::text_to_utc_zoned::text_to_utc_zoned;
 use sqlbabel_blocks::zones::main::text_to_zoned::text_to_zoned;
+use sqlbabel_blocks::zones::main::utc_zoned::utc_zoned;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::{ProvenanceLog, RuleScope};
 use sqlbabel_diagnostics::refusals::main::missing::missing;
@@ -128,6 +130,7 @@ pub(crate) fn convert_cast(
     let operand_node = field(payload, "this", &construct)?;
     if let Some(digits) = number_literal_text(operand_node)
         && type_name != VARIANT_NAME
+        && !is_temporal(target.data_type)
     {
         let _rule = cast_rule(CAST_NUMERIC, log);
         let sql = number_literal_cast(&digits, target.data_type, log).map_err(refuse)?;
@@ -202,6 +205,11 @@ pub(crate) fn convert_cast(
         return Ok(sql);
     }
     let operand = convert_held(operand_node, site)?;
+    if !trying
+        && let Some(result) = temporal_pair(&operand, target.data_type, (site.context, &construct))?
+    {
+        return Ok(result);
+    }
     if operand.is_variant_held() {
         if type_name == OBJECT_TYPE_NAME
             && !built_object(operand_node)
@@ -323,6 +331,77 @@ pub(crate) fn convert_cast(
         not_null: (operand.not_null || operand.literal.is_some()) && !trying,
         ..Emitted::new(sql, target.data_type)
     })
+}
+
+/// Explicit casts that return the input's scale or preserve a zoned instant.
+fn temporal_pair(
+    operand: &Emitted,
+    to: SnowflakeType,
+    (context, construct): (&Context<'_>, &Construct),
+) -> Result<Option<Emitted>, Refusal> {
+    use SnowflakeType::{
+        Boolean, Date, Float, Number, Time, TimestampLtz, TimestampNtz, TimestampTz,
+    };
+    let from = operand.data_type;
+    let log = context.log;
+    let scale = match (from, to) {
+        (
+            Boolean | Float,
+            Date | Time { .. } | TimestampLtz { .. } | TimestampNtz { .. } | TimestampTz { .. },
+        )
+        | (
+            Date | Time { .. } | TimestampLtz { .. } | TimestampNtz { .. } | TimestampTz { .. },
+            Boolean | Float | Number { .. },
+        )
+        | (Number { .. }, Date | Time { .. })
+        | (Time { .. }, Date | TimestampLtz { .. } | TimestampNtz { .. } | TimestampTz { .. })
+        | (Date, Time { .. })
+        | (Boolean, Float)
+        | (Float, Boolean) => {
+            return Err(outside_conditions(
+                construct.clone(),
+                format!("Snowflake rejects CAST from {from} to {to} (error 1007)"),
+            ));
+        }
+        (TimestampLtz { precision: 9 }, TimestampTz { precision: 9 })
+        | (TimestampTz { precision: 9 }, TimestampLtz { precision: 9 }) => {
+            let _rule = cast_rule(CAST_TEMPORAL, log);
+            diverge(context, SESSION_TIMEZONE_UTC, construct)?;
+            return Ok(Some(Emitted {
+                utc_offset: matches!(to, TimestampTz { .. }),
+                ..Emitted::new(operand.sql.clone(), to)
+            }));
+        }
+        (
+            Number { scale, .. },
+            TimestampNtz { precision: 0 | 9 }
+            | TimestampLtz { precision: 9 }
+            | TimestampTz { precision: 9 },
+        ) if scale <= MICROSECOND_DIGITS => scale,
+        _ => return Ok(None),
+    };
+    let _rule = cast_rule(CAST_TEMPORAL, log);
+    diverge(context, TIMESTAMP_RANGE, construct)?;
+    let units = if scale == 0 {
+        operand.sql.clone()
+    } else {
+        format!(
+            "(CAST({} AS DECIMAL(38,{scale})) * {})",
+            operand.sql,
+            10_u64.pow(u32::from(scale))
+        )
+    };
+    let epoch = epoch_to_timestamp(&units, scale, log);
+    let data_type = match to {
+        TimestampLtz { .. } => TimestampLtz { precision: scale },
+        TimestampTz { .. } => TimestampTz { precision: scale },
+        _ => return Ok(Some(Emitted::new(epoch, TimestampNtz { precision: scale }))),
+    };
+    diverge(context, SESSION_TIMEZONE_UTC, construct)?;
+    Ok(Some(Emitted {
+        utc_offset: matches!(to, TimestampTz { .. }),
+        ..Emitted::new(utc_zoned(&epoch, log), data_type)
+    }))
 }
 
 /// The SQL casting `operand` to the type named `type_name`, as CAST or TRY_CAST does.

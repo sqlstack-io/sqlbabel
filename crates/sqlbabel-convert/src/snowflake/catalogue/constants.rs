@@ -1532,7 +1532,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_TEMPORAL,
         constructs: &["node:cast"],
-        conditions: "CAST between DATE, TIMESTAMP_NTZ, TIMESTAMP_TZ and TIMESTAMP_LTZ, not TRY_CAST: NTZ to fewer digits and NTZ to DATE truncate toward the past; NTZ or DATE to NTZ(7-9) from a microsecond source relies on timestamp_range; NTZ or DATE to TIMESTAMP_TZ or TIMESTAMP_LTZ reads the wall time in the session time zone, truncating to the target digits, and keeping 7-9 digits relies on timestamp_tz_submicro, raising on a non-zero sub-microsecond part. Zoned sources are not covered.",
+        conditions: "CAST between DATE, TIMESTAMP_NTZ, TIMESTAMP_TZ and TIMESTAMP_LTZ, not TRY_CAST: NTZ to fewer digits and NTZ to DATE truncate toward the past; NTZ or DATE to NTZ(7-9) from a microsecond source relies on timestamp_range; NTZ or DATE to TIMESTAMP_TZ or TIMESTAMP_LTZ reads the wall time in the session time zone, truncating to the target digits, and keeping 7-9 digits relies on timestamp_tz_submicro, raising on a non-zero sub-microsecond part. LTZ(9) and TZ(9) convert to each other as the same instant in the UTC session. NUMBER with scale 0-6 casts to NTZ(0), NTZ(9), LTZ(9) or TZ(9) as epoch seconds retaining the numeric scale under timestamp_range, with UTC for zoned targets.",
         failures: &[],
     },
     RuleSpec {
