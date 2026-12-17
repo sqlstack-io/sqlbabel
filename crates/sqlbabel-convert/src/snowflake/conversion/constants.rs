@@ -833,6 +833,17 @@ pub const VARIANCE_FLOAT_RULE: &str = "rule.variance_float";
 pub const COVARIANCE_RULE: &str = "rule.covariance";
 /// Regression inputs are counted or read only as complete pairs.
 pub const REGRESSION_PAIR: &str = "rule.regression_pair";
+/// Functions that use only complete numeric pairs.
+pub(crate) const REGRESSION_CONSTRUCTS: &[&str] = &[
+    "fn:REGR_VALX",
+    "fn:REGR_VALY",
+    "fn:REGR_COUNT",
+    "fn:REGR_AVGX",
+    "fn:REGR_AVGY",
+    "fn:REGR_SXX",
+    "fn:REGR_SXY",
+    "fn:REGR_SYY",
+];
 pub(crate) const REGR_COUNT: &str = "REGR_COUNT";
 /// ADD_MONTHS of a DATE or timestamp: DATEADD of the rounded months, a month's last day kept.
 pub const ADD_MONTHS_RULE: &str = "rule.add_months";

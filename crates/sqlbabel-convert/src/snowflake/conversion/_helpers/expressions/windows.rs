@@ -28,7 +28,9 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::{
     call_name, convert_expression, convert_held,
 };
 use crate::snowflake::conversion::_helpers::expressions::spellings::{as_typed, as_written};
-use crate::snowflake::conversion::_helpers::expressions::statistics::is_statistic;
+use crate::snowflake::conversion::_helpers::expressions::statistics::{
+    is_regression, is_statistic,
+};
 use crate::snowflake::conversion::_helpers::expressions::temporal::unified_cast;
 use crate::snowflake::conversion::_helpers::support::declared::merged;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
@@ -42,11 +44,10 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
 use crate::snowflake::conversion::constants::{
     ARRAY_AGG_NAME, CALL_KIND, DISTINCT_WINDOW_AGGREGATE, FRAME_FACET, FUNCTION_FACET, NEGATE_KIND,
-    NO_PARTITION, NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, REGR_COUNT,
-    SEVERAL_PARTITION_KEYS, UNORDERED_WINDOW_AGGREGATES, VARIANT_EQUALITY_BY_TEXT,
-    VARIANT_ORDER_KEY, VARIANT_PARTITION, WINDOW_AGGREGATE, WINDOW_FIRST_LAST,
-    WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING, WINDOW_VALUE_FRAME,
-    WINDOWED_NAMED_AGGREGATES,
+    NO_PARTITION, NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS,
+    UNORDERED_WINDOW_AGGREGATES, VARIANT_EQUALITY_BY_TEXT, VARIANT_ORDER_KEY, VARIANT_PARTITION,
+    WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING,
+    WINDOW_VALUE_FRAME, WINDOWED_NAMED_AGGREGATES,
 };
 
 /// Snowflake's frame for FIRST_VALUE and LAST_VALUE when none is written.
@@ -230,7 +231,7 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
         "function" | "aggregate_function" => {
             let name = call_name(function_payload);
             let statistic = is_statistic(&name);
-            if name == REGR_COUNT && (!over.order.is_empty() || over.frame.is_some()) {
+            if is_regression(&name) && (!over.order.is_empty() || over.frame.is_some()) {
                 return Err(outside_conditions(
                     function_construct(&name),
                     format!("{name} requires an unordered partition without a frame"),
