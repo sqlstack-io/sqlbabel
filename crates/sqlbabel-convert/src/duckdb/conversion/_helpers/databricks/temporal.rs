@@ -502,6 +502,44 @@ pub(super) fn temporal_call(
 ) -> Result<Option<Scalar>, Refusal> {
     let read = |node| nullable(node, input, log);
     let result = match (name, args) {
+        ("least" | "greatest", [a, b]) if !input.infinite.is_empty() => {
+            let (Ok(left), Ok(right)) = (
+                column(&a["column"], &input.columns),
+                column(&b["column"], &input.columns),
+            ) else {
+                return Ok(None);
+            };
+            let ((bound, ty), (other, other_ty)) = if input.infinite.contains(&left.0) {
+                (left, right)
+            } else {
+                (right, left)
+            };
+            if !input.infinite.contains(&bound) {
+                return Ok(None);
+            }
+            let values = |key: &str| {
+                input
+                    .text_values
+                    .iter()
+                    .find(|(k, _)| k == key)
+                    .map(|(_, v)| v)
+            };
+            let sign = if matches!(name, "least") {
+                "infinity"
+            } else {
+                "-infinity"
+            };
+            if ty != other_ty
+                || input.infinite.contains(&other)
+                || !matches!((values(&bound), values(&other)), (Some(bounds), Some(peers)) if bounds.len() == peers.len() && bounds.iter().all(|v| v.eq_ignore_ascii_case(sign)))
+            {
+                return Err(outside(
+                    "column",
+                    "Databricks cannot represent an infinite date or timestamp".to_owned(),
+                ));
+            }
+            (format!("`{other}`"), ty)
+        }
         ("uuid_extract_timestamp", [arg]) => uuid_stamp(arg, input)?,
         ("time_bucket", _) => bucket(args, input, log)?,
         ("make_timestamp" | "make_timestamp_ms" | "make_timestamptz" | "to_timestamp", [arg]) => {

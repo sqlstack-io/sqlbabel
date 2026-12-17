@@ -31,17 +31,24 @@ pub(super) fn subquery(
     if input.outer.is_some() || input.generated.is_some() || !input.records.is_empty() {
         return Err(invalid());
     }
-    let query = match kind {
-        "exists" => &field(understood(payload, kind, &["this"])?, "this")["subquery"],
-        "subquery" => payload,
-        _ => &field(
-            understood(payload, kind, &["this", "subquery", "op"])?,
-            "subquery",
-        )["subquery"],
+    let body = if matches!(kind, "in") {
+        field(
+            understood(payload, kind, &["this", "query", "not"])?,
+            "query",
+        )
+    } else {
+        let query = match kind {
+            "exists" => &field(understood(payload, kind, &["this"])?, "this")["subquery"],
+            "subquery" => payload,
+            _ => &field(
+                understood(payload, kind, &["this", "subquery", "op"])?,
+                "subquery",
+            )["subquery"],
+        };
+        field(understood(query, "subquery", &["this"])?, "this")
     };
-    let body = understood(query, "subquery", &["this"])?;
     let select = understood(
-        &field(body, "this")["select"],
+        &body["select"],
         "select",
         &["expressions", "from", "where_clause"],
     )?;
@@ -94,6 +101,12 @@ pub(super) fn subquery(
         return Err(invalid());
     }
     let sql = match (kind, payload["op"].as_str()) {
+        ("in", _) => {
+            let not = if payload["not"] == true { "NOT " } else { "" };
+            format!(
+                "({not}CASE WHEN {left} IS NULL THEN NULL WHEN {left} IN (SELECT {right} {source}) THEN TRUE WHEN (SELECT COUNT(*) = COUNT({right}) {source}) THEN FALSE ELSE NULL END)"
+            )
+        }
         ("any", Some("Eq")) => format!("{left} IN (SELECT {right} {source})"),
         ("all", Some("Gt")) => format!(
             "({left} > (SELECT MAX({right}) {source}) AND (SELECT IF(COUNT(*) = COUNT({right}), TRUE, NULL) {source}))"

@@ -112,6 +112,33 @@ pub(super) fn expression(
             timezone(field(fields, "zone"), field(fields, "this"), columns, log)
         }
         "exists" | "subquery" | "all" | "any" => subquery(kind, payload, columns, log),
+        "in" if !payload["query"].is_null() => subquery(kind, payload, columns, log),
+        "in" => {
+            let _rule = log.rule(COMPARISON_RULE);
+            let fields = understood(payload, kind, &["this", "expressions", "not"])?;
+            let (left, ty) = emit(field(fields, "this"))?;
+            let mut items: Vec<String> = Vec::new();
+            for item in list(fields, "expressions") {
+                let (sql, other) = emit(item)?;
+                if other != DuckdbType::Null {
+                    comparable(ty, other)?;
+                }
+                items.push(sql);
+            }
+            if items.is_empty()
+                || !matches!(
+                    ty,
+                    DuckdbType::Signed { .. } | DuckdbType::Varchar | DuckdbType::Boolean
+                )
+            {
+                return Err(outside(kind, "expected a scalar IN list".to_owned()));
+            }
+            let op = if flag(fields, "not") { "NOT IN" } else { "IN" };
+            Ok((
+                format!("({left} {op} ({}))", items.join(", ")),
+                DuckdbType::Boolean,
+            ))
+        }
         "extract" => extract(payload, columns, log),
         CASE_KIND => case(payload, columns, log),
         "j_s_o_n_extract" | "operator"

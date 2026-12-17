@@ -132,6 +132,20 @@ pub(super) fn call(
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if let Some([receiver, method]) = payload["qualified_name"].as_array().map(Vec::as_slice)
+        && let Some(op) = method["name"].as_str()
+        && matches!(op.to_ascii_lowercase().as_str(), "abs" | "round")
+    {
+        let fields = understood(
+            payload,
+            "function",
+            &["name", "qualified_name", "args", "set_quantifier"],
+        )?;
+        let mut args = vec![serde_json::json!({"column": {"name": receiver}})];
+        args.extend_from_slice(list(fields, "args"));
+        let ordinary = serde_json::json!({"name": op, "args": args, "set_quantifier": field(fields, "set_quantifier")});
+        return call(&ordinary, columns, log);
+    }
     let (name, raw) = scalar(payload)?;
     if matches!(name.as_str(), "list_grade_up")
         && let [arg, ..] = raw

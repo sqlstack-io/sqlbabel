@@ -13,6 +13,7 @@ use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::nonempty;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
+use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::source;
 use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
@@ -27,11 +28,21 @@ use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let _rule = log.rule(QUERY_RULE);
+    if let Some((kind @ ("union" | "except" | "intersect"), payload)) = node_kind(node) {
+        return set_operation(kind, payload, log);
+    }
+    if node["select"]["joins"]
+        .as_array()
+        .is_some_and(|joins| !joins.is_empty())
+    {
+        return joined(&node["select"], log);
+    }
     let select = understood(
         &node["select"],
         "select",
         &[
             "expressions",
+            "distinct",
             "with",
             "from",
             "where_clause",
@@ -105,7 +116,14 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             "no native Databricks result for this projected value".to_owned(),
         ));
     }
-    sql.push_str(&format!("SELECT {projection}{from}"));
+    sql.push_str("SELECT ");
+    if flag(select, "distinct") {
+        if !columns.iter().all(|(_, ty)| set_key(*ty)) || log.divergence_mark() > 0 {
+            return Err(outside("distinct", "expected exact scalar keys".to_owned()));
+        }
+        sql.push_str("DISTINCT ");
+    }
+    sql.push_str(&format!("{projection}{from}"));
     if !field(select, "where_clause").is_null() {
         let predicate = understood(field(select, "where_clause"), "where", &["this"])?;
         let (filter, ty) = expression(field(predicate, "this"), &input, log)?;
@@ -143,6 +161,267 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     Ok((sql, columns))
 }
 
+fn set_key(ty: DuckdbType) -> bool {
+    matches!(
+        ty,
+        DuckdbType::Signed { .. } | DuckdbType::Boolean | DuckdbType::Varchar
+    )
+}
+
+fn joined(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+    let select = understood(
+        node,
+        "select",
+        &["expressions", "from", "joins", "with", "order_by"],
+    )?;
+    let invalid = || {
+        outside(
+            "join",
+            "expected one qualified join over inline scalar rows".to_owned(),
+        )
+    };
+    let (cte, body, source_rows) = fixture_rows(field(select, "with"), log)?;
+    let mut input = Input {
+        columns: source_rows.columns,
+        ..Input::default()
+    };
+    let from = understood(field(select, "from"), "from", &["expressions"])?;
+    let ([source], [join]) = (list(from, "expressions"), list(select, "joins")) else {
+        return Err(invalid());
+    };
+    let table = understood(
+        &source["table"],
+        "table",
+        &["name", "alias", "column_aliases"],
+    )?;
+    if !name(field(table, "name"))?.eq_ignore_ascii_case(&cte)
+        || !input.columns.iter().all(|(_, ty)| set_key(*ty))
+    {
+        return Err(invalid());
+    }
+    let left = name(field(table, "alias"))?;
+    let join = understood(join, "join", &["this", "kind", "on", "by_type"])?;
+    let kind = match field(join, "kind").as_str() {
+        Some("Inner") => "INNER",
+        Some("Left") => "LEFT",
+        Some("Semi") => "LEFT SEMI",
+        Some("Anti") => "LEFT ANTI",
+        Some("Cross") => "CROSS",
+        _ => return Err(invalid()),
+    };
+    if !field(join, "by_type").is_null()
+        && !name(field(join, "by_type"))?.eq_ignore_ascii_case(kind)
+    {
+        return Err(invalid());
+    }
+    let mut sql = format!(" FROM `{cte}` AS `{left}`");
+    let rhs = field(join, "this");
+    let aliases = list(table, "column_aliases");
+    let (right, relation) = if let Some(t) = rhs.get("table") {
+        let t = understood(t, "table", &["name", "alias"])?;
+        if !aliases.is_empty() || !name(field(t, "name"))?.eq_ignore_ascii_case(&cte) {
+            return Err(invalid());
+        }
+        (name(field(t, "alias"))?, format!("`{cte}`"))
+    } else {
+        let sub = understood(&rhs["subquery"], "subquery", &["alias", "this"])?;
+        let alias = name(field(sub, "alias"))?;
+        let (row, other) = rows(field(sub, "this"), log)?;
+        let [(key, ty)] = other.columns.as_slice() else {
+            return Err(invalid());
+        };
+        if !set_key(*ty) || !matches!(kind, "INNER") {
+            return Err(invalid());
+        }
+        if !aliases.is_empty() {
+            if aliases.len() != input.columns.len() {
+                return Err(invalid());
+            }
+            let mut names: Vec<String> = Vec::new();
+            for (item, (col, _)) in aliases.iter().zip(&mut input.columns) {
+                *col = name(item)?;
+                if names.iter().any(|n| n.eq_ignore_ascii_case(col)) {
+                    return Err(invalid());
+                }
+                names.push(col.clone());
+            }
+            sql.push_str(&format!(" (`{}`)", names.join("`, `")));
+        }
+        if input
+            .columns
+            .iter()
+            .any(|(n, _)| n.eq_ignore_ascii_case(key))
+        {
+            return Err(invalid());
+        }
+        input.generated = Some((alias.clone(), key.clone()));
+        input.columns.push((key.clone(), *ty));
+        (alias, format!("({row})"))
+    };
+    if left.eq_ignore_ascii_case(&right) {
+        return Err(invalid());
+    }
+    input.relation = Some((cte.clone(), left));
+    if input.generated.is_none() {
+        input.outer = Some(right.clone());
+    }
+    sql.push_str(&format!(" {kind} JOIN {relation} AS `{right}`"));
+    if !matches!(kind, "CROSS") {
+        let (on, DuckdbType::Boolean) = expression(field(join, "on"), &input, log)? else {
+            return Err(invalid());
+        };
+        sql.push_str(&format!(" ON {on}"));
+    } else if !field(join, "on").is_null() {
+        return Err(invalid());
+    }
+    if matches!(kind, "LEFT SEMI" | "LEFT ANTI") {
+        input.outer = None;
+    }
+    let (items, columns) = join_items(list(select, "expressions"), &input, log)?;
+    let order = order_and_limit(select, &Input::default(), &columns, log)?;
+    Ok((
+        format!("WITH `{cte}` AS ({body}) SELECT {items}{sql}{order}"),
+        columns,
+    ))
+}
+
+fn join_items(
+    expressions: &[Value],
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, Columns), Refusal> {
+    let invalid = || {
+        outside(
+            "join",
+            "expected distinct joined columns or a row count".to_owned(),
+        )
+    };
+    let mut columns = Columns::new();
+    let mut items: Vec<String> = Vec::new();
+    for item in expressions {
+        let (key, value, ty) = if let Some(col) = item.get("column") {
+            if col["table"].is_null() && input.outer.is_some() {
+                return Err(invalid());
+            }
+            let (value, ty) = expression(item, input, log)?;
+            (name(&col["name"])?, value, ty)
+        } else {
+            let alias = understood(&item["alias"], "alias", &["this", "alias"])?;
+            let value = field(alias, "this");
+            if expressions.len() != 1
+                || !matches!(scalar(&value["function"])?, (op, [arg]) if op == "count" && arg.get("star").is_some())
+            {
+                return Err(invalid());
+            }
+            let (sql, ty) = projection(value, input, log)?;
+            (name(field(alias, "alias"))?, sql, ty)
+        };
+        if columns
+            .iter()
+            .any(|(other, _)| other.eq_ignore_ascii_case(&key))
+        {
+            return Err(invalid());
+        }
+        items.push(format!("{value} AS `{key}`"));
+        columns.push((key, ty));
+    }
+    Ok((items.join(", "), columns))
+}
+
+fn set_operation(
+    kind: &str,
+    payload: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, Columns), Refusal> {
+    let op = understood(
+        payload,
+        kind,
+        &[
+            "left", "right", "all", "distinct", "by_name", "with", "order_by",
+        ],
+    )?;
+    let (alias, body, input) = fixture_rows(field(op, "with"), log)?;
+    let invalid = || {
+        outside(
+            kind,
+            "expected compatible scalar columns in the same order".to_owned(),
+        )
+    };
+    let operand = |node: &Value| {
+        let select = understood(
+            &node["select"],
+            "select",
+            &["expressions", "from", "where_clause"],
+        )?;
+        let (from, source) = relation(select, Some((alias.clone(), input.clone())), log)?;
+        let (items, output) = project(list(select, "expressions"), Some(&source), log)?;
+        if !output.infinite.is_empty() || !output.columns.iter().all(|(_, ty)| set_key(*ty)) {
+            return Err(invalid());
+        }
+        let mut sql = format!("SELECT {items}{from}");
+        if !field(select, "where_clause").is_null() {
+            let clause = understood(field(select, "where_clause"), "where", &["this"])?;
+            let (filter, DuckdbType::Boolean) = expression(field(clause, "this"), &source, log)?
+            else {
+                return Err(invalid());
+            };
+            sql.push_str(&format!(" WHERE {filter}"));
+        }
+        Ok((sql, output.columns))
+    };
+    let (left, columns) = operand(field(op, "left"))?;
+    let rhs = field(op, "right");
+    let literal = if let Some(values) = rhs.get("values") {
+        let rows = understood(values, "values", &["expressions"])?;
+        let [row] = list(rows, "expressions") else {
+            return Err(invalid());
+        };
+        let row = understood(row, "row", &["expressions"])?;
+        let [value] = list(row, "expressions") else {
+            return Err(invalid());
+        };
+        Some(value)
+    } else if let Ok(select) = understood(&rhs["select"], "select", &["expressions"])
+        && let [value] = list(select, "expressions")
+        && value.get("literal").is_some()
+    {
+        Some(value)
+    } else {
+        None
+    };
+    let right = if let Some(value) = literal {
+        let (sql, ty) = expression(value, &Input::default(), log)?;
+        if flag(op, "by_name")
+            || !matches!(columns.as_slice(), [(_, target)] if *target == ty || (*target == DuckdbType::BIGINT && matches!(ty, DuckdbType::Signed { .. })))
+        {
+            return Err(invalid());
+        }
+        format!("SELECT {sql}")
+    } else {
+        let (sql, other) = operand(rhs)?;
+        if columns.len() != other.len()
+            || columns.iter().zip(other).any(|((a, ty), (b, t))| {
+                *ty != t || (flag(op, "by_name") && !a.eq_ignore_ascii_case(&b))
+            })
+        {
+            return Err(invalid());
+        }
+        sql
+    };
+    if log.divergence_mark() > 0 {
+        return Err(invalid());
+    }
+    let all = if flag(op, "all") { " ALL" } else { "" };
+    let order = order_and_limit(op, &Input::default(), &columns, log)?;
+    Ok((
+        format!(
+            "WITH `{alias}` AS ({body}) {left} {}{all} {right}{order}",
+            kind.to_ascii_uppercase()
+        ),
+        columns,
+    ))
+}
+
 fn order_and_limit(
     select: &Payload,
     input: &Input,
@@ -171,11 +450,13 @@ fn order_and_limit(
                 ));
             }
         }
+        let mut ordered: Vec<String> = Vec::new();
         for item in list(order, "expressions") {
             let term = understood(item, "order_by", &["this", "desc", "nulls_first"])?;
             let key = &field(term, "this")["column"];
             let (sql, ty) = if key["table"].is_null() {
                 let (alias, ty) = column(key, columns).or_else(|_| column(key, &input.columns))?;
+                ordered.push(alias.clone());
                 if list(select, "expressions")
                     .iter()
                     .all(|item| item.get("column").is_some())
@@ -211,6 +492,10 @@ fn order_and_limit(
                 flag(term, "nulls_first"),
             ));
         }
+        total_order |= matches!(list(select,"expressions"), [item] if item.get("star").is_some())
+            && columns
+                .iter()
+                .all(|(key, ty)| set_key(*ty) && ordered.contains(key));
         sql.push_str(&format!(" ORDER BY {}", terms.join(", ")));
     }
     if ["limit", "fetch", "offset"]
@@ -273,18 +558,130 @@ fn row_count(node: &Value) -> Result<i32, Refusal> {
     ))
 }
 
+/// A unit-step recursive counter includes its seed even when the condition starts false.
+fn counter_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
+    let invalid = || outside("with", "expected a bounded unit-step counter".to_owned());
+    let cte = understood(node, "cte", &["alias", "columns", "this"])?;
+    let alias = name(field(cte, "alias"))?;
+    let [key] = list(cte, "columns") else {
+        return Err(invalid());
+    };
+    let key = name(key)?;
+    let union = understood(
+        &field(cte, "this")["union"],
+        "union",
+        &["all", "left", "right"],
+    )?;
+    let seed = understood(&field(union, "left")["select"], "select", &["expressions"])?;
+    let step = understood(
+        &field(union, "right")["select"],
+        "select",
+        &["expressions", "from", "where_clause"],
+    )?;
+    let from = understood(field(step, "from"), "from", &["expressions"])?;
+    let ([start], [next], [relation]) = (
+        list(seed, "expressions"),
+        list(step, "expressions"),
+        list(from, "expressions"),
+    ) else {
+        return Err(invalid());
+    };
+    let table = understood(&relation["table"], "table", &["name"])?;
+    let add = understood(&next["add"], "add", &["left", "right"])?;
+    let filter = understood(field(step, "where_clause"), "where", &["this"])?;
+    let lt = understood(&field(filter, "this")["lt"], "lt", &["left", "right"])?;
+    let ty = expression(start, &Input::default(), log)?.1;
+    let first = row_count(start.get("cast").map_or(start, |cast| &cast["this"]))?;
+    let last = first.max(row_count(field(lt, "right"))?);
+    let spelling = match ty {
+        DuckdbType::INTEGER => "INT",
+        DuckdbType::BIGINT => "BIGINT",
+        _ => return Err(invalid()),
+    };
+    let columns = vec![(key.clone(), ty)];
+    if !flag(union, "all")
+        || !name(field(table, "name"))?.eq_ignore_ascii_case(&alias)
+        || row_count(field(add, "right"))? != 1
+    {
+        return Err(invalid());
+    }
+    for op in [add, lt] {
+        column(&field(op, "left")["column"], &columns)?;
+    }
+    let count = i64::from(last) - i64::from(first) + 1;
+    let sql = format!("SELECT CAST(id + {first}L AS {spelling}) AS `{key}` FROM RANGE({count})");
+    Ok((
+        alias,
+        sql,
+        Input {
+            columns,
+            distinct: vec![key],
+            ..Input::default()
+        },
+    ))
+}
+
 fn fixture_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
     let _rule = log.rule(FIXTURE_RULE);
-    let with = understood(node, "with", &["ctes"])?;
-    let [cte] = list(with, "ctes") else {
-        return Err(refused(
-            "with",
-            "expected a single literal relation".to_owned(),
-        ));
+    let with = understood(node, "with", &["ctes", "recursive"])?;
+    let [cte, rest @ ..] = list(with, "ctes") else {
+        return Err(refused("with", "expected a literal relation".to_owned()));
     };
+    if flag(with, "recursive") {
+        let counter = match rest {
+            [] => cte,
+            [counter] => {
+                let fixture = understood(cte, "cte", &["alias", "this"])?;
+                rows(field(fixture, "this"), log)?;
+                if name(field(fixture, "alias"))?.eq_ignore_ascii_case(&name(&counter["alias"])?) {
+                    return Err(outside("with", "duplicate relation name".to_owned()));
+                }
+                counter
+            }
+            _ => return Err(outside("with", "expected one recursive counter".to_owned())),
+        };
+        return counter_rows(counter, log);
+    }
     let cte = understood(cte, "cte", &["alias", "this"])?;
-    let alias = name(field(cte, "alias"))?;
-    let (body, mut columns) = rows(field(cte, "this"), log)?;
+    let mut alias = name(field(cte, "alias"))?;
+    let (mut body, mut columns) = rows(field(cte, "this"), log)?;
+    if !rest.is_empty() {
+        let mut seen = vec![alias.to_ascii_lowercase()];
+        for next in rest {
+            let cte = understood(next, "cte", &["alias", "this", "materialized"])?;
+            let select = understood(
+                &field(cte, "this")["select"],
+                "select",
+                &["from", "expressions"],
+            )?;
+            let from = understood(field(select, "from"), "from", &["expressions"])?;
+            let [relation] = list(from, "expressions") else {
+                return Err(outside("with", "expected one source".to_owned()));
+            };
+            let table = understood(&relation["table"], "table", &["name"])?;
+            let next_name = name(field(cte, "alias"))?;
+            if !name(field(table, "name"))?.eq_ignore_ascii_case(&alias)
+                || seen.contains(&next_name.to_ascii_lowercase())
+            {
+                return Err(outside(
+                    "with",
+                    "expected distinct consecutive relations".to_owned(),
+                ));
+            }
+            let (items, output) = project(list(select, "expressions"), Some(&columns), log)?;
+            if !output.columns.iter().all(|(_, ty)| set_key(*ty)) || log.divergence_mark() > 0 {
+                return Err(outside(
+                    "with",
+                    "expected exact scalar projections".to_owned(),
+                ));
+            }
+            body = format!("SELECT {items} FROM ({body}) AS `{alias}`");
+            columns = output;
+            alias = next_name;
+            seen.push(alias.to_ascii_lowercase());
+        }
+        return Ok((alias, body, columns));
+    }
     if columns
         .records
         .iter()
@@ -464,6 +861,45 @@ fn relation(
                     ),
                     Input {
                         columns,
+                        ..Input::default()
+                    },
+                )
+            }
+            [node]
+                if node.get("pivot").is_some()
+                    || node.get("unpivot").is_some()
+                    || node["subquery"]["this"]["pivot"].is_object() =>
+            {
+                rotated(node, fixture)?
+            }
+            [derived] if derived["subquery"]["this"]["select"].is_object() => {
+                let sub = understood(&derived["subquery"], "subquery", &["this"])?;
+                let nested = understood(
+                    &field(sub, "this")["select"],
+                    "select",
+                    &["from", "expressions", "order_by", "limit"],
+                )?;
+                let tables = understood(field(nested, "from"), "from", &["expressions"])?;
+                if !matches!(list(tables,"expressions"), [table] if table.get("table").is_some() || table["subquery"]["this"]["pivot"].is_object())
+                {
+                    return Err(outside(
+                        "subquery",
+                        "expected an inline table projection".to_owned(),
+                    ));
+                }
+                let (from, source) = relation(nested, fixture, log)?;
+                let (sql, output) = project(list(nested, "expressions"), Some(&source), log)?;
+                if !output.columns.iter().all(|(_, ty)| set_key(*ty)) || log.divergence_mark() > 0 {
+                    return Err(outside(
+                        "subquery",
+                        "expected exact scalar projections".to_owned(),
+                    ));
+                }
+                let suffix = order_and_limit(nested, &source, &output.columns, log)?;
+                (
+                    format!(" FROM (SELECT {sql}{from}{suffix}) AS `v`"),
+                    Input {
+                        columns: output.columns,
                         ..Input::default()
                     },
                 )

@@ -7,6 +7,36 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "recursion keeps the seed when the first test is false",
+            query: "WITH RECURSIVE seq(i) AS (SELECT 7 UNION ALL SELECT i+1 FROM seq WHERE i < 2) SELECT i FROM seq",
+            expected_sql: "WITH `seq` AS (SELECT CAST(id + 7L AS INT) AS `i` FROM RANGE(1)) SELECT `i` AS `i` FROM `seq`",
+        },
+        ConvertTestCase {
+            description: "an anti join keeps both qualifiers in the condition",
+            query: "WITH t AS (SELECT 1 AS x) SELECT a.x FROM t a ANTI JOIN t b ON a.x=b.x",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x`) SELECT `a`.`x` AS `x` FROM `t` AS `a` LEFT ANTI JOIN `t` AS `b` ON (`a`.`x` = `b`.`x`)",
+        },
+        ConvertTestCase {
+            description: "pivoting a sum preserves empty categories as null",
+            query: "WITH t AS (SELECT 1 AS k, 'v' AS g, 3 AS x) SELECT * FROM (SELECT k,g,x FROM t) PIVOT (sum(x) FOR g IN ('z')) ORDER BY k",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `k`, 'v' AS `g`, CAST('3' AS INT) AS `x`) SELECT * FROM (SELECT `k`, CAST(SUM(IF(`g` = 'z', `x`, NULL)) AS DECIMAL(38,0)) AS `z` FROM `t` GROUP BY `k`) AS `v` ORDER BY `k` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a finite date wins over positive infinity in every row",
+            query: "WITH t AS (SELECT 'infinity'::DATE AS x, '2020-02-29'::DATE AS y) SELECT least(y,x) AS d FROM t",
+            expected_sql: "WITH `t` AS (SELECT NULL AS `x`, DATE '2020-02-29' AS `y`) SELECT `y` AS `d` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "except all removes only as many copies as the right side supplies",
+            query: "WITH t AS (SELECT 3 AS x UNION ALL SELECT 3 AS x) SELECT x FROM t EXCEPT ALL SELECT 3 ORDER BY ALL",
+            expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `x` UNION ALL SELECT CAST('3' AS INT) AS `x`) SELECT `x` AS `x` FROM `t` EXCEPT ALL SELECT CAST('3' AS INT) ORDER BY `x` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a missing IN member leaves a nonmatch unknown",
+            query: "SELECT DISTINCT 7 IN (1, NULL) AS r",
+            expected_sql: "SELECT DISTINCT (CAST('7' AS INT) IN (CAST('1' AS INT), NULL)) AS `r`",
+        },
+        ConvertTestCase {
             description: "an invalid integer becomes null only for a tolerant cast",
             query: "WITH t AS (SELECT 'abc' AS x) SELECT TRY_CAST(x AS INTEGER) AS i FROM t",
             expected_sql: "WITH `t` AS (SELECT 'abc' AS `x`) SELECT TRY_CAST(`x` AS INT) AS `i` FROM `t`",
@@ -689,6 +719,26 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a star must not expose an internal interval array",
             query: "WITH t AS (SELECT INTERVAL 1 MONTH AS x) SELECT * FROM t",
             expected_reason: "no native Databricks result",
+        },
+        RefuseTestCase {
+            description: "a recursive stride cannot be dropped",
+            query: "WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+2 FROM seq WHERE i < 8) SELECT i FROM seq",
+            expected_reason: "expected a bounded unit-step counter",
+        },
+        RefuseTestCase {
+            description: "a semi join cannot expose columns of the right relation",
+            query: "WITH t AS (SELECT 1 AS x) SELECT b.x FROM t a SEMI JOIN t b ON a.x=b.x",
+            expected_reason: "no input named b",
+        },
+        RefuseTestCase {
+            description: "least returns infinity if its finite peer is missing in any row",
+            query: "WITH t AS (SELECT 'infinity'::DATE AS x, '2020-02-29'::DATE AS y UNION ALL SELECT 'infinity'::DATE AS x, NULL::DATE AS y) SELECT least(x, y) AS d FROM t",
+            expected_reason: "cannot represent an infinite date",
+        },
+        RefuseTestCase {
+            description: "a name-based union must not silently pair columns by position",
+            query: "WITH t AS (SELECT 1 AS x, 2 AS y) SELECT x,y FROM t UNION BY NAME SELECT y,x FROM t",
+            expected_reason: "expected compatible scalar columns",
         },
         RefuseTestCase {
             description: "infinite input columns cannot silently become NULL",
