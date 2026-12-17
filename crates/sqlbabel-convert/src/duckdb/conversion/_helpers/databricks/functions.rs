@@ -12,7 +12,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expre
 use crate::duckdb::conversion::_helpers::databricks::formatting::formatted;
 use crate::duckdb::conversion::_helpers::databricks::json::{create_json, json_call};
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
-use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
+use crate::duckdb::conversion::_helpers::databricks::lists::{list_call, stable_grade};
 use crate::duckdb::conversion::_helpers::databricks::math::{exact_result, math_call};
 use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
@@ -133,6 +133,15 @@ pub(super) fn call(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     let (name, raw) = scalar(payload)?;
+    if matches!(name.as_str(), "list_grade_up")
+        && let [arg, ..] = raw
+        && !stable_grade(arg, columns)
+    {
+        return Err(refused_function(
+            &name,
+            "cannot prove stable list tie order".to_owned(),
+        ));
+    }
     if let [arg] = raw
         && let Some(inner) = arg.get("function")
         && let Some(result) = set_consumer(&name, inner, columns, log)?

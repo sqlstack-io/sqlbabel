@@ -421,6 +421,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
+            description: "DuckDB can reorder equal values in a long grade",
+            query: "SELECT list_grade_up([0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1]) AS r",
+            expected_reason: "cannot prove stable list tie order",
+        },
+        RefuseTestCase {
+            description: "lists in separate rows can reach the unstable sort threshold together",
+            query: "WITH t AS (SELECT [1,2,1,2,1,2,1,2,1,2,1,2] AS xs UNION ALL SELECT [2,1,2,1,2,1,2,1,2,1,2,1] AS xs) SELECT list_grade_up(xs, 'DESC') AS r FROM t",
+            expected_reason: "cannot prove stable list tie order",
+        },
+        RefuseTestCase {
             description: "a bare null has no integer result type",
             query: "SELECT NULL AS r",
             expected_reason: "expected distinct names and typed output columns",

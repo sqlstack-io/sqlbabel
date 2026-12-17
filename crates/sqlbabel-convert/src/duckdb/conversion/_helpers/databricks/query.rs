@@ -11,7 +11,7 @@ use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::nonempty;
-use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
+use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::source;
@@ -317,6 +317,9 @@ fn fixture_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, In
         }
         if matches!(ty, DuckdbType::List(_)) && nonempty(field(cte, "this"), index) {
             columns.nonempty_lists.push(name.clone());
+        }
+        if matches!(ty, DuckdbType::List(_)) && stable_column(field(cte, "this"), index) {
+            columns.stable_grades.push(name.clone());
         }
     }
     Ok((alias, body, columns))
