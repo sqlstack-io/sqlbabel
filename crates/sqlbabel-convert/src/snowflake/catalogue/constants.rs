@@ -172,8 +172,14 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: GROUP_BY,
-        constructs: &["clause:group_by"],
-        conditions: "Positions or expressions over FROM columns; no GROUP BY ALL, ROLLUP, CUBE or GROUPING SETS.",
+        constructs: &[
+            "clause:group_by",
+            "fn:ROLLUP",
+            "fn:CUBE",
+            "fn:GROUPING",
+            "fn:GROUPING_ID",
+        ],
+        conditions: "Positions or expressions over FROM columns. ROLLUP and CUBE take scalar columns. GROUPING and GROUPING_ID return NUMBER(18,0), with the last column in the lowest bit. No GROUPING SETS.",
         failures: &[],
     },
     RuleSpec {
