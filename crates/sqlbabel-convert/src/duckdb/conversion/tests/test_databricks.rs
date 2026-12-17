@@ -291,6 +291,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "cannot order intervals or infinite temporal values",
         },
         RefuseTestCase {
+            description: "a field read must not resolve to a column of the same relation",
+            query: "WITH t AS (SELECT {'x':1}::STRUCT(x INT) AS T, 2 AS x) SELECT struct_extract(t,'x') AS r FROM t",
+            expected_reason: "a record name cannot also qualify the input relation",
+        },
+        RefuseTestCase {
             description: "matching record widths do not prove that branch fields agree",
             query: "WITH t AS (SELECT CAST(NULL AS STRUCT(a INTEGER)) AS s UNION ALL SELECT CAST(NULL AS STRUCT(b INTEGER)) AS s) SELECT s.a AS r FROM t",
             expected_reason: "equal column types and names",
