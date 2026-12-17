@@ -40,9 +40,9 @@ reviewed_utc = "2026-12-13T09:40:00Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "a928540ce70a2f77cb8984b80df36a79aaf97136e4144df2c71fda1c378ecec9"
+sha256 = "86661f4f2b2317969934b7d73b56c72b10271e4173d3b5c9c84610908c991348"
 scope = "full"
-reviewed_utc = "2026-12-17T20:26:00Z"
+reviewed_utc = "2026-12-17T20:45:00Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
@@ -347,7 +347,3 @@ reason = "BigQuery UPDATE does not return the modified rows as a result relation
 [limits."dd.query.with.data-modifying.o001"]
 hash = "3e04a5fef4ef4e5ce5a303cfb593906e53ca3841d79720306a39d32c58e834c0"
 reason = "The CTE inserts a row and returns it to the outer query. GoogleSQL requires a query expression as the CTE body."
-
-[limits."dd.utility.call.o001"]
-hash = "2f8a4fa1d732d8184faa5733aeb8e0762a4cefbd3b6bd37a4cf36eeae255a381"
-reason = "DuckDB CALL returns three rows from a table function. BigQuery CALL invokes a procedure, not a table function."

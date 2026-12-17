@@ -1365,10 +1365,20 @@ reason = "These commands share node:show. Only a case that writes the command te
 constructs = ["node:show"]
 
 [[cited_forms]]
-forms = ["dd.utility.describe", "dd.utility.summarize"]
+forms = ["dd.utility.describe", "dd.utility.summarize", "dd.utility.profiling.explain", "dd.utility.profiling.explain-analyze", "dd.utility.profiling.explain-sql"]
 reason = "These commands share node:describe. Only a case that writes the command tests its result columns."
 constructs = ["node:describe"]
 
+[[cited_forms]]
+forms = ["dd.utility.pragmas.pragma", "dd.utility.pragmas.pragma-call"]
+reason = "A bare PRAGMA and a PRAGMA with arguments return different metadata. Each needs its own case."
+constructs = ["node:pragma"]
+
+[[cited_forms]]
+forms = ["dd.utility.call"]
+reason = "Only a standalone table function call exercises the result of CALL."
+constructs = ["node:call"]
+
 [[no_form]]
-constructs = ["node:describe", "node:show"]
-reason = "The statement nodes are shared between commands and count only through their cited cases."
+constructs = ["node:describe", "node:show", "node:pragma", "node:call", "node:property"]
+reason = "The command and option nodes count only through their cited cases. A property alone does not identify EXPLAIN (SQL)."

@@ -336,11 +336,6 @@ syntax_case = "dd.utility.attach.options.kafc6809b76f0"
 hash = "afc6809b76f0f7685f48d7c3cd2928ad71ae782e9de421575e0b3aeb6e279257"
 reason = "dd.utility.attach.options: SBL0002 node:attach: ATTACH changes the source session"
 
-[limits."dd.utility.call.o001"]
-syntax_case = "dd.utility.call.k15ffe0edb179"
-hash = "15ffe0edb1797ff97f601542ba2a277659a520ca417a0003aaa46a8597943a21"
-reason = "dd.utility.call: SBL0002 node:call: CALL is outside self-contained query conversion"
-
 [limits."dd.utility.checkpoint.o001"]
 syntax_case = "dd.utility.checkpoint.k0de324280814"
 hash = "0de324280814aebfe0ff6d40bf52007b858b565bbb9191ae31619347a669a1d5"
@@ -401,16 +396,6 @@ syntax_case = "dd.utility.pragmas.pragma-assign.ka238bd89a6cc"
 hash = "a238bd89a6cccb3bbec1ab7de0ff60769d87e45626543b81a0ff675ca7d22ed5"
 reason = "dd.utility.pragmas.pragma-assign: SBL0002 node:pragma: PRAGMA requires DuckDB session or catalog metadata"
 
-[limits."dd.utility.pragmas.pragma-call.o001"]
-syntax_case = "dd.utility.pragmas.pragma-call.k38ff057930f1"
-hash = "38ff057930f1cba30fa217b52ab120de34d0de8505d84927d462b8f9437b26f5"
-reason = "dd.utility.pragmas.pragma-call: SBL0002 node:pragma: PRAGMA requires DuckDB session or catalog metadata"
-
-[limits."dd.utility.pragmas.pragma.o001"]
-syntax_case = "dd.utility.pragmas.pragma.k31410b0a001a"
-hash = "31410b0a001ab6333a159dea0e83583ba62ae653a2b039be25350c0bf49f3108"
-reason = "dd.utility.pragmas.pragma: SBL0002 node:pragma: PRAGMA requires DuckDB session or catalog metadata"
-
 [limits."dd.utility.prepare.deallocate.o001"]
 syntax_case = "dd.utility.prepare.deallocate.k765056f7191b"
 hash = "765056f7191b683e376a8259eb8ec69f91910e22b61e90f9b85903fa09721028"
@@ -425,21 +410,6 @@ reason = "dd.utility.prepare.execute: SBL0002 node:execute: EXECUTE is outside s
 syntax_case = "dd.utility.prepare.prepare-as.kc0c3982d869f"
 hash = "c0c3982d869f21093027da2357f7af45c083c62c0172c19935ca8f991f63fda5"
 reason = "dd.utility.prepare.prepare-as: SBL0002 node:prepare: PREPARE is outside self-contained query conversion"
-
-[limits."dd.utility.profiling.explain-analyze.o001"]
-syntax_case = "dd.utility.profiling.explain-analyze.k4be449d611d7"
-hash = "4be449d611d7edf6d993e73c0260649bd01da3fcaff8a9c070207245240b3824"
-reason = "dd.utility.profiling.explain-analyze: SBL0002 node:describe: EXPLAIN ANALYZE requires DuckDB-specific result columns"
-
-[limits."dd.utility.profiling.explain-sql.o001"]
-syntax_case = "dd.utility.profiling.explain-sql.ka0e0fa9ae6a7"
-hash = "a0e0fa9ae6a7f492bd9f8a69862f20f1be064ed2461dd66378d738a9d23af9e7"
-reason = "dd.utility.profiling.explain-sql: SBL0002 node:describe: EXPLAIN requires DuckDB-specific result columns"
-
-[limits."dd.utility.profiling.explain.o001"]
-syntax_case = "dd.utility.profiling.explain.k77e696aa8407"
-hash = "77e696aa840780c484a791e9831da7a5cbf6ea96d86ac9bbe5fdf2548a067441"
-reason = "dd.utility.profiling.explain: SBL0002 node:describe: EXPLAIN requires DuckDB-specific result columns"
 
 [limits."dd.utility.update-extensions.o001"]
 syntax_case = "dd.utility.update-extensions.k093d630f1bf0"
