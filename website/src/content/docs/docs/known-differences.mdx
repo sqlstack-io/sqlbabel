@@ -368,11 +368,11 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 #### `correlation_range`
 
-**CORR and REGR_R2 can raise an error for large or fractional values.** Allowed by default.
+**CORR and REGR_R2 require exact pair moments.** Allowed by default.
 
-- **What differs:** DuckDB rejects inputs that could lose precision when it sums products. Both functions skip pairs with a NULL on either side.
-- **Fine when:** Fewer than two pairs remain, or every coordinate is a multiple of 0.25 and the largest absolute coordinate times the remaining pair count is at most 16,777,216.
-- **Wrong when:** Other inputs raise an error where Snowflake can return a value.
+- **What differs:** DuckDB raises an error when rounding the sums could change the correlation.
+- **Fine when:** There are fewer than two complete pairs, or both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216.
+- **Wrong when:** Other complete pairs raise an error where Snowflake can return a value.
 
 #### `extreme_key_ties`
 
