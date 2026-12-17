@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, expression};
+use crate::duckdb::conversion::_helpers::databricks::reductions::{statistic, vector};
 use crate::duckdb::conversion::_helpers::support::tree::{
     list, outside, refused_function, understood,
 };
@@ -104,6 +105,19 @@ pub(super) fn list_call(
     let _rule = log.rule(LIST_RULE);
     let element = element_type(ty)?;
     let compact = format!("ARRAY_COMPACT({sql})");
+    if args.is_empty()
+        && matches!(element, Double | DuckdbType::INTEGER)
+        && let Some(value) = statistic(name, &compact, element)
+    {
+        return Ok((value, Double));
+    }
+    if let [(right, other)] = args
+        && element == Double
+        && ty == *other
+        && let Some(value) = vector(name, sql, right, ty)
+    {
+        return Ok((value, Double));
+    }
     let size = |items: &str| {
         (
             format!("CAST(ARRAY_SIZE({items}) AS BIGINT)"),
@@ -159,7 +173,7 @@ pub(super) fn list_call(
                 )
             }
         }
-        ("list_min" | "list_max", []) if element != Double => {
+        ("list_min" | "list_max", []) => {
             let op = if matches!(name, "list_min") {
                 "ARRAY_MIN"
             } else {
@@ -167,6 +181,12 @@ pub(super) fn list_call(
             };
             (format!("{op}({sql})"), element)
         }
+        ("list_mode", []) => (
+            format!(
+                "GET(ARRAY_SORT(ARRAY_DISTINCT({compact}), (a, b) -> ARRAY_SIZE(FILTER({compact}, x -> x = b)) - ARRAY_SIZE(FILTER({compact}, x -> x = a))), 0)"
+            ),
+            element,
+        ),
         (
             "list_bool_and" | "list_bool_or" | "list_bit_and" | "list_bit_or" | "list_bit_xor",
             [],

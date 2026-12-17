@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a vector pair must supply both coordinates and keep double precision",
+            query: "SELECT list_distance([1]::DOUBLE[], [2]::DOUBLE[]) AS d",
+            expected_sql: "SELECT SQRT(AGGREGATE(ZIP_WITH(CAST(ARRAY(CAST(CAST('1' AS INT) AS DOUBLE)) AS ARRAY<DOUBLE>), CAST(ARRAY(CAST(CAST('2' AS INT) AS DOUBLE)) AS ARRAY<DOUBLE>), (x, y) -> ARRAY_COMPACT(ARRAY(x, y))), 0D, (s, p) -> s + (p[0] - p[1]) * (p[0] - p[1]))) AS `d`",
+        },
+        ConvertTestCase {
+            description: "the average counts only non-null elements and accumulates integers as BIGINT",
+            query: "SELECT list_avg([1,NULL,3]) AS a",
+            expected_sql: "SELECT TRY_DIVIDE(AGGREGATE(ARRAY_COMPACT(CAST(ARRAY(CAST('1' AS INT), NULL, CAST('3' AS INT)) AS ARRAY<INT>)), 0L, (a, x) -> a + x), ARRAY_SIZE(ARRAY_COMPACT(CAST(ARRAY(CAST('1' AS INT), NULL, CAST('3' AS INT)) AS ARRAY<INT>)))) AS `a`",
+        },
+        ConvertTestCase {
             description: "a hex alias uses the strict decoder rather than returning NULL on bad digits",
             query: "SELECT from_hex('é') AS b",
             expected_sql: "SELECT TO_BINARY(IF('é' RLIKE '[^0-9a-fA-F]', '??', CONCAT(REPEAT('0', LENGTH('é') % 2), 'é')), 'HEX') AS `b`",
@@ -145,6 +155,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "integer sums return HUGEINT, not DOUBLE",
+            query: "SELECT list_sum([1,2]) AS n",
+            expected_reason: "no Databricks list rule",
+        },
         RefuseTestCase {
             description: "a numeric digest can exceed maximum decimal precision",
             query: "SELECT md5_number('abc') AS n",
