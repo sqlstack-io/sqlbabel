@@ -140,10 +140,16 @@ fn enum_sql(
     node: &Value,
     predicate: &Value,
     seed: &[Expression],
-    input: &Input,
+    (table, input): (&str, &Input),
 ) -> Result<(String, String), Refusal> {
     understood(node, "create_type", &["name", "definition"])?;
     let key = local_table(&node["name"])?;
+    let view = format!("sqb_{key}");
+    if view.eq_ignore_ascii_case(table) {
+        return Err(unsupported(
+            "enum lookup view conflicts with the setup table",
+        ));
+    }
     let labels = labels(node)?;
     understood(predicate, "where", &["this"])?;
     let lt = &predicate["this"]["lt"];
@@ -167,7 +173,6 @@ fn enum_sql(
         .map(|(i, s)| format!("SELECT '{s}' AS `enum_label`, {i} AS `enum_rank`"))
         .collect::<Vec<_>>()
         .join(" UNION ALL ");
-    let view = format!("sqb_{key}");
     Ok((
         checked(format!("CREATE VIEW `{view}` AS {rows}"))?,
         format!(
@@ -205,7 +210,12 @@ pub(crate) fn typed_update(
             checked(format!("UPDATE `{table}` SET `{key}` = {rhs}"))?,
         ]);
     }
-    let (create, join) = enum_sql(&node["create_type"], &update["where_clause"], seed, input)?;
+    let (create, join) = enum_sql(
+        &node["create_type"],
+        &update["where_clause"],
+        seed,
+        (table, input),
+    )?;
     let add = &pair[1]["add"];
     let (source, actual) = column(&add["left"]["column"], &input.columns)?;
     let (increment, delta) = expression(&add["right"], &Input::default(), log)?;

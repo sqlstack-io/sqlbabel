@@ -3,7 +3,7 @@
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectTestCase, JoinedMutationTestCase, RefuseTestCase,
+    ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase, RefuseTestCase,
 };
 
 #[test]
@@ -46,6 +46,40 @@ fn given_joined_mutations_when_converting_then_require_distinct_source_keys() {
         assert_eq!(
             result.as_deref().map_err(String::as_str),
             test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_enum_update_when_the_lookup_shadows_the_table_then_refuse() {
+    let test_cases = [
+        EnumCollisionTestCase {
+            description: "the generated view would replace the update target",
+            table: "sqb_shade",
+            expected_reason: "enum lookup view conflicts with the setup table",
+        },
+        EnumCollisionTestCase {
+            description: "relation names are case insensitive",
+            table: "SQB_SHADE",
+            expected_reason: "enum lookup view conflicts with the setup table",
+        },
+    ];
+    for test_case in test_cases {
+        let table = test_case.table;
+        let setup = [
+            format!("CREATE TABLE {table} (qty INTEGER, label VARCHAR)"),
+            format!("INSERT INTO {table} VALUES (2, 'green')"),
+        ];
+        let statements = [
+            "CREATE TYPE shade AS ENUM ('green', 'blue')".to_owned(),
+            format!("UPDATE {table} SET qty = qty + 1 WHERE label::shade < 'blue'::shade"),
+        ];
+        let result = analyze_databricks_effect((&setup, &statements), &[table.to_owned()]);
+        assert_eq!(
+            result.err().map(|refusal| refusal.reason).as_deref(),
+            Some(test_case.expected_reason),
             "{}",
             test_case.description
         );
