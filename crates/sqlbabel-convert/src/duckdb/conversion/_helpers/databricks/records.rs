@@ -184,6 +184,71 @@ fn position(arg: &Value) -> Result<usize, Refusal> {
         .ok_or_else(unsupported)
 }
 
+fn constructed(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<RecordProjection>, Refusal> {
+    let (kind, args) = if let Some(record) = node.get("struct") {
+        (
+            "struct",
+            list(understood(record, "struct", &["fields"])?, "fields"),
+        )
+    } else if let Some(tuple) = node.get("tuple") {
+        (
+            "tuple",
+            list(understood(tuple, "tuple", &["expressions"])?, "expressions"),
+        )
+    } else if node["function"]["name"]
+        .as_str()
+        .is_some_and(|s| s.eq_ignore_ascii_case("struct_pack"))
+    {
+        ("pack", scalar_call(&node["function"])?.1)
+    } else {
+        return Ok(None);
+    };
+    let _rule = log.rule(STRUCT_RULE);
+    if args.is_empty() {
+        return Err(unsupported());
+    }
+    let mut fields: Columns = Vec::new();
+    let mut items: Vec<String> = Vec::new();
+    for (i, arg) in args.iter().enumerate() {
+        let (key, value) = match kind {
+            "struct" => (arg[0].as_str().ok_or_else(unsupported)?.to_owned(), &arg[1]),
+            "pack" => {
+                let named = understood(
+                    &arg["named_argument"],
+                    "named_argument",
+                    &["name", "value", "separator"],
+                )?;
+                (name(field(named, "name"))?, field(named, "value"))
+            }
+            _ => (format!("_field_{}", i + 1), arg),
+        };
+        if !matches!(kind, "tuple")
+            && (!simple(&key) || fields.iter().any(|(k, _)| k.eq_ignore_ascii_case(&key)))
+        {
+            return Err(unsupported());
+        }
+        let (mut sql, mut ty) = expression(value, input, log)?;
+        if ty == DuckdbType::Null {
+            sql = "CAST(NULL AS INT)".to_owned();
+            ty = DuckdbType::INTEGER;
+        }
+        if !scalar(ty) {
+            return Err(unsupported());
+        }
+        items.push(format!("'{key}', {sql}"));
+        fields.push((key, ty));
+    }
+    Ok(Some(RecordProjection {
+        sql: format!("NAMED_STRUCT({})", items.join(", ")),
+        ty: DuckdbType::Struct,
+        fields,
+    }))
+}
+
 fn row_projection(
     node: &Value,
     input: &DatabricksInput,
@@ -259,6 +324,9 @@ pub(super) fn record_projection(
     input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<Option<RecordProjection>, Refusal> {
+    if let Some(record) = constructed(node, input, log)? {
+        return Ok(Some(record));
+    }
     if let Some(call) = node.get("function")
         && matches!(call["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("regexp_extract"))
         && let (_, [arg, pattern, names]) = scalar_call(call)?

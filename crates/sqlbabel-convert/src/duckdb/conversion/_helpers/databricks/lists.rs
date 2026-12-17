@@ -163,6 +163,21 @@ pub(super) fn list_call(
             || matches!((element, other), (Signed { .. }, Signed { .. }))
     };
     let result = match (name, args) {
+        ("list_grade_up", [] | [(_, Varchar)]) => {
+            let (before, after) = match args.first().map(|(sql, _)| sql.as_str()) {
+                None | Some("'ASC'") => ("<", ">"),
+                Some("'DESC'") => (">", "<"),
+                _ => return Err(outside(name, "expected ASC or DESC".to_owned())),
+            };
+            let indexed = format!("TRANSFORM({sql}, (v, i) -> NAMED_STRUCT('v', v, 'i', i))");
+            let comparator = format!(
+                "(a, b) -> CASE WHEN a.v <=> b.v THEN a.i - b.i WHEN a.v IS NULL THEN 1 WHEN b.v IS NULL THEN -1 WHEN a.v {before} b.v THEN -1 WHEN a.v {after} b.v THEN 1 ELSE 0 END"
+            );
+            (
+                format!("TRANSFORM(ARRAY_SORT({indexed}, {comparator}), p -> p.i + 1L)"),
+                DuckdbType::list_of(DuckdbType::BIGINT),
+            )
+        }
         ("length" | "len" | "array_length", []) => size(sql),
         ("list_sum", []) if element == DuckdbType::INTEGER => (
             format!(

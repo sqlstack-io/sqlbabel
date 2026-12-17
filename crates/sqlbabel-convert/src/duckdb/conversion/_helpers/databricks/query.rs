@@ -96,12 +96,9 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         }
     }
     if !output.infinite.is_empty()
-        || columns.iter().any(|(_, ty)| {
-            matches!(
-                ty,
-                DuckdbType::Time | DuckdbType::Interval | DuckdbType::Array { .. }
-            )
-        })
+        || columns
+            .iter()
+            .any(|(_, ty)| matches!(ty, DuckdbType::Time | DuckdbType::Interval))
     {
         return Err(outside(
             "select",
@@ -304,6 +301,7 @@ fn fixture_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, In
             ty,
             DuckdbType::Varchar
                 | DuckdbType::Json
+                | DuckdbType::Uuid
                 | DuckdbType::Interval
                 | DuckdbType::Date
                 | DuckdbType::Timestamp

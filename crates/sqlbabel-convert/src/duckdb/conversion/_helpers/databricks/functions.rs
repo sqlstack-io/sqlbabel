@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
 use crate::duckdb::conversion::_helpers::databricks::collections::{collection_call, set_consumer};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression};
 use crate::duckdb::conversion::_helpers::databricks::formatting::formatted;
-use crate::duckdb::conversion::_helpers::databricks::json::json_call;
+use crate::duckdb::conversion::_helpers::databricks::json::{create_json, json_call};
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
 use crate::duckdb::conversion::_helpers::databricks::math::{exact_result, math_call};
@@ -143,6 +143,12 @@ pub(super) fn call(
         && lambda.get("lambda").is_some()
     {
         return lambda_call(&name, raw, columns, log);
+    }
+    if matches!(
+        name.as_str(),
+        "to_json" | "array_to_json" | "row_to_json" | "json_object"
+    ) {
+        return create_json(&name, raw, columns, log);
     }
     if name.starts_with("json")
         && let [doc, rest @ ..] = raw

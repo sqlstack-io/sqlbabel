@@ -16,7 +16,7 @@ use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
 use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
-use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type};
+use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type, uuid_text};
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::literals::number;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
@@ -29,7 +29,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
-    DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, TEMPORAL_RULE, TEXT_RULE,
+    DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, MEDIAN_BIGINT_DIGITS,
+    TEMPORAL_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
@@ -437,6 +438,12 @@ fn cast(
         }
     }
     let (sql, source) = expression(value, columns, log)?;
+    if let DuckdbType::Decimal { precision, .. } = source
+        && precision <= MEDIAN_BIGINT_DIGITS
+        && target == DuckdbType::BIGINT
+    {
+        return Ok((format!("CAST(ROUND({sql}, 0) AS BIGINT)"), target));
+    }
     let spelling = cast_type(source, target)?;
     Ok((format!("CAST({sql} AS {spelling})"), target))
 }
@@ -479,6 +486,7 @@ pub(super) fn string_literal(text: &str) -> String {
 pub(super) fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
     use DuckdbType::{Blob, Date, Double, Timestamp, TimestampTz};
     match target {
+        DuckdbType::Uuid => Some(string_literal(&uuid_text(text)?)),
         DuckdbType::Time => Some(format!("{}L", time_micros(text)?)),
         DuckdbType::Interval => Some(interval_sql(interval_text(text)?)),
         Blob => Some(binary_literal(&blob_text(text)?)),
@@ -548,6 +556,7 @@ pub(super) fn cast_type(source: DuckdbType, target: DuckdbType) -> Result<String
         DuckdbType::Timestamp if exact => Ok("TIMESTAMP_NTZ".to_owned()),
         DuckdbType::TimestampTz if exact => Ok("TIMESTAMP".to_owned()),
         DuckdbType::Blob if exact => Ok("BINARY".to_owned()),
+        DuckdbType::Uuid if exact => Ok("STRING".to_owned()),
         Varchar if exact => Ok("STRING".to_owned()),
         Double if exact => Ok("DOUBLE".to_owned()),
         DuckdbType::INTEGER if exact => Ok("INT".to_owned()),

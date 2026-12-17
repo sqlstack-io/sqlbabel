@@ -7,9 +7,11 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     cast_type, column, string_literal, typed_text,
 };
+use crate::duckdb::conversion::_helpers::databricks::formatting::doubles;
 use crate::duckdb::conversion::_helpers::expressions::casts::{
     decimal_text_value, integer_text, target_type,
 };
+use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_double;
 use crate::duckdb::conversion::_helpers::support::tree::{field, understood};
 use crate::duckdb::conversion::constants::CAST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
@@ -37,6 +39,7 @@ pub(super) fn text_values(node: &Value, index: usize) -> Option<Vec<String>> {
 
 pub(super) fn text_projection(
     cast: &Value,
+    tolerant: bool,
     input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
@@ -44,16 +47,73 @@ pub(super) fn text_projection(
         return Ok(None);
     };
     let (name, source) = column(key, &input.columns)?;
+    let fields = understood(cast, "cast", &["this", "to"])?;
+    let Ok(target) = target_type(field(fields, "to")) else {
+        return Ok(None);
+    };
+    if !tolerant && source == DuckdbType::Double && target == DuckdbType::Varchar {
+        let _rule = log.rule(CAST_RULE);
+        return Ok(doubles(&cast["this"], input, |x| {
+            let repr = format!("{x:e}");
+            if repr
+                .split('e')
+                .next()?
+                .bytes()
+                .filter(u8::is_ascii_digit)
+                .count()
+                > f64::DIGITS as usize
+            {
+                return None;
+            }
+            printed_double(x)
+        })
+        .map(|sql| (sql, target)));
+    }
     if source != DuckdbType::Varchar {
         return Ok(None);
     }
     let Some((_, values)) = input.text_values.iter().find(|(alias, _)| *alias == name) else {
         return Ok(None);
     };
-    let fields = understood(cast, "cast", &["this", "to"])?;
-    let Ok(target) = target_type(field(fields, "to")) else {
-        return Ok(None);
-    };
+    if tolerant {
+        let invalid_word = |s: &str| s.bytes().all(|b| b.is_ascii_alphabetic());
+        let spelling = match target {
+            DuckdbType::INTEGER
+                if values
+                    .iter()
+                    .all(|s| invalid_word(s) || integer_text(s).is_some()) =>
+            {
+                "INT".to_owned()
+            }
+            DuckdbType::Hugeint if values.iter().all(|s| integer_text(s).is_some()) => {
+                "DECIMAL(38,0)".to_owned()
+            }
+            DuckdbType::Decimal { precision, scale }
+                if values
+                    .iter()
+                    .all(|s| invalid_word(s) || decimal_text_value(s, scale).is_some()) =>
+            {
+                format!("DECIMAL({precision},{scale})")
+            }
+            _ => return Ok(None),
+        };
+        let _rule = log.rule(CAST_RULE);
+        return Ok(Some((format!("TRY_CAST(`{name}` AS {spelling})"), target)));
+    }
+    if target == DuckdbType::INTEGER
+        && values.iter().any(|s| s.contains('.'))
+        && values.iter().all(|s| {
+            s.trim_ascii() == s
+                && decimal_text_value(s, 0)
+                    .is_some_and(|x| (i128::from(i32::MIN)..=i128::from(i32::MAX)).contains(&x))
+        })
+    {
+        let _rule = log.rule(CAST_RULE);
+        return Ok(Some((
+            format!("CAST(CAST(`{name}` AS DECIMAL(38,0)) AS INT)"),
+            target,
+        )));
+    }
     if target == DuckdbType::Json {
         for value in values {
             if serde_json::from_str::<Value>(value).is_err() {
@@ -66,6 +126,7 @@ pub(super) fn text_projection(
     let spelling = match target {
         DuckdbType::Signed { bits: 8 } => "TINYINT".to_owned(),
         DuckdbType::Signed { bits: 16 } => "SMALLINT".to_owned(),
+        DuckdbType::Hugeint => "DECIMAL(38,0)".to_owned(),
         _ => match cast_type(target, target) {
             Ok(spelling) => spelling,
             Err(_) => return Ok(None),
@@ -81,7 +142,7 @@ pub(super) fn text_projection(
 fn converted(name: &str, values: &[String], target: DuckdbType, spelling: &str) -> Option<String> {
     use DuckdbType::{Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz};
     let valid = match target {
-        Signed { .. } => values
+        Signed { .. } | DuckdbType::Hugeint => values
             .iter()
             .all(|s| s.trim_ascii() == s && integer_text(s).is_some()),
         Decimal { precision, scale } => values.iter().all(|s| {
@@ -95,15 +156,22 @@ fn converted(name: &str, values: &[String], target: DuckdbType, spelling: &str) 
                 "true" | "false" | "t" | "f" | "1" | "0"
             )
         }),
-        DuckdbType::List(element) if element.get() == DuckdbType::INTEGER => {
+        DuckdbType::List(element) | DuckdbType::Array { element, .. }
+            if element.get() == DuckdbType::INTEGER =>
+        {
             for text in values {
-                if serde_json::from_str::<Vec<i32>>(text).is_err() {
+                let Ok(items) = serde_json::from_str::<Vec<i32>>(text) else {
+                    return None;
+                };
+                if let DuckdbType::Array { size, .. } = target
+                    && items.len() != size as usize
+                {
                     return None;
                 }
             }
             return Some(format!("FROM_JSON(`{name}`, 'ARRAY<INT>')"));
         }
-        Blob | Date | Double | Timestamp | TimestampTz => {
+        Blob | Date | Double | Timestamp | TimestampTz | DuckdbType::Uuid => {
             if values.is_empty() {
                 return Some(format!("CAST(`{name}` AS {spelling})"));
             }

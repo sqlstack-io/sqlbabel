@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     cast_type, column, expression, string_literal, typed_text,
 };
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
-use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::expressions::casts::{target_type, uuid_text};
 use crate::duckdb::conversion::_helpers::expressions::date_functions::parsed_stamp;
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::temporal::days_in_month;
@@ -358,6 +358,142 @@ fn epoch_stamp(name: &str, arg: &Value, input: &Input) -> Result<Scalar, Refusal
     }
 }
 
+fn calendar_text(
+    arg: &Value,
+    pattern: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Scalar, Refusal> {
+    use DuckdbType::{Date, Timestamp, TimestampTz, Varchar};
+    let invalid = || outside("strftime", "unsupported date format".to_owned());
+    let (value, ty) = nullable(arg, input, log)?;
+    if !matches!(ty, Date | Timestamp | TimestampTz) {
+        return Err(invalid());
+    }
+    let mut parts: Vec<String> = Vec::new();
+    let mut format = String::new();
+    let flush = |format: &mut String, parts: &mut Vec<String>| {
+        if !format.is_empty() {
+            parts.push(format!("DATE_FORMAT({value}, '{format}')"));
+            format.clear();
+        }
+    };
+    let mut chars = literal(pattern)?.chars();
+    while let Some(ch) = chars.next() {
+        if matches!(ch, ' ' | '-' | ':' | '.' | '/' | ',') {
+            format.push(ch);
+            continue;
+        }
+        if ch != '%' {
+            flush(&mut format, &mut parts);
+            parts.push(string_literal(&ch.to_string()));
+            continue;
+        }
+        let spec = chars.next().ok_or_else(invalid)?;
+        let field = match spec {
+            'Y' => "yyyy",
+            'y' => "yy",
+            'm' => "MM",
+            'd' => "dd",
+            'H' => "HH",
+            'I' => "hh",
+            'M' => "mm",
+            'S' => "ss",
+            'f' => "SSSSSS",
+            'p' => "a",
+            'a' => "EEE",
+            'A' => "EEEE",
+            'b' => "MMM",
+            'B' => "MMMM",
+            'j' => "DDD",
+            _ => {
+                flush(&mut format, &mut parts);
+                parts.push(match spec {
+                    'z' => "'+00'".to_owned(),
+                    'Z' if ty == TimestampTz => "'UTC'".to_owned(),
+                    'u' => format!("CAST(WEEKDAY({value}) + 1 AS STRING)"),
+                    'w' => format!("CAST(DAYOFWEEK({value}) - 1 AS STRING)"),
+                    'G' => format!("LPAD(CAST(YEAR(DATE_ADD(CAST({value} AS DATE), 3 - WEEKDAY({value}))) AS STRING), 4, '0')"),
+                    'U' | 'W' => {
+                        let weekday = if spec == 'U' { format!("DAYOFWEEK({value}) - 1") } else { format!("WEEKDAY({value})") };
+                        format!("LPAD(CAST((DAYOFYEAR({value}) + 6 - ({weekday})) DIV 7 AS STRING), 2, '0')")
+                    }
+                    _ => return Err(invalid()),
+                });
+                continue;
+            }
+        };
+        if format.ends_with(char::is_alphabetic) {
+            flush(&mut format, &mut parts);
+        }
+        format.push_str(field);
+    }
+    if infinity(arg, input)?.is_some() {
+        let sign = if let Some(key) = arg.get("column") {
+            let (name, _) = column(key, &input.columns)?;
+            let (_, values) = input
+                .text_values
+                .iter()
+                .find(|(k, _)| *k == name)
+                .ok_or_else(invalid)?;
+            let first = values.first().ok_or_else(invalid)?;
+            if !values.iter().all(|s| s.eq_ignore_ascii_case(first)) {
+                return Err(invalid());
+            }
+            first.to_ascii_lowercase()
+        } else {
+            arg.get("cast").map_or(arg, |cast| &cast["this"])["literal"]["value"]
+                .as_str()
+                .ok_or_else(invalid)?
+                .to_ascii_lowercase()
+        };
+        return Ok((string_literal(&sign), Varchar));
+    }
+    if parts.is_empty() && !format.is_empty() {
+        return Ok((format!("DATE_FORMAT({value}, '{format}')"), Varchar));
+    }
+    flush(&mut format, &mut parts);
+    let text = if parts.is_empty() {
+        "''".to_owned()
+    } else {
+        format!("CONCAT({})", parts.join(", "))
+    };
+    Ok((format!("IF({value} IS NULL, NULL, {text})"), Varchar))
+}
+
+fn uuid_stamp(arg: &Value, input: &Input) -> Result<Scalar, Refusal> {
+    const LAST_MILLISECOND: u64 = 253_402_300_799_999;
+    let invalid = || {
+        outside(
+            "uuid_extract_timestamp",
+            "expected version 7 UUIDs with representable timestamps".to_owned(),
+        )
+    };
+    let (key, DuckdbType::Uuid) = column(arg.get("column").ok_or_else(invalid)?, &input.columns)?
+    else {
+        return Err(invalid());
+    };
+    let (_, values) = input
+        .text_values
+        .iter()
+        .find(|(k, _)| *k == key)
+        .ok_or_else(invalid)?;
+    for value in values {
+        let uuid = uuid_text(value).ok_or_else(invalid)?;
+        let millis =
+            u64::from_str_radix(&uuid[..13].replace('-', ""), 16).map_err(|_| invalid())?;
+        if !uuid[14..].starts_with('7') || millis > LAST_MILLISECOND {
+            return Err(invalid());
+        }
+    }
+    Ok((
+        format!(
+            "TIMESTAMP_MILLIS(CAST(CONV(REPLACE(LEFT(`{key}`, 13), '-', ''), 16, 10) AS BIGINT))"
+        ),
+        DuckdbType::TimestampTz,
+    ))
+}
+
 pub(super) fn temporal_call(
     name: &str,
     args: &[Value],
@@ -366,6 +502,7 @@ pub(super) fn temporal_call(
 ) -> Result<Option<Scalar>, Refusal> {
     let read = |node| nullable(node, input, log);
     let result = match (name, args) {
+        ("uuid_extract_timestamp", [arg]) => uuid_stamp(arg, input)?,
         ("time_bucket", _) => bucket(args, input, log)?,
         ("make_timestamp" | "make_timestamp_ms" | "make_timestamptz" | "to_timestamp", [arg]) => {
             epoch_stamp(name, arg, input)?
@@ -377,47 +514,7 @@ pub(super) fn temporal_call(
         | ("make_timestamp" | "make_timestamptz", [_, _, _, _, _, _]) => {
             construct(name, args, input)?
         }
-        ("strftime", [arg, pattern]) => {
-            let (value, ty) = expression(arg, input, log)?;
-            if !matches!(
-                ty,
-                DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
-            ) {
-                return Err(outside(name, "expected a date or timestamp".to_owned()));
-            }
-            let mut format = String::new();
-            let mut chars = literal(pattern)?.chars().peekable();
-            while let Some(ch) = chars.next() {
-                if matches!(ch, ' ' | '-' | ':' | '.' | '/' | ',') {
-                    format.push(ch);
-                    continue;
-                }
-                format.push_str(match (ch, chars.next()) {
-                    ('%', Some('Y')) => "yyyy",
-                    ('%', Some('y')) => "yy",
-                    ('%', Some('m')) => "MM",
-                    ('%', Some('d')) => "dd",
-                    ('%', Some('H')) => "HH",
-                    ('%', Some('I')) => "hh",
-                    ('%', Some('M')) => "mm",
-                    ('%', Some('S')) => "ss",
-                    ('%', Some('f')) => "SSSSSS",
-                    ('%', Some('p')) => "a",
-                    ('%', Some('a')) => "EEE",
-                    ('%', Some('A')) => "EEEE",
-                    ('%', Some('b')) => "MMM",
-                    ('%', Some('B')) => "MMMM",
-                    _ => return Err(outside(name, "unsupported date format".to_owned())),
-                });
-                if chars.peek() == Some(&'%') {
-                    return Err(outside(name, "adjacent date fields can combine".to_owned()));
-                }
-            }
-            (
-                format!("DATE_FORMAT({value}, '{format}')"),
-                DuckdbType::Varchar,
-            )
-        }
+        ("strftime", [arg, pattern]) => calendar_text(arg, pattern, input, log)?,
         ("isfinite" | "isinf", [x]) if infinity(x, input)?.is_some() => {
             (matches!(name, "isinf").to_string(), DuckdbType::Boolean)
         }

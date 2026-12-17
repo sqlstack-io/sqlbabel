@@ -10,12 +10,18 @@ use crate::duckdb::conversion::_helpers::expressions::formatting::{
     BAR_MAX_WIDTH, BAR_WIDTH, Kind, bar_text, fmt_fields, printf_fields,
 };
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_double;
-use crate::duckdb::conversion::constants::{BINARY_UNITS, DECIMAL_UNITS};
+use crate::duckdb::conversion::constants::{
+    BINARY_UNITS, DECIMAL_UNITS, TO_BASE_LENGTHS, TO_BASE_RADIXES,
+};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 type Scalar = (String, DuckdbType);
 
-fn doubles(node: &Value, input: &Input, render: impl Fn(f64) -> Option<String>) -> Option<String> {
+pub(super) fn doubles(
+    node: &Value,
+    input: &Input,
+    render: impl Fn(f64) -> Option<String>,
+) -> Option<String> {
     let Ok((key, DuckdbType::Double)) = column(node.get("column")?, &input.columns) else {
         return None;
     };
@@ -111,6 +117,35 @@ fn pattern(name: &str, args: &[Scalar], raw: &[Value], input: &Input) -> Option<
     Some(format!("CONCAT({})", parts.join(", ")))
 }
 
+fn valid_base_args(raw: &[Value], input: &Input) -> bool {
+    let bounds = [(0, i128::from(i64::MAX)), TO_BASE_RADIXES, TO_BASE_LENGTHS];
+    for (arg, (low, high)) in raw.iter().zip(bounds) {
+        if let Ok((key, _)) = column(&arg["column"], &input.columns) {
+            let Some((_, rows)) = input.numeric_values.iter().find(|(k, _)| *k == key) else {
+                return false;
+            };
+            if rows
+                .iter()
+                .flatten()
+                .any(|x| !(low as f64..=high as f64).contains(x))
+            {
+                return false;
+            }
+            continue;
+        }
+        let Some(text) = arg["literal"]["value"].as_str() else {
+            return false;
+        };
+        if !text
+            .parse::<i128>()
+            .is_ok_and(|n| (low..=high).contains(&n))
+        {
+            return false;
+        }
+    }
+    true
+}
+
 pub(super) fn formatted(
     name: &str,
     args: &[Scalar],
@@ -119,6 +154,20 @@ pub(super) fn formatted(
 ) -> Option<String> {
     use DuckdbType::{Double, Varchar};
     match (name, args) {
+        (
+            "to_base",
+            [
+                (number, DuckdbType::INTEGER | DuckdbType::BIGINT),
+                (base, DuckdbType::INTEGER),
+                rest @ ..,
+            ],
+        ) if matches!(rest, [] | [(_, DuckdbType::INTEGER)]) && valid_base_args(raw, input) => {
+            let width = rest.first().map_or("0", |arg| arg.0.as_str());
+            let digits = format!("CONV(CAST({number} AS STRING), 10, {base})");
+            Some(format!(
+                "IF({width} IS NULL, NULL, LPAD({digits}, GREATEST({width}, LENGTH({digits})), '0'))"
+            ))
+        }
         (
             "format_bytes" | "formatreadablesize" | "pg_size_pretty" | "formatreadabledecimalsize",
             [(sql, DuckdbType::Signed { .. })],

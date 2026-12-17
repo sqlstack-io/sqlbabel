@@ -4,8 +4,12 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{column, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    column, expression, string_literal,
+};
 use crate::duckdb::conversion::_helpers::databricks::json_pairs::pair;
+use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::json::{Spelling, spelling};
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{
     Node, document, located, quoted, written,
@@ -30,6 +34,69 @@ fn fixed_double(input: &DatabricksInput, key: &str) -> bool {
                         mantissa.bytes().filter(u8::is_ascii_digit).count() <= SAFE_DIGITS
                     })
     })
+}
+
+pub(super) fn create_json(
+    name: &str,
+    args: &[Value],
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{Json, Signed, Varchar};
+    let _rule = log.rule(JSON_RULE);
+    let invalid = || {
+        refused_function(
+            name,
+            "expected scalar values with known JSON spelling".to_owned(),
+        )
+    };
+    let scalar = |arg: &Value| {
+        let (sql, ty) = expression(arg, input, log)?;
+        match ty {
+            Signed { .. } | DuckdbType::Boolean => Ok(format!("CAST({sql} AS STRING)")),
+            Varchar if arg.get("literal").is_some() => Ok(string_literal(&quoted(literal(arg)?))),
+            Varchar => Ok(json_call("json_quote", (arg, &[]), input, log)?.0),
+            DuckdbType::Double
+                if fixed_double(input, &column(&arg["column"], &input.columns)?.0) =>
+            {
+                Ok(format!("CAST({sql} AS STRING)"))
+            }
+            _ => Err(invalid()),
+        }
+    };
+    let sql = match (name, args) {
+        ("to_json", [arg]) => scalar(arg)?,
+        ("array_to_json", [arg]) => {
+            let (sql, DuckdbType::List(element)) = expression(arg, input, log)? else {
+                return Err(invalid());
+            };
+            if !matches!(element.get(), Signed { .. }) {
+                return Err(invalid());
+            }
+            format!("TO_JSON({sql})")
+        }
+        ("row_to_json", [arg]) if arg.get("struct").is_some() => {
+            let record = record_projection(arg, input, log)?.ok_or_else(invalid)?;
+            if !record
+                .fields
+                .iter()
+                .all(|(_, ty)| matches!(ty, Signed { .. }))
+            {
+                return Err(invalid());
+            }
+            format!("TO_JSON({}, MAP('ignoreNullFields', 'false'))", record.sql)
+        }
+        ("json_object", [_, _, ..]) if args.len().is_multiple_of(2) => {
+            let mut pairs: Vec<String> = Vec::new();
+            for [field, value] in args.as_chunks::<2>().0 {
+                let key = string_literal(&quoted(literal(field)?));
+                pairs.push(format!("{key}, ':', COALESCE({}, 'null')", scalar(value)?));
+            }
+            format!("CONCAT('{{', {}, '}}')", pairs.join(", ',', "))
+        }
+        _ => return Err(invalid()),
+    };
+    Ok((sql, Json))
 }
 
 pub(super) fn json_call(

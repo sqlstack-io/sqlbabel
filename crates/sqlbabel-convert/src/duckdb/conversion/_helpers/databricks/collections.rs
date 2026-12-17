@@ -10,8 +10,8 @@ use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, list_
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, outside, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::LIST_RULE;
-use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+use crate::duckdb::conversion::constants::{LIST_RULE, MAX_ARRAY_SIZE};
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType, Element};
 
 type Scalar = (String, DuckdbType);
 
@@ -194,12 +194,26 @@ pub(super) fn collection_call(
         let _rule = log.rule(LIST_RULE);
         return series(name, args).map(Some);
     }
-    if matches!(name, "list_value" | "list_pack" | "unpivot_list")
-        && args.iter().all(|(_, t)| t == ty || *t == Null)
+    if matches!(
+        name,
+        "list_value" | "list_pack" | "unpivot_list" | "array_value"
+    ) && args.iter().all(|(_, t)| t == ty || *t == Null)
         && !matches!(ty, List(_) | Null)
     {
         let _rule = log.rule(LIST_RULE);
-        let result = DuckdbType::list_of(*ty);
+        let result = if matches!(name, "array_value") {
+            let invalid =
+                || refused_function(name, "expected a fixed array of scalar values".to_owned());
+            if args.len() as u64 > MAX_ARRAY_SIZE {
+                return Err(invalid());
+            }
+            DuckdbType::Array {
+                element: Element::of(*ty).ok_or_else(invalid)?,
+                size: args.len() as u32,
+            }
+        } else {
+            DuckdbType::list_of(*ty)
+        };
         element_type(result)?;
         let values = args
             .iter()

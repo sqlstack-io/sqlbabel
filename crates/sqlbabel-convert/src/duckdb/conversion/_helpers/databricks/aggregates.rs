@@ -79,8 +79,22 @@ pub(super) fn projection(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{Boolean, Double, Interval, Signed};
-    if let Some(cast) = node.get("cast")
-        && let Some(result) = text_projection(cast, input, log)?
+    if node.get("null").is_some() {
+        expression(node, input, log)?;
+        return Ok(("CAST(NULL AS INT)".to_owned(), DuckdbType::INTEGER));
+    }
+    if let Some(cast) = node.get("cast").or_else(|| node.get("try_cast"))
+        && let Some(result) = text_projection(cast, node.get("try_cast").is_some(), input, log)?
+    {
+        return Ok(result);
+    }
+    if let Some(call) = node.get("function")
+        && call["name"]
+            .as_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case("try"))
+        && let (_, [arg]) = scalar(call)?
+        && let Some(cast) = arg.get("cast")
+        && let Some(result) = text_projection(cast, true, input, log)?
     {
         return Ok(result);
     }

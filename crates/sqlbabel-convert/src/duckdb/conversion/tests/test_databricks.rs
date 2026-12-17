@@ -7,6 +7,26 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "an invalid integer becomes null only for a tolerant cast",
+            query: "WITH t AS (SELECT 'abc' AS x) SELECT TRY_CAST(x AS INTEGER) AS i FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'abc' AS `x`) SELECT TRY_CAST(`x` AS INT) AS `i` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a fractional string rounds rather than truncating toward zero",
+            query: "WITH t AS (SELECT '2' AS x UNION ALL SELECT '-1.5' AS x) SELECT x::INT AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '2' AS `x` UNION ALL SELECT '-1.5' AS `x`) SELECT CAST(CAST(`x` AS DECIMAL(38,0)) AS INT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a missing value stays in its record when written as JSON",
+            query: "SELECT row_to_json({'a': NULL}) AS j",
+            expected_sql: "SELECT TO_JSON(NAMED_STRUCT('a', CAST(NULL AS INT)), MAP('ignoreNullFields', 'false')) AS `j`",
+        },
+        ConvertTestCase {
+            description: "formatting an infinite date preserves its sign",
+            query: "SELECT strftime(DATE '-infinity', '%Y-%m-%d') AS d",
+            expected_sql: "SELECT '-infinity' AS `d`",
+        },
+        ConvertTestCase {
             description: "reverse splits CRLF only in an all-ASCII value",
             query: "SELECT reverse('a\r\n') AS a, reverse('é\r\n') AS b",
             expected_sql: "SELECT CASE 'a\r\n' WHEN 'a\r\n' THEN '\n\ra' END AS `a`, CASE 'é\r\n' WHEN 'é\r\n' THEN '\r\né' END AS `b`",
@@ -401,6 +421,26 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
+            description: "negative inputs require an invalid argument error rather than unsigned digits",
+            query: "WITH t AS (SELECT -1 AS x) SELECT to_base(x,16) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments to to_base",
+        },
+        RefuseTestCase {
+            description: "a non-v7 UUID does not encode an epoch millisecond timestamp",
+            query: "WITH t AS (SELECT '00000000-0000-4000-8000-000000000000'::UUID AS x) SELECT uuid_extract_timestamp(x) AS r FROM t",
+            expected_reason: "expected version 7 UUIDs",
+        },
+        RefuseTestCase {
+            description: "a hexadecimal input cannot rely on decimal TRY_CAST semantics",
+            query: "WITH t AS (SELECT '0x1F' AS x) SELECT TRY_CAST(x AS INT) AS i FROM t",
+            expected_reason: "no Databricks rule for try_cast",
+        },
+        RefuseTestCase {
+            description: "a text array must have exactly the declared length",
+            query: "WITH t AS (SELECT '[1,2]' AS x) SELECT CAST(x AS INTEGER[3]) AS a FROM t",
+            expected_reason: "no Databricks cast",
+        },
+        RefuseTestCase {
             description: "rounding a discrete rank up can select the next row",
             query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2 AS i) SELECT quantile_disc(i,0.28) AS r FROM t",
             expected_reason: "ordered reduction",
@@ -556,8 +596,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks cast from Varchar to Date",
         },
         RefuseTestCase {
-            description: "integer casts do not assume decimal strings truncate",
-            query: "WITH t AS (SELECT '2' AS x UNION ALL SELECT '-1.5' AS x) SELECT x::INT AS r FROM t",
+            description: "rounding a fractional string can overflow the target integer",
+            query: "WITH t AS (SELECT '2' AS x UNION ALL SELECT '2147483647.5' AS x) SELECT x::INT AS r FROM t",
             expected_reason: "no Databricks cast from Varchar to Signed",
         },
         RefuseTestCase {
