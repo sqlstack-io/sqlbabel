@@ -1007,6 +1007,17 @@ pub const RULES: &[RuleSpec] = &[
         failures: &[],
     },
     RuleSpec {
+        id: crate::snowflake::conversion::constants::MINHASH_RULE,
+        constructs: &[
+            "fn:MINHASH",
+            "fn:MINHASH_COMBINE",
+            "fn:APPROXIMATE_SIMILARITY",
+            "fn:APPROXIMATE_JACCARD_INDEX",
+        ],
+        conditions: "APPROXIMATE_SIMILARITY of MINHASH(100, ...) over non-null whole numbers and text, grouped or partitioned, optionally combined. Compare equal or disjoint nonempty sets. Raise on partial overlap or insufficient states. No sketch bytes leave the query.",
+        failures: &[],
+    },
+    RuleSpec {
         id: BITMAP_RULE,
         constructs: BITMAP_CONSTRUCTS,
         conditions: "BITMAP_COUNT and BITMAP_TO_ARRAY directly or through one grouped projection over BITMAP_CONSTRUCT_AGG of whole positions from 0 through 32767. Ignore NULLs and duplicates, returning the count or sorted one-based positions. A positive 32-bit bucket shifts positions by 32768 per preceding bucket; a NULL bucket gives NULL. Empty groups give zero and an empty array. A NULL binary literal gives zero and NULL respectively. Refuse stored bytes and raise outside the position range.",
@@ -1014,18 +1025,7 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: BITWISE,
-        constructs: &[
-            "fn:BITAND",
-            "fn:BITOR",
-            "fn:BITXOR",
-            "fn:BITNOT",
-            "fn:GETBIT",
-            "fn:BITSHIFTLEFT",
-            "fn:BITSHIFTRIGHT",
-            "fn:BITMAP_BIT_POSITION",
-            "fn:BITMAP_BUCKET_NUMBER",
-            "fn:BITMAP_ABSOLUTE_POSITION",
-        ],
+        constructs: crate::snowflake::conversion::constants::BITWISE_CONSTRUCTS,
         conditions: "BITAND, BITOR and BITXOR round NUMBERs and numeric VARCHAR columns (through NUMBER(18,5)) to signed integers or combine two binary strings, padding the shorter one with zero bytes on the specified side. Unequal lengths without padding raise. Binary shifts take a constant distance. Integer right shifts preserve the sign. Bitmap buckets hold 32,768 positions each, counting from 1 upwards and 0 downwards.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,

@@ -195,6 +195,8 @@ pub(crate) const HIERARCHY_NESTED_QUERIES: &[&str] = &[
 pub const PIVOT_RULE: &str = "rule.pivot";
 /// Greedy runs of rows satisfying one comparison with the previous row.
 pub const MATCH_RUNS: &str = "rule.match_runs";
+/// Similarity endpoints without exporting Snowflake's sketch representation.
+pub const MINHASH_RULE: &str = "rule.minhash_endpoints";
 /// The aggregates a PIVOT converts, each as itself over the rows of one key.
 pub(crate) const PIVOT_AGGREGATES: &[&str] = &["SUM", "MAX"];
 /// TABLE(GENERATOR(ROWCOUNT => n)) and its sequence functions.
@@ -1820,3 +1822,16 @@ pub(crate) const TOP_K_CONSTRUCTS: &[&str] = &[
 ];
 /// A TIMESTAMP_NTZ compared with a TIMESTAMP_LTZ or TIMESTAMP_TZ in the UTC session.
 pub const NAIVE_LOCAL_COMPARISON: &str = "rule.naive_local_comparison";
+/// Integer and binary bit operations.
+pub const BITWISE_CONSTRUCTS: &[&str] = &[
+    "fn:BITAND",
+    "fn:BITOR",
+    "fn:BITXOR",
+    "fn:BITNOT",
+    "fn:GETBIT",
+    "fn:BITSHIFTLEFT",
+    "fn:BITSHIFTRIGHT",
+    "fn:BITMAP_BIT_POSITION",
+    "fn:BITMAP_BUCKET_NUMBER",
+    "fn:BITMAP_ABSOLUTE_POSITION",
+];

@@ -134,7 +134,11 @@ pub(crate) fn convert_cast(
     {
         let _rule = cast_rule(CAST_NUMERIC, log);
         let sql = number_literal_cast(&digits, target.data_type, log).map_err(refuse)?;
-        return Ok(Emitted::new(bounded(sql, target, log), target.data_type));
+        return Ok(Emitted {
+            not_null: matches!(kind, "cast")
+                && matches!(target.data_type, SnowflakeType::Number { .. }),
+            ..Emitted::new(bounded(sql, target, log), target.data_type)
+        });
     }
     let trying = matches!(construct.name.as_str(), "try_cast");
     if !trying

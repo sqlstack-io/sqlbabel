@@ -44,6 +44,8 @@ mod test_load_override;
 mod test_locations;
 #[path = "tests/test_match_runs.rs"]
 mod test_match_runs;
+#[path = "tests/test_minhash.rs"]
+mod test_minhash;
 #[path = "tests/test_object_values.rs"]
 mod test_object_values;
 #[path = "tests/test_raises.rs"]

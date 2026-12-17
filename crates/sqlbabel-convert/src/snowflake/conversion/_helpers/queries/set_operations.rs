@@ -901,12 +901,18 @@ fn proven_columns(
         let mut sourced = false;
         let mut leaf_kinds: Vec<Option<LeafKind>> = Vec::new();
         let mut utc_offset = true;
+        let mut not_null = matches!(
+            column.data_type,
+            SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Varchar
+        );
         let mut declared: Vec<String> = Vec::new();
         for branch in [left, right] {
             let found = match by_name {
                 true => branch.iter().find(|found| found.name == column.name),
                 false => branch.get(index),
             };
+            not_null &=
+                found.is_some_and(|field| field.not_null && field.data_type == column.data_type);
             utc_offset &= found.is_some_and(|found| found.utc_offset);
             if let Some(found) = found {
                 declared.extend(found.declared_offsets.iter().cloned());
@@ -918,6 +924,7 @@ fn proven_columns(
         proven.push(ColumnSpec {
             untainted,
             sourced,
+            not_null,
             leaf_kind: shared_kind(&leaf_kinds),
             utc_offset,
             declared_offsets: match utc_offset {

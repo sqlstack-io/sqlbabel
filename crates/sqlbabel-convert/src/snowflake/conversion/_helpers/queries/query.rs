@@ -209,7 +209,17 @@ fn convert_query_kind(
             let select = payload_object(payload, &construct)?;
             require_understood(select, SELECT_FIELDS, &construct)?;
             let bitmap = super::bitmap_projection::read(select, context);
-            convert_select(bitmap.as_ref().unwrap_or(select), outer, context, output)
+            let select = bitmap.as_ref().unwrap_or(select);
+            let indexed = super::sparse::indexed_input(select, context);
+            convert_select(
+                indexed.as_ref().unwrap_or(select),
+                QueryRequest {
+                    outer,
+                    context,
+                    output,
+                },
+                indexed.is_some(),
+            )
         }
         "union" | "except" | "intersect" => {
             let request = QueryRequest {
@@ -348,14 +358,18 @@ fn union_all(left: Value, right: Value) -> Value {
 
 fn convert_select(
     select: &Payload,
-    outer: Option<&Scope<'_>>,
-    context: &Context<'_>,
-    output: Output,
+    QueryRequest {
+        outer,
+        context,
+        output,
+    }: QueryRequest<'_>,
+    indexed: bool,
 ) -> Result<ConvertedQuery, Refusal> {
     let _rule = context.log.rule(SELECT);
-    let indexed = super::sparse::indexed_input(select, context);
-    let select = indexed.as_ref().unwrap_or(select);
     let (with_sql, mut context) = convert_with(select, outer, context)?;
+    if let Some((sql, columns)) = super::minhash::read(select, &context) {
+        return Ok((format!("{with_sql}{sql}"), columns));
+    }
     context.sequence_input = sequence_input(select, &context);
     let walk;
     let (select, from_sql, relations) = match select.get("connect") {
@@ -364,7 +378,7 @@ fn convert_select(
             (&walk.select, walk.from_sql.clone(), walk.relations.clone())
         }
         _ => {
-            let (from_sql, relations) = convert_from(select, outer, &context, indexed.is_some())?;
+            let (from_sql, relations) = convert_from(select, outer, &context, indexed)?;
             (select, from_sql, relations)
         }
     };
