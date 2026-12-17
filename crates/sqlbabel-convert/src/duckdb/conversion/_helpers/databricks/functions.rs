@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
 };
 use crate::duckdb::conversion::_helpers::databricks::collections::collection_call;
 use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
+use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
 use crate::duckdb::conversion::_helpers::databricks::text::text_call;
@@ -42,6 +43,12 @@ pub(super) fn call(
         ));
     }
     let raw = list(fields, "args");
+    if name.starts_with("json")
+        && let [doc, rest @ ..] = raw
+        && doc.get("column").is_some()
+    {
+        return json_call(&name, (doc, rest), columns, log);
+    }
     if let Some(value) = temporal_call(&name, raw, columns, log)? {
         return Ok(value);
     }

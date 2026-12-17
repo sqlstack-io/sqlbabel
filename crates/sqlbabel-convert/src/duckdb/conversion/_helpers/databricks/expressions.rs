@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::functions::call;
+use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
 use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
@@ -70,6 +71,25 @@ pub(super) fn expression(
         }
         "extract" => extract(payload, columns, log),
         CASE_KIND => case(payload, columns, log),
+        "j_s_o_n_extract" | "operator"
+            if matches!(kind, "j_s_o_n_extract")
+                || matches!(payload["operator"]["var"]["this"].as_str(), Some("->>")) =>
+        {
+            let (name, keys): (&str, &[_]) = match kind {
+                "operator" => ("json_extract_string", &["this", "expression", "operator"]),
+                _ => ("json_extract", &["this", "expression"]),
+            };
+            let fields = understood(payload, kind, keys)?;
+            json_call(
+                name,
+                (
+                    field(fields, "this"),
+                    std::slice::from_ref(field(fields, "expression")),
+                ),
+                columns,
+                log,
+            )
+        }
         "operator" if matches!(payload["operator"]["var"]["this"].as_str(), Some("//")) => {
             let fields = understood(payload, kind, &["this", "operator", "expression"])?;
             arithmetic(
@@ -279,6 +299,22 @@ fn cast(
         failure
     })?;
     let value = field(cast, "this");
+    if target == DuckdbType::Json {
+        let (sql, source) = expression(value, columns, log)?;
+        if source == DuckdbType::Null {
+            return Ok(("CAST(NULL AS STRING)".to_owned(), target));
+        }
+        if source == DuckdbType::Varchar
+            && let Some(text) = value["literal"]["value"].as_str()
+            && let Ok(_) = serde_json::from_str::<Value>(text)
+        {
+            return Ok((sql, target));
+        }
+        return Err(outside(
+            "cast",
+            "expected a validated JSON literal".to_owned(),
+        ));
+    }
     if let Some(items) = value.get("array")
         && matches!(target, DuckdbType::List(_) | DuckdbType::Array { .. })
     {
