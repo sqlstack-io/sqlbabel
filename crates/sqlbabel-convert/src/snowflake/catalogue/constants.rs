@@ -651,7 +651,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:GET_PATH",
             "fn:GET_IGNORE_CASE",
         ],
-        conditions: "A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. GET_IGNORE_CASE prefers the exact key, else the one ASCII-case match; several matches or non-ASCII keys raise, relying on json_fidelity.",
+        conditions: "A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. Computed GET_PATH accepts plain names, double-quoted bracket keys of ASCII letters, digits, spaces or underscores, and nonnegative indexes of up to nine digits without leading zeros. GET_IGNORE_CASE prefers the exact key, else the one ASCII-case match. Unsupported computed paths, ambiguous matches and non-ASCII lookups raise under json_fidelity.",
         failures: &[],
     },
     RuleSpec {

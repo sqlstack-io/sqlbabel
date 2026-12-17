@@ -508,6 +508,8 @@ pub const TRY_PARSE_JSON_NAME: &str = "TRY_PARSE_JSON";
 pub const VARIANT_NAME: &str = "VARIANT";
 /// PARSE_JSON and TRY_PARSE_JSON.
 pub const PARSE_JSON_RULE: &str = "rule.parse_json";
+/// GET_PATH with a text path.
+pub const GET_PATH_NAME: &str = "GET_PATH";
 /// Paths into a VARIANT: `v:a.b[0]`, `v[0]`, GET, GET_PATH and GET_IGNORE_CASE.
 pub const VARIANT_PATH: &str = "rule.variant_path";
 /// TYPEOF of a VARIANT.
