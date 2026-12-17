@@ -4,20 +4,30 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::aggregates::{distinct_keys, key, projection};
+use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
+use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{FIXTURE_RULE, QUERY_RULE};
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let _rule = log.rule(QUERY_RULE);
     let select = understood(
         &node["select"],
         "select",
-        &["expressions", "with", "from", "where_clause", "order_by"],
+        &[
+            "expressions",
+            "with",
+            "from",
+            "where_clause",
+            "group_by",
+            "order_by",
+        ],
     )?;
     let mut sql = String::new();
     let mut fixture = None;
@@ -32,12 +42,20 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         };
         let cte = understood(cte, "cte", &["alias", "this"])?;
         let alias = name(field(cte, "alias"))?;
-        let (body, columns) = rows(field(cte, "this"), log)?;
+        let (body, mut columns) = rows(field(cte, "this"), log)?;
+        columns.distinct = distinct_keys(field(cte, "this"), &columns);
+        for (index, (name, ty)) in columns.columns.iter().enumerate() {
+            if *ty == DuckdbType::Varchar
+                && let Some(values) = text_values(field(cte, "this"), index)
+            {
+                columns.text_values.push((name.clone(), values));
+            }
+        }
         sql = format!("WITH `{alias}` AS ({body}) ");
         fixture = Some((alias, columns));
     }
     let (from, input) = if field(select, "from").is_null() {
-        (String::new(), Vec::new())
+        (String::new(), Input::default())
     } else {
         let from = understood(field(select, "from"), "from", &["expressions"])?;
         match list(from, "expressions") {
@@ -55,7 +73,21 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             _ => return Err(refused("from", "expected one input relation".to_owned())),
         }
     };
-    let (projection, columns) = project(list(select, "expressions"), &input, log)?;
+    let (projection, output) = project(list(select, "expressions"), Some(&input), log)?;
+    let columns = output.columns;
+    if !output.infinite.is_empty()
+        || columns.iter().any(|(_, ty)| {
+            matches!(
+                ty,
+                DuckdbType::Time | DuckdbType::Interval | DuckdbType::Array { .. }
+            )
+        })
+    {
+        return Err(outside(
+            "select",
+            "no native Databricks result for this projected value".to_owned(),
+        ));
+    }
     sql.push_str(&format!("SELECT {projection}{from}"));
     if !field(select, "where_clause").is_null() {
         let predicate = understood(field(select, "where_clause"), "where", &["this"])?;
@@ -64,6 +96,17 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             return Err(outside("where", "expected a boolean predicate".to_owned()));
         }
         sql.push_str(&format!(" WHERE {filter}"));
+    }
+    if !field(select, "group_by").is_null() {
+        let group = understood(field(select, "group_by"), "group_by", &["expressions"])?;
+        let keys = list(group, "expressions")
+            .iter()
+            .map(|item| key(item, &input))
+            .collect::<Result<Vec<_>, _>>()?;
+        if keys.is_empty() {
+            return Err(outside("group_by", "expected grouping columns".to_owned()));
+        }
+        sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
     }
     if !field(select, "order_by").is_null() {
         let order = understood(
@@ -74,7 +117,10 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         let mut terms: Vec<String> = Vec::new();
         if !field(order, "all").is_null() {
             let all = understood(field(order, "all"), "order_by", &["desc", "nulls_first"])?;
-            for (alias, _) in &columns {
+            for (alias, ty) in &columns {
+                if matches!(ty, DuckdbType::List(_)) {
+                    return Err(outside("order_by", "cannot order collections".to_owned()));
+                }
                 terms.push(order_term(
                     alias,
                     flag(all, "desc"),
@@ -85,7 +131,17 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         for item in list(order, "expressions") {
             let term = understood(item, "order_by", &["this", "desc", "nulls_first"])?;
             let key = &field(term, "this")["column"];
-            let (alias, _) = column(key, &columns).or_else(|_| column(key, &input))?;
+            let (alias, ty) = column(key, &columns).or_else(|_| column(key, &input.columns))?;
+            if matches!(
+                ty,
+                DuckdbType::Interval | DuckdbType::List(_) | DuckdbType::Array { .. }
+            ) || input.infinite.contains(&alias)
+            {
+                return Err(outside(
+                    "order_by",
+                    "cannot order intervals or infinite temporal values or collections".to_owned(),
+                ));
+            }
             terms.push(order_term(
                 &alias,
                 flag(term, "desc"),
@@ -97,7 +153,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     Ok((sql, columns))
 }
 
-fn order_term(alias: &str, descending: bool, first: bool) -> String {
+pub(super) fn order_term(alias: &str, descending: bool, first: bool) -> String {
     let direction = if descending { "DESC" } else { "ASC" };
     let nulls = if first { "FIRST" } else { "LAST" };
     format!("`{alias}` {direction} NULLS {nulls}")
@@ -105,10 +161,12 @@ fn order_term(alias: &str, descending: bool, first: bool) -> String {
 
 fn project(
     items: &[Value],
-    input: &Columns,
+    source: Option<&Input>,
     log: &ProvenanceLog,
-) -> Result<(String, Columns), Refusal> {
-    let mut columns = Columns::new();
+) -> Result<(String, Input), Refusal> {
+    let empty = Input::default();
+    let input = source.unwrap_or(&empty);
+    let mut output = Input::default();
     let mut fields: Vec<String> = Vec::new();
     for item in items {
         let (alias, value) = match node_kind(item) {
@@ -116,8 +174,8 @@ fn project(
                 let alias = understood(payload, "alias", &["alias", "this"])?;
                 (name(field(alias, "alias"))?, field(alias, "this"))
             }
-            Some(("column", payload)) => (column(payload, input)?.0, item),
-            Some(("star", payload)) if items.len() == 1 && !input.is_empty() => {
+            Some(("column", payload)) => (column(payload, &input.columns)?.0, item),
+            Some(("star", payload)) if items.len() == 1 && !input.columns.is_empty() => {
                 understood(payload, "star", &[])?;
                 return Ok(("*".to_owned(), input.clone()));
             }
@@ -128,9 +186,17 @@ fn project(
                 ));
             }
         };
-        let (sql, ty) = expression(value, input, log)?;
+        let (sql, ty) = if let Some(source) = source {
+            projection(value, source, log)?
+        } else if let Some(ty) = infinite_literal(value)? {
+            output.infinite.push(alias.clone());
+            ("NULL".to_owned(), ty)
+        } else {
+            expression(value, input, log)?
+        };
         if ty == DuckdbType::Null
-            || columns
+            || output
+                .columns
                 .iter()
                 .any(|(other, _)| other.eq_ignore_ascii_case(&alias))
         {
@@ -140,12 +206,12 @@ fn project(
             ));
         }
         fields.push(format!("{sql} AS `{alias}`"));
-        columns.push((alias, ty));
+        output.columns.push((alias, ty));
     }
-    Ok((fields.join(", "), columns))
+    Ok((fields.join(", "), output))
 }
 
-fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
     if let Some(union) = node.get("union") {
         let fields = understood(union, "union", &["left", "right", "all"])?;
         let (left, columns) = rows(field(fields, "left"), log)?;
@@ -159,11 +225,11 @@ fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal>
         return Ok((format!("{left} UNION ALL {right}"), columns));
     }
     let select = understood(&node["select"], "select", &["expressions"])?;
-    let (items, columns) = project(list(select, "expressions"), &Vec::new(), log)?;
+    let (items, columns) = project(list(select, "expressions"), None, log)?;
     Ok((format!("SELECT {items}"), columns))
 }
 
-fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
     let subquery = understood(node, "subquery", &["this", "alias", "column_aliases"])?;
     let values = understood(
         &field(subquery, "this")["values"],
@@ -177,7 +243,7 @@ fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusa
         let fields = understood(row, "row", &["expressions"])?;
         let mut cells: Vec<String> = Vec::new();
         for (i, cell) in list(fields, "expressions").iter().enumerate() {
-            let (sql, ty) = expression(cell, &Vec::new(), log)?;
+            let (sql, ty) = expression(cell, &Input::default(), log)?;
             if rows.is_empty() {
                 let alias = aliases
                     .get(i)
@@ -216,6 +282,9 @@ fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusa
         .join(", ");
     Ok((
         format!(" FROM VALUES {} AS `v` ({names})", rows.join(", ")),
-        columns,
+        Input {
+            columns,
+            ..Input::default()
+        },
     ))
 }

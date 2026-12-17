@@ -7,6 +7,161 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a validated integer list can use the target array decoder",
+            query: "WITH t AS (SELECT '[-3, 0, 7]' AS x) SELECT x::INTEGER[] AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '[-3, 0, 7]' AS `x`) SELECT FROM_JSON(`x`, 'ARRAY<INT>') AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an offset in an inline string denotes an instant, not a wall clock",
+            query: "WITH t AS (SELECT '1970-01-01 00:00:00+02' AS x UNION ALL SELECT NULL::VARCHAR AS x) SELECT x::TIMESTAMPTZ AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '1970-01-01 00:00:00+02' AS `x` UNION ALL SELECT CAST(NULL AS STRING) AS `x`) SELECT CASE `x` WHEN '1970-01-01 00:00:00+02' THEN TIMESTAMP_MICROS(-7200000000) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a narrow integer keeps its overflow boundary",
+            query: "WITH t AS (SELECT '128' AS x) SELECT x::TINYINT AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '128' AS `x`) SELECT CAST(`x` AS TINYINT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a missing list contributes no elements but an appended null keeps its position",
+            query: "SELECT list_append(NULL::INTEGER[], NULL::INTEGER) AS a",
+            expected_sql: "SELECT CONCAT(COALESCE(CAST(NULL AS ARRAY<INT>), ARRAY()), ARRAY(CAST(NULL AS INT))) AS `a`",
+        },
+        ConvertTestCase {
+            description: "descending order places missing elements last",
+            query: "SELECT list_sort([1,NULL,2], 'DESC') AS a",
+            expected_sql: "SELECT SORT_ARRAY(CAST(ARRAY(CAST('1' AS INT), NULL, CAST('2' AS INT)) AS ARRAY<INT>), FALSE) AS `a`",
+        },
+        ConvertTestCase {
+            description: "integer division truncates toward zero and retains the dividend width",
+            query: "SELECT -7 // 3 AS n",
+            expected_sql: "SELECT CAST((CAST('-7' AS INT) DIV CAST('3' AS INT)) AS INT) AS `n`",
+        },
+        ConvertTestCase {
+            description: "round decimal ties to even without changing precision",
+            query: "SELECT round_even(1.25, 1) AS n",
+            expected_sql: "SELECT CAST(BROUND(CAST('1.25' AS DECIMAL(3,2)), 1) AS DECIMAL(3,1)) AS `n`",
+        },
+        ConvertTestCase {
+            description: "a vector pair must supply both coordinates and keep double precision",
+            query: "SELECT list_distance([1]::DOUBLE[], [2]::DOUBLE[]) AS d",
+            expected_sql: "SELECT SQRT(AGGREGATE(ZIP_WITH(CAST(ARRAY(CAST(CAST('1' AS INT) AS DOUBLE)) AS ARRAY<DOUBLE>), CAST(ARRAY(CAST(CAST('2' AS INT) AS DOUBLE)) AS ARRAY<DOUBLE>), (x, y) -> ARRAY_COMPACT(ARRAY(x, y))), 0D, (s, p) -> s + (p[0] - p[1]) * (p[0] - p[1]))) AS `d`",
+        },
+        ConvertTestCase {
+            description: "the average counts only non-null elements and accumulates integers as BIGINT",
+            query: "SELECT list_avg([1,NULL,3]) AS a",
+            expected_sql: "SELECT TRY_DIVIDE(AGGREGATE(ARRAY_COMPACT(CAST(ARRAY(CAST('1' AS INT), NULL, CAST('3' AS INT)) AS ARRAY<INT>)), 0L, (a, x) -> a + x), ARRAY_SIZE(ARRAY_COMPACT(CAST(ARRAY(CAST('1' AS INT), NULL, CAST('3' AS INT)) AS ARRAY<INT>)))) AS `a`",
+        },
+        ConvertTestCase {
+            description: "a hex alias uses the strict decoder rather than returning NULL on bad digits",
+            query: "SELECT from_hex('é') AS b",
+            expected_sql: "SELECT TO_BINARY(IF('é' RLIKE '[^0-9a-fA-F]', '??', CONCAT(REPEAT('0', LENGTH('é') % 2), 'é')), 'HEX') AS `b`",
+        },
+        ConvertTestCase {
+            description: "DuckDB stops at padding in the third position of the final quartet",
+            query: "SELECT from_base64('ab=c') AS b",
+            expected_sql: "SELECT TO_BINARY(IF(LENGTH('ab=c') % 4 <> 0 OR 'ab=c' RLIKE '[^A-Za-z0-9+/=]', '????', REGEXP_REPLACE('ab=c', r'=[A-Za-z0-9+/]\\z', '==')), 'BASE64') AS `b`",
+        },
+        ConvertTestCase {
+            description: "invalid UTF-8 must not turn into a replacement character",
+            query: "SELECT decode(unhex('FF')) AS s",
+            expected_sql: "SELECT VALIDATE_UTF8(CAST(TO_BINARY(IF('FF' RLIKE '[^0-9a-fA-F]', '??', CONCAT(REPEAT('0', LENGTH('FF') % 2), 'FF')), 'HEX') AS STRING)) AS `s`",
+        },
+        ConvertTestCase {
+            description: "a null predicate falls through to the next branch",
+            query: "SELECT CASE WHEN NULL::BOOLEAN THEN 1 ELSE 2 END AS n",
+            expected_sql: "SELECT CASE WHEN CAST(NULL AS BOOLEAN) THEN CAST('1' AS INT) ELSE CAST('2' AS INT) END AS `n`",
+        },
+        ConvertTestCase {
+            description: "a glob question mark consumes one byte rather than a Unicode character",
+            query: "SELECT 'é' GLOB '??' AS m",
+            expected_sql: "SELECT (HEX('é') RLIKE '^....$') AS `m`",
+        },
+        ConvertTestCase {
+            description: "an escaped comma is literal even though the target rejects that escape",
+            query: "SELECT 'a,b' LIKE 'a$,%' ESCAPE '$' AS m",
+            expected_sql: "SELECT ('a,b' LIKE DECODE(UNHEX('612C25'), 'UTF-8')) AS `m`",
+        },
+        ConvertTestCase {
+            description: "ignore null elements and fold the first value into XOR only once",
+            query: "SELECT list_bit_xor([5, NULL, 3]) AS n",
+            expected_sql: "SELECT AGGREGATE(ARRAY_COMPACT(CAST(ARRAY(CAST('5' AS INT), NULL, CAST('3' AS INT)) AS ARRAY<INT>)), CAST(NULL AS INT), (a, b) -> IF(a IS NULL, b, a ^ b)) AS `n`",
+        },
+        ConvertTestCase {
+            description: "return null for zero or out-of-range positions instead of raising",
+            query: "SELECT [1, 2][0] AS n",
+            expected_sql: "SELECT TRY_ELEMENT_AT(CAST(ARRAY(CAST('1' AS INT), CAST('2' AS INT)) AS ARRAY<INT>), CASE WHEN CAST('0' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('0' AS INT) AS INT), 0) END) AS `n`",
+        },
+        ConvertTestCase {
+            description: "count rows separately from non-null values within a group",
+            query: "SELECT g, count(*) AS n, count(x) AS m FROM (VALUES (1, 2), (1, NULL::INT)) t(g,x) GROUP BY g",
+            expected_sql: "SELECT `g` AS `g`, COUNT(*) AS `n`, COUNT(`x`) AS `m` FROM VALUES (CAST('1' AS INT), CAST('2' AS INT)), (CAST('1' AS INT), CAST(NULL AS INT)) AS `v` (`g`, `x`) GROUP BY `g`",
+        },
+        ConvertTestCase {
+            description: "tied values share a rank with DuckDB's null placement and integer width",
+            query: "SELECT rank() OVER (ORDER BY x) AS r FROM (VALUES (1), (1)) t(x)",
+            expected_sql: "SELECT CAST(RANK() OVER (ORDER BY `x` ASC NULLS LAST) AS BIGINT) AS `r` FROM VALUES (CAST('1' AS INT)), (CAST('1' AS INT)) AS `v` (`x`)",
+        },
+        ConvertTestCase {
+            description: "a date computed in a CTE can cross into the first century BCE",
+            query: "WITH t AS (SELECT date_add(DATE '0001-01-01', INTERVAL '-1 day') AS d) SELECT era(d) AS e, century(d) AS c, millennium(d) AS m, yearweek(d) AS w FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMPADD(MICROSECOND, ARRAY(0L, -1L, 0L)[2], TIMESTAMPADD(DAY, ARRAY(0L, -1L, 0L)[1], TIMESTAMPADD(MONTH, ARRAY(0L, -1L, 0L)[0], DATE '0001-01-01'))) AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(YEAR(`d`) > 0 AS BIGINT) AS `e`, CAST(IF(YEAR(`d`) > 0, ((YEAR(`d`) - 1) DIV 100) + 1, (YEAR(`d`) DIV 100) - 1) AS BIGINT) AS `c`, CAST(IF(YEAR(`d`) > 0, ((YEAR(`d`) - 1) DIV 1000) + 1, (YEAR(`d`) DIV 1000) - 1) AS BIGINT) AS `m`, CAST(EXTRACT(YEAROFWEEK FROM `d`) * 100 + IF(EXTRACT(YEAROFWEEK FROM `d`) > 0, 1, -1) * WEEKOFYEAR(`d`) AS BIGINT) AS `w` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the end of the day is distinct from midnight",
+            query: "SELECT hour(TIME '24:00:00') AS n",
+            expected_sql: "SELECT CAST(86400000000L DIV 3600000000L AS BIGINT) AS `n`",
+        },
+        ConvertTestCase {
+            description: "negative instants use a nonnegative offset within the minute",
+            query: "SELECT microsecond(TIMESTAMP '1969-12-31 23:59:59.999999') AS n",
+            expected_sql: "SELECT CAST(PMOD(UNIX_MICROS(CAST(CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS TIMESTAMP)), 60000000L) AS BIGINT) AS `n`",
+        },
+        ConvertTestCase {
+            description: "round timestamp milliseconds away from zero but truncate clock milliseconds",
+            query: "SELECT epoch_ms(TIMESTAMP '1969-12-31 23:59:59.999500') AS t, epoch_ms(TIME '00:00:00.000500') AS c",
+            expected_sql: "SELECT CAST(ROUND(CAST(UNIX_MICROS(CAST(CAST(TIMESTAMP_MICROS(-500) AS TIMESTAMP_NTZ) AS TIMESTAMP)) AS DECIMAL(20,0)) / 1000, 0) AS BIGINT) AS `t`, CAST(500L DIV 1000L AS BIGINT) AS `c`",
+        },
+        ConvertTestCase {
+            description: "infinite dates are not NULL even though their year is NULL",
+            query: "SELECT isinf(DATE '-infinity') AS i, year(DATE 'infinity') AS n",
+            expected_sql: "SELECT true AS `i`, CAST(YEAR(CAST(NULL AS DATE)) AS BIGINT) AS `n`",
+        },
+        ConvertTestCase {
+            description: "DuckDB checks the product at 18 digits even when the target allows more",
+            query: "SELECT CAST(1 AS DECIMAL(18,3)) * CAST(2 AS DECIMAL(18,3)) AS n",
+            expected_sql: "SELECT CAST((CAST(CAST('1' AS INT) AS DECIMAL(18,3)) * CAST(CAST('2' AS INT) AS DECIMAL(18,3))) AS DECIMAL(18,6)) AS `n`",
+        },
+        ConvertTestCase {
+            description: "a named subtraction keeps operand order",
+            query: "SELECT subtract(5, 2) AS n",
+            expected_sql: "SELECT (CAST('5' AS INT) - CAST('2' AS INT)) AS `n`",
+        },
+        ConvertTestCase {
+            description: "the concatenation operator propagates NULL, unlike concat",
+            query: "SELECT CAST(NULL AS VARCHAR) || 'abc' AS n",
+            expected_sql: "SELECT (CAST(NULL AS STRING) || 'abc') AS `n`",
+        },
+        ConvertTestCase {
+            description: "preserve UTF-8 and an apostrophe without target string escapes",
+            query: "SELECT 'é''s' AS n",
+            expected_sql: "SELECT DECODE(UNHEX('C3A92773'), 'UTF-8') AS `n`",
+        },
+        ConvertTestCase {
+            description: "bit_count counts the source width even after sign extension",
+            query: "SELECT bit_count(-1) AS n",
+            expected_sql: "SELECT CAST(BIT_COUNT((CAST(CAST('-1' AS INT) AS BIGINT) & 4294967295L)) AS TINYINT) AS `n`",
+        },
+        ConvertTestCase {
+            description: "blob escapes name bytes, not characters",
+            query: r"SELECT hex('\x01A'::BLOB) AS n",
+            expected_sql: "SELECT HEX(UNHEX('0141')) AS `n`",
+        },
+        ConvertTestCase {
+            description: "apply the explicit zone offset without losing the last microsecond",
+            query: "SELECT epoch_us(TIMESTAMPTZ '1970-01-01 02:00:00.000001+02:00') AS n",
+            expected_sql: "SELECT UNIX_MICROS(CAST(TIMESTAMP_MICROS(1) AS TIMESTAMP)) AS `n`",
+        },
+        ConvertTestCase {
             description: "negate null-safe equality for IS DISTINCT FROM",
             query: "SELECT 1 IS DISTINCT FROM CAST(NULL AS INT) AS different",
             expected_sql: "SELECT (NOT (CAST('1' AS INT) <=> CAST(NULL AS INT))) AS `different`",
@@ -35,6 +190,121 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "an overflowing list entry must not be decoded as a null element",
+            query: "WITH t AS (SELECT '[1,2147483648]' AS x) SELECT x::INTEGER[] AS r FROM t",
+            expected_reason: "no Databricks cast from Varchar to List",
+        },
+        RefuseTestCase {
+            description: "a valid first row cannot prove a later computed date",
+            query: "WITH t AS (SELECT '2024-02-29' AS x UNION ALL SELECT '2024-' || '02-28' AS x) SELECT x::DATE AS r FROM t",
+            expected_reason: "no Databricks cast from Varchar to Date",
+        },
+        RefuseTestCase {
+            description: "integer casts do not assume decimal strings truncate",
+            query: "WITH t AS (SELECT '2' AS x UNION ALL SELECT '-1.5' AS x) SELECT x::INT AS r FROM t",
+            expected_reason: "no Databricks cast from Varchar to Signed",
+        },
+        RefuseTestCase {
+            description: "ORDER BY ALL cannot use Spark's ordering of lists with null elements",
+            query: "SELECT [1, NULL] AS a ORDER BY ALL",
+            expected_reason: "cannot order collections",
+        },
+        RefuseTestCase {
+            description: "a reverse slice cannot use forward clipping",
+            query: "SELECT [1, 2, 3][3:1:-1] AS a",
+            expected_reason: "positive literal stride",
+        },
+        RefuseTestCase {
+            description: "a varying decimal scale has no single result type",
+            query: "SELECT round(1.25, n) AS r FROM (VALUES (1), (2)) t(n)",
+            expected_reason: "nonnegative literal scale",
+        },
+        RefuseTestCase {
+            description: "integer sums return HUGEINT, not DOUBLE",
+            query: "SELECT list_sum([1,2]) AS n",
+            expected_reason: "no Databricks list rule",
+        },
+        RefuseTestCase {
+            description: "a numeric digest can exceed maximum decimal precision",
+            query: "SELECT md5_number('abc') AS n",
+            expected_reason: "39 decimal digits",
+        },
+        RefuseTestCase {
+            description: "half a digest can exceed the signed BIGINT range",
+            query: "SELECT md5_number_upper('abc') AS n",
+            expected_reason: "unsigned 64-bit",
+        },
+        RefuseTestCase {
+            description: "a null separator defaults to a comma only in DuckDB",
+            query: "SELECT array_to_string([1,2], NULL::VARCHAR) AS v",
+            expected_reason: "string literal separator",
+        },
+        RefuseTestCase {
+            description: "a constant branch can also yield a null separator",
+            query: "SELECT array_to_string([1,2], CASE WHEN true THEN NULL::VARCHAR ELSE 'x' END) AS v",
+            expected_reason: "string literal separator",
+        },
+        RefuseTestCase {
+            description: "DuckDB cannot bind a separator supplied by the input rows",
+            query: "SELECT array_to_string([1,2],s) AS v FROM (VALUES ('+'),('-')) t(s)",
+            expected_reason: "string literal separator",
+        },
+        RefuseTestCase {
+            description: "the target cannot choose a common branch type on DuckDB's behalf",
+            query: "SELECT CASE WHEN true THEN 1 ELSE 'x' END AS n",
+            expected_reason: "CASE branches need a shared type",
+        },
+        RefuseTestCase {
+            description: "a fixed-length cast cannot silently change the required length",
+            query: "SELECT len([1, 2]::INT[3]) AS n",
+            expected_reason: "fixed array length does not match",
+        },
+        RefuseTestCase {
+            description: "a duplicate sort key cannot determine which row supplies the preceding value",
+            query: "WITH t AS (SELECT 1 AS k, 3 AS x UNION ALL SELECT 1 AS k, 4 AS x) SELECT lag(x) OVER (ORDER BY k) AS r FROM t",
+            expected_reason: "ordering may leave ties",
+        },
+        RefuseTestCase {
+            description: "floating-point extrema can depend on the sign of a tied zero",
+            query: "SELECT min(CAST(0 AS DOUBLE)) AS r",
+            expected_reason: "unsupported arguments to MIN",
+        },
+        RefuseTestCase {
+            description: "a star must not expose an internal interval array",
+            query: "WITH t AS (SELECT INTERVAL 1 MONTH AS x) SELECT * FROM t",
+            expected_reason: "no native Databricks result",
+        },
+        RefuseTestCase {
+            description: "infinite input columns cannot silently become NULL",
+            query: "WITH t AS (SELECT DATE 'infinity' AS x) SELECT x IS NULL AS n FROM t",
+            expected_reason: "cannot represent an infinite date",
+        },
+        RefuseTestCase {
+            description: "ordering by infinity would lose the sign",
+            query: "WITH t AS (SELECT DATE 'infinity' AS x UNION ALL SELECT DATE '-infinity' AS x) SELECT year(x) AS n FROM t ORDER BY x",
+            expected_reason: "cannot order intervals or infinite temporal values",
+        },
+        RefuseTestCase {
+            description: "mixed numeric types require a separate promotion rule",
+            query: "SELECT 1 + CAST(1 AS DOUBLE) AS n",
+            expected_reason: "no exact Databricks arithmetic",
+        },
+        RefuseTestCase {
+            description: "DuckDB reverses graphemes rather than code points",
+            query: "SELECT reverse('e\u{301}x') AS r",
+            expected_reason: "no Databricks rule for these arguments to reverse",
+        },
+        RefuseTestCase {
+            description: "DuckDB counts edits on UTF-8 bytes",
+            query: "SELECT levenshtein('🐦', 'a') AS r",
+            expected_reason: "no Databricks rule for these arguments to levenshtein",
+        },
+        RefuseTestCase {
+            description: "reject an impossible calendar date",
+            query: "SELECT CAST('2023-02-29' AS DATE) AS r",
+            expected_reason: "no Databricks cast from Varchar to Date",
+        },
         RefuseTestCase {
             description: "the conversion does not implement single precision",
             query: "SELECT CAST(NULL AS FLOAT) AS r",

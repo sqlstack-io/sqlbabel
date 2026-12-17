@@ -374,6 +374,30 @@ syntax_case = "dd.expressions.map.op-subscript.kfc9fb847d7bc"
 hash = "fc9fb847d7bcb26eb1d1e17bdf3daf7e06e2f22b4f51861d2977df8083cddf0d"
 reason = "dd.expressions.map.op-subscript: SBL0002 node:alias: give each computed result an alias"
 
+[limits."dd.expressions.pattern-matching.op-bang-tilde.t001"]
+hash = "b37cb57aaa28646fe1b7be505797e15426217647cd6cc88b4c8620955cabfae2"
+reason = "translation/expressions/pattern-matching.op-bang-tilde.toml#t001_types: missing rule: no Databricks rule for these arguments to regexp_matches"
+
+[limits."dd.expressions.pattern-matching.op-bang-tilde.t002"]
+hash = "4c36da10d3c7514c8fac889c4b9f20e897b8d4b38e6061f41f6d483169e6bb63"
+reason = "translation/expressions/pattern-matching.op-bang-tilde.toml#t002_null: missing rule: no Databricks rule for these arguments to regexp_matches"
+
+[limits."dd.expressions.pattern-matching.op-tilde.t001"]
+hash = "cd7c2313d33f96eeda6b12dba78ee6823131673d9151c537af5a35031519771a"
+reason = "translation/expressions/pattern-matching.op-tilde.toml#t001_types: missing rule: no Databricks rule for these arguments to regexp_matches"
+
+[limits."dd.expressions.pattern-matching.op-tilde.t002"]
+hash = "621a99b240159bcc906ac5acf75130d0caa4c71fbbf640600ec9957123cc5ddf"
+reason = "translation/expressions/pattern-matching.op-tilde.toml#t002_null: missing rule: no Databricks rule for these arguments to regexp_matches"
+
+[limits."dd.expressions.pattern-matching.op-tilde.t003"]
+hash = "bab1b261c433eb63442319461ad9171181a8ee1e1fae4d1197635b4cb0861522"
+reason = "translation/expressions/pattern-matching.op-tilde.toml#t005_types: missing rule: no Databricks rule for these arguments to regexp_matches"
+
+[limits."dd.expressions.pattern-matching.op-tilde.t004"]
+hash = "ab4d313160a2702190614adabf3d5585d80537612d67bd4b1672accdf7c7db09"
+reason = "translation/expressions/pattern-matching.op-tilde.toml#t006_null: missing rule: no Databricks rule for these arguments to regexp_matches"
+
 [limits."dd.expressions.prepared-statements.auto-parameter.t001"]
 hash = "618826d9b066c6fc380cf61e40afb752885192deeff245366b126e4eecaacc56"
 reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
@@ -390,6 +414,22 @@ reason = "translation/expressions/prepared-statements.positional-parameter.hand.
 hash = "271400ef89e1c1e46e96c58d6ae8a6aab1a9df6a7a79a587d08524588c013066"
 reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
 
+[limits."dd.expressions.struct.row.t001"]
+hash = "b33421a351d9a919ee208ef1bfd2e45cd136b5f932c4c536baccfe16a605236c"
+reason = "translation/expressions/struct.row.toml#t001_types: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.expressions.struct.row.t002"]
+hash = "d3765531315512ee58afe9efd376625c61912abb83799453792da2ece6011a2b"
+reason = "translation/expressions/struct.row.toml#t002_null: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.expressions.struct.row.t003"]
+hash = "bde0e7c3c36ac7a218daa828ff876ec1fb600bd4d3de11a35c6f1c2e7dd7f2e8"
+reason = "translation/expressions/struct.row.toml#t003_null: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.expressions.struct.row.t004"]
+hash = "1ad7a9e46d2bc72210a7cef9c462a2a85378aeedd9c7beff18c6d1089c0cc9a2"
+reason = "translation/expressions/struct.row.toml#t006_literal: missing rule: no Databricks rule for these arguments to row"
+
 [limits."dd.expressions.union.op-dot.o001"]
 syntax_case = "dd.expressions.union.op-dot.k5c806a9ab184"
 hash = "5c806a9ab184f6ce0dd24852578d88679a9e11c4e99e146e9e6e5865f9fe3c0d"
@@ -400,101 +440,13 @@ syntax_case = "dd.expressions.data-types.union.kdcb1de41c0f2"
 hash = "dcb1de41c0f23145a4c180c0c933fcf577855c5f61dffbb98966e0b5300c1175"
 reason = "dd.expressions.union.union-type: SBL0002 node:alias: give each computed result an alias"
 
-[limits."dd.expressions.window-functions.cume-dist.t001"]
-hash = "e5a18cd4946b60bd85755e38414ed7fa0395456a36122626cea17bffd242054f"
-reason = "translation/expressions/window-functions.cume-dist.toml#t001_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.cume-dist.t002"]
-hash = "7f15e6543ef30de3b1131d3f3398f3dbdadd3c76dd3aff91599895b1ac7f2eb1"
-reason = "translation/expressions/window-functions.cume-dist.toml#t002_types: missing rule: no Databricks rule for window_function"
-
 [limits."dd.expressions.window-functions.fill.t001"]
 hash = "21081152770bb12854e3e9f61c4e1e776431e3d014c98b3e19d225f86e027288"
-reason = "translation/expressions/window-functions.fill.toml#t001_types: missing rule: no Databricks rule for window_function"
+reason = "translation/expressions/window-functions.fill.toml#t001_types: missing rule: no Databricks window rule for FILL"
 
 [limits."dd.expressions.window-functions.fill.t002"]
 hash = "08bd2eca0f0d5ca0d47c6ba3909bb8c8a8ea50e5f90f600531cb3699bc41e1b1"
-reason = "translation/expressions/window-functions.fill.toml#t002_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.first-value.t001"]
-hash = "63f1026bc51725a25ae584883d63c5d74fabc330e286b047c1abe99a5e97fac3"
-reason = "translation/expressions/window-functions.first-value.toml#t001_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.first-value.t002"]
-hash = "cd1f1c59d32fe921a4234c527925e06fd0ea54d6a7701cc41c8425a37db7722e"
-reason = "translation/expressions/window-functions.first-value.toml#t002_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.lag.t001"]
-hash = "3ee95804c169da8a42e1e840e45398cfe06cff8de1a4a8d2eb952a02a2037218"
-reason = "translation/expressions/window-functions.lag.toml#t001_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.lag.t002"]
-hash = "66b8ab2da00075db4bb711a09921f3aa2756dc77295d877e98ea14dbe8a8b08e"
-reason = "translation/expressions/window-functions.lag.toml#t002_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.lag.t003"]
-hash = "fe1170d380fb343d43d21cd7e57c699f5942238cf43aaccb170a197034bba8bb"
-reason = "translation/expressions/window-functions.lag.toml#t003_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.last-value.t001"]
-hash = "3bf0d1b19c2637752662b013e5685e2d12746f511615d18e10ca7bb58136aebe"
-reason = "translation/expressions/window-functions.last-value.toml#t001_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.last-value.t002"]
-hash = "54d6a98182582b0edb872a810942cc6064dc3ed762b08ed65f6faf3edb4e5425"
-reason = "translation/expressions/window-functions.last-value.toml#t002_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.last-value.t003"]
-hash = "ecf6e8da5ba64383bcf87e9517e2a0fd3468043553da82c563f619232120b0b7"
-reason = "translation/expressions/window-functions.last-value.toml#t003_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.last-value.t004"]
-hash = "077be1b188d8689e082ef07c578c20ea1a7f8872cc059b09ff82fda396d4af28"
-reason = "translation/expressions/window-functions.last-value.toml#t004_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.lead.t001"]
-hash = "1b9016d5401d4d9574ac87a6a8078208e96ab9310aec9568e6f5914a6a87ef86"
-reason = "translation/expressions/window-functions.lead.toml#t001_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.lead.t002"]
-hash = "b1ee3cbd79e2ffcec873796b77058f516909caeeafad3b34e6af91998d471784"
-reason = "translation/expressions/window-functions.lead.toml#t002_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.nth-value.t001"]
-hash = "3894e2a50ee825acf443a866afb4863b523961ef620cef52aa739ff3ad79e813"
-reason = "translation/expressions/window-functions.nth-value.toml#t001_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.nth-value.t002"]
-hash = "20875db066020c98b7cf5dd22c412b611c52a321d4cf9c293a45ad84104d5578"
-reason = "translation/expressions/window-functions.nth-value.toml#t002_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.ntile.t001"]
-hash = "408d8ec098a68353b554f74686b04ecff8a2d00ee83b95859654c6461ec4cbc4"
-reason = "translation/expressions/window-functions.ntile.toml#t001_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.ntile.t002"]
-hash = "509e18c032c55e0ea54331fd9c0a81d1301bb3924c1f3e7d4daa4cc52b241917"
-reason = "translation/expressions/window-functions.ntile.toml#t002_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.percent-rank.t001"]
-hash = "b914c5e00aabb67bcbcbf8fc1ea32f4c0fc9e082b93068d532510c3d9f7da99b"
-reason = "translation/expressions/window-functions.percent-rank.toml#t001_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.percent-rank.t002"]
-hash = "168f451e173947dbbe58cd7f7dbdf5b6a4c181fca57bc21ddb71300247741b63"
-reason = "translation/expressions/window-functions.percent-rank.toml#t002_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.respect-nulls.t001"]
-hash = "fa448f37ca42188c8a08f83f0efa585d361656895ca358687a603f60f0d1e8a3"
-reason = "translation/expressions/window-functions.respect-nulls.toml#t001_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.respect-nulls.t002"]
-hash = "f2b85638092479970831820df20301f59a9cd5492fc92dae0a9c98a8f99e0150"
-reason = "translation/expressions/window-functions.respect-nulls.toml#t002_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.expressions.window-functions.respect-nulls.t003"]
-hash = "d7ee76461b177b5c457608503b8fcce31cbc803aab56b002fab458f28ecb4899"
-reason = "translation/expressions/window-functions.respect-nulls.toml#t003_types: missing rule: no Databricks rule for window_function"
+reason = "translation/expressions/window-functions.fill.toml#t002_types: missing rule: no Databricks window rule for FILL"
 
 [limits."dd.functions.aggregates.approx-count-distinct.o001"]
 syntax_case = "dd.functions.aggregates.approx-count-distinct.k9f95191cfeb8"
@@ -1041,6 +993,34 @@ syntax_case = "dd.functions.secrets-manager.which-secret.k17feb07e2fb2"
 hash = "17feb07e2fb259054d69a87b9e560c9b6eff5b7b346cea403be729ee97585c0f"
 reason = "dd.functions.secrets-manager.which-secret: SBL0002 node:subquery: the subquery node has no fields"
 
+[limits."dd.functions.sql-to-and-from-json.json-deserialize-sql.t001"]
+hash = "1ec909c8bf955ed855d0d87be4fa3b3ed4512d0d864ca2ae8605d56dc01964f7"
+reason = "translation/functions/sql-to-and-from-json.json-deserialize-sql.toml#t001_literal: missing rule: no Databricks rule for these arguments to json_serialize_sql"
+
+[limits."dd.functions.struct.struct-contains.t001"]
+hash = "beb2d5d542d248a6b96ad575a365dec1d4faa4d5570eaa1fbab60839532593ec"
+reason = "translation/functions/struct.struct-contains.toml#t001_types: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.functions.struct.struct-contains.t002"]
+hash = "116fd9ef887b4a6e22f082dcaf6c4988db9cd1898dcf97a4f1b81edfe11c1f5d"
+reason = "translation/functions/struct.struct-contains.toml#t002_null: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.functions.struct.struct-contains.t003"]
+hash = "f4636c9dd4b0d34f4b29d16559657d56ac3fa0423a67552683769fbd63ae6631"
+reason = "translation/functions/struct.struct-contains.toml#t003_null: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.functions.struct.struct-position.t001"]
+hash = "6131f6310ff0471d23ec54ffce0fe952d21807f29ec63bb174242fef74970db6"
+reason = "translation/functions/struct.struct-position.toml#t001_types: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.functions.struct.struct-position.t002"]
+hash = "edbc6d0812a2a1b814e6ef1360eec4b4e25a4cb5b81ccaf896e659a74db1d87d"
+reason = "translation/functions/struct.struct-position.toml#t002_null: missing rule: no Databricks rule for these arguments to row"
+
+[limits."dd.functions.struct.struct-position.t003"]
+hash = "a997b507a34e096096892064b189cf7194fe05d0775aec9495d68776c341b893"
+reason = "translation/functions/struct.struct-position.toml#t003_null: missing rule: no Databricks rule for these arguments to row"
+
 [limits."dd.functions.text.hash.o001"]
 syntax_case = "dd.functions.text.hash.k05c6a29d4d3c"
 hash = "05c6a29d4d3c21f6f82f3addf93df1fa3641ffc940338148ddf46d0988b1bc10"
@@ -1325,14 +1305,6 @@ reason = "dd.functions.variant.variant-type: SBL0002 node:alias: give each compu
 syntax_case = "dd.functions.variant.variant-typeof.k32f5f539e8cf"
 hash = "32f5f539e8cf7773ae318b19478d9f5654a5a904ac12bdec1bc0a68e56855053"
 reason = "dd.functions.variant.variant-typeof: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.window-functions.dense-rank.t001"]
-hash = "85326d3615e3468ce992206c8532b801b9af4fb6c51f7c2d37d0dc2bd3b79f5d"
-reason = "translation/functions/window-functions.dense-rank.toml#t001_types: missing rule: no Databricks rule for window_function"
-
-[limits."dd.functions.window-functions.dense-rank.t002"]
-hash = "e82ae96516730a71d41329a6648021a5367c9ab47b796cab7ce09f6b545c45e9"
-reason = "translation/functions/window-functions.dense-rank.toml#t002_types: missing rule: no Databricks rule for window_function"
 
 [limits."dd.query.attach.qualified-table.o014"]
 syntax_case = "dd.query.attach.qualified-table.k84bb51708bb6"

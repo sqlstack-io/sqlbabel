@@ -36,7 +36,16 @@ pub(crate) fn load_evidence(paths: &EvidencePaths) -> Result<Evidence, String> {
             source
                 .divergences
                 .extend(duckdb_policy().divergences.clone());
-            load_cases(&paths.cases, &source)
+            load_cases(&paths.cases, &source).map(|mut cases| {
+                for case in &mut cases {
+                    if let Some(id) = &case.expected_divergence
+                        && !policy.divergences.contains_key(id)
+                    {
+                        case.expected_divergence = None;
+                    }
+                }
+                cases
+            })
         }
     }
     .map_err(|error| error.to_string())?;
