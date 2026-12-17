@@ -345,16 +345,20 @@ pub(super) fn text_call(
             };
             match rest {
                 [] => (sql, ty),
-                [(cutoff, DuckdbType::Double | DuckdbType::Decimal { .. })]
-                    if matches!(name, "jaro_similarity" | "jaro_winkler_similarity") =>
-                {
+                [
                     (
-                        format!(
-                            "CASE WHEN {cutoff} IS NULL THEN NULL WHEN {sql} < CAST({cutoff} AS DOUBLE) THEN 0D ELSE {sql} END"
-                        ),
-                        ty,
-                    )
-                }
+                        cutoff,
+                        DuckdbType::Double
+                        | DuckdbType::Decimal {
+                            precision: 1..=15, ..
+                        },
+                    ),
+                ] if matches!(name, "jaro_similarity" | "jaro_winkler_similarity") => (
+                    format!(
+                        "CASE WHEN {cutoff} IS NULL THEN NULL WHEN {sql} < CAST({cutoff} AS DOUBLE) THEN 0D ELSE {sql} END"
+                    ),
+                    ty,
+                ),
                 _ => return Ok(None),
             }
         }

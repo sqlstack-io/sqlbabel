@@ -696,6 +696,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks rule for these arguments to levenshtein",
         },
         RefuseTestCase {
+            description: "fusing the Winkler prefix boost can flip equality",
+            query: "SELECT jaro_winkler_similarity('ccca', 'ccccbcb') = '0.8083333333333335'::DOUBLE AS r",
+            expected_reason: "no Databricks rule for these arguments to jaro_winkler_similarity",
+        },
+        RefuseTestCase {
+            description: "the adjusted Jaro cutoff can exclude a score equal to the final threshold",
+            query: "WITH t AS (SELECT '0.8222222222222222'::DOUBLE AS c) SELECT jaro_winkler_similarity('bbaaaa', 'bb', c) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments to jaro_winkler_similarity",
+        },
+        RefuseTestCase {
             description: "hamming compares byte lengths, even for one character on each side",
             query: "SELECT hamming('é', 'a') AS r",
             expected_reason: "no Databricks rule for these arguments to hamming",

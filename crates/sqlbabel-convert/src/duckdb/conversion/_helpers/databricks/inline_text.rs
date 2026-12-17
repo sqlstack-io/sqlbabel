@@ -12,6 +12,7 @@ use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 const MAX_PAIRS: usize = 256;
 const MAX_DISTANCE_BYTES: usize = 128;
+const WINKLER_THRESHOLD: f64 = 0.7;
 
 fn texts<'a>(node: &'a Value, input: &'a DatabricksInput) -> Option<BTreeSet<&'a str>> {
     if let Some(col) = node.get("column") {
@@ -58,7 +59,6 @@ fn mapped(name: &str, value: &str) -> Option<String> {
             Ok(text) if !text.contains('\0') => Some(text.into_owned()),
             _ => None,
         },
-        // DuckDB reverses ASCII bytewise, including the two bytes of CRLF.
         "reverse_graphemes" if value.is_ascii() => Some(value.chars().rev().collect()),
         "reverse_graphemes" if value.chars().all(|c| c <= '\u{36f}') => {
             Some(value.graphemes(true).rev().collect())
@@ -89,7 +89,47 @@ pub(super) fn map_text(
     Some(format!("{result} END"))
 }
 
-fn distance(name: &str, a: &[u8], b: &[u8]) -> Option<String> {
+fn cutoffs(node: &Value, input: &DatabricksInput) -> Option<Vec<f64>> {
+    let values = if let Some(col) = node.get("column") {
+        let Ok((key, DuckdbType::Double)) = column(col, &input.columns) else {
+            return None;
+        };
+        let (_, rows) = input.numeric_values.iter().find(|(k, _)| *k == key)?;
+        rows.iter().flatten().copied().collect()
+    } else {
+        let literal = node["literal"]["value"].as_str()?;
+        let Ok(value) = literal.parse::<f64>() else {
+            return None;
+        };
+        vec![value]
+    };
+    values.iter().all(|v| v.is_finite()).then_some(values)
+}
+
+/// Require fused and separate boosts to agree, and check DuckDB's pre-boost cutoff.
+fn winkler(a: &[u8], b: &[u8], cutoffs: &[f64]) -> Option<f64> {
+    let base = strsim::generic_jaro(&a.to_vec(), &b.to_vec());
+    if base <= WINKLER_THRESHOLD {
+        return Some(base);
+    }
+    let prefix = a.iter().zip(b).take(4).take_while(|(x, y)| x == y).count();
+    let weight = prefix as f64 * 0.1;
+    let score = base + weight * (1.0 - base);
+    if score.to_bits() != weight.mul_add(1.0 - base, base).to_bits() {
+        return None;
+    }
+    for &cutoff in cutoffs {
+        if cutoff > WINKLER_THRESHOLD
+            && cutoff <= score
+            && (weight - cutoff) / (weight - 1.0) > base
+        {
+            return None;
+        }
+    }
+    Some(score)
+}
+
+fn distance(name: &str, a: &[u8], b: &[u8], cutoffs: &[f64]) -> Option<String> {
     if a.len().max(b.len()) > MAX_DISTANCE_BYTES {
         return None;
     }
@@ -122,7 +162,7 @@ fn distance(name: &str, a: &[u8], b: &[u8]) -> Option<String> {
         }
         _ if a.is_empty() || b.is_empty() => 0.0,
         "jaro_similarity" => strsim::generic_jaro(&a.to_vec(), &b.to_vec()),
-        "jaro_winkler_similarity" => strsim::generic_jaro_winkler(&a.to_vec(), &b.to_vec()),
+        "jaro_winkler_similarity" => winkler(a, b, cutoffs)?,
         _ => return None,
     };
     Some(format!("CAST('{score:?}' AS DOUBLE)"))
@@ -136,6 +176,10 @@ pub(super) fn similarity(
 ) -> Option<(String, DuckdbType)> {
     let lhs = texts(&nodes[0], input)?;
     let rhs = texts(&nodes[1], input)?;
+    let thresholds = match nodes.get(2) {
+        Some(node) => cutoffs(node, input)?,
+        None => Vec::new(),
+    };
     if lhs.len().checked_mul(rhs.len())? > MAX_PAIRS {
         return None;
     }
@@ -151,7 +195,7 @@ pub(super) fn similarity(
     for a in lhs {
         sql.push_str(&format!(" WHEN {} THEN CASE {right}", string_literal(a)));
         for b in &rhs {
-            let score = distance(name, a.as_bytes(), b.as_bytes())?;
+            let score = distance(name, a.as_bytes(), b.as_bytes(), &thresholds)?;
             sql.push_str(&format!(" WHEN {} THEN {score}", string_literal(b)));
         }
         sql.push_str(&format!(" ELSE {null} END"));
