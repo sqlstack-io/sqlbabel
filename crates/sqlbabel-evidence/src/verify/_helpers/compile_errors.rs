@@ -19,7 +19,7 @@ pub(crate) fn undeclared_compile_error(
     })
 }
 
-/// A declared rejection needs a compile SQLSTATE or a profile-recognized compile error quoted in full by the converter.
+/// A declared rejection must identify a compile failure, not just an error from the warehouse.
 pub(crate) fn rejected_at_compile_time(
     case: &LoadedCase,
     recorded: Option<&RecordedFailure>,
@@ -27,7 +27,11 @@ pub(crate) fn rejected_at_compile_time(
 ) -> bool {
     case.compile_error
         && recorded.is_some_and(|recorded| match recorded.sqlstate.as_deref() {
-            Some(sqlstate) => compile_class(sqlstate),
+            Some(sqlstate) => {
+                compile_class(sqlstate)
+                    || evidence_profile(case.source_dialect)
+                        .is_ok_and(|profile| profile.compile_failure(recorded))
+            }
             None => evidence_profile(case.source_dialect).is_ok_and(|profile| {
                 recorded
                     .message
