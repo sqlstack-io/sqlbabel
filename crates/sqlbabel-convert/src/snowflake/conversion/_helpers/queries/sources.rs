@@ -735,6 +735,29 @@ fn convert_source_kind(
         Some(("match_recognize", payload)) => {
             let construct = node_construct("match_recognize");
             let clause = payload_object(payload, &construct)?;
+            let measures = list(clause, "measures");
+            let rows = clause.get("rows").and_then(Value::as_str);
+            if matches!(rows, None | Some("OneRowPerMatch"))
+                && measures.is_empty()
+                && list(clause, "partition_by").is_empty()
+            {
+                return Err(outside_conditions(
+                    construct,
+                    "ONE ROW PER MATCH without partition keys or measures leaves no output columns"
+                        .to_owned(),
+                ));
+            }
+            if matches!(rows, Some("AllRowsPerMatch"))
+                && measures.iter().any(|measure| {
+                    !matches!(measure["window_frame"].as_str(), Some("Final"))
+                        && !measure["this"]["alias"]["this"]["column"]["table"].is_null()
+                })
+            {
+                return Err(outside_conditions(
+                    construct,
+                    "a running measure cannot read a bare symbol-qualified column".to_owned(),
+                ));
+            }
             let input = convert_source_kind(field(clause, "this", &construct)?, earlier, context)?;
             super::matches::runs(clause, input, context).ok_or_else(|| {
                 outside_conditions(

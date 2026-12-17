@@ -193,7 +193,7 @@ pub(crate) const HIERARCHY_NESTED_QUERIES: &[&str] = &[
 ];
 /// PIVOT in FROM as a grouped aggregate of each listed key.
 pub const PIVOT_RULE: &str = "rule.pivot";
-/// Greedy runs of rows satisfying one comparison with the previous row.
+/// Greedy runs and ordered spans of classified rows.
 pub const MATCH_RUNS: &str = "rule.match_runs";
 /// Similarity endpoints without exporting Snowflake's sketch representation.
 pub const MINHASH_RULE: &str = "rule.minhash_endpoints";

@@ -2,6 +2,56 @@ use crate::analysis::tests::helpers::shop_first_outcome;
 use crate::analysis::tests::test_types::BuiltFirstValueTestCase;
 
 #[test]
+fn given_a_reversal_when_skipping_then_only_the_requested_boundary_overlaps() {
+    let query = "WITH items AS (SELECT column1::INT AS id, column2::INT AS qty FROM VALUES
+        (1,9),(2,7),(3,4),(4,8),(5,3),(6,5),(7,6))
+        SELECT lo FROM items MATCH_RECOGNIZE(ORDER BY id
+        MEASURES MATCH_NUMBER() AS mn, FIRST(id) AS lo, COUNT(fall.*) AS n
+        ONE ROW PER MATCH AFTER MATCH SKIP TO LAST rise PATTERN (base fall+ rise+)
+        DEFINE fall AS qty < LAG(qty), rise AS qty > LAG(qty)) ORDER BY mn DESC";
+    let test_cases = [
+        BuiltFirstValueTestCase {
+            description: "the second match starts on the last rise of the first",
+            sql: query.to_owned(),
+            expected_outcome: Ok("4"),
+        },
+        BuiltFirstValueTestCase {
+            description: "skipping past the last rise leaves no second match",
+            sql: query.replace("TO LAST rise", "PAST LAST ROW"),
+            expected_outcome: Ok("1"),
+        },
+        BuiltFirstValueTestCase {
+            description: "both falling rows belong to the first match",
+            sql: query
+                .replace("SELECT lo", "SELECT n")
+                .replace("mn DESC", "mn ASC"),
+            expected_outcome: Ok("2"),
+        },
+        BuiltFirstValueTestCase {
+            description: "a different skip target cannot reuse the same boundary",
+            sql: query.replace("TO LAST rise", "TO LAST fall"),
+            expected_outcome: Err("one greedy row pattern"),
+        },
+        BuiltFirstValueTestCase {
+            description: "the two directions must compare the same coordinate",
+            sql: query.replace("qty > LAG(qty)", "id > LAG(id)"),
+            expected_outcome: Err("one greedy row pattern"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_first_outcome(&test_case.sql, test_case.expected_outcome),
+            test_case
+                .expected_outcome
+                .map(str::to_owned)
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_greedy_runs_when_a_tail_is_short_then_only_complete_matches_are_numbered() {
     let query = "WITH items AS (SELECT column1::INT AS id, column2::INT AS qty FROM VALUES
         (1,0),(2,1),(3,2),(4,3),(5,4),(6,0),(7,1),(8,2))
