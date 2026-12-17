@@ -1507,6 +1507,18 @@ pub const LOGARITHM: &str = "rule.logarithm";
 pub const FLOAT_MATH: &str = "rule.float_math";
 /// Scalar metrics over explicitly cast vectors.
 pub const VECTOR_METRIC: &str = "rule.vector_metric";
+/// Read H3 cell bits without resolving locations or neighbours.
+pub const H3_INDEX: &str = "rule.h3_index";
+pub(crate) const H3_CONSTRUCTS: &[&str] = &[
+    "fn:H3_IS_VALID_CELL",
+    "fn:H3_IS_PENTAGON",
+    "fn:H3_GET_RESOLUTION",
+    "fn:H3_INT_TO_STRING",
+    "fn:H3_STRING_TO_INT",
+    "fn:H3_CELL_TO_PARENT",
+    "fn:H3_CELL_TO_CHILDREN",
+    "fn:H3_CELL_TO_CHILDREN_STRING",
+];
 /// Scalar readers of constructed geometries and geographies.
 pub const GEOMETRY_READER: &str = "rule.geometry_reader";
 pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[

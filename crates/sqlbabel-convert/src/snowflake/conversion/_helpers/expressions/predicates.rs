@@ -55,6 +55,8 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
         sql
     } else if let Some(result) = super::spatial_readers::read("IS_NULL", value, site)? {
         result.sql
+    } else if let Some(result) = super::h3::read("IS_NULL", std::slice::from_ref(value), site)? {
+        result.sql
     } else if let Some(map) = super::maps::as_variant(value, site)? {
         map.sql
     } else if let Some(sql) = ip_text(value, site)? {

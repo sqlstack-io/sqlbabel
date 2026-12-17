@@ -233,6 +233,11 @@ pub const INVALID_AZIMUTH_ARGUMENT: SnowflakeCode = SnowflakeCode {
     errno: 100_344,
     sqlstate: "P0000",
 };
+/// The requested H3 hierarchy level is out of range for the cell.
+pub const INVALID_H3_RESOLUTION: SnowflakeCode = SnowflakeCode {
+    errno: 100_415,
+    sqlstate: "P0000",
+};
 /// Line vertex access requires a line string.
 pub const NOT_A_LINE: SnowflakeCode = SnowflakeCode {
     errno: 100_401,
@@ -331,6 +336,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_WKB, ErrorKind::InvalidArgument),
     (INVALID_GEOMETRY, ErrorKind::InvalidArgument),
     (INCOMPATIBLE_SRID, ErrorKind::InvalidArgument),
+    (INVALID_H3_RESOLUTION, ErrorKind::InvalidArgument),
     (NOT_A_LINE, ErrorKind::InvalidArgument),
     (INVALID_AZIMUTH_ARGUMENT, ErrorKind::InvalidArgument),
     (INVALID_X_ARGUMENT, ErrorKind::InvalidArgument),
@@ -562,3 +568,29 @@ pub const VARIANT_CAST_FAILURES: &[FailureMode] = &[
         snowflake: &[STRING_TOO_LONG],
     },
 ];
+/// Invalid H3 target level or a cell outside signed integer range.
+pub const H3_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::InvalidArgument,
+        snowflake: &[INVALID_H3_RESOLUTION],
+    },
+    FailureMode {
+        kind: ErrorKind::NumericOverflow,
+        snowflake: &[NUMBER_OUT_OF_RANGE],
+    },
+];
+/// Spatial readers reject incompatible shapes, references and indices.
+pub const GEOMETRY_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::InvalidArgument,
+    snowflake: &[
+        INVALID_WKT,
+        INVALID_WKB,
+        INVALID_GEOMETRY,
+        INCOMPATIBLE_SRID,
+        NOT_A_LINE,
+        INVALID_AZIMUTH_ARGUMENT,
+        INVALID_X_ARGUMENT,
+        INVALID_Y_ARGUMENT,
+        POINT_INDEX_OUT_OF_RANGE,
+    ],
+}];

@@ -191,6 +191,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
     };
     require_understood(payload, understood, &construct)?;
     let arguments = list(payload, "args");
+    if let Some(result) = super::h3::read(&name, arguments, site)? {
+        return Ok(result);
+    }
     if let ("ARRAY_SIZE" | "MAP_SIZE", [value]) = (name.as_str(), arguments)
         && let Some(result) =
             super::structured::read(value, super::structured::Read::Size(&name), site)

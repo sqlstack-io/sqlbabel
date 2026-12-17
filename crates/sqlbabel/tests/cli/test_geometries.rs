@@ -4,6 +4,76 @@ use crate::helpers::{
 use crate::test_types::{ChainValueTestCase, RunErrorTestCase, ValueTestCase};
 
 #[test]
+fn given_h3_cells_when_reading_digits_then_respect_pentagon_and_resolution_boundaries() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a pentagon has no first nonzero digit one",
+            sql: "SELECT H3_IS_VALID_CELL('81087ffffffffff')::VARCHAR AS r",
+            expected_value: "false",
+        },
+        ChainValueTestCase {
+            description: "a pentagon's six children include just one pentagon",
+            sql: "SELECT ARRAY_SIZE(H3_CELL_TO_CHILDREN_STRING('8009FFFFFFFFFFF',2))::VARCHAR AS r",
+            expected_value: "41",
+        },
+        ChainValueTestCase {
+            description: "the deleted direction has the right parent bits but is not a child",
+            sql: "SELECT ARRAY_CONTAINS('81087ffffffffff'::VARIANT,H3_CELL_TO_CHILDREN_STRING('8009fffffffffff',1))::VARCHAR AS r",
+            expected_value: "false",
+        },
+        ChainValueTestCase {
+            description: "parent output uses lowercase and fills unused digits",
+            sql: "SELECT H3_CELL_TO_PARENT('89283082803FFFF',7) AS r",
+            expected_value: "872830828ffffff",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_ambiguous_h3_inputs_when_validating_then_never_truncate_or_wrap() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "a readable prefix does not prove a canonical cell",
+            sql: "SELECT H3_IS_VALID_CELL('89283082803ffffZ') AS r",
+            expected_mention: "canonical H3",
+        },
+        RunErrorTestCase {
+            description: "a leading zero is outside the recorded spelling domain",
+            sql: "SELECT H3_STRING_TO_INT('089283082803ffff') AS r",
+            expected_mention: "canonical H3",
+        },
+        RunErrorTestCase {
+            description: "a number beyond BIGINT raises instead of returning false",
+            sql: "SELECT H3_IS_VALID_CELL(9223372036854775808) AS r",
+            expected_mention: "100046",
+        },
+        RunErrorTestCase {
+            description: "a finer cell cannot be an ancestor",
+            sql: "SELECT H3_CELL_TO_PARENT('8009fffffffffff',1) AS r",
+            expected_mention: "100415",
+        },
+    ];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|e| e.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_geography_when_reading_a_line_vertex_then_keep_its_reference_and_axis_order() {
     let test_cases = [
         ChainValueTestCase {
