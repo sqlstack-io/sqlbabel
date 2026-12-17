@@ -53,8 +53,66 @@ fn given_joined_mutations_when_converting_then_require_distinct_source_keys() {
 }
 
 #[test]
+fn given_an_enum_update_when_binding_labels_then_require_known_values() {
+    let test_cases = [
+        JoinedMutationTestCase {
+            description: "declaration order rather than lexical order, with duplicates and nulls",
+            rows: "(2, 'red'), (5, 'red'), (7, NULL)",
+            statement: "UPDATE items SET qty = qty + 1 WHERE label::shade < 'blue'::shade",
+            expected_sql: Ok(
+                "CREATE VIEW `sqb_shade` AS SELECT 'red' AS `enum_label`, 0 AS `enum_rank` UNION ALL SELECT 'blue' AS `enum_label`, 1 AS `enum_rank`; MERGE INTO `items` AS `t` USING `sqb_shade` AS `e` ON `t`.`label` = `e`.`enum_label` WHEN MATCHED AND `e`.`enum_rank` < 1 THEN UPDATE SET `qty` = `t`.`qty` + CAST('1' AS INT)",
+            ),
+        },
+        JoinedMutationTestCase {
+            description: "a missing label would silently skip an invalid cast",
+            rows: "(2, 'red'), (5, 'Red')",
+            statement: "UPDATE items SET qty = qty + 1 WHERE label::shade < 'blue'::shade",
+            expected_sql: Err("every non-null input must be a declared enum label"),
+        },
+        JoinedMutationTestCase {
+            description: "the bound must belong to the declared enum",
+            rows: "(2, 'red')",
+            statement: "UPDATE items SET qty = qty + 1 WHERE label::shade < 'pink'::shade",
+            expected_sql: Err("unknown enum bound"),
+        },
+    ];
+    for test_case in test_cases {
+        let setup = [
+            "CREATE TABLE items (qty INTEGER, label VARCHAR)".to_owned(),
+            format!("INSERT INTO items VALUES {}", test_case.rows),
+        ];
+        let statements = [
+            "CREATE TYPE shade AS ENUM ('red', 'blue')".to_owned(),
+            test_case.statement.to_owned(),
+        ];
+        let result = analyze_databricks_effect((&setup, &statements), &["items".to_owned()])
+            .map(|converted| converted.statements.join("; "))
+            .map_err(|refusal| refusal.reason);
+        assert_eq!(
+            result.as_deref().map_err(String::as_str),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_local_table_when_mutating_then_bind_names_and_read_back_the_same_table() {
     let test_cases = [
+        EffectTestCase {
+            description: "a typed integer macro binds its parameter and update input separately",
+            statements: &[
+                "CREATE MACRO triple(n INTEGER) AS n * 3",
+                "UPDATE items SET qty = triple(qty)",
+            ],
+            probes: &["items"],
+            expected_statements: &[
+                "CREATE FUNCTION `sqb_triple`(`n` INT) RETURNS INT RETURN (`n` * CAST('3' AS INT))",
+                "UPDATE `items` SET `qty` = `sqb_triple`(`qty`)",
+            ],
+            expected_divergences: &[],
+        },
         EffectTestCase {
             description: "reordered aliases, conditional update and counted truncate",
             statements: &[

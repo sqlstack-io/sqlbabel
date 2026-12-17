@@ -6,6 +6,7 @@ use crate::duckdb::conversion::_helpers::databricks::effects::{
 };
 use crate::duckdb::conversion::_helpers::databricks::joined_mutations::joined_mutation;
 use crate::duckdb::conversion::_helpers::databricks::prepared::prepared_inserts;
+use crate::duckdb::conversion::_helpers::databricks::typed_updates::typed_update;
 use crate::duckdb::conversion::_helpers::databricks::variables::variable_insert;
 use crate::duckdb::conversion::_helpers::databricks::views::view_mutations;
 use crate::duckdb::conversion::models::{ConvertedEffect, DatabricksInput};
@@ -94,6 +95,8 @@ fn single_table(
             prepared_inserts(&statements[0], &statements[1..], (&table, &input), &log)?;
         writes.insert(0, view);
         writes
+    } else if first.get("create_function").is_some() || first.get("create_type").is_some() {
+        typed_update((seed, statements), (&table, &input), &log)?
     } else if first.get("create_view").is_some() {
         view_mutations(statements, &table, &input, &log)?
     } else if first.get("set_statement").is_some() {
