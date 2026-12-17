@@ -13,6 +13,7 @@ pub(crate) mod functions;
 pub(crate) mod geometry;
 pub(crate) mod grouped;
 pub(crate) mod inline_text;
+pub(crate) mod joined_mutations;
 pub(crate) mod json;
 pub(crate) mod json_pairs;
 pub(crate) mod lambdas;

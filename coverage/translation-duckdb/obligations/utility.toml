@@ -1,0 +1,93 @@
+# Translation obligations of family utility: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_duckdb.py from the
+# published cases' tags; boundary cases are uncited, and an obligation citing only a
+# statement of a signed declared-refusal group is a declared refusal. See README.md.
+
+[[obligation]]
+id = "dd.utility.describe.t001"
+form = "dd.utility.describe"
+kind = "type_combination"
+target = "INTEGER"
+note = "Describe an integer quantity projection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/utility/describe.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.utility.list-tables.show-all-tables.t001"
+form = "dd.utility.list-tables.show-all-tables"
+kind = "type_combination"
+target = "no input"
+note = "List all tables in a fresh DuckDB session."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/utility/list-tables.show-all-tables.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.utility.list-tables.show-tables.t001"
+form = "dd.utility.list-tables.show-tables"
+kind = "type_combination"
+target = "no input"
+note = "List tables visible in the current schema."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/utility/list-tables.show-tables.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.utility.list-tables.show-tables-from.t001"
+form = "dd.utility.list-tables.show-tables-from"
+kind = "type_combination"
+target = "no input"
+note = "List tables visible in the main schema."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/utility/list-tables.show-tables-from.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.utility.show.show.t001"
+form = "dd.utility.show.show"
+kind = "type_combination"
+target = "INTEGER"
+note = "Inspect the projected quantity column."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/utility/show.show.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.utility.show.show-databases.t001"
+form = "dd.utility.show.show-databases"
+kind = "type_combination"
+target = "INTEGER"
+note = "List databases in a fresh session."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/utility/show.show-databases.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.utility.show.show-schemas.t001"
+form = "dd.utility.show.show-schemas"
+kind = "type_combination"
+target = "INTEGER"
+note = "List schemas in a fresh session."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/utility/show.show-schemas.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.utility.summarize.t001"
+form = "dd.utility.summarize"
+kind = "type_combination"
+target = "INTEGER"
+note = "Summarize the projected quantity."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/utility/summarize.hand.toml#h001"]
+required = true

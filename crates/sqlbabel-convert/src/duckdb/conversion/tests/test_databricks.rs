@@ -3,8 +3,54 @@
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectTestCase, RefuseTestCase,
+    ConvertTestCase, EffectTestCase, JoinedMutationTestCase, RefuseTestCase,
 };
+
+#[test]
+fn given_joined_mutations_when_converting_then_require_distinct_source_keys() {
+    let test_cases = [
+        JoinedMutationTestCase {
+            description: "the source key is the second column",
+            rows: "('blue', 7), ('blue', 8)",
+            statement: "UPDATE items SET label = changes.color FROM changes WHERE items.id = changes.item_id",
+            expected_sql: Ok(
+                "MERGE INTO `items` USING `changes` ON `items`.`id` = `changes`.`item_id` WHEN MATCHED THEN UPDATE SET `label` = `changes`.`color`",
+            ),
+        },
+        JoinedMutationTestCase {
+            description: "duplicate keys cannot silently pick a new value",
+            rows: "('blue', 7), ('green', 7)",
+            statement: "UPDATE items SET label = changes.color FROM changes WHERE items.id = changes.item_id",
+            expected_sql: Err("the source key must contain distinct integers"),
+        },
+        JoinedMutationTestCase {
+            description: "an external DELETE source is not the declared fixture",
+            rows: "('blue', 7)",
+            statement: "DELETE FROM items USING other WHERE items.id = other.item_id",
+            expected_sql: Err("expected two distinct fixture tables in the join"),
+        },
+    ];
+    for test_case in test_cases {
+        let setup = [
+            "CREATE TABLE items (id INTEGER, label VARCHAR)".to_owned(),
+            "INSERT INTO items VALUES (7, 'red')".to_owned(),
+            "CREATE TABLE changes (color VARCHAR, item_id INTEGER)".to_owned(),
+            format!("INSERT INTO changes VALUES {}", test_case.rows),
+        ];
+        let result = analyze_databricks_effect(
+            (&setup, &[test_case.statement.to_owned()]),
+            &["items".to_owned()],
+        )
+        .map(|converted| converted.statements.join("; "))
+        .map_err(|refusal| refusal.reason);
+        assert_eq!(
+            result.as_deref().map_err(String::as_str),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_local_table_when_mutating_then_bind_names_and_read_back_the_same_table() {

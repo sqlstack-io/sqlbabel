@@ -38,6 +38,11 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if let Some((kind @ ("union" | "except" | "intersect"), payload)) = node_kind(node) {
         return set_operation(kind, payload, log);
     }
+    if let Some((kind, payload)) = node_kind(node)
+        && !matches!(kind, "select")
+    {
+        return Err(statement_refusal(kind, payload));
+    }
     if node["select"]["joins"]
         .as_array()
         .is_some_and(|joins| !joins.is_empty())
@@ -68,6 +73,29 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         return Ok(result);
     }
     select_body(select, log)
+}
+
+fn statement_refusal(kind: &str, payload: &Value) -> Refusal {
+    let command = match kind {
+        "utility_statement" => payload["kind"].as_str(),
+        "describe" => payload["style"].as_str(),
+        _ => None,
+    };
+    let command = command
+        .unwrap_or(kind)
+        .replace('_', " ")
+        .to_ascii_uppercase();
+    let reason = match kind {
+        "describe" => "requires DuckDB-specific result columns",
+        "show" | "pragma" => "requires DuckDB session or catalog metadata",
+        "attach" | "detach" | "use" | "connect_database" | "set_statement" => {
+            "changes the source session"
+        }
+        "install" | "load_extension" | "update_extensions" => "manages DuckDB extensions",
+        "copy" | "export" => "requires a source file or catalog operation",
+        _ => "is outside self-contained query conversion",
+    };
+    refused(kind, format!("{command} {reason}"))
 }
 
 fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
@@ -819,6 +847,13 @@ pub(super) fn fixture_rows(
     let [cte, rest @ ..] = list(with, "ctes") else {
         return Err(refused("with", "expected a literal relation".to_owned()));
     };
+    for item in list(with, "ctes") {
+        if let Some((kind @ ("insert" | "update" | "delete" | "merge"), payload)) =
+            node_kind(&item["this"])
+        {
+            return Err(statement_refusal(kind, payload));
+        }
+    }
     if flag(with, "recursive") {
         let counter = match rest {
             [] => cte,
@@ -1493,6 +1528,9 @@ fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
 
 fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
     let subquery = understood(node, "subquery", &["this", "alias", "column_aliases"])?;
+    if let Some((kind @ ("describe" | "show"), payload)) = node_kind(field(subquery, "this")) {
+        return Err(statement_refusal(kind, payload));
+    }
     let values = understood(
         &field(subquery, "this")["values"],
         "values",

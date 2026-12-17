@@ -72,7 +72,7 @@ pub(crate) fn checked(sql: String) -> Result<String, Refusal> {
     }
 }
 
-fn local_table(node: &Value) -> Result<String, Refusal> {
+pub(super) fn local_table(node: &Value) -> Result<String, Refusal> {
     understood(node, "table", &["name"])?;
     let table = name(&node["name"])?;
     if table.contains(' ') || node["name"]["quoted"] == true {
@@ -81,7 +81,7 @@ fn local_table(node: &Value) -> Result<String, Refusal> {
     Ok(table)
 }
 
-fn destination(node: &Value, input: &Input) -> Result<(String, DuckdbType), Refusal> {
+pub(super) fn destination(node: &Value, input: &Input) -> Result<(String, DuckdbType), Refusal> {
     let key = name(node)?;
     input
         .columns

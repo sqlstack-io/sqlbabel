@@ -1,3 +1,11 @@
+/// A joined mutation with literal source rows and its SQL or refusal.
+pub(crate) struct JoinedMutationTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) rows: &'static str,
+    pub(crate) statement: &'static str,
+    pub(crate) expected_sql: Result<&'static str, &'static str>,
+}
+
 /// A query over the shared fixture and the whole BigQuery SQL it must convert to, after the fixture.
 pub(crate) struct ConvertTestCase {
     pub(crate) description: &'static str,

@@ -1358,3 +1358,17 @@ constructs = ["node:using_key_aggregate"]
 [[link]]
 constructs = ["fn:WRITE_LOG"]
 forms = ["dd.functions.overview.write-log"]
+
+[[cited_forms]]
+forms = ["dd.utility.list-tables.show-all-tables", "dd.utility.list-tables.show-tables", "dd.utility.list-tables.show-tables-from", "dd.utility.show.show", "dd.utility.show.show-databases", "dd.utility.show.show-schemas"]
+reason = "These commands share node:show. Only a case that writes the command tests its result columns."
+constructs = ["node:show"]
+
+[[cited_forms]]
+forms = ["dd.utility.describe", "dd.utility.summarize"]
+reason = "These commands share node:describe. Only a case that writes the command tests its result columns."
+constructs = ["node:describe"]
+
+[[no_form]]
+constructs = ["node:describe", "node:show"]
+reason = "The statement nodes are shared between commands and count only through their cited cases."

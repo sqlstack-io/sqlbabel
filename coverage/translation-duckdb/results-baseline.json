@@ -4682,7 +4682,15 @@
     "translation/transaction_session/transactions.abort.hand.toml#h001": "matching",
     "translation/transaction_session/transactions.begin.hand.toml#h001": "matching",
     "translation/transaction_session/transactions.commit.hand.toml#h001": "matching",
-    "translation/transaction_session/transactions.rollback.hand.toml#h001": "matching"
+    "translation/transaction_session/transactions.rollback.hand.toml#h001": "matching",
+    "translation/utility/describe.hand.toml#h001": "refused",
+    "translation/utility/list-tables.show-all-tables.hand.toml#h001": "refused",
+    "translation/utility/list-tables.show-tables-from.hand.toml#h001": "refused",
+    "translation/utility/list-tables.show-tables.hand.toml#h001": "refused",
+    "translation/utility/show.show-databases.hand.toml#h001": "refused",
+    "translation/utility/show.show-schemas.hand.toml#h001": "refused",
+    "translation/utility/show.show.hand.toml#h001": "refused",
+    "translation/utility/summarize.hand.toml#h001": "refused"
   },
   "forms": {
     "dd.ddl.alter-database": "not_translatable",
@@ -8807,7 +8815,15 @@
     "dd.transaction_session.transactions.abort.t001": "met",
     "dd.transaction_session.transactions.begin.t001": "met",
     "dd.transaction_session.transactions.commit.t001": "met",
-    "dd.transaction_session.transactions.rollback.t001": "met"
+    "dd.transaction_session.transactions.rollback.t001": "met",
+    "dd.utility.describe.t001": "unmet",
+    "dd.utility.list-tables.show-all-tables.t001": "unmet",
+    "dd.utility.list-tables.show-tables-from.t001": "unmet",
+    "dd.utility.list-tables.show-tables.t001": "unmet",
+    "dd.utility.show.show-databases.t001": "unmet",
+    "dd.utility.show.show-schemas.t001": "unmet",
+    "dd.utility.show.show.t001": "unmet",
+    "dd.utility.summarize.t001": "unmet"
   },
   "retired": [
     "dd.functions.numeric.round.t001",
