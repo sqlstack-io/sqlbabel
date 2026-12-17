@@ -1,4 +1,4 @@
-use crate::helpers::{converted_first_value, parquet_run, project_run};
+use crate::helpers::{convert_streams, converted_first_value, parquet_run, project_run};
 use crate::test_types::{ParquetRunTestCase, ProjectFile, RunTestCase, ValueTestCase};
 
 /// Orders with a decimal amount and a lower-case quoted column, in a qualified source.
@@ -15,6 +15,41 @@ const ORDERS_CSV: ProjectFile = ProjectFile {
 };
 const ORDERED: &str = "SELECT id, amount * 2 AS doubled FROM raw.shop.orders ORDER BY id";
 const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
+
+#[test]
+fn given_a_fraction_when_formatting_then_only_nanoseconds_require_a_terminal_field() {
+    let test_cases = [
+        ValueTestCase {
+            description: "a separator would overwrite the seventh digit",
+            sql: "SELECT TO_CHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, 'FF9-') AS r",
+            expected_value: "overwrites nanoseconds",
+        },
+        ValueTestCase {
+            description: "a quoted suffix is still a suffix",
+            sql: r#"SELECT TO_CHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, 'FF9"Z"') AS r"#,
+            expected_value: "overwrites nanoseconds",
+        },
+        ValueTestCase {
+            description: "bare ff inherits precision nine",
+            sql: "SELECT TO_VARCHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, 'SS.ff YYYY') AS r",
+            expected_value: "overwrites nanoseconds",
+        },
+    ];
+    for test_case in test_cases {
+        let (stdout, stderr) = convert_streams(test_case.sql, &["--no-config"]);
+        assert!(
+            stdout.is_empty() && stderr.contains(test_case.expected_value),
+            "{}: {stdout}{stderr}",
+            test_case.description
+        );
+    }
+    assert_eq!(
+        converted_first_value(
+            "SELECT TO_CHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, 'FF6-FF9') AS r"
+        ),
+        "123456-123456789"
+    );
+}
 
 #[test]
 fn given_a_projected_offset_literal_when_running_in_both_modes_then_exact_reads_need_no_permissions()
