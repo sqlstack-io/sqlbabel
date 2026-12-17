@@ -231,11 +231,7 @@ fn constructed(
         {
             return Err(unsupported());
         }
-        let (mut sql, mut ty) = expression(value, input, log)?;
-        if ty == DuckdbType::Null {
-            sql = "CAST(NULL AS INT)".to_owned();
-            ty = DuckdbType::INTEGER;
-        }
+        let (sql, ty) = expression(value, input, log)?;
         if !scalar(ty) {
             return Err(unsupported());
         }

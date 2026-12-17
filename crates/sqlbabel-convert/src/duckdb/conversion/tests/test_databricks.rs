@@ -18,7 +18,7 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
         },
         ConvertTestCase {
             description: "a missing value stays in its record when written as JSON",
-            query: "SELECT row_to_json({'a': NULL}) AS j",
+            query: "SELECT row_to_json({'a': NULL::INT}) AS j",
             expected_sql: "SELECT TO_JSON(NAMED_STRUCT('a', CAST(NULL AS INT)), MAP('ignoreNullFields', 'false')) AS `j`",
         },
         ConvertTestCase {
@@ -420,6 +420,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a bare null has no integer result type",
+            query: "SELECT NULL AS r",
+            expected_reason: "expected distinct names and typed output columns",
+        },
+        RefuseTestCase {
+            description: "a record cannot assign a type to a bare null field",
+            query: "SELECT {'k': NULL} AS r",
+            expected_reason: "expected a flat record with known scalar fields",
+        },
         RefuseTestCase {
             description: "negative inputs require an invalid argument error rather than unsigned digits",
             query: "WITH t AS (SELECT -1 AS x) SELECT to_base(x,16) AS r FROM t",
