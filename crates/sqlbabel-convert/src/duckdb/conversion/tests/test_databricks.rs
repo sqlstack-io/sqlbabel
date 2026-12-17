@@ -7,6 +7,21 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "complement flips each digit without dropping leading zeroes",
+            query: "WITH t AS (SELECT '10001' AS x) SELECT CAST(~CAST(x AS BIT) AS VARCHAR) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '10001' AS `x`) SELECT TRANSLATE(`x`, '01', '10') AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a tuple search skips integer fields but counts their positions",
+            query: "WITH t AS (SELECT 3 AS n, '3' AS s) SELECT struct_position(row(n,s,s), '3') AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `n`, '3' AS `s`) SELECT CASE WHEN `s` = '3' THEN 2 WHEN `s` = '3' THEN 3 END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the right map replaces a value without changing its key's position",
+            query: "WITH t AS (SELECT 7 AS x) SELECT map_values(map_concat(MAP {'b': 1, 'a': 2}, MAP {'b': x})) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('7' AS INT) AS `x`) SELECT ARRAY(`x`, CAST('2' AS INT)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "group by all excludes aggregate outputs",
             query: "WITH t AS (SELECT 1 AS k) SELECT k, count(*) AS n FROM t GROUP BY ALL",
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `k`) SELECT `k` AS `k`, COUNT(*) AS `n` FROM `t` GROUP BY `k`",
@@ -470,6 +485,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "bitwise operations cannot silently pad unequal widths",
+            query: "WITH t AS (SELECT '101' AS x) SELECT CAST((CAST(x AS BIT) & CAST('10' AS BIT)) AS VARCHAR) AS r FROM t",
+            expected_reason: "equal, proven widths",
+        },
+        RefuseTestCase {
+            description: "a dictionary cannot silently absorb an unknown enum label",
+            query: "WITH t AS (SELECT 'other' AS x) SELECT enum_code(CAST(x AS ENUM('first', 'last'))) AS r FROM t",
+            expected_reason: "known input labels",
+        },
+        RefuseTestCase {
+            description: "duplicate map keys fail before looking up a key",
+            query: "WITH t AS (SELECT 7 AS x) SELECT map_extract_value(MAP {'b': 1, 'b': x}, 'b') AS r FROM t",
+            expected_reason: "unique literal text keys",
+        },
         RefuseTestCase {
             description: "the local column catalog belongs to the source engine",
             query: "SELECT count(*) AS r FROM duckdb_columns()",

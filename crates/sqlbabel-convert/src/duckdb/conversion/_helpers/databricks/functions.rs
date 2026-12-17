@@ -20,7 +20,9 @@ use crate::duckdb::conversion::_helpers::databricks::text::text_call;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::{CONDITIONAL_RULE, MATH_RULE, TEMPORAL_RULE, TEXT_RULE};
+use crate::duckdb::conversion::constants::{
+    CONDITIONAL_RULE, MATH_RULE, STRUCT_RULE, TEMPORAL_RULE, TEXT_RULE,
+};
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::DuckdbType;
 
@@ -155,6 +157,39 @@ pub(super) fn call(
         return call(&ordinary, columns, log);
     }
     let (name, raw) = scalar(payload)?;
+    if matches!(name.as_str(), "struct_contains" | "struct_position")
+        && let [row, needle] = raw
+        && let Some(tuple) = row.get("function")
+        && let (op, members) = scalar(tuple)?
+        && matches!(op.as_str(), "row")
+        && !members.is_empty()
+        && matches!(needle["literal"]["literal_type"].as_str(), Some("string"))
+    {
+        let _rule = log.rule(STRUCT_RULE);
+        let (needle, _) = expression(needle, columns, log)?;
+        let mut position = "CASE".to_owned();
+        for (i, member) in members.iter().enumerate() {
+            let (sql, ty) = column(&member["column"], &columns.columns)?;
+            if ty == DuckdbType::Varchar {
+                position.push_str(&format!(" WHEN `{sql}` = {needle} THEN {}", i + 1));
+            } else if !ty.is_integer() {
+                return Err(refused_function(
+                    &name,
+                    "expected text and integer fields".to_owned(),
+                ));
+            }
+        }
+        let sql = if matches!(position.as_str(), "CASE") {
+            "CAST(NULL AS INT)".to_owned()
+        } else {
+            format!("{position} END")
+        };
+        return Ok(if matches!(name.as_str(), "struct_contains") {
+            (format!("({sql} IS NOT NULL)"), DuckdbType::Boolean)
+        } else {
+            (sql, DuckdbType::INTEGER)
+        });
+    }
     if matches!(name.as_str(), "list_grade_up")
         && let [arg, ..] = raw
         && !stable_grade(arg, columns)

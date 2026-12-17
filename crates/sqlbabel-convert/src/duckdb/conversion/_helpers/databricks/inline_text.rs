@@ -3,11 +3,18 @@
 use std::collections::BTreeSet;
 
 use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{column, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    column, expression, string_literal,
+};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::support::tree::{outside, understood};
+use crate::duckdb::conversion::constants::CAST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 const MAX_PAIRS: usize = 256;
@@ -27,6 +34,99 @@ fn texts<'a>(node: &'a Value, input: &'a DatabricksInput) -> Option<BTreeSet<&'a
         };
         Some(BTreeSet::from([value]))
     }
+}
+
+pub(super) fn enum_projection(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let outer = node.get("cast");
+    let value = outer.map_or(node, |cast| &cast["this"]);
+    let (op, arg) = if let Some(call) = value.get("function") {
+        if !call["name"]
+            .as_str()
+            .is_some_and(|s| s.to_ascii_lowercase().starts_with("enum_"))
+        {
+            return Ok(None);
+        }
+        match scalar(call)? {
+            (name, [arg]) if !matches!(name.as_str(), "enum_range_boundary") => (name, arg),
+            (name, [start, arg])
+                if matches!(name.as_str(), "enum_range_boundary")
+                    && start.get("null").is_some() =>
+            {
+                (name, arg)
+            }
+            _ => return Ok(None),
+        }
+    } else {
+        (String::new(), value)
+    };
+    let cast = &arg["cast"];
+    if !matches!(cast["to"]["data_type"].as_str(), Some("enum")) {
+        return Ok(None);
+    }
+    let _rule = log.rule(CAST_RULE);
+    let invalid = || {
+        outside(
+            "cast",
+            "ENUM requires known input labels from one ordered dictionary".to_owned(),
+        )
+    };
+    understood(cast, "cast", &["this", "to"])?;
+    if let Some(outer) = outer {
+        understood(outer, "cast", &["this", "to"])?;
+    }
+    let labels = cast["to"]["values"]
+        .as_array()
+        .ok_or_else(invalid)?
+        .iter()
+        .map(|v| v.as_str().ok_or_else(invalid))
+        .collect::<Result<Vec<_>, _>>()?;
+    let values = texts(&cast["this"], input).ok_or_else(invalid)?;
+    if labels.is_empty()
+        || labels.len() > u8::MAX as usize
+        || labels.iter().collect::<BTreeSet<_>>().len() != labels.len()
+        || !values.iter().all(|s| labels.contains(s))
+    {
+        return Err(invalid());
+    }
+    let (sql, _) = expression(&cast["this"], input, log)?;
+    let labels: Vec<_> = labels.into_iter().map(string_literal).collect();
+    let array = format!("ARRAY({})", labels.join(", "));
+    let pos = format!("ARRAY_POSITION({array}, {sql})");
+    let to = &node["cast"]["to"];
+    let projection = match op.as_str() {
+        "enum_code" if outer.is_none() => (
+            format!("CAST({pos} - 1 AS SMALLINT)"),
+            DuckdbType::Unsigned { bits: 8 },
+        ),
+        "enum_first" | "enum_last" | "" if matches!(to["data_type"].as_str(), Some("var_char")) => {
+            let text = match op.as_str() {
+                "enum_first" => labels[0].clone(),
+                "enum_last" => labels[labels.len() - 1].clone(),
+                _ => sql,
+            };
+            (text, DuckdbType::Varchar)
+        }
+        "enum_range" | "enum_range_boundary"
+            if matches!(to["data_type"].as_str(), Some("list"))
+                && matches!(to["element_type"]["data_type"].as_str(), Some("var_char")) =>
+        {
+            let list = if matches!(op.as_str(), "enum_range") {
+                array
+            } else {
+                format!(
+                    "SLICE({array}, 1, CAST(COALESCE({pos}, {}) AS INT))",
+                    labels.len()
+                )
+            };
+            (list, DuckdbType::list_of(DuckdbType::Varchar))
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some(projection))
 }
 
 fn mapped(name: &str, value: &str) -> Option<String> {

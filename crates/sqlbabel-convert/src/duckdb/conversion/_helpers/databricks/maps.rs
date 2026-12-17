@@ -1,0 +1,221 @@
+//! Preserve insertion order when projecting maps with literal keys.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::support::tree::{list, outside, understood};
+use crate::duckdb::conversion::constants::LIST_RULE;
+use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+
+fn invalid() -> Refusal {
+    outside(
+        "map",
+        "ordered map projection requires unique literal text keys and integer values".to_owned(),
+    )
+}
+
+fn items(node: &Value) -> Result<&[Value], Refusal> {
+    Ok(list(
+        understood(&node["array"], "array", &["expressions"])?,
+        "expressions",
+    ))
+}
+
+fn entries(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Vec<(String, String)>, Refusal> {
+    let pairs: Vec<(&Value, &Value)> = if let Some(map) = node.get("map") {
+        let fields = understood(map, "map", &["keys", "values"])?;
+        list(fields, "keys")
+            .iter()
+            .zip(list(fields, "values"))
+            .collect()
+    } else {
+        match scalar(&node["function"])? {
+            (name, [keys, values])
+                if matches!(name.as_str(), "map") && items(keys)?.len() == items(values)?.len() =>
+            {
+                items(keys)?.iter().zip(items(values)?).collect()
+            }
+            (name, [rows]) if matches!(name.as_str(), "map_from_entries") => items(rows)?
+                .iter()
+                .map(|row| {
+                    let fields = understood(&row["tuple"], "tuple", &["expressions"])?;
+                    match list(fields, "expressions") {
+                        [k, v] => Ok((k, v)),
+                        _ => Err(invalid()),
+                    }
+                })
+                .collect::<Result<_, _>>()?,
+            _ => return Err(invalid()),
+        }
+    };
+    if pairs.is_empty() {
+        return Err(invalid());
+    }
+    let mut result: Vec<(String, String)> = Vec::new();
+    for (key, value) in pairs {
+        let k = literal(key)?;
+        if result.iter().any(|(old, _)| old == k)
+            || (value.get("column").is_none() && value.get("literal").is_none())
+        {
+            return Err(invalid());
+        }
+        let (v, ty) = expression(value, input, log)?;
+        if ty != DuckdbType::INTEGER {
+            return Err(invalid());
+        }
+        result.push((k.to_owned(), v));
+    }
+    Ok(result)
+}
+
+pub(super) fn map_projection(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let (name, base, args) = if let Some(sub) = node.get("subscript") {
+        let base = sub["this"]
+            .get("paren")
+            .map_or(&sub["this"], |p| &p["this"]);
+        if base.get("map").is_none() {
+            return Ok(None);
+        }
+        understood(sub, "subscript", &["this", "index"])?;
+        (
+            "map_extract_value".to_owned(),
+            base,
+            std::slice::from_ref(&sub["index"]),
+        )
+    } else if let Some(call) = node.get("function")
+        && call["name"].as_str().is_some_and(|s| {
+            s.to_ascii_lowercase().starts_with("map_")
+                || s.eq_ignore_ascii_case("cardinality")
+                || s.eq_ignore_ascii_case("element_at")
+        })
+    {
+        let (name, [base, args @ ..]) = scalar(call)? else {
+            return Ok(None);
+        };
+        (name, base, args)
+    } else {
+        return Ok(None);
+    };
+    let base = if matches!(base["cast"]["to"]["data_type"].as_str(), Some("map")) {
+        let cast = &base["cast"];
+        understood(cast, "cast", &["this", "to"])?;
+        if !matches!(
+            cast["to"]["key_type"]["data_type"].as_str(),
+            Some("var_char")
+        ) || !matches!(cast["to"]["value_type"]["data_type"].as_str(), Some("int"))
+        {
+            return Err(invalid());
+        }
+        &cast["this"]
+    } else {
+        base
+    };
+    let op = base["function"]["name"]
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if base.get("map").is_none()
+        && !matches!(op.as_str(), "map" | "map_concat" | "map_from_entries")
+    {
+        return Ok(None);
+    }
+    let _rule = log.rule(LIST_RULE);
+    let pairs = if matches!(op.as_str(), "map_concat") {
+        let (_, [left, right]) = scalar(&base["function"])? else {
+            return Err(invalid());
+        };
+        let mut result = entries(left, input, log)?;
+        for (k, v) in entries(right, input, log)? {
+            if let Some((_, old)) = result.iter_mut().find(|(key, _)| *key == k) {
+                *old = v;
+            } else {
+                result.push((k, v));
+            }
+        }
+        result
+    } else {
+        entries(base, input, log)?
+    };
+    let lookup = |key: &str| {
+        pairs
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
+    };
+    let vals = || {
+        pairs
+            .iter()
+            .map(|(_, v)| v.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let int = DuckdbType::INTEGER;
+    let boolean = DuckdbType::Boolean;
+    let result = match (name.as_str(), args) {
+        ("map_extract_value", [key]) => (
+            lookup(literal(key)?)
+                .unwrap_or("CAST(NULL AS INT)")
+                .to_owned(),
+            int,
+        ),
+        ("map_extract" | "element_at", [key]) => (
+            lookup(literal(key)?).map_or_else(
+                || "CAST(ARRAY() AS ARRAY<INT>)".to_owned(),
+                |v| format!("ARRAY({v})"),
+            ),
+            DuckdbType::list_of(int),
+        ),
+        ("map_contains", [key]) => (lookup(literal(key)?).is_some().to_string(), boolean),
+        ("map_contains_entry", [key, needle]) => {
+            let (n, ty) = expression(needle, input, log)?;
+            if ty != int || needle.get("literal").is_none() {
+                return Err(invalid());
+            }
+            (
+                lookup(literal(key)?)
+                    .map_or_else(|| "FALSE".to_owned(), |v| format!("({v} <=> {n})")),
+                boolean,
+            )
+        }
+        ("map_contains_value", [needle]) => {
+            let (n, ty) = expression(needle, input, log)?;
+            if ty != int || needle.get("literal").is_none() {
+                return Err(invalid());
+            }
+            (
+                format!("COALESCE(ARRAY_CONTAINS(ARRAY({}), {n}), FALSE)", vals()),
+                boolean,
+            )
+        }
+        ("map_keys", []) => (
+            format!(
+                "ARRAY({})",
+                pairs
+                    .iter()
+                    .map(|(k, _)| string_literal(k))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            DuckdbType::list_of(DuckdbType::Varchar),
+        ),
+        ("map_values", []) => (format!("ARRAY({})", vals()), DuckdbType::list_of(int)),
+        ("cardinality", []) => (
+            format!("CAST({} AS BIGINT)", pairs.len()),
+            DuckdbType::Unsigned { bits: 64 },
+        ),
+        _ => return Ok(None),
+    };
+    Ok(Some(result))
+}

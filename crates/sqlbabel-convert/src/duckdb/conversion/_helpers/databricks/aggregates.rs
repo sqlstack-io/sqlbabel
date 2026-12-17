@@ -6,6 +6,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::bits::bit_projection;
 use crate::duckdb::conversion::_helpers::databricks::casts::text_projection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name as identifier,
@@ -14,7 +15,10 @@ use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::{
     exact_integer_sum, filtered_sum, ordered_list, reduction, within_group,
 };
+use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
+use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
+use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
 };
@@ -158,6 +162,18 @@ pub(super) fn projection(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{Boolean, Double, Interval, Signed};
+    if let Some(result) = bit_projection(node, input, log)? {
+        return Ok(result);
+    }
+    if let Some(result) = enum_projection(node, input, log)? {
+        return Ok(result);
+    }
+    if let Some(result) = map_projection(node, input, log)? {
+        return Ok(result);
+    }
+    if let Some(result) = union_projection(node, input, log)? {
+        return Ok(result);
+    }
     if let Some(cast) = node.get("cast").or_else(|| node.get("try_cast"))
         && let Some(result) = text_projection(cast, node.get("try_cast").is_some(), input, log)?
     {
