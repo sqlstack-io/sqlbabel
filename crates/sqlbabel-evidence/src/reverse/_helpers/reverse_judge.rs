@@ -16,7 +16,6 @@ use crate::results::models::{RecordedOutcome, SessionDefaults, StoredResult};
 use crate::reverse::_helpers::file_input::replay_sql;
 use crate::reverse::_helpers::source_members::source_members;
 use crate::reverse::constants::{STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
-use crate::reverse::main::reverse_result_key::reverse_result_key;
 use crate::reverse::models::ReverseJudged;
 use crate::reverse::types::ReverseTarget;
 use crate::verify::main::case_comparator::case_comparator;
@@ -73,7 +72,7 @@ pub(crate) fn reverse_judge(
             vec![STATEMENT_CONSTRUCT.to_owned()],
         );
     };
-    let key = reverse_result_key(target.key_format(), &case.reference, &sql);
+    let key = target.result_key(&case.reference, &sql);
     let judged =
         |verdict: Verdict, error_check: Option<ErrorCheck>, unproven: bool| ReverseJudged {
             verdict,

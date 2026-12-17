@@ -1,6 +1,9 @@
 pub(super) mod _analyze_with;
+pub(super) mod _one_statement;
 pub mod analyze;
 #[cfg(feature = "databricks")]
 pub mod analyze_databricks;
+#[cfg(feature = "databricks")]
+pub mod analyze_databricks_effect;
 pub mod analyze_effect;
 pub mod typed_calls;
