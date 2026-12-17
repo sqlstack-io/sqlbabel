@@ -418,8 +418,18 @@ pub const SIGN_RULE: &str = "rule.sign";
 pub const NUMBER_TEXT_FORMAT: &str = "rule.number_text_format";
 /// Parsing grouped decimal text using a literal format.
 pub const GROUPED_NUMBER: &str = "rule.grouped_number";
+pub(crate) const GROUPED_NUMBER_CONSTRUCTS: &[&str] = &[
+    "fn:TO_NUMBER",
+    "fn:TO_NUMERIC",
+    "fn:TO_DECIMAL",
+    "fn:TRY_TO_NUMBER",
+    "fn:TRY_TO_NUMERIC",
+    "fn:TRY_TO_DECIMAL",
+];
 /// Recorded comma-separated decimal format.
 pub const GROUPED_NUMBER_MASK: &str = "9,999.9";
+/// Recorded currency format for TRY_TO_NUMBER and its aliases.
+pub const CURRENCY_NUMBER_MASK: &str = "$9,999.99";
 /// REPEAT of text.
 pub const TEXT_REPEAT: &str = "rule.text_repeat";
 /// Binary encodings and text digests.
