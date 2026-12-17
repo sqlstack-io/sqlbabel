@@ -44,6 +44,16 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         let cte = understood(cte, "cte", &["alias", "this"])?;
         let alias = name(field(cte, "alias"))?;
         let (body, mut columns) = rows(field(cte, "this"), log)?;
+        if columns
+            .records
+            .iter()
+            .any(|(key, _)| key.eq_ignore_ascii_case(&alias))
+        {
+            return Err(outside(
+                "struct",
+                "a record name cannot also qualify the input relation".to_owned(),
+            ));
+        }
         columns.distinct = distinct_keys(field(cte, "this"), &columns);
         for (index, (name, ty)) in columns.columns.iter().enumerate() {
             if matches!(ty, DuckdbType::Varchar | DuckdbType::Json)
