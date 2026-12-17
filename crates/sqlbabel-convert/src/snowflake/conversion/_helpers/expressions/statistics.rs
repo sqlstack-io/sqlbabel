@@ -134,10 +134,10 @@ pub(crate) fn statistic(
             let _rule = context.log.rule(REGRESSION_PAIR);
             if matches!(name, "CORR" | REGR_R2) {
                 diverge(context, CORRELATION_RANGE, construct)?;
-                let x = as_float(x, (construct, context))?;
-                let y = as_float(y, (construct, context))?;
+                let x = (x, as_float(x, (construct, context))?);
+                let y = (y, as_float(y, (construct, context))?);
                 return Ok(Emitted::new(
-                    correlation(&x, &y, over, name == REGR_R2),
+                    correlation(x, y, over, name == REGR_R2),
                     SnowflakeType::Float,
                 ));
             }
@@ -387,14 +387,28 @@ fn float_covariance(
 }
 
 /// Complete pairs only. Snowflake squares the rounded correlation for REGR_R2.
-fn correlation(x: &str, y: &str, over: &str, squared: bool) -> String {
+fn correlation(
+    (original_x, x): (&Emitted, String),
+    (original_y, y): (&Emitted, String),
+    over: &str,
+    squared: bool,
+) -> String {
     let pair = format!("({x}) IS NOT NULL AND ({y}) IS NOT NULL");
     let aggregate =
         |name: &str, value: &str| format!("{name}(CASE WHEN {pair} THEN {value} END){over}");
     let n = aggregate("count", "1");
-    let exact = |v: &str| {
+    let exact = |original: &Emitted, v: &str| {
         let units = format!("(4 * ({v}))");
-        let grid = aggregate("bool_and", &format!("{units} = trunc({units})"));
+        let on_grid = match original.data_type {
+            SnowflakeType::Number { scale: 1, .. } => {
+                format!("({}) % 0.5::DECIMAL(1,1) = 0", original.sql)
+            }
+            SnowflakeType::Number { scale: 2.., .. } => {
+                format!("({}) % 0.25::DECIMAL(2,2) = 0", original.sql)
+            }
+            _ => format!("{units} = trunc({units})"),
+        };
+        let grid = aggregate("bool_and", &on_grid);
         let bound = aggregate("max", &format!("abs({units})"));
         format!("({grid} AND {bound} * {n} <= {MAX_QUARTER_TOTAL})")
     };
@@ -404,9 +418,9 @@ fn correlation(x: &str, y: &str, over: &str, squared: bool) -> String {
         let right = aggregate("sum", b);
         format!("({n} * {products} - {left} * {right})")
     };
-    let xx = moment(x, x);
-    let yy = moment(y, y);
-    let xy = moment(x, y);
+    let xx = moment(&x, &x);
+    let yy = moment(&y, &y);
+    let xy = moment(&x, &y);
     let corr = format!("({xy} / sqrt({xx} * {yy}))");
     let (constant_y, result) = if squared {
         ("1.0", format!("({corr} * {corr})"))
@@ -417,8 +431,8 @@ fn correlation(x: &str, y: &str, over: &str, squared: bool) -> String {
     format!(
         "(CASE WHEN {n} < 2 THEN NULL WHEN NOT ({} AND {}) THEN {error} \
          WHEN {xx} = 0 THEN NULL WHEN {yy} = 0 THEN {constant_y} ELSE {result} END)",
-        exact(x),
-        exact(y)
+        exact(original_x, &x),
+        exact(original_y, &y)
     )
 }
 
