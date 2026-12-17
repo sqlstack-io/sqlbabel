@@ -439,7 +439,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         differs: "DuckDB raises an error when rounding the sums could change the correlation.",
         details: None,
         fine_when: "There are fewer than two complete pairs, or both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216.",
-        wrong_when: "Other complete pairs raise an error where Snowflake can return a value.",
+        wrong_when: "For other pairs, DuckDB raises an error where Snowflake can return a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

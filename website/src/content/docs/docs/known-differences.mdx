@@ -372,7 +372,7 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 - **What differs:** DuckDB raises an error when rounding the sums could change the correlation.
 - **Fine when:** There are fewer than two complete pairs, or both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216.
-- **Wrong when:** Other complete pairs raise an error where Snowflake can return a value.
+- **Wrong when:** For other pairs, DuckDB raises an error where Snowflake can return a value, never a different value.
 
 #### `extreme_key_ties`
 
