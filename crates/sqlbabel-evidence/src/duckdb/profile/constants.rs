@@ -20,6 +20,8 @@ pub const SESSION_STATEMENTS: [&str; 9] = [
 pub const VARIABLE_STATEMENTS: [&str; 2] = ["SET", "RESET"];
 /// The word that makes a `SET` or `RESET` act on a variable.
 pub const VARIABLE_WORD: &str = "VARIABLE";
+/// The sole attachment source that does not name a file or remote database.
+pub const MEMORY_DATABASE: &str = ":memory:";
 /// The statements that name the kind of object they act on, which must be one of `OBJECT_KINDS`.
 pub const OBJECT_STATEMENTS: [&str; 3] = ["CREATE", "ALTER", "DROP"];
 /// The words that may stand between such a statement's keyword and the kind of object it acts on.

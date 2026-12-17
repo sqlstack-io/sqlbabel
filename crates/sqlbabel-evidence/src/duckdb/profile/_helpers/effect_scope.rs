@@ -1,13 +1,13 @@
-//! The scope of a DuckDB effect case: each statement one the allow-list starts with, a transaction or prepared statement, or a `SET` or `RESET` of a variable, holding no word that reaches a file, another database, an extension or a setting, read with DuckDB's own scanner.
+//! DuckDB effect cases may use only local statements and databases created in memory by the case.
 
 use sqlbabel_syntax_duckdb::scan::main::scan::scan;
-use sqlbabel_syntax_duckdb::scan::models::{Token, TokenKind};
+use sqlbabel_syntax_duckdb::scan::models::{StringPrefix, Token, TokenKind};
 
 use crate::cases::models::CaseDefinition;
 use crate::duckdb::profile::constants::{
-    EFFECT_STATEMENTS, OBJECT_KINDS, OBJECT_MODIFIERS, OBJECT_STATEMENTS, OUTSIDE_WORDS,
-    PATH_CHARACTERS, READER_PREFIX, RELATION_WORDS, SCAN_SUFFIX, SEPARATOR, SESSION_STATEMENTS,
-    VARIABLE_STATEMENTS, VARIABLE_WORD,
+    EFFECT_STATEMENTS, MEMORY_DATABASE, OBJECT_KINDS, OBJECT_MODIFIERS, OBJECT_STATEMENTS,
+    OUTSIDE_WORDS, PATH_CHARACTERS, READER_PREFIX, RELATION_WORDS, SCAN_SUFFIX, SEPARATOR,
+    SESSION_STATEMENTS, VARIABLE_STATEMENTS, VARIABLE_WORD,
 };
 
 /// Metadata reads and plans cannot follow a WITH clause in DuckDB.
@@ -54,14 +54,86 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
     let Some(effect) = &case.effect else {
         return Vec::new();
     };
-    case.setup
+    let mut setup = case.setup.as_slice();
+    let mut statements = effect.statements.as_slice();
+    if let Some((first, rest)) = statements.split_first()
+        && first.split_whitespace().next().is_some_and(|word| {
+            matches!(
+                word.to_ascii_uppercase().as_str(),
+                "ATTACH" | "DETACH" | "COPY"
+            )
+        })
+    {
+        let tokens = scan(first);
+        if memory_alias(&tokens).is_some() {
+            statements = rest;
+        } else if let Some((last, earlier)) = setup.split_last()
+            && let Some(alias) = memory_alias(&scan(last))
+            && uses_attachment(&tokens, alias)
+        {
+            setup = earlier;
+            statements = rest;
+        }
+    }
+    setup
         .iter()
-        .chain(&effect.statements)
+        .chain(statements)
         .filter_map(|statement| {
             let reason = statement_problem(&scan(statement))?;
             Some(format!("{label}: `{statement}` {reason}"))
         })
         .collect()
+}
+
+/// Accept the literal in-memory database only, without a path, storage type or extension options.
+fn memory_alias(tokens: &[Token]) -> Option<&str> {
+    let [attach, database, keyword, alias, options @ ..] = tokens else {
+        return None;
+    };
+    let read_write = matches!(options, [open, mode, close]
+        if open.kind == TokenKind::Char('(') && close.kind == TokenKind::Char(')')
+        && mode.kind == TokenKind::Word && mode.value.eq_ignore_ascii_case("READ_WRITE"));
+    (attach.kind == TokenKind::Word
+        && attach.value.eq_ignore_ascii_case("ATTACH")
+        && database.kind == TokenKind::String(StringPrefix::Plain)
+        && database.value == MEMORY_DATABASE
+        && keyword.kind == TokenKind::Word
+        && keyword.value.eq_ignore_ascii_case("AS")
+        && alias.kind == TokenKind::Word
+        && (options.is_empty() || read_write))
+        .then_some(alias.value.as_str())
+}
+
+/// A setup attachment must be the database the first operation detaches or copies the local schema into.
+fn uses_attachment(tokens: &[Token], alias: &str) -> bool {
+    let words: Vec<String> = tokens
+        .iter()
+        .map(|token| token.value.to_ascii_uppercase())
+        .collect();
+    let names: Vec<&str> = words.iter().map(String::as_str).collect();
+    match names.as_slice() {
+        ["DETACH", name] => {
+            tokens.iter().all(|t| t.kind == TokenKind::Word) && name.eq_ignore_ascii_case(alias)
+        }
+        [
+            "COPY",
+            "FROM",
+            "DATABASE",
+            "MEMORY",
+            "TO",
+            name,
+            "(",
+            "SCHEMA",
+            ")",
+        ] => {
+            tokens[..6].iter().all(|t| t.kind == TokenKind::Word)
+                && tokens[6].kind == TokenKind::Char('(')
+                && tokens[7].kind == TokenKind::Word
+                && tokens[8].kind == TokenKind::Char(')')
+                && name.eq_ignore_ascii_case(alias)
+        }
+        _ => false,
+    }
 }
 
 /// Why one statement's tokens are outside the allow-list, if they are; anything not recognised is outside it.

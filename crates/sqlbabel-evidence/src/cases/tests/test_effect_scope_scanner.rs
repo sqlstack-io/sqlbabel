@@ -73,6 +73,41 @@ fn given_duckdb_metadata_reads_when_loading_then_only_local_commands_run_without
 fn given_a_duckdb_effect_case_when_loading_then_its_scope_is_checked_with_the_duckdb_scanner() {
     let test_cases = [
         DialectLoadTestCase {
+            description: "attach a new in-memory catalog",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ATTACH ':memory:' AS inventory (READ_WRITE)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        DialectLoadTestCase {
+            description: "detach the catalog attached by setup",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"ATTACH ':memory:' AS inventory\"]\n\n[case.effect]\nstatements = [\"DETACH Inventory\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        DialectLoadTestCase {
+            description: "copy the local schema to a fresh catalog",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"ATTACH ':memory:' AS inventory\"]\n\n[case.effect]\nstatements = [\"COPY FROM DATABASE memory TO inventory (SCHEMA)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        DialectLoadTestCase {
+            description: "a different destination is not the attached catalog",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"ATTACH ':memory:' AS inventory\"]\n\n[case.effect]\nstatements = [\"COPY FROM DATABASE memory TO archive (SCHEMA)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is a COPY statement, which an effect case may not run"),
+        },
+        DialectLoadTestCase {
+            description: "a storage extension is not an in-memory database",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ATTACH ':memory:' AS inventory (TYPE sqlite)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is a ATTACH statement, which an effect case may not run"),
+        },
+        DialectLoadTestCase {
             description: "a modifying CTE feeds a local insert",
             dialect: "duckdb",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
