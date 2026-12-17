@@ -35,18 +35,22 @@ pub(super) fn set_consumer(
     };
     let _rule = log.rule(LIST_RULE);
     let (sql, ty) = expression(left, input, log)?;
-    if !matches!(ty, DuckdbType::List(_)) || !count && element_type(ty)? == DuckdbType::Double {
-        return Err(outside(
-            outer,
-            "set ordering needs elements without signed zero".to_owned(),
-        ));
+    if !matches!(ty, DuckdbType::List(_)) {
+        return Err(outside(outer, "expected a list".to_owned()));
     }
-    let set = if let Some(other) = right {
+    let other = if let Some(other) = right {
         let (rhs, right_ty) = expression(other, input, log)?;
         if ty != right_ty {
             return Err(outside(outer, "expected equal list types".to_owned()));
         }
-        format!("ARRAY_INTERSECT(ARRAY_COMPACT({sql}), COALESCE(ARRAY_COMPACT({rhs}), ARRAY()))")
+        Some(format!("COALESCE(ARRAY_COMPACT({rhs}), ARRAY())"))
+    } else {
+        None
+    };
+    let set = if element_type(ty)? == DuckdbType::Double {
+        double_set(&sql, other.as_deref())
+    } else if let Some(other) = other {
+        format!("ARRAY_INTERSECT(ARRAY_COMPACT({sql}), {other})")
     } else {
         format!("ARRAY_DISTINCT(ARRAY_COMPACT({sql}))")
     };
@@ -58,6 +62,19 @@ pub(super) fn set_consumer(
     } else {
         (sorted(outer, &set, &[])?, ty)
     }))
+}
+
+/// Compare zeros as equal, retaining the first left-hand representative and its sign.
+fn double_set(sql: &str, other: Option<&str>) -> String {
+    let values = match other {
+        None => format!("ARRAY_COMPACT({sql})"),
+        Some(rhs) => format!(
+            "GET(TRANSFORM(ARRAY(NAMED_STRUCT('xs', ARRAY_COMPACT({sql}), 'ys', {rhs})), p -> FILTER(p.xs, v -> ARRAY_CONTAINS(p.ys, v))), 0)"
+        ),
+    };
+    format!(
+        "AGGREGATE({values}, CAST(ARRAY() AS ARRAY<DOUBLE>), (seen, v) -> IF(ARRAY_CONTAINS(seen, v), seen, ARRAY_APPEND(seen, v)))"
+    )
 }
 
 pub(super) fn list_operator(

@@ -7,6 +7,11 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a sorted double set retains the sign of the first zero",
+            query: "WITH t AS (SELECT [-0.0::DOUBLE, 0.0::DOUBLE] AS a) SELECT list_sort(list_distinct(a)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY((-CAST(CAST('0.0' AS DECIMAL(2,1)) AS DOUBLE)), CAST(CAST('0.0' AS DECIMAL(2,1)) AS DOUBLE)) AS ARRAY<DOUBLE>) AS `a`) SELECT ARRAY_SORT(AGGREGATE(ARRAY_COMPACT(`a`), CAST(ARRAY() AS ARRAY<DOUBLE>), (seen, v) -> IF(ARRAY_CONTAINS(seen, v), seen, ARRAY_APPEND(seen, v)))) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a missing right list contributes no values to a sorted intersection",
             query: "WITH t AS (SELECT [2] AS a, NULL::INTEGER[] AS b) SELECT list_sort(list_intersect(a, b)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(ARRAY(CAST('2' AS INT)) AS ARRAY<INT>) AS `a`, CAST(NULL AS ARRAY<INT>) AS `b`) SELECT ARRAY_SORT(ARRAY_INTERSECT(ARRAY_COMPACT(`a`), COALESCE(ARRAY_COMPACT(`b`), ARRAY()))) AS `r` FROM `t`",
