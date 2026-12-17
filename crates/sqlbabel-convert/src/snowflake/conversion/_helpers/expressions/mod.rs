@@ -25,6 +25,7 @@ pub(crate) mod project_functions;
 pub(crate) mod result_types;
 pub(crate) mod scalar;
 pub(crate) mod semi_structured;
+pub(crate) mod spatial_readers;
 pub(crate) mod spellings;
 pub(crate) mod statistics;
 pub(crate) mod strings;

@@ -53,6 +53,8 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
     }
     let inner = if let Some(sql) = geometry(value, site, true)? {
         sql
+    } else if let Some(result) = super::spatial_readers::read("IS_NULL", value, site)? {
+        result.sql
     } else if let Some(map) = super::maps::as_variant(value, site)? {
         map.sql
     } else if let Some(sql) = ip_text(value, site)? {

@@ -55,6 +55,21 @@ fn given_geography_when_measuring_then_follow_great_circle_edges() {
             sql: "SELECT ROUND(ST_AREA(TO_GEOGRAPHY('POLYGON((0 0,1 0,1 1,0 1,0 0))')),2)::VARCHAR AS r",
             expected_value: "12364036567.08",
         },
+        ChainValueTestCase {
+            description: "the north edge switches arcs halfway through the overlap",
+            sql: "SELECT ROUND(ST_AREA(ST_INTERSECTION(TO_GEOGRAPHY('POLYGON((-45 0,45 0,45 60,-45 60,-45 0))'),TO_GEOGRAPHY('POLYGON((-70 0,20 0,20 60,-70 60,-70 0))'))))::BIGINT::VARCHAR AS r",
+            expected_value: "41561842728722",
+        },
+        ChainValueTestCase {
+            description: "a diagonal segment has two round caps and a strip twice the radius wide",
+            sql: "SELECT ROUND(ST_AREA(ST_BUFFER(TO_GEOMETRY('LINESTRING(1 2,4 6)'),2)),2)::VARCHAR AS r",
+            expected_value: "32.49",
+        },
+        ChainValueTestCase {
+            description: "a NULL hash gives a non-NULL planar point but a NULL geography",
+            sql: "SELECT (ST_GEOMPOINTFROMGEOHASH(NULL::VARCHAR) IS NOT NULL AND ST_GEOGPOINTFROMGEOHASH(NULL::VARCHAR) IS NULL)::VARCHAR AS r",
+            expected_value: "true",
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

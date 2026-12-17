@@ -41,7 +41,7 @@ fn geography_constructor(name: &str) -> bool {
     )
 }
 
-fn direct_geography(node: &Value) -> bool {
+pub(super) fn direct_geography(node: &Value) -> bool {
     matches!(node_kind(node), Some(("function", payload)) if geography_constructor(&call_name(payload)))
 }
 
@@ -52,9 +52,13 @@ pub(crate) fn geometry_reader(
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    if let Some(result) = super::spatial_readers::read(name, node, site)? {
+        return Ok(result);
+    }
     let neutral = matches!(
         name,
         "ST_ASWKT"
+            | "ST_ASGEOJSON"
             | "ST_ASTEXT"
             | "ST_ASEWKT"
             | "ST_ASWKB"
@@ -77,6 +81,9 @@ pub(crate) fn geometry_reader(
         ),
     })?;
     Ok(match name {
+        "ST_ASGEOJSON" => {
+            super::objects::semi_structured(format!("ST_AsGeoJSON(({sql})['wkt']::GEOMETRY)"))
+        }
         "ST_ASWKT" | "ST_ASTEXT" => Emitted::new(format!("({sql})['wkt']"), SnowflakeType::Varchar),
         "ST_ASWKB" | "ST_ASBINARY" | "ST_ASEWKB" => point_bytes(&sql, matches!(name, "ST_ASEWKB")),
         "ST_ASEWKT" => Emitted::new(
@@ -162,7 +169,7 @@ fn members(wkt: &str) -> String {
 }
 
 /// Only axis-aligned rectangles in cyclic vertex order may use bounding-box predicates.
-fn bounds(wkt: &str) -> String {
+pub(super) fn bounds(wkt: &str) -> String {
     let points = coordinates(wkt);
     let unsupported = raised("Expected a planar point or axis-aligned rectangle");
     format!(

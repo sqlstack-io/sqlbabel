@@ -330,9 +330,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             site.context,
         ),
         (
-            "ST_ASWKT" | "ST_ASTEXT" | "ST_ASEWKT" | "ST_ASWKB" | "ST_ASBINARY" | "ST_ASEWKB"
-            | "ST_SRID" | "ST_ISVALID" | "ST_X" | "ST_Y" | "ST_XMIN" | "ST_YMIN" | "ST_XMAX"
-            | "ST_YMAX" | "ST_AREA" | "ST_LENGTH" | "ST_PERIMETER",
+            "ST_ASWKT" | "ST_ASGEOJSON" | "ST_ASTEXT" | "ST_ASEWKT" | "ST_ASWKB" | "ST_ASBINARY"
+            | "ST_ASEWKB" | "ST_SRID" | "ST_ISVALID" | "ST_X" | "ST_Y" | "ST_XMIN" | "ST_YMIN"
+            | "ST_XMAX" | "ST_YMAX" | "ST_AREA" | "ST_LENGTH" | "ST_PERIMETER",
             [value],
         ) => geometry_reader(&name, value, &construct, site),
         (
