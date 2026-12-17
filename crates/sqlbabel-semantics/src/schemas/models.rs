@@ -85,6 +85,8 @@ pub enum LeafKind {
     TimestampLocal,
     /// A VARIANT array or object constructed entirely from FLOAT expressions.
     FloatContainer,
+    /// An ordinary object whose fields all come from XML expressions.
+    XmlFields,
 }
 
 /// How a semi-structured value is held in the conversion target.

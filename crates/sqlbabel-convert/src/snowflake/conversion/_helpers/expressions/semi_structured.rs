@@ -285,7 +285,7 @@ pub(crate) fn variant_inspect(
                 Some(LeafKind::Date) => Some("DATE"),
                 Some(LeafKind::Timestamp) => Some("TIMESTAMP_NTZ"),
                 Some(LeafKind::TimestampLocal) => Some("TIMESTAMP_LTZ"),
-                Some(LeafKind::FloatContainer) | None => None,
+                Some(LeafKind::FloatContainer | LeafKind::XmlFields) | None => None,
             };
             if !held && let Some(name) = typed_name {
                 let kind = json_type_name(&base.sql, false, log);
@@ -520,11 +520,13 @@ fn located(
 fn extracted(base: &Emitted, sql: String) -> Emitted {
     match base.is_variant_held() {
         true => Emitted::variant_held(sql, VariantRoot::Element),
-        false if base.held == Holding::Xml => Emitted {
-            held: Holding::Xml,
-            untainted: true,
-            ..semi_structured(sql)
-        },
+        false if base.held == Holding::Xml || base.leaf_kind == Some(LeafKind::XmlFields) => {
+            Emitted {
+                held: Holding::Xml,
+                untainted: true,
+                ..semi_structured(sql)
+            }
+        }
         false => Emitted {
             leaf_kind: base.leaf_kind,
             ..semi_structured(sql)
