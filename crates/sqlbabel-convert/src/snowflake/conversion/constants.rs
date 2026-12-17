@@ -326,8 +326,16 @@ pub const INTERVAL_DATE_UNITS: &[&str] = &["DAY"];
 pub const TIMESTAMP_TIME_RULE: &str = "rule.timestamp_time";
 /// TO_TIME and TRY_TO_TIME of text.
 pub const TEXT_TO_TIME_RULE: &str = "rule.text_to_time";
-/// DATE_FROM_PARTS and TIMESTAMP_NTZ_FROM_PARTS.
+/// Date, time and timestamp constructors.
 pub const FROM_PARTS: &str = "rule.from_parts";
+pub(crate) const FROM_PARTS_CONSTRUCTS: &[&str] = &[
+    "fn:DATE_FROM_PARTS",
+    "fn:TIME_FROM_PARTS",
+    "fn:TIMESTAMP_FROM_PARTS",
+    "fn:TIMESTAMP_LTZ_FROM_PARTS",
+    "fn:TIMESTAMP_NTZ_FROM_PARTS",
+    "fn:TIMESTAMP_TZ_FROM_PARTS",
+];
 /// Named aggregates.
 pub const NAMED_AGGREGATES: &str = "rule.named_aggregates";
 /// MAX_BY and MIN_BY.

@@ -1839,8 +1839,9 @@ fn clock_nanos(
     ))
 }
 
-/// TIMESTAMP_NTZ_FROM_PARTS(date, time), or six or seven numbers with overflowing parts carried.
+/// Carry overflowing parts before applying the UTC session zone to whole-second LTZ and TZ calls.
 pub(crate) fn timestamp_from_parts_call(
+    name: &str,
     arguments: &[Value],
     construct: &Construct,
     site: Site<'_>,
@@ -1848,12 +1849,21 @@ pub(crate) fn timestamp_from_parts_call(
     let _rule = site.context.log.rule(FROM_PARTS);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let log = site.context.log;
-    let data_type = SnowflakeType::TimestampNtz {
-        precision: NANOSECOND_DIGITS,
+    let precision = NANOSECOND_DIGITS;
+    let data_type = match name {
+        "TIMESTAMP_LTZ_FROM_PARTS" => SnowflakeType::TimestampLtz { precision },
+        "TIMESTAMP_TZ_FROM_PARTS" => SnowflakeType::TimestampTz { precision },
+        _ => SnowflakeType::TimestampNtz { precision },
     };
-    diverge(site.context, TIMESTAMP_RANGE, construct)?;
+    let zoned = !matches!(data_type, SnowflakeType::TimestampNtz { .. });
+    if zoned && !matches!(arguments, [_, _, _, _, _, _]) {
+        return Err(refuse(format!(
+            "{name} requires six numeric parts for UTC conversion"
+        )));
+    }
     let sql = match arguments {
         [date, time] => {
+            diverge(site.context, TIMESTAMP_RANGE, construct)?;
             let date = convert_expression(date, site)?;
             let time = convert_expression(time, site)?;
             if !matches!(date.data_type, SnowflakeType::Date | SnowflakeType::Null)
@@ -1863,7 +1873,7 @@ pub(crate) fn timestamp_from_parts_call(
                 )
             {
                 return Err(refuse(format!(
-                    "TIMESTAMP_NTZ_FROM_PARTS of {} and {}",
+                    "{name} of {} and {}",
                     date.data_type, time.data_type
                 )));
             }
@@ -1878,15 +1888,25 @@ pub(crate) fn timestamp_from_parts_call(
                 ),
                 log,
             );
-            let nanos = format!("({})::BIGINT", clock_nanos(clock, construct, site)?);
-            timestamp_from_parts(&date, &nanos, log)
+            let nanos = clock_nanos(clock, construct, site)?;
+            if zoned {
+                format!("({date} + to_microseconds((({nanos}) // 1000)::BIGINT))")
+            } else {
+                diverge(site.context, TIMESTAMP_RANGE, construct)?;
+                timestamp_from_parts(&date, &format!("({nanos})::BIGINT"), log)
+            }
         }
         _ => {
-            return Err(refuse(
-                "TIMESTAMP_NTZ_FROM_PARTS with these arguments".to_owned(),
-            ));
+            return Err(refuse(format!("{name} with these arguments")));
         }
     };
+    if zoned {
+        diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
+        return Ok(Emitted {
+            utc_offset: true,
+            ..Emitted::new(utc_zoned(&sql, log), data_type)
+        });
+    }
     Ok(Emitted::new(sql, data_type))
 }
 
