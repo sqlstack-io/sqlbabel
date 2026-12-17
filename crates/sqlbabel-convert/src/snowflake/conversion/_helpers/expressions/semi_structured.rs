@@ -281,12 +281,13 @@ pub(crate) fn variant_inspect(
                 .typed
                 .inspect((base.data_type, base.untainted), construct);
             let typed = allows(site.context, VARIANT_TYPED_VALUES, construct);
-            if !held && let Some(kind) = base.leaf_kind {
-                let name = match kind {
-                    LeafKind::Date => "DATE",
-                    LeafKind::Timestamp => "TIMESTAMP_NTZ",
-                    LeafKind::TimestampLocal => "TIMESTAMP_LTZ",
-                };
+            let typed_name = match base.leaf_kind {
+                Some(LeafKind::Date) => Some("DATE"),
+                Some(LeafKind::Timestamp) => Some("TIMESTAMP_NTZ"),
+                Some(LeafKind::TimestampLocal) => Some("TIMESTAMP_LTZ"),
+                Some(LeafKind::FloatContainer | LeafKind::XmlFields) | None => None,
+            };
+            if !held && let Some(name) = typed_name {
                 let kind = json_type_name(&base.sql, false, log);
                 return Ok(Emitted::new(
                     format!("replace({kind}, 'VARCHAR', '{name}')"),
@@ -519,11 +520,13 @@ fn located(
 fn extracted(base: &Emitted, sql: String) -> Emitted {
     match base.is_variant_held() {
         true => Emitted::variant_held(sql, VariantRoot::Element),
-        false if base.held == Holding::Xml => Emitted {
-            held: Holding::Xml,
-            untainted: true,
-            ..semi_structured(sql)
-        },
+        false if base.held == Holding::Xml || base.leaf_kind == Some(LeafKind::XmlFields) => {
+            Emitted {
+                held: Holding::Xml,
+                untainted: true,
+                ..semi_structured(sql)
+            }
+        }
         false => Emitted {
             leaf_kind: base.leaf_kind,
             ..semi_structured(sql)

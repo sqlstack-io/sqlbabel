@@ -40,7 +40,7 @@ pub(crate) struct Emitted {
     pub(crate) zone: Option<String>,
     /// For VARIANT values: how DuckDB holds them.
     pub(crate) held: Holding,
-    /// For VARIANT-held values: what their root is known to be.
+    /// The known root of a semi-structured value, independent of its storage.
     pub(crate) root: VariantRoot,
     /// Whether the value is proven to hold no typed leaf: built without one, reading only such values.
     pub(crate) untainted: bool,
@@ -58,9 +58,11 @@ pub(crate) struct Emitted {
     pub(crate) varchar_name: Option<String>,
 }
 
-/// What a VARIANT-held value's root is known to be, which decides how it is written as text.
+/// The root type used for formatting and ordering a VARIANT.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum VariantRoot {
+    /// A direct DATE conversion, not a container that may include dates.
+    Date,
     /// An object or an array.
     Container,
     /// A FLOAT, whose text Snowflake writes differently when it folds a constant.

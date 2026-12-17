@@ -521,7 +521,7 @@ pub const XML_SPEC: crate::snowflake::conversion::models::RuleSpec =
     crate::snowflake::conversion::models::RuleSpec {
         id: XML_RULE,
         constructs: &["fn:CHECK_XML", "fn:PARSE_XML", "fn:XMLGET"],
-        conditions: "Python runtime. An XML document in text, with optional auto-conversion disabled, or a child element by tag and zero-based instance. Document type declarations are unsupported.",
+        conditions: "Python runtime. An XML document in text, with optional auto-conversion disabled, or a child element by tag and zero-based instance. A direct colon path, GET with a literal key or GET_PATH with a single plain key retains the XML type of a field in an object constructed solely from XML values. GET_IGNORE_CASE does not retain it. Document type declarations are unsupported.",
         failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
             kind: sqlbabel_diagnostics::failures::models::ErrorKind::XmlParse,
             snowflake: &[sqlbabel_diagnostics::failures::constants::XML_NOT_PARSED],

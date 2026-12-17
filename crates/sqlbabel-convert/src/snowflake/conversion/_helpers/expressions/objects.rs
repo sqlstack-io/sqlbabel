@@ -14,6 +14,7 @@ use sqlbabel_blocks::variants::main::json_typed_text::json_typed_text;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::schemas::models::{Holding, LeafKind};
 use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
@@ -31,7 +32,7 @@ use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
     node_construct, node_kind, payload_object, require_understood,
 };
-use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
+use crate::snowflake::conversion::_helpers::support::typed_leaves::container_kind;
 use crate::snowflake::conversion::constants::{
     KEEP_NULL_CONSTRUCTOR, MICROSECOND_DIGITS, MILLISECOND_DIGITS, OBJECT_CONSTANT_KIND,
     OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_DELETE_RULE, OBJECT_INSERT_RULE,
@@ -188,7 +189,11 @@ fn constructed(
     construct: &Construct,
     context: &Context<'_>,
 ) -> Result<Emitted, Refusal> {
-    let leaf_kind = built_kind(&values);
+    let leaf_kind = if !values.is_empty() && values.iter().all(|value| value.held == Holding::Xml) {
+        Some(LeafKind::XmlFields)
+    } else {
+        container_kind(&values)
+    };
     let (values, held) = leaves(values, construct, context)?;
     let pairs: Vec<(String, String)> = keys.into_iter().zip(values).collect();
     Ok(Emitted {

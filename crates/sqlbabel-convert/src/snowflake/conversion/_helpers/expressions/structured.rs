@@ -25,7 +25,7 @@ use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_STRING, integer_literal, node_construct, unexpected_fields,
 };
-use crate::snowflake::conversion::constants::STRUCTURED_READ;
+use crate::snowflake::conversion::constants::{ARRAY_CONSTRUCT_NAME, STRUCTURED_READ};
 
 /// The operation that consumes the cast before its element type can be lost.
 pub(crate) enum Read<'a> {
@@ -39,7 +39,7 @@ pub(crate) enum Read<'a> {
     ArrayText,
 }
 
-/// Match only direct casts from the built-in PARSE_JSON, so its parser and policy checks still run.
+/// Direct casts from supported built-ins retain the source expression's own policy checks.
 pub(crate) fn read(
     node: &Value,
     consumer: Read<'_>,
@@ -53,9 +53,29 @@ pub(crate) fn read(
         }
         (input, target) = plain_cast(input)?;
     }
-    let [_] = builtin(input, "PARSE_JSON", site)? else {
+    if let Some(items) = builtin(input, ARRAY_CONSTRUCT_NAME, site) {
+        let "array" = target.get("data_type")?.as_str()? else {
+            return None;
+        };
+        let Read::Index(index) = consumer else {
+            return None;
+        };
+        let Ok(position) = usize::try_from(integer_literal(index)?) else {
+            return None;
+        };
+        if position >= items.len()
+            || leaf(target.get("element_type")?)? != SnowflakeType::Varchar
+            || !items.iter().all(|item| {
+                item.pointer("/literal/literal_type")
+                    .and_then(Value::as_str)
+                    == Some(LITERAL_STRING)
+            })
+        {
+            return None;
+        }
+    } else if !matches!(builtin(input, "PARSE_JSON", site)?, [_]) {
         return None;
-    };
+    }
     let log = site.context.log;
     let (kind, result) = match target.get("data_type")?.as_str()? {
         "array" => ("ARRAY", array(target.get("element_type")?, consumer, log)?),

@@ -211,8 +211,8 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 **Rounding a FLOAT to a NUMBER works only for some scales and sizes.** Allowed by default.
 
 - **What differs:** Snowflake rounds a FLOAT's exact double value half away from zero when it becomes a NUMBER. This has been checked only for scales 2, 6 and 8, with up to ten digits once scaled.
-- **Fine when:** A NUMBER of scale 2, 6 or 8, with up to ten digits once scaled.
-- **Wrong when:** A value with more significant digits.
+- **Fine when:** A NUMBER of scale 2, 6 or 8, or an exact value at scale 9, with up to ten digits once scaled.
+- **Wrong when:** A value requiring rounding at scale 9 or more significant digits.
 
 ### Text
 

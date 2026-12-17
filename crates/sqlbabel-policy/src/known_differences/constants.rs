@@ -611,12 +611,12 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                   ten digits once scaled.",
         details: Some(
             "Snowflake rounds the exact double even where the shortest decimal reading \
-                       would round the other way. Other scales are refused, and a value with more \
+                       would round the other way. Scale 9 requires an exact value. A value with more \
                        significant digits, where Snowflake may round a shorter decimal reading \
                        instead, raises an error.",
         ),
-        fine_when: "A NUMBER of scale 2, 6 or 8, with up to ten digits once scaled.",
-        wrong_when: "A value with more significant digits: DuckDB raises an error where Snowflake \
+        fine_when: "A NUMBER of scale 2, 6 or 8, or an exact value at scale 9, with up to ten digits once scaled.",
+        wrong_when: "A value requiring rounding at scale 9 or more significant digits: DuckDB raises an error where Snowflake \
                      returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },

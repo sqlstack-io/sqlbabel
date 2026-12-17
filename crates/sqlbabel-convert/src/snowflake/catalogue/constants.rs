@@ -77,7 +77,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DISTINCT,
         constructs: &["node:select"],
-        conditions: "DISTINCT over the converted columns; a JSON-held VARIANT column is compared as variant_equality_by_text compares it, and one built from a FLOAT refuses.",
+        conditions: "DISTINCT over the converted columns; a JSON-held VARIANT column is compared as variant_equality_by_text compares it. ARRAY_CONSTRUCT, OBJECT_CONSTRUCT and OBJECT_CONSTRUCT_KEEP_NULL with only FLOAT values compare as native VARIANT values. Other FLOAT-built values refuse.",
         failures: &[],
     },
     RuleSpec {
@@ -527,7 +527,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_NUMERIC,
         constructs: &["node:cast"],
-        conditions: "NUMBER to NUMBER or FLOAT; FLOAT to NUMBER of scale 0, or of scale 2, 6 or 8 rounded half away from zero from the double's exact binary value, as recorded, NaN and infinities raising 100046 and more than ten digits once scaled raising float_decimal_digits; not TRY_CAST.",
+        conditions: "NUMBER to NUMBER or FLOAT; FLOAT to NUMBER of scale 0, or of scale 2, 3, 4, 5, 6, 8 or 10 rounded half away from zero from the double's exact binary value, as recorded, NaN and infinities raising 100046 and more than ten digits once scaled raising float_decimal_digits. Scale 9 requires an exact value with no rounding and the same ten-digit limit; not TRY_CAST.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -636,7 +636,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: PARSE_JSON_RULE,
         constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON"],
-        conditions: "One VARCHAR argument. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON reads simple single-quoted strings as text and TRY_PARSE_JSON of malformed tokens such as bad text, truex, 123abc, 2025-01-01, {a:}, undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
+        conditions: "One VARCHAR argument. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON reads a single unquoted identifier key with an integer of up to 18 digits, reads simple single-quoted strings as text and TRY_PARSE_JSON of malformed tokens such as bad text, truex, 123abc, 2025-01-01, {a:}, undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
         failures: &[FailureMode {
             kind: ErrorKind::JsonParse,
             snowflake: &[JSON_NOT_PARSED],
@@ -863,7 +863,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: STRUCTURED_READ,
         constructs: crate::snowflake::conversion::constants::STRUCTURED_CONSTRUCTS,
-        conditions: "Direct reads of PARSE_JSON cast to structured ARRAY, MAP or OBJECT with VARCHAR or NUMBER(38,0) leaves. A literal key or index returns a typed scalar, JSON null becomes SQL NULL and size counts null elements. All values must fit the cast, including unselected fields. ARRAY(VARCHAR) through ARRAY to VARCHAR writes undefined for SQL NULL. Unverified number spellings raise json_fidelity. Structured results cannot cross a projection.",
+        conditions: "Direct reads of PARSE_JSON cast to structured ARRAY, MAP or OBJECT with VARCHAR or NUMBER(38,0) leaves. ARRAY_CONSTRUCT of string literals cast to ARRAY(VARCHAR) also supports an in-range literal index. A literal key or index returns a typed scalar, JSON null becomes SQL NULL and size counts null elements. All values must fit the cast, including unselected fields. ARRAY(VARCHAR) through ARRAY to VARCHAR writes undefined for SQL NULL. Unverified number spellings raise json_fidelity. Structured results cannot cross a projection.",
         failures: STRUCTURED_FAILURES,
     },
     RuleSpec {
@@ -902,7 +902,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: HASH_RULE,
         constructs: &["fn:HASH"],
-        conditions: "One or more VARCHAR, integer NUMBER, BOOLEAN, DATE or VARIANT values, or NULL, relying on the known divergence hash: a signed 64-bit NUMBER(19,0) that is deterministic and equal for equal arguments in the same order within one run, never Snowflake's value. Integer NUMBERs hash by value whatever their precision; a VARIANT hashes by its JSON text with keys in byte order at every depth (json_fidelity). NUMBERs with a scale, FLOAT and timestamps are refused.",
+        conditions: "One or more VARCHAR, integer NUMBER, BOOLEAN, DATE or VARIANT values, or NULL, relying on the known divergence hash: a signed 64-bit NUMBER(19,0) that is deterministic and equal for equal arguments in the same order within one run, never Snowflake's value. Integer NUMBERs hash by value whatever their precision; a VARIANT hashes by its JSON text with keys in byte order at every depth (json_fidelity). HASH accepts FLOAT, sharing integer keys with equal whole values. NUMBERs with a scale and timestamps are refused.",
         failures: &[],
     },
     RuleSpec {
@@ -980,7 +980,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEXT_REPEAT,
         constructs: &["fn:REPEAT"],
-        conditions: "REPEAT of VARCHAR by a whole NUMBER: the text that many times, empty for zero or a negative count, NULL when either is NULL.",
+        conditions: "REPEAT of VARCHAR by a whole NUMBER, including an integer literal cast to a scaled NUMBER: the text that many times, empty for zero or a negative count, NULL when either is NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -1369,7 +1369,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEXT_REPLACE,
         constructs: &["fn:REPLACE", "fn:SPLIT_PART"],
-        conditions: "VARCHAR operands. REPLACE without a replacement removes matches, and an empty search changes nothing. SPLIT_PART takes a literal or column delimiter; an empty column delimiter gives the whole text for parts 0, 1 and -1 and empty text for other parts, an empty literal delimiter converts only with part 1, giving the whole text, and a NULL delimiter gives NULL; part 0 counts as 1, negative parts count from the end, and a part past the end is empty.",
+        conditions: "VARCHAR operands. REPLACE also accepts a FLOAT subject using its VARCHAR spelling. REPLACE without a replacement removes matches, and an empty search changes nothing. SPLIT_PART takes a literal or column delimiter; an empty column delimiter gives the whole text for parts 0, 1 and -1 and empty text for other parts, an empty literal delimiter converts only with part 1, giving the whole text, and a NULL delimiter gives NULL; part 0 counts as 1, negative parts count from the end, and a part past the end is empty.",
         failures: &[],
     },
     RuleSpec {
@@ -1416,7 +1416,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_ORDER_KEY,
         constructs: &["node:ordered", "fn:MIN_BY", "fn:MAX_BY"],
-        conditions: "A JSON-held VARIANT as a sort key in ARRAY_SORT's order of kinds: booleans (false first), numbers by value (whole numbers exactly), strings by bytes, then JSON null, SQL NULL placed as for other keys, as recorded. Objects, arrays and fractional numbers beyond 2^53 raise array_sort_order.",
+        conditions: "A DATE converted directly to VARIANT sorts as a DATE. Other JSON-held VARIANT keys use ARRAY_SORT's order of kinds: booleans (false first), numbers by value (whole numbers exactly), strings by bytes, then JSON null, SQL NULL placed as for other keys, as recorded. Objects, arrays and fractional numbers beyond 2^53 raise array_sort_order.",
         failures: &[],
     },
     RuleSpec {
