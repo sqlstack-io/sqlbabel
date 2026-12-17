@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.97.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.96.0...v0.97.0) (2026-12-16)
+
+
+### Features
+
+* **snowflake:** translate typed maps, variant values and planar geometry and verify table changes ([#775](https://github.com/sqlstack-io/sqlbabel/issues/775)) ([0288f36](https://github.com/sqlstack-io/sqlbabel/commit/0288f36f13cf704803a7d3dc23a99c150be8b008))
+
 ## [0.96.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.95.0...v0.96.0) (2026-12-16)
 
 
