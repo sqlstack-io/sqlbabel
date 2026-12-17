@@ -48,7 +48,7 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::{
     convert_expression, convert_held,
 };
 use crate::snowflake::conversion::_helpers::expressions::semi_structured::{
-    held_cast, variant_cast, variant_null,
+    held_cast, rendered_json, variant_cast, variant_null,
 };
 use crate::snowflake::conversion::_helpers::expressions::temporal::{
     is_temporal, literal_date, proven_time_text, temporal_cast, time_submicro, timestamp_literal,
@@ -819,7 +819,7 @@ pub(crate) fn to_varchar_call(
         let _rule = site.context.log.rule(VARIANT_TO_VARCHAR);
         diverge(site.context, JSON_FIDELITY, construct)?;
         return Ok(Emitted::new(
-            json_text(&operand.sql, site.context.log),
+            json_text(&rendered_json(&operand, site.context.log), site.context.log),
             SnowflakeType::Varchar,
         ));
     }

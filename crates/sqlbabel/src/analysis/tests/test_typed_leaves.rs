@@ -8,6 +8,23 @@ fn given_typed_leaves_when_compared_then_direct_boxes_keep_their_types_and_ambig
 {
     let test_cases = [
         FirstValueTestCase {
+            description: "the last nanosecond before epoch displays on the previous day",
+            sql: "SELECT TO_VARCHAR(TO_VARIANT('1969-12-31 23:59:59.999999999'::TIMESTAMP_NTZ)) AS t",
+            expected_outcome: Ok("1969-12-31 23:59:59.999"),
+        },
+        FirstValueTestCase {
+            description: "reading the timestamp back preserves the last nanosecond",
+            sql: "SELECT TO_VARIANT('2024-01-01 10:00:00.123456789'::TIMESTAMP_NTZ)::TIMESTAMP_NTZ \
+                  = '2024-01-01 10:00:00.123456789'::TIMESTAMP_NTZ AS e",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a scalar and a box compare before millisecond formatting",
+            sql: "SELECT '2024-01-01 10:00:00.123456788'::TIMESTAMP_NTZ \
+                  <> TO_VARIANT('2024-01-01 10:00:00.123456789'::TIMESTAMP_NTZ) AS e",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "a boxed DATE differs from boxed text",
             sql: "SELECT TO_VARIANT('2024-01-01'::DATE) = TO_VARIANT('2024-01-01') AS e",
             expected_outcome: Ok("false"),

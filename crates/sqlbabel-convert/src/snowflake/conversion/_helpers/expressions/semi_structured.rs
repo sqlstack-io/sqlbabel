@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::INLINE_ARGUMENT_LIMIT;
+use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::varchar_length_check::varchar_length_check;
 use sqlbabel_blocks::floats::constants::FLOAT_TEXT;
 use sqlbabel_blocks::held::main::double_written::double_written;
@@ -21,9 +22,10 @@ use sqlbabel_blocks::semi_structured::main::json_scalar::json_scalar;
 use sqlbabel_blocks::semi_structured::main::json_serialized::json_serialized;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
 use sqlbabel_blocks::semi_structured::main::json_zoned_wall::json_zoned_wall;
-use sqlbabel_blocks::semi_structured::models::{JsonCheck, PathStep};
+use sqlbabel_blocks::semi_structured::models::{JsonCheck, PathStep, TypedSource};
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::variants::main::json_type_name::json_type_name;
+use sqlbabel_blocks::variants::main::json_typed_text::json_typed_text;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -362,10 +364,18 @@ pub(crate) fn variant_inspect(
                 }
                 true if base.root == VariantRoot::Double => double_written(&base.sql, log),
                 true => variant_written(&base.sql, log),
-                false => json_serialized(&base.sql, log),
+                false => json_serialized(&rendered_json(&base, log), log),
             };
             Ok(Emitted::new(sql, SnowflakeType::Varchar))
         }
+    }
+}
+
+/// Only a terminal text read may drop submillisecond digits from a boxed timestamp.
+pub(crate) fn rendered_json(operand: &Emitted, log: &ProvenanceLog) -> String {
+    match (&operand.temporal_scalar, operand.leaf_kind) {
+        (Some(sql), Some(LeafKind::Timestamp)) => json_typed_text(sql, TypedSource::Millis, log),
+        _ => operand.sql.clone(),
     }
 }
 
@@ -386,6 +396,23 @@ pub(crate) fn variant_cast(
     diverge(context, JSON_FIDELITY, construct).map_err(|refusal| refusal.reason)?;
     if matches!(target.data_type, SnowflakeType::TimestampNtz { .. }) {
         diverge(context, TIMESTAMP_RANGE, construct).map_err(|refusal| refusal.reason)?;
+        if operand.leaf_kind == Some(LeafKind::Timestamp)
+            && let Some(sql) = &operand.temporal_scalar
+        {
+            match target.data_type {
+                SnowflakeType::TimestampNtz { precision: 9 } => {
+                    return cast(sql, target.data_type, context.log);
+                }
+                SnowflakeType::TimestampNtz { precision: 0 } => {
+                    return cast(
+                        &format!("strftime({sql}, '%Y-%m-%d %H:%M:%S')"),
+                        target.data_type,
+                        context.log,
+                    );
+                }
+                _ => (),
+            }
+        }
     }
     match (target.data_type, target.max_length) {
         (SnowflakeType::TimestampTz { precision: 9 }, _) => {
@@ -401,7 +428,7 @@ pub(crate) fn variant_cast(
             )
         }
         (SnowflakeType::Varchar, max_length) => {
-            let mut text = json_text(&operand.sql, context.log);
+            let mut text = json_text(&rendered_json(operand, context.log), context.log);
             if operand.held == Holding::Xml {
                 let name = crate::snowflake::conversion::constants::XML_TEXT;
                 super::xml::xml_handler(name, construct, context).map_err(|e| e.reason)?;

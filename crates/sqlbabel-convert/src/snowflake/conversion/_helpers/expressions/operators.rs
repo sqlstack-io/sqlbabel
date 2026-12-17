@@ -23,6 +23,7 @@ use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::schemas::models::LeafKind;
 use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::main::comparison::comparison;
 use sqlbabel_semantics::snowflake::typing::main::numeric_add_subtract::numeric_add_subtract;
@@ -615,6 +616,28 @@ fn variant_equality(
         "neq" => "NOT ",
         _ => "",
     };
+    if let Some(boxed) = &variant.temporal_scalar {
+        let scalar = match (variant.leaf_kind, other.data_type) {
+            (Some(LeafKind::Date), SnowflakeType::Date)
+            | (Some(LeafKind::Timestamp), SnowflakeType::TimestampNtz { .. }) => {
+                Some(other.sql.clone())
+            }
+            (Some(LeafKind::TimestampLocal), SnowflakeType::TimestampLtz { .. }) => Some(
+                other
+                    .temporal_scalar
+                    .clone()
+                    .unwrap_or_else(|| utc_wall_time(&other.sql, context.log)),
+            ),
+            _ => None,
+        };
+        if let Some(scalar) = scalar {
+            let _rule = context.log.rule(VARIANT_EQUALITY);
+            return Ok(Some(Emitted::new(
+                format!("({negation}({boxed} = {scalar}))"),
+                SnowflakeType::Boolean,
+            )));
+        }
+    }
     let direct = match (&variant.temporal_scalar, &other.temporal_scalar) {
         _ if (!variant.untainted || !other.untainted)
             && variant.array_keys.is_some()
