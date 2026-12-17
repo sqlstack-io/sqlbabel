@@ -559,6 +559,24 @@ pub(crate) fn compile_error_judgement_for(
     )
 }
 
+pub(crate) fn parameter_rejection_for(
+    dialect: EvidenceDialect,
+    declared: bool,
+    state: &str,
+    errno: i64,
+    message: &str,
+) -> bool {
+    let mut case = compile_error_case(declared, false);
+    case.source_dialect = dialect;
+    let recorded = RecordedFailure {
+        environment: None,
+        errno: Some(errno),
+        sqlstate: Some(state.to_owned()),
+        message: Some(message.to_owned()),
+    };
+    rejected_at_compile_time(&case, Some(&recorded), &[])
+}
+
 /// Whether a refusal for `reason` matches a declared compile error recorded with `message` and no SQLSTATE.
 pub(crate) fn unclassed_rejection_for(
     dialect: EvidenceDialect,
