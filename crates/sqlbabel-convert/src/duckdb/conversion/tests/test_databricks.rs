@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a zoned instant needs a local timestamp before extracting its time",
+            query: "SELECT now()::TIMESTAMP::TIME = localtime AS r",
+            expected_sql: "SELECT (PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L) = PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a zoned time can drop its offset directly in UTC",
+            query: "SELECT get_current_time()::TIME = localtime AS r",
+            expected_sql: "SELECT (PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L) = PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L)) AS `r`",
+        },
+        ConvertTestCase {
             description: "a column shadows a clock keyword regardless of case",
             query: "WITH t AS (SELECT 3 AS localtime) SELECT LOCALTIME = 4 AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `localtime`) SELECT (`localtime` = CAST('4' AS INT)) AS `r` FROM `t`",
@@ -250,6 +260,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "DuckDB cannot cast a zoned timestamp directly to time",
+            query: "SELECT now()::TIME = localtime AS r",
+            expected_reason: "no Databricks rule for these arguments to now",
+        },
         RefuseTestCase {
             description: "a subquery cannot read an unrelated table",
             query: "WITH t AS (SELECT 1 AS n) SELECT EXISTS (SELECT 1 FROM orders) AS r FROM t",

@@ -98,7 +98,7 @@ fn clock(node: &Value, input: &DatabricksInput) -> Option<DuckdbType> {
             }
         }
         return match (clock(value, input)?, target) {
-            (TimestampTz | Timestamp, Date | Time | Timestamp) => Some(target),
+            (TimestampTz | Timestamp, Date | Timestamp) | (Timestamp, Time) => Some(target),
             _ => None,
         };
     }
