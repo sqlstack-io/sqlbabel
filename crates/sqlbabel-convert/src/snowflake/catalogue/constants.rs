@@ -1328,7 +1328,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: crate::snowflake::conversion::constants::MATCH_RUNS,
         constructs: &["node:match_recognize"],
-        conditions: "MATCH_RECOGNIZE with one row per match and a single greedy symbol repeated one or more times or with positive bounds, skipping past each match. DEFINE compares a NUMBER with LAG of the same column using > or <. Simple partition and order columns, with ties in the order raising an error. Measures are MATCH_NUMBER(), FIRST or LAST of a column, and COUNT(*).",
+        conditions: "MATCH_RECOGNIZE skips past each greedy run. DEFINE compares a NUMBER with LAG of the same column using > or <. Simple partition and order columns, with ties raising an error. A + run may start with one unconditional symbol. One row per match also supports positive bounds without a prefix, with MATCH_NUMBER(), FIRST, LAST and COUNT(*). All rows per match supports MATCH_NUMBER(), CLASSIFIER(), MATCH_SEQUENCE_NUMBER(), PREV of a column and running or final NUMBER sums. Unmatched rows have NULL measures. A single * run supports match numbers and classifiers, counting even omitted empty matches.",
         failures: &[],
     },
     RuleSpec {

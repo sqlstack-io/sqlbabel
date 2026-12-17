@@ -10,6 +10,31 @@ fn given_greedy_runs_when_a_tail_is_short_then_only_complete_matches_are_numbere
         ONE ROW PER MATCH PATTERN (rise{2,3}) DEFINE rise AS qty > LAG(qty)) ORDER BY mn DESC";
     let test_cases = [
         BuiltFirstValueTestCase {
+            description: "omitted empty matches still consume a number",
+            sql: query
+                .replace("mn, lo, hi", "mn")
+                .replace(", FIRST(id) AS lo, LAST(id) AS hi", "")
+                .replace(
+                    "ONE ROW PER MATCH PATTERN (rise{2,3})",
+                    "ALL ROWS PER MATCH OMIT EMPTY MATCHES PATTERN (rise*)",
+                ),
+            expected_outcome: Ok("4"),
+        },
+        BuiltFirstValueTestCase {
+            description: "the unconditional prefix starts the next run at its local minimum",
+            sql: query
+                .replace("mn, lo, hi", "lo")
+                .replace("rise{2,3}", "base rise+"),
+            expected_outcome: Ok("6"),
+        },
+        BuiltFirstValueTestCase {
+            description: "a conditional prefix cannot be assumed true",
+            sql: query
+                .replace("rise{2,3}", "base rise+")
+                .replace("DEFINE rise", "DEFINE base AS FALSE, rise"),
+            expected_outcome: Err("one greedy row pattern"),
+        },
+        BuiltFirstValueTestCase {
             description: "the short tail does not consume a number",
             sql: query.to_owned(),
             expected_outcome: Ok("2"),

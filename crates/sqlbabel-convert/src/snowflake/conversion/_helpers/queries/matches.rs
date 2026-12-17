@@ -1,7 +1,8 @@
-//! Single-symbol MATCH_RECOGNIZE runs, skipping past the last matched row.
+//! Greedy MATCH_RECOGNIZE runs, skipping past the last matched row.
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
+use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::{ColumnSpec, ScopeRelation};
 
@@ -44,13 +45,22 @@ fn bounds(pattern: &Value) -> Option<(u64, Option<u64>)> {
 
 fn comparison<'a>(
     clause: &Payload,
-    pattern: &Value,
+    symbol: &str,
+    prefix: Option<&str>,
     input: &'a ScopeRelation,
 ) -> Option<(&'a str, &'static str)> {
-    let [definition] = list(clause, "define") else {
-        return None;
+    let unconditional = |d: &Value| {
+        prefix.is_some()
+            && identifier_name(&d[0]).as_deref() == prefix
+            && d[1]["boolean"]["value"] == true
     };
-    if identifier_name(&definition[0])? != identifier_name(&pattern["this"]["Symbol"])? {
+    let definition = match list(clause, "define") {
+        [d] => d,
+        [a, b] if unconditional(a) => b,
+        [a, b] if unconditional(b) => a,
+        _ => return None,
+    };
+    if identifier_name(&definition[0])? != symbol || prefix == Some(symbol) {
         return None;
     }
     let (op, test) = node_kind(&definition[1])?;
@@ -75,18 +85,30 @@ fn comparison<'a>(
     Some((&value.name, op))
 }
 
-pub(crate) fn runs(
-    clause: &Payload,
-    (sql, input): (String, ScopeRelation),
-    context: &Context<'_>,
-) -> Option<(String, ScopeRelation)> {
-    let _rule = context.log.rule(MATCH_RUNS);
+struct Pattern {
+    all: bool,
+    empty: bool,
+    prefix: Option<String>,
+    symbol: String,
+    min: u64,
+    max: Option<u64>,
+}
+
+fn greedy(clause: &Payload, input: &ScopeRelation) -> Option<Pattern> {
+    let rows = clause.get("rows").and_then(Value::as_str);
+    let all = match rows {
+        None | Some("OneRowPerMatch") => false,
+        Some(
+            "AllRowsPerMatch"
+            | "AllRowsPerMatchWithUnmatchedRows"
+            | "AllRowsPerMatchOmitEmptyMatches"
+            | "AllRowsPerMatchShowEmptyMatches",
+        ) => true,
+        _ => return None,
+    };
     if clause
-        .get("rows")
-        .is_some_and(|v| !v.is_null() && !matches!(v.as_str(), Some("OneRowPerMatch")))
-        || clause
-            .get("after")
-            .is_some_and(|v| !v.is_null() && !matches!(v.as_str(), Some("PastLastRow")))
+        .get("after")
+        .is_some_and(|v| !v.is_null() && !matches!(v.as_str(), Some("PastLastRow")))
         || clause.get("alias").is_some_and(|v| !v.is_null())
         || input
             .columns
@@ -95,9 +117,51 @@ pub(crate) fn runs(
     {
         return None;
     }
-    let pattern = &clause.get("row_pattern")?["Quantified"];
-    let (min, max) = bounds(pattern)?;
-    let (value, op) = comparison(clause, pattern, &input)?;
+    let pattern = clause.get("row_pattern")?;
+    let (prefix, pattern) = match pattern["Sequence"].as_array().map(Vec::as_slice) {
+        Some([first, rest]) => (
+            Some(identifier_name(&first["Symbol"])?),
+            &rest["Quantified"],
+        ),
+        None => (None, &pattern["Quantified"]),
+        _ => return None,
+    };
+    let symbol = identifier_name(&pattern["this"]["Symbol"])?;
+    let empty = all
+        && prefix.is_none()
+        && matches!(pattern["quantifier"].as_str(), Some("ZeroOrMore"))
+        && pattern["reluctant"] == false;
+    let (min, max) = if empty { (0, None) } else { bounds(pattern)? };
+    if (all || prefix.is_some()) && !empty && (min, max) != (1, None) {
+        return None;
+    }
+    Some(Pattern {
+        all,
+        empty,
+        prefix,
+        symbol,
+        min,
+        max,
+    })
+}
+
+pub(crate) fn runs(
+    clause: &Payload,
+    (sql, input): (String, ScopeRelation),
+    context: &Context<'_>,
+) -> Option<(String, ScopeRelation)> {
+    let _rule = context.log.rule(MATCH_RUNS);
+    let pattern = greedy(clause, &input)?;
+    let Pattern {
+        all,
+        empty,
+        ref prefix,
+        ref symbol,
+        min,
+        max,
+    } = pattern;
+    let rows = clause.get("rows").and_then(Value::as_str);
+    let (value, op) = comparison(clause, symbol, prefix.as_deref(), &input)?;
     let quote = |name: &str| quoted_identifier(name, context.log);
     let value = quote(value);
     let mut columns: Vec<ColumnSpec> = Vec::new();
@@ -136,45 +200,23 @@ pub(crate) fn runs(
     }
     let window = format!("{partition}ORDER BY {}", order.join(", "));
     let keys = keys.join(", ");
-    let number = SnowflakeType::Number {
-        precision: 18,
-        scale: 0,
+    let ordered = format!("SELECT *, row_number() OVER ({window}) AS __mr_pos,
+        CASE WHEN count(*) OVER (PARTITION BY {keys}) > 1 THEN error('ambiguous MATCH_RECOGNIZE order')
+        ELSE ({value} {op} lag({value}) OVER ({window})) IS TRUE END AS __mr_ok FROM {sql}");
+    let by_pos = format!("{partition}ORDER BY __mr_pos");
+    let included = if prefix.is_some() {
+        format!("__mr_ok OR lead(__mr_ok, 1, false) OVER ({by_pos})")
+    } else {
+        "__mr_ok".to_owned()
     };
+    if all {
+        columns = input.columns.clone();
+        select = columns.iter().map(|c| quote(&c.name)).collect();
+    }
+    let within = format!("PARTITION BY {groups}__mr_run ORDER BY __mr_pos");
     for measure in list(clause, "measures") {
-        if !measure["window_frame"].is_null() {
-            return None;
-        }
-        let alias = &measure["this"]["alias"];
-        let name = identifier_name(&alias["alias"])?;
-        let (kind, call) = node_kind(&alias["this"])?;
-        if call["quoted"] == true
-            || call["set_quantifier"] != NO_QUANTIFIER
-            || !call["filter"].is_null()
-        {
-            return None;
-        }
-        let func = call["name"].as_str()?.to_ascii_uppercase();
-        let (expr, ty) = match (kind, func.as_str(), call["args"].as_array()?.as_slice()) {
-            ("function", "MATCH_NUMBER", []) => (
-                format!(
-                    "CAST(row_number() OVER ({partition}ORDER BY __mr_run, __mr_chunk) AS DECIMAL(18,0))"
-                ),
-                number.clone(),
-            ),
-            ("aggregate_function", "COUNT", [arg])
-                if arg.get("star")?.as_object()?.values().all(Value::is_null) =>
-            {
-                ("CAST(count(*) AS DECIMAL(18,0))".to_owned(), number.clone())
-            }
-            ("aggregate_function", "FIRST" | "LAST", [arg]) => {
-                let c = column(arg, &input)?;
-                (
-                    format!("{func}({} ORDER BY __mr_pos)", quote(&c.name)),
-                    c.data_type.clone(),
-                )
-            }
-            _ => return None,
-        };
+        let (name, expr, ty) =
+            measure_expression(measure, (&input, context), &pattern, (&within, &partition))?;
         select.push(format!("{expr} AS {}", quote(&name)));
         columns.push(ColumnSpec::new(name, ty));
     }
@@ -195,11 +237,149 @@ pub(crate) fn runs(
     );
     let select = select.join(", ");
     let alias = quote(&input.alias);
-    let sql = format!("(SELECT {select} FROM (SELECT *, {chunk} AS __mr_chunk FROM (
-        SELECT *, count(*) FILTER (WHERE __mr_ok IS NOT TRUE) OVER ({partition}ORDER BY __mr_pos) AS __mr_run FROM (
-        SELECT *, row_number() OVER ({window}) AS __mr_pos,
-        CASE WHEN count(*) OVER (PARTITION BY {keys}) > 1 THEN error('ambiguous MATCH_RECOGNIZE order')
-        ELSE {value} {op} lag({value}) OVER ({window}) END AS __mr_ok FROM {sql})) WHERE __mr_ok)
-        GROUP BY {groups}__mr_run, __mr_chunk HAVING count(*) >= {min}) AS {alias}");
+    let sql = if all {
+        let start = if prefix.is_some() {
+            "NOT __mr_ok AND __mr_in"
+        } else if empty {
+            "NOT __mr_ok OR NOT __mr_previous"
+        } else {
+            "__mr_ok AND NOT __mr_previous"
+        };
+        let filter = if rows == Some("AllRowsPerMatchWithUnmatchedRows")
+            || (empty && rows != Some("AllRowsPerMatchOmitEmptyMatches"))
+        {
+            ""
+        } else {
+            " WHERE __mr_in"
+        };
+        let boundary = if prefix.is_some() {
+            "NOT __mr_ok"
+        } else {
+            "NOT __mr_ok OR NOT __mr_previous"
+        };
+        format!("(SELECT {select} FROM (SELECT *, count(*) FILTER (WHERE {start}) OVER ({by_pos}) AS __mr_number,
+            count(*) FILTER (WHERE {boundary}) OVER ({by_pos}) AS __mr_run FROM (
+            SELECT *, {included} AS __mr_in, lag(__mr_ok,1,false) OVER ({by_pos}) AS __mr_previous FROM ({ordered}))){filter}) AS {alias}")
+    } else {
+        format!("(SELECT {select} FROM (SELECT *, {chunk} AS __mr_chunk FROM (
+        SELECT *, count(*) FILTER (WHERE NOT __mr_ok) OVER ({by_pos}) AS __mr_run, {included} AS __mr_in FROM ({ordered})) WHERE __mr_in)
+        GROUP BY {groups}__mr_run, __mr_chunk HAVING count(*) >= {min}) AS {alias}")
+    };
     Some((sql, ScopeRelation { columns, ..input }))
+}
+
+fn measure_expression(
+    measure: &Value,
+    (input, context): (&ScopeRelation, &Context<'_>),
+    pattern: &Pattern,
+    (within, partition): (&str, &str),
+) -> Option<(String, String, SnowflakeType)> {
+    let Pattern {
+        all,
+        empty,
+        ref prefix,
+        ref symbol,
+        ..
+    } = *pattern;
+    let quote = |name: &str| quoted_identifier(name, context.log);
+    let number = SnowflakeType::Number {
+        precision: 18,
+        scale: 0,
+    };
+    let alias = &measure["this"]["alias"];
+    let name = identifier_name(&alias["alias"])?;
+    let (kind, call) = node_kind(&alias["this"])?;
+    if call["quoted"] == true
+        || call["set_quantifier"] != NO_QUANTIFIER
+        || !call["filter"].is_null()
+    {
+        return None;
+    }
+    let func = call["name"].as_str()?.to_ascii_uppercase();
+    if !measure["window_frame"].is_null()
+        && !(all
+            && matches!(func.as_str(), "SUM")
+            && matches!(measure["window_frame"].as_str(), Some("Final" | "Running")))
+    {
+        return None;
+    }
+    let args = call["args"].as_array()?.as_slice();
+    let (expr, ty) = if all {
+        match (kind, func.as_str(), args) {
+            ("function", "MATCH_NUMBER", []) => {
+                ("CAST(__mr_number AS DECIMAL(18,0))".to_owned(), number)
+            }
+            ("function", "MATCH_SEQUENCE_NUMBER", []) if !empty => (
+                format!("CAST(row_number() OVER ({within}) AS DECIMAL(18,0))"),
+                number,
+            ),
+            ("function", "CLASSIFIER", []) => {
+                let label = string_literal(symbol, context.log);
+                let other = prefix
+                    .as_ref()
+                    .map_or_else(|| "NULL".to_owned(), |p| string_literal(p, context.log));
+                (
+                    format!("CASE WHEN __mr_ok THEN {label} ELSE {other} END"),
+                    SnowflakeType::Varchar,
+                )
+            }
+            ("function", "PREV", [arg]) if !empty => {
+                let c = column(arg, input)?;
+                (
+                    format!("lag({}) OVER ({within})", quote(&c.name)),
+                    c.data_type,
+                )
+            }
+            ("aggregate_function", "SUM", [arg]) if !empty => {
+                let c = column(arg, input)?;
+                let SnowflakeType::Number { scale, .. } = c.data_type else {
+                    return None;
+                };
+                let end = if matches!(measure["window_frame"].as_str(), Some("Final")) {
+                    "UNBOUNDED FOLLOWING"
+                } else {
+                    "CURRENT ROW"
+                };
+                (
+                    format!(
+                        "CAST(sum({}) OVER ({within} ROWS BETWEEN UNBOUNDED PRECEDING AND {end}) AS DECIMAL(38,{scale}))",
+                        quote(&c.name)
+                    ),
+                    SnowflakeType::Number {
+                        precision: 38,
+                        scale,
+                    },
+                )
+            }
+            _ => return None,
+        }
+    } else {
+        match (kind, func.as_str(), args) {
+            ("function", "MATCH_NUMBER", []) => (
+                format!(
+                    "CAST(row_number() OVER ({partition}ORDER BY __mr_run, __mr_chunk) AS DECIMAL(18,0))"
+                ),
+                number,
+            ),
+            ("aggregate_function", "COUNT", [arg])
+                if arg.get("star")?.as_object()?.values().all(Value::is_null) =>
+            {
+                ("CAST(count(*) AS DECIMAL(18,0))".to_owned(), number)
+            }
+            ("aggregate_function", "FIRST" | "LAST", [arg]) => {
+                let c = column(arg, input)?;
+                (
+                    format!("{func}({} ORDER BY __mr_pos)", quote(&c.name)),
+                    c.data_type,
+                )
+            }
+            _ => return None,
+        }
+    };
+    let expr = if all && !empty {
+        format!("CASE WHEN __mr_in THEN {expr} END")
+    } else {
+        expr
+    };
+    Some((name, expr, ty))
 }

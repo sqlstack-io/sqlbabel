@@ -95,7 +95,7 @@ fn tuple(
             return None;
         }
         names.push(quoted_identifier(&field.name, ctx.log));
-        types.push(field.data_type.clone());
+        types.push(field.data_type);
     }
     Some((format!("row({})", names.join(", ")), types))
 }
