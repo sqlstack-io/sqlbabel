@@ -230,6 +230,9 @@ pub(crate) fn date_part(
     let _rule = site.context.log.rule(DATE_PART_RULE);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let unit = unit_name(unit).ok_or_else(|| refuse("an unreadable date part".to_owned()))?;
+    if let Some(part) = super::intervals::span_part(value, &unit, site)? {
+        return Ok(part);
+    }
     let source = value;
     let value = match unit.as_str() {
         "HOUR" | "MINUTE" | "SECOND" | "NANOSECOND" => {

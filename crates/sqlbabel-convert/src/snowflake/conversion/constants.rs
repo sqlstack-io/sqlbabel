@@ -311,6 +311,10 @@ pub const INTERVAL_REFUSAL: &str =
 pub const INTERVAL_FIELDS: &[&str] = &["this", "unit"];
 /// The parser's kind of an interval unit written as one word, such as `DAY`.
 pub const INTERVAL_SIMPLE_UNIT: &str = "simple";
+/// The parser's kind of a range of interval fields, such as `DAY TO SECOND`.
+pub const INTERVAL_SPAN: &str = "span";
+/// The first month count requiring another year in a normalized interval.
+pub const MONTHS_PER_YEAR: u32 = 12;
 /// The most digits an interval literal's amount may have, so it fits a BIGINT unit count.
 pub const INTERVAL_MAX_DIGITS: usize = 9;
 /// The precision of a naive timestamp plus or minus an interval, whatever the timestamp's own.
