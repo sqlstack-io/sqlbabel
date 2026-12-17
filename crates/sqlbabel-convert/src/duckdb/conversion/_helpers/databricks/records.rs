@@ -100,7 +100,40 @@ fn typed_cast(
         }
         let spelling = cast_type(ty, ty)?;
         types.push(format!("`{key}`: {spelling}"));
-        if let Some((_, columns)) = existing {
+        if let Some(alias) = bare_column(source)
+            && let Some((_, texts)) = input
+                .text_values
+                .iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case(&alias))
+            && members.len() == 1
+            && !tuple
+            && ty == DuckdbType::INTEGER
+            && input
+                .columns
+                .contains(&(alias.clone(), DuckdbType::Varchar))
+        {
+            let mut sql = format!("CASE `{alias}` WHEN NULL THEN NULL");
+            for text in texts {
+                let value = text
+                    .strip_prefix(&format!("{{{key}:"))
+                    .and_then(|v| v.strip_suffix('}'))
+                    .ok_or_else(unsupported)?;
+                let n = value
+                    .trim_ascii()
+                    .parse::<i32>()
+                    .map_err(|_| unsupported())?;
+                sql.push_str(&format!(
+                    " WHEN {} THEN NAMED_STRUCT('{key}', CAST('{n}' AS INT))",
+                    string_literal(text)
+                ));
+            }
+            sql.push_str(&format!(" ELSE CAST(NULL AS STRUCT<`{key}`: INT>) END"));
+            return Ok(RecordProjection {
+                sql,
+                ty: DuckdbType::Struct,
+                fields: vec![(key, ty)],
+            });
+        } else if let Some((_, columns)) = existing {
             let (other, from) = &columns[i];
             if other != &key {
                 return Err(unsupported());

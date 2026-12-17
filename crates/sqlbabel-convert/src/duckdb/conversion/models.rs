@@ -18,6 +18,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) infinite: Vec<String>,
     /// Integer keys whose literal values prove a total order across all rows.
     pub(crate) distinct: Vec<String>,
+    /// A unique grouping key makes even an unordered collection deterministic.
+    pub(crate) singleton_groups: bool,
     /// Complete sets of non-null text literals for columns with no computed inputs.
     pub(crate) text_values: Vec<(String, Vec<String>)>,
     /// Numeric literal columns in row order, including nulls so binary calls stay aligned.

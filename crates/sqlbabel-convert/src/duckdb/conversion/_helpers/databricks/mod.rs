@@ -5,6 +5,7 @@ pub(crate) mod clocks;
 pub(crate) mod collections;
 pub(crate) mod expressions;
 pub(crate) mod functions;
+pub(crate) mod grouped;
 pub(crate) mod json;
 pub(crate) mod lambdas;
 pub(crate) mod lists;

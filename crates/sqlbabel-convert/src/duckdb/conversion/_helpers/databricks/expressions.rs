@@ -7,7 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
-use crate::duckdb::conversion::_helpers::databricks::functions::call;
+use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
@@ -200,6 +200,19 @@ pub(super) fn expression(
                 return arithmetic(kind, &left, &right, log);
             }
             let ((a, ty), (b, other)) = (left, right);
+            if matches!(kind, "concat")
+                && matches!(
+                    (ty, other),
+                    (DuckdbType::Varchar, DuckdbType::Signed { .. })
+                        | (DuckdbType::Signed { .. }, DuckdbType::Varchar)
+                )
+            {
+                let _rule = log.rule(TEXT_RULE);
+                return Ok((
+                    format!("CONCAT(CAST({a} AS STRING), CAST({b} AS STRING))"),
+                    DuckdbType::Varchar,
+                ));
+            }
             let (symbol, rule) = match (kind, ty) {
                 ("concat", DuckdbType::List(_)) if ty == other => ("||", LIST_RULE),
                 ("concat", DuckdbType::Blob | DuckdbType::Varchar) if ty == other => {
@@ -249,48 +262,68 @@ pub(super) fn expression(
                 DuckdbType::Boolean,
             ))
         }
-        _ => {
-            let operator = match kind {
-                "eq" => "=",
-                "neq" => "<>",
-                "lt" => "<",
-                "lte" => "<=",
-                "gt" => ">",
-                "gte" => ">=",
-                "null_safe_eq" | "null_safe_neq" => "<=>",
-                "and" => "AND",
-                "or" => "OR",
-                _ => return Err(refused(kind, format!("no Databricks rule for {kind}"))),
-            };
-            let logic = matches!(kind, "and" | "or");
-            let _rule = log.rule(if logic { LOGIC_RULE } else { COMPARISON_RULE });
-            let fields = understood(payload, kind, &["left", "right"])?;
-            let (left, a) = clocks::operand(field(fields, "left"), columns, log)?;
-            let (right, b) = clocks::operand(field(fields, "right"), columns, log)?;
-            if logic && (a != DuckdbType::Boolean || b != DuckdbType::Boolean) {
-                return Err(outside(
-                    kind,
-                    "logical operands must be booleans".to_owned(),
-                ));
-            }
-            match (a, b) {
-                (DuckdbType::INTEGER, DuckdbType::Double)
-                | (DuckdbType::Double, DuckdbType::INTEGER) => {}
-                (int @ DuckdbType::Signed { .. }, target @ DuckdbType::Decimal { .. })
-                | (target @ DuckdbType::Decimal { .. }, int @ DuckdbType::Signed { .. }) => {
-                    cast_type(int, target)?;
-                }
-                _ => comparable(a, b)?,
-            }
-            let sql = format!("({left} {operator} {right})");
-            let sql = if matches!(kind, "null_safe_neq") {
-                format!("(NOT {sql})")
-            } else {
-                sql
-            };
-            Ok((sql, DuckdbType::Boolean))
-        }
+        _ => predicate(kind, payload, columns, log),
     }
+}
+
+fn predicate(
+    kind: &str,
+    payload: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let emit = |node: &Value| expression(node, columns, log);
+    let operator = match kind {
+        "eq" => "=",
+        "neq" => "<>",
+        "lt" => "<",
+        "lte" => "<=",
+        "gt" => ">",
+        "gte" => ">=",
+        "null_safe_eq" | "null_safe_neq" => "<=>",
+        "and" => "AND",
+        "or" => "OR",
+        _ => return Err(refused(kind, format!("no Databricks rule for {kind}"))),
+    };
+    let logic = matches!(kind, "and" | "or");
+    let _rule = log.rule(if logic { LOGIC_RULE } else { COMPARISON_RULE });
+    let fields = understood(payload, kind, &["left", "right"])?;
+    let bound = &field(fields, "right")["literal"];
+    if let Some(call) = field(fields, "left").get("function")
+        && matches!(bound["literal_type"].as_str(), Some("number"))
+        && matches!(
+            (kind, bound["value"].as_str()),
+            ("gte", Some("0")) | ("lt", Some("1"))
+        )
+        && let (op, []) = scalar(call)?
+        && matches!(op.as_str(), "random")
+    {
+        let (right, _) = emit(field(fields, "right"))?;
+        return Ok((format!("(RAND() {operator} {right})"), DuckdbType::Boolean));
+    }
+    let (left, a) = clocks::operand(field(fields, "left"), columns, log)?;
+    let (right, b) = clocks::operand(field(fields, "right"), columns, log)?;
+    if logic && (a != DuckdbType::Boolean || b != DuckdbType::Boolean) {
+        return Err(outside(
+            kind,
+            "logical operands must be booleans".to_owned(),
+        ));
+    }
+    match (a, b) {
+        (DuckdbType::INTEGER, DuckdbType::Double) | (DuckdbType::Double, DuckdbType::INTEGER) => {}
+        (int @ DuckdbType::Signed { .. }, target @ DuckdbType::Decimal { .. })
+        | (target @ DuckdbType::Decimal { .. }, int @ DuckdbType::Signed { .. }) => {
+            cast_type(int, target)?;
+        }
+        _ => comparable(a, b)?,
+    }
+    let sql = format!("({left} {operator} {right})");
+    let sql = if matches!(kind, "null_safe_neq") {
+        format!("(NOT {sql})")
+    } else {
+        sql
+    };
+    Ok((sql, DuckdbType::Boolean))
 }
 
 fn case(
@@ -358,7 +391,8 @@ fn cast(
         }
         if source == DuckdbType::Varchar
             && let Some(text) = value["literal"]["value"].as_str()
-            && let Ok(_) = serde_json::from_str::<Value>(text)
+            && crate::duckdb::conversion::_helpers::expressions::json_literals::document(text)
+                .is_some()
         {
             return Ok((sql, target));
         }
