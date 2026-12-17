@@ -254,8 +254,15 @@ fn fixture_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, In
     }
     columns.distinct = distinct_keys(field(cte, "this"), &columns);
     for (index, (name, ty)) in columns.columns.iter().enumerate() {
-        if matches!(ty, DuckdbType::Varchar | DuckdbType::Json)
-            && let Some(values) = text_values(field(cte, "this"), index)
+        if matches!(
+            ty,
+            DuckdbType::Varchar
+                | DuckdbType::Json
+                | DuckdbType::Interval
+                | DuckdbType::Date
+                | DuckdbType::Timestamp
+                | DuckdbType::TimestampTz
+        ) && let Some(values) = text_values(field(cte, "this"), index)
         {
             columns.text_values.push((name.clone(), values));
         }

@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
+use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
@@ -101,6 +102,10 @@ pub(super) fn expression(
     let emit = |item: &Value| expression(item, columns, log);
     match kind {
         "column" => input_column(payload, columns),
+        "at_time_zone" => {
+            let fields = understood(payload, kind, &["this", "zone"])?;
+            timezone(field(fields, "zone"), field(fields, "this"), columns, log)
+        }
         "exists" | "subquery" | "all" | "any" => subquery(kind, payload, columns, log),
         "extract" => extract(payload, columns, log),
         CASE_KIND => case(payload, columns, log),

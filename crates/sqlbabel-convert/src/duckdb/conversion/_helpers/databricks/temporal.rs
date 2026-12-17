@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::buckets::{bucket, timezone};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     cast_type, column, expression, string_literal, typed_text,
 };
@@ -79,6 +80,10 @@ pub(super) fn interval_sql(span: Span) -> String {
 }
 
 pub(super) fn interval(payload: &Value) -> Result<Scalar, Refusal> {
+    Ok((interval_sql(interval_span(payload)?), DuckdbType::Interval))
+}
+
+pub(super) fn interval_span(payload: &Value) -> Result<Span, Refusal> {
     let fields = understood(payload, "interval", &["this", "unit"])?;
     let literal = understood(
         &field(fields, "this")["literal"],
@@ -102,7 +107,6 @@ pub(super) fn interval(payload: &Value) -> Result<Scalar, Refusal> {
         text = format!("{text} {word}");
     }
     interval_text(&text)
-        .map(|span| (interval_sql(span), DuckdbType::Interval))
         .ok_or_else(|| outside("interval", "unsupported interval literal".to_owned()))
 }
 
@@ -327,6 +331,8 @@ pub(super) fn temporal_call(
 ) -> Result<Option<Scalar>, Refusal> {
     let read = |node| nullable(node, input, log);
     let result = match (name, args) {
+        ("time_bucket", _) => bucket(args, input, log)?,
+        ("timezone", [zone, arg]) => return timezone(zone, arg, input, log).map(Some),
         ("strptime" | "try_strptime", [arg, pattern]) => parse_time(name, arg, pattern, input)?,
         ("make_time" | "make_date", [_, _, _])
         | ("make_timestamptz", [_, _, _, _, _, _, _])

@@ -127,6 +127,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT '[1,2]' AS `j`) SELECT CAST(CASE `j` WHEN '[1,2]' THEN 2 ELSE CAST(NULL AS DECIMAL(20,0)) END AS BIGINT) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "a shifted bucket floors a negative instant to the previous boundary",
+            query: "WITH t AS (SELECT '1969-12-31 23:59:59.5'::TIMESTAMP AS x) SELECT time_bucket(INTERVAL 15 MINUTE,x,INTERVAL 5 MINUTE) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMP_MICROS(-500000) AS TIMESTAMP_NTZ) AS `x`) SELECT CAST(TIMESTAMP_MICROS(UNIX_MICROS(CAST(`x` AS TIMESTAMP)) - PMOD(UNIX_MICROS(CAST(`x` AS TIMESTAMP)) - 300000000L, 900000000L)) AS TIMESTAMP_NTZ) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an instant becomes a local wall clock without a zone",
+            query: "WITH t AS (SELECT '1970-01-01 00:00:00+00'::TIMESTAMPTZ AS x) SELECT x AT TIME ZONE 'Asia/Kolkata' AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT TIMESTAMP_MICROS(0) AS `x`) SELECT CAST(FROM_UTC_TIMESTAMP(`x`, 'Asia/Kolkata') AS TIMESTAMP_NTZ) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the offset is subtracted before the timestamp reaches the epoch",
             query: "SELECT strptime('1970-01-01 00:00:00+0130', '%Y-%m-%d %H:%M:%S%z') AS r",
             expected_sql: "SELECT TIMESTAMP_MICROS(-5400000000) AS `r`",
@@ -559,6 +569,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "duplicate merge keys require a separate ordering rule",
             query: r#"WITH t AS (SELECT '{"v":1,"v":2}'::JSON AS j, '{}'::JSON AS p) SELECT json_merge_patch(j, p) AS r FROM t"#,
             expected_reason: "supported constant path",
+        },
+        RefuseTestCase {
+            description: "a bucket must not turn infinity into a NULL",
+            query: "WITH t AS (SELECT 'infinity'::DATE AS d) SELECT time_bucket(INTERVAL 1 MONTH, d) AS r FROM t",
+            expected_reason: "cannot represent an infinite date",
+        },
+        RefuseTestCase {
+            description: "unknown zones must not silently select UTC",
+            query: "WITH t AS (SELECT '1970-01-01 00:00:00'::TIMESTAMP AS x) SELECT timezone('Not/AZone',x) AS r FROM t",
+            expected_reason: "expected a supported zone",
         },
         RefuseTestCase {
             description: "strptime rejects invalid arguments differently from a timestamp cast",

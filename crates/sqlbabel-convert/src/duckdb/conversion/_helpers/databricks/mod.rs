@@ -1,5 +1,6 @@
 pub(crate) mod aggregates;
 pub(crate) mod arithmetic;
+pub(crate) mod buckets;
 pub(crate) mod casts;
 pub(crate) mod clocks;
 pub(crate) mod collections;
