@@ -5,6 +5,12 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "a wrapped clock prints seconds but compares nanoseconds",
+            sql: "WITH v AS (SELECT '13:45:01.123456789'::TIME(9) AS x, '13:45:01.123456788'::TIME(9) AS y) \
+                  SELECT TO_JSON(x::VARIANT) || ':' || IFF(TO_VARIANT(x) = y, 'same', 'different') AS r FROM v",
+            expected_outcome: Ok("\"13:45:01\":different"),
+        },
+        FirstValueTestCase {
             description: "the descending rank advances only above fourteen twenty-fifths",
             sql: "SELECT PERCENTILE_DISC(0.559) WITHIN GROUP (ORDER BY column1 DESC)::VARCHAR || ',' || \
                   PERCENTILE_DISC(0.560) WITHIN GROUP (ORDER BY column1 DESC)::VARCHAR || ',' || \

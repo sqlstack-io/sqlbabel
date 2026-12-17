@@ -145,15 +145,12 @@ pub(crate) fn convert_cast(
         && target.max_length.is_none()
         && matches!(
             target.data_type,
-            SnowflakeType::Binary | SnowflakeType::Varchar
+            SnowflakeType::Binary | SnowflakeType::Varchar | SnowflakeType::Time { .. }
         )
-        && let Some(bytes) = super::variants::binary_leaf(operand_node, site)?
+        && let Some(leaf) = super::variants::typed_leaf(operand_node, target.data_type, site)?
     {
         let _rule = cast_rule(VARIANT_CAST, log);
-        return Ok(match target.data_type {
-            SnowflakeType::Binary => bytes,
-            _ => Emitted::new(format!("hex({})", bytes.sql), SnowflakeType::Varchar),
-        });
+        return Ok(leaf);
     }
     if target.data_type == SnowflakeType::Binary {
         return binary_cast(
