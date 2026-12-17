@@ -18,9 +18,11 @@ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::constants::COUNT_IF_TYPE;
 use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
+use sqlbabel_semantics::snowflake::typing::constants::TEXT_AS_NUMBER;
 use sqlbabel_semantics::snowflake::typing::main::count::count;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
 use crate::snowflake::conversion::_helpers::expressions::hashing::hash_agg;
 use crate::snowflake::conversion::_helpers::expressions::held::{built, read_json};
 use crate::snowflake::conversion::_helpers::expressions::scalar::{
@@ -36,10 +38,10 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_value;
 use crate::snowflake::conversion::constants::{
-    ANY_VALUE_NAME, BIT_FLOAT_PRECISION, BITXOR_AGG_NAME, MAX_BY_FUNCTION, MEDIAN_EXACT_DIGITS,
-    MEDIAN_EXTRA_DIGITS, MEDIAN_RULE, MODE_RULE, MULTI_COUNT, NAMED_AGGREGATE_NAMES,
-    NAMED_AGGREGATES, OBJECT_AGG_VALUE_PAIR, TO_VARIANT_RULE, VALUE_AT_EXTREME_KEY,
-    WINDOWED_NAMED_AGGREGATES,
+    ANY_VALUE_NAME, BIT_FLOAT_PRECISION, BIT_TEXT_PRECISION, BITXOR_AGG_NAME, DIGEST,
+    DIGEST_ESTIMATE, MAX_BY_FUNCTION, MEDIAN_EXACT_DIGITS, MEDIAN_EXTRA_DIGITS, MEDIAN_RULE,
+    MODE_RULE, MULTI_COUNT, NAMED_AGGREGATE_NAMES, NAMED_AGGREGATES, OBJECT_AGG_VALUE_PAIR,
+    TO_VARIANT_RULE, TOP_K, TOP_K_ESTIMATE, VALUE_AT_EXTREME_KEY, WINDOWED_NAMED_AGGREGATES,
 };
 use sqlbabel_policy::policy::constants::{
     ANY_VALUE_CHOICE, ANY_VALUE_FLOAT_ZERO, MODE_OF_NO_ROWS, MODE_TIES, PERCENTILE_INTERPOLATION,
@@ -78,6 +80,12 @@ pub(crate) fn named_aggregate(
         return Err(refuse(format!("{name} over a window")));
     }
     let site = site.placed(Placement::ROW);
+    if matches!(name, DIGEST | DIGEST_ESTIMATE) {
+        return super::sketches::percentile(name, list(payload, "args"), site, &over);
+    }
+    if matches!(name, TOP_K | TOP_K_ESTIMATE) {
+        return super::sketches::top_k(name, list(payload, "args"), site, &over);
+    }
     let arguments: Vec<Emitted> = list(payload, "args")
         .iter()
         .enumerate()
@@ -145,6 +153,16 @@ pub(crate) fn named_aggregate(
                 SnowflakeType::Number { precision, scale } if !distinct || scale == 0 => {
                     (value.sql.clone(), (precision - scale).max(1))
                 }
+                SnowflakeType::Varchar if !distinct && value.literal.is_none() => (
+                    cast_to(
+                        value,
+                        &TEXT_AS_NUMBER.to_string(),
+                        false,
+                        (site.context, &construct),
+                    )
+                    .map_err(refuse)?,
+                    BIT_TEXT_PRECISION,
+                ),
                 SnowflakeType::Float if !distinct => {
                     let unsupported = raised(
                         "Bit aggregate requires a single-digit FLOAT away from a rounding tie",

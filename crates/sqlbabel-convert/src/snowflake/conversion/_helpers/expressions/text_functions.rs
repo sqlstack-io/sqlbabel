@@ -359,7 +359,7 @@ pub(crate) fn like_call(
     like(kind, &payload, site)
 }
 
-/// LIKE, NOT LIKE and ILIKE, with an optional one-character literal ESCAPE over literal patterns.
+/// LIKE, NOT LIKE and ILIKE, with an optional one-character literal ESCAPE.
 pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct(kind);
     let _rule = site.context.log.rule(LIKE);
@@ -449,16 +449,25 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         None => String::new(),
     };
     let mut matches: Vec<String> = Vec::with_capacity(patterns.len());
+    let mut checked_escape = false;
     for pattern_node in patterns {
+        let mut pattern = convert_expression(pattern_node, site)?;
         if let Some(character) = escape_character {
-            escaped_pattern(
-                &text_literal(pattern_node, &construct, site)?,
-                character,
-                &construct,
-            )?;
+            match &pattern.literal {
+                Some(Literal::Text(text)) => escaped_pattern(text, character, &construct)?,
+                _ if pattern.data_type == SnowflakeType::Varchar && character.is_ascii_punctuation() => {
+                    checked_escape = true;
+                    let code = format!("\\x{:02x}", u32::from(character));
+                    let invalid = raised("LIKE escape must precede a wildcard or itself");
+                    pattern.sql = format!(
+                        "list_transform([{}], lambda p: CASE WHEN p IS NULL OR regexp_full_match(p, '([^{code}]|{code}[{code}%_])*') THEN p ELSE CAST({invalid} AS VARCHAR) END)[1]",
+                        pattern.sql
+                    );
+                }
+                _ => return Err(outside_conditions(construct, "an escaped pattern other than literal text or VARCHAR with an ASCII punctuation escape".to_owned())),
+            }
         }
         let matched = if kind == ILIKE_KIND {
-            let pattern = convert_expression(pattern_node, site)?;
             let pattern = match pattern.literal {
                 Some(Literal::Text(literal)) => {
                     escape_kept(&literal, escape_character, &construct)?;
@@ -480,7 +489,7 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             let _folding = log.rule(ILIKE_FOLDING);
             format!("(lower({text}) LIKE lower({pattern}){escape})")
         } else {
-            let pattern = text_operand(pattern_node, &construct, site)?;
+            let pattern = as_text(pattern, &construct, site)?;
             format!("({text} LIKE {pattern}{escape})")
         };
         matches.push(matched);
@@ -494,8 +503,16 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     } else {
         " OR "
     };
+    let result = if checked_escape && matches.len() > 1 {
+        format!(
+            "list_reduce([{}], lambda a, b: a{joiner}b)",
+            matches.join(", ")
+        )
+    } else {
+        matches.join(joiner)
+    };
     Ok(Emitted::new(
-        format!("({negation}({}))", matches.join(joiner)),
+        format!("({negation}({result}))"),
         SnowflakeType::Boolean,
     ))
 }

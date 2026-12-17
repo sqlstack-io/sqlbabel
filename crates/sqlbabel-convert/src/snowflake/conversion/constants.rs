@@ -24,10 +24,22 @@ pub(crate) const HASH_TYPE: SnowflakeType = SnowflakeType::Number {
 pub(crate) const HASH_MODULUS: &str = "18446744073709551616";
 /// MODE, the most frequent value.
 pub const MODE_RULE: &str = "rule.mode";
+pub(crate) const DIGEST_RULE: &str = "rule.approx_percentile";
+pub(crate) const DIGEST: &str = "APPROX_PERCENTILE";
+pub(crate) const DIGEST_ESTIMATE: &str = "APPROX_PERCENTILE_ESTIMATE";
+pub(crate) const DIGEST_ACCUMULATE: &str = "APPROX_PERCENTILE_ACCUMULATE";
+pub(crate) const TOP_K_RULE: &str = "rule.top_k";
+pub(crate) const TOP_K: &str = "APPROX_TOP_K";
+pub(crate) const TOP_K_ESTIMATE: &str = "APPROX_TOP_K_ESTIMATE";
+pub(crate) const TOP_K_ACCUMULATE: &str = "APPROX_TOP_K_ACCUMULATE";
 /// ANY_VALUE, any one of its group's values; DISTINCT changes nothing.
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
 /// The aggregates the parser keeps as named calls that convert.
 pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
+    DIGEST,
+    TOP_K,
+    DIGEST_ESTIMATE,
+    TOP_K_ESTIMATE,
     ANY_VALUE_NAME,
     "COUNT_IF",
     "BOOLOR_AGG",
@@ -91,6 +103,8 @@ pub const VOLATILE_SUBQUERY_IN_LAMBDA: &str = "a subquery calling a function who
 pub const DISTINCT_WINDOW_AGGREGATE: &str = "count";
 /// The named aggregates that convert over a window.
 pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
+    DIGEST,
+    TOP_K,
     "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
@@ -103,6 +117,8 @@ pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
 ];
 /// Window aggregates Snowflake accepts only over an unordered window.
 pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
+    DIGEST,
+    TOP_K,
     "BOOLOR_AGG",
     "BOOLAND_AGG",
     "BOOLXOR_AGG",
@@ -402,8 +418,18 @@ pub const SIGN_RULE: &str = "rule.sign";
 pub const NUMBER_TEXT_FORMAT: &str = "rule.number_text_format";
 /// Parsing grouped decimal text using a literal format.
 pub const GROUPED_NUMBER: &str = "rule.grouped_number";
+pub(crate) const GROUPED_NUMBER_CONSTRUCTS: &[&str] = &[
+    "fn:TO_NUMBER",
+    "fn:TO_NUMERIC",
+    "fn:TO_DECIMAL",
+    "fn:TRY_TO_NUMBER",
+    "fn:TRY_TO_NUMERIC",
+    "fn:TRY_TO_DECIMAL",
+];
 /// Recorded comma-separated decimal format.
 pub const GROUPED_NUMBER_MASK: &str = "9,999.9";
+/// Recorded currency format for TRY_TO_NUMBER and its aliases.
+pub const CURRENCY_NUMBER_MASK: &str = "$9,999.99";
 /// REPEAT of text.
 pub const TEXT_REPEAT: &str = "rule.text_repeat";
 /// Binary encodings and text digests.
@@ -426,12 +452,24 @@ pub(crate) const BITOR_NAME: &str = "BITOR";
 pub(crate) const PAD_LEFT: &str = "LEFT";
 /// BITAND, BITOR and BITXOR.
 pub const BITWISE: &str = "rule.bitwise";
+pub(crate) const BITMAP_RULE: &str = "rule.bitmap_read";
+pub(crate) const BITMAP_COUNT: &str = "BITMAP_COUNT";
+pub(crate) const BITMAP_ARRAY: &str = "BITMAP_TO_ARRAY";
+pub(crate) const BITMAP_BUCKET: &str = "BITMAP_BUCKET_NUMBER";
+pub(crate) const BITMAP_BUILD: &str = "BITMAP_CONSTRUCT_AGG";
+pub(crate) const BITMAP_CONSTRUCTS: &[&str] = &[
+    "fn:BITMAP_COUNT",
+    "fn:BITMAP_TO_ARRAY",
+    "fn:BITMAP_CONSTRUCT_AGG",
+];
 /// Boolean functions round before testing for zero, unlike their aggregate counterparts.
 pub const BOOL_SCALAR: &str = "rule.boolean_scalar";
 /// Positions per Snowflake bitmap bucket.
 pub(crate) const BITMAP_WIDTH: i32 = 32_768;
 /// Result precision recorded for bit aggregates of single-digit FLOAT inputs.
 pub(crate) const BIT_FLOAT_PRECISION: u8 = 2;
+/// Whole digits after reading a VARCHAR as NUMBER(18,5).
+pub(crate) const BIT_TEXT_PRECISION: u8 = 13;
 /// Precision of the relative position in a bitmap.
 pub(crate) const POSITION_PRECISION: u8 = 5;
 /// Precision Snowflake reports for BITMAP_ABSOLUTE_POSITION with a literal NULL bucket.
@@ -621,6 +659,9 @@ pub const OBJECT_DELETE_RULE: &str = "rule.object_delete";
 pub const OBJECT_INSERT_RULE: &str = "rule.object_insert";
 /// OBJECT_CONSTRUCT and OBJECT_CONSTRUCT_KEEP_NULL.
 pub const OBJECT_CONSTRUCT_RULE: &str = "rule.object_construct";
+/// The two-argument form reads an instant rather than its local fields.
+pub(crate) const CONVERT_TIMEZONE: &str = "CONVERT_TIMEZONE";
+
 /// The zone from which CONVERT_TIMEZONE's three-argument form is covered.
 pub const UTC_ZONE: &str = "UTC";
 /// The recorded zone names always at offset zero, which read no region's rules.
@@ -805,6 +846,14 @@ pub const VARIANCE_FLOAT_RULE: &str = "rule.variance_float";
 pub const COVARIANCE_RULE: &str = "rule.covariance";
 /// Regression inputs are counted or read only as complete pairs.
 pub const REGRESSION_PAIR: &str = "rule.regression_pair";
+/// Functions that use only complete numeric pairs.
+pub(crate) const REGRESSION_CONSTRUCTS: &[&str] = &[
+    "fn:REGR_VALX",
+    "fn:REGR_VALY",
+    "fn:REGR_COUNT",
+    "fn:REGR_AVGX",
+    "fn:REGR_AVGY",
+];
 pub(crate) const REGR_COUNT: &str = "REGR_COUNT";
 /// ADD_MONTHS of a DATE or timestamp: DATEADD of the rounded months, a month's last day kept.
 pub const ADD_MONTHS_RULE: &str = "rule.add_months";
@@ -1507,10 +1556,52 @@ pub const LOGARITHM: &str = "rule.logarithm";
 pub const FLOAT_MATH: &str = "rule.float_math";
 /// Scalar metrics over explicitly cast vectors.
 pub const VECTOR_METRIC: &str = "rule.vector_metric";
-/// Scalar readers of constructed planar geometries.
+/// Read H3 cell bits without resolving locations or neighbours.
+pub const H3_INDEX: &str = "rule.h3_index";
+pub(crate) const H3_CONSTRUCTS: &[&str] = &[
+    "fn:H3_IS_VALID_CELL",
+    "fn:H3_IS_PENTAGON",
+    "fn:H3_GET_RESOLUTION",
+    "fn:H3_INT_TO_STRING",
+    "fn:H3_STRING_TO_INT",
+    "fn:H3_CELL_TO_PARENT",
+    "fn:H3_CELL_TO_CHILDREN",
+    "fn:H3_CELL_TO_CHILDREN_STRING",
+];
+/// Scalar readers of constructed geometries and geographies.
 pub const GEOMETRY_READER: &str = "rule.geometry_reader";
 pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
+    "fn:ST_MAKEPOINT",
+    "fn:TO_GEOGRAPHY",
+    "fn:TRY_TO_GEOGRAPHY",
+    "fn:ST_GEOGRAPHYFROMWKT",
+    "fn:ST_GEOGRAPHYFROMEWKT",
+    "fn:ST_GEOGRAPHYFROMTEXT",
+    "fn:ST_GEOGFROMWKT",
+    "fn:ST_GEOGFROMEWKT",
+    "fn:ST_GEOGFROMTEXT",
+    "fn:ST_GEOGRAPHYFROMWKB",
+    "fn:ST_GEOGRAPHYFROMEWKB",
+    "fn:ST_GEOGFROMWKB",
+    "fn:ST_GEOGFROMEWKB",
+    "fn:ST_STARTPOINT",
+    "fn:ST_ENDPOINT",
+    "fn:ST_POINTN",
     "fn:ST_ASWKT",
+    "fn:ST_ASGEOJSON",
+    "fn:ST_GEOGPOINTFROMGEOHASH",
+    "fn:ST_GEOMPOINTFROMGEOHASH",
+    "fn:ST_GEOMFROMGEOHASH",
+    "fn:ST_MAKEPOLYGON",
+    "fn:ST_MAKEPOLYGONORIENTED",
+    "fn:ST_BUFFER",
+    "fn:ST_CENTROID",
+    "fn:ST_ENVELOPE",
+    "fn:ST_TRANSFORM",
+    "fn:ST_UNION",
+    "fn:ST_DIFFERENCE",
+    "fn:ST_SYMDIFFERENCE",
+    "fn:ST_INTERSECTION",
     "fn:ST_ISVALID",
     "fn:TO_GEOMETRY",
     "fn:TRY_TO_GEOMETRY",
@@ -1518,6 +1609,9 @@ pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
     "fn:ST_SETSRID",
     "fn:ST_ASTEXT",
     "fn:ST_ASEWKT",
+    "fn:ST_ASWKB",
+    "fn:ST_ASBINARY",
+    "fn:ST_ASEWKB",
     "fn:ST_X",
     "fn:ST_Y",
     "fn:ST_XMIN",
@@ -1534,6 +1628,7 @@ pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
     "fn:ST_DISJOINT",
     "fn:ST_INTERSECTS",
     "fn:ST_DISTANCE",
+    "fn:ST_DWITHIN",
     "fn:ST_AZIMUTH",
     "fn:ST_SRID",
     "fn:ST_GEOMETRYFROMWKT",
@@ -1689,3 +1784,24 @@ pub const VARIANT_ORDER_KEY: &str = "rule.variant_order_key";
 pub(crate) const UNALIASED_QUOTED_KINDS: &[&str] = &["j_s_o_n_extract", "literal", "subscript"];
 /// The most digits of a whole NUMBER put into a VARIANT unchecked, as JSON reads it as one integer.
 pub const WHOLE_JSON_DIGITS: u8 = 18;
+pub(crate) const NAMED_AGGREGATES_CONSTRUCTS: &[&str] = &[
+    "fn:ANY_VALUE",
+    "fn:COUNT_IF",
+    "fn:BOOLOR_AGG",
+    "fn:BOOLAND_AGG",
+    "fn:BOOLXOR_AGG",
+    "fn:BITAND_AGG",
+    "fn:BITOR_AGG",
+    "fn:BITXOR_AGG",
+    "fn:OBJECT_AGG",
+];
+pub(crate) const DIGEST_CONSTRUCTS: &[&str] = &[
+    "fn:APPROX_PERCENTILE",
+    "fn:APPROX_PERCENTILE_ACCUMULATE",
+    "fn:APPROX_PERCENTILE_ESTIMATE",
+];
+pub(crate) const TOP_K_CONSTRUCTS: &[&str] = &[
+    "fn:APPROX_TOP_K",
+    "fn:APPROX_TOP_K_ACCUMULATE",
+    "fn:APPROX_TOP_K_ESTIMATE",
+];

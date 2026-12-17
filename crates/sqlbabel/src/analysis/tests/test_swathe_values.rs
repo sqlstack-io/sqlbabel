@@ -70,6 +70,16 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Err("float_sum_order"),
         },
         FirstValueTestCase {
+            description: "a regression mean drops the fractional x whose y is NULL",
+            sql: "SELECT REGR_AVGX(y, x::FLOAT) AS a FROM VALUES (2,1),(3,2),(5,6),(NULL,0.1) AS t(y,x)",
+            expected_outcome: Ok("3.0"),
+        },
+        FirstValueTestCase {
+            description: "a regression mean refuses an order-dependent sum of complete pairs",
+            sql: "SELECT REGR_AVGX(y, x::FLOAT) AS s FROM VALUES (2,0.1),(3,0.2),(5,0.3) AS t(y,x)",
+            expected_outcome: Err("float_sum_order"),
+        },
+        FirstValueTestCase {
             description: "a running average counts only rows in its frame",
             sql: "SELECT AVG(column1::FLOAT) OVER (ORDER BY column1 ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS a FROM VALUES (1),(2),(4) ORDER BY column1 DESC",
             expected_outcome: Ok("3.0"),

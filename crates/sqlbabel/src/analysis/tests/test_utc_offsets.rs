@@ -5,6 +5,20 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_convert() {
     let test_cases = [
         FirstValueTestCase {
+            description: "UNION ALL preserves each branch's local date for the same instant",
+            sql: "WITH v AS (SELECT 1 AS i, '2024-12-31 14:30:00 -0800'::TIMESTAMP_TZ AS t \
+                  UNION ALL SELECT 2 AS i, '2025-01-01 04:00:00 +0530'::TIMESTAMP_TZ AS t) \
+                  SELECT MONTHNAME(t) AS v FROM v WHERE i = 2",
+            expected_outcome: Ok("Jan"),
+        },
+        FirstValueTestCase {
+            description: "UNION must not deduplicate different strings instead of equal instants",
+            sql: "WITH v AS (SELECT '2024-12-31 14:30:00 -0800'::TIMESTAMP_TZ AS t \
+                  UNION SELECT '2025-01-01 04:00:00 +0530'::TIMESTAMP_TZ AS t) \
+                  SELECT HOUR(t) AS v FROM v",
+            expected_outcome: Err("reads the local time"),
+        },
+        FirstValueTestCase {
             description: "epoch microseconds span dates beyond the nanosecond clock",
             sql: "SELECT DATE_PART(EPOCH_MICROSECOND, column1::TIMESTAMP_NTZ(9)) AS v FROM VALUES ('9999-12-31 23:59:59.999999999')",
             expected_outcome: Ok("253402300799999999"),

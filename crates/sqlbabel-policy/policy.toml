@@ -518,7 +518,7 @@ failure = "value"
 reason = "DuckDB uses its own order for FLOAT sums and averages and its own calculation for variance, standard deviation and covariance. More than the last digit can change: a threshold comparison or HAVING filter can flip, and grouping or joining on a FLOAT total can change row counts."
 
 [divergences.float_sum_order]
-constructs = ["fn:SUM", "fn:AVG", "fn:VARIANCE", "fn:VAR_SAMP", "fn:VAR_POP", "fn:VARIANCE_POP", "fn:STDDEV", "fn:STDDEV_SAMP", "fn:STDDEV_POP", "fn:COVAR_SAMP", "fn:COVAR_POP"]
+constructs = ["fn:SUM", "fn:AVG", "fn:VARIANCE", "fn:VAR_SAMP", "fn:VAR_POP", "fn:VARIANCE_POP", "fn:STDDEV", "fn:STDDEV_SAMP", "fn:STDDEV_POP", "fn:COVAR_SAMP", "fn:COVAR_POP", "fn:REGR_AVGX", "fn:REGR_AVGY"]
 replay = "warn"
 default = "allow"
 failure = "loud"

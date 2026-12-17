@@ -183,6 +183,36 @@ fn given_decoded_or_parsed_values_when_converting_then_they_read_as_recorded() {
             expected_outcome: Err("no recording shows"),
         },
         FirstValueTestCase {
+            description: "a closing bracket escapes itself and a wildcard in a pattern column",
+            sql: "SELECT 'A]%' ILIKE column1 ESCAPE ']' AS v FROM VALUES ('a]]]%')",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a pattern column cannot escape an ordinary letter",
+            sql: "SELECT 'ab' LIKE column1 ESCAPE '!' AS v FROM VALUES ('a!b')",
+            expected_outcome: Err("LIKE escape must precede"),
+        },
+        FirstValueTestCase {
+            description: "a matching constant cannot hide an invalid LIKE ANY escape",
+            sql: "SELECT 'a' LIKE ANY (column1, '%') ESCAPE '!' AS v FROM VALUES ('!b')",
+            expected_outcome: Err("LIKE escape must precede"),
+        },
+        FirstValueTestCase {
+            description: "a mismatch cannot hide a trailing LIKE ALL escape",
+            sql: "SELECT 'a' LIKE ALL ('b', column1) ESCAPE '!' AS v FROM VALUES ('a!')",
+            expected_outcome: Err("LIKE escape must precede"),
+        },
+        FirstValueTestCase {
+            description: "ILIKE ANY checks escaped columns even after a match",
+            sql: "SELECT 'a' ILIKE ANY ('A', column1) ESCAPE '!' AS v FROM VALUES ('!b')",
+            expected_outcome: Err("LIKE escape must precede"),
+        },
+        FirstValueTestCase {
+            description: "punctuation escapes survive folding long s in a pattern column",
+            sql: "SELECT 'S%' ILIKE column1 ESCAPE '!' AS v FROM VALUES ('\u{17f}!%')",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "an ILIKE pattern holding the long s with an ESCAPE is refused",
             sql: "SELECT 'sabc' ILIKE '\u{17f}%' ESCAPE 's' AS v",
             expected_outcome: Err("folding or lower-casing"),
