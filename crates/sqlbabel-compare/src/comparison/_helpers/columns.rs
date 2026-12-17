@@ -105,14 +105,14 @@ fn same_field(recorded: &str, duckdb: &str, index: usize) -> bool {
             && duckdb == format!("{UNNAMED_DUCKDB_FIELD}{}", index + 1))
 }
 
-/// `text` split at the commas outside angle brackets, each part trimmed.
+/// Split between fields, skipping commas inside nested types and decimal parameters.
 fn top_level_parts(text: &str) -> Vec<&str> {
     let mut parts: Vec<&str> = Vec::new();
     let (mut depth, mut start) = (0_usize, 0_usize);
     for (index, character) in text.char_indices() {
         match character {
-            '<' => depth += 1,
-            '>' => depth = depth.saturating_sub(1),
+            '<' | '(' => depth += 1,
+            '>' | ')' => depth = depth.saturating_sub(1),
             ',' if depth == 0 => {
                 parts.push(text[start..index].trim());
                 start = index + 1;

@@ -7,6 +7,11 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a positional read uses the declared field order even on a null record",
+            query: "WITH t AS (SELECT CAST(NULL AS STRUCT(z INTEGER, a VARCHAR)) AS s) SELECT struct_extract_at(s, 2) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(NULL AS STRUCT<`z`: INT, `a`: STRING>) AS `s`) SELECT `s`.`a` AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a validated integer list can use the target array decoder",
             query: "WITH t AS (SELECT '[-3, 0, 7]' AS x) SELECT x::INTEGER[] AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT '[-3, 0, 7]' AS `x`) SELECT FROM_JSON(`x`, 'ARRAY<INT>') AS `r` FROM `t`",
@@ -284,6 +289,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "ordering by infinity would lose the sign",
             query: "WITH t AS (SELECT DATE 'infinity' AS x UNION ALL SELECT DATE '-infinity' AS x) SELECT year(x) AS n FROM t ORDER BY x",
             expected_reason: "cannot order intervals or infinite temporal values",
+        },
+        RefuseTestCase {
+            description: "matching record widths do not prove that branch fields agree",
+            query: "WITH t AS (SELECT CAST(NULL AS STRUCT(a INTEGER)) AS s UNION ALL SELECT CAST(NULL AS STRUCT(b INTEGER)) AS s) SELECT s.a AS r FROM t",
+            expected_reason: "equal column types and names",
         },
         RefuseTestCase {
             description: "mixed numeric types require a separate promotion rule",

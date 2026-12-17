@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::aggregates::{distinct_keys, key, projection};
 use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
+use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -186,7 +187,12 @@ fn project(
                 ));
             }
         };
-        let (sql, ty) = if let Some(source) = source {
+        let (sql, ty) = if let Some(record) = record_projection(value, input, log)? {
+            if !record.fields.is_empty() {
+                output.records.push((alias.clone(), record.fields));
+            }
+            (record.sql, record.ty)
+        } else if let Some(source) = source {
             projection(value, source, log)?
         } else if let Some(ty) = infinite_literal(value)? {
             output.infinite.push(alias.clone());
