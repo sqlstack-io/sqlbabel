@@ -51,7 +51,7 @@ pub(crate) fn document(text: &str) -> Option<Node> {
 }
 
 /// DuckDB uses uppercase hex digits for JSON control characters.
-fn quoted(text: &str) -> String {
+pub(crate) fn quoted(text: &str) -> String {
     let mut out = String::from("\"");
     for ch in text.chars() {
         match ch {

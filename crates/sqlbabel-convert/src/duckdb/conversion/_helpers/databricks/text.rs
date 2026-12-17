@@ -17,7 +17,7 @@ use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 type Scalar = (String, DuckdbType);
 
-fn literal(node: &Value) -> Result<&str, Refusal> {
+pub(super) fn literal(node: &Value) -> Result<&str, Refusal> {
     node["literal"]["value"]
         .as_str()
         .filter(|_| matches!(node["literal"]["literal_type"].as_str(), Some("string")))

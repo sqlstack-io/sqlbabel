@@ -13,6 +13,7 @@ use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
 use crate::duckdb::conversion::_helpers::databricks::math::math_call;
+use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
 use crate::duckdb::conversion::_helpers::databricks::text::text_call;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -150,6 +151,9 @@ pub(super) fn call(
     }
     if let Some(value) = temporal_call(&name, raw, columns, log)? {
         return Ok(value);
+    }
+    if name.starts_with("regexp_") && raw.len() > 1 {
+        return regex_call(&name, raw, columns, log);
     }
     if let ("array_to_string", [_, separator]) = (name.as_str(), raw)
         && !matches!(

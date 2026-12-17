@@ -34,7 +34,7 @@ enum Document {
 
 /// How JSON text reads: as standard JSON, as JSON only DuckDB's parser reads, as no JSON, or nested too deep to tell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Spelling {
+pub(crate) enum Spelling {
     Standard,
     DuckdbOnly,
     Invalid,
@@ -660,7 +660,7 @@ fn queried(value: &str, path: &str) -> String {
 }
 
 /// How `text` reads: standard JSON, JSON once DuckDB's extra spellings are standardized, neither, or nested too deep to tell.
-fn spelling(text: &str) -> Spelling {
+pub(crate) fn spelling(text: &str) -> Spelling {
     match parse(text) {
         Spelling::Invalid => match standardized(text).as_deref().map(parse) {
             Some(Spelling::Standard) => Spelling::DuckdbOnly,

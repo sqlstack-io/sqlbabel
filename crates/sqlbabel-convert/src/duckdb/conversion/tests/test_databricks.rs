@@ -112,6 +112,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: r#"WITH `t` AS (SELECT '{"k":[null,{"z":null,"a":2}]}' AS `j`) SELECT CASE `j` WHEN '{"k":[null,{"z":null,"a":2}]}' THEN '{"k":[null,{"a":2}]}' ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
         },
         ConvertTestCase {
+            description: "deep merge ignores a JSON null patch but propagates SQL null",
+            query: r#"WITH t AS (SELECT '{"v":2}'::JSON AS j, 'null'::JSON AS p) SELECT json_deep_merge(j, p) AS r FROM t"#,
+            expected_sql: r#"WITH `t` AS (SELECT '{"v":2}' AS `j`, 'null' AS `p`) SELECT CASE `p` WHEN 'null' THEN CASE `j` WHEN '{"v":2}' THEN '{"v":2}' ELSE 'null' END ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
+            description: "default extraction returns the entire match even with captures",
+            query: "SELECT regexp_extract('x12', 'x([0-9]+)') AS r",
+            expected_sql: "SELECT REGEXP_EXTRACT('x12', 'x([0-9]+)', 0) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a split preserves the trailing empty element",
+            query: "SELECT regexp_split_to_array(',a,', ',') AS r",
+            expected_sql: "SELECT SPLIT(',a,', ',', -1) AS `r`",
+        },
+        ConvertTestCase {
             description: "a validated integer list can use the target array decoder",
             query: "WITH t AS (SELECT '[-3, 0, 7]' AS x) SELECT x::INTEGER[] AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT '[-3, 0, 7]' AS `x`) SELECT FROM_JSON(`x`, 'ARRAY<INT>') AS `r` FROM `t`",
@@ -504,6 +519,21 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a wildcard can return multiple values",
             query: "WITH t AS (SELECT '{}'::JSON AS j) SELECT json_extract(j, '$.*') AS r FROM t",
             expected_reason: "supported constant path",
+        },
+        RefuseTestCase {
+            description: "duplicate merge keys require a separate ordering rule",
+            query: r#"WITH t AS (SELECT '{"v":1,"v":2}'::JSON AS j, '{}'::JSON AS p) SELECT json_merge_patch(j, p) AS r FROM t"#,
+            expected_reason: "supported constant path",
+        },
+        RefuseTestCase {
+            description: "case-insensitive matching would miss the Kelvin sign",
+            query: "SELECT regexp_matches('K', 'k', 'i') AS r",
+            expected_reason: "shared nonempty literal pattern",
+        },
+        RefuseTestCase {
+            description: "an empty match advances differently on the target",
+            query: "SELECT regexp_extract_all('abc', 'a*') AS r",
+            expected_reason: "shared nonempty literal pattern",
         },
         RefuseTestCase {
             description: "mixed numeric types require a separate promotion rule",
