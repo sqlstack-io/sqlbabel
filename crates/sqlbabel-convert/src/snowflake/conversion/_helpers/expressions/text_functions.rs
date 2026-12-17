@@ -988,13 +988,19 @@ fn regexp_substr_computed(
         format!("CASE WHEN r['o'] = 1 AND r['g'] = 0 THEN FALSE ELSE {empty_match} END")
     };
     let past_end = if all { "'[]'" } else { "NULL" };
+    let null_flags = if prefix.is_empty() {
+        String::new()
+    } else {
+        format!(" OR ({pattern}) IS NULL")
+    };
     let sql = format!(
         "list_transform([struct_pack(t := {text}, p := {position}, o := {occurrence}, \
-             g := {group})], lambda r: CASE WHEN {guard} THEN CAST(NULL AS VARCHAR) \
-             WHEN r['t'] IS NULL OR r['p'] IS NULL \
-             OR r['o'] IS NULL OR r['g'] IS NULL THEN NULL \
+             g := {group})], lambda r: CASE WHEN r['t'] IS NULL OR r['p'] IS NULL \
+             OR r['o'] IS NULL OR r['g'] IS NULL{null_flags} THEN CAST(NULL AS VARCHAR) \
+             WHEN {guard} THEN NULL \
              WHEN r['p'] < 1 THEN CAST({} AS VARCHAR) WHEN r['o'] < 1 THEN CAST({} AS VARCHAR) \
-             WHEN r['g'] < 0 THEN CAST({} AS VARCHAR) WHEN r['p'] > length(r['t']) + 1 THEN {past_end} \
+             WHEN r['g'] < 0 THEN CAST({} AS VARCHAR) WHEN r['g'] > {groups} THEN NULL \
+             WHEN r['p'] > length(r['t']) + 1 THEN {past_end} \
              ELSE list_transform([substr(r['t'], CAST(least(r['p'], length(r['t']) + 1) AS BIGINT))], \
              lambda u: CASE CAST(least(r['g'], {}) AS BIGINT) {} ELSE NULL END)[1] END)[1]",
         raise("Position must be positive"),

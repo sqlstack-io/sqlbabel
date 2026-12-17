@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "NULL flags take precedence over a start beyond the text",
+            sql: "SELECT REGEXP_SUBSTR_ALL('x','x',5,1,f) IS NULL AS v FROM (SELECT NULL::VARCHAR AS f) t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "an absent group is NULL even beyond the text",
+            sql: "SELECT REGEXP_SUBSTR_ALL('x','(x)',p,1,'e',2) IS NULL AS v FROM (SELECT 5 AS p) t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a valid search beyond the text returns an empty array",
+            sql: "SELECT REGEXP_SUBSTR_ALL('x','x',5,1,f)::VARCHAR AS v FROM (SELECT 'c' AS f) t",
+            expected_outcome: Ok("[]"),
+        },
+        FirstValueTestCase {
             description: "a wrapped clock prints seconds but compares nanoseconds",
             sql: "WITH v AS (SELECT '13:45:01.123456789'::TIME(9) AS x, '13:45:01.123456788'::TIME(9) AS y) \
                   SELECT TO_JSON(x::VARIANT) || ':' || IFF(TO_VARIANT(x) = y, 'same', 'different') AS r FROM v",
@@ -33,6 +48,11 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             description: "a wide integer quartile uses its two neighbors, not the unused extreme",
             sql: "SELECT PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY column1::NUMBER(38,0)) AS q FROM VALUES (-4),(1),(3),(99999999999999999999999999999999999999)",
             expected_outcome: Ok("-0.250"),
+        },
+        FirstValueTestCase {
+            description: "a fractional rank between equal wide decimals adds three places",
+            sql: "SELECT PERCENTILE_CONT(0.333) WITHIN GROUP (ORDER BY column1::NUMBER(38,10)) AS q FROM VALUES (NULL),(2.0000000001),(2.0000000001)",
+            expected_outcome: Ok("2.0000000001000"),
         },
         FirstValueTestCase {
             description: "a continuous percentile between distinct values still raises",

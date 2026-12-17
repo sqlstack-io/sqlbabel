@@ -93,7 +93,9 @@ def percentile_case(*, function: str, direction: str, number_type: tuple[int, in
         ),
         order="ordered",
         tags=("null", "all-null", "duplicates", "boundary"),
-        expected_divergence=interpolated(function),
+        expected_divergence=(
+            interpolated(function) if precision <= PERCENTILE_EXACT_MAX_PRECISION else None
+        ),
     )
 
 

@@ -329,15 +329,15 @@ impl Ordered<'_> {
             return Err(refuse(format!("{name} of a {} key", key.data_type)));
         };
         let descending = flag(ordered, "desc");
-        let wide_integer = precision == PERCENTILE_MAX_PRECISION && scale == 0;
+        let wide = precision == PERCENTILE_MAX_PRECISION && matches!(scale, 0 | 10);
         let (operand, data_type) = match continuous {
-            true if wide_integer && fraction.is_multiple_of(PERCENTILE_DECIMALS / 4) => {
+            true if wide => {
                 diverge(self.site.context, PERCENTILE_INTERPOLATION, &construct)?;
                 (
                     key.sql,
                     SnowflakeType::Number {
                         precision,
-                        scale: PERCENTILE_EXTRA_DIGITS,
+                        scale: scale + PERCENTILE_EXTRA_DIGITS,
                     },
                 )
             }
@@ -365,7 +365,7 @@ impl Ordered<'_> {
             let between = raised(&format!(
                 "{PERCENTILE_INTERPOLATION}: inexact PERCENTILE_CONT"
             ));
-            if wide_integer {
+            if wide && scale == 0 && fraction.is_multiple_of(PERCENTILE_DECIMALS / 4) {
                 let value = cast("lo", data_type, log).map_err(refuse)?;
                 let sql = format!(
                     "list_transform([list_sort(list({operand}) FILTER (WHERE {operand} IS NOT NULL){over}, 'ASC')], \
