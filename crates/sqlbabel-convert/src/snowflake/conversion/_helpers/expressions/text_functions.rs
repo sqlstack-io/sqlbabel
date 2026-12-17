@@ -449,12 +449,14 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         None => String::new(),
     };
     let mut matches: Vec<String> = Vec::with_capacity(patterns.len());
+    let mut checked_escape = false;
     for pattern_node in patterns {
         let mut pattern = convert_expression(pattern_node, site)?;
         if let Some(character) = escape_character {
             match &pattern.literal {
                 Some(Literal::Text(text)) => escaped_pattern(text, character, &construct)?,
                 _ if pattern.data_type == SnowflakeType::Varchar && character.is_ascii_punctuation() => {
+                    checked_escape = true;
                     let code = format!("\\x{:02x}", u32::from(character));
                     let invalid = raised("LIKE escape must precede a wildcard or itself");
                     pattern.sql = format!(
@@ -501,8 +503,16 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     } else {
         " OR "
     };
+    let result = if checked_escape && matches.len() > 1 {
+        format!(
+            "list_reduce([{}], lambda a, b: a{joiner}b)",
+            matches.join(", ")
+        )
+    } else {
+        matches.join(joiner)
+    };
     Ok(Emitted::new(
-        format!("({negation}({}))", matches.join(joiner)),
+        format!("({negation}({result}))"),
         SnowflakeType::Boolean,
     ))
 }
