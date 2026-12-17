@@ -110,6 +110,8 @@ pub(crate) struct Output {
     pub(crate) bare: u64,
     /// The last projection is read only as a window ordering key in the consuming SELECT.
     pub(crate) order_only: bool,
+    /// The last projection is compared by a set operation and never read by its consumer.
+    pub(crate) key_only: bool,
 }
 
 /// The most digits of an integer literal written bare, so DuckDB reads it as at most a BIGINT.
@@ -160,6 +162,7 @@ pub(crate) fn convert_query(
         written: true,
         bare: 0,
         order_only: false,
+        key_only: false,
     };
     convert_output(node, outer, context, output)
 }
@@ -206,7 +209,17 @@ fn convert_query_kind(
             let select = payload_object(payload, &construct)?;
             require_understood(select, SELECT_FIELDS, &construct)?;
             let bitmap = super::bitmap_projection::read(select, context);
-            convert_select(bitmap.as_ref().unwrap_or(select), outer, context, output)
+            let select = bitmap.as_ref().unwrap_or(select);
+            let indexed = super::sparse::indexed_input(select, context);
+            convert_select(
+                indexed.as_ref().unwrap_or(select),
+                QueryRequest {
+                    outer,
+                    context,
+                    output,
+                },
+                indexed.is_some(),
+            )
         }
         "union" | "except" | "intersect" => {
             let request = QueryRequest {
@@ -345,14 +358,18 @@ fn union_all(left: Value, right: Value) -> Value {
 
 fn convert_select(
     select: &Payload,
-    outer: Option<&Scope<'_>>,
-    context: &Context<'_>,
-    output: Output,
+    QueryRequest {
+        outer,
+        context,
+        output,
+    }: QueryRequest<'_>,
+    indexed: bool,
 ) -> Result<ConvertedQuery, Refusal> {
     let _rule = context.log.rule(SELECT);
-    let indexed = super::sparse::indexed_input(select, context);
-    let select = indexed.as_ref().unwrap_or(select);
     let (with_sql, mut context) = convert_with(select, outer, context)?;
+    if let Some((sql, columns)) = super::minhash::read(select, &context) {
+        return Ok((format!("{with_sql}{sql}"), columns));
+    }
     context.sequence_input = sequence_input(select, &context);
     let walk;
     let (select, from_sql, relations) = match select.get("connect") {
@@ -361,10 +378,7 @@ fn convert_select(
             (&walk.select, walk.from_sql.clone(), walk.relations.clone())
         }
         _ => {
-            let (from_sql, relations) = match super::numeric_groups::source(select, &context)? {
-                Some(source) => source,
-                None => convert_from(select, outer, &context, indexed.is_some())?,
-            };
+            let (from_sql, relations) = convert_from(select, outer, &context, indexed)?;
             (select, from_sql, relations)
         }
     };
@@ -408,6 +422,7 @@ fn convert_select(
         }
         scope.aliases = outputs.clone();
     }
+    super::set_operations::tag_key(output.key_only, &mut outputs)?;
     let mut positioned: Vec<usize> = Vec::new();
     for (index, (_, emitted)) in outputs.iter_mut().enumerate() {
         let position = u64::try_from(index + 1).unwrap_or(u64::MAX);
@@ -805,6 +820,7 @@ pub(crate) fn convert_with<'a>(
                 written: true,
                 bare: 0,
                 order_only: index + 1 == names.len() && window_key_only(select, cte, &name),
+                key_only: false,
             },
         )?;
         extended.clock_columns = clocks.unwrap_or_default();
@@ -1046,7 +1062,8 @@ pub(crate) fn star(payload: &Value, site: Site<'_>) -> Result<Vec<Projected>, Re
     {
         return Err(outside_conditions(
             construct.clone(),
-            "a star over a FULL JOIN USING, whose merged keys Snowflake lists first".to_owned(),
+            "a star over a FULL or RIGHT JOIN USING, whose merged keys Snowflake lists first"
+                .to_owned(),
         ));
     }
     if relations.iter().any(|relation| reads_hidden(relation)) {

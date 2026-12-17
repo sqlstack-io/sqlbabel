@@ -113,6 +113,12 @@ pub(crate) fn convert_from(
     context: &Context<'_>,
     indexed: bool,
 ) -> Result<(String, Vec<ScopeRelation>), Refusal> {
+    if let Some(source) = super::numeric_groups::source(select, context)? {
+        return Ok(source);
+    }
+    if let Some(source) = super::set_operations::key_source(select, context)? {
+        return Ok(source);
+    }
     let construct = node_construct("from");
     let Some(from) = select.get("from").filter(|from| !from.is_null()) else {
         if !list(select, "joins").is_empty() {
@@ -246,11 +252,11 @@ fn require_distinct_aliases(relations: &[ScopeRelation]) -> Result<(), Refusal> 
     Ok(())
 }
 
-/// What a FULL JOIN USING adds: its merged keys, hidden on both sides, read through `relation`.
+/// The keys a RIGHT or FULL JOIN USING hides on both sides and exposes through `relation`.
 struct Merging {
-    /// The earlier relation's alias and the key name, for each key a FULL JOIN merges.
+    /// The earlier relation's alias and the key name for each merged key.
     keys: Vec<(String, String)>,
-    /// For a FULL JOIN, the merged keys, each the first non-NULL side's value.
+    /// The right side's keys for RIGHT, the first non-NULL value for FULL.
     relation: Option<ScopeRelation>,
 }
 
@@ -392,7 +398,7 @@ fn read_sides(node: &Value, scope: &Scope<'_>, joined: &str) -> Option<Vec<bool>
     }
 }
 
-/// `JOIN ... USING (keys)`: each key equal on both sides, read bare as the earlier side's column.
+/// `JOIN ... USING (keys)`: compare the original columns and expose the preserved keys.
 fn using_join(
     (kind, has_on, keys): (&str, bool, &[Value]),
     (source_sql, mut relation): (String, ScopeRelation),
@@ -404,6 +410,7 @@ fn using_join(
     let keyword = match (kind, has_on) {
         ("Inner", false) => INNER_JOIN_KEYWORD,
         ("Left", false) => "LEFT JOIN",
+        ("Right", false) => "RIGHT JOIN",
         ("Full", false) => FULL_JOIN_KEYWORD,
         _ => return Err(refuse(format!("a {kind} join with USING"))),
     };
@@ -450,6 +457,7 @@ fn using_join(
             ) if scale == joined_scale => SnowflakeType::Number {
                 precision: match keyword {
                     FULL_JOIN_KEYWORD => left.max(right),
+                    "RIGHT JOIN" => right,
                     _ => left,
                 },
                 scale,
@@ -468,12 +476,15 @@ fn using_join(
                 quoted_identifier(&name, log)
             )
         };
-        merged_items.push(format!(
-            "coalesce({}, {}) AS {}",
-            read(&owner.alias),
-            read(&relation.alias),
-            quoted_identifier(&name, log)
-        ));
+        let merged = match keyword {
+            "RIGHT JOIN" => read(&relation.alias),
+            _ => format!(
+                "coalesce({}, {})",
+                read(&owner.alias),
+                read(&relation.alias)
+            ),
+        };
+        merged_items.push(format!("{merged} AS {}", quoted_identifier(&name, log)));
         merged_keys.push((owner.alias.clone(), name.clone()));
         merged_columns.push(ColumnSpec {
             not_null: false,
@@ -513,7 +524,7 @@ fn using_join(
         placement: Placement::ROW,
     };
     let condition = condition_sql(&condition, site)?;
-    if keyword != FULL_JOIN_KEYWORD {
+    if !matches!(keyword, FULL_JOIN_KEYWORD | "RIGHT JOIN") {
         merging.replace(Some(Merging {
             keys: Vec::new(),
             relation: None,
@@ -721,6 +732,18 @@ fn convert_source_kind(
         Some(("function", _)) => table_function_source(source, None, context),
         Some(("alias", payload)) => aliased_source(payload, context),
         Some(("pivot", payload)) => pivot_source(payload, earlier, context),
+        Some(("match_recognize", payload)) => {
+            let construct = node_construct("match_recognize");
+            let clause = payload_object(payload, &construct)?;
+            let input = convert_source_kind(field(clause, "this", &construct)?, earlier, context)?;
+            super::matches::runs(clause, input, context).ok_or_else(|| {
+                outside_conditions(
+                    construct,
+                    "expected one greedy row pattern comparing a number to its previous value"
+                        .to_owned(),
+                )
+            })
+        }
         Some((other, _)) => Err(missing(
             node_construct(other),
             format!("no rule converts node:{other} in FROM"),

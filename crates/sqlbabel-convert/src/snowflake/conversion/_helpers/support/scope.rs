@@ -48,6 +48,12 @@ pub(crate) struct Emitted {
     pub(crate) sourced: bool,
     /// For VARIANT values: the one typed kind every string leaf is proven to be, when proven.
     pub(crate) leaf_kind: Option<LeafKind>,
+    /// A temporal scalar boxed directly as VARIANT, before formatting drops submilliseconds.
+    pub(crate) temporal_scalar: Option<String>,
+    /// A comparison-only spelling that distinguishes typed values from their JSON text.
+    pub(crate) tagged_key: Option<String>,
+    /// Direct array elements with type prefixes; NULL denotes an undefined slot.
+    pub(crate) array_keys: Option<String>,
     /// Whether the value is proven never NULL: a non-NULL literal, a column proven so, or a cast of one.
     pub(crate) not_null: bool,
     /// Whether the value depends on an array order Snowflake leaves undefined.
@@ -63,12 +69,14 @@ pub(crate) struct Emitted {
 pub(crate) enum VariantRoot {
     /// A direct DATE conversion, not a container that may include dates.
     Date,
+    /// A scaled NUMBER written by json_decimal without trailing fraction zeros.
+    Decimal,
     /// An object or an array.
     Container,
     /// A FLOAT, whose text Snowflake writes differently when it folds a constant.
     Double,
     /// A value a path reads out of another: a FLOAT there is written as its own text, folded or not.
-    Element,
+    Element { double: bool },
     /// Unknown until run time, such as a column.
     #[default]
     Dynamic,
@@ -114,6 +122,9 @@ impl Emitted {
             untainted: false,
             sourced: false,
             leaf_kind: None,
+            temporal_scalar: None,
+            tagged_key: None,
+            array_keys: None,
             not_null: false,
             unordered: false,
             suffixed: false,

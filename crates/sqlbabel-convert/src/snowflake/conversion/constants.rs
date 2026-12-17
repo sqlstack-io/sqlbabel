@@ -193,6 +193,10 @@ pub(crate) const HIERARCHY_NESTED_QUERIES: &[&str] = &[
 ];
 /// PIVOT in FROM as a grouped aggregate of each listed key.
 pub const PIVOT_RULE: &str = "rule.pivot";
+/// Greedy runs of rows satisfying one comparison with the previous row.
+pub const MATCH_RUNS: &str = "rule.match_runs";
+/// Similarity endpoints without exporting Snowflake's sketch representation.
+pub const MINHASH_RULE: &str = "rule.minhash_endpoints";
 /// The aggregates a PIVOT converts, each as itself over the rows of one key.
 pub(crate) const PIVOT_AGGREGATES: &[&str] = &["SUM", "MAX"];
 /// TABLE(GENERATOR(ROWCOUNT => n)) and its sequence functions.
@@ -326,8 +330,16 @@ pub const INTERVAL_DATE_UNITS: &[&str] = &["DAY"];
 pub const TIMESTAMP_TIME_RULE: &str = "rule.timestamp_time";
 /// TO_TIME and TRY_TO_TIME of text.
 pub const TEXT_TO_TIME_RULE: &str = "rule.text_to_time";
-/// DATE_FROM_PARTS and TIMESTAMP_NTZ_FROM_PARTS.
+/// Date, time and timestamp constructors.
 pub const FROM_PARTS: &str = "rule.from_parts";
+pub(crate) const FROM_PARTS_CONSTRUCTS: &[&str] = &[
+    "fn:DATE_FROM_PARTS",
+    "fn:TIME_FROM_PARTS",
+    "fn:TIMESTAMP_FROM_PARTS",
+    "fn:TIMESTAMP_LTZ_FROM_PARTS",
+    "fn:TIMESTAMP_NTZ_FROM_PARTS",
+    "fn:TIMESTAMP_TZ_FROM_PARTS",
+];
 /// Named aggregates.
 pub const NAMED_AGGREGATES: &str = "rule.named_aggregates";
 /// MAX_BY and MIN_BY.
@@ -853,8 +865,11 @@ pub(crate) const REGRESSION_CONSTRUCTS: &[&str] = &[
     "fn:REGR_COUNT",
     "fn:REGR_AVGX",
     "fn:REGR_AVGY",
+    "fn:CORR",
+    "fn:REGR_R2",
 ];
 pub(crate) const REGR_COUNT: &str = "REGR_COUNT";
+pub(crate) const REGR_R2: &str = "REGR_R2";
 /// ADD_MONTHS of a DATE or timestamp: DATEADD of the rounded months, a month's last day kept.
 pub const ADD_MONTHS_RULE: &str = "rule.add_months";
 /// MONTHS_BETWEEN of DATEs and naive timestamps.
@@ -1804,4 +1819,19 @@ pub(crate) const TOP_K_CONSTRUCTS: &[&str] = &[
     "fn:APPROX_TOP_K",
     "fn:APPROX_TOP_K_ACCUMULATE",
     "fn:APPROX_TOP_K_ESTIMATE",
+];
+/// A TIMESTAMP_NTZ compared with a TIMESTAMP_LTZ or TIMESTAMP_TZ in the UTC session.
+pub const NAIVE_LOCAL_COMPARISON: &str = "rule.naive_local_comparison";
+/// Integer and binary bit operations.
+pub const BITWISE_CONSTRUCTS: &[&str] = &[
+    "fn:BITAND",
+    "fn:BITOR",
+    "fn:BITXOR",
+    "fn:BITNOT",
+    "fn:GETBIT",
+    "fn:BITSHIFTLEFT",
+    "fn:BITSHIFTRIGHT",
+    "fn:BITMAP_BIT_POSITION",
+    "fn:BITMAP_BUCKET_NUMBER",
+    "fn:BITMAP_ABSOLUTE_POSITION",
 ];

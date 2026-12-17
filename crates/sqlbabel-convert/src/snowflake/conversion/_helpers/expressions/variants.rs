@@ -50,10 +50,11 @@ use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverg
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, VariantRoot};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
-    Payload, function_construct, is_distinct, list, node_kind, require_understood,
+    LITERAL_STRING, Payload, function_construct, is_distinct, list, node_kind, require_understood,
+    unexpected_fields,
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::{
-    built_kind, compared_by_text, container_kind,
+    built_kind, compared_by_text, comparison_key, container_kind,
 };
 use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
 use crate::snowflake::conversion::constants::{
@@ -61,10 +62,69 @@ use crate::snowflake::conversion::constants::{
     ARRAY_CONSTRUCT_COMPACT_RULE, ARRAY_CONSTRUCT_NAME, ARRAY_CONSTRUCT_RULE, ARRAY_CONTAINS_RULE,
     ARRAY_EXCEPT_RULE, ARRAY_POSITION_RULE, ARRAY_POSITION_TYPE, ARRAY_SIZE_RULE,
     ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, DATE_NAME, FUNCTION_KIND,
-    OBJECT_KEYS_RULE, OBJECT_PICK_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS,
-    SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS, VARCHAR_NAME,
-    VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
+    OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_KEYS_RULE, OBJECT_PICK_RULE, PARSE_URL_RULE,
+    PICKED_ARRAY_FUNCTIONS, SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS,
+    VARCHAR_NAME, VARIANT_INSPECT, VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_PATH,
+    VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
 };
+
+/// A singleton object read back with the same plain key also returns SQL NULL when the key was omitted.
+fn singleton_column<'a>(value: &'a Value, site: Site<'_>) -> Option<&'a Value> {
+    let path = value.get("j_s_o_n_extract")?.as_object()?;
+    if !unexpected_fields(path, &["this", "expression", "variant_extract"]).is_empty() {
+        return None;
+    }
+    let [key, column] = builtin(path.get("this")?, OBJECT_CONSTRUCTOR, site)? else {
+        return None;
+    };
+    let text = key.pointer("/literal/value")?.as_str()?;
+    (key.pointer("/literal/literal_type")?.as_str()? == LITERAL_STRING
+        && !text.is_empty()
+        && text.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        && path
+            .get("expression")?
+            .pointer("/literal/value")?
+            .as_str()?
+            == text
+        && column.get("column").is_some())
+    .then_some(column)
+}
+
+/// Read a scalar directly, before JSON loses the distinction between bytes and hex text.
+fn wrapped_column<'a>(value: &'a Value, site: Site<'_>) -> Option<&'a Value> {
+    if value.get("j_s_o_n_extract").is_some() {
+        return singleton_column(value, site);
+    }
+    if let Some([column]) = builtin(value, "TO_VARIANT", site) {
+        return Some(column);
+    }
+    let (column, target) = super::structured::plain_cast(value)?;
+    (super::casts::data_type_name(target).as_deref() == Some("VARIANT")).then_some(column)
+}
+
+pub(super) fn binary_leaf(value: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    let Some(column) = wrapped_column(value, site).filter(|node| node.get("column").is_some())
+    else {
+        return Ok(None);
+    };
+    let operand = convert_expression(column, site)?;
+    if operand.data_type != SnowflakeType::Binary {
+        return Ok(None);
+    }
+    record_wrapper(value, site);
+    Ok(Some(operand))
+}
+
+fn record_wrapper(value: &Value, site: Site<'_>) {
+    let log = site.context.log;
+    if value.get("j_s_o_n_extract").is_some() {
+        let _path = log.rule(VARIANT_PATH);
+        let _object = log.rule(OBJECT_CONSTRUCT_RULE);
+    } else {
+        let _cast = log.rule(TO_VARIANT_RULE);
+        log.typing(sqlbabel_semantics::snowflake::typing::constants::CAST_TARGET);
+    }
+}
 
 /// Inspect a column or binary point before casting it to JSON would erase its Snowflake type.
 pub(crate) fn direct_kind(
@@ -73,6 +133,18 @@ pub(crate) fn direct_kind(
     site: Site<'_>,
 ) -> Result<Option<Emitted>, Refusal> {
     let rule = match name {
+        "TO_JSON" | "TO_VARCHAR" => {
+            let Some(bytes) = binary_leaf(value, site)? else {
+                return Ok(None);
+            };
+            let hex = format!("hex({})", bytes.sql);
+            let (rule, sql) = match name {
+                "TO_JSON" => (VARIANT_INSPECT, format!("CAST(to_json({hex}) AS VARCHAR)")),
+                _ => (VARIANT_TO_VARCHAR, hex),
+            };
+            let _rule = site.context.log.rule(rule);
+            return Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)));
+        }
         "TYPEOF" => VARIANT_TYPE_NAME,
         "AS_DATE" | "AS_BINARY" | "AS_TIME" | "AS_TIMESTAMP_NTZ" => AS_VARIANT_RULE,
         _ if TYPED_CHECKS.contains(&name) => VARIANT_TYPED_CHECK,
@@ -103,13 +175,7 @@ pub(crate) fn direct_kind(
         .map_err(|reason| refused(&construct, &reason))?;
         return Ok(Some(Emitted::new(sql, data_type)));
     }
-    let column = if let Some([column]) = builtin(value, "TO_VARIANT", site) {
-        column
-    } else if let Some((column, target)) = super::structured::plain_cast(value)
-        && super::casts::data_type_name(target).as_deref() == Some("VARIANT")
-    {
-        column
-    } else {
+    let Some(column) = wrapped_column(value, site) else {
         return Ok(None);
     };
     if column.get("column").is_none()
@@ -121,6 +187,14 @@ pub(crate) fn direct_kind(
         return Ok(None);
     }
     let operand = convert_expression(column, site)?;
+    if value.get("j_s_o_n_extract").is_some()
+        && !matches!(
+            operand.data_type,
+            SnowflakeType::Binary | SnowflakeType::Number { .. } | SnowflakeType::Float
+        )
+    {
+        return Ok(None);
+    }
     let kind = match operand.data_type {
         SnowflakeType::Date => "DATE",
         SnowflakeType::Time { .. } => "TIME",
@@ -136,8 +210,7 @@ pub(crate) fn direct_kind(
         _ => return Ok(None),
     };
     let _rule = log.rule(rule);
-    let _cast = log.rule(TO_VARIANT_RULE);
-    log.typing(sqlbabel_semantics::snowflake::typing::constants::CAST_TARGET);
+    record_wrapper(value, site);
     if let Some(data_type) = target {
         if name.strip_prefix("AS_") == Some(kind) {
             return Ok(Some(operand));
@@ -163,14 +236,60 @@ pub(crate) fn direct_kind(
     )))
 }
 
-/// A VARIANT operand, or a NULL literal as a NULL VARIANT.
-fn variant_or_null(node: &Value, construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
-    let emitted = convert_expression(node, site)?;
-    match emitted.data_type {
-        SnowflakeType::SemiStructured => Ok(emitted.sql),
-        SnowflakeType::Null => Ok("CAST(NULL AS JSON)".to_owned()),
-        other => Err(refused(construct, &format!("a needle of type {other}"))),
+/// Search a direct constructor before JSON turns undefined slots into nulls and dates into text.
+fn array_search(
+    (needle, array): (&Value, &Value),
+    position: bool,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    let context = site.context;
+    let reads = context.typed.reads();
+    let needle = convert_expression(needle, site)?;
+    let sql = match needle.data_type {
+        SnowflakeType::SemiStructured => &needle.sql,
+        SnowflakeType::Null if position => "CAST(NULL AS JSON)",
+        other => return Err(refused(construct, &format!("a needle of type {other}"))),
+    };
+    let mark = context.order.mark();
+    let direct_array = builtin(array, ARRAY_CONSTRUCT_NAME, site).is_some();
+    let array = convert_expression(
+        array,
+        if position {
+            site
+        } else {
+            site.order_free(true)
+        },
+    )?;
+    if !position {
+        context.order.absorb(mark);
     }
+    if array.data_type != SnowflakeType::SemiStructured {
+        return Err(refused(
+            construct,
+            &format!("an object argument of type {}", array.data_type),
+        ));
+    }
+    if direct_array
+        && needle.temporal_scalar.is_some()
+        && let Some(keys) = array.array_keys
+        && let Some(key) = comparison_key(&needle, context)
+    {
+        let index = format!("list_position({keys}, {key})");
+        return Ok(if position {
+            format!("({index} - 1)")
+        } else {
+            format!(
+                "(CASE WHEN {index} IS NOT NULL THEN TRUE WHEN {key} IS NOT NULL THEN FALSE END)"
+            )
+        });
+    }
+    compared_by_text(context.typed.since(reads), construct, context)?;
+    Ok(if position {
+        json_array_position((sql, &array.sql), context.log)
+    } else {
+        json_array_contains((sql, &array.sql), context.log)
+    })
 }
 
 /// ARRAY_CONSTRUCT, or with `compact` ARRAY_CONSTRUCT_COMPACT, of `values`, held when typed.
@@ -191,6 +310,24 @@ pub(crate) fn array_construct(
         .map(|value| convert_held(value, site))
         .collect::<Result<Vec<Emitted>, Refusal>>()?;
     let leaf_kind = container_kind(&values);
+    let array_keys = if compact || values.is_empty() {
+        None
+    } else {
+        values
+            .iter()
+            .map(|v| {
+                let (tag, sql) = match v.data_type {
+                    SnowflakeType::Date => ("D", &v.sql),
+                    SnowflakeType::TimestampNtz { .. } => ("N", &v.sql),
+                    SnowflakeType::TimestampLtz { .. } => ("L", v.temporal_scalar.as_ref()?),
+                    SnowflakeType::Varchar => ("S", &v.sql),
+                    _ => return None,
+                };
+                Some(format!("'{tag}' || CAST({sql} AS VARCHAR)"))
+            })
+            .collect::<Option<Vec<_>>>()
+            .map(|keys| format!("[{}]", keys.join(", ")))
+    };
     let (values, held) = leaves(values, construct, site.context)?;
     let sql = match compact {
         true => json_array_construct_compact(&values, log),
@@ -202,6 +339,7 @@ pub(crate) fn array_construct(
     };
     Ok(Emitted {
         leaf_kind,
+        array_keys,
         ..built(sql, held, VariantRoot::Container, site.context)
     })
 }
@@ -400,6 +538,34 @@ fn parsed_scalar(
     Ok(Emitted::new(format!("(CASE {body} END)"), data_type))
 }
 
+/// Inspect the stored kind before attempting a conversion: a string of digits is not a number.
+fn held_number(value: &Value, construct: &Construct, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let read = construct.name.starts_with("AS_");
+    let _rule = site.context.log.rule(if read {
+        AS_VARIANT_RULE
+    } else {
+        VARIANT_KIND_RULE
+    });
+    let operand = convert_held(value, site)?;
+    if !operand.is_variant_held() {
+        return Err(refused(construct, "expected a held VARIANT or parsed JSON"));
+    }
+    let json = read_json(&operand, site.context);
+    let numeric = "json_type(v) IN ('DOUBLE', 'BIGINT', 'UBIGINT')";
+    let (body, data_type) = if read {
+        (
+            format!("CASE WHEN {numeric} THEN CAST(v AS DOUBLE) END"),
+            SnowflakeType::Float,
+        )
+    } else {
+        (numeric.to_owned(), SnowflakeType::Boolean)
+    };
+    Ok(Emitted::new(
+        format!("list_transform([{json}], lambda v: {body})[1]"),
+        data_type,
+    ))
+}
+
 /// One of the semi-structured functions this module converts, by its upper-case name.
 pub(crate) fn variant_function(
     name: &str,
@@ -409,6 +575,11 @@ pub(crate) fn variant_function(
 ) -> Result<Emitted, Refusal> {
     let log = site.context.log;
     match (name, arguments) {
+        ("AS_DOUBLE" | "AS_REAL" | "IS_DOUBLE" | "IS_REAL", [value])
+            if builtin(value, "PARSE_JSON", site).is_none() =>
+        {
+            held_number(value, construct, site)
+        }
         (
             "IS_CHAR" | "IS_VARCHAR" | "IS_REAL" | "IS_DOUBLE" | "IS_DATE_VALUE" | "AS_NUMBER"
             | "AS_DECIMAL",
@@ -444,17 +615,10 @@ pub(crate) fn variant_function(
         ("ARRAY_POSITION", [needle, array]) => {
             let _rule = log.rule(ARRAY_POSITION_RULE);
             diverge(site.context, JSON_FIDELITY, construct)?;
-            let reads = site.context.typed.reads();
-            let needle = variant_or_null(needle, construct, site)?;
-            let array = variant(array, construct, site)?;
-            compared_by_text(site.context.typed.since(reads), construct, site.context)?;
+            let position = array_search((needle, array), true, construct, site)?;
             Ok(Emitted::new(
-                cast(
-                    &json_array_position((&needle, &array), log),
-                    ARRAY_POSITION_TYPE,
-                    log,
-                )
-                .map_err(|reason| refused(construct, &reason))?,
+                cast(&position, ARRAY_POSITION_TYPE, log)
+                    .map_err(|reason| refused(construct, &reason))?,
                 ARRAY_POSITION_TYPE,
             ))
         }
@@ -502,12 +666,8 @@ pub(crate) fn variant_function(
         ("ARRAY_CONTAINS", [value, array]) => {
             let _rule = log.rule(ARRAY_CONTAINS_RULE);
             diverge(site.context, JSON_FIDELITY, construct)?;
-            let reads = site.context.typed.reads();
-            let value = variant(value, construct, site)?;
-            let (array, _) = free_variant(array, construct, site)?;
-            compared_by_text(site.context.typed.since(reads), construct, site.context)?;
             Ok(Emitted::new(
-                json_array_contains((&value, &array), log),
+                array_search((value, array), false, construct, site)?,
                 SnowflakeType::Boolean,
             ))
         }
@@ -617,15 +777,29 @@ pub(crate) fn to_variant(
     }
     let root = match value.data_type {
         SnowflakeType::Date => VariantRoot::Date,
+        SnowflakeType::Number { scale, .. } if scale > 0 => VariantRoot::Decimal,
         SnowflakeType::Float => VariantRoot::Double,
         _ => VariantRoot::Dynamic,
     };
     let leaf_kind = built_kind(std::slice::from_ref(&value));
+    let temporal_scalar = match value.data_type {
+        SnowflakeType::Date | SnowflakeType::TimestampNtz { .. } => Some(value.sql.clone()),
+        SnowflakeType::TimestampLtz { .. } => {
+            Some(value.temporal_scalar.clone().unwrap_or_else(|| {
+                sqlbabel_blocks::temporal::main::utc_wall_time::utc_wall_time(
+                    &value.sql,
+                    context.log,
+                )
+            }))
+        }
+        _ => None,
+    };
     let (values, held) = leaves(vec![value], construct, context)?;
     let sql = values.into_iter().next().unwrap_or_default();
     Ok(Emitted {
         root,
         leaf_kind,
+        temporal_scalar,
         ..built(sql, held, root, context)
     })
 }

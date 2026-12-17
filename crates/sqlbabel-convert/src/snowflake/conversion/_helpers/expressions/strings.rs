@@ -48,9 +48,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::constants::{
     BASE64_BINARY, BASE64_DECODER, CASE_MAPPING, CONCAT, CONCAT_WS, EDIT_DISTANCE,
-    HEX_DECODE_MESSAGE, JARO_WINKLER, SHA2_DEFAULT_BITS, TEXT_AFFIX, TEXT_CHR, TEXT_CONTAINS,
-    TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_POSITION_LIMIT, TEXT_REPEAT, TEXT_SHA2,
-    TRIM, TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
+    HEX_DECODE_MESSAGE, JARO_WINKLER, LITERAL_KIND, SHA2_DEFAULT_BITS, TEXT_AFFIX, TEXT_CHR,
+    TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_POSITION_LIMIT,
+    TEXT_REPEAT, TEXT_SHA2, TRIM, TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
 };
 
 /// What TRIM removes without a character list: spaces only, as in Snowflake.
@@ -419,7 +419,15 @@ pub(crate) fn concatenate(
             }
         }
     }
-    Ok(text_constant(folded, site))
+    let width = parts
+        .iter()
+        .zip(&emitted)
+        .all(|(node, part)| node.get(LITERAL_KIND).is_some() && part.varchar_name.is_some())
+        .then(|| format!("VARCHAR({})", folded.len()));
+    Ok(Emitted {
+        varchar_name: width,
+        ..text_constant(folded, site)
+    })
 }
 
 /// A constant text, carried as a literal so arguments that must be literals accept it.

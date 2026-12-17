@@ -80,6 +80,29 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Err("float_sum_order"),
         },
         FirstValueTestCase {
+            description: "distinct y values round to the same double",
+            sql: "SELECT CORR(column1,column2) AS r FROM VALUES
+                (1.000000000000000001,1),(1.000000000000000002,2)",
+            expected_outcome: Err("correlation_range"),
+        },
+        FirstValueTestCase {
+            description: "distinct x values round to the same double",
+            sql: "SELECT REGR_R2(column2,column1) AS r FROM VALUES
+                (1.000000000000000001,1),(1.000000000000000002,2)",
+            expected_outcome: Err("correlation_range"),
+        },
+        FirstValueTestCase {
+            description: "a tenth is not a quarter unit",
+            sql: "SELECT CORR(column1,column2) AS r FROM VALUES (0.1,1),(0.5,2)",
+            expected_outcome: Err("correlation_range"),
+        },
+        FirstValueTestCase {
+            description: "off-grid y has no partner",
+            sql: "SELECT CORR(column1,column2) AS r FROM VALUES
+                (1.000000000000000001,NULL),(-1.25,1),(1.50,2)",
+            expected_outcome: Ok("1.0"),
+        },
+        FirstValueTestCase {
             description: "a running average counts only rows in its frame",
             sql: "SELECT AVG(column1::FLOAT) OVER (ORDER BY column1 ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS a FROM VALUES (1),(2),(4) ORDER BY column1 DESC",
             expected_outcome: Ok("3.0"),

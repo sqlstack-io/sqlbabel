@@ -6,16 +6,8 @@ use serde_json::Value;
 use crate::snowflake::conversion::_helpers::expressions::scalar::call_name;
 use crate::snowflake::conversion::_helpers::support::scope::Context;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    Payload, identifier_name, list, unexpected_fields,
+    Payload, column, identifier_name, list, unexpected_fields,
 };
-
-fn column(node: &Value) -> Option<String> {
-    let fields = node.get("column")?.as_object()?;
-    if !unexpected_fields(fields, &["name"]).is_empty() {
-        return None;
-    }
-    identifier_name(fields.get("name")?)
-}
 
 fn grouping_key(item: &Value) -> Option<(String, &Value)> {
     if let Some(name) = column(item) {

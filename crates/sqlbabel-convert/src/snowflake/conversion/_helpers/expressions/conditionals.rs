@@ -25,7 +25,7 @@ use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
     field, list, node_construct, node_kind, payload_object, require_understood,
 };
-use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
+use crate::snowflake::conversion::_helpers::support::typed_leaves::{built_kind, comparison_key};
 use crate::snowflake::conversion::constants::{
     CASE, CASE_SUBJECT, COALESCE, DECODE_RULE, DIV0_RULE, IFF, NULL_BRANCHES, NULL_IF_ZERO_RULE,
     NVL2_RULE, SEMI_STRUCTURED_HOLDING, TEXT_BRANCHES, VARIANT_HELD_UNREAD, ZERO_IF_NULL_RULE,
@@ -260,7 +260,16 @@ pub(crate) fn iff(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     }
     let branches = [value, otherwise];
     let (cast_branches, target) = unified_reading_lazily(&branches, &construct, site.context)?;
+    let tagged_key =
+        if target == SnowflakeType::SemiStructured && branches.iter().any(|v| !v.untainted) {
+            comparison_key(&branches[0], site.context)
+                .zip(comparison_key(&branches[1], site.context))
+                .map(|(yes, no)| format!("(CASE WHEN {condition} THEN {yes} ELSE {no} END)"))
+        } else {
+            None
+        };
     Ok(Emitted {
+        tagged_key,
         held: if branches[0].is_variant_held() {
             branches[0].held
         } else {
@@ -389,14 +398,38 @@ pub(crate) fn case_expression(
         ));
     }
     let (cast_branches, target) = unified_reading_lazily(&branches, &construct, site.context)?;
-    let mut sql = format!("(CASE{subject}");
-    for (condition, result) in conditions.iter().zip(&cast_branches) {
-        sql.push_str(&format!(" WHEN {condition} THEN {result}"));
+    let choose = |values: &[String]| {
+        let mut sql = format!("(CASE{subject}");
+        for (condition, result) in conditions.iter().zip(values) {
+            sql.push_str(&format!(" WHEN {condition} THEN {result}"));
+        }
+        if let (Some(_), Some(last)) = (&otherwise, values.last()) {
+            sql.push_str(&format!(" ELSE {last}"));
+        }
+        sql.push_str(" END)");
+        sql
+    };
+    let mut sql = choose(&cast_branches);
+    let mut tagged_key = None;
+    let mut array_keys = None;
+    if target == SnowflakeType::SemiStructured && carried.is_none() {
+        if let Some(keys) = branches
+            .iter()
+            .map(|v| v.array_keys.clone())
+            .collect::<Option<Vec<_>>>()
+        {
+            array_keys = Some(choose(&keys));
+        } else if branches
+            .iter()
+            .any(|v| v.tagged_key.is_some() || v.temporal_scalar.is_some())
+            && let Some(keys) = branches
+                .iter()
+                .map(|v| comparison_key(v, site.context))
+                .collect::<Option<Vec<_>>>()
+        {
+            tagged_key = Some(choose(&keys));
+        }
     }
-    if let (Some(_), Some(last)) = (&otherwise, cast_branches.last()) {
-        sql.push_str(&format!(" ELSE {last}"));
-    }
-    sql.push_str(" END)");
     if let Some(packed) = carried {
         sql = bound_subject(&packed, &sql);
     }
@@ -405,6 +438,8 @@ pub(crate) fn case_expression(
         values.push((SnowflakeType::Null, false));
     }
     Ok(Emitted {
+        tagged_key,
+        array_keys,
         utc_offset: utc_kept(&values, target),
         declared: declared_of(branches.iter()),
         leaf_kind: variant_kind(&branches, target),

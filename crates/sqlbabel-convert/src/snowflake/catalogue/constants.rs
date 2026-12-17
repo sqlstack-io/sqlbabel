@@ -35,27 +35,27 @@ use crate::snowflake::conversion::constants::{
     DECIMAL_EPOCH_RULE, DECIMAL_MODULO, DECODE_RULE, DIGEST_CONSTRUCTS, DIGEST_RULE, DISTINCT,
     DIV0_RULE, EDIT_DISTANCE, ENCODING_RULE, EXISTS, FACTORIAL_RULE, FAR_TIMESTAMP_COMPARISON,
     FLATTEN_RULE, FLOAT_ARITHMETIC, FLOAT_MATH, FLOAT_MODULO, FLOAT_TO_DOUBLE,
-    FRACTIONAL_DATE_AMOUNT, FROM_PARTS, FROM_RELATION, FROM_SUBQUERY, GENERATOR_RULE,
-    GEOMETRY_CONSTRUCTS, GEOMETRY_READER, GROUP_BY, GROUP_BY_ALIAS_RULE, GROUP_BY_ALL_RULE,
-    GROUPED_NUMBER, GROUPED_NUMBER_CONSTRUCTS, H3_CONSTRUCTS, H3_INDEX, HASH_RULE, HAVING,
-    HIERARCHY_RULE, IFF, ILIKE_FOLDING, IN_LIST, IN_SUBQUERY, INTERVAL_ARITHMETIC, IP_TEXT,
-    IS_NULL, JARO_WINKLER, JOIN_CROSS, JOIN_ON, JOIN_USING, LAMBDA_RULE, LAST_DAY_RULE,
-    LATERAL_SUBQUERY, LEAST_GREATEST, LIKE, LIMIT, LISTAGG_RULE, LOGARITHM, LOGIC, MEDIAN_RULE,
-    MIN_MAX, MIN_MAX_FLOAT, MODE_RULE, MONTHS_BETWEEN_RULE, NAMED_AGGREGATES,
-    NAMED_AGGREGATES_CONSTRUCTS, NEGATE, NOT_IN_SUBQUERY, NULL_ARITHMETIC, NULL_BRANCHES,
-    NULL_IF_ZERO_RULE, NULL_SAFE_COMPARISON, NULLIF, NUMBER_LITERAL, NUMBER_TEXT_FORMAT,
-    NUMERIC_FUNCTION, NVL2_RULE, OBJECT_CONSTRUCT_RULE, OBJECT_DELETE_RULE, OBJECT_INSERT_RULE,
-    OBJECT_KEYS_RULE, OBJECT_PICK_RULE, ORDER_BY, PARENTHESES, PARSE_JSON_RULE, PARSE_JSON_VARIANT,
-    PARSE_URL_RULE, PERCENTILE_RULE, PERIOD_RULE, PIVOT_RULE, POSITIONAL_COLUMN, POWER_RULE,
-    PROJECT_FUNCTION_CALL, PROJECT_TABLE_FUNCTION, QUALIFY, REDUCE_RULE, REGEXP,
-    REGEXP_COLUMN_PATTERN, REGEXP_COUNTING, REGEXP_PARAMETERS, REGEXP_POSIX_SPACE,
-    REGRESSION_CONSTRUCTS, REGRESSION_PAIR, ROUNDING, SCALAR_SUBQUERY, SELECT, SET_OPERATION,
-    SIGN_RULE, SPLIT_RULE, SPLIT_TO_TABLE_RULE, STAR, STRUCTURED_READ, SUM, SUM_FLOAT,
-    SYSTEM_TYPE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_AFFIX, TEXT_BRANCHES, TEXT_CHR, TEXT_CONTAINS,
-    TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_NUMBER_COMPARISON, TEXT_PAD,
-    TEXT_POSITION, TEXT_REPEAT, TEXT_REPLACE, TEXT_SCALAR, TEXT_SEARCH_POSITION, TEXT_SHA2,
-    TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TEXT_TRANSLATE, TIME_ARITHMETIC, TIME_CAST,
-    TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_TIME_RULE, TO_ARRAY_RULE,
+    FRACTIONAL_DATE_AMOUNT, FROM_PARTS, FROM_PARTS_CONSTRUCTS, FROM_RELATION, FROM_SUBQUERY,
+    GENERATOR_RULE, GEOMETRY_CONSTRUCTS, GEOMETRY_READER, GROUP_BY, GROUP_BY_ALIAS_RULE,
+    GROUP_BY_ALL_RULE, GROUPED_NUMBER, GROUPED_NUMBER_CONSTRUCTS, H3_CONSTRUCTS, H3_INDEX,
+    HASH_RULE, HAVING, HIERARCHY_RULE, IFF, ILIKE_FOLDING, IN_LIST, IN_SUBQUERY,
+    INTERVAL_ARITHMETIC, IP_TEXT, IS_NULL, JARO_WINKLER, JOIN_CROSS, JOIN_ON, JOIN_USING,
+    LAMBDA_RULE, LAST_DAY_RULE, LATERAL_SUBQUERY, LEAST_GREATEST, LIKE, LIMIT, LISTAGG_RULE,
+    LOGARITHM, LOGIC, MEDIAN_RULE, MIN_MAX, MIN_MAX_FLOAT, MODE_RULE, MONTHS_BETWEEN_RULE,
+    NAIVE_LOCAL_COMPARISON, NAMED_AGGREGATES, NAMED_AGGREGATES_CONSTRUCTS, NEGATE, NOT_IN_SUBQUERY,
+    NULL_ARITHMETIC, NULL_BRANCHES, NULL_IF_ZERO_RULE, NULL_SAFE_COMPARISON, NULLIF,
+    NUMBER_LITERAL, NUMBER_TEXT_FORMAT, NUMERIC_FUNCTION, NVL2_RULE, OBJECT_CONSTRUCT_RULE,
+    OBJECT_DELETE_RULE, OBJECT_INSERT_RULE, OBJECT_KEYS_RULE, OBJECT_PICK_RULE, ORDER_BY,
+    PARENTHESES, PARSE_JSON_RULE, PARSE_JSON_VARIANT, PARSE_URL_RULE, PERCENTILE_RULE, PERIOD_RULE,
+    PIVOT_RULE, POSITIONAL_COLUMN, POWER_RULE, PROJECT_FUNCTION_CALL, PROJECT_TABLE_FUNCTION,
+    QUALIFY, REDUCE_RULE, REGEXP, REGEXP_COLUMN_PATTERN, REGEXP_COUNTING, REGEXP_PARAMETERS,
+    REGEXP_POSIX_SPACE, REGRESSION_CONSTRUCTS, REGRESSION_PAIR, ROUNDING, SCALAR_SUBQUERY, SELECT,
+    SET_OPERATION, SIGN_RULE, SPLIT_RULE, SPLIT_TO_TABLE_RULE, STAR, STRUCTURED_READ, SUM,
+    SUM_FLOAT, SYSTEM_TYPE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_AFFIX, TEXT_BRANCHES, TEXT_CHR,
+    TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_NUMBER_COMPARISON,
+    TEXT_PAD, TEXT_POSITION, TEXT_REPEAT, TEXT_REPLACE, TEXT_SCALAR, TEXT_SEARCH_POSITION,
+    TEXT_SHA2, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TEXT_TRANSLATE, TIME_ARITHMETIC,
+    TIME_CAST, TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_TIME_RULE, TO_ARRAY_RULE,
     TO_BOOLEAN_RULE, TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, TO_VARIANT_RULE, TOP_K_CONSTRUCTS,
     TOP_K_RULE, TRIM, UNARY_PLUS, UNION_BY_NAME, USER_OVERRIDE_RULE, UTC_OFFSET_ARITHMETIC,
     VALUE_AT_EXTREME_KEY, VALUES_ROWS, VARIANCE_FLOAT_RULE, VARIANCE_RULE, VARIANT_CAST,
@@ -68,8 +68,6 @@ use crate::snowflake::conversion::constants::{
 };
 use crate::snowflake::conversion::models::RuleSpec;
 
-/// A TIMESTAMP_NTZ compared with a TIMESTAMP_LTZ or TIMESTAMP_TZ in the UTC session.
-pub const NAIVE_LOCAL_COMPARISON: &str = "rule.naive_local_comparison";
 /// Every rule.
 pub const RULES: &[RuleSpec] = &[
     RuleSpec {
@@ -122,8 +120,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: JOIN_USING,
-        constructs: &["join:inner", "join:left", "join:full"],
-        conditions: "INNER, LEFT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side's column, a qualified one its own side's; a bare star leaves out the joined source's keys and converts only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. Keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. RIGHT joins with USING refuse.",
+        constructs: &["join:inner", "join:left", "join:right", "join:full"],
+        conditions: "INNER, LEFT, RIGHT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side in INNER and LEFT joins or the joined side in RIGHT joins, a qualified one its own side's; a bare star leaves out the joined source's keys and converts only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. Keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. A RIGHT join keeps each qualified key's type and gives the bare key the right type. Its bare star refuses.",
         failures: &[],
     },
     RuleSpec {
@@ -226,7 +224,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SET_OPERATION,
         constructs: &["node:union", "node:except", "node:intersect"],
-        conditions: "Branches with the same column count whose types unify; differing branches are cast to the unified type; a VARIANT built from a FLOAT beside a JSON-held one holds both as a DuckDB VARIANT, raising for a JSON number it would retype; a set operation removing duplicates has no VARIANT column. A two-branch UNION ALL of FLOAT and fixed-point TO_VARIANT columns can group by their common numeric value when only COUNT(*) and the key cast to VARCHAR are read. Require fixed scale at most two and an exact DECIMAL(8,2) round trip. Negative floating zero raises. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
+        conditions: "Branches with the same column count whose types unify; differing branches are cast to the unified type; a VARIANT built from a FLOAT beside a JSON-held one holds both as a DuckDB VARIANT, raising for a JSON number it would retype; a set operation removing duplicates compares JSON-held VARIANTs under the equality rule. In a two-column EXCEPT or INTERSECT that projects only the first column, the second can compare array or single-field object constructors against CASE branches by type-tagged keys without exposing those keys. A two-branch UNION ALL of FLOAT and fixed-point TO_VARIANT columns can group by their common numeric value when only COUNT(*) and the key cast to VARCHAR are read. Require fixed scale at most two and an exact DECIMAL(8,2) round trip. Negative floating zero raises. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -464,7 +462,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ADD_MONTHS_RULE,
         constructs: &["fn:ADD_MONTHS"],
-        conditions: "ADD_MONTHS of a DATE, a TIMESTAMP_NTZ, or a TIMESTAMP_TZ with its UTC offset known, and a NUMBER of months rounded half away from zero, as DATEADD by month: the day clamped to the month's end, and a month's last day moved on to the last day of the month it lands in, the time of day kept, as recorded; a TIMESTAMP_TZ moves on its wall clock. NULL where either argument is NULL.",
+        conditions: "ADD_MONTHS of a DATE, a TIMESTAMP_NTZ, or a TIMESTAMP_TZ with a known UTC or explicit local clock, and a NUMBER of months rounded half away from zero, as DATEADD by month: the day clamped to the month's end, and a month's last day moved on to the last day of the month it lands in, the time of day kept, as recorded; a TIMESTAMP_TZ moves on its wall clock. NULL where either argument is NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -507,7 +505,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: REGRESSION_PAIR,
         constructs: REGRESSION_CONSTRUCTS,
-        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), or compute their coordinate means as FLOAT using order-independent sums under float_sum_order. No DISTINCT.",
+        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), compute coordinate means using order-independent sums under float_sum_order, or compute CORR and its square REGR_R2 with exact pair moments under correlation_range. No DISTINCT.",
         failures: &[],
     },
     RuleSpec {
@@ -540,7 +538,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_TO_TEXT,
         constructs: &["node:cast"],
-        conditions: "From NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
+        conditions: "From NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from TIMESTAMP_LTZ(9) at whole milliseconds unless a projected CTE column may have lost nanoseconds in the UTC session with a trailing Z, raising on finer fractions; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
         failures: &[FailureMode {
             kind: ErrorKind::StringTooLong,
             snowflake: &[STRING_TOO_LONG],
@@ -624,7 +622,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TIMEDIFF",
             "fn:TIMESTAMPDIFF",
         ],
-        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; explicit offset literals, directly or through one simple CTE including VALUES, count DAY and YEAR boundaries on their respective local clocks and MINUTE and NANOSECOND boundaries between instants, also HOUR when starting at UTC. Other units of unknown-offset values refuse.",
+        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; explicit offset literals, directly or through one simple CTE including VALUES, count DAY, MONTH and YEAR boundaries on their respective local clocks, MINUTE and NANOSECOND boundaries between instants, and HOUR boundaries in the starting offset. DATEADD shifts explicit local clocks and preserves their original offsets. Other units of unknown-offset values refuse.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -661,7 +659,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SYSTEM_TYPE_NAME,
         constructs: &["fn:SYSTEM$TYPEOF"],
-        conditions: "SYSTEM$TYPEOF(x) includes [LOB] for known VARCHAR declarations and nonempty ASCII literals and [DOUBLE] for nonaggregate FLOAT expressions. Other types convert only where REGEXP_REPLACE(..., '\\\\[.*\\\\]$', '') removes the storage suffix Snowflake's plan decides, around the call or around a column of its text: until then the text passes only through projections, CTE and FROM subquery columns, UNION ALL branches and, as a SELECT's sole output, its own ORDER BY key, and refuses anywhere else that reads it. x's Snowflake type as text, NUMBER(p,s), FLOAT, BOOLEAN, DATE, TIME(p), TIMESTAMP_NTZ(p), TIMESTAMP_LTZ(p), TIMESTAMP_TZ(p) or NULL, as recorded; x is typed, not evaluated, so a cast whose conversion is unproven is typed as its target. Text without a known width or default declaration and semi-structured types refuse, as their length and kind are not tracked; so do DATEADD of a timestamp below nanoseconds, which Snowflake was recorded widening to TIMESTAMP_NTZ(9), and a BOOLEAN predicate other than ILIKE with a NULL operand, which it was recorded typing NULL for ILIKE.",
+        conditions: "SYSTEM$TYPEOF(x) includes [SB1], [SB2] or [SB8] for nonnegative integer literals whose smallest signed storage is one, two or eight bytes, [LOB] for NULL, known VARCHAR declarations, nonempty ASCII literals and their concatenation, [DOUBLE] for nonaggregate FLOAT expressions and FLOAT statistics, and [SB16] for NUMBER(38,s) variances. Other types convert only where REGEXP_REPLACE(..., '\\\\[.*\\\\]$', '') removes the storage suffix Snowflake's plan decides, around the call or around a column of its text: until then the text passes only through projections, CTE and FROM subquery columns, UNION ALL branches and, as a SELECT's sole output, its own ORDER BY key, and refuses anywhere else that reads it. x's Snowflake type as text, NUMBER(p,s), FLOAT, BOOLEAN, DATE, TIME(p), TIMESTAMP_NTZ(p), TIMESTAMP_LTZ(p), TIMESTAMP_TZ(p) or NULL, as recorded; x is typed, not evaluated, so a cast whose conversion is unproven is typed as its target. Text without a known width or default declaration and semi-structured types refuse, as their length and kind are not tracked; so do DATEADD of a timestamp below nanoseconds, which Snowflake was recorded widening to TIMESTAMP_NTZ(9), and a BOOLEAN predicate other than ILIKE with a NULL operand, which it was recorded typing NULL for ILIKE.",
         failures: &[],
     },
     RuleSpec {
@@ -673,7 +671,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_INSPECT,
         constructs: &["fn:IS_NULL_VALUE", "fn:STRIP_NULL_VALUE", "fn:TO_JSON"],
-        conditions: "A VARIANT. STRIP_NULL_VALUE turns a JSON null value into SQL NULL and leaves every other value, including nulls inside objects and arrays, as it is. TO_JSON writes object keys in byte order at every depth; an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity.",
+        conditions: "A VARIANT. STRIP_NULL_VALUE turns a JSON null value into SQL NULL and leaves every other value, including nulls inside objects and arrays, as it is. TO_JSON renders a directly boxed TIMESTAMP_NTZ to milliseconds. TO_JSON writes object keys in byte order at every depth; an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity.",
         failures: &[],
     },
     RuleSpec {
@@ -738,7 +736,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ARRAY_CONTAINS_RULE,
         constructs: &["fn:ARRAY_CONTAINS"],
-        conditions: "A VARIANT value and a VARIANT or ARRAY: whether an element equals the value, strings, integers, booleans and JSON null compared as JSON text; SQL NULL arguments give NULL; a decimal or nested value, a decimal element other than a plain fraction that is not whole (which equals no integer, as recorded beside whole decimals), or a value other than an array, raises, relying on json_fidelity. Refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
+        conditions: "A VARIANT value and a VARIANT or ARRAY: whether an element equals the value, strings, integers, booleans and JSON null compared as JSON text; SQL NULL arguments give NULL; a decimal or nested value, a decimal element other than a plain fraction that is not whole (which equals no integer, as recorded beside whole decimals), or a value other than an array, raises, relying on json_fidelity. A direct boxed date or timestamp searches a direct ARRAY_CONSTRUCT of text, dates and timestamps by type and value. A boxed SQL NULL finds an undefined slot. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
         failures: &[],
     },
     RuleSpec {
@@ -783,7 +781,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TO_VARIANT_RULE,
         constructs: &["fn:TO_VARIANT", "fn:AS_TIMESTAMP_TZ", "node:cast"],
-        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,0), stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. An explicit offset projected once from literal text or VALUES can pass directly through TO_VARIANT to AS_TIMESTAMP_TZ, TYPEOF or a TIMESTAMP_TZ(9) cast without storing JSON. Binary point readers can pass directly to TYPEOF through VARIANT. Other types are refused.",
+        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,s) with scale below 38, stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. An explicit offset projected once from literal text or VALUES can pass directly through TO_VARIANT to AS_TIMESTAMP_TZ, TYPEOF or a TIMESTAMP_TZ(9) cast without storing JSON. Binary point readers can pass directly to TYPEOF through VARIANT. A BINARY column wrapped in VARIANT reads back as bytes, uppercase hex text or a JSON string of that text. Other types are refused.",
         failures: &[],
     },
     RuleSpec {
@@ -855,7 +853,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_TO_VARCHAR,
         constructs: &["fn:TO_VARCHAR"],
-        conditions: "A VARIANT and no format: the text ::VARCHAR writes, strings unquoted, JSON null and SQL NULL as NULL, other values as JSON with object keys in byte order at every depth; an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. TO_CHAR of a VARIANT is refused.",
+        conditions: "A directly boxed TIMESTAMP_NTZ renders to milliseconds. A VARIANT and no format: the text ::VARCHAR writes, strings unquoted, JSON null and SQL NULL as NULL, other values as JSON with object keys in byte order at every depth; an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. TO_CHAR of a VARIANT is refused.",
         failures: &[],
     },
     RuleSpec {
@@ -873,7 +871,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_CAST,
         constructs: &["node:cast"],
-        conditions: "A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
+        conditions: "A directly boxed TIMESTAMP_NTZ reads back at precision 9 or 0 from the original value and renders to milliseconds in VARCHAR. A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
         failures: VARIANT_CAST_FAILURES,
     },
     RuleSpec {
@@ -1009,6 +1007,17 @@ pub const RULES: &[RuleSpec] = &[
         failures: &[],
     },
     RuleSpec {
+        id: crate::snowflake::conversion::constants::MINHASH_RULE,
+        constructs: &[
+            "fn:MINHASH",
+            "fn:MINHASH_COMBINE",
+            "fn:APPROXIMATE_SIMILARITY",
+            "fn:APPROXIMATE_JACCARD_INDEX",
+        ],
+        conditions: "APPROXIMATE_SIMILARITY of MINHASH(100, ...) over non-null whole numbers and text, grouped or partitioned, optionally combined. Compare equal or disjoint nonempty sets. Raise on partial overlap or insufficient states. No sketch bytes leave the query.",
+        failures: &[],
+    },
+    RuleSpec {
         id: BITMAP_RULE,
         constructs: BITMAP_CONSTRUCTS,
         conditions: "BITMAP_COUNT and BITMAP_TO_ARRAY directly or through one grouped projection over BITMAP_CONSTRUCT_AGG of whole positions from 0 through 32767. Ignore NULLs and duplicates, returning the count or sorted one-based positions. A positive 32-bit bucket shifts positions by 32768 per preceding bucket; a NULL bucket gives NULL. Empty groups give zero and an empty array. A NULL binary literal gives zero and NULL respectively. Refuse stored bytes and raise outside the position range.",
@@ -1016,18 +1025,7 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: BITWISE,
-        constructs: &[
-            "fn:BITAND",
-            "fn:BITOR",
-            "fn:BITXOR",
-            "fn:BITNOT",
-            "fn:GETBIT",
-            "fn:BITSHIFTLEFT",
-            "fn:BITSHIFTRIGHT",
-            "fn:BITMAP_BIT_POSITION",
-            "fn:BITMAP_BUCKET_NUMBER",
-            "fn:BITMAP_ABSOLUTE_POSITION",
-        ],
+        constructs: crate::snowflake::conversion::constants::BITWISE_CONSTRUCTS,
         conditions: "BITAND, BITOR and BITXOR round NUMBERs and numeric VARCHAR columns (through NUMBER(18,5)) to signed integers or combine two binary strings, padding the shorter one with zero bytes on the specified side. Unequal lengths without padding raise. Binary shifts take a constant distance. Integer right shifts preserve the sign. Bitmap buckets hold 32,768 positions each, counting from 1 upwards and 0 downwards.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
@@ -1245,7 +1243,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: AS_VARIANT_RULE,
         constructs: crate::snowflake::conversion::constants::AS_VARIANT_CONSTRUCTS,
-        conditions: "AS_BINARY, AS_DATE, AS_TIME and AS_TIMESTAMP_NTZ read the corresponding typed column directly through a VARIANT conversion. AS_ARRAY and AS_OBJECT keep a VARIANT of the requested kind. On PARSE_JSON, AS_BOOLEAN keeps booleans, AS_CHAR and AS_VARCHAR keep strings, AS_INTEGER keeps whole numbers, and AS_DOUBLE and AS_REAL read numbers. AS_NUMBER and AS_DECIMAL round fixed-point tokens to the requested scale and ignore exponent numbers. Other kinds including JSON null give NULL.",
+        conditions: "AS_BINARY, AS_DATE, AS_TIME and AS_TIMESTAMP_NTZ read the corresponding typed column directly through a VARIANT conversion. AS_ARRAY and AS_OBJECT keep a VARIANT of the requested kind. On PARSE_JSON, AS_BOOLEAN keeps booleans, AS_CHAR and AS_VARCHAR keep strings, AS_INTEGER keeps whole numbers, and AS_DOUBLE and AS_REAL read numbers, including numbers held in FLOAT containers and their projected fields. AS_NUMBER and AS_DECIMAL round fixed-point tokens to the requested scale and ignore exponent numbers. Other kinds including JSON null give NULL.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1325,6 +1323,12 @@ pub const RULES: &[RuleSpec] = &[
         id: HIERARCHY_RULE,
         constructs: &["node:connect", "node:select"],
         conditions: "SELECT over one relation with START WITH and CONNECT BY of conjunctions of an unqualified child column = PRIOR an unqualified parent column, without WHERE, GROUP BY, HAVING, QUALIFY or NOCYCLE: the rows START WITH selects, then for each row every row whose columns equal its PRIOR columns, duplicates and rows reached by several paths repeated, as recorded; LEVEL from 1 as NUMBER(38,0), SYS_CONNECT_BY_PATH of a VARCHAR with a literal separator as the separator before each level's value, and CONNECT_BY_ROOT of a column as the start row's value. A walk deeper than 10,000 levels, as a cycle makes it, raises instead of growing without end (Snowflake never finishes one). Subqueries in the projection or ORDER BY and SELECT * over the walk are not converted.",
+        failures: &[],
+    },
+    RuleSpec {
+        id: crate::snowflake::conversion::constants::MATCH_RUNS,
+        constructs: &["node:match_recognize"],
+        conditions: "MATCH_RECOGNIZE skips past each greedy run. DEFINE compares a NUMBER with LAG of the same column using > or <. Simple partition and order columns, with ties raising an error. A + run may start with one unconditional symbol. A summary may start with the opposite comparison followed by a bounded, optional or minimally repeated run. One row per match also supports positive bounds without a prefix, with MATCH_NUMBER(), FIRST, LAST and COUNT(*). All rows per match supports MATCH_NUMBER(), CLASSIFIER(), MATCH_SEQUENCE_NUMBER(), PREV of a column, PREV or NEXT with a fixed offset and integer default on whole numbers, and running or final NUMBER sums. Unmatched rows have NULL measures. A single * run supports match numbers and classifiers, counting even omitted empty matches.",
         failures: &[],
     },
     RuleSpec {
@@ -1526,13 +1530,13 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_UTC_ZONED,
         constructs: &["node:cast"],
-        conditions: "A TIMESTAMP_TZ known to hold the UTC offset, +00:00, cast to TIMESTAMP_NTZ, DATE or TIME(9) (TIME as TO_TIME of its UTC wall time): from CONVERT_TIMEZONE('UTC', x) of two arguments or a cast of a DATE or naive timestamp in the UTC session, carried through columns, CTEs, subqueries, set operations and stored models, and chosen by COALESCE, NVL, IFF, CASE, MIN, MAX, LAG, LEAD, FIRST_VALUE or LAST_VALUE from such values or NULL; and a TIMESTAMP_LTZ, whose session zone is UTC, cast to TIMESTAMP_NTZ: its UTC wall time, then as a TIMESTAMP_NTZ cast; precision 7-9 relies on timestamp_range. A TIMESTAMP_TZ straight from CONVERT_TIMEZONE(zone, x) of two arguments, whose offset is its zone's at each instant, cast to TIMESTAMP_NTZ or DATE: its wall time in that zone, as CONVERT_TIMEZONE computes it. TIMESTAMP_TZ literals with explicit offsets, directly or through one simple CTE including VALUES, also cast to DATE, TIME(9) or TIMESTAMP_NTZ using their local clocks. Other zoned values of unknown offset are refused, since DuckDB keeps instants without their offsets.",
+        conditions: "A TIMESTAMP_TZ known to hold the UTC offset, +00:00, cast to TIMESTAMP_NTZ, DATE or TIME(9) (TIME as TO_TIME of its UTC wall time): from CONVERT_TIMEZONE('UTC', x) of two arguments or a cast of a DATE or naive timestamp in the UTC session, carried through columns, CTEs, subqueries, set operations and stored models, and chosen by COALESCE, NVL, IFF, CASE, MIN, MAX, LAG, LEAD, FIRST_VALUE or LAST_VALUE from such values or NULL; and a TIMESTAMP_LTZ, whose session zone is UTC, cast to DATE, TIME(9) or TIMESTAMP_NTZ: its UTC wall time, then as a TIMESTAMP_NTZ cast; precision 7-9 relies on timestamp_range. A TIMESTAMP_TZ straight from CONVERT_TIMEZONE(zone, x) of two arguments, whose offset is its zone's at each instant, cast to TIMESTAMP_NTZ or DATE: its wall time in that zone, as CONVERT_TIMEZONE computes it. TIMESTAMP_TZ literals with explicit offsets, directly or through one simple CTE including VALUES, also cast to DATE, TIME(9) or TIMESTAMP_NTZ using their local clocks. Other zoned values of unknown offset are refused, since DuckDB keeps instants without their offsets.",
         failures: &[],
     },
     RuleSpec {
         id: CAST_TEMPORAL,
         constructs: &["node:cast"],
-        conditions: "CAST between DATE, TIMESTAMP_NTZ, TIMESTAMP_TZ and TIMESTAMP_LTZ, not TRY_CAST: NTZ to fewer digits and NTZ to DATE truncate toward the past; NTZ or DATE to NTZ(7-9) from a microsecond source relies on timestamp_range; NTZ or DATE to TIMESTAMP_TZ or TIMESTAMP_LTZ reads the wall time in the session time zone, truncating to the target digits, and keeping 7-9 digits relies on timestamp_tz_submicro, raising on a non-zero sub-microsecond part. Zoned sources are not covered.",
+        conditions: "CAST between DATE, TIMESTAMP_NTZ, TIMESTAMP_TZ and TIMESTAMP_LTZ, not TRY_CAST: NTZ to TIME(9) retains the time of day; NTZ to fewer digits and NTZ to DATE truncate toward the past; NTZ or DATE to NTZ(7-9) from a microsecond source relies on timestamp_range; NTZ or DATE to TIMESTAMP_TZ or TIMESTAMP_LTZ reads the wall time in the session time zone, truncating to the target digits, and keeping 7-9 digits relies on timestamp_tz_submicro, raising on a non-zero sub-microsecond part. LTZ(9) and TZ(9) convert to each other as the same instant in the UTC session. NUMBER with scale 0-6 casts to NTZ(0), NTZ(9), LTZ(9) or TZ(9) as epoch seconds retaining the numeric scale under timestamp_range, with UTC for zoned targets.",
         failures: &[],
     },
     RuleSpec {
@@ -1755,7 +1759,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LAST_DAY_RULE,
         constructs: &["fn:LAST_DAY"],
-        conditions: "A DATE or TIMESTAMP_NTZ, or a TIMESTAMP_TZ known to hold UTC: the last DATE of its month (default), year, quarter or Monday-based week; NULL for NULL.",
+        conditions: "A DATE or TIMESTAMP_NTZ, or a TIMESTAMP_TZ with a known UTC or explicit local clock: the last DATE of its month (default), year, quarter or Monday-based week; NULL for NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -1847,12 +1851,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: FROM_PARTS,
-        constructs: &[
-            "fn:DATE_FROM_PARTS",
-            "fn:TIME_FROM_PARTS",
-            "fn:TIMESTAMP_NTZ_FROM_PARTS",
-        ],
-        conditions: "NUMBER or FLOAT parts rounded half away from zero to integers; DATE_FROM_PARTS is January 1 of the year moved by the months and days past the first, so overflow carries. TIME_FROM_PARTS wraps hours, minutes, seconds and optional nanoseconds at midnight. TIMESTAMP_NTZ_FROM_PARTS of a DATE and a TIME, or of six or seven parts with hours, minutes, seconds and optional nanoseconds carried, is a TIMESTAMP_NTZ(9) under timestamp_range.",
+        constructs: FROM_PARTS_CONSTRUCTS,
+        conditions: "NUMBER or FLOAT parts rounded half away from zero to integers; DATE_FROM_PARTS is January 1 of the year moved by the months and days past the first, so overflow carries. TIME_FROM_PARTS wraps hours, minutes, seconds and optional nanoseconds at midnight. TIMESTAMP_FROM_PARTS and TIMESTAMP_NTZ_FROM_PARTS of a DATE and a TIME, or of six or seven parts with hours, minutes, seconds and optional nanoseconds carried, produce TIMESTAMP_NTZ(9) under timestamp_range. TIMESTAMP_LTZ_FROM_PARTS and TIMESTAMP_TZ_FROM_PARTS take six numeric parts and optional nanoseconds under session_timezone_utc. Fractions smaller than a whole microsecond raise timestamp_tz_submicro.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1885,7 +1885,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ARRAY_POSITION_RULE,
         constructs: &["fn:ARRAY_POSITION"],
-        conditions: "A VARIANT needle and array: the zero-based index of the first element equal to the needle as NUMBER(9,0), comparing JSON text, so strings match exactly and 1 differs from '1'; a JSON null needle finds a null element; NULL when not found, for a NULL needle or array, or a value other than an array. A needle that is a fraction, object or array, or an integer needle in an array holding a number written with an exponent or a whole value with a point, raises json_fidelity; plain fractions that are not whole equal no integer, as recorded. Refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
+        conditions: "A VARIANT needle and array: the zero-based index of the first element equal to the needle as NUMBER(9,0), comparing JSON text, so strings match exactly and 1 differs from '1'; a JSON null needle finds a null element; NULL when not found, for a NULL needle or array, or a value other than an array. A needle that is a fraction, object or array, or an integer needle in an array holding a number written with an exponent or a whole value with a point, raises json_fidelity; plain fractions that are not whole equal no integer, as recorded. A direct boxed date or timestamp searches a direct ARRAY_CONSTRUCT of text, dates and timestamps by type and value. A boxed SQL NULL finds an undefined slot. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
         failures: &[],
     },
     RuleSpec {
@@ -1921,7 +1921,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_PARTITION,
         constructs: &["node:window_function"],
-        conditions: "PARTITION BY a VARIANT, JSON-held: rows share a partition where Snowflake writes their values as the same text, keys in byte order at every depth, so 1 and \"1\" differ, JSON nulls share one, and SQL NULL, a missing path among them, another; relies on json_fidelity, as writing a VARIANT does. Refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
+        conditions: "PARTITION BY a VARIANT, JSON-held: rows share a partition where Snowflake writes their values as the same text, keys in byte order at every depth, so 1 and \"1\" differ, JSON nulls share one, and SQL NULL, a missing path among them, another; relies on json_fidelity, as writing a VARIANT does. Direct boxed dates and timestamps, single-field temporal objects and IFF branches with proven keys retain their type tags. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
         failures: &[],
     },
     RuleSpec {
@@ -1950,7 +1950,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_EQUALITY,
         constructs: &["node:eq", "node:neq", "node:in"],
-        conditions: "= and <> of a VARIANT and a VARCHAR compare the VARIANT's text, as TO_VARCHAR writes it, with the text, so 1 equals '1' and true equals 'true', and JSON null is NULL; IN of a VARIANT and VARCHAR items likewise. = and <> of a VARIANT and an integer NUMBER are TRUE only for an equal integer, FALSE for other values, JSON null included, and raise json_fidelity for a fraction. = and <> of two JSON-held VARIANTs compare Snowflake's text of each, keys in byte order at every depth, so objects differing only in key order are equal, 1 and \"1\" or true and \"true\" differ, arrays compare in order, two JSON nulls are equal, and SQL NULL gives NULL. Two VARIANTs whose string leaves are proven all DATEs, all TIMESTAMP_NTZs or all TIMESTAMP_LTZs of the same kind compare by that text, as recorded. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
+        conditions: "= and <> of a VARIANT and a VARCHAR compare the VARIANT's text, as TO_VARCHAR writes it, with the text, so 1 equals '1' and true equals 'true', and JSON null is NULL; IN of a VARIANT and VARCHAR items likewise. = and <> of a VARIANT and an integer NUMBER are TRUE only for an equal integer, FALSE for other values, JSON null included, and raise json_fidelity for a fraction. = and <> of two JSON-held VARIANTs compare Snowflake's text of each, keys in byte order at every depth, so objects differing only in key order are equal, 1 and \"1\" or true and \"true\" differ, arrays compare in order, two JSON nulls are equal, and SQL NULL gives NULL. Single-field objects with constant keys and direct arrays preserve DATE and TIMESTAMP_NTZ tags when compared with text constructors. A directly boxed scaled NUMBER compares with a scaled NUMBER by their guarded decimal text without trailing fraction zeros. Direct FLOAT boxes and elements of all-FLOAT constructors compare with one another, FLOAT scalars or whole NUMBERs of at most 15 digits as doubles. JSON null elements and negative zero raise. Direct DATE, TIMESTAMP_NTZ and TIMESTAMP_LTZ boxes compare their scalars before formatting, including against the same unboxed type. Different temporal types or a temporal value and a JSON value differ. A direct boxed DATE compares as text with an unboxed VARCHAR. Two VARIANTs whose string leaves are proven all DATEs, all TIMESTAMP_NTZs or all TIMESTAMP_LTZs of the same kind compare by that text, as recorded. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
         failures: &[],
     },
     RuleSpec {

@@ -366,6 +366,14 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 - **Fine when:** Every order of addition gives the exact total.
 - **Wrong when:** Any other FLOAT values.
 
+#### `correlation_range`
+
+**CORR and REGR_R2 require exact pair moments.** Allowed by default.
+
+- **What differs:** DuckDB raises an error when rounding the sums could change the correlation.
+- **Fine when:** There are fewer than two complete pairs, or both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216.
+- **Wrong when:** For other pairs, DuckDB raises an error where Snowflake can return a value, never a different value.
+
 #### `extreme_key_ties`
 
 **MAX_BY and MIN_BY raise an error when tied rows differ.** Allowed by default.

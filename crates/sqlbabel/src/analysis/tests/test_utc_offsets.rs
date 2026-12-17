@@ -5,6 +5,36 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_convert() {
     let test_cases = [
         FirstValueTestCase {
+            description: "epoch seconds retain the numeric scale even with an NTZ(0) target",
+            sql: "SELECT DATE_PART(EPOCH_MILLISECOND, CAST(-1.25 AS TIMESTAMP_NTZ(0))) AS v",
+            expected_outcome: Ok("-1250"),
+        },
+        FirstValueTestCase {
+            description: "a whole second before the epoch uses the UTC session date",
+            sql: "SELECT CAST(CAST(-1 AS TIMESTAMP_TZ) AS DATE) AS v",
+            expected_outcome: Ok("1969-12-31"),
+        },
+        FirstValueTestCase {
+            description: "a FLOAT is not a fixed point epoch count",
+            sql: "SELECT CAST(1.5::FLOAT AS TIMESTAMP_NTZ) AS v",
+            expected_outcome: Err("error 1007"),
+        },
+        FirstValueTestCase {
+            description: "negative nanoseconds carry across midnight in a UTC session",
+            sql: "SELECT DATE_PART(EPOCH_MILLISECOND, TIMESTAMP_LTZ_FROM_PARTS(1970,1,1,0,0,0,-123000000)) AS v",
+            expected_outcome: Ok("-123"),
+        },
+        FirstValueTestCase {
+            description: "a fractional microsecond cannot be stored in a zoned timestamp",
+            sql: "SELECT TIMESTAMP_TZ_FROM_PARTS(2024,1,1,0,0,0,1001) AS v",
+            expected_outcome: Err("timestamp_tz_submicro"),
+        },
+        FirstValueTestCase {
+            description: "an explicit zone is not another numeric clock part",
+            sql: "SELECT TIMESTAMP_TZ_FROM_PARTS(2024,1,1,0,0,0,0,'America/New_York') AS v",
+            expected_outcome: Err("six or seven numeric parts"),
+        },
+        FirstValueTestCase {
             description: "UNION ALL preserves each branch's local date for the same instant",
             sql: "WITH v AS (SELECT 1 AS i, '2024-12-31 14:30:00 -0800'::TIMESTAMP_TZ AS t \
                   UNION ALL SELECT 2 AS i, '2025-01-01 04:00:00 +0530'::TIMESTAMP_TZ AS t) \
