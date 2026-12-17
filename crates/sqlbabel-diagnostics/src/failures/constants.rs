@@ -218,6 +218,26 @@ pub const INVALID_GEOMETRY: SnowflakeCode = SnowflakeCode {
     errno: 100_256,
     sqlstate: "P0000",
 };
+/// ST_X needs a point.
+pub const INVALID_X_ARGUMENT: SnowflakeCode = SnowflakeCode {
+    errno: 100_281,
+    sqlstate: "P0000",
+};
+/// ST_Y needs a point.
+pub const INVALID_Y_ARGUMENT: SnowflakeCode = SnowflakeCode {
+    errno: 100_282,
+    sqlstate: "P0000",
+};
+/// Line vertex access requires a line string.
+pub const NOT_A_LINE: SnowflakeCode = SnowflakeCode {
+    errno: 100_401,
+    sqlstate: "P0000",
+};
+/// A line vertex index lies outside the line.
+pub const POINT_INDEX_OUT_OF_RANGE: SnowflakeCode = SnowflakeCode {
+    errno: 100_402,
+    sqlstate: "P0000",
+};
 /// A planar operation requires a common spatial reference.
 pub const INCOMPATIBLE_SRID: SnowflakeCode = SnowflakeCode {
     errno: 100_388,
@@ -306,6 +326,10 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_WKB, ErrorKind::InvalidArgument),
     (INVALID_GEOMETRY, ErrorKind::InvalidArgument),
     (INCOMPATIBLE_SRID, ErrorKind::InvalidArgument),
+    (NOT_A_LINE, ErrorKind::InvalidArgument),
+    (INVALID_X_ARGUMENT, ErrorKind::InvalidArgument),
+    (INVALID_Y_ARGUMENT, ErrorKind::InvalidArgument),
+    (POINT_INDEX_OUT_OF_RANGE, ErrorKind::InvalidArgument),
     (UNEQUAL_BINARY_LENGTHS, ErrorKind::InvalidArgument),
     (BASE64_DECODE_FAILED, ErrorKind::InvalidArgument),
     (FLATTEN_ELEMENT_NOT_ARRAY, ErrorKind::InvalidArgument),

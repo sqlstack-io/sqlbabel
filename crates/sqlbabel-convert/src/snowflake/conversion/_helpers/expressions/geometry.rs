@@ -4,7 +4,8 @@ use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
-    INCOMPATIBLE_SRID, INVALID_GEOMETRY, INVALID_WKB, INVALID_WKT,
+    INCOMPATIBLE_SRID, INVALID_GEOMETRY, INVALID_WKB, INVALID_WKT, INVALID_X_ARGUMENT,
+    INVALID_Y_ARGUMENT, NOT_A_LINE, POINT_INDEX_OUT_OF_RANGE,
 };
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
@@ -21,13 +22,18 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::constants::GEOMETRY_READER;
 
+/// Only readers independent of the edge model may share the planar representation.
 pub(crate) fn geometry_reader(
     name: &str,
     node: &Value,
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let sql = geometry(node, site)?.ok_or_else(|| match name {
+    let geographic = matches!(
+        name,
+        "ST_ASWKT" | "ST_ASTEXT" | "ST_ASEWKT" | "ST_SRID" | "ST_X" | "ST_Y" | "ST_ISVALID"
+    );
+    let sql = geometry(node, site, geographic)?.ok_or_else(|| match name {
         "ST_ASWKT" | "ST_SRID" => outside_conditions(
             construct.clone(),
             "expected a geometry constructor".to_owned(),
@@ -68,7 +74,8 @@ fn measure(name: &str, sql: &str) -> String {
     let unsupported = raised("Outside the supported planar geometry domain");
     let value = match name {
         "ST_X" | "ST_Y" => {
-            let axis = match name { "ST_X" => 1, _ => 2 };
+            let (axis, code) = match name { "ST_X" => (1, INVALID_X_ARGUMENT), _ => (2, INVALID_Y_ARGUMENT) };
+            let unsupported = raised(&tagged_message(code, "Not a point"));
             format!("CASE WHEN starts_with(w, 'POINT(') THEN p[1][{axis}] ELSE {unsupported} END")
         }
         "ST_XMIN" | "ST_YMIN" | "ST_XMAX" | "ST_YMAX" => {
@@ -127,8 +134,8 @@ pub(crate) fn planar_relation(
             format!("no rule converts fn:{name} without two supported planar constructors"),
         )
     };
-    let left = geometry(left, site)?.ok_or_else(unsupported)?;
-    let right = geometry(right, site)?.ok_or_else(unsupported)?;
+    let left = geometry(left, site, false)?.ok_or_else(unsupported)?;
+    let right = geometry(right, site, false)?.ok_or_else(unsupported)?;
     let (left, right) = match name {
         "ST_WITHIN" | "ST_COVEREDBY" => (right, left),
         _ => (left, right),
@@ -178,12 +185,35 @@ fn valid_member() -> String {
 }
 
 /// Only scalar readers and NULL checks may consume this private pair.
-pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+pub(crate) fn geometry(
+    node: &Value,
+    site: Site<'_>,
+    allow_geography: bool,
+) -> Result<Option<String>, Refusal> {
     let Some(("function", payload)) = node_kind(node) else {
         return Ok(None);
     };
     let name = call_name(payload);
+    let geographic = matches!(
+        name.as_str(),
+        "ST_MAKEPOINT"
+            | "TO_GEOGRAPHY"
+            | "TRY_TO_GEOGRAPHY"
+            | "ST_GEOGRAPHYFROMWKT"
+            | "ST_GEOGRAPHYFROMTEXT"
+            | "ST_GEOGRAPHYFROMEWKT"
+            | "ST_GEOGFROMWKT"
+            | "ST_GEOGFROMTEXT"
+            | "ST_GEOGFROMEWKT"
+            | "ST_GEOGRAPHYFROMWKB"
+            | "ST_GEOGRAPHYFROMEWKB"
+            | "ST_GEOGFROMWKB"
+            | "ST_GEOGFROMEWKB"
+    );
     let binary = match name.as_str() {
+        _ if geographic && !allow_geography => return Ok(None),
+        _ if geographic => name.ends_with("WKB"),
+        "ST_STARTPOINT" | "ST_ENDPOINT" | "ST_POINTN" => false,
         "ST_MAKEGEOMPOINT"
         | "ST_SETSRID"
         | "TO_GEOMETRY"
@@ -213,10 +243,43 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
         )
     };
     let args = list(payload, "args");
-    let unsupported = raised("Outside the supported planar geometry domain");
     match (name.as_str(), args) {
+        ("ST_STARTPOINT" | "ST_ENDPOINT" | "ST_POINTN", _) => {
+            let (shape, index) = match (name.as_str(), args) {
+                ("ST_STARTPOINT", [shape]) => (shape, 1),
+                ("ST_ENDPOINT", [shape]) => (shape, -1),
+                ("ST_POINTN", [shape, n]) => (shape, {
+                    let invalid_index = || {
+                        outside_conditions(
+                            construct.clone(),
+                            "expected a nonzero integer point index".to_owned(),
+                        )
+                    };
+                    let index = super::casts::number_literal_text(n)
+                        .ok_or_else(invalid_index)?
+                        .parse::<i32>()
+                        .map_err(|_| invalid_index())?;
+                    if index == 0 {
+                        return Err(invalid_index());
+                    }
+                    index
+                }),
+                _ => return Ok(None),
+            };
+            let Some(shape) = geometry(shape, site, allow_geography)? else {
+                return Ok(None);
+            };
+            let wrong = raised(&tagged_message(NOT_A_LINE, "Expected a line string"));
+            let missing = raised(&tagged_message(
+                POINT_INDEX_OUT_OF_RANGE,
+                "Point index out of bounds",
+            ));
+            return Ok(Some(format!(
+                "list_transform([{shape}], lambda g: CASE WHEN g IS NULL THEN NULL WHEN NOT starts_with(g['wkt'],'LINESTRING(') THEN {wrong} ELSE list_transform([regexp_extract_all(g['wkt'],'-?[0-9]+ -?[0-9]+')[{index}]], lambda xy: CASE WHEN xy IS NULL THEN {missing} ELSE struct_pack(wkt := 'POINT(' || xy || ')', srid := g['srid']) END)[1] END)[1]"
+            )));
+        }
         ("ST_SETSRID", [shape, id]) => {
-            let Some(shape) = geometry(shape, site)? else {
+            let Some(shape) = geometry(shape, site, false)? else {
                 return Ok(None);
             };
             let id =
@@ -225,7 +288,8 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
                 "list_transform([{shape}], lambda g: CASE WHEN g IS NOT NULL THEN struct_pack(wkt := g['wkt'], srid := {id}) END)[1]"
             )));
         }
-        ("ST_MAKEGEOMPOINT", [x, y]) => {
+        ("ST_MAKEGEOMPOINT" | "ST_MAKEPOINT", [x, y]) => {
+            let unsupported = outside_shape_domain(geographic);
             let number = |v| {
                 let n = convert_expression(v, site)?;
                 match n.data_type {
@@ -234,11 +298,16 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
                 }
             };
             let (x, y) = (number(x)?, number(y)?);
+            let (limit, srid) = if geographic {
+                ("81", 4326)
+            } else {
+                ("1e12", 0)
+            };
             return Ok(Some(format!(
-                "list_transform([row({x},{y})],lambda pt: CASE WHEN pt[1] IS NULL OR pt[2] IS NULL THEN NULL WHEN pt[1] = trunc(pt[1]) AND pt[2] = trunc(pt[2]) AND abs(pt[1]) < 1e12 AND abs(pt[2]) < 1e12 THEN struct_pack(wkt := 'POINT(' || pt[1]::BIGINT || ' ' || pt[2]::BIGINT || ')', srid := 0) ELSE {unsupported} END)[1]"
+                "list_transform([row({x},{y})],lambda pt: CASE WHEN pt[1] IS NULL OR pt[2] IS NULL THEN NULL WHEN pt[1] = trunc(pt[1]) AND pt[2] = trunc(pt[2]) AND abs(pt[1]) < {limit} AND abs(pt[2]) < {limit} THEN struct_pack(wkt := 'POINT(' || pt[1]::BIGINT || ' ' || pt[2]::BIGINT || ')', srid := {srid}) ELSE {unsupported} END)[1]"
             )));
         }
-        ("ST_MAKEGEOMPOINT" | "ST_SETSRID", _) => return Err(invalid()),
+        ("ST_MAKEGEOMPOINT" | "ST_MAKEPOINT" | "ST_SETSRID", _) => return Err(invalid()),
         _ => {}
     }
     let (args, allow_invalid) = match args {
@@ -246,7 +315,9 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
         _ => (args, false),
     };
     let (input, srid, compatible) = match args {
+        [value] if geographic => (value, "4326".to_owned(), String::new()),
         [value] => (value, "coalesce(g[2],0)".to_owned(), String::new()),
+        _ if geographic => return Ok(None),
         [value, id] => {
             let id =
                 i32::try_from(integer_literal(id).ok_or_else(invalid)?).map_err(|_| invalid())?;
@@ -259,16 +330,49 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
         _ => return Err(invalid()),
     };
     let value = convert_expression(input, site)?;
-    let auto = matches!(name.as_str(), "TO_GEOMETRY" | "TRY_TO_GEOMETRY");
+    let auto = detects_format(&name);
     let input = match value.data_type {
         SnowflakeType::Varchar if auto => format!(
             r"list_transform([{}], lambda raw: IF(regexp_matches(raw, '^\s*[\{{\[]'), raw, upper(raw)))[1]",
             value.sql
         ),
         SnowflakeType::Varchar => format!("upper({})", value.sql),
-        SnowflakeType::Binary if binary => format!("hex({})", value.sql),
+        SnowflakeType::Binary if binary || (geographic && auto) => format!("hex({})", value.sql),
         _ => return Err(invalid()),
     };
+    Ok(Some(decode_shape(
+        (&input, &srid, &compatible),
+        &name,
+        geographic,
+        allow_invalid,
+    )))
+}
+
+fn outside_shape_domain(geographic: bool) -> String {
+    raised(if geographic {
+        "Outside the supported geography domain"
+    } else {
+        "Outside the supported planar geometry domain"
+    })
+}
+
+fn detects_format(name: &str) -> bool {
+    matches!(
+        name,
+        "TO_GEOMETRY" | "TRY_TO_GEOMETRY" | "TO_GEOGRAPHY" | "TRY_TO_GEOGRAPHY"
+    )
+}
+
+/// Decode only shapes whose coordinates and reference survive the round trip.
+fn decode_shape(
+    (input, srid, compatible): (&str, &str, &str),
+    name: &str,
+    geographic: bool,
+    allow_invalid: bool,
+) -> String {
+    let binary = name.ends_with("WKB");
+    let auto = detects_format(name);
+    let unsupported = outside_shape_domain(geographic);
     let ewkt = r"^\s*(?:SRID=(\d+);)?([^;]*)$";
     let text_shape = format!("try_cast(regexp_extract(s,'{ewkt}',2) AS GEOMETRY)");
     let text_srid = format!("CAST(nullif(regexp_extract(s,'{ewkt}',1),'') AS INTEGER)");
@@ -302,8 +406,8 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
     } else {
         (text_shape, text_srid, INVALID_WKT)
     };
-    let malformed = match name.as_str() {
-        "TRY_TO_GEOMETRY" => "NULL".to_owned(),
+    let malformed = match name {
+        "TRY_TO_GEOMETRY" | "TRY_TO_GEOGRAPHY" => "NULL".to_owned(),
         _ => raised(&tagged_message(failure, "Error parsing geometry input")),
     };
     let coordinate = r"-?\d{1,12} -?\d{1,12}";
@@ -316,7 +420,17 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
     };
     let single =
         format!(r"POINT\({coordinate}\)|LINESTRING\({coordinate}(,{coordinate})+\){polygon}");
-    let domain = if auto && !allow_invalid {
+    let domain = if geographic {
+        let points = coordinates("g[1]");
+        let ring = if allow_invalid {
+            "TRUE"
+        } else {
+            "list_bool_and(list_transform([1,2,3,4],lambda i: v[i][1]=v[i+1][1] OR v[i][2]=v[i+1][2]))"
+        };
+        format!(
+            "NOT regexp_matches(g[1], '-0[ ,)]') AND NOT regexp_matches(s, '[.]|[0-9]E[+-]?[0-9]+[ ) ,]') AND regexp_full_match(g[1], '{single}') AND list_transform([{points}], lambda v: list_bool_and(list_transform(v, lambda xy: abs(xy[1]) <= 80 AND abs(xy[2]) <= 80)) AND CASE WHEN starts_with(g[1],'POINT(') THEN TRUE WHEN starts_with(g[1],'LINESTRING(') THEN len(list_distinct(v)) = len(v) ELSE v[1] = v[-1] AND len(list_distinct(v)) = len(v) - 1 AND len(v) = 5 AND list_unique(list_transform(v,lambda xy: xy[1]))=2 AND list_unique(list_transform(v,lambda xy: xy[2]))=2 AND {ring} END)[1]"
+        )
+    } else if auto && !allow_invalid {
         let pieces = members("g[1]");
         let valid = valid_member();
         format!(
@@ -329,10 +443,11 @@ pub(crate) fn geometry(node: &Value, site: Site<'_>) -> Result<Option<String>, R
     } else {
         format!("regexp_full_match(g[1], '{single}')")
     };
-    Ok(Some(format!(
+    let bad_srid = if geographic { " OR g[2] <> 4326" } else { "" };
+    format!(
         "list_transform([{input}], lambda s: CASE WHEN s IS NULL THEN NULL ELSE \
          list_transform([row(replace(replace(CAST({shape} AS VARCHAR), ' (', '('), ', ', ','), {reference})], lambda g: \
-         CASE WHEN g[1] IS NULL THEN {malformed} WHEN {compatible}{domain} \
+         CASE WHEN g[1] IS NULL{bad_srid} THEN {malformed} WHEN {compatible}{domain} \
          THEN struct_pack(wkt := g[1], srid := {srid}) ELSE {unsupported} END)[1] END)[1]"
-    )))
+    )
 }

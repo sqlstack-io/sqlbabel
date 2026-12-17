@@ -1,5 +1,60 @@
-use crate::helpers::{converted_first_value, converted_run_error, databricks_column};
-use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
+use crate::helpers::{
+    convert_streams, converted_first_value, converted_run_error, databricks_column,
+};
+use crate::test_types::{ChainValueTestCase, RunErrorTestCase, ValueTestCase};
+
+#[test]
+fn given_geography_when_reading_a_line_vertex_then_keep_its_reference_and_axis_order() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a negative index counts backwards from the final vertex",
+            sql: "SELECT ST_ASEWKT(ST_POINTN(ST_GEOGFROMTEXT('LINESTRING(5 6,-7 12,9 0)'), -2)) AS r",
+            expected_value: "SRID=4326;POINT(-7 12)",
+        },
+        ChainValueTestCase {
+            description: "the line keeps its planar reference instead of adopting the geographic one",
+            sql: "SELECT ST_ASEWKT(ST_ENDPOINT(TO_GEOMETRY('LINESTRING(5 6,-7 12,9 0)', 3857))) AS r",
+            expected_value: "SRID=3857;POINT(9 0)",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_geography_when_a_reader_needs_planar_edges_then_refuse_even_through_a_vertex() {
+    let test_cases = [
+        ValueTestCase {
+            description: "degrees cannot stand in for metres",
+            sql: "SELECT ST_LENGTH(TO_GEOGRAPHY('LINESTRING(0 0,1 0)')) AS r",
+            expected_value: "SBL0002",
+        },
+        ValueTestCase {
+            description: "an arc can reach north of both endpoints",
+            sql: "SELECT ST_YMAX(TO_GEOGRAPHY('LINESTRING(0 60,90 60)')) AS r",
+            expected_value: "SBL0002",
+        },
+        ValueTestCase {
+            description: "an endpoint is still a geography",
+            sql: "SELECT ST_DISTANCE(ST_ENDPOINT(TO_GEOGRAPHY('LINESTRING(1 2,3 4)')), ST_MAKEPOINT(0,0)) AS r",
+            expected_value: "SBL0002",
+        },
+    ];
+    for test_case in test_cases {
+        let (output, error) = convert_streams(test_case.sql, &["--no-config"]);
+        assert!(
+            output.is_empty() && error.contains(test_case.expected_value),
+            "{}: {error}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_planar_rectangle_when_reading_its_boundary_then_only_covers_includes_the_edge() {

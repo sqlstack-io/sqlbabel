@@ -1507,9 +1507,25 @@ pub const LOGARITHM: &str = "rule.logarithm";
 pub const FLOAT_MATH: &str = "rule.float_math";
 /// Scalar metrics over explicitly cast vectors.
 pub const VECTOR_METRIC: &str = "rule.vector_metric";
-/// Scalar readers of constructed planar geometries.
+/// Scalar readers of constructed geometries and geographies.
 pub const GEOMETRY_READER: &str = "rule.geometry_reader";
 pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
+    "fn:ST_MAKEPOINT",
+    "fn:TO_GEOGRAPHY",
+    "fn:TRY_TO_GEOGRAPHY",
+    "fn:ST_GEOGRAPHYFROMWKT",
+    "fn:ST_GEOGRAPHYFROMEWKT",
+    "fn:ST_GEOGRAPHYFROMTEXT",
+    "fn:ST_GEOGFROMWKT",
+    "fn:ST_GEOGFROMEWKT",
+    "fn:ST_GEOGFROMTEXT",
+    "fn:ST_GEOGRAPHYFROMWKB",
+    "fn:ST_GEOGRAPHYFROMEWKB",
+    "fn:ST_GEOGFROMWKB",
+    "fn:ST_GEOGFROMEWKB",
+    "fn:ST_STARTPOINT",
+    "fn:ST_ENDPOINT",
+    "fn:ST_POINTN",
     "fn:ST_ASWKT",
     "fn:ST_ISVALID",
     "fn:TO_GEOMETRY",

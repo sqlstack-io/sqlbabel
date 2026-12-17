@@ -51,7 +51,7 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
             SnowflakeType::Boolean,
         ));
     }
-    let inner = if let Some(sql) = geometry(value, site)? {
+    let inner = if let Some(sql) = geometry(value, site, true)? {
         sql
     } else if let Some(map) = super::maps::as_variant(value, site)? {
         map.sql
