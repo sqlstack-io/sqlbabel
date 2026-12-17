@@ -36,6 +36,9 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             "windows",
             "qualify",
             "order_by",
+            "limit",
+            "offset",
+            "fetch",
         ],
     )?;
     let mut sql = String::new();
@@ -105,6 +108,18 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         let predicate = qualify(field(clause, "this"), &input, log)?;
         sql.push_str(&format!(" QUALIFY {predicate}"));
     }
+    sql.push_str(&order_and_limit(select, &input, &columns, log)?);
+    Ok((sql, columns))
+}
+
+fn order_and_limit(
+    select: &Payload,
+    input: &Input,
+    columns: &Columns,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let mut sql = String::new();
+    let mut total_order = false;
     if !field(select, "order_by").is_null() {
         let order = understood(
             field(select, "order_by"),
@@ -114,7 +129,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         let mut terms: Vec<String> = Vec::new();
         if !field(order, "all").is_null() {
             let all = understood(field(order, "all"), "order_by", &["desc", "nulls_first"])?;
-            for (alias, ty) in &columns {
+            for (alias, ty) in columns {
                 if matches!(ty, DuckdbType::List(_)) {
                     return Err(outside("order_by", "cannot order collections".to_owned()));
                 }
@@ -129,7 +144,16 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             let term = understood(item, "order_by", &["this", "desc", "nulls_first"])?;
             let key = &field(term, "this")["column"];
             let (sql, ty) = if key["table"].is_null() {
-                let (alias, ty) = column(key, &columns).or_else(|_| column(key, &input.columns))?;
+                let (alias, ty) = column(key, columns).or_else(|_| column(key, &input.columns))?;
+                if list(select, "expressions")
+                    .iter()
+                    .all(|item| item.get("column").is_some())
+                {
+                    total_order |= input.distinct.contains(&alias)
+                        || (columns.len() == 1
+                            && columns[0].0 == alias
+                            && matches!(ty, DuckdbType::Signed { .. }));
+                }
                 if input.infinite.contains(&alias) {
                     return Err(outside(
                         "order_by",
@@ -139,7 +163,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
                 }
                 (format!("`{alias}`"), ty)
             } else {
-                expression(field(term, "this"), &input, log)?
+                expression(field(term, "this"), input, log)?
             };
             if matches!(
                 ty,
@@ -158,7 +182,45 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         }
         sql.push_str(&format!(" ORDER BY {}", terms.join(", ")));
     }
-    Ok((sql, columns))
+    if ["limit", "fetch", "offset"]
+        .iter()
+        .any(|key| !field(select, key).is_null())
+    {
+        if !total_order || !field(select, "group_by").is_null() {
+            return Err(outside(
+                "limit",
+                "limit: expected deterministic row selection".to_owned(),
+            ));
+        }
+        let count = match (field(select, "limit"), field(select, "fetch")) {
+            (limit, Value::Null) => field(understood(limit, "limit", &["this"])?, "this"),
+            (Value::Null, fetch) => field(
+                understood(fetch, "fetch", &["direction", "count", "rows"])?,
+                "count",
+            ),
+            _ => return Err(outside("limit", "expected one row limit".to_owned())),
+        };
+        sql.push_str(&format!(" LIMIT {}", row_count(count)?));
+        if !field(select, "offset").is_null() {
+            let offset = understood(field(select, "offset"), "offset", &["this", "rows"])?;
+            sql.push_str(&format!(" OFFSET {}", row_count(field(offset, "this"))?));
+        }
+    }
+    Ok(sql)
+}
+
+fn row_count(node: &Value) -> Result<i32, Refusal> {
+    let literal = &node["literal"];
+    if matches!(literal["literal_type"].as_str(), Some("number"))
+        && let Ok(value) = literal["value"].as_str().unwrap_or_default().parse::<i32>()
+        && value >= 0
+    {
+        return Ok(value);
+    }
+    Err(outside(
+        "literal",
+        "expected a nonnegative integer row count".to_owned(),
+    ))
 }
 
 fn fixture_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
@@ -238,10 +300,76 @@ fn relation(
                 columns.relation = Some((alias, visible));
                 (from, columns)
             }
+            [relation]
+                if relation["function"]["name"].as_str().is_some_and(|op| {
+                    op.eq_ignore_ascii_case("repeat") || op.eq_ignore_ascii_case("repeat_row")
+                }) =>
+            {
+                repeated_rows(&relation["function"], log)?
+            }
             [relation] => values(&relation["subquery"], log)?,
             _ => return Err(refused("from", "expected one input relation".to_owned())),
         }
     })
+}
+
+fn repeated_rows(call: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
+    let (op, args) = scalar(call)?;
+    let (values, count) = match (op.as_str(), args) {
+        ("repeat", [value, count]) => (std::slice::from_ref(value), row_count(count)?),
+        ("repeat_row", [values @ .., last]) if !values.is_empty() => {
+            let arg = understood(
+                &last["named_argument"],
+                "named_argument",
+                &["name", "value", "separator"],
+            )?;
+            if !name(field(arg, "name"))?.eq_ignore_ascii_case("num_rows") {
+                return Err(outside("repeat_row", "expected num_rows".to_owned()));
+            }
+            (values, row_count(field(arg, "value"))?)
+        }
+        _ => {
+            return Err(refused(
+                "from",
+                "expected a literal repeat or repeat_row source".to_owned(),
+            ));
+        }
+    };
+    let mut input = Input::default();
+    let mut fields: Vec<String> = Vec::new();
+    for (index, value) in values.iter().enumerate() {
+        let text = &value["literal"];
+        let alias = if matches!(op.as_str(), "repeat") {
+            let label = text["value"].as_str().unwrap_or_default();
+            if !matches!(text["literal_type"].as_str(), Some("string"))
+                || label.is_empty()
+                || !label
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            {
+                return Err(outside(
+                    "repeat",
+                    "expected a simple text column label".to_owned(),
+                ));
+            }
+            label.to_owned()
+        } else {
+            format!("column{index}")
+        };
+        if !matches!(text["literal_type"].as_str(), Some("string" | "number")) {
+            return Err(outside(
+                "repeat_row",
+                "expected text or numeric literals".to_owned(),
+            ));
+        }
+        let (sql, ty) = expression(value, &Input::default(), log)?;
+        fields.push(format!("{sql} AS `{alias}`"));
+        input.columns.push((alias, ty));
+    }
+    Ok((
+        format!(" FROM (SELECT {} FROM RANGE({count}))", fields.join(", ")),
+        input,
+    ))
 }
 
 pub(super) fn order_term(alias: &str, descending: bool, first: bool) -> String {
