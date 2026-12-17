@@ -1573,6 +1573,7 @@ pub(crate) fn type_name(
     let text = string_literal(&name, log);
     let sql = match aggregated {
         true => format!("(CASE WHEN count(*) >= 0 THEN {text} END)"),
+        false if data_type == SnowflakeType::Null => format!("CAST({text} AS VARCHAR)"),
         false => text,
     };
     Ok(Emitted {

@@ -69,8 +69,8 @@ use crate::snowflake::conversion::_helpers::support::scope::{
 use crate::snowflake::conversion::_helpers::support::shapes::type_family;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    LITERAL_NUMBER, LITERAL_STRING, field, node_construct, node_kind, payload_object,
-    require_understood,
+    LITERAL_NUMBER, LITERAL_STRING, field, identifier_name, node_construct, node_kind,
+    payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
     CAST_BOOLEAN, CAST_NUMERIC, CAST_PARSED_TEXT, CAST_SAME_TYPE, CAST_TEMPORAL, CAST_TEXT_LITERAL,
@@ -84,7 +84,7 @@ use crate::snowflake::conversion::constants::{
 use crate::snowflake::text_formats::constants::NTZ_OUTPUT_PATTERN;
 use sqlbabel_policy::policy::constants::{
     DATE_TEXT_SPELLING, SESSION_TIMEZONE_UTC, TIMESTAMP_RANGE, TIMESTAMP_TEXT_ROUNDING,
-    TIMESTAMP_TZ_OFFSET,
+    TIMESTAMP_TZ_OFFSET, TIMESTAMP_TZ_SUBMICRO,
 };
 
 /// Serialised kinds of Snowflake's structured types.
@@ -210,7 +210,11 @@ pub(crate) fn convert_cast(
     }
     let operand = convert_held(operand_node, site)?;
     if !trying
-        && let Some(result) = temporal_pair(&operand, target.data_type, (site.context, &construct))?
+        && let Some(result) = temporal_pair(
+            (operand_node, &operand),
+            target.data_type,
+            (site.context, &construct),
+        )?
     {
         return Ok(result);
     }
@@ -339,7 +343,7 @@ pub(crate) fn convert_cast(
 
 /// Explicit casts that return the input's scale or preserve a zoned instant.
 fn temporal_pair(
-    operand: &Emitted,
+    (node, operand): (&Value, &Emitted),
     to: SnowflakeType,
     (context, construct): (&Context<'_>, &Construct),
 ) -> Result<Option<Emitted>, Refusal> {
@@ -349,6 +353,24 @@ fn temporal_pair(
     let from = operand.data_type;
     let log = context.log;
     let scale = match (from, to) {
+        (TimestampLtz { precision: 9 }, SnowflakeType::Varchar)
+            if let Some(name) = node.pointer("/column/name").and_then(identifier_name)
+                && log
+                    .divergence_uses()
+                    .iter()
+                    .any(|usage| usage.id == TIMESTAMP_TZ_SUBMICRO)
+                && context
+                    .ctes
+                    .iter()
+                    .flat_map(|(_, columns)| columns)
+                    .any(|c| c.name == name && c.data_type == from) =>
+        {
+            return Err(outside_conditions(
+                construct.clone(),
+                "a projected TIMESTAMP_LTZ(9) can lose fractional digits before formatting"
+                    .to_owned(),
+            ));
+        }
         (
             Boolean | Float,
             Date | Time { .. } | TimestampLtz { .. } | TimestampNtz { .. } | TimestampTz { .. },
