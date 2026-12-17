@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.100.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.99.0...v0.100.0) (2026-12-17)
+
+
+### Features
+
+* **databricks:** translate more DuckDB JSON, record, list and query forms ([#787](https://github.com/sqlstack-io/sqlbabel/issues/787)) ([9556669](https://github.com/sqlstack-io/sqlbabel/commit/9556669740f1c7bc79546416b65feac9f2bee223))
+* **snowflake:** compare FLOAT arrays and objects before rendering DISTINCT results ([#781](https://github.com/sqlstack-io/sqlbabel/issues/781)) ([07f7d93](https://github.com/sqlstack-io/sqlbabel/commit/07f7d93513516839c18b1db28ec2cfa338f57501))
+
+
+### Bug Fixes
+
+* **evidence:** recognize declared Snowflake boolean and row-count compile failures ([#789](https://github.com/sqlstack-io/sqlbabel/issues/789)) ([4ffe335](https://github.com/sqlstack-io/sqlbabel/commit/4ffe335f16606b1f9d1f5d1e910a07a314752532))
+
 ## [0.99.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.98.0...v0.99.0) (2026-12-17)
 
 

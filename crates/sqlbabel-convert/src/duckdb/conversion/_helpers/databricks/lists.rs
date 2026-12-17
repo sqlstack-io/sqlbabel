@@ -117,6 +117,27 @@ pub(super) fn list_call(
     let _rule = log.rule(LIST_RULE);
     let element = element_type(ty)?;
     let compact = format!("ARRAY_COMPACT({sql})");
+    if matches!(
+        name,
+        "list_aggregate" | "list_aggr" | "array_aggregate" | "array_aggr"
+    ) && let [(op, Varchar), rest @ ..] = args
+    {
+        match (op.as_str(), rest) {
+            ("'string_agg'", [(separator, Varchar)])
+                if element == Varchar && separator.starts_with('\'') =>
+            {
+                return Ok((
+                    format!("IF(ARRAY_SIZE({compact}) = 0, NULL, ARRAY_JOIN({sql}, {separator}))"),
+                    Varchar,
+                ));
+            }
+            ("'max'" | "'min'" | "'sum'" | "'count'" | "'avg'", []) => {
+                let aggregate = format!("list_{}", op.trim_matches('\''));
+                return list_call(&aggregate, (sql, ty), &[], log);
+            }
+            _ => {}
+        }
+    }
     if args.is_empty()
         && matches!(element, Double | DuckdbType::INTEGER)
         && let Some(value) = statistic(name, &compact, element)

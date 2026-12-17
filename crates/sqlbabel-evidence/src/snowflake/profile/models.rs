@@ -7,6 +7,7 @@ use regex::Regex;
 use crate::cases::models::{CaseDefinition, CatalogueKind, StateProbe};
 use crate::constants::ERROR_TAG;
 use crate::dialects::types::EvidenceProfile;
+use crate::results::models::RecordedFailure;
 use crate::snowflake::profile::constants::{LOCAL_STATEMENTS, TABLES_PROBE};
 
 /// Typed Arrow results, including both readings of each local state probe.
@@ -23,6 +24,20 @@ impl SnowflakeEvidence {
 }
 
 impl EvidenceProfile for SnowflakeEvidence {
+    fn compile_failure(&self, failure: &RecordedFailure) -> bool {
+        let (Some("22023"), Some(message)) =
+            (failure.sqlstate.as_deref(), failure.message.as_deref())
+        else {
+            return false;
+        };
+        message.starts_with("SQL compilation error:")
+            && match failure.errno {
+                Some(1007) => message.ends_with("for parameter 'TO_BOOLEAN'"),
+                Some(1046) => message.contains("for function 'GENERATOR', parameter ROWCOUNT:"),
+                _ => false,
+            }
+    }
+
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         let Some(effect) = &case.effect else {
             return Vec::new();

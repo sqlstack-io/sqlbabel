@@ -6,6 +6,12 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
 /// Typed rows available to a Databricks expression, identical across UNION ALL branches.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct DatabricksInput {
+    /// The inline relation's definition name and its visible qualifier.
+    pub(crate) relation: Option<(String, String)>,
+    /// A second binding of the same inline relation in a correlated predicate.
+    pub(crate) outer: Option<String>,
+    /// A named window local to this SELECT.
+    pub(crate) window: Option<(String, serde_json::Value)>,
     /// The names and DuckDB types in projection order.
     pub(crate) columns: Vec<(String, DuckdbType)>,
     /// Only consumers with a known result for either sign may read these columns.
@@ -14,6 +20,12 @@ pub(crate) struct DatabricksInput {
     pub(crate) distinct: Vec<String>,
     /// Complete sets of non-null text literals for columns with no computed inputs.
     pub(crate) text_values: Vec<(String, Vec<String>)>,
+    /// Numeric literal columns in row order, including nulls so binary calls stay aligned.
+    pub(crate) numeric_values: Vec<(String, Vec<Option<f64>>)>,
+    /// List columns whose non-null rows all supply an initial reduction value.
+    pub(crate) nonempty_lists: Vec<String>,
+    /// Ordered field names and types must agree across all branches, even for null records.
+    pub(crate) records: Vec<(String, Vec<(String, DuckdbType)>)>,
 }
 
 /// A DuckDB type a converted value is known to have, among those BigQuery holds.

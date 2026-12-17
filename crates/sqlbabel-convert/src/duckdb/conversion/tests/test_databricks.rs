@@ -7,6 +7,101 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "repeat takes its column name from the value, even for zero rows",
+            query: "SELECT * FROM repeat('item', 0)",
+            expected_sql: "SELECT * FROM (SELECT 'item' AS `item` FROM RANGE(0))",
+        },
+        ConvertTestCase {
+            description: "repeat_row numbers the output columns, excluding the count",
+            query: "SELECT * FROM repeat_row(7, 'a', num_rows := 2)",
+            expected_sql: "SELECT * FROM (SELECT CAST('7' AS INT) AS `column0`, 'a' AS `column1` FROM RANGE(2))",
+        },
+        ConvertTestCase {
+            description: "fetch puts the count before the offset",
+            query: "WITH t AS (SELECT 1 AS n) SELECT n FROM t ORDER BY n OFFSET 1 ROW FETCH NEXT 3 ROWS ONLY",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n`) SELECT `n` AS `n` FROM `t` ORDER BY `n` ASC NULLS LAST LIMIT 3 OFFSET 1",
+        },
+        ConvertTestCase {
+            description: "dollar strings keep quotes and hex strings keep zero bytes",
+            query: "SELECT $$a'b$$ AS a, X'00ff' AS b",
+            expected_sql: "SELECT DECODE(UNHEX('612762'), 'UTF-8') AS `a`, UNHEX('00ff') AS `b`",
+        },
+        ConvertTestCase {
+            description: "case insensitive search and negated LIKE use different wildcards",
+            query: "SELECT 'Item' ~* 'i.*m' AS a, 'Item' !~~* '%EM' AS b",
+            expected_sql: "SELECT ('Item' RLIKE '(?id)i.*m') AS `a`, (LOWER('Item') NOT LIKE '%em') AS `b`",
+        },
+        ConvertTestCase {
+            description: "a zoned instant needs a local timestamp before extracting its time",
+            query: "SELECT now()::TIMESTAMP::TIME = localtime AS r",
+            expected_sql: "SELECT (PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L) = PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a zoned time can drop its offset directly in UTC",
+            query: "SELECT get_current_time()::TIME = localtime AS r",
+            expected_sql: "SELECT (PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L) = PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a column shadows a clock keyword regardless of case",
+            query: "WITH t AS (SELECT 3 AS localtime) SELECT LOCALTIME = 4 AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `localtime`) SELECT (`localtime` = CAST('4' AS INT)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a UTC time comparison retains microseconds",
+            query: "SELECT localtime > TIME '12:00:00.000001' AS r",
+            expected_sql: "SELECT (PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L) > 43200000001L) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a false ALL comparison takes precedence over a null input",
+            query: "WITH t AS (SELECT 3 AS n UNION ALL SELECT NULL::INT AS n) SELECT n > ALL (SELECT n FROM t) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `n` UNION ALL SELECT CAST(NULL AS INT) AS `n`) SELECT (`n` > (SELECT MAX(`n`) FROM `t` AS `t`) AND (SELECT IF(COUNT(*) = COUNT(`n`), TRUE, NULL) FROM `t` AS `t`)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a sorted double set retains the sign of the first zero",
+            query: "WITH t AS (SELECT [-0.0::DOUBLE, 0.0::DOUBLE] AS a) SELECT list_sort(list_distinct(a)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY((-CAST(CAST('0.0' AS DECIMAL(2,1)) AS DOUBLE)), CAST(CAST('0.0' AS DECIMAL(2,1)) AS DOUBLE)) AS ARRAY<DOUBLE>) AS `a`) SELECT ARRAY_SORT(AGGREGATE(ARRAY_COMPACT(`a`), CAST(ARRAY() AS ARRAY<DOUBLE>), (seen, v) -> IF(ARRAY_CONTAINS(seen, v), seen, ARRAY_APPEND(seen, v)))) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a missing right list contributes no values to a sorted intersection",
+            query: "WITH t AS (SELECT [2] AS a, NULL::INTEGER[] AS b) SELECT list_sort(list_intersect(a, b)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY(CAST('2' AS INT)) AS ARRAY<INT>) AS `a`, CAST(NULL AS ARRAY<INT>) AS `b`) SELECT ARRAY_SORT(ARRAY_INTERSECT(ARRAY_COMPACT(`a`), COALESCE(ARRAY_COMPACT(`b`), ARRAY()))) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "list subscripts include null elements and start at one",
+            query: "SELECT generate_subscripts([7, NULL], 1) AS pos",
+            expected_sql: "SELECT EXPLODE(TRANSFORM(CAST(ARRAY(CAST('7' AS INT), NULL) AS ARRAY<INT>), (x, i) -> i + 1L)) AS `pos`",
+        },
+        ConvertTestCase {
+            description: "lambda positions start at one and widen integer arithmetic",
+            query: "SELECT [v - pos FOR v, pos IN [3, 7]] AS r",
+            expected_sql: "SELECT TRANSFORM(CAST(ARRAY(CAST('3' AS INT), CAST('7' AS INT)) AS ARRAY<INT>), (x, i) -> x - (i + 1L)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "an unseeded fold starts with the first element and consumes only the tail",
+            query: "WITH t AS (SELECT NULL::INTEGER[] AS xs) SELECT list_reduce(xs, lambda total, v: total - v) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(NULL AS ARRAY<INT>) AS `xs`) SELECT AGGREGATE(SLICE(`xs`, 2, ARRAY_SIZE(`xs`)), `xs`[0], (a, b) -> a - b) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a null exponent does not shift the following row's reciprocal",
+            query: "WITH t AS (SELECT 3 AS x, NULL::INT AS y UNION ALL SELECT 4 AS x, -1 AS y) SELECT x ^ y AS p FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `x`, CAST(NULL AS INT) AS `y` UNION ALL SELECT CAST('4' AS INT) AS `x`, CAST('-1' AS INT) AS `y`) SELECT CASE WHEN CAST(`x` AS DOUBLE) = CAST('4.0' AS DOUBLE) AND CAST(`y` AS DOUBLE) = CAST('-1.0' AS DOUBLE) THEN CAST('0.25' AS DOUBLE) ELSE CAST(NULL AS DOUBLE) END AS `p` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a positional read uses the declared field order even on a null record",
+            query: "WITH t AS (SELECT CAST(NULL AS STRUCT(z INTEGER, a VARCHAR)) AS s) SELECT struct_extract_at(s, 2) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(NULL AS STRUCT<`z`: INT, `a`: STRING>) AS `s`) SELECT `s`.`a` AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a JSON null on the first duplicate key differs from a missing key and SQL null",
+            query: r#"WITH t AS (SELECT '{"k":null,"k":7}'::JSON AS j UNION ALL SELECT '{}'::JSON AS j UNION ALL SELECT NULL::JSON AS j) SELECT j -> '$.k' AS r FROM t"#,
+            expected_sql: r#"WITH `t` AS (SELECT '{"k":null,"k":7}' AS `j` UNION ALL SELECT '{}' AS `j` UNION ALL SELECT CAST(NULL AS STRING) AS `j`) SELECT CASE `j` WHEN '{"k":null,"k":7}' THEN 'null' WHEN '{}' THEN NULL ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
+            description: "strip null fields recursively without shifting array elements",
+            query: r#"WITH t AS (SELECT '{"k":[null,{"z":null,"a":2}]}'::JSON AS j) SELECT json_strip_nulls(j) AS r FROM t"#,
+            expected_sql: r#"WITH `t` AS (SELECT '{"k":[null,{"z":null,"a":2}]}' AS `j`) SELECT CASE `j` WHEN '{"k":[null,{"z":null,"a":2}]}' THEN '{"k":[null,{"a":2}]}' ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
             description: "a validated integer list can use the target array decoder",
             query: "WITH t AS (SELECT '[-3, 0, 7]' AS x) SELECT x::INTEGER[] AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT '[-3, 0, 7]' AS `x`) SELECT FROM_JSON(`x`, 'ARRAY<INT>') AS `r` FROM `t`",
@@ -191,6 +286,76 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
+            description: "a limit cannot choose among unordered inputs",
+            query: "WITH t AS (SELECT 1 AS n UNION ALL SELECT 2 AS n) SELECT n FROM t LIMIT 1",
+            expected_reason: "deterministic row selection",
+        },
+        RefuseTestCase {
+            description: "a repeat label cannot inject an identifier delimiter",
+            query: "SELECT * FROM repeat('a`b', 2)",
+            expected_reason: "simple text column label",
+        },
+        RefuseTestCase {
+            description: "case folding requires proven input characters",
+            query: "SELECT 'İ' ILIKE 'i' AS r",
+            expected_reason: "known ASCII input",
+        },
+        RefuseTestCase {
+            description: "DuckDB cannot cast a zoned timestamp directly to time",
+            query: "SELECT now()::TIME = localtime AS r",
+            expected_reason: "no Databricks rule for these arguments to now",
+        },
+        RefuseTestCase {
+            description: "a subquery cannot read an unrelated table",
+            query: "WITH t AS (SELECT 1 AS n) SELECT EXISTS (SELECT 1 FROM orders) AS r FROM t",
+            expected_reason: "same inline relation",
+        },
+        RefuseTestCase {
+            description: "a table alias hides the original qualifier",
+            query: "WITH t AS (SELECT 1 AS n) SELECT t.n AS r FROM t AS other",
+            expected_reason: "no input named t",
+        },
+        RefuseTestCase {
+            description: "a QUALIFY row number cannot break ties arbitrarily",
+            query: "WITH t AS (SELECT 1 AS n UNION ALL SELECT 1 AS n) SELECT n FROM t QUALIFY row_number() OVER (ORDER BY n) = 1",
+            expected_reason: "ordering may leave ties",
+        },
+        RefuseTestCase {
+            description: "two generators must not replace a zip with a cross product",
+            query: "SELECT unnest([1]) AS a, unnest([2,3]) AS b",
+            expected_reason: "expected one list generator alongside plain columns",
+        },
+        RefuseTestCase {
+            description: "an unsorted projection exposes distinct element order",
+            query: "SELECT list_distinct([2,1,2]) AS r",
+            expected_reason: "no Databricks list rule for these arguments to list_distinct",
+        },
+        RefuseTestCase {
+            description: "one empty row leaves an unseeded fold without a first element",
+            query: "WITH t AS (SELECT [3] AS xs UNION ALL SELECT []::INTEGER[] AS xs) SELECT list_reduce(xs, lambda a,b: a+b) AS r FROM t",
+            expected_reason: "an unseeded reduction needs a nonempty list",
+        },
+        RefuseTestCase {
+            description: "a lambda must not capture an unrelated outer column as its position",
+            query: "WITH t AS (SELECT 7 AS i) SELECT list_transform([1], lambda v, pos: v + i) AS r FROM t",
+            expected_reason: "expected a numeric list and a binary expression over its parameters",
+        },
+        RefuseTestCase {
+            description: "equality cannot separate both signs of zero in one column",
+            query: "WITH t AS (SELECT '-0'::DOUBLE AS x UNION ALL SELECT '0'::DOUBLE AS x) SELECT signbit(x) AS s FROM t",
+            expected_reason: "expected exact numeric results over literal columns",
+        },
+        RefuseTestCase {
+            description: "an inexact reciprocal needs a rounding guarantee",
+            query: "WITH t AS (SELECT 3 AS x, -1 AS y) SELECT pow(x, y) AS p FROM t",
+            expected_reason: "expected exact numeric results over literal columns",
+        },
+        RefuseTestCase {
+            description: "a computed row invalidates the entire power domain",
+            query: "WITH t AS (SELECT 3 AS x UNION ALL SELECT 2 + 2 AS x) SELECT x ** x AS p FROM t",
+            expected_reason: "expected exact numeric results over literal columns",
+        },
+        RefuseTestCase {
             description: "an overflowing list entry must not be decoded as a null element",
             query: "WITH t AS (SELECT '[1,2147483648]' AS x) SELECT x::INTEGER[] AS r FROM t",
             expected_reason: "no Databricks cast from Varchar to List",
@@ -284,6 +449,26 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "ordering by infinity would lose the sign",
             query: "WITH t AS (SELECT DATE 'infinity' AS x UNION ALL SELECT DATE '-infinity' AS x) SELECT year(x) AS n FROM t ORDER BY x",
             expected_reason: "cannot order intervals or infinite temporal values",
+        },
+        RefuseTestCase {
+            description: "a field read must not resolve to a column of the same relation",
+            query: "WITH t AS (SELECT {'x':1}::STRUCT(x INT) AS T, 2 AS x) SELECT struct_extract(t,'x') AS r FROM t",
+            expected_reason: "a record name cannot also qualify the input relation",
+        },
+        RefuseTestCase {
+            description: "matching record widths do not prove that branch fields agree",
+            query: "WITH t AS (SELECT CAST(NULL AS STRUCT(a INTEGER)) AS s UNION ALL SELECT CAST(NULL AS STRUCT(b INTEGER)) AS s) SELECT s.a AS r FROM t",
+            expected_reason: "equal column types and names",
+        },
+        RefuseTestCase {
+            description: "invalid JSON cannot silently become a text column",
+            query: "SELECT 'bad'::JSON AS j",
+            expected_reason: "expected a validated JSON literal",
+        },
+        RefuseTestCase {
+            description: "a wildcard can return multiple values",
+            query: "WITH t AS (SELECT '{}'::JSON AS j) SELECT json_extract(j, '$.*') AS r FROM t",
+            expected_reason: "supported constant path",
         },
         RefuseTestCase {
             description: "mixed numeric types require a separate promotion rule",

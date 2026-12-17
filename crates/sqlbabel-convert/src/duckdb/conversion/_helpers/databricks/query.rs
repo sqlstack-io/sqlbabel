@@ -4,15 +4,22 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::aggregates::{distinct_keys, key, projection};
+use crate::duckdb::conversion::_helpers::databricks::aggregates::{
+    distinct_keys, key, projection, qualify,
+};
 use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::lambdas::nonempty;
+use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
+use crate::duckdb::conversion::_helpers::databricks::math::numeric_values;
+use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, outside, refused, understood,
+    Payload, field, flag, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{FIXTURE_RULE, QUERY_RULE};
+use crate::duckdb::conversion::constants::{FIXTURE_RULE, LIST_RULE, QUERY_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
@@ -26,53 +33,32 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             "from",
             "where_clause",
             "group_by",
+            "windows",
+            "qualify",
             "order_by",
+            "limit",
+            "offset",
+            "fetch",
         ],
     )?;
     let mut sql = String::new();
     let mut fixture = None;
     if !field(select, "with").is_null() {
-        let _rule = log.rule(FIXTURE_RULE);
-        let with = understood(field(select, "with"), "with", &["ctes"])?;
-        let [cte] = list(with, "ctes") else {
-            return Err(refused(
-                "with",
-                "expected a single literal relation".to_owned(),
-            ));
-        };
-        let cte = understood(cte, "cte", &["alias", "this"])?;
-        let alias = name(field(cte, "alias"))?;
-        let (body, mut columns) = rows(field(cte, "this"), log)?;
-        columns.distinct = distinct_keys(field(cte, "this"), &columns);
-        for (index, (name, ty)) in columns.columns.iter().enumerate() {
-            if *ty == DuckdbType::Varchar
-                && let Some(values) = text_values(field(cte, "this"), index)
-            {
-                columns.text_values.push((name.clone(), values));
-            }
-        }
+        let (alias, body, columns) = fixture_rows(field(select, "with"), log)?;
         sql = format!("WITH `{alias}` AS ({body}) ");
         fixture = Some((alias, columns));
     }
-    let (from, input) = if field(select, "from").is_null() {
-        (String::new(), Input::default())
-    } else {
-        let from = understood(field(select, "from"), "from", &["expressions"])?;
-        match list(from, "expressions") {
-            [relation] if relation.get("table").is_some() => {
-                let table = understood(&relation["table"], "table", &["name"])?;
-                let wanted = name(field(table, "name"))?;
-                let (alias, columns) = fixture
-                    .filter(|(alias, _)| alias.eq_ignore_ascii_case(&wanted))
-                    .ok_or_else(|| {
-                        outside("table", format!("{wanted} is not defined in this query"))
-                    })?;
-                (format!(" FROM `{alias}`"), columns)
-            }
-            [relation] => values(&relation["subquery"], log)?,
-            _ => return Err(refused("from", "expected one input relation".to_owned())),
-        }
-    };
+    let (from, mut input) = relation(select, fixture, log)?;
+    if !list(select, "windows").is_empty() {
+        let [window] = list(select, "windows") else {
+            return Err(outside("window", "expected one named window".to_owned()));
+        };
+        let definition = understood(window, "window", &["name", "spec"])?;
+        input.window = Some((
+            name(field(definition, "name"))?,
+            field(definition, "spec").clone(),
+        ));
+    }
     let (projection, output) = project(list(select, "expressions"), Some(&input), log)?;
     let columns = output.columns;
     if !output.infinite.is_empty()
@@ -108,6 +94,32 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         }
         sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
     }
+    if !field(select, "qualify").is_null() {
+        if list(select, "expressions")
+            .iter()
+            .any(|item| item.get("column").is_none())
+        {
+            return Err(outside(
+                "qualify",
+                "expected plain projected columns".to_owned(),
+            ));
+        }
+        let clause = understood(field(select, "qualify"), "qualify", &["this"])?;
+        let predicate = qualify(field(clause, "this"), &input, log)?;
+        sql.push_str(&format!(" QUALIFY {predicate}"));
+    }
+    sql.push_str(&order_and_limit(select, &input, &columns, log)?);
+    Ok((sql, columns))
+}
+
+fn order_and_limit(
+    select: &Payload,
+    input: &Input,
+    columns: &Columns,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let mut sql = String::new();
+    let mut total_order = false;
     if !field(select, "order_by").is_null() {
         let order = understood(
             field(select, "order_by"),
@@ -117,12 +129,12 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         let mut terms: Vec<String> = Vec::new();
         if !field(order, "all").is_null() {
             let all = understood(field(order, "all"), "order_by", &["desc", "nulls_first"])?;
-            for (alias, ty) in &columns {
+            for (alias, ty) in columns {
                 if matches!(ty, DuckdbType::List(_)) {
                     return Err(outside("order_by", "cannot order collections".to_owned()));
                 }
                 terms.push(order_term(
-                    alias,
+                    &format!("`{alias}`"),
                     flag(all, "desc"),
                     flag(all, "nulls_first"),
                 ));
@@ -131,32 +143,289 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         for item in list(order, "expressions") {
             let term = understood(item, "order_by", &["this", "desc", "nulls_first"])?;
             let key = &field(term, "this")["column"];
-            let (alias, ty) = column(key, &columns).or_else(|_| column(key, &input.columns))?;
+            let (sql, ty) = if key["table"].is_null() {
+                let (alias, ty) = column(key, columns).or_else(|_| column(key, &input.columns))?;
+                if list(select, "expressions")
+                    .iter()
+                    .all(|item| item.get("column").is_some())
+                {
+                    total_order |= input.distinct.contains(&alias)
+                        || (columns.len() == 1
+                            && columns[0].0 == alias
+                            && matches!(ty, DuckdbType::Signed { .. }));
+                }
+                if input.infinite.contains(&alias) {
+                    return Err(outside(
+                        "order_by",
+                        "cannot order intervals or infinite temporal values or collections"
+                            .to_owned(),
+                    ));
+                }
+                (format!("`{alias}`"), ty)
+            } else {
+                expression(field(term, "this"), input, log)?
+            };
             if matches!(
                 ty,
                 DuckdbType::Interval | DuckdbType::List(_) | DuckdbType::Array { .. }
-            ) || input.infinite.contains(&alias)
-            {
+            ) {
                 return Err(outside(
                     "order_by",
                     "cannot order intervals or infinite temporal values or collections".to_owned(),
                 ));
             }
             terms.push(order_term(
-                &alias,
+                &sql,
                 flag(term, "desc"),
                 flag(term, "nulls_first"),
             ));
         }
         sql.push_str(&format!(" ORDER BY {}", terms.join(", ")));
     }
-    Ok((sql, columns))
+    if ["limit", "fetch", "offset"]
+        .iter()
+        .any(|key| !field(select, key).is_null())
+    {
+        if !total_order || !field(select, "group_by").is_null() {
+            return Err(outside(
+                "limit",
+                "limit: expected deterministic row selection".to_owned(),
+            ));
+        }
+        let count = match (field(select, "limit"), field(select, "fetch")) {
+            (limit, Value::Null) => field(understood(limit, "limit", &["this"])?, "this"),
+            (Value::Null, fetch) => field(
+                understood(fetch, "fetch", &["direction", "count", "rows"])?,
+                "count",
+            ),
+            _ => return Err(outside("limit", "expected one row limit".to_owned())),
+        };
+        sql.push_str(&format!(" LIMIT {}", row_count(count)?));
+        if !field(select, "offset").is_null() {
+            let offset = understood(field(select, "offset"), "offset", &["this", "rows"])?;
+            sql.push_str(&format!(" OFFSET {}", row_count(field(offset, "this"))?));
+        }
+    }
+    Ok(sql)
+}
+
+fn row_count(node: &Value) -> Result<i32, Refusal> {
+    let literal = &node["literal"];
+    if matches!(literal["literal_type"].as_str(), Some("number"))
+        && let Ok(value) = literal["value"].as_str().unwrap_or_default().parse::<i32>()
+        && value >= 0
+    {
+        return Ok(value);
+    }
+    Err(outside(
+        "literal",
+        "expected a nonnegative integer row count".to_owned(),
+    ))
+}
+
+fn fixture_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
+    let _rule = log.rule(FIXTURE_RULE);
+    let with = understood(node, "with", &["ctes"])?;
+    let [cte] = list(with, "ctes") else {
+        return Err(refused(
+            "with",
+            "expected a single literal relation".to_owned(),
+        ));
+    };
+    let cte = understood(cte, "cte", &["alias", "this"])?;
+    let alias = name(field(cte, "alias"))?;
+    let (body, mut columns) = rows(field(cte, "this"), log)?;
+    if columns
+        .records
+        .iter()
+        .any(|(key, _)| key.eq_ignore_ascii_case(&alias))
+    {
+        return Err(outside(
+            "struct",
+            "a record name cannot also qualify the input relation".to_owned(),
+        ));
+    }
+    columns.distinct = distinct_keys(field(cte, "this"), &columns);
+    for (index, (name, ty)) in columns.columns.iter().enumerate() {
+        if matches!(ty, DuckdbType::Varchar | DuckdbType::Json)
+            && let Some(values) = text_values(field(cte, "this"), index)
+        {
+            columns.text_values.push((name.clone(), values));
+        }
+        if matches!(ty, DuckdbType::Double | DuckdbType::Signed { .. })
+            && let Some(values) = numeric_values(field(cte, "this"), index)
+        {
+            columns.numeric_values.push((name.clone(), values));
+        }
+        if matches!(ty, DuckdbType::List(_)) && nonempty(field(cte, "this"), index) {
+            columns.nonempty_lists.push(name.clone());
+        }
+    }
+    Ok((alias, body, columns))
+}
+
+fn relation(
+    select: &Payload,
+    fixture: Option<(String, Input)>,
+    log: &ProvenanceLog,
+) -> Result<(String, Input), Refusal> {
+    Ok(if field(select, "from").is_null() {
+        (String::new(), Input::default())
+    } else {
+        let from = understood(field(select, "from"), "from", &["expressions"])?;
+        match list(from, "expressions") {
+            [relation] if relation.get("table").is_some() => {
+                let table = understood(&relation["table"], "table", &["name", "alias"])?;
+                let wanted = name(field(table, "name"))?;
+                let (alias, mut columns) = fixture
+                    .filter(|(alias, _)| alias.eq_ignore_ascii_case(&wanted))
+                    .ok_or_else(|| {
+                        outside("table", format!("{wanted} is not defined in this query"))
+                    })?;
+                let mut from = format!(" FROM `{alias}`");
+                let visible = if field(table, "alias").is_null() {
+                    alias.clone()
+                } else {
+                    let visible = name(field(table, "alias"))?;
+                    if columns
+                        .records
+                        .iter()
+                        .any(|(key, _)| key.eq_ignore_ascii_case(&visible))
+                    {
+                        return Err(outside("table", "alias shadows a record".to_owned()));
+                    }
+                    from.push_str(&format!(" AS `{visible}`"));
+                    visible
+                };
+                columns.relation = Some((alias, visible));
+                (from, columns)
+            }
+            [relation]
+                if relation["function"]["name"].as_str().is_some_and(|op| {
+                    op.eq_ignore_ascii_case("repeat") || op.eq_ignore_ascii_case("repeat_row")
+                }) =>
+            {
+                repeated_rows(&relation["function"], log)?
+            }
+            [relation] => values(&relation["subquery"], log)?,
+            _ => return Err(refused("from", "expected one input relation".to_owned())),
+        }
+    })
+}
+
+fn repeated_rows(call: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
+    let (op, args) = scalar(call)?;
+    let (values, count) = match (op.as_str(), args) {
+        ("repeat", [value, count]) => (std::slice::from_ref(value), row_count(count)?),
+        ("repeat_row", [values @ .., last]) if !values.is_empty() => {
+            let arg = understood(
+                &last["named_argument"],
+                "named_argument",
+                &["name", "value", "separator"],
+            )?;
+            if !name(field(arg, "name"))?.eq_ignore_ascii_case("num_rows") {
+                return Err(outside("repeat_row", "expected num_rows".to_owned()));
+            }
+            (values, row_count(field(arg, "value"))?)
+        }
+        _ => {
+            return Err(refused(
+                "from",
+                "expected a literal repeat or repeat_row source".to_owned(),
+            ));
+        }
+    };
+    let mut input = Input::default();
+    let mut fields: Vec<String> = Vec::new();
+    for (index, value) in values.iter().enumerate() {
+        let text = &value["literal"];
+        let alias = if matches!(op.as_str(), "repeat") {
+            let label = text["value"].as_str().unwrap_or_default();
+            if !matches!(text["literal_type"].as_str(), Some("string"))
+                || label.is_empty()
+                || !label
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            {
+                return Err(outside(
+                    "repeat",
+                    "expected a simple text column label".to_owned(),
+                ));
+            }
+            label.to_owned()
+        } else {
+            format!("column{index}")
+        };
+        if !matches!(text["literal_type"].as_str(), Some("string" | "number")) {
+            return Err(outside(
+                "repeat_row",
+                "expected text or numeric literals".to_owned(),
+            ));
+        }
+        let (sql, ty) = expression(value, &Input::default(), log)?;
+        fields.push(format!("{sql} AS `{alias}`"));
+        input.columns.push((alias, ty));
+    }
+    Ok((
+        format!(" FROM (SELECT {} FROM RANGE({count}))", fields.join(", ")),
+        input,
+    ))
 }
 
 pub(super) fn order_term(alias: &str, descending: bool, first: bool) -> String {
     let direction = if descending { "DESC" } else { "ASC" };
     let nulls = if first { "FIRST" } else { "LAST" };
-    format!("`{alias}` {direction} NULLS {nulls}")
+    format!("{alias} {direction} NULLS {nulls}")
+}
+
+/// Multiple DuckDB generators zip their rows rather than forming a Cartesian product.
+fn generator(
+    value: &Value,
+    items: &[Value],
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Some(call) = value.get("function") else {
+        return Ok(None);
+    };
+    let op = call["name"]
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if !matches!(op.as_str(), "unnest" | "generate_subscripts") {
+        return Ok(None);
+    }
+    let _rule = log.rule(LIST_RULE);
+    let (_, args) = scalar(call)?;
+    let invalid = || {
+        outside(
+            "generator",
+            "expected one list generator alongside plain columns".to_owned(),
+        )
+    };
+    if items
+        .iter()
+        .filter(|item| item.get("column").is_none())
+        .count()
+        != 1
+    {
+        return Err(invalid());
+    }
+    let (sql, ty) = expression(args.first().ok_or_else(invalid)?, input, log)?;
+    let element = element_type(ty)?;
+    match (op.as_str(), args) {
+        ("unnest", [_]) => Ok(Some((format!("EXPLODE({sql})"), element))),
+        ("generate_subscripts", [_, dim])
+            if dim["literal"]["literal_type"].as_str() == Some("number")
+                && dim["literal"]["value"].as_str() == Some("1") =>
+        {
+            Ok(Some((
+                format!("EXPLODE(TRANSFORM({sql}, (x, i) -> i + 1L))"),
+                DuckdbType::BIGINT,
+            )))
+        }
+        _ => Err(invalid()),
+    }
 }
 
 fn project(
@@ -186,7 +455,16 @@ fn project(
                 ));
             }
         };
-        let (sql, ty) = if let Some(source) = source {
+        let (sql, ty) = if source.is_some()
+            && let Some(result) = generator(value, items, input, log)?
+        {
+            result
+        } else if let Some(record) = record_projection(value, input, log)? {
+            if !record.fields.is_empty() {
+                output.records.push((alias.clone(), record.fields));
+            }
+            (record.sql, record.ty)
+        } else if let Some(source) = source {
             projection(value, source, log)?
         } else if let Some(ty) = infinite_literal(value)? {
             output.infinite.push(alias.clone());
