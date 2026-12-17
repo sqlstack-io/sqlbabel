@@ -7,6 +7,21 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "alias reads the output label rather than the input name",
+            query: "WITH t AS (SELECT 1 AS n) SELECT alias(n) AS a FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n`) SELECT 'a' AS `a` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "typed column metadata survives null values and narrowing casts",
+            query: "WITH t AS (SELECT NULL::BIGINT AS n, 1 AS i) SELECT typeof(n) AS b, pg_typeof(i) AS c, can_cast_implicitly(n, i) AS d FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(NULL AS BIGINT) AS `n`, CAST('1' AS INT) AS `i`) SELECT 'BIGINT' AS `b`, 'integer' AS `c`, false AS `d` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "one volume file preserves whole text including line endings",
+            query: "SELECT content AS r FROM read_text('/Volumes/sample/public/items/lines.txt')",
+            expected_sql: "SELECT VALIDATE_UTF8(CAST(`content` AS STRING)) AS `r` FROM read_files('/Volumes/sample/public/items/lines.txt', format => 'binaryFile')",
+        },
+        ConvertTestCase {
             description: "explicit signed histogram counts preserve missing bins as null",
             query: "WITH t AS (SELECT 7 AS n) SELECT CAST(map_extract_value(histogram(n), 2) AS BIGINT) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('7' AS INT) AS `n`) SELECT NULLIF(COUNT_IF(`n` = 2), 0) AS `r` FROM `t`",
@@ -505,6 +520,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a local file is not visible to the remote warehouse",
+            query: "SELECT CAST(id AS BIGINT) AS r FROM read_csv('items.csv', header = true)",
+            expected_reason: "Databricks cannot read local files",
+        },
+        RefuseTestCase {
+            description: "an additional predicate cannot be dropped when reading a file",
+            query: "SELECT content AS r FROM read_blob('/Volumes/sample/public/items/b.bin') WHERE false",
+            expected_reason: "where",
+        },
         RefuseTestCase {
             description: "a signed count needs an explicit cast in the source",
             query: "WITH t AS (SELECT 3 AS n) SELECT cardinality(MAP {'a': n}) AS r FROM t",

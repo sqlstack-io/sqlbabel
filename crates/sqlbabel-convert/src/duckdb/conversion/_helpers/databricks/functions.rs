@@ -157,6 +157,28 @@ pub(super) fn call(
         return call(&ordinary, columns, log);
     }
     let (name, raw) = scalar(payload)?;
+    let local = match name.as_str() {
+        "current_catalog" | "current_database" | "current_schema" | "current_schemas"
+        | "current_setting" | "in_search_path" | "current_query" | "current_query_id"
+        | "txid_current" | "version" | "getenv" | "get_block_size" => {
+            Some("the value describes the source connection or process, not the warehouse")
+        }
+        "nextval" | "currval" | "setval" => Some("sequence state belongs to the source database"),
+        "write_log" | "sleep_ms" | "setseed" => Some("the call changes the DuckDB session"),
+        "uuidv7" => Some("a new timestamp and random bits cannot reproduce the source UUID"),
+        "hash" | "create_sort_key" | "icu_sort_key" | "timetz_byte_comparable" => {
+            Some("the result depends on the source engine's encoding algorithm")
+        }
+        "get_type" | "make_type" => Some("Databricks has no DuckDB TYPE value"),
+        "stats" => Some("statistics depend on the DuckDB query plan"),
+        "duckdb_format_sql" | "json_deserialize_sql" => {
+            Some("the result requires the DuckDB parser and SQL formatter")
+        }
+        _ => None,
+    };
+    if let Some(reason) = local {
+        return Err(refused_function(&name, format!("{name}: {reason}")));
+    }
     if matches!(name.as_str(), "struct_contains" | "struct_position")
         && let [row, needle] = raw
         && let Some(tuple) = row.get("function")
@@ -253,7 +275,51 @@ pub(super) fn call(
         let _rule = log.rule(TEXT_RULE);
         return Ok((sql, DuckdbType::Varchar));
     }
+    if let Some(result) = type_call(&name, raw, &args) {
+        let _rule = log.rule(MATH_RULE);
+        return Ok(result);
+    }
     typed_call(name, (raw, args), columns, log)
+}
+
+fn type_call(
+    name: &str,
+    raw: &[Value],
+    args: &[(String, DuckdbType)],
+) -> Option<(String, DuckdbType)> {
+    use DuckdbType::{Blob, Boolean, Date, Double, Signed, Varchar};
+    Some(match (name, args) {
+        ("replace_type", [(value, ty @ Signed { .. }), (_, from), (_, to)])
+            if raw[0].get("column").is_some()
+                && raw[1..]
+                    .iter()
+                    .all(|arg| arg["cast"]["this"].get("null").is_some())
+                && from == ty
+                && *to == DuckdbType::BIGINT =>
+        {
+            (format!("CAST({value} AS BIGINT)"), DuckdbType::BIGINT)
+        }
+        (
+            "typeof" | "pg_typeof",
+            [(_, ty @ (Signed { .. } | Boolean | Double | Varchar | Blob | Date))],
+        ) if raw[0].get("column").is_some() => {
+            let mut label = ty.name();
+            if matches!(name, "pg_typeof") {
+                label.make_ascii_lowercase();
+            }
+            (format!("'{label}'"), Varchar)
+        }
+        ("can_cast_implicitly", [(_, Signed { bits: from }), (_, Signed { bits: to })])
+            if raw.iter().all(|arg| arg.get("column").is_some()) =>
+        {
+            ((from <= to).to_string(), Boolean)
+        }
+        ("is_histogram_other_bin", [(value, Signed { bits })]) => {
+            let maximum = (1_i128 << (bits - 1)) - 1;
+            (format!("({value} = {maximum})"), Boolean)
+        }
+        _ => return None,
+    })
 }
 
 fn typed_call(

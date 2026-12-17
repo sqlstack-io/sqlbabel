@@ -40,9 +40,9 @@ reviewed_utc = "2026-12-13T09:40:00Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "da05c693bc3ac1a62ff333c1eeca43386c2e478659513d753ee5e12a674c3d4d"
+sha256 = "e9a9992901e7a0dd133040547496d6e95a2a9dd85c2c9891ca68b7c6e1dc28c1"
 scope = "full"
-reviewed_utc = "2026-12-17T17:28:50Z"
+reviewed_utc = "2026-12-17T18:33:00Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
@@ -344,21 +344,9 @@ reason = "ON CONFLICT DO NOTHING depends on duplicate detection. Conversion stop
 hash = "8b067d58902efecbaf45360a17725d4c288c500bfb551b1f2c628a8d2fdd98e4"
 reason = "BigQuery UPDATE does not return the modified rows as a result relation. A later SELECT would read a different snapshot."
 
-[limits."dd.query.friendly-sql.replacement-scan.o001"]
-hash = "165a1a433585f68e853666303ae78b8adc7292ba26cca7fd68a0ec3ab2d658b3"
-reason = "A replacement scan reads a local CSV. A BigQuery external table needs a supported remote data source, not the local path."
-
-[limits."dd.query.sample.o001"]
-hash = "dd4a1d2283eae50192d9572ed801ed4277a9b419afd10685708f9ec0b0a26fe3"
-reason = "DuckDB selects exactly two rows from a derived relation. BigQuery samples percentages of table blocks and excludes subqueries."
-
 [limits."dd.query.with.data-modifying.o001"]
 hash = "3e04a5fef4ef4e5ce5a303cfb593906e53ca3841d79720306a39d32c58e834c0"
 reason = "The CTE inserts a row and returns it to the outer query. GoogleSQL requires a query expression as the CTE body."
-
-[limits."dd.query.with.using-key-aggregates.o001"]
-hash = "448d3e707fe12b87e8c3fc316a9b348c636e6b874b4247005431f71dece1e818"
-reason = "DuckDB retains the minimum payload per key. BigQuery recursive UNION ALL retains every iteration instead of replacing keyed rows."
 
 [limits."dd.utility.call.o001"]
 hash = "2f8a4fa1d732d8184faa5733aeb8e0762a4cefbd3b6bd37a4cf36eeae255a381"

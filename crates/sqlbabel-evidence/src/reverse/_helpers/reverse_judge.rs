@@ -13,6 +13,7 @@ use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::results::main::load_result::load_result;
 use crate::results::models::{RecordedOutcome, SessionDefaults, StoredResult};
+use crate::reverse::_helpers::file_input::replay_sql;
 use crate::reverse::_helpers::source_members::source_members;
 use crate::reverse::constants::{STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
 use crate::reverse::main::reverse_result_key::reverse_result_key;
@@ -102,8 +103,12 @@ pub(crate) fn reverse_judge(
             Err(reason) => return judged(Verdict::Failed { reason }, None, unproven),
         };
     }
+    let source = match replay_sql(&case.source_sql, &sql, results) {
+        Ok(source) => source,
+        Err(reason) => return judged(Verdict::Failed { reason }, None, unproven),
+    };
     let (verdict, error_check) =
-        recorded_verdict((target, policy), case, &stored, (&sql, &provenance));
+        recorded_verdict((target, policy), case, &stored, (&source, &provenance));
     judged(verdict, error_check, unproven)
 }
 
@@ -158,7 +163,7 @@ fn recorded_verdict(
             .map_or_else(String::new, |profile| profile.duckdb_time_zone.clone()),
         null_order: policy.comparator.null_order.duckdb_setting().to_owned(),
     };
-    let replayed = replay_on_engine((&[], &case.source_sql), None, &settings);
+    let replayed = replay_on_engine((&[], conversion.0), None, &settings);
     let target_message = stored
         .metadata
         .error

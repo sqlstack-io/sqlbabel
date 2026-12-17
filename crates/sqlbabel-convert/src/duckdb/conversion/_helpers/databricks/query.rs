@@ -1,4 +1,4 @@
-//! A SELECT reads only its own typed rows, never an external relation.
+//! Render a SELECT over known columns or an explicit volume file projection.
 
 use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::aggregates::{
 };
 use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
+use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::nonempty;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
@@ -63,6 +64,9 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             "fetch",
         ],
     )?;
+    if let Some(result) = file_query(&node["select"], log)? {
+        return Ok(result);
+    }
     select_body(select, log)
 }
 
@@ -806,7 +810,10 @@ fn counter_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, In
     ))
 }
 
-fn fixture_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
+pub(super) fn fixture_rows(
+    node: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, String, Input), Refusal> {
     let _rule = log.rule(FIXTURE_RULE);
     let with = understood(node, "with", &["ctes", "recursive"])?;
     let [cte, rest @ ..] = list(with, "ctes") else {
@@ -1101,6 +1108,27 @@ fn relation(
 fn metadata_refusal(call: &Value) -> Option<Refusal> {
     let op = call["name"].as_str()?.to_ascii_lowercase();
     let reason = match op.as_str() {
+        "read_json_objects" | "read_ndjson_objects" => {
+            "read_files parses fields rather than preserving each raw JSON object"
+        }
+        "sniff_csv"
+        | "glob"
+        | "read_duckdb"
+        | "parquet_bloom_probe"
+        | "parquet_file_metadata"
+        | "parquet_full_metadata"
+        | "parquet_kv_metadata"
+        | "parquet_metadata"
+        | "parquet_schema" => {
+            "Databricks cannot inspect local files on the machine running the conversion"
+        }
+        "enable_logging" | "disable_logging" | "truncate_duckdb_logs" | "duckdb_logs_parsed" => {
+            "the logging configuration and log entries belong to the DuckDB session"
+        }
+        "checkpoint" | "force_checkpoint" => "only DuckDB can checkpoint its database files",
+        "check_peg_parser" | "sql_tokenize" => "these results require the DuckDB parser",
+        "which_secret" => "secret selection depends on the local DuckDB configuration",
+        "query" | "query_table" => "dynamic SQL requires DuckDB name resolution at execution time",
         "icu_calendar_names" => "Databricks cannot enumerate DuckDB's ICU calendars",
         "pg_timezone_names" => {
             "Databricks cannot enumerate DuckDB's time zones and current offsets"
@@ -1387,6 +1415,12 @@ fn project(
             && let Some(result) = generator(value, items, input, log)?
         {
             result
+        } else if items.len() == 1
+            && let Ok((op, [arg])) = scalar(&value["function"])
+            && matches!(op.as_str(), "alias")
+        {
+            column(&arg["column"], &input.columns)?;
+            (format!("'{alias}'"), DuckdbType::Varchar)
         } else if let Some(record) = record_projection(value, input, log)? {
             if !record.fields.is_empty() {
                 output.records.push((alias.clone(), record.fields));
