@@ -3,19 +3,19 @@
 use serde_json::Value;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::data_type_name;
+use crate::snowflake::conversion::_helpers::expressions::scalar::call_name;
 use crate::snowflake::conversion::_helpers::expressions::temporal::zoned_literal_clock;
 use crate::snowflake::conversion::_helpers::support::scope::ProjectedClock;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    LITERAL_STRING, Payload, identifier_name, list, unexpected_fields,
+    LITERAL_STRING, Payload, flag, identifier_name, integer_literal, list, unexpected_fields,
 };
-use crate::snowflake::conversion::constants::VALUES_COLUMN_PREFIX;
+use crate::snowflake::conversion::constants::{CONVERT_TIMEZONE, VALUES_COLUMN_PREFIX};
 
 /// Keep the original text in the CTE, without adding a column or changing any stored type.
 pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, ProjectedClock)>)> {
     let [cte] = select.get("with")?.get("ctes")?.as_array()?.as_slice() else {
         return None;
     };
-    let body = cte.pointer("/this/select")?.as_object()?;
     let [table] = list(select.get("from")?.as_object()?, "expressions") else {
         return None;
     };
@@ -23,7 +23,6 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
     if identifier_name(table.get("name")?)? != identifier_name(cte.get("alias")?)?
         || !unexpected_fields(table, &["name", "alias", "alias_explicit_as"]).is_empty()
         || !list(cte.as_object()?, "columns").is_empty()
-        || !unexpected_fields(body, &["expressions", "from"]).is_empty()
         || !unexpected_fields(
             select,
             &["with", "from", "expressions", "where_clause", "order_by"],
@@ -32,13 +31,77 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
     {
         return None;
     }
-    let mut clocks: Vec<(String, ProjectedClock)> = Vec::new();
-    let mut rewritten = cte.get("this")?.clone();
-    let projections = rewritten.pointer_mut("/select/expressions")?;
+    let query = cte.get("this")?;
+    let union = query.get("union").is_some();
+    let (rewritten, clocks) = project(query.clone(), false)?;
+    if clocks.is_empty() {
+        return None;
+    }
+    let mut pending: Vec<_> = select
+        .iter()
+        .filter_map(|(key, node)| {
+            matches!(key.as_str(), "expressions" | "where_clause" | "order_by").then_some(node)
+        })
+        .collect();
+    while let Some(node) = pending.pop() {
+        if node.get("star").is_some()
+            || node.get("select").is_some()
+            || node.get("lambda").is_some()
+            || (union
+                && node
+                    .get("function")
+                    .is_some_and(|call| call_name(call) == CONVERT_TIMEZONE))
+        {
+            return None;
+        }
+        match node {
+            Value::Object(fields) => pending.extend(fields.values()),
+            Value::Array(items) => pending.extend(items),
+            _ => {}
+        }
+    }
+    Some((
+        rewritten,
+        clocks
+            .into_iter()
+            .map(|(_, name, clock)| (name, clock))
+            .collect(),
+    ))
+}
+
+/// A UNION ALL can carry offset text only if every branch supplies it at the same positions.
+fn project(mut node: Value, union: bool) -> Option<(Value, Vec<(usize, String, ProjectedClock)>)> {
+    if let Some(operation) = node.get_mut("union") {
+        let fields = operation.as_object()?;
+        if !flag(fields, "all") || !unexpected_fields(fields, &["left", "right", "all"]).is_empty()
+        {
+            return None;
+        }
+        let (left, clocks) = project(operation.get_mut("left")?.take(), true)?;
+        let (right, other) = project(operation.get_mut("right")?.take(), true)?;
+        if !clocks.iter().map(|c| c.0).eq(other.iter().map(|c| c.0)) {
+            return None;
+        }
+        operation["left"] = left;
+        operation["right"] = right;
+        return Some((node, clocks));
+    }
+    let body = node.get("select")?.as_object()?;
+    if !unexpected_fields(body, &["expressions", "from"]).is_empty()
+        || (union && body.get("from").is_some_and(|from| !from.is_null()))
+    {
+        return None;
+    }
+    let mut clocks: Vec<(usize, String, ProjectedClock)> = Vec::new();
+    let mut integers = false;
     for (index, item) in list(body, "expressions").iter().enumerate() {
         let alias = item.get("alias")?;
         let expression = alias.get("this")?;
-        if expression.get("column").is_some() {
+        if integer_literal(expression).is_some() {
+            integers = true;
+            continue;
+        }
+        if expression.get("column").is_some() && !union {
             continue;
         }
         let cast = expression.get("cast")?;
@@ -49,7 +112,12 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
             return None;
         }
         let source = cast.get("this")?;
-        let clock = if explicit(source).is_some() {
+        let clock = if union {
+            if explicit(source)? {
+                return None;
+            }
+            ProjectedClock::Values { utc: false }
+        } else if explicit(source).is_some() {
             ProjectedClock::Literal(source.pointer("/literal/value")?.as_str()?.to_owned())
         } else {
             let name = identifier_name(source.pointer("/column/name")?)?;
@@ -81,32 +149,16 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
             }
             seen.then_some(ProjectedClock::Values { utc })?
         };
-        clocks.push((identifier_name(alias.get("alias")?)?, clock));
-        projections[index]["alias"]["this"] = source.clone();
+        clocks.push((index, identifier_name(alias.get("alias")?)?, clock));
     }
-    if clocks.is_empty() {
-        return None;
-    }
-    let mut pending: Vec<_> = select
-        .iter()
-        .filter_map(|(key, node)| {
-            matches!(key.as_str(), "expressions" | "where_clause" | "order_by").then_some(node)
-        })
-        .collect();
-    while let Some(node) = pending.pop() {
-        if node.get("star").is_some()
-            || node.get("select").is_some()
-            || node.get("lambda").is_some()
-        {
+    for (index, _, _) in &clocks {
+        let expr = &mut node["select"]["expressions"][*index]["alias"]["this"];
+        if integers && explicit(&expr["cast"]["this"]) == Some(true) {
             return None;
         }
-        match node {
-            Value::Object(fields) => pending.extend(fields.values()),
-            Value::Array(items) => pending.extend(items),
-            _ => {}
-        }
+        *expr = expr["cast"]["this"].take();
     }
-    Some((rewritten, clocks))
+    Some((node, clocks))
 }
 
 fn explicit(node: &Value) -> Option<bool> {

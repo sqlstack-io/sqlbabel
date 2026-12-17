@@ -649,6 +649,9 @@ pub const OBJECT_DELETE_RULE: &str = "rule.object_delete";
 pub const OBJECT_INSERT_RULE: &str = "rule.object_insert";
 /// OBJECT_CONSTRUCT and OBJECT_CONSTRUCT_KEEP_NULL.
 pub const OBJECT_CONSTRUCT_RULE: &str = "rule.object_construct";
+/// The two-argument form reads an instant rather than its local fields.
+pub(crate) const CONVERT_TIMEZONE: &str = "CONVERT_TIMEZONE";
+
 /// The zone from which CONVERT_TIMEZONE's three-argument form is covered.
 pub const UTC_ZONE: &str = "UTC";
 /// The recorded zone names always at offset zero, which read no region's rules.
