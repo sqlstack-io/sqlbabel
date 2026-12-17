@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "the position from posexplode starts at zero",
+            query: "SELECT * FROM unnest([7]) WITH ORDINALITY",
+            expected_sql: "SELECT * FROM (SELECT col AS `unnest`, pos + 1L AS `ordinality` FROM POSEXPLODE(CAST(ARRAY(CAST('7' AS INT)) AS ARRAY<INT>)))",
+        },
+        ConvertTestCase {
+            description: "first preserves a leading null even after distributed collection",
+            query: "WITH t AS (SELECT 1 AS i, NULL::INT AS v UNION ALL SELECT 2 AS i, 7 AS v) SELECT first(v) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `i`, CAST(NULL AS INT) AS `v` UNION ALL SELECT CAST('2' AS INT) AS `i`, CAST('7' AS INT) AS `v`) SELECT GET(TRANSFORM(ARRAY_SORT(COLLECT_LIST(NAMED_STRUCT('k', `i` IS NULL, 'i', `i`, 'v', `v`))), r -> r.v), 0) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "repeat takes its column name from the value, even for zero rows",
             query: "SELECT * FROM repeat('item', 0)",
             expected_sql: "SELECT * FROM (SELECT 'item' AS `item` FROM RANGE(0))",
@@ -285,6 +295,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "sorting on an arbitrary key would reorder first",
+            query: "WITH t AS (SELECT 2 AS i UNION ALL SELECT 1 AS i) SELECT first(i) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
+            description: "top results with tied values need a tie policy",
+            query: "WITH t AS (SELECT 1 AS i, 4 AS v UNION ALL SELECT 2 AS i, 4 AS v) SELECT arg_max(i,v,2) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
+            description: "a Kelvin sign folds into the ASCII alphabet in DuckDB",
+            query: "SELECT 'K' ~* 'k' AS r",
+            expected_reason: "known ASCII input",
+        },
         RefuseTestCase {
             description: "a limit cannot choose among unordered inputs",
             query: "WITH t AS (SELECT 1 AS n UNION ALL SELECT 2 AS n) SELECT n FROM t LIMIT 1",

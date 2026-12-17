@@ -307,6 +307,40 @@ fn relation(
             {
                 repeated_rows(&relation["function"], log)?
             }
+            [relation]
+                if relation["lateral"]["ordinality"]["boolean"]["value"].as_bool()
+                    == Some(true) =>
+            {
+                let lateral = understood(
+                    &relation["lateral"],
+                    "lateral",
+                    &["this", "ordinality", "implicit"],
+                )?;
+                let (op, args) = scalar(&field(lateral, "this")["function"])?;
+                let [arg] = args else {
+                    return Err(outside("lateral", "expected one list".to_owned()));
+                };
+                if !matches!(op.as_str(), "unnest") {
+                    return Err(outside(
+                        "lateral",
+                        "expected unnest with ordinality".to_owned(),
+                    ));
+                }
+                let (sql, ty) = expression(arg, &Input::default(), log)?;
+                let columns = vec![
+                    ("unnest".to_owned(), element_type(ty)?),
+                    ("ordinality".to_owned(), DuckdbType::BIGINT),
+                ];
+                (
+                    format!(
+                        " FROM (SELECT col AS `unnest`, pos + 1L AS `ordinality` FROM POSEXPLODE({sql}))"
+                    ),
+                    Input {
+                        columns,
+                        ..Input::default()
+                    },
+                )
+            }
             [relation] => values(&relation["subquery"], log)?,
             _ => return Err(refused("from", "expected one input relation".to_owned())),
         }
@@ -392,7 +426,10 @@ fn generator(
         .as_str()
         .unwrap_or_default()
         .to_ascii_lowercase();
-    if !matches!(op.as_str(), "unnest" | "generate_subscripts") {
+    if !matches!(
+        op.as_str(),
+        "unnest" | "generate_subscripts" | "regexp_split_to_table"
+    ) {
         return Ok(None);
     }
     let _rule = log.rule(LIST_RULE);
@@ -412,6 +449,29 @@ fn generator(
         return Err(invalid());
     }
     let (sql, ty) = expression(args.first().ok_or_else(invalid)?, input, log)?;
+    if matches!(op.as_str(), "regexp_split_to_table") {
+        let [_, pattern] = args else {
+            return Err(invalid());
+        };
+        let text = pattern["literal"]["value"].as_str().ok_or_else(invalid)?;
+        let class = text.strip_prefix('[').and_then(|s| s.strip_suffix(']'));
+        let chars = class.unwrap_or(text);
+        if ty != DuckdbType::Varchar
+            || !matches!(pattern["literal"]["literal_type"].as_str(), Some("string"))
+            || chars.is_empty()
+            || (class.is_none() && chars.len() != 1)
+            || !chars
+                .trim_end_matches('-')
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b',' | b' ' | b':' | b';' | b'_'))
+        {
+            return Err(invalid());
+        }
+        return Ok(Some((
+            format!("EXPLODE(SPLIT({sql}, '{text}', -1))"),
+            DuckdbType::Varchar,
+        )));
+    }
     let element = element_type(ty)?;
     match (op.as_str(), args) {
         ("unnest", [_]) => Ok(Some((format!("EXPLODE({sql})"), element))),

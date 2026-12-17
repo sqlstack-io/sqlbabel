@@ -11,13 +11,65 @@ pub(crate) enum Node {
     Object(Vec<(String, Node)>),
 }
 
-/// Validate before tokenizing, keeping duplicate keys in their original order.
+/// Keep duplicate keys in their original order and accept DuckDB's trailing commas.
 pub(crate) fn document(text: &str) -> Option<Node> {
-    if text.contains('\\') || serde_json::from_str::<serde_json::Value>(text).is_err() {
-        return None;
+    let mut parts = tokens(text);
+    if serde_json::from_str::<serde_json::Value>(text).is_err() {
+        if text.contains('\\')
+            || text
+                .chars()
+                .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\r' | '\n' | '\t'))
+        {
+            return None;
+        }
+        let mut clean: Vec<String> = Vec::new();
+        for part in parts {
+            if matches!(part.as_str(), "]" | "}")
+                && matches!(clean.last().map(String::as_str), Some(","))
+                && let [.., previous, _] = clean.as_slice()
+                && !matches!(previous.as_str(), "[" | "{")
+            {
+                clean.pop();
+            }
+            clean.push(part);
+        }
+        if serde_json::from_str::<serde_json::Value>(&clean.join(" ")).is_err() {
+            return None;
+        }
+        parts = clean;
     }
-    let (root, _) = node(&tokens(text), 0)?;
+    for token in &mut parts {
+        if token.starts_with('"') && token.contains('\\') {
+            let Ok(decoded) = serde_json::from_str::<String>(token) else {
+                return None;
+            };
+            *token = quoted(&decoded);
+        }
+    }
+    let (root, _) = node(&parts, 0)?;
     Some(root)
+}
+
+/// DuckDB uses uppercase hex digits for JSON control characters.
+fn quoted(text: &str) -> String {
+    let mut out = String::from("\"");
+    for ch in text.chars() {
+        match ch {
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '"' | '\\' => {
+                out.push('\\');
+                out.push(ch);
+            }
+            '\0'..='\u{1f}' => out.push_str(&format!("\\u{:04X}", ch as u32)),
+            _ => out.push(ch),
+        }
+    }
+    out.push('"');
+    out
 }
 
 /// What DuckDB's read returns for the standard JSON literal `document` at the BigQuery path `path`, `Some(None)` for NULL; `None` where the literal holds an escape, or the read is a string or boolean as JSON, which the converted SQL reads instead.
@@ -40,7 +92,7 @@ pub(crate) fn folded(document: &str, path: &str, read: Read) -> Option<Option<St
     }
 }
 
-/// The tokens of standard JSON text without escapes: strings, numbers, words and punctuation.
+/// The tokens of JSON text: strings, numbers, words and punctuation.
 fn tokens(text: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let mut characters = text.chars().peekable();
@@ -48,9 +100,13 @@ fn tokens(text: &str) -> Vec<String> {
         let mut token = String::from(character);
         match character {
             '"' => {
-                for next in characters.by_ref() {
+                while let Some(next) = characters.next() {
                     token.push(next);
-                    if next == '"' {
+                    if next == '\\' {
+                        if let Some(escaped) = characters.next() {
+                            token.push(escaped);
+                        }
+                    } else if next == '"' {
                         break;
                     }
                 }

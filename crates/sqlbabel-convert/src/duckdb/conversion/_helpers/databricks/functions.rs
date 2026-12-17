@@ -8,7 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
     arithmetic, common_factor, double_call, rounding,
 };
 use crate::duckdb::conversion::_helpers::databricks::collections::{collection_call, set_consumer};
-use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
+use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression};
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
@@ -21,6 +21,58 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{CONDITIONAL_RULE, MATH_RULE, TEMPORAL_RULE, TEXT_RULE};
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::DuckdbType;
+
+fn finite_expression(node: &Value, input: &Input) -> bool {
+    let finite = |arg: &Value| {
+        if let Ok((key, DuckdbType::Double)) = column(&arg["column"], &input.columns) {
+            return matches!(input.numeric_values.iter().find(|(k, _)| *k == key), Some((_, values)) if values.iter().flatten().all(|x| x.is_finite()));
+        }
+        let value = arg.get("cast").map_or(arg, |cast| &cast["this"]);
+        let literal = value.get("neg").map_or(value, |neg| &neg["this"]);
+        matches!(literal["literal"]["value"].as_str(), Some(s) if s.parse::<f64>().is_ok_and(f64::is_finite))
+    };
+    if let Some(product) = node.get("mul") {
+        return finite(&product["left"]) && finite(&product["right"]);
+    }
+    matches!(scalar(&node["function"]), Ok((name, args)) if name == "coalesce" && args.iter().all(finite))
+}
+
+fn path_call(
+    name: &str,
+    args: &[(String, DuckdbType)],
+    raw: &[Value],
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{Signed, Varchar};
+    let segment = |v: &Value| {
+        v.get("null").is_some()
+            || (matches!(v["literal"]["literal_type"].as_str(), Some("string"))
+                && matches!(v["literal"]["value"].as_str(), Some(s) if !s.is_empty() && !s.contains(['/', '\\', ':']) && !matches!(s, "." | "..")))
+    };
+    let sql = match (name, args) {
+        ("path_join", [_, _, ..]) if raw.iter().all(segment) => {
+            let parts = args
+                .iter()
+                .map(|(s, _)| s.as_str())
+                .collect::<Vec<_>>()
+                .join(", '/', ");
+            format!("CONCAT({parts})")
+        }
+        ("hive_partition_component", [(key, Varchar), (value, Varchar | Signed { .. })]) if matches!(raw[0]["literal"]["value"].as_str(), Some(s) if !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')) =>
+        {
+            let encoded = format!(
+                "REPLACE(REPLACE(REPLACE(URL_ENCODE(CAST({value} AS STRING)), '+', '%20'), '%7E', '~'), '*', '%2A')"
+            );
+            format!("CONCAT({key}, '=', COALESCE({encoded}, '__HIVE_DEFAULT_PARTITION__'))")
+        }
+        _ => {
+            return Err(refused_function(
+                name,
+                "expected simple path components".to_owned(),
+            ));
+        }
+    };
+    Ok((sql, Varchar))
+}
 
 fn literal_scale(name: &str, arg: &Value) -> Result<u8, Refusal> {
     arg["literal"]["value"]
@@ -48,14 +100,36 @@ pub(super) fn scalar(payload: &Value) -> Result<(String, &[Value]), Refusal> {
     Ok((name, list(fields, "args")))
 }
 
+fn conditional(
+    name: &str,
+    args: &[(String, DuckdbType)],
+    raw: &[Value],
+    sql: &str,
+) -> Result<(String, DuckdbType), Refusal> {
+    match (name, args) {
+        ("coalesce", [(_, ty), ..]) | ("ifnull" | "nullif", [(_, ty), _])
+            if *ty != DuckdbType::Interval && args.iter().all(|(_, other)| other == ty) =>
+        {
+            Ok((format!("{}({sql})", name.to_ascii_uppercase()), *ty))
+        }
+        ("if", [(_, DuckdbType::Boolean), (_, a), (_, b)]) if a == b => {
+            Ok((format!("IF({sql})"), *a))
+        }
+        ("constant_or_null", [(value, ty), (test, _)]) if raw[0].get("literal").is_some() => {
+            Ok((format!("IF({test} IS NULL, NULL, {value})"), *ty))
+        }
+        _ => Err(refused_function(
+            name,
+            format!("unsupported conditional arguments to {name}"),
+        )),
+    }
+}
+
 pub(super) fn call(
     payload: &Value,
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    use DuckdbType::{
-        Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz, Varchar,
-    };
     let (name, raw) = scalar(payload)?;
     if let [arg] = raw
         && let Some(inner) = arg.get("function")
@@ -88,6 +162,18 @@ pub(super) fn call(
             "array_to_string requires a string literal separator for Databricks".to_owned(),
         ));
     }
+    typed_call(name, raw, columns, log)
+}
+
+fn typed_call(
+    name: String,
+    raw: &[Value],
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{
+        Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz, Varchar,
+    };
     let args = raw
         .iter()
         .map(|arg| expression(arg, columns, log))
@@ -118,21 +204,7 @@ pub(super) fn call(
         "coalesce" | "ifnull" | "nullif" | "if" | "constant_or_null"
     ) {
         let _rule = log.rule(CONDITIONAL_RULE);
-        return match (name.as_str(), args.as_slice()) {
-            ("coalesce", [(_, ty), ..]) | ("ifnull" | "nullif", [(_, ty), _])
-                if *ty != DuckdbType::Interval && args.iter().all(|(_, other)| other == ty) =>
-            {
-                Ok((format!("{function}({sql})"), *ty))
-            }
-            ("if", [(_, Boolean), (_, a), (_, b)]) if a == b => Ok((format!("IF({sql})"), *a)),
-            ("constant_or_null", [(value, ty), (test, _)]) if raw[0].get("literal").is_some() => {
-                Ok((format!("IF({test} IS NULL, NULL, {value})"), *ty))
-            }
-            _ => Err(refused_function(
-                &name,
-                format!("unsupported conditional arguments to {name}"),
-            )),
-        };
+        return conditional(&name, &args, raw, &sql);
     }
     let _rule = log.rule(match args.first().map(|arg| arg.1) {
         Some(Varchar | Blob) => TEXT_RULE,
@@ -259,6 +331,14 @@ pub(super) fn call(
         }
         ("pow" | "power" | "nextafter", [_, _]) => {
             math_call(&name, (&raw[0], Some(&raw[1])), columns, log)?
+        }
+        ("path_join" | "hive_partition_component", _) => {
+            let _rule = log.rule(TEXT_RULE);
+            return path_call(&name, &args, raw);
+        }
+        ("signbit", [(value, Double)]) if finite_expression(&raw[0], columns) => {
+            let _rule = log.rule(MATH_RULE);
+            (format!("(CAST({value} AS STRING) LIKE '-%')"), Boolean)
         }
         ("signbit", [_]) => math_call(&name, (&raw[0], None), columns, log)?,
         ("sqrt" | "even" | "degrees" | "radians", [(x, ty)]) if ty.is_numeric() => {
