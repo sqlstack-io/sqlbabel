@@ -740,7 +740,7 @@ fn to_blob(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
 }
 
 /// Known text as a BLOB, read as DuckDB reads it: ASCII as written and `\xHH` as one byte.
-fn blob_text(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn blob_text(text: &str) -> Option<Vec<u8>> {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut index = 0;
@@ -817,7 +817,7 @@ fn spaced_negative_zero(text: &str, low: i128) -> bool {
 }
 
 /// Text both engines read alike as an integer: optional spaces, an optional sign and decimal digits.
-fn integer_text(text: &str) -> Option<i128> {
+pub(crate) fn integer_text(text: &str) -> Option<i128> {
     let trimmed = text.trim_ascii();
     let digits = trimmed.strip_prefix(['+', '-']).unwrap_or(trimmed);
     if digits.is_empty()
@@ -853,7 +853,7 @@ fn double_text(text: &str) -> Option<f64> {
 }
 
 /// Plain decimal text as an unscaled value at `scale`, rounded half away from zero.
-fn decimal_text_value(text: &str, scale: u8) -> Option<i128> {
+pub(crate) fn decimal_text_value(text: &str, scale: u8) -> Option<i128> {
     let text = text.trim_ascii();
     let (negative, unsigned) = match text.strip_prefix('-') {
         Some(rest) => (true, rest),

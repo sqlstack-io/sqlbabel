@@ -10,7 +10,8 @@ use crate::formats::constants::SNOWFLAKE_DIALECT;
 use crate::formats::main::current_dialect::current_dialect;
 use crate::formats::main::load_coverage::load_coverage;
 use crate::results::constants::{
-    BASELINE_FILE, PROBLEMS_PRINTED, UNFITTED_CASES_FILE, UNFITTED_HEADER, WORK_PRINTED,
+    BASELINE_FILE, DATABRICKS_TARGET, PROBLEMS_PRINTED, UNFITTED_CASES_FILE, UNFITTED_HEADER,
+    WORK_PRINTED,
 };
 use crate::results::main::diff_results::diff_results;
 use crate::results::main::effect_receipt_problems::effect_receipt_problems;
@@ -103,7 +104,7 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
     let converting = !report.declared_convert_refusals.is_empty();
     let mut lines: Vec<String> = vec![
         format!(
-            "forms: {} of {} translatable catalogue forms translate to DuckDB with results matching \
+            "forms: {} of {} translatable catalogue forms translate with results matching \
              the recordings ({}), and {} more whose floats' last digits may differ; {} \
              syntax only, {} refused, {} differ, {} unmeasured",
             report.forms.matching,
@@ -394,7 +395,17 @@ pub(crate) fn results(
     ));
     let coverage = load_coverage(&common.root, common.evidence.as_deref())
         .map_err(|problems| fail(&problems))?;
-    let directory: PathBuf = translation_directory(&common.root);
+    let mut directory = translation_directory(&common.root);
+    let tolerance = policy
+        .map(load_tolerance)
+        .transpose()
+        .map_err(|problems| fail(&problems))?;
+    if tolerance
+        .as_ref()
+        .is_some_and(|policy| policy.databricks_target)
+    {
+        directory.push(DATABRICKS_TARGET);
+    }
     let mut files =
         load_results_files((&directory, cases), &coverage).map_err(|problems| fail(&problems))?;
     let signoffs: Vec<String> = link_signoff_problems(&coverage, &files);
@@ -408,11 +419,12 @@ pub(crate) fn results(
         ));
         return Ok(ExitCode::SUCCESS);
     };
-    let Some(policy) = policy else {
+    let Some(policy) = tolerance else {
         return Err(fail(&["a measure of statements needs --policy".to_owned()]));
     };
-    (files.tolerance, files.estimates, files.policy_sha256) =
-        load_tolerance(policy).map_err(|problems| fail(&problems))?;
+    files.tolerance = policy.constructs;
+    files.estimates = policy.estimates;
+    files.policy_sha256 = policy.digest;
     let recorded: StatementsFile = read_json(statements).map_err(|problem| fail(&[problem]))?;
     let suite: &Path = cases.parent().unwrap_or(cases);
     let mut unbound = microsecond_receipt_problems(&recorded.statements, suite);

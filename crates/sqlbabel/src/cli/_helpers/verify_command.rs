@@ -10,7 +10,6 @@ use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_compare::comparison::models::RowOrder;
 use sqlbabel_convert::snowflake::catalogue::constants::RULES;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
-use sqlbabel_evidence::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
 use sqlbabel_evidence::cases::main::missing_listed::missing_listed;
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::constants::{SESSION_DEFAULTS_FILE, SESSION_DEFAULTS_NAME};
@@ -41,7 +40,7 @@ use crate::analysis::main::builtin_claims::builtin_claims;
 use crate::analysis::main::builtin_failure_modes::builtin_failure_modes;
 use crate::analysis::main::check_equivalence_cases::check_equivalence_cases;
 use crate::analysis::models::PipelineConverter;
-use crate::cli::_helpers::evidence::{Evidence, load_evidence};
+use crate::cli::_helpers::evidence::{Evidence, load_evidence, reverse_target};
 use crate::cli::models::{
     CompareArguments, Comparison, CoverageArguments, EvidencePaths, VerifyArguments,
 };
@@ -78,7 +77,7 @@ pub(crate) fn verify_command(
     let rendered = if arguments.output.json() {
         serde_json::to_string_pretty(&report).unwrap_or_default() + "\n"
     } else {
-        render(&report, recording_engine(evidence.policy.source_dialect))
+        render(&report, recording_engine(&evidence.policy))
             + &coverage.as_ref().map(render_coverage).unwrap_or_default()
     };
     let _ = stdout.write_all(rendered.as_bytes());
@@ -346,6 +345,7 @@ fn coverage(
 /// The verdicts with pending cases that convert counted as passed, and the pending cases refused.
 fn projected(evidence: &Evidence, report: &VerifyReport) -> (Vec<CaseVerdict>, Vec<String>) {
     let converter = PipelineConverter {
+        duckdb_target: evidence.policy.duckdb_target,
         options: verified_options(&evidence.policy),
         python: None,
     };
@@ -507,7 +507,9 @@ pub(crate) fn run_verification(
         replay_cache,
     };
     let report = match evidence.policy.source_dialect {
-        EvidenceDialect::Duckdb => verify_reverse_cases(bigquery_evidence(), inputs),
+        EvidenceDialect::Duckdb => {
+            verify_reverse_cases(reverse_target(evidence.policy.duckdb_target), inputs)
+        }
         _ => verify_cases(inputs),
     }
     .map_err(|error| error.to_string())?;
@@ -539,10 +541,10 @@ fn is_finding(check: &ErrorCheck) -> bool {
     )
 }
 
-/// The engine that recorded `dialect`'s cases: BigQuery for DuckDB's, whose conversions to BigQuery are recorded there, and the dialect's own otherwise.
-pub(crate) fn recording_engine(dialect: EvidenceDialect) -> &'static str {
-    match dialect {
-        EvidenceDialect::Duckdb => EvidenceDialect::Bigquery.title(),
+/// The engine that supplied the recorded side of the comparison.
+pub(crate) fn recording_engine(policy: &Policy) -> &'static str {
+    match policy.source_dialect {
+        EvidenceDialect::Duckdb => reverse_target(policy.duckdb_target).dialect().title(),
         other => other.title(),
     }
 }
@@ -655,6 +657,7 @@ fn verified_options(policy: &Policy) -> ConversionOptions {
 pub(crate) fn python_converter(policy: &Policy, python: Option<&Path>) -> PipelineConverter {
     let options = verified_options(policy);
     PipelineConverter {
+        duckdb_target: policy.duckdb_target,
         options: match python {
             Some(_) => confirm_assumption(options, policy, PROJECT_UDF),
             None => options,
