@@ -9,9 +9,10 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
 };
 use crate::duckdb::conversion::_helpers::databricks::collections::{collection_call, set_consumer};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression};
-use crate::duckdb::conversion::_helpers::databricks::json::json_call;
+use crate::duckdb::conversion::_helpers::databricks::formatting::formatted;
+use crate::duckdb::conversion::_helpers::databricks::json::{create_json, json_call};
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
-use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
+use crate::duckdb::conversion::_helpers::databricks::lists::{list_call, stable_grade};
 use crate::duckdb::conversion::_helpers::databricks::math::{exact_result, math_call};
 use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
@@ -108,6 +109,14 @@ fn conditional(
     sql: &str,
 ) -> Result<(String, DuckdbType), Refusal> {
     match (name, args) {
+        ("coalesce", _)
+            if args.iter().any(|(_, ty)| *ty == DuckdbType::BIGINT)
+                && args
+                    .iter()
+                    .all(|(_, ty)| matches!(*ty, DuckdbType::INTEGER | DuckdbType::BIGINT)) =>
+        {
+            Ok((format!("COALESCE({sql})"), DuckdbType::BIGINT))
+        }
         ("coalesce", [(_, ty), ..]) | ("ifnull" | "nullif", [(_, ty), _])
             if *ty != DuckdbType::Interval && args.iter().all(|(_, other)| other == ty) =>
         {
@@ -131,7 +140,30 @@ pub(super) fn call(
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if let Some([receiver, method]) = payload["qualified_name"].as_array().map(Vec::as_slice)
+        && let Some(op) = method["name"].as_str()
+        && matches!(op.to_ascii_lowercase().as_str(), "abs" | "round")
+    {
+        let fields = understood(
+            payload,
+            "function",
+            &["name", "qualified_name", "args", "set_quantifier"],
+        )?;
+        let mut args = vec![serde_json::json!({"column": {"name": receiver}})];
+        args.extend_from_slice(list(fields, "args"));
+        let ordinary = serde_json::json!({"name": op, "args": args, "set_quantifier": field(fields, "set_quantifier")});
+        return call(&ordinary, columns, log);
+    }
     let (name, raw) = scalar(payload)?;
+    if matches!(name.as_str(), "list_grade_up")
+        && let [arg, ..] = raw
+        && !stable_grade(arg, columns)
+    {
+        return Err(refused_function(
+            &name,
+            "cannot prove stable list tie order".to_owned(),
+        ));
+    }
     if let [arg] = raw
         && let Some(inner) = arg.get("function")
         && let Some(result) = set_consumer(&name, inner, columns, log)?
@@ -142,6 +174,12 @@ pub(super) fn call(
         && lambda.get("lambda").is_some()
     {
         return lambda_call(&name, raw, columns, log);
+    }
+    if matches!(
+        name.as_str(),
+        "to_json" | "array_to_json" | "row_to_json" | "json_object"
+    ) {
+        return create_json(&name, raw, columns, log);
     }
     if name.starts_with("json")
         && let [doc, rest @ ..] = raw
@@ -172,22 +210,26 @@ pub(super) fn call(
             "array_to_string requires a string literal separator for Databricks".to_owned(),
         ));
     }
-    typed_call(name, raw, columns, log)
+    let args = raw
+        .iter()
+        .map(|arg| expression(arg, columns, log))
+        .collect::<Result<Vec<_>, _>>()?;
+    if let Some(sql) = formatted(&name, &args, raw, columns) {
+        let _rule = log.rule(TEXT_RULE);
+        return Ok((sql, DuckdbType::Varchar));
+    }
+    typed_call(name, (raw, args), columns, log)
 }
 
 fn typed_call(
     name: String,
-    raw: &[Value],
+    (raw, args): (&[Value], Vec<(String, DuckdbType)>),
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{
         Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz, Varchar,
     };
-    let args = raw
-        .iter()
-        .map(|arg| expression(arg, columns, log))
-        .collect::<Result<Vec<_>, _>>()?;
     if let Some(value) = collection_call(&name, &args, raw, log)? {
         return Ok(value);
     }

@@ -9,7 +9,24 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-from scripts.duckdb_databricks.constants import SYNTAX_CASE
+from scripts.duckdb_databricks.constants import ALIAS, SYNTAX_CASE
+
+
+def _conversion(*, binary: Path, sql: str) -> dict[str, Any]:
+    """Read a conversion or an explicit refusal, never a failed invocation."""
+    result: subprocess.CompletedProcess[str] = subprocess.run(
+        [binary, "convert", "--dialect", "duckdb", "--target", "databricks", "--json"],
+        input=sql,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode not in (0, 1):
+        raise SystemExit(result.stderr)
+    report: dict[str, Any] = json.loads(result.stdout)
+    if report["converted"] != (result.returncode == 0):
+        raise SystemExit(result.stderr)
+    return report
 
 
 def check_controls() -> None:
@@ -25,18 +42,21 @@ def check_controls() -> None:
     }
     for obligation, limit in tomllib.loads(limits)["limits"].items():
         if SYNTAX_CASE in limit:
-            result: subprocess.CompletedProcess[str] = subprocess.run(
-                [binary, "convert", "--dialect", "duckdb", "--target", "databricks", "--json"],
-                input=examples[limit[SYNTAX_CASE]],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if result.returncode != 1:
-                raise SystemExit(f"{obligation}: expected a refusal, got {result.stderr}")
-            refusal: dict[str, str] = json.loads(result.stdout)["refusals"][0]
+            sql: str = examples[limit[SYNTAX_CASE]]
+            report: dict[str, Any] = _conversion(binary=binary, sql=sql)
+            if report["converted"]:
+                raise SystemExit(f"{obligation}: expected a refusal")
+            refusal: dict[str, str] = report["refusals"][0]
             form: str = obligation.rsplit(".", 1)[0]
             reason: str = f"{form}: {refusal['code']} {refusal['construct']}: {refusal['reason']}"
+            if refusal["construct"] == ALIAS:
+                probe: dict[str, Any] = _conversion(
+                    binary=binary, sql=sql.rstrip().removesuffix(";") + " AS r"
+                )
+                blocker: str = (
+                    "needs typed evidence" if probe["converted"] else probe["refusals"][0]["reason"]
+                )
+                print(f"{form} with a result alias: {blocker}")
         else:
             case: dict[str, Any] = cases[limit["hash"]]
             reason = f"{case['reference']}: {case['reasons'][0]}"

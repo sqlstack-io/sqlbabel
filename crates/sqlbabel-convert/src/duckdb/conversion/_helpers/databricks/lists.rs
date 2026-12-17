@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, expression};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, column, expression};
 use crate::duckdb::conversion::_helpers::databricks::reductions::{statistic, vector};
 use crate::duckdb::conversion::_helpers::support::tree::{
     list, outside, refused_function, understood,
@@ -13,6 +13,47 @@ use crate::duckdb::conversion::constants::LIST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 type Scalar = (String, DuckdbType);
+
+/// DuckDB 2.0 grades a chunk with stable insertion sort below this pdqsort threshold.
+const INSERTION_SORT_THRESHOLD: usize = 24;
+
+fn list_size(cell: &Value) -> Option<usize> {
+    let value = cell.get("cast").map_or(cell, |cast| &cast["this"]);
+    if value.get("null").is_some() {
+        return Some(0);
+    }
+    Some(value["array"]["expressions"].as_array()?.len())
+}
+
+pub(super) fn stable_column(node: &Value, index: usize) -> bool {
+    let mut remaining = vec![node];
+    let mut total = 0;
+    while let Some(row) = remaining.pop() {
+        if let Some(union) = row.get("union") {
+            remaining.extend([&union["left"], &union["right"]]);
+            continue;
+        }
+        let Some(size) = list_size(&row["select"]["expressions"][index]["alias"]["this"]) else {
+            return false;
+        };
+        total += size;
+        if total >= INSERTION_SORT_THRESHOLD {
+            return false;
+        }
+    }
+    true
+}
+
+pub(super) fn stable_grade(arg: &Value, input: &DatabricksInput) -> bool {
+    if input.generated.is_some() || input.outer.is_some() {
+        return false;
+    }
+    if let Some(key) = arg.get("column") {
+        return column(key, &input.columns)
+            .is_ok_and(|(name, _)| input.stable_grades.contains(&name));
+    }
+    input.columns.is_empty() && list_size(arg).is_some_and(|n| n < INSERTION_SORT_THRESHOLD)
+}
 
 pub(super) fn element_type(ty: DuckdbType) -> Result<DuckdbType, Refusal> {
     use DuckdbType::{Array, Boolean, Double, List, Varchar};
@@ -163,7 +204,28 @@ pub(super) fn list_call(
             || matches!((element, other), (Signed { .. }, Signed { .. }))
     };
     let result = match (name, args) {
+        ("list_grade_up", [] | [(_, Varchar)]) => {
+            let (before, after) = match args.first().map(|(sql, _)| sql.as_str()) {
+                None | Some("'ASC'") => ("<", ">"),
+                Some("'DESC'") => (">", "<"),
+                _ => return Err(outside(name, "expected ASC or DESC".to_owned())),
+            };
+            let indexed = format!("TRANSFORM({sql}, (v, i) -> NAMED_STRUCT('v', v, 'i', i))");
+            let comparator = format!(
+                "(a, b) -> CASE WHEN a.v <=> b.v THEN a.i - b.i WHEN a.v IS NULL THEN 1 WHEN b.v IS NULL THEN -1 WHEN a.v {before} b.v THEN -1 WHEN a.v {after} b.v THEN 1 ELSE 0 END"
+            );
+            (
+                format!("TRANSFORM(ARRAY_SORT({indexed}, {comparator}), p -> p.i + 1L)"),
+                DuckdbType::list_of(DuckdbType::BIGINT),
+            )
+        }
         ("length" | "len" | "array_length", []) => size(sql),
+        ("list_sum", []) if element == DuckdbType::INTEGER => (
+            format!(
+                "CAST(IF(ARRAY_SIZE({compact}) = 0, NULL, AGGREGATE({compact}, 0L, (a, x) -> a + x)) AS DECIMAL(38,0))"
+            ),
+            DuckdbType::Hugeint,
+        ),
         ("list_count", []) => size(&compact),
         ("list_first", []) => (format!("GET({sql}, 0)"), element),
         ("list_last", []) => (format!("TRY_ELEMENT_AT({sql}, -1)"), element),

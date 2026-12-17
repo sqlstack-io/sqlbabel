@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     binary_literal, column, expression, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::inline_text::{map_text, similarity};
 use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::patterns::like_pattern;
@@ -307,11 +308,60 @@ pub(super) fn text_call(
         {
             name.trim_end_matches("_grapheme")
         }
-        "reverse" => return Ok(None),
+        "reverse" => "reverse_graphemes",
         _ => name,
     };
     let result = match (name, args) {
         ("reverse", []) => (format!("REVERSE({text})"), Varchar),
+        (
+            "lower" | "upper" | "ucase" | "lcase" | "nfc_normalize" | "strip_accents"
+            | "reverse_graphemes" | "url_decode",
+            [],
+        ) => {
+            let Some(sql) = map_text(name, text, &nodes[0], input) else {
+                return Ok(None);
+            };
+            (sql, Varchar)
+        }
+        ("lpad" | "rpad", [(width, DuckdbType::INTEGER), (fill, Varchar)])
+            if !literal(&raw[1])?.is_empty() =>
+        {
+            let function = name.to_ascii_uppercase();
+            (format!("{function}({text}, {width}, {fill})"), Varchar)
+        }
+        (
+            "hamming"
+            | "mismatches"
+            | "levenshtein"
+            | "editdist3"
+            | "damerau_levenshtein"
+            | "jaccard"
+            | "jaro_similarity"
+            | "jaro_winkler_similarity",
+            [(right, Varchar), rest @ ..],
+        ) => {
+            let Some((sql, ty)) = similarity(name, (text, right), nodes, input) else {
+                return Ok(None);
+            };
+            match rest {
+                [] => (sql, ty),
+                [
+                    (
+                        cutoff,
+                        DuckdbType::Double
+                        | DuckdbType::Decimal {
+                            precision: 1..=15, ..
+                        },
+                    ),
+                ] if matches!(name, "jaro_similarity" | "jaro_winkler_similarity") => (
+                    format!(
+                        "CASE WHEN {cutoff} IS NULL THEN NULL WHEN {sql} < CAST({cutoff} AS DOUBLE) THEN 0D ELSE {sql} END"
+                    ),
+                    ty,
+                ),
+                _ => return Ok(None),
+            }
+        }
         ("length", []) => (
             format!("CAST(LENGTH({text}) AS BIGINT)"),
             DuckdbType::BIGINT,

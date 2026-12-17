@@ -10,6 +10,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) relation: Option<(String, String)>,
     /// A second binding of the same inline relation in a correlated predicate.
     pub(crate) outer: Option<String>,
+    /// Alias and sole column introduced by a lateral table function.
+    pub(crate) generated: Option<(String, String)>,
     /// A named window local to this SELECT.
     pub(crate) window: Option<(String, serde_json::Value)>,
     /// The names and DuckDB types in projection order.
@@ -28,6 +30,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) numeric_values: Vec<(String, Vec<Option<f64>>)>,
     /// List columns whose non-null rows all supply an initial reduction value.
     pub(crate) nonempty_lists: Vec<String>,
+    /// List columns small enough for stable grading across the entire input.
+    pub(crate) stable_grades: Vec<String>,
     /// Ordered field names and types must agree across all branches, even for null records.
     pub(crate) records: Vec<(String, Vec<(String, DuckdbType)>)>,
 }

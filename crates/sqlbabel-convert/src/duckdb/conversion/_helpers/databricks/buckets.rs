@@ -130,7 +130,7 @@ pub(super) fn timezone(
     Ok((value, result))
 }
 
-fn duration(span: Span) -> Option<i64> {
+pub(super) fn duration(span: Span) -> Option<i64> {
     if span.months != 0 {
         return None;
     }

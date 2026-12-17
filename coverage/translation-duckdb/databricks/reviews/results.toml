@@ -1276,38 +1276,10 @@ syntax_case = "dd.query.friendly-sql.replacement-scan.k415dc9896a27"
 hash = "415dc9896a276b7eec6fe64f58a00c21140a4b02ccaf7384534a2c85dae9d75c"
 reason = "dd.query.friendly-sql.replacement-scan: SBL0003 node:identifier: only simple identifier names are supported"
 
-[limits."dd.query.from.from-first-select.t001"]
-hash = "b49ebb07cafb80415c72a27f13569bbb096380d79060322ab388f1be82a50a65"
-reason = "translation/query/from.from-first-select.toml#t001_types: missing rule: the values node has no fields"
-
-[limits."dd.query.from.from-first-select.t002"]
-hash = "a05673fab3b8de18a943ece5329d4e2d7d0847bbbba4700d6cf2e72fb88b9e4c"
-reason = "translation/query/from.from-first-select.toml#t002_types: missing rule: the values node has no fields"
-
-[limits."dd.query.pivot.pivot-pivot-wider.t001"]
-hash = "ac64f2ba3cc0e098bb49dc94181de9c71381b71e821949b028f90b58ac851a96"
-reason = "translation/query/pivot.pivot-pivot-wider.hand.toml#h001: missing rule: the values node has no fields"
-
-[limits."dd.query.pivot.pivot-pivot-wider.t002"]
-hash = "1a3bca1850141f46ab14c3f0826ea3168cba216fb928bc53a0f4f1cc921f9e87"
-reason = "translation/query/pivot.pivot-pivot-wider.hand.toml#h002: missing rule: the values node has no fields"
-
 [limits."dd.query.sample.o001"]
 syntax_case = "dd.query.sample.k5cd72abd9775"
 hash = "5cd72abd977535caddfcda2e84025306dc367bfe1ff1cff71c3dea0701083bc3"
 reason = "dd.query.sample: SBL0002 node:select: no rule handles `sample` set on select"
-
-[limits."dd.query.unpivot.order-by-limit.t001"]
-hash = "7611542898d8ff76f149cb723225c6dab1cc3c38223f8c897c4d690471d27238"
-reason = "translation/query/unpivot.order-by-limit.hand.toml#h001: missing rule: the values node has no fields"
-
-[limits."dd.query.unpivot.unpivot-pivot-longer-on.t001"]
-hash = "4b77bd1e2363ad6616f28e936922b931d362db405f1abef9215ba9c76c8ab99e"
-reason = "translation/query/unpivot.unpivot-pivot-longer-on.hand.toml#h001: missing rule: the values node has no fields"
-
-[limits."dd.query.unpivot.unpivot-pivot-longer-on.t002"]
-hash = "b98fe75aede6c616c880efdfe26699ca1a938fef2fa01c4104bebf1adb784e0d"
-reason = "translation/query/unpivot.unpivot-pivot-longer-on.hand.toml#h002: missing rule: the values node has no fields"
 
 [limits."dd.query.with.data-modifying.o001"]
 syntax_case = "dd.query.with.data-modifying.kf21232dedee2"
@@ -1318,14 +1290,10 @@ reason = "dd.query.with.data-modifying: SBL0002 node:select: the select node has
 hash = "560aa9f5f9914b95bf80c64e97037e5c75b6e40c1f74c30f74413cd146e8396a"
 reason = "translation/query/window.toml#t001_types: missing rule: no Databricks window rule for SUM"
 
-[limits."dd.query.with.table-statement.t001"]
-hash = "21fc05b4676207a2e1e3473e734c9499445eab43dec9176664015b09ffaf5e0b"
-reason = "translation/query/with.table-statement.toml#t001_types: missing rule: the values node has no fields"
-
 [limits."dd.query.with.using-key-aggregates.o001"]
 syntax_case = "dd.query.with.using-key-aggregates.k32d8a438e54e"
 hash = "32d8a438e54ecbe580b337fc980df51bcf005e33a8a2ed56aecb37619f597b28"
-reason = "dd.query.with.using-key-aggregates: SBL0002 node:with: no rule handles `recursive` set on with"
+reason = "dd.query.with.using-key-aggregates: SBL0002 node:cte: no rule handles `key_items` set on cte"
 
 [limits."dd.security_admin.create-secret.create-secret-type.o001"]
 syntax_case = "dd.security_admin.create-secret.create-secret-type.k977d7a212ddf"
