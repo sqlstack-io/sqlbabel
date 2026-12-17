@@ -70,6 +70,44 @@ pub(super) fn bit_projection(
     let Some((kind, payload)) = node_kind(value) else {
         return Ok(None);
     };
+    if text
+        && payload["name"]
+            .as_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case("bitstring_agg"))
+    {
+        let _rule = log.rule(BITWISE_RULE);
+        understood(&node["cast"], "cast", &["this", "to"])?;
+        let (_, [arg, lo, hi]) = scalar(payload)? else {
+            return Err(invalid());
+        };
+        let (lo, hi) = (number(lo)?, number(hi)?);
+        let (key, ty) = column(&arg["column"], &input.columns)?;
+        let (_, values) = input
+            .numeric_values
+            .iter()
+            .find(|(k, _)| *k == key)
+            .ok_or_else(invalid)?;
+        if ty != DuckdbType::INTEGER
+            || hi > i32::MAX as usize
+            || hi < lo
+            || hi - lo >= i64::BITS as usize - 1
+            || !values
+                .iter()
+                .flatten()
+                .all(|n| (lo as f64..=hi as f64).contains(n))
+        {
+            return Err(outside(
+                "bitstring_agg",
+                "bit positions must stay within the declared integer range of at most 63 bits"
+                    .to_owned(),
+            ));
+        }
+        let width = hi - lo + 1;
+        return Ok(Some((
+            format!("LPAD(BIN(BIT_OR(SHIFTLEFT(1L, {hi} - `{key}`))), {width}, '0')"),
+            DuckdbType::Varchar,
+        )));
+    }
     let is_bit = |n: &Value| matches!(n["cast"]["to"]["data_type"].as_str(), Some("bit"));
     if !is_bit(value)
         && !is_bit(&payload["left"])

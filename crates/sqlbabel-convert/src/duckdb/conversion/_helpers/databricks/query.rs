@@ -76,6 +76,7 @@ fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, 
     }
     let (from, mut input) = relation(select, fixture, log)?;
     input.grouped = !field(select, "group_by").is_null();
+    input.filtered = !field(select, "where_clause").is_null() || !field(select, "having").is_null();
     if let Some([key]) = field(select, "group_by")["expressions"]
         .as_array()
         .map(Vec::as_slice)

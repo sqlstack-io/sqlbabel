@@ -21,7 +21,7 @@ const MAX_PAIRS: usize = 256;
 const MAX_DISTANCE_BYTES: usize = 128;
 const WINKLER_THRESHOLD: f64 = 0.7;
 
-fn texts<'a>(node: &'a Value, input: &'a DatabricksInput) -> Option<BTreeSet<&'a str>> {
+pub(super) fn texts<'a>(node: &'a Value, input: &'a DatabricksInput) -> Option<BTreeSet<&'a str>> {
     if let Some(col) = node.get("column") {
         let Ok((key, DuckdbType::Varchar)) = column(col, &input.columns) else {
             return None;
@@ -98,10 +98,16 @@ pub(super) fn enum_projection(
     let pos = format!("ARRAY_POSITION({array}, {sql})");
     let to = &node["cast"]["to"];
     let projection = match op.as_str() {
-        "enum_code" if outer.is_none() => (
+        "enum_code" if matches!(to["data_type"].as_str(), Some("small_int")) => (
             format!("CAST({pos} - 1 AS SMALLINT)"),
-            DuckdbType::Unsigned { bits: 8 },
+            DuckdbType::Signed { bits: 16 },
         ),
+        "enum_code" if outer.is_none() => {
+            return Err(outside(
+                "enum_code",
+                "Databricks has no UTINYINT; project the code as SMALLINT".to_owned(),
+            ));
+        }
         "enum_first" | "enum_last" | "" if matches!(to["data_type"].as_str(), Some("var_char")) => {
             let text = match op.as_str() {
                 "enum_first" => labels[0].clone(),

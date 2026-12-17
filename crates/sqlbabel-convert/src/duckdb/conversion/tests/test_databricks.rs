@@ -7,6 +7,26 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "explicit signed histogram counts preserve missing bins as null",
+            query: "WITH t AS (SELECT 7 AS n) SELECT CAST(map_extract_value(histogram(n), 2) AS BIGINT) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('7' AS INT) AS `n`) SELECT NULLIF(COUNT_IF(`n` = 2), 0) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "bit positions count from the highest bit of the requested range",
+            query: "WITH t AS (SELECT 4 AS n) SELECT bitstring_agg(n, 2, 9)::VARCHAR AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('4' AS INT) AS `n`) SELECT LPAD(BIN(BIT_OR(SHIFTLEFT(1L, 9 - `n`))), 8, '0') AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a variant null has its own type tag",
+            query: "WITH t AS (SELECT NULL::INTEGER AS x) SELECT variant_typeof(CAST(x AS VARIANT)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(NULL AS INT) AS `x`) SELECT IF(`x` IS NULL, 'VARIANT_NULL', 'INT32') AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "point WKB keeps the coordinate order and little-endian sign bit",
+            query: "SELECT st_aswkb(CAST('POINT (-1 2)' AS GEOMETRY)) AS r",
+            expected_sql: "SELECT CASE 'POINT (-1 2)' WHEN 'POINT (-1 2)' THEN UNHEX('0101000000000000000000f0bf0000000000000040') END AS `r`",
+        },
+        ConvertTestCase {
             description: "complement flips each digit without dropping leading zeroes",
             query: "WITH t AS (SELECT '10001' AS x) SELECT CAST(~CAST(x AS BIT) AS VARCHAR) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT '10001' AS `x`) SELECT TRANSLATE(`x`, '01', '10') AS `r` FROM `t`",
@@ -485,6 +505,31 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a signed count needs an explicit cast in the source",
+            query: "WITH t AS (SELECT 3 AS n) SELECT cardinality(MAP {'a': n}) AS r FROM t",
+            expected_reason: "Databricks has no UBIGINT",
+        },
+        RefuseTestCase {
+            description: "a bare enum code has no matching signed output type",
+            query: "SELECT enum_code(CAST('a' AS ENUM('a', 'b'))) AS r",
+            expected_reason: "Databricks has no UTINYINT",
+        },
+        RefuseTestCase {
+            description: "a missing neighbour would change the extrapolation slope",
+            query: "WITH t AS (SELECT 1 AS i, 2::BIGINT AS v UNION ALL SELECT 3 AS i, 7::BIGINT AS v UNION ALL SELECT 4 AS i, NULL::BIGINT AS v) SELECT fill(v) OVER (ORDER BY i) AS r FROM t",
+            expected_reason: "evenly spaced integer keys",
+        },
+        RefuseTestCase {
+            description: "point equality cannot compare alternate spellings as text",
+            query: "SELECT st_intersects_extent('POINT (01 2)'::GEOMETRY, 'POINT (1 2)'::GEOMETRY) AS r",
+            expected_reason: "canonical two-dimensional integer points",
+        },
+        RefuseTestCase {
+            description: "the integer variant tag cannot stand in for a string",
+            query: "SELECT variant_typeof(CAST('a' AS VARIANT)) AS r",
+            expected_reason: "VARIANT projection needs",
+        },
         RefuseTestCase {
             description: "bitwise operations cannot silently pad unequal widths",
             query: "WITH t AS (SELECT '101' AS x) SELECT CAST((CAST(x AS BIT) & CAST('10' AS BIT)) AS VARCHAR) AS r FROM t",
