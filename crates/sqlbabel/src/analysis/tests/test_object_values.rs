@@ -45,6 +45,16 @@ fn given_a_star_or_a_scaled_number_when_building_an_object_then_it_converts_as_r
             expected_outcome: Err("EXCLUDE names"),
         },
         FirstValueTestCase {
+            description: "boxed decimals compare across scales without rounding",
+            sql: "SELECT (-87.50)::NUMBER(5,2)::VARIANT = (-87.501)::NUMBER(6,3) AS v",
+            expected_outcome: Ok("false"),
+        },
+        FirstValueTestCase {
+            description: "an equal scaled number on the left ignores trailing fraction zeros",
+            sql: "SELECT 0.125::NUMBER(3,3) = TO_VARIANT(0.1250::NUMBER(5,4)) AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "a whole NUMBER with a scale is written without a point",
             sql: "SELECT OBJECT_CONSTRUCT('a', 100.00::NUMBER(5,2))::VARCHAR AS v",
             expected_outcome: Ok("{\"a\":100}"),

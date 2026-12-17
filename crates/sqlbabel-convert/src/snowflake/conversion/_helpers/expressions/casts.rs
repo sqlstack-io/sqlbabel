@@ -242,7 +242,7 @@ pub(crate) fn convert_cast(
             SnowflakeType::Varchar
                 | SnowflakeType::Boolean
                 | SnowflakeType::Float
-                | SnowflakeType::Number { scale: 0, .. }
+                | SnowflakeType::Number { .. }
                 | SnowflakeType::Date
                 | SnowflakeType::TimestampNtz { .. }
                 | SnowflakeType::TimestampLtz { .. }

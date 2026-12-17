@@ -69,6 +69,8 @@ pub(crate) struct Emitted {
 pub(crate) enum VariantRoot {
     /// A direct DATE conversion, not a container that may include dates.
     Date,
+    /// A scaled NUMBER written by json_decimal without trailing fraction zeros.
+    Decimal,
     /// An object or an array.
     Container,
     /// A FLOAT, whose text Snowflake writes differently when it folds a constant.

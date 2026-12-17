@@ -671,6 +671,7 @@ pub(crate) fn to_variant(
     }
     let root = match value.data_type {
         SnowflakeType::Date => VariantRoot::Date,
+        SnowflakeType::Number { scale, .. } if scale > 0 => VariantRoot::Decimal,
         SnowflakeType::Float => VariantRoot::Double,
         _ => VariantRoot::Dynamic,
     };

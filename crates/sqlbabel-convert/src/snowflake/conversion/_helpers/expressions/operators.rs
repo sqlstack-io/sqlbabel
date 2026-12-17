@@ -9,6 +9,7 @@ use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::held::main::variant_double::variant_double;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
+use sqlbabel_blocks::semi_structured::main::json_decimal::json_decimal;
 use sqlbabel_blocks::semi_structured::main::json_number_equal::json_number_equal;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
@@ -680,6 +681,15 @@ fn variant_equality(
         }
         SnowflakeType::Number { scale: 0, .. } => {
             json_number_equal((&variant.sql, &other.sql), context.log)
+        }
+        SnowflakeType::Number { precision, scale }
+            if variant.root == VariantRoot::Decimal && scale < MAX_PRECISION =>
+        {
+            let number = json_decimal(&other.sql, (precision, scale), context.log);
+            format!(
+                "(CAST({} AS VARCHAR) = CAST({number} AS VARCHAR))",
+                variant.sql
+            )
         }
         SnowflakeType::SemiStructured => direct.unwrap_or_else(|| {
             format!(
