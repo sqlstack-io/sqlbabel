@@ -629,6 +629,19 @@ pub const ARRAY_CONSTRUCT_COMPACT_RULE: &str = "rule.array_construct_compact";
 pub const ARRAY_TO_STRING_RULE: &str = "rule.array_to_string";
 /// SPLIT.
 pub const SPLIT_RULE: &str = "rule.split";
+/// PARSE_IP with a literal address family mode.
+pub const PARSE_IP_RULE: &str = "rule.parse_ip";
+/// Address parsing and its distinct source error.
+pub const PARSE_IP_SPEC: crate::snowflake::conversion::models::RuleSpec =
+    crate::snowflake::conversion::models::RuleSpec {
+        id: PARSE_IP_RULE,
+        constructs: &["fn:PARSE_IP"],
+        conditions: "PARSE_IP of dotted IPv4 with an optional prefix, network-aligned IPv4 CIDR or canonical hexadecimal IPv6 without a prefix. Strict mode raises for invalid octets, permissive 1 returns an error object, and NULL mode returns NULL. Other spellings may raise json_fidelity.",
+        failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
+            kind: sqlbabel_diagnostics::failures::models::ErrorKind::InvalidArgument,
+            snowflake: &[sqlbabel_diagnostics::failures::constants::IP_PARSE_ERROR],
+        }],
+    };
 /// PARSE_URL in permissive mode.
 pub const PARSE_URL_RULE: &str = "rule.parse_url";
 /// ARRAY_EXCEPT.

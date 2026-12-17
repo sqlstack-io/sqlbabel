@@ -48,7 +48,9 @@ use crate::snowflake::conversion::_helpers::expressions::strings::text_operand;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, VariantRoot};
+use crate::snowflake::conversion::_helpers::support::scope::{
+    Context, Emitted, Literal, VariantRoot,
+};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_STRING, Payload, function_construct, is_distinct, list, node_kind, require_understood,
@@ -63,10 +65,10 @@ use crate::snowflake::conversion::constants::{
     ARRAY_CONSTRUCT_COMPACT_RULE, ARRAY_CONSTRUCT_NAME, ARRAY_CONSTRUCT_RULE, ARRAY_CONTAINS_RULE,
     ARRAY_EXCEPT_RULE, ARRAY_POSITION_RULE, ARRAY_POSITION_TYPE, ARRAY_SIZE_RULE,
     ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, DATE_NAME, FUNCTION_KIND,
-    OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_KEYS_RULE, OBJECT_PICK_RULE, PARSE_URL_RULE,
-    PICKED_ARRAY_FUNCTIONS, SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS,
-    VARCHAR_NAME, VARIANT_INSPECT, VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_PATH,
-    VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
+    NULL_KIND, OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_KEYS_RULE, OBJECT_PICK_RULE,
+    PARSE_IP_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS, SORTED_ARRAY_FUNCTION, SPLIT_RULE,
+    TO_VARIANT_RULE, TYPED_CHECKS, VARCHAR_NAME, VARIANT_INSPECT, VARIANT_KIND_RULE, VARIANT_KINDS,
+    VARIANT_PATH, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
 };
 
 /// A singleton object read back with the same plain key also returns SQL NULL when the key was omitted.
@@ -583,6 +585,34 @@ fn held_number(value: &Value, construct: &Construct, site: Site<'_>) -> Result<E
     ))
 }
 
+fn parse_ip(
+    (text, kind, mode): (&Value, &Value, &[Value]),
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(PARSE_IP_RULE);
+    let Some(Literal::Text(kind)) = convert_expression(kind, site)?.literal else {
+        return Err(refused(construct, "PARSE_IP needs a literal mode"));
+    };
+    let kind = kind.to_ascii_lowercase();
+    if !matches!(kind.as_str(), "inet" | "cidr") {
+        return Err(refused(construct, "PARSE_IP requires INET or CIDR"));
+    }
+    let text = text_key(text, construct, site)?;
+    let permissive = match mode {
+        [] => false,
+        [flag] if node_kind(flag).is_some_and(|(kind, _)| kind == NULL_KIND) => {
+            return Ok(semi_structured("CAST(NULL AS JSON)".to_owned()));
+        }
+        [flag] if number_literal_text(flag).as_deref() == Some("1") => true,
+        _ => return Err(refused(construct, "unsupported PARSE_IP mode")),
+    };
+    diverge(site.context, JSON_FIDELITY, construct)?;
+    Ok(semi_structured(super::ip_addresses::parse_ip(
+        &text, &kind, permissive,
+    )))
+}
+
 /// One of the semi-structured functions this module converts, by its upper-case name.
 pub(crate) fn variant_function(
     name: &str,
@@ -706,6 +736,9 @@ pub(crate) fn variant_function(
             let text = text_operand(text, construct, site)?;
             let separator = text_operand(separator, construct, site)?;
             Ok(semi_structured(json_split((&text, &separator), log)))
+        }
+        ("PARSE_IP", [text, kind, mode @ ..]) if mode.len() <= 1 => {
+            parse_ip((text, kind, mode), construct, site)
         }
         ("PARSE_URL", [text, mode @ ..]) if mode.len() <= 1 => {
             let _rule = log.rule(PARSE_URL_RULE);

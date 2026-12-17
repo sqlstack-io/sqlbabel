@@ -752,6 +752,7 @@ pub const RULES: &[RuleSpec] = &[
             },
         ],
     },
+    crate::snowflake::conversion::constants::PARSE_IP_SPEC,
     RuleSpec {
         id: PARSE_URL_RULE,
         constructs: &["fn:PARSE_URL"],
