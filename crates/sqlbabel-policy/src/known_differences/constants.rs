@@ -212,7 +212,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                        NUMBER(38,0) below 2e34 in magnitude, it keeps an odd middle exactly or \
                        averages thousandths in double precision for even counts.",
         ),
-        fine_when: "The percentile lands on a row or between equal values.",
+        fine_when: "The percentile lands on a row or between equal values, or at a quarter step between NUMBER(38,0) values below 10^12 in magnitude.",
         wrong_when: "PERCENTILE_CONT would interpolate between different values, or MEDIAN's \
                      middle values are too wide: DuckDB raises an error where Snowflake returns a \
                      value, never a different value.",

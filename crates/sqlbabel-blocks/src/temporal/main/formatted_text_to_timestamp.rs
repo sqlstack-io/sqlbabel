@@ -117,6 +117,10 @@ fn read(
             .fields
             .iter()
             .any(|field| matches!(field, TimestampField::ShortYear | TimestampField::MonthName));
+    let made = field(TimestampField::Fraction).map_or_else(
+        || "made".to_owned(),
+        |digits| format!("CAST(made AS VARCHAR) || '.' || {digits}"),
+    );
     let misspelled = match strict {
         true => format!("CASE WHEN regexp_matches({sql}, '{UNTRIMMED_SPACE}') THEN {spelling} END"),
         false => spelling,
@@ -130,7 +134,7 @@ fn read(
          WHEN regexp_full_match({sql}, '{pattern}') THEN \
          coalesce(CASE WHEN {year} > 0 AND {hour} <= 23 AND {minute} <= 59 AND {second} <= 59 THEN \
          list_transform([try(make_timestamp({year}, {month}, {day}, {hour}, {minute}, {second}))], \
-         lambda made: CASE WHEN made IS NULL THEN NULL ELSE coalesce(TRY_CAST(made AS TIMESTAMP_NS), \
+         lambda made: CASE WHEN made IS NULL THEN NULL ELSE coalesce(TRY_CAST({made} AS TIMESTAMP_NS), \
          {range}) END)[1] END, \
          {impossible}) \
          ELSE {misspelled} END)",

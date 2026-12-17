@@ -329,7 +329,18 @@ impl Ordered<'_> {
             return Err(refuse(format!("{name} of a {} key", key.data_type)));
         };
         let descending = flag(ordered, "desc");
+        let wide_integer = precision == PERCENTILE_MAX_PRECISION && scale == 0;
         let (operand, data_type) = match continuous {
+            true if wide_integer && fraction.is_multiple_of(PERCENTILE_DECIMALS / 4) => {
+                diverge(self.site.context, PERCENTILE_INTERPOLATION, &construct)?;
+                (
+                    key.sql,
+                    SnowflakeType::Number {
+                        precision,
+                        scale: PERCENTILE_EXTRA_DIGITS,
+                    },
+                )
+            }
             true if precision + PERCENTILE_EXTRA_DIGITS > PERCENTILE_MAX_PRECISION => {
                 return Err(refuse(format!(
                     "PERCENTILE_CONT of NUMBER({precision},{scale}) overflows NUMBER(38)"
@@ -354,6 +365,25 @@ impl Ordered<'_> {
             let between = raised(&format!(
                 "{PERCENTILE_INTERPOLATION}: inexact PERCENTILE_CONT"
             ));
+            if wide_integer {
+                let value = cast("lo", data_type, log).map_err(refuse)?;
+                let sql = format!(
+                    "list_transform([list_sort(list({operand}) FILTER (WHERE {operand} IS NOT NULL){over}, 'ASC')], \
+                     lambda xs: list_transform([(len(xs)::HUGEINT - 1) * {fraction}], lambda p: \
+                     list_transform([xs[(p // {unit})::BIGINT + 1]], lambda lo: \
+                     list_transform([xs[(p // {unit})::BIGINT + 2]], lambda hi: \
+                     CASE WHEN xs IS NULL OR p % {unit} = 0 OR lo = hi THEN {value} \
+                     WHEN abs(lo) < 1000000000000 AND abs(hi) < 1000000000000 \
+                     THEN CAST(CAST(lo AS DECIMAL(16,3)) + (CAST(hi AS DECIMAL(16,3)) - CAST(lo AS DECIMAL(16,3))) * CAST(p % {unit} AS DECIMAL(4,0)) * 0.001 AS DECIMAL(38,3)) \
+                     ELSE {between} END)[1])[1])[1])[1]",
+                    over = self.over,
+                    unit = PERCENTILE_DECIMALS
+                );
+                return Ok(Emitted::new(
+                    cast(&sql, data_type, log).map_err(refuse)?,
+                    data_type,
+                ));
+            }
             format!(
                 "list_transform([list_sort(list({operand}) FILTER (WHERE {operand} IS NOT NULL){over}, 'ASC')], \
                  lambda xs: list_transform([(len(xs)::HUGEINT - 1) * {fraction}], lambda p: \

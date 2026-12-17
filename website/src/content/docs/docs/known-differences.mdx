@@ -347,7 +347,7 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 **PERCENTILE_CONT and MEDIAN can raise an error instead of interpolating.** Allowed by default.
 
 - **What differs:** Snowflake's PERCENTILE_CONT rounds its last digits in a way no formula reproduces, and its MEDIAN of NUMBER loses digits for wide values.
-- **Fine when:** The percentile lands on a row or between equal values.
+- **Fine when:** The percentile lands on a row or between equal values, or at a quarter step between NUMBER(38,0) values below 10^12 in magnitude.
 - **Wrong when:** PERCENTILE_CONT would interpolate between different values, or MEDIAN's middle values are too wide.
 
 #### `mode_of_no_rows`

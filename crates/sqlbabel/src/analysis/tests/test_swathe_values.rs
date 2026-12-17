@@ -24,6 +24,11 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("9007199254740993.000"),
         },
         FirstValueTestCase {
+            description: "a wide integer quartile uses its two neighbors, not the unused extreme",
+            sql: "SELECT PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY column1::NUMBER(38,0)) AS q FROM VALUES (-4),(1),(3),(99999999999999999999999999999999999999)",
+            expected_outcome: Ok("-0.250"),
+        },
+        FirstValueTestCase {
             description: "a continuous percentile between distinct values still raises",
             sql: "SELECT PERCENTILE_CONT(0.501) WITHIN GROUP (ORDER BY column1::NUMBER(20,0)) AS q FROM VALUES (1),(9007199254740993),(9007199254740995)",
             expected_outcome: Err("percentile_interpolation"),

@@ -1053,7 +1053,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TO_TIMESTAMP",
             "fn:TO_TIMESTAMP_NTZ",
         ],
-        conditions: "TO_TIMESTAMP_NTZ, TO_TIMESTAMP or their TRY_ forms of text with a literal format of YYYY, MM, DD, HH24, or HH12 with AM or PM, MI and SS, in any case, with punctuation (- : . / ,), quoted literals and letters that begin no format element as literal text: YYYY reads four digits, the other numbers one or two; under the TRY_ forms YY reads two digits, 00 to 69 as 2000 to 2069 and 70 to 99 as 1970 to 1999, and MON an English month name or abbreviation in any case, and text with a four-digit year in place of YY is NULL, as recorded; AM and PM either in any case, a space in the format any run of spaces, including none, and everything else itself, case-sensitively, as recorded. Text so spelled is its TIMESTAMP_NTZ(9); a field out of range or an impossible date is NULL under the TRY_ forms and raises 100096 otherwise; NULL is NULL, and empty text and text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded) are NULL under the TRY_ forms, and empty text raises 100096 otherwise, as recorded. Any other text raises, relying on date_text_spelling; timestamps rely on timestamp_range.",
+        conditions: "TO_TIMESTAMP_NTZ, TO_TIMESTAMP or their TRY_ forms of text with a literal format of YYYY, MM, DD, HH24, or HH12 with AM or PM, MI and SS, optional FF3 or FF9 fractions and signed TZH:TZM offsets discarded for NTZ, in any case, with punctuation (- : . / ,), quoted literals and letters that begin no format element as literal text: YYYY reads four digits, the other numbers one or two; under the TRY_ forms YY reads two digits, 00 to 69 as 2000 to 2069 and 70 to 99 as 1970 to 1999, and MON an English month name or abbreviation in any case, and text with a four-digit year in place of YY is NULL, as recorded; AM and PM either in any case, a space in the format any run of spaces, including none, and everything else itself, case-sensitively, as recorded. Text so spelled is its TIMESTAMP_NTZ(9); a field out of range or an impossible date is NULL under the TRY_ forms and raises 100096 otherwise; NULL is NULL, and empty text and text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded) are NULL under the TRY_ forms, and empty text raises 100096 otherwise, as recorded. Any other text raises, relying on date_text_spelling; timestamps rely on timestamp_range.",
         failures: &[FailureMode {
             kind: ErrorKind::TimestampText,
             snowflake: &[TIMESTAMP_FORMAT_MISMATCH],
@@ -1364,8 +1364,11 @@ pub const RULES: &[RuleSpec] = &[
             "fn:PERCENTILE_CONT",
             "fn:PERCENTILE_DISC",
         ],
-        conditions: "One NUMBER key and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
-        failures: &[],
+        conditions: "One NUMBER key and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; NUMBER(38,0) at quartiles returns NUMBER(38,3) and also interpolates quarter steps between integers of magnitude below 10^12; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
+        failures: &[FailureMode {
+            kind: ErrorKind::NumericOverflow,
+            snowflake: &[NUMBER_OUT_OF_RANGE],
+        }],
     },
     RuleSpec {
         id: TEXT_TRANSLATE,
