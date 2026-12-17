@@ -863,7 +863,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: STRUCTURED_READ,
         constructs: crate::snowflake::conversion::constants::STRUCTURED_CONSTRUCTS,
-        conditions: "Direct reads of PARSE_JSON cast to structured ARRAY, MAP or OBJECT with VARCHAR or NUMBER(38,0) leaves. A literal key or index returns a typed scalar, JSON null becomes SQL NULL and size counts null elements. All values must fit the cast, including unselected fields. ARRAY(VARCHAR) through ARRAY to VARCHAR writes undefined for SQL NULL. Unverified number spellings raise json_fidelity. Structured results cannot cross a projection.",
+        conditions: "Direct reads of PARSE_JSON cast to structured ARRAY, MAP or OBJECT with VARCHAR or NUMBER(38,0) leaves. ARRAY_CONSTRUCT of string literals cast to ARRAY(VARCHAR) also supports an in-range literal index. A literal key or index returns a typed scalar, JSON null becomes SQL NULL and size counts null elements. All values must fit the cast, including unselected fields. ARRAY(VARCHAR) through ARRAY to VARCHAR writes undefined for SQL NULL. Unverified number spellings raise json_fidelity. Structured results cannot cross a projection.",
         failures: STRUCTURED_FAILURES,
     },
     RuleSpec {

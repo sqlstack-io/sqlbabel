@@ -17,6 +17,30 @@ const ORDERED: &str = "SELECT id, amount * 2 AS doubled FROM raw.shop.orders ORD
 const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
 
 #[test]
+fn given_a_constructed_string_array_when_indexing_its_structured_cast_then_the_result_is_text() {
+    let test_cases = [
+        ValueTestCase {
+            description: "the first string has no JSON quotes",
+            sql: "SELECT CAST(ARRAY_CONSTRUCT('a') AS ARRAY(VARCHAR))[0] AS v",
+            expected_value: "a",
+        },
+        ValueTestCase {
+            description: "a zero-based index feeds a text operation",
+            sql: "SELECT UPPER(CAST(ARRAY_CONSTRUCT('a','blue') AS ARRAY(VARCHAR))[1]) AS v",
+            expected_value: "BLUE",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_variant_dates_when_ordering_then_date_keys_keep_their_type() {
     let test_cases = [
         ValueTestCase {
