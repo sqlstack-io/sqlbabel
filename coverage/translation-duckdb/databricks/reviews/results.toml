@@ -5,11 +5,11 @@ reason = "dd.ddl.alter-database: SBL0001 statement: the SQL does not parse: Synt
 
 [limits."dd.ddl.alter-table.add-check.t001"]
 hash = "9e2c463df314c6e547c6509346abcabca4de8829efacb755bfcb791bc5f69934"
-reason = "translation/ddl/alter-table.add-check.toml#e001: missing rule: alter_table is outside single-table row mutations"
+reason = "translation/ddl/alter-table.add-check.toml#e001: missing rule: unsupported Delta column alteration"
 
 [limits."dd.ddl.alter-table.add-constraint.t001"]
 hash = "531a67423c668323e8c34928bb2c2d81e3314612a83dd289d7042ca8ce4c0dc6"
-reason = "translation/ddl/alter-table.add-constraint.toml#e001: missing rule: alter_table is outside single-table row mutations"
+reason = "translation/ddl/alter-table.add-constraint.toml#e001: missing rule: unsupported Delta column alteration"
 
 [limits."dd.ddl.alter-table.add-foreign-key.t001"]
 hash = "667c15ed9eac24a4b66a0e8845717dc5aa8cead3358a6bc484c566aa2b1001d0"
@@ -17,52 +17,24 @@ reason = "translation/ddl/alter-table.add-foreign-key.toml#e001: missing rule: c
 
 [limits."dd.ddl.alter-table.add-primary-key.t001"]
 hash = "e0b134fcf410efbd3406b4ce6f5ee661b0263a2fffcee1bb15f8de20268bbea0"
-reason = "translation/ddl/alter-table.add-primary-key.toml#e001: missing rule: alter_table is outside single-table row mutations"
-
-[limits."dd.ddl.alter-table.alter.t001"]
-hash = "7865f5746227257686d3387858d21d06359fd148ed7960e982d5a80b397570d8"
-reason = "translation/ddl/alter-table.alter.toml#e001: missing rule: alter_table is outside single-table row mutations"
-
-[limits."dd.ddl.alter-table.alter.t002"]
-hash = "829c5a67478ac5788868e69e846c1f8b0a0e93399573bbe1e42eebe20ee49d4b"
-reason = "translation/ddl/alter-table.alter.toml#e002: missing rule: alter_table is outside single-table row mutations"
+reason = "translation/ddl/alter-table.add-primary-key.toml#e001: missing rule: unsupported Delta column alteration"
 
 [limits."dd.ddl.alter-table.alter.t003"]
 hash = "5f1338c1fbc33aa0dc5f8b67d2bfbd7c78ae37611385b6d3f7639f1c174c96e5"
-reason = "translation/ddl/alter-table.alter.toml#e003: missing rule: alter_table is outside single-table row mutations"
+reason = "translation/ddl/alter-table.alter.toml#e003: missing rule: unsupported Delta column alteration"
 
 [limits."dd.ddl.alter-table.alter.t004"]
 hash = "2b4f69c79d38d6aef67c63aa5207d3fa14f34dddd572abf561e8302122258050"
-reason = "translation/ddl/alter-table.alter.hand.toml#h001: missing rule: alter_table is outside single-table row mutations"
+reason = "translation/ddl/alter-table.alter.hand.toml#h001: missing rule: only INSERT can follow a column alteration"
 
 [limits."dd.ddl.alter-table.drop-constraint.o001"]
 syntax_case = "dd.ddl.alter-table.drop-constraint.k3ee2a4180944"
 hash = "3ee2a41809443a6d41feb6438881db9d06109d5cc3407badd08578eafbf9771d"
 reason = "dd.ddl.alter-table.drop-constraint: SBL0001 statement: the SQL does not parse: No support for that ALTER TABLE option yet!"
 
-[limits."dd.ddl.alter-table.drop.t001"]
-hash = "27c8a64e26a047c00fb7ab7696b94960ad6fc2641d25e3192fe3c9ae504da38d"
-reason = "translation/ddl/alter-table.drop.toml#e001: missing rule: alter_table is outside single-table row mutations"
-
-[limits."dd.ddl.alter-table.rename-to.syntax.t001"]
-hash = "d0f5ead615d655c6e42947504dc04daa1632230aa4cfd7059a82d3ce19b9d04c"
-reason = "translation/ddl/alter-table.rename-to.syntax.toml#e001: missing rule: after CREATE TABLE the setup can only insert rows into that table"
-
-[limits."dd.ddl.alter-table.rename-to.t001"]
-hash = "bfc66a7a72f65632d0e3e06ce74efb341fde06d458711ac7dbc310cc48d1f352"
-reason = "translation/ddl/alter-table.rename-to.toml#e001: missing rule: after CREATE TABLE the setup can only insert rows into that table"
-
-[limits."dd.ddl.alter-table.rename-to.t002"]
-hash = "63848c39807767622922cfe71599dee376eb635223b8a68fc2272edb0acaa61c"
-reason = "translation/ddl/alter-table.rename-to.toml#e002: missing rule: alter_table is outside single-table row mutations"
-
 [limits."dd.ddl.alter-table.table-options.t001"]
 hash = "fff49cb07cb708a5683193a4305fd0f86fcaa5d6d3c966184215cc993ee106cc"
-reason = "translation/ddl/alter-table.table-options.toml#e001: missing rule: alter_table is outside single-table row mutations"
-
-[limits."dd.ddl.alter-view.t001"]
-hash = "596e887ded985b2bc34de9601e4deb4161c80ad4ddc583ac49c5d5d331009a7e"
-reason = "translation/ddl/alter-view.toml#e001: missing rule: create_view is outside single-table row mutations"
+reason = "translation/ddl/alter-table.table-options.toml#e001: missing rule: unsupported Delta column alteration"
 
 [limits."dd.ddl.comment-on.o001"]
 syntax_case = "dd.ddl.comment-on.kd2c3fbd5bc3c"
@@ -163,15 +135,7 @@ reason = "dd.ddl.create-type.or-replace: SBL0002 node:create_type: CREATE TYPE i
 
 [limits."dd.ddl.create-view.secure.t001"]
 hash = "2d159bf55ed8dd796c2f793132df861326b3a3a72c672e8c0df476a94aeb8ac1"
-reason = "translation/ddl/create-view.secure.toml#e001: missing rule: create_view is outside single-table row mutations"
-
-[limits."dd.ddl.create-view.view-as.t001"]
-hash = "51917d9f16f43ff140fc2648f98483174ea842a22c08fa39f50991c4db72a541"
-reason = "translation/ddl/create-view.view-as.toml#e001: missing rule: create_view is outside single-table row mutations"
-
-[limits."dd.ddl.create-view.view-as.t002"]
-hash = "ebfa194504a9069bc9f2f450bcdb9afba6a04769bffffa5d1041a841c1387d95"
-reason = "translation/ddl/create-view.view-as.toml#e002: missing rule: create_view is outside single-table row mutations"
+reason = "translation/ddl/create-view.secure.toml#e001: missing rule: no rule handles `secure` set on create_view"
 
 [limits."dd.ddl.drop.t001"]
 hash = "e14b77185feb770106cb365118f9d4caa1bd16e1c4cbe8b939a5a9525b3375cc"
@@ -180,10 +144,6 @@ reason = "translation/ddl/drop.toml#e001: missing rule: create_table is outside 
 [limits."dd.ddl.drop.t002"]
 hash = "8aafc4fc113eca7beaa73529f88a5824b6e36b0c37a81e433c9468de2b69f558"
 reason = "translation/ddl/drop.toml#e002: missing rule: drop_table is outside single-table row mutations"
-
-[limits."dd.ddl.drop.t003"]
-hash = "8779da580f63365aef80d6e1e56bae7d120f0322fd643f7eb538d6cc9ac61eb1"
-reason = "translation/ddl/drop.toml#e003: missing rule: create_view is outside single-table row mutations"
 
 [limits."dd.ddl.enum.enum-from-select.o001"]
 syntax_case = "dd.ddl.enum.enum-from-select.kce1cc18ca820"

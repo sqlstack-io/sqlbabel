@@ -1416,7 +1416,7 @@ fn modified_star(node: &Value, input: &Input) -> Result<Vec<Value>, Refusal> {
     Ok(result)
 }
 
-fn project(
+pub(super) fn project(
     items: &[Value],
     source: Option<&Input>,
     log: &ProvenanceLog,

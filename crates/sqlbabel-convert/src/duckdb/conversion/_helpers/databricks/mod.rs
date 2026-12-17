@@ -1,4 +1,5 @@
 pub(crate) mod aggregates;
+pub(crate) mod alterations;
 pub(crate) mod arithmetic;
 pub(crate) mod bits;
 pub(crate) mod buckets;
@@ -31,3 +32,4 @@ pub(crate) mod temporal;
 pub(crate) mod text;
 pub(crate) mod unions;
 pub(crate) mod variants;
+pub(crate) mod views;

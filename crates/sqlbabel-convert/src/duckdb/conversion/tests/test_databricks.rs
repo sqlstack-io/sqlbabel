@@ -54,21 +54,38 @@ fn given_joined_mutations_when_converting_then_require_distinct_source_keys() {
 
 #[test]
 fn given_a_local_table_when_mutating_then_bind_names_and_read_back_the_same_table() {
-    let test_cases = [EffectTestCase {
-        description: "reordered aliases, conditional update and counted truncate",
-        statements: &[
-            "INSERT INTO items BY NAME SELECT 'blue' AS label, 7 AS qty",
-            "UPDATE items SET label = 'green' WHERE qty = 7",
-            "TRUNCATE TABLE items",
-        ],
-        probes: &["items"],
-        expected_statements: &[
-            "INSERT INTO `items` (`label`, `qty`) VALUES ('blue', CAST('7' AS INT))",
-            "UPDATE `items` SET `label` = 'green' WHERE (`qty` = CAST('7' AS INT))",
-            "DELETE FROM `items`",
-        ],
-        expected_divergences: &[],
-    }];
+    let test_cases = [
+        EffectTestCase {
+            description: "reordered aliases, conditional update and counted truncate",
+            statements: &[
+                "INSERT INTO items BY NAME SELECT 'blue' AS label, 7 AS qty",
+                "UPDATE items SET label = 'green' WHERE qty = 7",
+                "TRUNCATE TABLE items",
+            ],
+            probes: &["items"],
+            expected_statements: &[
+                "INSERT INTO `items` (`label`, `qty`) VALUES ('blue', CAST('7' AS INT))",
+                "UPDATE `items` SET `label` = 'green' WHERE (`qty` = CAST('7' AS INT))",
+                "DELETE FROM `items`",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "renaming a view preserves its projected column types",
+            statements: &[
+                "CREATE VIEW stock AS SELECT qty, label FROM items",
+                "ALTER VIEW stock RENAME TO available",
+                "INSERT INTO items SELECT qty, label FROM available",
+            ],
+            probes: &["items"],
+            expected_statements: &[
+                "CREATE VIEW `stock` AS SELECT `qty` AS `qty`, `label` AS `label` FROM `items`",
+                "ALTER VIEW `stock` RENAME TO `available`",
+                "INSERT INTO `items` (`qty`, `label`) SELECT `qty`, `label` FROM `available`",
+            ],
+            expected_divergences: &[],
+        },
+    ];
     let setup = ["CREATE TABLE items (qty INTEGER, label VARCHAR)".to_owned()];
     for test_case in test_cases {
         let statements: Vec<String> = test_case.statements.iter().map(|s| s.to_string()).collect();
@@ -96,8 +113,55 @@ fn given_a_local_table_when_mutating_then_bind_names_and_read_back_the_same_tabl
 }
 
 #[test]
+fn given_a_widened_column_when_inserting_then_use_the_new_width() {
+    let test_cases = [EffectTestCase {
+        description: "the inserted value exceeds the original integer width",
+        statements: &[
+            "ALTER TABLE items ALTER COLUMN qty TYPE BIGINT",
+            "INSERT INTO items VALUES (3000000000)",
+        ],
+        probes: &["items"],
+        expected_statements: &[
+            "ALTER TABLE `items` ALTER COLUMN `qty` TYPE BIGINT",
+            "INSERT INTO `items` (`qty`) VALUES (CAST('3000000000' AS BIGINT))",
+        ],
+        expected_divergences: &[],
+    }];
+    let setup = ["CREATE TABLE items (qty INTEGER)".to_owned()];
+    for test_case in test_cases {
+        let statements: Vec<String> = test_case.statements.iter().map(|s| s.to_string()).collect();
+        let probes: Vec<String> = test_case.probes.iter().map(|s| s.to_string()).collect();
+        let converted =
+            analyze_databricks_effect((&setup, &statements), &probes).expect(test_case.description);
+        assert_eq!(
+            converted.setup,
+            [
+                "CREATE TABLE `items` (`qty` INT) USING DELTA TBLPROPERTIES ('delta.enableTypeWidening' = 'true')"
+            ],
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            converted.statements, test_case.expected_statements,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire_case() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a rename must not collide with another column",
+            query: "ALTER TABLE items RENAME COLUMN label TO QTY",
+            expected_reason: "column already exists",
+        },
+        RefuseTestCase {
+            description: "a view cannot read an external table",
+            query: "CREATE VIEW stock AS SELECT qty FROM other",
+            expected_reason: "read the setup table",
+        },
         RefuseTestCase {
             description: "qualified destination",
             query: "DELETE FROM other.items",

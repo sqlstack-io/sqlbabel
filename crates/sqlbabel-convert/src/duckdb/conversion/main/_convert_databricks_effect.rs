@@ -1,9 +1,11 @@
 //! Row mutations targeting one unconstrained table created by the case.
 
+use crate::duckdb::conversion::_helpers::databricks::alterations::{alter_columns, rename_source};
 use crate::duckdb::conversion::_helpers::databricks::effects::{
     checked, insert, mutation, setup_table, tree, unsupported,
 };
 use crate::duckdb::conversion::_helpers::databricks::joined_mutations::joined_mutation;
+use crate::duckdb::conversion::_helpers::databricks::views::view_mutations;
 use crate::duckdb::conversion::models::ConvertedEffect;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -23,7 +25,7 @@ pub(in crate::duckdb) fn convert_databricks_effect(
     }
     let log = ProvenanceLog::default();
     let mut setup = vec![sql];
-    if let ([initial, second, rows], [statement]) = (seed, statements)
+    if let [initial, second, rows] = seed
         && tree(second)?.get("create_table").is_some()
     {
         setup.push(insert(&tree(initial)?["insert"], &table, &input, &log)?);
@@ -31,15 +33,25 @@ pub(in crate::duckdb) fn convert_databricks_effect(
         let rows = tree(rows)?;
         setup.push(create);
         setup.push(insert(&rows["insert"], &source, &columns, &log)?);
-        let sql = joined_mutation(
-            (&table, &input),
-            (&source, &columns),
-            &rows["insert"],
-            &tree(statement)?,
-        )?;
+        let statements = match statements {
+            [statement] => vec![joined_mutation(
+                (&table, &input),
+                (&source, &columns),
+                &rows["insert"],
+                &tree(statement)?,
+            )?],
+            [rename, write] => {
+                rename_source((&table, &input), (&source, &columns), (rename, write), &log)?
+            }
+            _ => {
+                return Err(unsupported(
+                    "expected a joined mutation or a renamed source",
+                ));
+            }
+        };
         return Ok(ConvertedEffect {
             setup,
-            statements: vec![sql],
+            statements,
             probes: vec![checked(format!("SELECT * FROM `{table}`"))?],
             provenance: log.finish(),
         });
@@ -53,10 +65,19 @@ pub(in crate::duckdb) fn convert_databricks_effect(
         };
         setup.push(insert(seed_insert, &table, &input, &log)?);
     }
-    let statements = statements
-        .iter()
-        .map(|item| mutation(&tree(item)?, &table, &input, &log))
-        .collect::<Result<_, _>>()?;
+    let first = tree(&statements[0])?;
+    let statements = if first.get("create_view").is_some() {
+        view_mutations(statements, &table, &input, &log)?
+    } else if first.get("alter_table").is_some() {
+        let (create, converted) = alter_columns(statements, (&table, &input), &setup[0], &log)?;
+        setup[0] = create;
+        converted
+    } else {
+        statements
+            .iter()
+            .map(|item| mutation(&tree(item)?, &table, &input, &log))
+            .collect::<Result<_, _>>()?
+    };
     Ok(ConvertedEffect {
         setup,
         statements,

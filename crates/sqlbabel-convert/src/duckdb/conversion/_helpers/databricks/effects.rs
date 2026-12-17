@@ -112,6 +112,15 @@ pub(crate) fn insert(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<String, Refusal> {
+    insert_from(node, (table, input), (table, input), log)
+}
+
+pub(super) fn insert_from(
+    node: &Value,
+    (table, input): (&str, &Input),
+    (reader, columns_input): (&str, &Input),
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
     let fields = understood(node, "insert", &["table", "columns", "query", "by_name"])?;
     if !local_table(&node["table"])?.eq_ignore_ascii_case(table) {
         return Err(unsupported("INSERT must target the setup table"));
@@ -153,13 +162,15 @@ pub(crate) fn insert(
     let sql = if let Some(select) = query.get("select") {
         let fields = understood(select, "select", &["expressions", "from"])?;
         let from = understood(&select["from"], "from", &["expressions"])?;
-        if !matches!(list(from,"expressions"), [source] if local_table(&source["table"])?.eq_ignore_ascii_case(table))
+        if !matches!(list(from,"expressions"), [source] if local_table(&source["table"])?.eq_ignore_ascii_case(reader))
         {
-            return Err(unsupported("INSERT SELECT reads only the setup table"));
+            return Err(unsupported(
+                "INSERT SELECT requires the setup table or its declared source",
+            ));
         }
         format!(
-            "SELECT {} FROM `{table}`",
-            project(list(fields, "expressions"), input)?
+            "SELECT {} FROM `{reader}`",
+            project(list(fields, "expressions"), columns_input)?
         )
     } else {
         let fields = understood(&query["values"], "values", &["expressions"])?;
