@@ -82,12 +82,10 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
     ))
 }
 
+type IndexedClock = (usize, String, ProjectedClock);
+
 /// A UNION ALL can carry offset text only if every branch supplies it at the same positions.
-fn project(
-    mut node: Value,
-    union: bool,
-    differences: bool,
-) -> Option<(Value, Vec<(usize, String, ProjectedClock)>)> {
+fn project(mut node: Value, union: bool, differences: bool) -> Option<(Value, Vec<IndexedClock>)> {
     if let Some(operation) = node.get_mut("union") {
         let fields = operation.as_object()?;
         if !flag(fields, "all") || !unexpected_fields(fields, &["left", "right", "all"]).is_empty()
@@ -109,7 +107,7 @@ fn project(
     {
         return None;
     }
-    let mut clocks: Vec<(usize, String, ProjectedClock)> = Vec::new();
+    let mut clocks: Vec<IndexedClock> = Vec::new();
     let mut integers = false;
     for (index, item) in list(body, "expressions").iter().enumerate() {
         let alias = item.get("alias")?;
