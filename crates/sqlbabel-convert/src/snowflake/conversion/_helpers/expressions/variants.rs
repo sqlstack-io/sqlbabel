@@ -52,7 +52,9 @@ use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, function_construct, is_distinct, list, node_kind, require_understood,
 };
-use crate::snowflake::conversion::_helpers::support::typed_leaves::{built_kind, compared_by_text};
+use crate::snowflake::conversion::_helpers::support::typed_leaves::{
+    built_kind, compared_by_text, container_kind,
+};
 use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
 use crate::snowflake::conversion::constants::{
     ARRAY_AGG_RULE, ARRAY_APPEND_RULE, ARRAY_CAT_RULE, ARRAY_COMPACT_RULE,
@@ -183,7 +185,7 @@ pub(crate) fn array_construct(
         .iter()
         .map(|value| convert_held(value, site))
         .collect::<Result<Vec<Emitted>, Refusal>>()?;
-    let leaf_kind = built_kind(&values);
+    let leaf_kind = container_kind(&values);
     let (values, held) = leaves(values, construct, site.context)?;
     let sql = match compact {
         true => json_array_construct_compact(&values, log),
