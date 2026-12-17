@@ -5,7 +5,9 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::collections::list_slice;
-use crate::duckdb::conversion::_helpers::databricks::expressions::{binary_literal, expression};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    binary_literal, column, expression, string_literal,
+};
 use crate::duckdb::conversion::_helpers::expressions::patterns::like_pattern;
 use crate::duckdb::conversion::_helpers::support::tree::{field, flag, outside, understood};
 use crate::duckdb::conversion::constants::{SUBSTRING_HIGH, SUBSTRING_LOW, TEXT_RULE};
@@ -76,6 +78,22 @@ pub(super) fn text_operator(
         }
         Ok(sql)
     };
+    let ascii = |node: &Value| {
+        let value = text(node)?;
+        let proven = if let Some(key) = node.get("column") {
+            let (name, _) = column(key, &input.columns)?;
+            matches!(input.text_values.iter().find(|(alias, _)| *alias == name), Some((_, values)) if values.iter().all(|v| v.is_ascii()))
+        } else {
+            literal(node)?.is_ascii()
+        };
+        if !proven {
+            return Err(outside(
+                kind,
+                "case folding requires known ASCII input".to_owned(),
+            ));
+        }
+        Ok(value)
+    };
     let sql = match kind {
         "array_slice" => {
             let fields = understood(payload, kind, &["this", "start", "end"])?;
@@ -97,6 +115,24 @@ pub(super) fn text_operator(
         }
         "operator" => {
             let fields = understood(payload, kind, &["this", "operator", "expression"])?;
+            if matches!(
+                field(fields, "operator")["var"]["this"].as_str(),
+                Some("~*")
+            ) {
+                let value = ascii(field(fields, "this"))?;
+                let pattern = literal(field(fields, "expression"))?;
+                if !pattern
+                    .replacen(".*", "", 1)
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b' ' | b'_' | b'-'))
+                {
+                    return Err(outside(kind, "expected text separated by .*".to_owned()));
+                }
+                return Ok((
+                    format!("({value} RLIKE '(?id){pattern}')"),
+                    DuckdbType::Boolean,
+                ));
+            }
             if !matches!(
                 field(fields, "operator")["var"]["this"].as_str(),
                 Some("^@")
@@ -107,6 +143,22 @@ pub(super) fn text_operator(
                 "STARTSWITH({}, {})",
                 text(field(fields, "this"))?,
                 text(field(fields, "expression"))?
+            )
+        }
+        "i_like" => {
+            let fields = understood(payload, kind, &["left", "right", "negated"])?;
+            let value = ascii(field(fields, "left"))?;
+            let pattern = literal(field(fields, "right"))?;
+            if !pattern.is_ascii() || pattern.contains(['\\', '\0']) {
+                return Err(outside(
+                    kind,
+                    "expected an unescaped ASCII pattern".to_owned(),
+                ));
+            }
+            let not = if flag(fields, "negated") { "NOT " } else { "" };
+            format!(
+                "(LOWER({value}) {not}LIKE {})",
+                string_literal(&pattern.to_ascii_lowercase())
             )
         }
         "glob" => {

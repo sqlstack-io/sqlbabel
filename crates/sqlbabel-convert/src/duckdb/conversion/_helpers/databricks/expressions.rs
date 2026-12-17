@@ -132,7 +132,12 @@ pub(super) fn expression(
                 log,
             )
         }
-        "operator" if !matches!(payload["operator"]["var"]["this"].as_str(), Some("^@")) => {
+        "operator"
+            if !matches!(
+                payload["operator"]["var"]["this"].as_str(),
+                Some("^@" | "~*")
+            ) =>
+        {
             let fields = understood(payload, kind, &["this", "operator", "expression"])?;
             if matches!(
                 field(fields, "operator")["var"]["this"].as_str(),
@@ -154,7 +159,9 @@ pub(super) fn expression(
                 log,
             )
         }
-        "array_slice" | "operator" | "like" | "glob" => text_operator(kind, payload, columns, log),
+        "array_slice" | "operator" | "like" | "i_like" | "glob" => {
+            text_operator(kind, payload, columns, log)
+        }
         "comprehension" => comprehension(payload, columns, log),
         "array" => array(payload, None, columns, log),
         "subscript" => subscript(payload, columns, log),
@@ -519,8 +526,14 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
         payload
     };
     let fields = understood(payload, "literal", &["literal_type", "value"])?;
-    let text = field(fields, "value").as_str().unwrap_or_default();
-    match field(fields, "literal_type").as_str() {
+    let tag = field(fields, "literal_type").as_str();
+    let value = field(fields, "value");
+    let text = match tag {
+        Some("tagged_dollar_string") => value[0].as_str(),
+        _ => value.as_str(),
+    }
+    .ok_or_else(|| outside(kind, "expected a literal value".to_owned()))?;
+    match tag {
         Some(tag @ ("date" | "time" | "timestamp")) if !negative => {
             let ty = match tag {
                 "date" => DuckdbType::Date,
@@ -531,7 +544,16 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
                 .map(|sql| (sql, ty))
                 .ok_or_else(|| outside(kind, format!("unsupported {tag} literal")))
         }
-        Some("string") if !negative && !text.contains('\0') => {
+        Some("hex_string")
+            if !negative
+                && text.len().is_multiple_of(2)
+                && text.bytes().all(|b| b.is_ascii_hexdigit()) =>
+        {
+            Ok((format!("UNHEX('{text}')"), DuckdbType::Blob))
+        }
+        Some("string" | "dollar_string" | "tagged_dollar_string")
+            if !negative && !text.contains('\0') =>
+        {
             Ok((string_literal(text), DuckdbType::Varchar))
         }
         Some("number") => {

@@ -7,6 +7,31 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "repeat takes its column name from the value, even for zero rows",
+            query: "SELECT * FROM repeat('item', 0)",
+            expected_sql: "SELECT * FROM (SELECT 'item' AS `item` FROM RANGE(0))",
+        },
+        ConvertTestCase {
+            description: "repeat_row numbers the output columns, excluding the count",
+            query: "SELECT * FROM repeat_row(7, 'a', num_rows := 2)",
+            expected_sql: "SELECT * FROM (SELECT CAST('7' AS INT) AS `column0`, 'a' AS `column1` FROM RANGE(2))",
+        },
+        ConvertTestCase {
+            description: "fetch puts the count before the offset",
+            query: "WITH t AS (SELECT 1 AS n) SELECT n FROM t ORDER BY n OFFSET 1 ROW FETCH NEXT 3 ROWS ONLY",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n`) SELECT `n` AS `n` FROM `t` ORDER BY `n` ASC NULLS LAST LIMIT 3 OFFSET 1",
+        },
+        ConvertTestCase {
+            description: "dollar strings keep quotes and hex strings keep zero bytes",
+            query: "SELECT $$a'b$$ AS a, X'00ff' AS b",
+            expected_sql: "SELECT DECODE(UNHEX('612762'), 'UTF-8') AS `a`, UNHEX('00ff') AS `b`",
+        },
+        ConvertTestCase {
+            description: "case insensitive search and negated LIKE use different wildcards",
+            query: "SELECT 'Item' ~* 'i.*m' AS a, 'Item' !~~* '%EM' AS b",
+            expected_sql: "SELECT ('Item' RLIKE '(?id)i.*m') AS `a`, (LOWER('Item') NOT LIKE '%em') AS `b`",
+        },
+        ConvertTestCase {
             description: "a zoned instant needs a local timestamp before extracting its time",
             query: "SELECT now()::TIMESTAMP::TIME = localtime AS r",
             expected_sql: "SELECT (PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L) = PMOD(UNIX_MICROS(CURRENT_TIMESTAMP()), 86400000000L)) AS `r`",
@@ -260,6 +285,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a limit cannot choose among unordered inputs",
+            query: "WITH t AS (SELECT 1 AS n UNION ALL SELECT 2 AS n) SELECT n FROM t LIMIT 1",
+            expected_reason: "deterministic row selection",
+        },
+        RefuseTestCase {
+            description: "a repeat label cannot inject an identifier delimiter",
+            query: "SELECT * FROM repeat('a`b', 2)",
+            expected_reason: "simple text column label",
+        },
+        RefuseTestCase {
+            description: "case folding requires proven input characters",
+            query: "SELECT 'İ' ILIKE 'i' AS r",
+            expected_reason: "known ASCII input",
+        },
         RefuseTestCase {
             description: "DuckDB cannot cast a zoned timestamp directly to time",
             query: "SELECT now()::TIME = localtime AS r",
