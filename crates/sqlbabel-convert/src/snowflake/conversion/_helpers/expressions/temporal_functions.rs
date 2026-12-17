@@ -1403,7 +1403,11 @@ pub(crate) fn temporal_text(
             _ => value.pointer("/cast/this"),
         };
         let from_clock = written == CLOCK_NANOS_FORMAT
-            && clock.is_some_and(|source| projected_clock(source, site));
+            && clock.is_some_and(|source| {
+                projected_clock(source, site)
+                    || (precision == NANOSECOND_DIGITS
+                        && super::variants::wrapped_column(source, site).is_some())
+            });
         if !clock_format(
             &written,
             from_parts || from_clock || builtin(value, "AS_TIME", site).is_some(),

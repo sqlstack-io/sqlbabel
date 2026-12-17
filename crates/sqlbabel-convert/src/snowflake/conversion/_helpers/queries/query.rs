@@ -211,16 +211,20 @@ fn convert_query_kind(
             let construct = node_construct("select");
             let select = payload_object(payload, &construct)?;
             require_understood(select, SELECT_FIELDS, &construct)?;
+            let request = QueryRequest {
+                outer,
+                context,
+                output,
+            };
+            if let Some(combined) = super::bitmap_projection::combine(select, request) {
+                return combined;
+            }
             let bitmap = super::bitmap_projection::read(select, context);
             let select = bitmap.as_ref().unwrap_or(select);
             let indexed = super::sparse::indexed_input(select, context);
             convert_select(
                 indexed.as_ref().unwrap_or(select),
-                QueryRequest {
-                    outer,
-                    context,
-                    output,
-                },
+                request,
                 indexed.is_some(),
             )
         }
@@ -359,7 +363,7 @@ fn union_all(left: Value, right: Value) -> Value {
     Value::Object(Map::from_iter([("union".to_owned(), Value::Object(union))]))
 }
 
-fn convert_select(
+pub(super) fn convert_select(
     select: &Payload,
     QueryRequest {
         outer,

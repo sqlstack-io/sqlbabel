@@ -473,6 +473,10 @@ pub(crate) const BITMAP_CONSTRUCTS: &[&str] = &[
     "fn:BITMAP_COUNT",
     "fn:BITMAP_TO_ARRAY",
     "fn:BITMAP_CONSTRUCT_AGG",
+    "fn:BITMAP_AND_AGG",
+    "fn:BITMAP_OR_AGG",
+    "fn:BITMAP_AND",
+    "fn:BITMAP_OR",
 ];
 /// Boolean functions round before testing for zero, unlike their aggregate counterparts.
 pub const BOOL_SCALAR: &str = "rule.boolean_scalar";
