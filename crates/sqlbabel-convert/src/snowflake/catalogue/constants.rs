@@ -9,9 +9,9 @@ use sqlbabel_diagnostics::failures::constants::{
     INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY, JSON_NOT_PARSED, KEY_EXISTS_FAILURES,
     LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED,
     NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, RANGE_STEP_FAILURES,
-    REGEXP_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES, TIME_TEXT_FAILURES,
-    TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED, UNEQUAL_BINARY_LENGTHS,
-    VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
+    REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES,
+    TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
+    UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
@@ -428,7 +428,7 @@ pub const RULES: &[RuleSpec] = &[
             "node:intersect",
             "fn:DECODE",
         ],
-        conditions: "Non-literal text branches beside NUMBER branches are read as NUMBER(18,5), beside a FLOAT as FLOAT and beside a TIMESTAMP_NTZ(9) as one, then widened to the unified type, as recorded; a unified NUMBER of more than 5 fraction digits refuses. COALESCE and NVL read every text branch for every row, whichever branch is chosen, so unreadable text raises as Snowflake raises (error 100038). IFF, CASE and DECODE read only the branch chosen, as recorded: an unreadable text branch not chosen raises nothing. A set operation reads a text column beside a NUMBER or FLOAT column the same way, for every row of that branch. NULLIF, LEAST and GREATEST, which no recording shows reading text, refuse text beside other types.",
+        conditions: "Non-literal text branches beside NUMBER branches are read as NUMBER(18,5), beside a FLOAT as FLOAT and beside a TIMESTAMP_NTZ(9) as one, then widened to the unified type, as recorded; a unified NUMBER of more than 5 fraction digits refuses. COALESCE and NVL read every text branch for every row, whichever branch is chosen, so unreadable text raises as Snowflake raises (error 100038). IFF, CASE and DECODE read only the branch chosen, as recorded: an unreadable text branch not chosen raises nothing. A set operation reads a text column beside a NUMBER or FLOAT column the same way, for every row of that branch. NULLIF refuses text beside other types. LEAST and GREATEST read text only in the recorded two-argument order.",
         failures: &[],
     },
     RuleSpec {
@@ -1335,8 +1335,8 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: GENERATOR_RULE,
         constructs: &["fn:GENERATOR", "fn:SEQ1", "fn:SEQ2", "fn:SEQ4", "fn:SEQ8"],
-        conditions: "TABLE(GENERATOR(ROWCOUNT => n)) for n a whole number from 0 to 100000, the recorded range, written with integer literals, signs, parentheses, +, - and *, as the only source of its query level: n rows. SEQ1, SEQ2, SEQ4 and SEQ8 number them from 0 as integers of precision 3, 5, 10 and 19. After the signed maximum they wrap to zero by default or with sign 0, or to the signed minimum with sign 1. No arguments to GENERATOR, or a NULL ROWCOUNT and TIMELIMIT, give 0 rows; ROWCOUNT beside a literal TIMELIMIT of 1 second or more gives n rows, as recorded. Sequences elsewhere, TIMELIMIT alone or under 1 second, a negative ROWCOUNT and any other ROWCOUNT are not converted.",
-        failures: &[],
+        conditions: "TABLE(GENERATOR(ROWCOUNT => n)) for n a whole number from 0 to 100000, the recorded range, written with integer literals, signs, parentheses, +, - and *, as the only source of its query level: n rows. SEQ1, SEQ2, SEQ4 and SEQ8 number them from 0 as integers of precision 3, 5, 10 and 19. After the signed maximum they wrap to zero by default or with sign 0, or to the signed minimum with sign 1. A literal NULL sign raises 100050. No arguments to GENERATOR, or a NULL ROWCOUNT and TIMELIMIT, give 0 rows; ROWCOUNT beside a literal TIMELIMIT of 1 second or more gives n rows, as recorded. Sequences elsewhere, TIMELIMIT alone or under 1 second, a negative ROWCOUNT and any other ROWCOUNT are not converted.",
+        failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {
         id: SPLIT_TO_TABLE_RULE,
@@ -1394,7 +1394,7 @@ pub const RULES: &[RuleSpec] = &[
             "node:regexp_like",
         ],
         conditions: "A literal pattern without lookarounds, group modifiers, lazy quantifiers (except +?, *? and ?? in REGEXP_SUBSTR, recorded reading as optional greedy repetitions, so as *, * and ?, and .*? between two escaped punctuation delimiters in REGEXP_REPLACE, which spans to the last delimiter), POSIX classes or escapes other than \\d \\s \\w (ASCII, as recorded), their negations, escaped punctuation and, in REGEXP_SUBSTR and REGEXP_SUBSTR_ALL, \\n, \\t and \\r; in those and REGEXP_LIKE, outside a bracket expression, the ASCII word boundary \\b, as recorded beside digits, underscores, punctuation and non-ASCII letters, with and without the parameters c and i. REGEXP_LIKE matches the whole text; REGEXP_REPLACE replaces every match, or only the first, from position 1, case-sensitively or with 'i', with group references only; REGEXP_SUBSTR from position 1, any occurrence, with parameters of c, i, m, s and e and a group, which implies e (1 with e and without one, 0 without either), NULL when there is no match or the group is past the pattern's last; a position, occurrence or group from a NUMBER column is read as recorded: NULL gives NULL, a position or occurrence below 1 or a negative group raises 100050, a start position past the end gives NULL and ^ anchors at the start position (a pattern with \\b and such a position is not converted); a pattern matching empty text, at occurrence 1 and group 0, gives its first match from the start position, empty text one past the end and NULL beyond, as recorded, and raises regexp_pattern_syntax with another occurrence or group, its matches unrecorded; REGEXP_SUBSTR_ALL the same, every match as an ARRAY of strings, empty without one. A ':' opening a bracket expression is literal, and ']' first in one is literal. REGEXP_LIKE also takes a VARCHAR pattern from a column, with or without literal parameters, relying on regexp_pattern_syntax: it runs only where the pattern is literal characters, '.', groups, alternation, plain bracket expressions, [0-9] repeated a fixed 1 to 99 times, single '*', '+' or '?' and anchors at its ends, and raises otherwise.",
-        failures: REGEXP_PARAMETER_FAILURES,
+        failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {
         id: NULL_ARITHMETIC,
@@ -1441,7 +1441,7 @@ pub const RULES: &[RuleSpec] = &[
         id: REGEXP_COUNTING,
         constructs: &["fn:REGEXP_COUNT", "fn:REGEXP_INSTR"],
         conditions: "Non-overlapping matches of supported literal or column patterns. COUNT accepts a whole start position. INSTR returns the first match position or zero with default positions and literal flags. Empty matches raise regexp_pattern_syntax.",
-        failures: REGEXP_PARAMETER_FAILURES,
+        failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {
         id: REGEXP_PARAMETERS,
@@ -1468,7 +1468,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:LEAST_IGNORE_NULLS",
             "fn:GREATEST_IGNORE_NULLS",
         ],
-        conditions: "Arguments that compare directly with each other, NUMBER beside FLOAT included as recorded; the result has their unified type. LEAST and GREATEST are NULL when any argument is NULL; LEAST_IGNORE_NULLS and GREATEST_IGNORE_NULLS skip NULLs, as DuckDB's own functions do, and are NULL only when every argument is.",
+        conditions: "Arguments that compare directly with each other, NUMBER beside FLOAT included as recorded; the result has their unified type. With a non-literal VARCHAR first and NUMBER(38,0) second, read text as NUMBER(18,5) and compare as NUMBER(38,5), subject to numeric_range. LEAST and GREATEST are NULL when any argument is NULL; LEAST_IGNORE_NULLS and GREATEST_IGNORE_NULLS skip NULLs, as DuckDB's own functions do, and are NULL only when every argument is.",
         failures: &[],
     },
     RuleSpec {
@@ -1860,7 +1860,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NAMED_AGGREGATES,
         constructs: NAMED_AGGREGATES_CONSTRUCTS,
-        conditions: "ANY_VALUE of any typed value, the group's one value, raising any_value_choice for a group holding different values, a FLOAT's -0 and 0 among them, and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(DISTINCT a, b, ...) counts distinct rows of values none of which is NULL.",
+        conditions: "ANY_VALUE of any typed value, the group's one value, raising any_value_choice for a group holding different values, a FLOAT's -0 and 0 among them, and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. They read non-literal VARCHAR as NUMBER(18,5) before rounding, with a NUMBER(13,0) result. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(DISTINCT a, b, ...) counts distinct rows of values none of which is NULL.",
         failures: KEY_EXISTS_FAILURES,
     },
     RuleSpec {

@@ -458,6 +458,8 @@ pub const BOOL_SCALAR: &str = "rule.boolean_scalar";
 pub(crate) const BITMAP_WIDTH: i32 = 32_768;
 /// Result precision recorded for bit aggregates of single-digit FLOAT inputs.
 pub(crate) const BIT_FLOAT_PRECISION: u8 = 2;
+/// Whole digits after reading a VARCHAR as NUMBER(18,5).
+pub(crate) const BIT_TEXT_PRECISION: u8 = 13;
 /// Precision of the relative position in a bitmap.
 pub(crate) const POSITION_PRECISION: u8 = 5;
 /// Precision Snowflake reports for BITMAP_ABSOLUTE_POSITION with a literal NULL bucket.
