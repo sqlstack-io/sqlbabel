@@ -23,6 +23,7 @@ pub(crate) mod maps;
 pub(crate) mod math;
 pub(crate) mod patterns;
 pub(crate) mod pivots;
+pub(crate) mod prepared;
 pub(crate) mod query;
 pub(crate) mod records;
 pub(crate) mod reductions;

@@ -86,6 +86,21 @@ fn given_a_local_table_when_mutating_then_bind_names_and_read_back_the_same_tabl
             expected_divergences: &[],
         },
         EffectTestCase {
+            description: "prepared executions bind by number and insert only their own row",
+            statements: &[
+                "PREPARE add_item AS INSERT INTO items VALUES ($2, $1)",
+                "EXECUTE add_item('blue', 7)",
+                "EXECUTE add_item(NULL, 9)",
+            ],
+            probes: &["items"],
+            expected_statements: &[
+                "CREATE VIEW `items_prepared` AS SELECT 0 AS `call_id`, CAST('7' AS INT) AS `c0`, 'blue' AS `c1` UNION ALL SELECT 1 AS `call_id`, CAST('9' AS INT) AS `c0`, CAST(NULL AS STRING) AS `c1`",
+                "INSERT INTO `items` SELECT `c0`, `c1` FROM `items_prepared` WHERE `call_id` = 0",
+                "INSERT INTO `items` SELECT `c0`, `c1` FROM `items_prepared` WHERE `call_id` = 1",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
             description: "a reset variable contributes one null, not an empty result",
             statements: &[
                 "SET VARIABLE amount = 7",

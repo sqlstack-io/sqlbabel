@@ -5,12 +5,20 @@ use crate::duckdb::conversion::_helpers::databricks::effects::{
     checked, insert, mutation, setup_table, tree, unsupported,
 };
 use crate::duckdb::conversion::_helpers::databricks::joined_mutations::joined_mutation;
+use crate::duckdb::conversion::_helpers::databricks::prepared::prepared_inserts;
 use crate::duckdb::conversion::_helpers::databricks::variables::variable_insert;
 use crate::duckdb::conversion::_helpers::databricks::views::view_mutations;
-use crate::duckdb::conversion::models::ConvertedEffect;
+use crate::duckdb::conversion::models::{ConvertedEffect, DatabricksInput};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
+
+fn split_preparation(seed: &[Expression]) -> Result<(&[Expression], Option<&Expression>), Refusal> {
+    match seed.split_last() {
+        Some((last, rows)) if tree(last)?.get("prepare").is_some() => Ok((rows, Some(last))),
+        _ => Ok((seed, None)),
+    }
+}
 
 /// Bind all reads to fixture tables and all mutations to the probed table.
 pub(in crate::duckdb) fn convert_databricks_effect(
@@ -57,6 +65,16 @@ pub(in crate::duckdb) fn convert_databricks_effect(
             provenance: log.finish(),
         });
     }
+    single_table((seed, statements), (table, input), setup, log)
+}
+
+fn single_table(
+    (seed, statements): (&[Expression], &[Expression]),
+    (table, input): (String, DatabricksInput),
+    mut setup: Vec<String>,
+    log: ProvenanceLog,
+) -> Result<ConvertedEffect, Refusal> {
+    let (seed, prepared) = split_preparation(seed)?;
     for item in seed {
         let node = tree(item)?;
         let Some(seed_insert) = node.get("insert") else {
@@ -67,7 +85,16 @@ pub(in crate::duckdb) fn convert_databricks_effect(
         setup.push(insert(seed_insert, &table, &input, &log)?);
     }
     let first = tree(&statements[0])?;
-    let statements = if first.get("create_view").is_some() {
+    let statements = if let Some(template) = prepared {
+        let (view, writes) = prepared_inserts(template, statements, (&table, &input), &log)?;
+        setup.push(view);
+        writes
+    } else if first.get("prepare").is_some() {
+        let (view, mut writes) =
+            prepared_inserts(&statements[0], &statements[1..], (&table, &input), &log)?;
+        writes.insert(0, view);
+        writes
+    } else if first.get("create_view").is_some() {
         view_mutations(statements, &table, &input, &log)?
     } else if first.get("set_statement").is_some() {
         variable_insert(statements, &table, &input, &log)?
