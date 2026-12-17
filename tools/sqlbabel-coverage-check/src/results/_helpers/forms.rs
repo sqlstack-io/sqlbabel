@@ -171,9 +171,10 @@ pub(crate) fn classify(
     let mut reasons: BTreeMap<&String, (String, String)> = BTreeMap::new();
     let mut problems: Vec<String> = Vec::new();
     for (id, limit) in limits {
-        if let Some(control) = &limit.control {
+        if limit.control.is_some() || limit.syntax_case.is_some() {
+            let source_form = id.rsplit_once('.').map(|(form, _)| form);
             let Some(form) = results.iter_mut().find(|form| {
-                form.id == control.form
+                Some(form.id.as_str()) == source_form
                     && form.state == ResultState::Unmeasured
                     && form.statements == 0
                     && form.unmet_obligations.is_empty()
@@ -183,10 +184,13 @@ pub(crate) fn classify(
                 continue;
             };
             let key = format!("{id}: {}", limit.hash);
-            let reason = format!(
-                "{} {}: {} {}",
-                control.code, control.construct, limit.reason, control.documentation
-            );
+            let reason = match &limit.control {
+                Some(control) => format!(
+                    "{} {}: {} {}",
+                    control.code, control.construct, limit.reason, control.documentation
+                ),
+                None => limit.reason.clone(),
+            };
             form.classification = Some(Classification::DocumentedLimit {
                 evidence: BTreeMap::from([(key, reason)]),
             });

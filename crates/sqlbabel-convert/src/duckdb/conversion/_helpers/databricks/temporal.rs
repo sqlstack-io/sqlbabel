@@ -1,0 +1,372 @@
+//! UTC calendar operations and DuckDB's separate month, day and microsecond fields.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, column, expression};
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
+use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
+use crate::duckdb::conversion::constants::{
+    MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, TEMPORAL_RULE,
+};
+use crate::duckdb::conversion::models::DatabricksInput as Input;
+use crate::duckdb::conversion::models::{DuckdbType, Span};
+
+type Scalar = (String, DuckdbType);
+
+fn unit(node: &Value) -> Result<String, Refusal> {
+    let literal = understood(&node["literal"], "literal", &["literal_type", "value"])?;
+    match (
+        field(literal, "literal_type").as_str(),
+        field(literal, "value").as_str(),
+    ) {
+        (Some("string"), Some(text)) => Ok(text.to_ascii_lowercase()),
+        _ => Err(outside("date_part", "expected a literal unit".to_owned())),
+    }
+}
+
+pub(super) fn infinite_literal(node: &Value) -> Result<Option<DuckdbType>, Refusal> {
+    let value = node.get("cast").map_or(node, |cast| &cast["this"]);
+    if !value["literal"]["value"]
+        .as_str()
+        .is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "infinity" | "-infinity"))
+    {
+        return Ok(None);
+    }
+    let Some(cast) = node.get("cast") else {
+        let fields = understood(&node["literal"], "literal", &["literal_type", "value"])?;
+        return Ok(match field(fields, "literal_type").as_str() {
+            Some("date") => Some(DuckdbType::Date),
+            Some("timestamp") => Some(DuckdbType::Timestamp),
+            _ => None,
+        });
+    };
+    let fields = understood(cast, "cast", &["this", "to"])?;
+    unit(value)?;
+    let ty = target_type(field(fields, "to"))?;
+    Ok(matches!(
+        ty,
+        DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
+    )
+    .then_some(ty))
+}
+
+fn infinity(node: &Value, input: &Input) -> Result<Option<DuckdbType>, Refusal> {
+    if let Some(payload) = node.get("column") {
+        let (name, ty) = column(payload, &input.columns)?;
+        return Ok(input.infinite.contains(&name).then_some(ty));
+    }
+    infinite_literal(node)
+}
+
+/// Only use where DuckDB returns NULL for both signs of infinity.
+fn nullable(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Scalar, Refusal> {
+    if let Some(ty) = infinity(node, input)? {
+        return Ok((format!("CAST(NULL AS {})", cast_type(ty, ty)?), ty));
+    }
+    expression(node, input, log)
+}
+
+pub(super) fn interval_sql(span: Span) -> String {
+    format!("ARRAY({}L, {}L, {}L)", span.months, span.days, span.micros)
+}
+
+pub(super) fn interval(payload: &Value) -> Result<Scalar, Refusal> {
+    let fields = understood(payload, "interval", &["this", "unit"])?;
+    let literal = understood(
+        &field(fields, "this")["literal"],
+        "literal",
+        &["literal_type", "value"],
+    )?;
+    let mut text = field(literal, "value")
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    let suffix = field(fields, "unit");
+    if !suffix.is_null() {
+        let suffix = understood(suffix, "unit", &["type", "unit", "use_plural"])?;
+        let word = field(suffix, "unit").as_str().unwrap_or_default();
+        if !text.bytes().all(|b| b.is_ascii_digit()) || word.is_empty() {
+            return Err(outside(
+                "interval",
+                "expected a whole interval amount".to_owned(),
+            ));
+        }
+        text = format!("{text} {word}");
+    }
+    interval_text(&text)
+        .map(|span| (interval_sql(span), DuckdbType::Interval))
+        .ok_or_else(|| outside("interval", "unsupported interval literal".to_owned()))
+}
+
+pub(super) fn extract(
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Scalar, Refusal> {
+    let _rule = log.rule(TEMPORAL_RULE);
+    let fields = understood(payload, "extract", &["field", "this"])?;
+    let key = field(fields, "field");
+    let name = key
+        .as_str()
+        .or_else(|| key["Custom"].as_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    date_part(&name, nullable(field(fields, "this"), input, log)?)
+}
+
+fn date_part(name: &str, value: Scalar) -> Result<Scalar, Refusal> {
+    if matches!(
+        name,
+        "epoch_ms"
+            | "epoch_us"
+            | "epoch_ns"
+            | "last_day"
+            | "days_in_month"
+            | "dayname"
+            | "monthname"
+    ) {
+        return Err(outside("date_part", format!("unsupported unit {name}")));
+    }
+    part(name, value)
+}
+
+pub(super) fn temporal_call(
+    name: &str,
+    args: &[Value],
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let read = |node| nullable(node, input, log);
+    let result = match (name, args) {
+        ("isfinite" | "isinf", [x]) if infinity(x, input)?.is_some() => {
+            (matches!(name, "isinf").to_string(), DuckdbType::Boolean)
+        }
+        ("date_part" | "datepart", [key, x]) => date_part(&unit(key)?, read(x)?)?,
+        ("date_add", [x, span]) => {
+            let (x, ty) = expression(x, input, log)?;
+            let (span, duration) = expression(span, input, log)?;
+            if duration != DuckdbType::Interval
+                || !matches!(
+                    ty,
+                    DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
+                )
+            {
+                return Err(outside(
+                    "date_add",
+                    "expected a date or timestamp and an interval".to_owned(),
+                ));
+            }
+            let sum = format!(
+                "TIMESTAMPADD(MICROSECOND, {span}[2], TIMESTAMPADD(DAY, {span}[1], TIMESTAMPADD(MONTH, {span}[0], {x})))"
+            );
+            if ty == DuckdbType::TimestampTz {
+                (sum, ty)
+            } else {
+                (
+                    format!("CAST({sum} AS TIMESTAMP_NTZ)"),
+                    DuckdbType::Timestamp,
+                )
+            }
+        }
+        ("date_diff" | "datediff" | "date_sub" | "datesub", [key, a, b]) => difference(
+            &unit(key)?,
+            matches!(name, "date_sub" | "datesub"),
+            read(a)?,
+            read(b)?,
+        )?,
+        ("date_trunc" | "datetrunc", [key, x]) => {
+            let key = unit(key)?;
+            let (sql, ty) = expression(x, input, log)?;
+            if !matches!(
+                key.as_str(),
+                "year"
+                    | "quarter"
+                    | "month"
+                    | "week"
+                    | "day"
+                    | "hour"
+                    | "minute"
+                    | "second"
+                    | "millisecond"
+            ) || !matches!(
+                ty,
+                DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
+            ) {
+                return Err(outside(
+                    "date_trunc",
+                    "unsupported unit or temporal type".to_owned(),
+                ));
+            }
+            let result = format!("DATE_TRUNC('{key}', {sql})");
+            if ty == DuckdbType::TimestampTz {
+                (result, ty)
+            } else {
+                (
+                    format!("CAST({result} AS TIMESTAMP_NTZ)"),
+                    DuckdbType::Timestamp,
+                )
+            }
+        }
+        (
+            "year" | "month" | "day" | "dayofmonth" | "dayofyear" | "quarter" | "weekofyear"
+            | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "dayofweek" | "dow"
+            | "weekday" | "isodow" | "week" | "last_day" | "days_in_month" | "epoch_us"
+            | "epoch_ms" | "epoch_ns" | "epoch" | "isoyear" | "yearweek" | "century" | "millennium"
+            | "decade" | "era" | "timezone" | "timezone_hour" | "timezone_minute" | "monthname"
+            | "dayname" | "julian",
+            [x],
+        ) => part(name, read(x)?)?,
+        _ => return Ok(None),
+    };
+    let _rule = log.rule(TEMPORAL_RULE);
+    Ok(Some(result))
+}
+
+fn part(name: &str, (sql, ty): Scalar) -> Result<Scalar, Refusal> {
+    use DuckdbType::{Date, Double, Interval, Time, Timestamp, TimestampTz, Varchar};
+    let invalid = || outside("extract", format!("unsupported {name} for {ty:?}"));
+    let long = |body: String| (format!("CAST({body} AS BIGINT)"), DuckdbType::BIGINT);
+    let micros = match ty {
+        Time => sql.clone(),
+        Interval => format!("{sql}[2]"),
+        Date | Timestamp | TimestampTz => format!("UNIX_MICROS(CAST({sql} AS TIMESTAMP))"),
+        _ => return Err(invalid()),
+    };
+    let minute = if matches!(ty, Time | Interval) {
+        format!("({micros} % 60000000L)")
+    } else {
+        format!("PMOD({micros}, 60000000L)")
+    };
+    let result = match name {
+        "microseconds" | "microsecond" => long(minute),
+        "milliseconds" | "millisecond" => long(format!("{minute} DIV 1000L")),
+        "seconds" | "second" => long(format!("{minute} DIV 1000000L")),
+        "epoch" if ty == Interval => (
+            format!(
+                "((({sql}[0] DIV 12) * 31557600D + ({sql}[0] % 12) * 2592000D + {sql}[1] * 86400D) + {micros} / 1000000D)"
+            ),
+            Double,
+        ),
+        "epoch" => (format!("({micros} / 1000000D)"), Double),
+        "epoch_us" if ty != Interval => (micros, DuckdbType::BIGINT),
+        "epoch_ms" if matches!(ty, Timestamp | TimestampTz) => {
+            long(format!("ROUND(CAST({micros} AS DECIMAL(20,0)) / 1000, 0)"))
+        }
+        "epoch_ms" if matches!(ty, Time | Date) => long(format!("{micros} DIV 1000L")),
+        "epoch_ns" if ty != Interval => long(format!("{micros} * 1000L")),
+        "hour" if matches!(ty, Time | Interval) => long(format!("{micros} DIV 3600000000L")),
+        "minute" if matches!(ty, Time | Interval) => long(format!("({micros} DIV 60000000L) % 60")),
+        "day" if ty == Interval => long(format!("{sql}[1]")),
+        "month" if ty == Interval => long(format!("{sql}[0] % 12")),
+        "year" if ty == Interval => long(format!("{sql}[0] DIV 12")),
+        _ if matches!(ty, Time | Interval) => return Err(invalid()),
+        "year" | "month" | "day" | "dayofmonth" | "dayofyear" | "quarter" | "weekofyear"
+        | "hour" | "minute" => long(format!("{}({sql})", name.to_ascii_uppercase())),
+        "doy" => long(format!("DAYOFYEAR({sql})")),
+        "dayofweek" | "dow" | "weekday" => long(format!("DAYOFWEEK({sql}) - 1")),
+        "isodow" => long(format!("WEEKDAY({sql}) + 1")),
+        "week" => long(format!("WEEKOFYEAR({sql})")),
+        "isoyear" => long(format!("EXTRACT(YEAROFWEEK FROM {sql})")),
+        "yearweek" => long(format!(
+            "EXTRACT(YEAROFWEEK FROM {sql}) * 100 + IF(EXTRACT(YEAROFWEEK FROM {sql}) > 0, 1, -1) * WEEKOFYEAR({sql})"
+        )),
+        "last_day" => (format!("LAST_DAY({sql})"), Date),
+        "days_in_month" => long(format!("DAY(LAST_DAY({sql}))")),
+        "dayname" => (format!("DATE_FORMAT({sql}, 'EEEE')"), Varchar),
+        "monthname" => (format!("DATE_FORMAT({sql}, 'MMMM')"), Varchar),
+        "decade" => long(format!("YEAR({sql}) DIV 10")),
+        "century" | "millennium" => {
+            let width = if matches!(name, "century") { 100 } else { 1000 };
+            long(format!(
+                "IF(YEAR({sql}) > 0, ((YEAR({sql}) - 1) DIV {width}) + 1, (YEAR({sql}) DIV {width}) - 1)"
+            ))
+        }
+        "era" => long(format!("YEAR({sql}) > 0")),
+        "timezone" | "timezone_hour" | "timezone_minute" => {
+            long(format!("IF({sql} IS NULL, NULL, 0)"))
+        }
+        "julian" => (
+            format!(
+                "(DATEDIFF(CAST({sql} AS DATE), DATE '1970-01-01') + 2440588D + PMOD({micros}, 86400000000L) / 86400000000D)"
+            ),
+            Double,
+        ),
+        _ => return Err(invalid()),
+    };
+    Ok(result)
+}
+
+fn difference(
+    unit: &str,
+    whole: bool,
+    (a, ty): Scalar,
+    (b, other): Scalar,
+) -> Result<Scalar, Refusal> {
+    use DuckdbType::{Date, Time, Timestamp, TimestampTz};
+    let invalid = || {
+        outside(
+            "date_diff",
+            format!("unsupported {unit} difference for {ty:?} and {other:?}"),
+        )
+    };
+    if ty != other || !matches!(ty, Date | Time | Timestamp | TimestampTz) {
+        return Err(invalid());
+    }
+    let size = match unit {
+        "microsecond" => Some(1),
+        "millisecond" => Some(1000),
+        "hour" => Some(MICROS_PER_HOUR),
+        "minute" => Some(MICROS_PER_MINUTE),
+        "second" => Some(MICROS_PER_SECOND),
+        _ => None,
+    };
+    let body = if let Some(size) = size {
+        let unscaled = |x: String| {
+            if ty == Time {
+                x
+            } else {
+                format!("UNIX_MICROS(CAST({x} AS TIMESTAMP))")
+            }
+        };
+        let (x, y) = (unscaled(a), unscaled(b));
+        if whole {
+            format!("({y} - {x}) DIV {size}L")
+        } else {
+            let boundary = |v: &str| format!("(({v} - PMOD({v}, {size}L)) DIV {size}L)");
+            format!("{} - {}", boundary(&y), boundary(&x))
+        }
+    } else {
+        match unit {
+            _ if ty == Time => return Err(invalid()),
+            "day" if whole => format!("TIMESTAMPDIFF(DAY, {a}, {b})"),
+            "day" => format!("DATEDIFF({b}, {a})"),
+            "week" if whole => format!("TIMESTAMPDIFF(DAY, {a}, {b}) DIV 7"),
+            "week" => format!("DATEDIFF({b}, {a}) DIV 7"),
+            "month" | "quarter" | "year" if whole => {
+                let divisor = match unit {
+                    "month" => 1,
+                    "quarter" => 3,
+                    _ => 12,
+                };
+                let n = format!("((YEAR({b}) - YEAR({a})) * 12 + MONTH({b}) - MONTH({a}))");
+                format!(
+                    "({n} + CASE WHEN {a} <= {b} AND TIMESTAMPADD(MONTH, {n}, {a}) > {b} THEN -1 WHEN {a} > {b} AND TIMESTAMPADD(MONTH, -{n}, {b}) > {a} THEN 1 ELSE 0 END) DIV {divisor}"
+                )
+            }
+            "quarter" => format!("(YEAR({b}) - YEAR({a})) * 4 + QUARTER({b}) - QUARTER({a})"),
+            "month" | "year" if !whole => {
+                let years = format!("(YEAR({b}) - YEAR({a}))");
+                if matches!(unit, "month") {
+                    format!("{years} * 12 + MONTH({b}) - MONTH({a})")
+                } else {
+                    years
+                }
+            }
+            _ => return Err(invalid()),
+        }
+    };
+    Ok((format!("CAST(({body}) AS BIGINT)"), DuckdbType::BIGINT))
+}

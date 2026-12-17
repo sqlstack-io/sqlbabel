@@ -1,0 +1,498 @@
+//! Typed expressions shared by projections, predicates and literal rows.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
+use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
+use crate::duckdb::conversion::_helpers::databricks::functions::call;
+use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
+use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
+use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
+use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type};
+use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
+use crate::duckdb::conversion::_helpers::expressions::literals::number;
+use crate::duckdb::conversion::_helpers::expressions::temporal::{
+    naive_instant, time_micros, zoned_instant,
+};
+use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::support::text::decimal_text;
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, flag, identifier, list, node_kind, outside, refused, understood, unresolved_node,
+};
+use crate::duckdb::conversion::constants::{
+    ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
+    DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, TEMPORAL_RULE, TEXT_RULE,
+};
+use crate::duckdb::conversion::models::DatabricksInput as Input;
+use crate::duckdb::conversion::models::{Constant, DuckdbType};
+
+pub(super) fn name(node: &Value) -> Result<String, Refusal> {
+    let name = identifier(node)?;
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        return Err(outside(
+            "identifier",
+            "only simple identifier names are supported".to_owned(),
+        ));
+    }
+    Ok(name)
+}
+
+pub(super) fn column(node: &Value, columns: &Columns) -> Result<(String, DuckdbType), Refusal> {
+    let fields = understood(node, "column", &["name"])?;
+    let wanted = name(field(fields, "name"))?;
+    columns
+        .iter()
+        .find(|(candidate, _)| candidate.eq_ignore_ascii_case(&wanted))
+        .cloned()
+        .ok_or_else(|| unresolved_node("column", format!("no input column named {wanted}")))
+}
+
+pub(super) fn expression(
+    node: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let (kind, payload) = node_kind(node)
+        .ok_or_else(|| refused("expression", "expected one expression".to_owned()))?;
+    let emit = |item: &Value| expression(item, columns, log);
+    match kind {
+        "column" => {
+            let (name, ty) = column(payload, &columns.columns)?;
+            if columns.infinite.contains(&name) {
+                return Err(outside(
+                    "column",
+                    "Databricks cannot represent an infinite date or timestamp".to_owned(),
+                ));
+            }
+            Ok((format!("`{name}`"), ty))
+        }
+        "extract" => extract(payload, columns, log),
+        CASE_KIND => case(payload, columns, log),
+        "operator" if matches!(payload["operator"]["var"]["this"].as_str(), Some("//")) => {
+            let fields = understood(payload, kind, &["this", "operator", "expression"])?;
+            arithmetic(
+                "divide",
+                &emit(field(fields, "this"))?,
+                &emit(field(fields, "expression"))?,
+                log,
+            )
+        }
+        "operator" if !matches!(payload["operator"]["var"]["this"].as_str(), Some("^@")) => {
+            let fields = understood(payload, kind, &["this", "operator", "expression"])?;
+            list_operator(
+                field(fields, "operator")["var"]["this"]
+                    .as_str()
+                    .unwrap_or_default(),
+                emit(field(fields, "this"))?,
+                emit(field(fields, "expression"))?,
+                log,
+            )
+        }
+        "array_slice" | "operator" | "like" | "glob" => text_operator(kind, payload, columns, log),
+        "array" => array(payload, None, columns, log),
+        "subscript" => subscript(payload, columns, log),
+        "interval" => {
+            let _rule = log.rule(TEMPORAL_RULE);
+            interval(payload)
+        }
+        "paren" => emit(field(understood(payload, kind, &["this"])?, "this")),
+        "neg" | "pos" | "bitwise_not"
+            if payload["this"].get("literal").is_none() || !matches!(kind, "neg") =>
+        {
+            let (sql, ty) = emit(field(understood(payload, kind, &["this"])?, "this"))?;
+            let (symbol, rule) = match kind {
+                "neg" if ty.is_numeric() => ("-", ARITHMETIC_RULE),
+                "pos" if ty.is_numeric() => ("+", ARITHMETIC_RULE),
+                "bitwise_not" if ty.is_integer() => ("~", BITWISE_RULE),
+                _ => return Err(outside(kind, format!("unsupported unary operand {ty:?}"))),
+            };
+            let _rule = log.rule(rule);
+            Ok((format!("({symbol}{sql})"), ty))
+        }
+        "add"
+        | "sub"
+        | "mul"
+        | "div"
+        | "mod"
+        | "bitwise_left_shift"
+        | "bitwise_right_shift"
+        | "bitwise_and"
+        | "bitwise_or"
+        | "concat" => {
+            let pair = understood(payload, kind, &["left", "right"])?;
+            let left = emit(field(pair, "left"))?;
+            let right = emit(field(pair, "right"))?;
+            if !matches!(kind, "bitwise_and" | "bitwise_or" | "concat") {
+                return arithmetic(kind, &left, &right, log);
+            }
+            let ((a, ty), (b, other)) = (left, right);
+            let (symbol, rule) = match (kind, ty) {
+                ("concat", DuckdbType::List(_)) if ty == other => ("||", LIST_RULE),
+                ("concat", DuckdbType::Blob | DuckdbType::Varchar) if ty == other => {
+                    ("||", TEXT_RULE)
+                }
+                ("bitwise_and", DuckdbType::Signed { .. }) if ty == other => ("&", BITWISE_RULE),
+                ("bitwise_or", DuckdbType::Signed { .. }) if ty == other => ("|", BITWISE_RULE),
+                _ => {
+                    return Err(outside(
+                        kind,
+                        format!("unsupported operands {ty:?} and {other:?}"),
+                    ));
+                }
+            };
+            let _rule = log.rule(rule);
+            Ok((format!("({a} {symbol} {b})"), ty))
+        }
+        "literal" | "neg" | "boolean" | "null" => {
+            let _rule = log.rule(LITERAL_RULE);
+            literal(kind, payload)
+        }
+        "function" => call(payload, columns, log),
+        "cast" => cast(payload, columns, log),
+        "is_null" | "not" => {
+            let _rule = log.rule(LOGIC_RULE);
+            let fields = understood(payload, kind, &["this", "not", "postfix_form"])?;
+            let (sql, ty) = emit(field(fields, "this"))?;
+            let text = match kind {
+                "not" if ty == DuckdbType::Boolean => format!("(NOT {sql})"),
+                "not" => return Err(outside(kind, "NOT needs a boolean".to_owned())),
+                _ if flag(fields, "not") => format!("({sql} IS NOT NULL)"),
+                _ => format!("({sql} IS NULL)"),
+            };
+            Ok((text, DuckdbType::Boolean))
+        }
+        "between" => {
+            let _rule = log.rule(COMPARISON_RULE);
+            let fields = understood(payload, kind, &["this", "low", "high", "not"])?;
+            let (sql, ty) = emit(field(fields, "this"))?;
+            let (low, start) = emit(field(fields, "low"))?;
+            let (high, end) = emit(field(fields, "high"))?;
+            comparable(ty, start)?;
+            comparable(ty, end)?;
+            let not = if flag(fields, "not") { "NOT " } else { "" };
+            Ok((
+                format!("({sql} {not}BETWEEN {low} AND {high})"),
+                DuckdbType::Boolean,
+            ))
+        }
+        _ => {
+            let operator = match kind {
+                "eq" => "=",
+                "neq" => "<>",
+                "lt" => "<",
+                "lte" => "<=",
+                "gt" => ">",
+                "gte" => ">=",
+                "null_safe_eq" | "null_safe_neq" => "<=>",
+                "and" => "AND",
+                "or" => "OR",
+                _ => return Err(refused(kind, format!("no Databricks rule for {kind}"))),
+            };
+            let logic = matches!(kind, "and" | "or");
+            let _rule = log.rule(if logic { LOGIC_RULE } else { COMPARISON_RULE });
+            let fields = understood(payload, kind, &["left", "right"])?;
+            let (left, a) = emit(field(fields, "left"))?;
+            let (right, b) = emit(field(fields, "right"))?;
+            if logic && (a != DuckdbType::Boolean || b != DuckdbType::Boolean) {
+                return Err(outside(
+                    kind,
+                    "logical operands must be booleans".to_owned(),
+                ));
+            }
+            match (a, b) {
+                (DuckdbType::INTEGER, DuckdbType::Double)
+                | (DuckdbType::Double, DuckdbType::INTEGER) => {}
+                (int @ DuckdbType::Signed { .. }, target @ DuckdbType::Decimal { .. })
+                | (target @ DuckdbType::Decimal { .. }, int @ DuckdbType::Signed { .. }) => {
+                    cast_type(int, target)?;
+                }
+                _ => comparable(a, b)?,
+            }
+            let sql = format!("({left} {operator} {right})");
+            let sql = if matches!(kind, "null_safe_neq") {
+                format!("(NOT {sql})")
+            } else {
+                sql
+            };
+            Ok((sql, DuckdbType::Boolean))
+        }
+    }
+}
+
+fn case(
+    payload: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let _rule = log.rule(CONDITIONAL_RULE);
+    let fields = understood(payload, CASE_KIND, &["operand", "whens", "else_"])?;
+    let emit = |node: &Value| expression(node, columns, log);
+    let (mut sql, expected) = match field(fields, "operand") {
+        Value::Null => ("CASE".to_owned(), DuckdbType::Boolean),
+        node => {
+            let (operand, ty) = emit(node)?;
+            (format!("CASE {operand}"), ty)
+        }
+    };
+    let mut ty = DuckdbType::Null;
+    let mut branch = |node: &Value| {
+        let (value, other) = emit(node)?;
+        if ty == DuckdbType::Null {
+            ty = other;
+        }
+        if other != DuckdbType::Null && other != ty {
+            return Err(outside(
+                CASE_KIND,
+                "CASE branches need a shared type".to_owned(),
+            ));
+        }
+        Ok(value)
+    };
+    for pair in list(fields, "whens") {
+        let (test, actual) = emit(&pair[0])?;
+        comparable(expected, actual)?;
+        sql.push_str(&format!(" WHEN {test} THEN {}", branch(&pair[1])?));
+    }
+    let otherwise = field(fields, "else_");
+    if !otherwise.is_null() {
+        sql.push_str(&format!(" ELSE {}", branch(otherwise)?));
+    }
+    Ok((format!("{sql} END"), ty))
+}
+
+fn cast(
+    payload: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let _rule = log.rule(CAST_RULE);
+    let cast = understood(payload, "cast", &["this", "to"])?;
+    let to = field(cast, "to");
+    let target = target_type(to).map_err(|mut failure| {
+        let kind = to
+            .get("data_type")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown");
+        failure.reason = format!("no Databricks conversion for this DuckDB {kind} cast");
+        failure
+    })?;
+    let value = field(cast, "this");
+    if let Some(items) = value.get("array")
+        && matches!(target, DuckdbType::List(_) | DuckdbType::Array { .. })
+    {
+        return array(items, Some(target), columns, log);
+    }
+    if let Some(literal) = value.get("literal") {
+        let fields = understood(literal, "literal", &["literal_type", "value"])?;
+        if field(fields, "literal_type").as_str() == Some("string")
+            && let Some(text) = field(fields, "value").as_str()
+            && let Some(sql) = typed_text(text, target)
+        {
+            return Ok((sql, target));
+        }
+    }
+    let (sql, source) = expression(value, columns, log)?;
+    let spelling = cast_type(source, target)?;
+    Ok((format!("CAST({sql} AS {spelling})"), target))
+}
+
+fn comparable(a: DuckdbType, b: DuckdbType) -> Result<(), Refusal> {
+    if (a == b
+        && !matches!(
+            a,
+            DuckdbType::Interval | DuckdbType::List(_) | DuckdbType::Array { .. }
+        ))
+        || matches!(
+            (a, b),
+            (DuckdbType::Signed { .. }, DuckdbType::Signed { .. })
+        )
+    {
+        return Ok(());
+    }
+    Err(outside(
+        "comparison",
+        format!("no shared comparison type for {a:?} and {b:?}"),
+    ))
+}
+
+pub(super) fn binary_literal(bytes: &[u8]) -> String {
+    let hex = bytes
+        .iter()
+        .map(|byte| format!("{byte:02X}"))
+        .collect::<String>();
+    format!("UNHEX('{hex}')")
+}
+
+pub(super) fn string_literal(text: &str) -> String {
+    if text.contains(['\'', '\\', '$']) {
+        format!("DECODE({}, 'UTF-8')", binary_literal(text.as_bytes()))
+    } else {
+        format!("'{text}'")
+    }
+}
+
+pub(super) fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
+    use DuckdbType::{Blob, Date, Double, Timestamp, TimestampTz};
+    match target {
+        DuckdbType::Time => Some(format!("{}L", time_micros(text)?)),
+        DuckdbType::Interval => Some(interval_sql(interval_text(text)?)),
+        Blob => Some(binary_literal(&blob_text(text)?)),
+        Double => {
+            let value = match text.to_ascii_lowercase().as_str() {
+                "inf" | "+inf" | "infinity" => "Infinity",
+                "-inf" | "-infinity" => "-Infinity",
+                "nan" => "NaN",
+                _ if text.parse::<f64>().is_ok_and(f64::is_finite) => text,
+                _ => return None,
+            };
+            Some(format!("CAST('{value}' AS DOUBLE)"))
+        }
+        Date if text.len() == "YYYY-MM-DD".len()
+            && text.bytes().all(|b| b.is_ascii_digit() || b == b'-') =>
+        {
+            naive_instant(text)?;
+            Some(format!("DATE '{text}'"))
+        }
+        Timestamp => Some(format!(
+            "CAST(TIMESTAMP_MICROS({}) AS TIMESTAMP_NTZ)",
+            naive_instant(text)?
+        )),
+        TimestampTz => Some(format!("TIMESTAMP_MICROS({})", zoned_instant(text)?)),
+        _ => None,
+    }
+}
+
+pub(super) fn cast_type(source: DuckdbType, target: DuckdbType) -> Result<String, Refusal> {
+    use DuckdbType::{Boolean, Decimal, Double, Null, Signed, Varchar};
+    let exact = source == Null
+        || source == target
+        || match (source, target) {
+            (Signed { bits: a }, Signed { bits: b }) => a <= b,
+            (Signed { .. }, Varchar | Double) => true,
+            (DuckdbType::List(from), DuckdbType::List(to)) => matches!(
+                (from.get(), to.get()),
+                (DuckdbType::BIGINT, DuckdbType::INTEGER)
+                    | (DuckdbType::INTEGER, DuckdbType::BIGINT)
+            ),
+            (Signed { bits }, Decimal { precision, scale }) => {
+                precision - scale
+                    >= match bits {
+                        32 => 10,
+                        _ => 19,
+                    }
+            }
+            (
+                Decimal {
+                    precision: p,
+                    scale: s,
+                },
+                Decimal { precision, scale },
+            ) => s <= scale && p - s <= precision - scale,
+            (Decimal { precision, .. }, Double) => precision <= DOUBLE_DECIMAL_DIGITS,
+            _ => false,
+        };
+    match target {
+        Boolean if exact => Ok("BOOLEAN".to_owned()),
+        DuckdbType::Time if exact => Ok("BIGINT".to_owned()),
+        DuckdbType::Interval if exact => Ok("ARRAY<BIGINT>".to_owned()),
+        DuckdbType::List(_) | DuckdbType::Array { .. } if exact => {
+            let ty = element_type(target)?;
+            Ok(format!("ARRAY<{}>", cast_type(ty, ty)?))
+        }
+        DuckdbType::Date if exact => Ok("DATE".to_owned()),
+        DuckdbType::Timestamp if exact => Ok("TIMESTAMP_NTZ".to_owned()),
+        DuckdbType::TimestampTz if exact => Ok("TIMESTAMP".to_owned()),
+        DuckdbType::Blob if exact => Ok("BINARY".to_owned()),
+        Varchar if exact => Ok("STRING".to_owned()),
+        Double if exact => Ok("DOUBLE".to_owned()),
+        DuckdbType::INTEGER if exact => Ok("INT".to_owned()),
+        DuckdbType::BIGINT if exact => Ok("BIGINT".to_owned()),
+        Decimal { precision, scale } if exact => Ok(format!("DECIMAL({precision},{scale})")),
+        _ => Err(outside(
+            "cast",
+            format!("no Databricks cast from {source:?} to {target:?}"),
+        )),
+    }
+}
+
+fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal> {
+    match kind {
+        "null" => return Ok(("NULL".to_owned(), DuckdbType::Null)),
+        "boolean" => {
+            let fields = understood(payload, kind, &["value"])?;
+            return Ok((flag(fields, "value").to_string(), DuckdbType::Boolean));
+        }
+        _ => {}
+    }
+    let negative = matches!(kind, "neg");
+    let payload = if negative {
+        let neg = understood(payload, kind, &["this"])?;
+        &field(neg, "this")["literal"]
+    } else {
+        payload
+    };
+    let fields = understood(payload, "literal", &["literal_type", "value"])?;
+    let text = field(fields, "value").as_str().unwrap_or_default();
+    match field(fields, "literal_type").as_str() {
+        Some(tag @ ("date" | "time" | "timestamp")) if !negative => {
+            let ty = match tag {
+                "date" => DuckdbType::Date,
+                "time" => DuckdbType::Time,
+                _ => DuckdbType::Timestamp,
+            };
+            typed_text(text, ty)
+                .map(|sql| (sql, ty))
+                .ok_or_else(|| outside(kind, format!("unsupported {tag} literal")))
+        }
+        Some("string") if !negative && !text.contains('\0') => {
+            Ok((string_literal(text), DuckdbType::Varchar))
+        }
+        Some("number") => {
+            let value = number(text, negative).map_err(|mut failure| {
+                failure.reason = format!("no exact Databricks conversion for numeric literal `{text}`: expected a signed 64-bit integer or a decimal with at most 29 whole and 9 fractional digits");
+                failure
+            })?;
+            let sql = match (value.constant, value.data_type) {
+                (Some(Constant::Int(n)), DuckdbType::INTEGER) => format!("CAST('{n}' AS INT)"),
+                (Some(Constant::Int(n)), DuckdbType::BIGINT) => format!("CAST('{n}' AS BIGINT)"),
+                (Some(Constant::Decimal(n)), DuckdbType::Decimal { precision, scale }) => format!(
+                    "CAST('{}' AS DECIMAL({precision},{scale}))",
+                    decimal_text(n, scale)
+                ),
+                _ => {
+                    return Err(outside(
+                        kind,
+                        "expected an integer or fixed-point literal".to_owned(),
+                    ));
+                }
+            };
+            Ok((sql, value.data_type))
+        }
+        _ => Err(outside(
+            kind,
+            "unsupported literal or string escape".to_owned(),
+        )),
+    }
+}
+
+fn subscript(
+    payload: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let fields = understood(payload, "subscript", &["this", "index"])?;
+    let (sql, ty) = expression(field(fields, "this"), columns, log)?;
+    if matches!(ty, DuckdbType::List(_))
+        && let Some(slice) = field(fields, "index").get("slice")
+    {
+        return Ok((stepped_slice(&sql, slice, columns, log)?, ty));
+    }
+    let index = expression(field(fields, "index"), columns, log)?;
+    if ty == DuckdbType::Varchar {
+        let _rule = log.rule(TEXT_RULE);
+        return text_index(&sql, &index);
+    }
+    element_at(&sql, element_type(ty)?, &index)
+}

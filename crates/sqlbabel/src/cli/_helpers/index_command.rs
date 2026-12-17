@@ -66,6 +66,7 @@ fn index(arguments: &IndexArguments, project: ProjectChoices) -> Result<Provenan
     let mut corpus: Vec<PathBuf> = Vec::new();
     let conversion = divergence_options(&project.choices);
     let converter = PipelineConverter {
+        duckdb_target: Default::default(),
         options: conversion.clone(),
         python: None,
     };

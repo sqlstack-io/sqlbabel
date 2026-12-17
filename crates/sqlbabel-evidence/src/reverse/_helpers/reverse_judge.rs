@@ -81,7 +81,7 @@ pub(crate) fn reverse_judge(
             key: key.clone(),
             unproven,
         };
-    let stored = match load_result(results, &key) {
+    let mut stored = match load_result(results, &key) {
         Ok(Some(stored)) => stored,
         Ok(None) => return judged(Verdict::Pending, None, false),
         Err(error) => {
@@ -94,6 +94,14 @@ pub(crate) fn reverse_judge(
         SessionCheck::Matches => false,
         SessionCheck::Unproven => true,
     };
+    if stored.metadata.source_dialect == target.dialect()
+        && let Some(rows) = stored.rows.take()
+    {
+        stored.rows = match target.decode_rows(rows) {
+            Ok(decoded) => Some(decoded),
+            Err(reason) => return judged(Verdict::Failed { reason }, None, unproven),
+        };
+    }
     let (verdict, error_check) =
         recorded_verdict((target, policy), case, &stored, (&sql, &provenance));
     judged(verdict, error_check, unproven)
