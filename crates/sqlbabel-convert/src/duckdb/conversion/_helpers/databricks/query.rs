@@ -512,6 +512,12 @@ fn order_and_limit(
             (limit, Value::Null) => {
                 let limit = understood(limit, "limit", &["this", "percent"])?;
                 if flag(limit, "percent") {
+                    if flag(select, "distinct") {
+                        return Err(outside(
+                            "limit",
+                            "percent selection must follow deduplication".to_owned(),
+                        ));
+                    }
                     let percent = row_count(field(limit, "this"))?;
                     if percent as u32 > FULL_SAMPLE_PERCENT
                         || !field(select, "offset").is_null()

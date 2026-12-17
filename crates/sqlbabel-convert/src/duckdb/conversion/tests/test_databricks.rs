@@ -721,6 +721,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no native Databricks result",
         },
         RefuseTestCase {
+            description: "count alone leaves the value column in the implicit pivot groups",
+            query: "WITH t AS (SELECT 1 AS k, 'v' AS g, 3 AS x UNION ALL SELECT 1 AS k, 'v' AS g, 4 AS x) SELECT * FROM (SELECT k,g,x FROM t) PIVOT (count(*) FOR g IN ('v')) ORDER BY k",
+            expected_reason: "implicit grouping key",
+        },
+        RefuseTestCase {
+            description: "percentages count distinct rows after duplicate elimination",
+            query: "WITH t AS (SELECT 1 AS x UNION ALL SELECT 2 AS x UNION ALL SELECT 2 AS x UNION ALL SELECT 2 AS x) SELECT DISTINCT x FROM t ORDER BY x LIMIT 50 PERCENT",
+            expected_reason: "percent selection must follow deduplication",
+        },
+        RefuseTestCase {
             description: "a recursive stride cannot be dropped",
             query: "WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+2 FROM seq WHERE i < 8) SELECT i FROM seq",
             expected_reason: "expected a bounded unit-step counter",

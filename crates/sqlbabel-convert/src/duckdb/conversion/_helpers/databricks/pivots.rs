@@ -209,6 +209,7 @@ fn pivot(
     }
     let mut columns = vec![(key.clone(), *ty)];
     let mut parts = vec![format!("`{key}`")];
+    let mut groups_by_value = field(fields, "group").is_null();
     for item in list(filter, "expressions") {
         let literal = understood(&item["literal"], "literal", &["literal_type", "value"])?;
         let label = field(literal, "value").as_str().ok_or_else(invalid)?;
@@ -244,6 +245,7 @@ fn pivot(
                 if column(&arg["column"], projected)?.0 != *value {
                     return Err(invalid());
                 }
+                groups_by_value = false;
                 let cell = format!("IF({predicate}, `{value}`, NULL)");
                 match op.as_str() {
                     "max" => (format!("MAX({cell})"), *value_ty),
@@ -257,6 +259,12 @@ fn pivot(
             parts.push(format!("{sql} AS `{alias}`"));
             columns.push((alias, result));
         }
+    }
+    if groups_by_value {
+        return Err(outside(
+            "pivot",
+            "an unused value column is an implicit grouping key".to_owned(),
+        ));
     }
     Ok((
         format!(
