@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
     arithmetic, common_factor, double_call, rounding,
 };
+use crate::duckdb::conversion::_helpers::databricks::collections::collection_call;
 use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
@@ -59,6 +60,9 @@ pub(super) fn call(
         .iter()
         .map(|arg| expression(arg, columns, log))
         .collect::<Result<Vec<_>, _>>()?;
+    if let Some(value) = collection_call(&name, &args, raw, log)? {
+        return Ok(value);
+    }
     if let [
         (sql, ty @ (DuckdbType::List(_) | DuckdbType::Array { .. })),
         rest @ ..,

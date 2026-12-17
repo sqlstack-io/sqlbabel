@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
+use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::functions::call;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
@@ -22,7 +23,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
-    DOUBLE_DECIMAL_DIGITS, LITERAL_RULE, LOGIC_RULE, TEMPORAL_RULE, TEXT_RULE,
+    DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, TEMPORAL_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
@@ -78,18 +79,20 @@ pub(super) fn expression(
                 log,
             )
         }
+        "operator" if !matches!(payload["operator"]["var"]["this"].as_str(), Some("^@")) => {
+            let fields = understood(payload, kind, &["this", "operator", "expression"])?;
+            list_operator(
+                field(fields, "operator")["var"]["this"]
+                    .as_str()
+                    .unwrap_or_default(),
+                emit(field(fields, "this"))?,
+                emit(field(fields, "expression"))?,
+                log,
+            )
+        }
         "array_slice" | "operator" | "like" | "glob" => text_operator(kind, payload, columns, log),
         "array" => array(payload, None, columns, log),
-        "subscript" => {
-            let fields = understood(payload, kind, &["this", "index"])?;
-            let (sql, ty) = emit(field(fields, "this"))?;
-            let index = emit(field(fields, "index"))?;
-            if ty == DuckdbType::Varchar {
-                let _rule = log.rule(TEXT_RULE);
-                return text_index(&sql, &index);
-            }
-            element_at(&sql, element_type(ty)?, &index)
-        }
+        "subscript" => subscript(payload, columns, log),
         "interval" => {
             let _rule = log.rule(TEMPORAL_RULE);
             interval(payload)
@@ -126,6 +129,7 @@ pub(super) fn expression(
             }
             let ((a, ty), (b, other)) = (left, right);
             let (symbol, rule) = match (kind, ty) {
+                ("concat", DuckdbType::List(_)) if ty == other => ("||", LIST_RULE),
                 ("concat", DuckdbType::Blob | DuckdbType::Varchar) if ty == other => {
                     ("||", TEXT_RULE)
                 }
@@ -463,4 +467,24 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
             "unsupported literal or string escape".to_owned(),
         )),
     }
+}
+
+fn subscript(
+    payload: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let fields = understood(payload, "subscript", &["this", "index"])?;
+    let (sql, ty) = expression(field(fields, "this"), columns, log)?;
+    if matches!(ty, DuckdbType::List(_))
+        && let Some(slice) = field(fields, "index").get("slice")
+    {
+        return Ok((stepped_slice(&sql, slice, columns, log)?, ty));
+    }
+    let index = expression(field(fields, "index"), columns, log)?;
+    if ty == DuckdbType::Varchar {
+        let _rule = log.rule(TEXT_RULE);
+        return text_index(&sql, &index);
+    }
+    element_at(&sql, element_type(ty)?, &index)
 }

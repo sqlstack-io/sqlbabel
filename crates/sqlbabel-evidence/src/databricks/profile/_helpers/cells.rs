@@ -3,9 +3,10 @@
 use std::sync::Arc;
 
 use arrow::array::{
-    Array, ArrayRef, AsArray, BinaryArray, BooleanArray, NullArray, StringArray,
+    Array, ArrayRef, AsArray, BinaryArray, BooleanArray, ListArray, NullArray, StringArray,
     TimestampMicrosecondArray, TimestampMillisecondArray,
 };
+use arrow::buffer::OffsetBuffer;
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
 use arrow::datatypes::{
     DataType, Field, Schema, TimeUnit, TimestampMicrosecondType, TimestampMillisecondType,
@@ -24,6 +25,50 @@ use crate::databricks::profile::constants::{
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
+
+/// DuckDB returns native lists. In the other direction Databricks arrays still compare as rendered text.
+pub(crate) fn decode_lists(mut result: RecordedResult) -> Result<RecordedResult, String> {
+    for (index, column) in result.columns.iter().enumerate() {
+        let kind = match column.snowflake_type.as_str() {
+            "ARRAY<INT>" => Cells::Cast(DataType::Int32),
+            "ARRAY<BIGINT>" => Cells::Cast(DataType::Int64),
+            "ARRAY<DOUBLE>" => Cells::Cast(DataType::Float64),
+            "ARRAY<BOOLEAN>" => Cells::Boolean,
+            "ARRAY<STRING>" => Cells::Text,
+            _ => continue,
+        };
+        let item = Arc::new(Field::new("item", data_type(&kind), true));
+        let mut fields = result.rows.schema.fields().to_vec();
+        fields[index] = Arc::new(Field::new(&column.name, DataType::List(item.clone()), true));
+        let schema = Arc::new(Schema::new(fields));
+        for batch in &mut result.rows.batches {
+            let mut arrays = batch.columns().to_vec();
+            let texts = arrays[index].as_string::<i32>();
+            let mut offsets = vec![0];
+            let mut items: Vec<Option<String>> = Vec::new();
+            for text in texts.iter() {
+                if let Some(text) = text {
+                    let elements: Vec<Option<String>> =
+                        serde_json::from_str(text).map_err(|error| error.to_string())?;
+                    items.extend(elements);
+                }
+                offsets.push(i32::try_from(items.len()).map_err(|error| error.to_string())?);
+            }
+            let list = ListArray::try_new(
+                item.clone(),
+                OffsetBuffer::new(offsets.into()),
+                decoded(&StringArray::from_iter(items), &kind)?,
+                texts.nulls().cloned(),
+            )
+            .map_err(|error| error.to_string())?;
+            arrays[index] = Arc::new(list);
+            *batch =
+                RecordBatch::try_new(schema.clone(), arrays).map_err(|error| error.to_string())?;
+        }
+        result.rows.schema = schema;
+    }
+    Ok(result)
+}
 
 /// How a Databricks column's cells decode.
 #[derive(Clone, Debug, PartialEq, Eq)]

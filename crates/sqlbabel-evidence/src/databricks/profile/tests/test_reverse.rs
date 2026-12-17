@@ -146,4 +146,30 @@ tags = ["type-combination"]
             test_case.description
         );
     }
+    let array_query = TargetQuery("SELECT ARRAY(42L, NULL, 7L) AS r");
+    write_reverse_pending(
+        &cases,
+        (target, &array_query),
+        (&results, &pending),
+        "v2.0.0",
+    )
+    .expect("array pending");
+    let mut array_line = line;
+    array_line["sql_sha256"] = json!(content_sha256(array_query.0.as_bytes()));
+    array_line["columns"][0]["type_name"] = json!("ARRAY");
+    array_line["columns"][0]["type_text"] = json!("ARRAY<BIGINT>");
+    array_line["rows"] = json!([[r#"["42",null,"7"]"#]]);
+    let journal = root.join("array.jsonl");
+    std::fs::write(&journal, array_line.to_string()).expect("array journal");
+    import_databricks_journal(&[journal], (&pending, &results), "2026.48").expect("array import");
+    for (source, expected) in [
+        ("SELECT [42,NULL,7]::BIGINT[] AS r", "passed"),
+        ("SELECT [42,7,NULL]::BIGINT[] AS r", "failed"),
+        ("SELECT [42,NULL,7]::INTEGER[] AS r", "failed"),
+        ("SELECT '[42,null,7]' AS r", "failed"),
+    ] {
+        cases[0].source_sql = source.to_owned();
+        let verdict = verify(&cases, &array_query).verdict;
+        assert_eq!(json!(verdict)["verdict"], expected, "{source}: {verdict:?}");
+    }
 }

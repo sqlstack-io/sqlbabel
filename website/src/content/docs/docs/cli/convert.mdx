@@ -30,7 +30,11 @@ echo "SELECT bit_count(-1) AS bits, 'a' || CAST(NULL AS VARCHAR) AS label" | sql
 The result counts the 32 bits of the DuckDB integer and keeps `label` null. Use `concat` instead
 of `||` to skip null arguments.
 
-For a list or array, return an element, a count or a membership test. For example,
+Return a list of integers, doubles, strings or booleans as a Databricks array.
+`list_sort([3, NULL, 1]) AS items` returns `[1, 3, NULL]`. A slice includes both ends:
+`[4, 5, 6][1:2] AS part` returns `[4, 5]`. Use a positive integer literal for the stride.
+
+For a membership test, use `list_contains`. For example,
 `CASE WHEN list_contains([1, NULL, 3], 2) THEN 'yes' ELSE 'no' END AS answer` returns `no`.
 The null element does not count as a match. Indexes start at 1. An out-of-range index returns
 null for a list and an empty string for text.

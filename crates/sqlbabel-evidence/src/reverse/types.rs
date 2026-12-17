@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use sqlbabel_compare::comparison::models::RecordedResult;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
 
@@ -20,6 +21,11 @@ pub trait ReverseTarget: EvidenceProfile {
 
     /// The target's versioned prefix for recording keys.
     fn key_format(&self) -> &'static str;
+
+    /// Decode target renderings that DuckDB returns as native values in this direction.
+    fn decode_rows(&self, result: RecordedResult) -> Result<RecordedResult, String> {
+        Ok(result)
+    }
 
     /// The exact SQL recorded. A query-only target cannot run a setup script.
     fn script(&self, setup: &[String], sql: String) -> Option<String> {

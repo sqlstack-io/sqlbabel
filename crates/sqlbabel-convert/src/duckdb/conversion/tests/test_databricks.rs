@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a missing list contributes no elements but an appended null keeps its position",
+            query: "SELECT list_append(NULL::INTEGER[], NULL::INTEGER) AS a",
+            expected_sql: "SELECT CONCAT(COALESCE(CAST(NULL AS ARRAY<INT>), ARRAY()), ARRAY(CAST(NULL AS INT))) AS `a`",
+        },
+        ConvertTestCase {
+            description: "descending order places missing elements last",
+            query: "SELECT list_sort([1,NULL,2], 'DESC') AS a",
+            expected_sql: "SELECT SORT_ARRAY(CAST(ARRAY(CAST('1' AS INT), NULL, CAST('2' AS INT)) AS ARRAY<INT>), FALSE) AS `a`",
+        },
+        ConvertTestCase {
             description: "integer division truncates toward zero and retains the dividend width",
             query: "SELECT -7 // 3 AS n",
             expected_sql: "SELECT CAST((CAST('-7' AS INT) DIV CAST('3' AS INT)) AS INT) AS `n`",
@@ -165,6 +175,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "ORDER BY ALL cannot use Spark's ordering of lists with null elements",
+            query: "SELECT [1, NULL] AS a ORDER BY ALL",
+            expected_reason: "cannot order collections",
+        },
+        RefuseTestCase {
+            description: "a reverse slice cannot use forward clipping",
+            query: "SELECT [1, 2, 3][3:1:-1] AS a",
+            expected_reason: "positive literal stride",
+        },
         RefuseTestCase {
             description: "a varying decimal scale has no single result type",
             query: "SELECT round(1.25, n) AS r FROM (VALUES (1), (2)) t(n)",

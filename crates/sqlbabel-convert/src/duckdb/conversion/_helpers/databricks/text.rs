@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::collections::list_slice;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{binary_literal, expression};
 use crate::duckdb::conversion::_helpers::expressions::patterns::like_pattern;
 use crate::duckdb::conversion::_helpers::support::tree::{field, flag, outside, understood};
@@ -78,12 +79,19 @@ pub(super) fn text_operator(
     let sql = match kind {
         "array_slice" => {
             let fields = understood(payload, kind, &["this", "start", "end"])?;
-            let value = text(field(fields, "this"))?;
+            let (value, ty) = emit(field(fields, "this"))?;
             let bound = |name, default| match field(fields, name) {
                 Value::Null => Ok(default),
                 node => position(&emit(node)?).map(str::to_owned),
             };
             let start = bound("start", "1L".to_owned())?;
+            if matches!(ty, DuckdbType::List(_)) {
+                let end = bound("end", "-1L".to_owned())?;
+                return Ok((list_slice(&value, &start, &end, None), ty));
+            }
+            if ty != DuckdbType::Varchar {
+                return Err(outside(kind, "expected text or a list".to_owned()));
+            }
             let end = bound("end", format!("LENGTH({value})"))?;
             return Ok((slice(&value, &start, &end), DuckdbType::Varchar));
         }

@@ -71,10 +71,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         || columns.iter().any(|(_, ty)| {
             matches!(
                 ty,
-                DuckdbType::Time
-                    | DuckdbType::Interval
-                    | DuckdbType::List(_)
-                    | DuckdbType::Array { .. }
+                DuckdbType::Time | DuckdbType::Interval | DuckdbType::Array { .. }
             )
         })
     {
@@ -112,7 +109,10 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         let mut terms: Vec<String> = Vec::new();
         if !field(order, "all").is_null() {
             let all = understood(field(order, "all"), "order_by", &["desc", "nulls_first"])?;
-            for (alias, _) in &columns {
+            for (alias, ty) in &columns {
+                if matches!(ty, DuckdbType::List(_)) {
+                    return Err(outside("order_by", "cannot order collections".to_owned()));
+                }
                 terms.push(order_term(
                     alias,
                     flag(all, "desc"),
