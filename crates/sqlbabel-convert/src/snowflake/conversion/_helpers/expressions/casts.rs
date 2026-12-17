@@ -270,13 +270,25 @@ pub(crate) fn convert_cast(
             SnowflakeType::TimestampTz { .. } | SnowflakeType::TimestampLtz { .. }
         )
     {
-        return zoned_text(
+        let mut result = zoned_text(
             &operand,
             target.data_type,
             trying,
             (site.context, &construct),
         )
-        .map_err(refuse);
+        .map_err(refuse)?;
+        if !trying
+            && operand_node.get("column").is_some()
+            && matches!(
+                target.data_type,
+                SnowflakeType::TimestampTz { precision: 9 }
+            )
+        {
+            let checked = text_to_zoned(&operand.sql, text_failure(false), log);
+            let wall = text_to_timestamp(&operand.sql, (text_failure(false), false), log);
+            result.literal_clock = Some(format!("CASE WHEN {checked} IS NOT NULL THEN {wall} END"));
+        }
+        return Ok(result);
     }
     if operand.data_type == SnowflakeType::SemiStructured {
         let sql = variant_cast(

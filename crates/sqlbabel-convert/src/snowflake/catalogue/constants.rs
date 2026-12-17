@@ -11,7 +11,7 @@ use sqlbabel_diagnostics::failures::constants::{
     NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE,
     OBJECT_KEY_EXISTS, RANGE_STEP_FAILURES, REGEXP_PARAMETER_FAILURES, STRING_TOO_LONG,
     STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
-    VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
+    UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
@@ -1012,13 +1012,17 @@ pub const RULES: &[RuleSpec] = &[
             "fn:BITXOR",
             "fn:BITNOT",
             "fn:GETBIT",
+            "fn:BITSHIFTLEFT",
             "fn:BITSHIFTRIGHT",
             "fn:BITMAP_BIT_POSITION",
             "fn:BITMAP_BUCKET_NUMBER",
             "fn:BITMAP_ABSOLUTE_POSITION",
         ],
-        conditions: "Integer NUMBERs as signed 128-bit values. BITAND and BITXOR use the wider precision, BITOR one more. Right shifts preserve the sign. Bitmap buckets hold 32,768 positions each, counting from 1 upwards and 0 downwards.",
-        failures: &[],
+        conditions: "BITAND, BITOR and BITXOR round NUMBERs and numeric VARCHAR columns (through NUMBER(18,5)) to signed integers or combine two binary strings, padding the shorter one with zero bytes on the specified side. Unequal lengths without padding raise. Binary shifts take a constant distance. Integer right shifts preserve the sign. Bitmap buckets hold 32,768 positions each, counting from 1 upwards and 0 downwards.",
+        failures: &[FailureMode {
+            kind: ErrorKind::InvalidArgument,
+            snowflake: &[UNEQUAL_BINARY_LENGTHS],
+        }],
     },
     RuleSpec {
         id: BOOL_SCALAR,
@@ -1499,13 +1503,13 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEMPORAL_TEXT_FORMAT,
         constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
-        conditions: "FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME or a TIME cast of a projected explicit clock), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
+        conditions: "Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME or a TIME cast of a projected explicit clock), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
         failures: &[],
     },
     RuleSpec {
         id: CAST_TEXT_TIMESTAMP,
         constructs: &["node:cast", "node:try_cast"],
-        conditions: "A simple CTE may defer a TIMESTAMP_TZ(9) cast of explicit offset literals or a VALUES column of such strings and NULLs to the consuming SELECT, including a table alias and a WHERE filter, preserving local fields without changing stored timestamps. CAST of non-literal VARCHAR to TIMESTAMP_NTZ(p): the text read as rule.to_timestamp reads it without a format, then cast from TIMESTAMP_NTZ(9) to the precision; relies on timestamp_range. TRY_CAST reads it as TRY_TO_TIMESTAMP_NTZ does, NULL where that is NULL.",
+        conditions: "Direct wall-time reads of a VARCHAR cast to TIMESTAMP_TZ(9) validate the offset before reading the local fields. DATE_TRUNC retains the fixed offset of an explicit clock. A simple CTE may defer a TIMESTAMP_TZ(9) cast of explicit offset literals or a VALUES column of such strings and NULLs to the consuming SELECT, including a table alias and a WHERE filter, preserving local fields without changing stored timestamps. CAST of non-literal VARCHAR to TIMESTAMP_NTZ(p): the text read as rule.to_timestamp reads it without a format, then cast from TIMESTAMP_NTZ(9) to the precision; relies on timestamp_range. TRY_CAST reads it as TRY_TO_TIMESTAMP_NTZ does, NULL where that is NULL.",
         failures: &[FailureMode {
             kind: ErrorKind::TimestampText,
             snowflake: &[TIMESTAMP_NOT_RECOGNIZED],
@@ -1859,7 +1863,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:BITXOR_AGG",
             "fn:OBJECT_AGG",
         ],
-        conditions: "ANY_VALUE of any typed value, the group's one value, raising any_value_choice for a group holding different values, a FLOAT's -0 and 0 among them, and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs before combining them. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(DISTINCT a, b, ...) counts distinct rows of values none of which is NULL.",
+        conditions: "ANY_VALUE of any typed value, the group's one value, raising any_value_choice for a group holding different values, a FLOAT's -0 and 0 among them, and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(DISTINCT a, b, ...) counts distinct rows of values none of which is NULL.",
         failures: KEY_EXISTS_FAILURES,
     },
     RuleSpec {
