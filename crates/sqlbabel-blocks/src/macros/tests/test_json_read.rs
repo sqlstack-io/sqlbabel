@@ -126,6 +126,11 @@ fn given_whole_tokens_when_trying_json_then_only_proven_invalid_forms_become_nul
 fn given_unquoted_keys_when_trying_json_then_only_a_single_integer_field_is_normalized() {
     let test_cases = [
         JsonReadTestCase {
+            description: "a bare word as an object key",
+            text: "{status:1}",
+            expected_outcome: Ok(Some(r#"{"status":1}"#)),
+        },
+        JsonReadTestCase {
             description: "a single bare key preserves case and sign",
             text: " { Count_2 : -17 } ",
             expected_outcome: Ok(Some(r#"{"Count_2":-17}"#)),
