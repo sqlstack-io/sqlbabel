@@ -1521,9 +1521,9 @@ fn given_system_typeof_with_its_suffix_removed_when_converting_then_the_static_t
             expected_outcome: Ok("FLOAT[DOUBLE]"),
         },
         BuiltFirstValueTestCase {
-            description: "a FLOAT aggregate still requires its storage suffix to be removed",
+            description: "a covariance has the recorded DOUBLE storage suffix",
             sql: "SELECT SYSTEM$TYPEOF(COVAR_POP(column1,column2)) AS v FROM VALUES (1.25,2.50),(2.50,2.75),(4.10,3.00)".to_owned(),
-            expected_outcome: Err("storage suffix"),
+            expected_outcome: Ok("FLOAT[DOUBLE]"),
         },
         BuiltFirstValueTestCase {
             description: "a computed string of unknown width still refuses",

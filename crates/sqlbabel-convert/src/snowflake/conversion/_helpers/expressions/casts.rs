@@ -134,6 +134,20 @@ pub(crate) fn convert_cast(
         return Ok(Emitted::new(bounded(sql, target, log), target.data_type));
     }
     let trying = matches!(construct.name.as_str(), "try_cast");
+    if !trying
+        && target.max_length.is_none()
+        && matches!(
+            target.data_type,
+            SnowflakeType::Binary | SnowflakeType::Varchar
+        )
+        && let Some(bytes) = super::variants::binary_leaf(operand_node, site)?
+    {
+        let _rule = cast_rule(VARIANT_CAST, log);
+        return Ok(match target.data_type {
+            SnowflakeType::Binary => bytes,
+            _ => Emitted::new(format!("hex({})", bytes.sql), SnowflakeType::Varchar),
+        });
+    }
     if target.data_type == SnowflakeType::Binary {
         return binary_cast(
             convert_expression(operand_node, site)?,

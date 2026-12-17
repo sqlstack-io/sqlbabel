@@ -63,8 +63,34 @@ use crate::snowflake::conversion::constants::{
     ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, DATE_NAME, FUNCTION_KIND,
     OBJECT_KEYS_RULE, OBJECT_PICK_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS,
     SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS, VARCHAR_NAME,
-    VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
+    VARIANT_INSPECT, VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME,
+    VARIANT_TYPED_CHECK,
 };
+
+/// Read a scalar directly, before JSON loses the distinction between bytes and hex text.
+fn wrapped_column<'a>(value: &'a Value, site: Site<'_>) -> Option<&'a Value> {
+    if let Some([column]) = builtin(value, "TO_VARIANT", site) {
+        return Some(column);
+    }
+    let (column, target) = super::structured::plain_cast(value)?;
+    (super::casts::data_type_name(target).as_deref() == Some("VARIANT")).then_some(column)
+}
+
+pub(super) fn binary_leaf(value: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    let Some(column) = wrapped_column(value, site).filter(|node| node.get("column").is_some())
+    else {
+        return Ok(None);
+    };
+    let operand = convert_expression(column, site)?;
+    if operand.data_type != SnowflakeType::Binary {
+        return Ok(None);
+    }
+    let _rule = site.context.log.rule(TO_VARIANT_RULE);
+    site.context
+        .log
+        .typing(sqlbabel_semantics::snowflake::typing::constants::CAST_TARGET);
+    Ok(Some(operand))
+}
 
 /// Inspect a column or binary point before casting it to JSON would erase its Snowflake type.
 pub(crate) fn direct_kind(
@@ -73,6 +99,18 @@ pub(crate) fn direct_kind(
     site: Site<'_>,
 ) -> Result<Option<Emitted>, Refusal> {
     let rule = match name {
+        "TO_JSON" | "TO_VARCHAR" => {
+            let Some(bytes) = binary_leaf(value, site)? else {
+                return Ok(None);
+            };
+            let hex = format!("hex({})", bytes.sql);
+            let (rule, sql) = match name {
+                "TO_JSON" => (VARIANT_INSPECT, format!("CAST(to_json({hex}) AS VARCHAR)")),
+                _ => (VARIANT_TO_VARCHAR, hex),
+            };
+            let _rule = site.context.log.rule(rule);
+            return Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)));
+        }
         "TYPEOF" => VARIANT_TYPE_NAME,
         "AS_DATE" | "AS_BINARY" | "AS_TIME" | "AS_TIMESTAMP_NTZ" => AS_VARIANT_RULE,
         _ if TYPED_CHECKS.contains(&name) => VARIANT_TYPED_CHECK,
@@ -103,13 +141,7 @@ pub(crate) fn direct_kind(
         .map_err(|reason| refused(&construct, &reason))?;
         return Ok(Some(Emitted::new(sql, data_type)));
     }
-    let column = if let Some([column]) = builtin(value, "TO_VARIANT", site) {
-        column
-    } else if let Some((column, target)) = super::structured::plain_cast(value)
-        && super::casts::data_type_name(target).as_deref() == Some("VARIANT")
-    {
-        column
-    } else {
+    let Some(column) = wrapped_column(value, site) else {
         return Ok(None);
     };
     if column.get("column").is_none()

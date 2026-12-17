@@ -7,6 +7,7 @@ use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_moments::exact_float_moments;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -19,8 +20,8 @@ use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 use crate::snowflake::conversion::constants::{
-    COVARIANCE_RULE, FLOAT_SUM_ANY_ORDER, REGR_COUNT, REGRESSION_PAIR, VARIANCE_FLOAT_RULE,
-    VARIANCE_RULE,
+    COVARIANCE_RULE, FLOAT_SUM_ANY_ORDER, REGR_COUNT, REGR_R2, REGRESSION_PAIR,
+    VARIANCE_FLOAT_RULE, VARIANCE_RULE,
 };
 
 /// Variances and standard deviations: the name, whether over the population, and whether a root.
@@ -43,10 +44,16 @@ const VARIANCE_SCALES: (u8, u8) = (6, 12);
 const SQUARED_PARAMETER: &str = "__sqlbabel_squared";
 /// The type name statistics cast NUMBER and text arguments to.
 const FLOAT_TYPE_NAME: &str = "FLOAT";
+const CORRELATION_RANGE: &str = "correlation_range";
+/// At most 2^26 quarter units keeps every product of sums within 2^52 units.
+const MAX_QUARTER_TOTAL: u32 = 1 << 26;
 
 /// Regression aggregates accept only whole groups or unordered partitions.
 pub(crate) fn is_regression(name: &str) -> bool {
-    matches!(name, REGR_COUNT | "REGR_AVGX" | "REGR_AVGY")
+    matches!(
+        name,
+        REGR_COUNT | "REGR_AVGX" | "REGR_AVGY" | "CORR" | REGR_R2
+    )
 }
 
 /// Whether `name` is a statistical aggregate converted here.
@@ -125,6 +132,15 @@ pub(crate) fn statistic(
         }
         (_, _, [y, x]) if is_regression(name) && !distinct && numeric(x) && numeric(y) => {
             let _rule = context.log.rule(REGRESSION_PAIR);
+            if matches!(name, "CORR" | REGR_R2) {
+                diverge(context, CORRELATION_RANGE, construct)?;
+                let x = as_float(x, (construct, context))?;
+                let y = as_float(y, (construct, context))?;
+                return Ok(Emitted::new(
+                    correlation(&x, &y, over, name == REGR_R2),
+                    SnowflakeType::Float,
+                ));
+            }
             diverge(context, FLOAT_SUM_ORDER, construct)?;
             let (value, partner) = match name {
                 "REGR_AVGX" => (x, y),
@@ -368,6 +384,42 @@ fn float_covariance(
         sum(&y),
         degrees(&values, shape)
     ))
+}
+
+/// Complete pairs only. Snowflake squares the rounded correlation for REGR_R2.
+fn correlation(x: &str, y: &str, over: &str, squared: bool) -> String {
+    let pair = format!("({x}) IS NOT NULL AND ({y}) IS NOT NULL");
+    let aggregate =
+        |name: &str, value: &str| format!("{name}(CASE WHEN {pair} THEN {value} END){over}");
+    let n = aggregate("count", "1");
+    let exact = |v: &str| {
+        let units = format!("(4 * ({v}))");
+        let grid = aggregate("bool_and", &format!("{units} = trunc({units})"));
+        let bound = aggregate("max", &format!("abs({units})"));
+        format!("({grid} AND {bound} * {n} <= {MAX_QUARTER_TOTAL})")
+    };
+    let moment = |a: &str, b: &str| {
+        let products = aggregate("sum", &format!("({a}) * ({b})"));
+        let left = aggregate("sum", a);
+        let right = aggregate("sum", b);
+        format!("({n} * {products} - {left} * {right})")
+    };
+    let xx = moment(x, x);
+    let yy = moment(y, y);
+    let xy = moment(x, y);
+    let corr = format!("({xy} / sqrt({xx} * {yy}))");
+    let (constant_y, result) = if squared {
+        ("1.0", format!("({corr} * {corr})"))
+    } else {
+        ("NULL", corr)
+    };
+    let error = raised(&format!("{CORRELATION_RANGE}: inexact pair moments"));
+    format!(
+        "(CASE WHEN {n} < 2 THEN NULL WHEN NOT ({} AND {}) THEN {error} \
+         WHEN {xx} = 0 THEN NULL WHEN {yy} = 0 THEN {constant_y} ELSE {result} END)",
+        exact(x),
+        exact(y)
+    )
 }
 
 /// The divisor's degrees of freedom: n for a population, n − 1 for a sample.

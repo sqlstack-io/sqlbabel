@@ -366,6 +366,14 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 - **Fine when:** Every order of addition gives the exact total.
 - **Wrong when:** Any other FLOAT values.
 
+#### `correlation_range`
+
+**CORR and REGR_R2 can raise an error for large or fractional values.** Allowed by default.
+
+- **What differs:** DuckDB rejects inputs that could lose precision when it sums products. Both functions skip pairs with a NULL on either side.
+- **Fine when:** Fewer than two pairs remain, or every coordinate is a multiple of 0.25 and the largest absolute coordinate times the remaining pair count is at most 16,777,216.
+- **Wrong when:** Other inputs raise an error where Snowflake can return a value.
+
 #### `extreme_key_ties`
 
 **MAX_BY and MIN_BY raise an error when tied rows differ.** Allowed by default.

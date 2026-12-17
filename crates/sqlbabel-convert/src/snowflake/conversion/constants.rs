@@ -861,8 +861,11 @@ pub(crate) const REGRESSION_CONSTRUCTS: &[&str] = &[
     "fn:REGR_COUNT",
     "fn:REGR_AVGX",
     "fn:REGR_AVGY",
+    "fn:CORR",
+    "fn:REGR_R2",
 ];
 pub(crate) const REGR_COUNT: &str = "REGR_COUNT";
+pub(crate) const REGR_R2: &str = "REGR_R2";
 /// ADD_MONTHS of a DATE or timestamp: DATEADD of the rounded months, a month's last day kept.
 pub const ADD_MONTHS_RULE: &str = "rule.add_months";
 /// MONTHS_BETWEEN of DATEs and naive timestamps.

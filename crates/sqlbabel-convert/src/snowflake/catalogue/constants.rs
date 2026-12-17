@@ -507,7 +507,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: REGRESSION_PAIR,
         constructs: REGRESSION_CONSTRUCTS,
-        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), or compute their coordinate means as FLOAT using order-independent sums under float_sum_order. No DISTINCT.",
+        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), compute coordinate means using order-independent sums under float_sum_order, or compute CORR and its square REGR_R2 with exact pair moments under correlation_range. No DISTINCT.",
         failures: &[],
     },
     RuleSpec {
@@ -661,7 +661,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SYSTEM_TYPE_NAME,
         constructs: &["fn:SYSTEM$TYPEOF"],
-        conditions: "SYSTEM$TYPEOF(x) includes [LOB] for known VARCHAR declarations and nonempty ASCII literals and [DOUBLE] for nonaggregate FLOAT expressions. Other types convert only where REGEXP_REPLACE(..., '\\\\[.*\\\\]$', '') removes the storage suffix Snowflake's plan decides, around the call or around a column of its text: until then the text passes only through projections, CTE and FROM subquery columns, UNION ALL branches and, as a SELECT's sole output, its own ORDER BY key, and refuses anywhere else that reads it. x's Snowflake type as text, NUMBER(p,s), FLOAT, BOOLEAN, DATE, TIME(p), TIMESTAMP_NTZ(p), TIMESTAMP_LTZ(p), TIMESTAMP_TZ(p) or NULL, as recorded; x is typed, not evaluated, so a cast whose conversion is unproven is typed as its target. Text without a known width or default declaration and semi-structured types refuse, as their length and kind are not tracked; so do DATEADD of a timestamp below nanoseconds, which Snowflake was recorded widening to TIMESTAMP_NTZ(9), and a BOOLEAN predicate other than ILIKE with a NULL operand, which it was recorded typing NULL for ILIKE.",
+        conditions: "SYSTEM$TYPEOF(x) includes [LOB] for NULL, known VARCHAR declarations, nonempty ASCII literals and their concatenation, [DOUBLE] for nonaggregate FLOAT expressions and FLOAT statistics, and [SB16] for NUMBER(38,s) variances. Other types convert only where REGEXP_REPLACE(..., '\\\\[.*\\\\]$', '') removes the storage suffix Snowflake's plan decides, around the call or around a column of its text: until then the text passes only through projections, CTE and FROM subquery columns, UNION ALL branches and, as a SELECT's sole output, its own ORDER BY key, and refuses anywhere else that reads it. x's Snowflake type as text, NUMBER(p,s), FLOAT, BOOLEAN, DATE, TIME(p), TIMESTAMP_NTZ(p), TIMESTAMP_LTZ(p), TIMESTAMP_TZ(p) or NULL, as recorded; x is typed, not evaluated, so a cast whose conversion is unproven is typed as its target. Text without a known width or default declaration and semi-structured types refuse, as their length and kind are not tracked; so do DATEADD of a timestamp below nanoseconds, which Snowflake was recorded widening to TIMESTAMP_NTZ(9), and a BOOLEAN predicate other than ILIKE with a NULL operand, which it was recorded typing NULL for ILIKE.",
         failures: &[],
     },
     RuleSpec {
@@ -783,7 +783,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TO_VARIANT_RULE,
         constructs: &["fn:TO_VARIANT", "fn:AS_TIMESTAMP_TZ", "node:cast"],
-        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,s) with scale below 38, stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. An explicit offset projected once from literal text or VALUES can pass directly through TO_VARIANT to AS_TIMESTAMP_TZ, TYPEOF or a TIMESTAMP_TZ(9) cast without storing JSON. Binary point readers can pass directly to TYPEOF through VARIANT. Other types are refused.",
+        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,s) with scale below 38, stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. An explicit offset projected once from literal text or VALUES can pass directly through TO_VARIANT to AS_TIMESTAMP_TZ, TYPEOF or a TIMESTAMP_TZ(9) cast without storing JSON. Binary point readers can pass directly to TYPEOF through VARIANT. A BINARY column wrapped in VARIANT reads back as bytes, uppercase hex text or a JSON string of that text. Other types are refused.",
         failures: &[],
     },
     RuleSpec {

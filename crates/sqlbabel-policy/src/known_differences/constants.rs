@@ -434,6 +434,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "correlation_range",
+        title: "CORR and REGR_R2 require exact pair moments",
+        differs: "DuckDB raises an error when rounding the sums could change the correlation.",
+        details: None,
+        fine_when: "There are fewer than two complete pairs, or both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216.",
+        wrong_when: "Other complete pairs raise an error where Snowflake can return a value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "extreme_key_ties",
         title: "MAX_BY and MIN_BY raise an error when tied rows differ",
         differs: "MAX_BY and MIN_BY pick one row among rows tied on the key, and which one \

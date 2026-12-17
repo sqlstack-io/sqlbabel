@@ -16,6 +16,7 @@ use sqlbabel_diagnostics::failures::constants::{INVALID_PARAMETER_VALUE, STRING_
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::named_aggregates::is_named_aggregate;
@@ -33,13 +34,14 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    AGGREGATE_NODE_KINDS, COMPUTED_SUBSTR_LENGTH, FUNCTION_KIND, ILIKE_FOLDING, INFIX_NEGATION,
-    LENGTH_TYPE, LIKE, LIKE_WILDCARDS, NEGATED_FACET, NO_QUANTIFIER, NULL_KIND, POSIX_SPACE_CLASS,
-    QUANTIFIER_FACET, REGEXP, REGEXP_COLUMN_PATTERN, REGEXP_CONTROL_ESCAPES, REGEXP_COUNT_TYPE,
-    REGEXP_COUNTING, REGEXP_EXTRACTING_FUNCTIONS, REGEXP_LIKE_NAME, REGEXP_PARAMETERS,
-    REGEXP_POSIX_SPACE, REGEXP_REPLACE_NAME, REGEXP_SHORTHANDS, STORAGE_SUFFIX_PATTERN,
-    SYSTEM_TYPE_NAME, SYSTEM_TYPEOF_NAME, TEXT_PAD, TEXT_POSITION, TEXT_POSITION_LIMIT,
-    TEXT_REPLACE, TEXT_TRANSLATE, TUPLE_KIND, UNAGGREGATING_KINDS, WIDENING_DATE_ADDS,
+    AGGREGATE_CALL_KIND, AGGREGATE_NODE_KINDS, COMPUTED_SUBSTR_LENGTH, FUNCTION_KIND,
+    ILIKE_FOLDING, INFIX_NEGATION, LENGTH_TYPE, LIKE, LIKE_WILDCARDS, NEGATED_FACET, NO_QUANTIFIER,
+    NULL_KIND, POSIX_SPACE_CLASS, QUANTIFIER_FACET, REGEXP, REGEXP_COLUMN_PATTERN,
+    REGEXP_CONTROL_ESCAPES, REGEXP_COUNT_TYPE, REGEXP_COUNTING, REGEXP_EXTRACTING_FUNCTIONS,
+    REGEXP_LIKE_NAME, REGEXP_PARAMETERS, REGEXP_POSIX_SPACE, REGEXP_REPLACE_NAME,
+    REGEXP_SHORTHANDS, STORAGE_SUFFIX_PATTERN, SYSTEM_TYPE_NAME, SYSTEM_TYPEOF_NAME, TEXT_PAD,
+    TEXT_POSITION, TEXT_POSITION_LIMIT, TEXT_REPLACE, TEXT_TRANSLATE, TUPLE_KIND,
+    UNAGGREGATING_KINDS, WIDENING_DATE_ADDS,
 };
 
 /// The quantifier LIKE ANY is written with.
@@ -1531,9 +1533,16 @@ pub(crate) fn type_name(
         }
         _ => data_type.to_string(),
     };
+    let statistic = node_kind(operand).is_some_and(|(kind, payload)| {
+        matches!(kind, FUNCTION_KIND | AGGREGATE_CALL_KIND) && is_statistic(&call_name(payload))
+    });
     let suffix = match data_type {
-        SnowflakeType::Varchar => Some("[LOB]"),
-        SnowflakeType::Float if !aggregated => Some("[DOUBLE]"),
+        SnowflakeType::Varchar | SnowflakeType::Null => Some("[LOB]"),
+        SnowflakeType::Float if !aggregated || statistic => Some("[DOUBLE]"),
+        SnowflakeType::Number {
+            precision: MAX_PRECISION,
+            ..
+        } if statistic => Some("[SB16]"),
         _ => None,
     };
     if !strip_suffix && let Some(suffix) = suffix {
