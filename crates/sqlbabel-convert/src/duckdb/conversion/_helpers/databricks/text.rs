@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     binary_literal, column, expression, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::patterns::like_pattern;
 use crate::duckdb::conversion::_helpers::support::tree::{field, flag, outside, understood};
@@ -17,7 +18,7 @@ use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 type Scalar = (String, DuckdbType);
 
-fn literal(node: &Value) -> Result<&str, Refusal> {
+pub(super) fn literal(node: &Value) -> Result<&str, Refusal> {
     node["literal"]["value"]
         .as_str()
         .filter(|_| matches!(node["literal"]["literal_type"].as_str(), Some("string")))
@@ -99,6 +100,22 @@ pub(super) fn text_operator(
         Ok(value)
     };
     let sql = match kind {
+        "similar_to" => {
+            let fields = understood(payload, kind, &["this", "pattern", "not", "escape"])?;
+            if !field(fields, "escape").is_null() {
+                return Err(outside(kind, "unsupported pattern escape".to_owned()));
+            }
+            let args = [
+                field(fields, "this").clone(),
+                field(fields, "pattern").clone(),
+            ];
+            let (matched, _) = regex_call("regexp_full_match", &args, input, log)?;
+            if flag(fields, "not") {
+                format!("(NOT {matched})")
+            } else {
+                matched
+            }
+        }
         "array_slice" => {
             let fields = understood(payload, kind, &["this", "start", "end"])?;
             let (value, ty) = emit(field(fields, "this"))?;
@@ -232,12 +249,13 @@ fn path_part(name: &str, text: &str, args: &[Value]) -> Result<String, Refusal> 
         [mode] => match literal(mode)? {
             "both_slash" => r"/\\",
             "backslash" => r"\\",
-            "slash" => "/",
+            "slash" | "forward_slash" => "/",
             _ => return Err(outside(name, "unsupported path separator".to_owned())),
         },
         _ => return Err(outside(name, "expected one path separator".to_owned())),
     };
     Ok(match name {
+        "parse_path" => format!("REGEXP_EXTRACT_ALL({text}, r'^[{separator}]|[^{separator}]+', 0)"),
         "parse_dirname" => format!(
             "REGEXP_EXTRACT({text}, r'^([{separator}]|[^{separator}]+(?=[{separator}]))', 0)"
         ),
@@ -255,14 +273,81 @@ fn path_part(name: &str, text: &str, args: &[Value]) -> Result<String, Refusal> 
     })
 }
 
+/// Each code point forms its own grapheme and lowercasing preserves length.
+fn simple_text(node: &Value, input: &DatabricksInput) -> Result<bool, Refusal> {
+    let simple = |s: &str| {
+        !s.contains("\r\n")
+            && s.chars()
+                .all(|c| matches!(c, '\0'..='\u{ff}' | '\u{1f600}'..='\u{1f64f}'))
+    };
+    if let Some(col) = node.get("column") {
+        let (key, _) = column(col, &input.columns)?;
+        Ok(input
+            .text_values
+            .iter()
+            .find(|(k, _)| *k == key)
+            .is_some_and(|(_, values)| values.iter().all(|v| simple(v))))
+    } else {
+        Ok(literal(node).is_ok_and(simple))
+    }
+}
+
 pub(super) fn text_call(
     name: &str,
-    text: &str,
-    (args, raw): (&[Scalar], &[Value]),
+    (text, args, nodes): (&str, &[Scalar], &[Value]),
+    input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<Option<Scalar>, Refusal> {
     use DuckdbType::{Boolean, Varchar};
+    let raw = &nodes[1..];
+    let name = match name {
+        "reverse" | "length_grapheme" | "left_grapheme" | "right_grapheme"
+        | "substring_grapheme"
+            if simple_text(&nodes[0], input)? =>
+        {
+            name.trim_end_matches("_grapheme")
+        }
+        "reverse" => return Ok(None),
+        _ => name,
+    };
     let result = match (name, args) {
+        ("reverse", []) => (format!("REVERSE({text})"), Varchar),
+        ("length", []) => (
+            format!("CAST(LENGTH({text}) AS BIGINT)"),
+            DuckdbType::BIGINT,
+        ),
+        ("parse_path", _) => (path_part(name, text, raw)?, DuckdbType::list_of(Varchar)),
+        ("split" | "str_split" | "string_split" | "string_to_array", [(_, Varchar)]) => {
+            let delimiter = literal(&raw[0])?;
+            let pattern = if delimiter.is_empty() {
+                "''".to_owned()
+            } else {
+                string_literal(&format!(r"\Q{}\E", delimiter.replace(r"\E", r"\E\\E\Q")))
+            };
+            (
+                format!("SPLIT({text}, {pattern}, -1)"),
+                DuckdbType::list_of(Varchar),
+            )
+        }
+        ("ilike_escape" | "not_ilike_escape", [(_, Varchar), (_, Varchar)])
+            if simple_text(&nodes[0], input)? && literal(&raw[0])?.is_ascii() =>
+        {
+            let pattern = escaped(&raw[0], &raw[1])?;
+            let not = if name.starts_with("not_") { "NOT " } else { "" };
+            (
+                format!("(LOWER({text}) {not}LIKE LOWER({pattern}))"),
+                Boolean,
+            )
+        }
+        ("regexp_escape", []) => {
+            let pattern = string_literal(r"([^0-9A-Za-z_\x80-\x{10FFFF}\x00])");
+            let replacement = string_literal(r"\\$1");
+            let nul = string_literal(r"\x00");
+            (
+                format!("REPLACE(REGEXP_REPLACE({text}, {pattern}, {replacement}), CHR(0), {nul})"),
+                Varchar,
+            )
+        }
         ("parse_dirname" | "parse_dirpath" | "parse_filename", _) => {
             (path_part(name, text, raw)?, Varchar)
         }

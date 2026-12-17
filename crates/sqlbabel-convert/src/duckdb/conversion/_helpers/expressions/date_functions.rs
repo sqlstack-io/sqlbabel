@@ -1357,6 +1357,16 @@ fn runtime_bucket(
 
 /// The literal `text` parses to under a format naming a full date: a DATETIME or TIMESTAMP literal, or `Some(None)` where its fields fit the format but no calendar day; `None` for text of any other shape or another format.
 fn literal_parse(text: &str, format: &str) -> Option<Option<String>> {
+    let kind = if format.contains("%z") {
+        "TIMESTAMP"
+    } else {
+        "DATETIME"
+    };
+    Some(parsed_stamp(text, format)?.map(|stamp| format!("{kind} '{stamp}'")))
+}
+
+/// Read a complete fixed-width calendar format, retaining an explicit offset.
+pub(crate) fn parsed_stamp(text: &str, format: &str) -> Option<Option<String>> {
     if !["%Y", "%m", "%d"]
         .iter()
         .all(|field| format.contains(field))
@@ -1428,7 +1438,7 @@ fn literal_parse(text: &str, format: &str) -> Option<Option<String>> {
     }
     let stamp = format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}");
     Some(Some(match offset {
-        Some(offset) => format!("TIMESTAMP '{stamp}{offset}'"),
-        None => format!("DATETIME '{stamp}'"),
+        Some(offset) => format!("{stamp}{offset}"),
+        None => stamp,
     }))
 }

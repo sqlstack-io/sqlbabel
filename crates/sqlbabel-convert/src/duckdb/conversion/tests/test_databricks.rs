@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a last-bit difference in an exponential cannot flip a comparison",
+            query: "WITH t AS (SELECT 1 AS x, '2.718281828459045'::DOUBLE AS y) SELECT exp(x) = y AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x`, CAST('2.718281828459045' AS DOUBLE) AS `y`) SELECT (IF(`x` IS NULL OR (EXP(CAST(`x` AS DOUBLE))) = CASE WHEN CAST(`x` AS DOUBLE) = CAST('1.0' AS DOUBLE) THEN CAST('2.718281828459045' AS DOUBLE) END, EXP(CAST(`x` AS DOUBLE)), RAISE_ERROR('Math result differs from DuckDB')) = `y`) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a small integer sum still needs the wide result type",
+            query: "WITH t AS (SELECT 1 AS x UNION ALL SELECT 2 AS x) SELECT sum(x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x` UNION ALL SELECT CAST('2' AS INT) AS `x`) SELECT CAST(SUM(`x`) AS DECIMAL(38,0)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the position from posexplode starts at zero",
             query: "SELECT * FROM unnest([7]) WITH ORDINALITY",
             expected_sql: "SELECT * FROM (SELECT col AS `unnest`, pos + 1L AS `ordinality` FROM POSEXPLODE(CAST(ARRAY(CAST('7' AS INT)) AS ARRAY<INT>)))",
@@ -110,6 +120,66 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "strip null fields recursively without shifting array elements",
             query: r#"WITH t AS (SELECT '{"k":[null,{"z":null,"a":2}]}'::JSON AS j) SELECT json_strip_nulls(j) AS r FROM t"#,
             expected_sql: r#"WITH `t` AS (SELECT '{"k":[null,{"z":null,"a":2}]}' AS `j`) SELECT CASE `j` WHEN '{"k":[null,{"z":null,"a":2}]}' THEN '{"k":[null,{"a":2}]}' ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
+            description: "overflow does not make leading zeros or an empty fraction valid JSON",
+            query: "WITH t AS (SELECT '01e999' AS j UNION ALL SELECT '[00.1e999]' AS j UNION ALL SELECT '1.e999' AS j UNION ALL SELECT '-1.0e+999' AS j) SELECT json_valid(j) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '01e999' AS `j` UNION ALL SELECT '[00.1e999]' AS `j` UNION ALL SELECT '1.e999' AS `j` UNION ALL SELECT '-1.0e+999' AS `j`) SELECT CASE `j` WHEN '01e999' THEN false WHEN '[00.1e999]' THEN false WHEN '1.e999' THEN false WHEN '-1.0e+999' THEN true ELSE CAST(NULL AS BOOLEAN) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "deep merge ignores a JSON null patch but propagates SQL null",
+            query: r#"WITH t AS (SELECT '{"v":2}'::JSON AS j, 'null'::JSON AS p) SELECT json_deep_merge(j, p) AS r FROM t"#,
+            expected_sql: r#"WITH `t` AS (SELECT '{"v":2}' AS `j`, 'null' AS `p`) SELECT CASE `p` WHEN 'null' THEN CASE `j` WHEN '{"v":2}' THEN '{"v":2}' ELSE 'null' END ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
+            description: "an explicit signed length cast checks overflow after computing the unsigned value",
+            query: "WITH t AS (SELECT '[1,2]'::JSON AS j) SELECT json_array_length(j)::BIGINT AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '[1,2]' AS `j`) SELECT CAST(CASE `j` WHEN '[1,2]' THEN 2 ELSE CAST(NULL AS DECIMAL(20,0)) END AS BIGINT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a shifted bucket floors a negative instant to the previous boundary",
+            query: "WITH t AS (SELECT '1969-12-31 23:59:59.5'::TIMESTAMP AS x) SELECT time_bucket(INTERVAL 15 MINUTE,x,INTERVAL 5 MINUTE) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMP_MICROS(-500000) AS TIMESTAMP_NTZ) AS `x`) SELECT CAST(TIMESTAMP_MICROS(UNIX_MICROS(CAST(`x` AS TIMESTAMP)) - PMOD(UNIX_MICROS(CAST(`x` AS TIMESTAMP)) - 300000000L, 900000000L)) AS TIMESTAMP_NTZ) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an instant becomes a local wall clock without a zone",
+            query: "WITH t AS (SELECT '1970-01-01 00:00:00+00'::TIMESTAMPTZ AS x) SELECT x AT TIME ZONE 'Asia/Kolkata' AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT TIMESTAMP_MICROS(0) AS `x`) SELECT CAST(FROM_UTC_TIMESTAMP(`x`, 'Asia/Kolkata') AS TIMESTAMP_NTZ) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the offset is subtracted before the timestamp reaches the epoch",
+            query: "SELECT strptime('1970-01-01 00:00:00+0130', '%Y-%m-%d %H:%M:%S%z') AS r",
+            expected_sql: "SELECT TIMESTAMP_MICROS(-5400000000) AS `r`",
+        },
+        ConvertTestCase {
+            description: "invalid calendar days yield a typed null in try_strptime",
+            query: "SELECT try_strptime('1900-02-29', '%Y-%m-%d') AS r",
+            expected_sql: "SELECT CAST(NULL AS TIMESTAMP_NTZ) AS `r`",
+        },
+        ConvertTestCase {
+            description: "named captures retain source order",
+            query: "SELECT regexp_extract('ab', '(a)(b)', ['z','a']) AS r",
+            expected_sql: "SELECT IF('ab' IS NULL, NULL, NAMED_STRUCT('z', REGEXP_EXTRACT('ab', '(a)(b)', 1), 'a', REGEXP_EXTRACT('ab', '(a)(b)', 2))) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a literal dot is not a wildcard in string_split",
+            query: "SELECT string_split('x.y.', '.') AS r",
+            expected_sql: "SELECT SPLIT('x.y.', DECODE(UNHEX('5C512E5C45'), 'UTF-8'), -1) AS `r`",
+        },
+        ConvertTestCase {
+            description: "calendar fields include Gregorian leap days",
+            query: "WITH t AS (SELECT 2000 AS y, 2 AS m, 29 AS d) SELECT make_date(y,m,d) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('2000' AS INT) AS `y`, CAST('2' AS INT) AS `m`, CAST('29' AS INT) AS `d`) SELECT MAKE_DATE(CAST(`y` AS INT), CAST(`m` AS INT), CAST(`d` AS INT)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "default extraction returns the entire match even with captures",
+            query: "SELECT regexp_extract('x12', 'x([0-9]+)') AS r",
+            expected_sql: "SELECT REGEXP_EXTRACT('x12', 'x([0-9]+)', 0) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a split preserves the trailing empty element",
+            query: "SELECT regexp_split_to_array(',a,', ',') AS r",
+            expected_sql: "SELECT SPLIT(',a,', ',', -1) AS `r`",
         },
         ConvertTestCase {
             description: "a validated integer list can use the target array decoder",
@@ -295,6 +365,41 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "rounding a discrete rank up can select the next row",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2 AS i) SELECT quantile_disc(i,0.28) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
+            description: "each discrete rank in a list must be exact",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2 AS i) SELECT quantile(i,[0.25,0.56]) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
+            description: "descending percentiles have the same rank precision requirement",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2 AS i) SELECT percentile_disc(0.28) WITHIN GROUP (ORDER BY i DESC) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
+            description: "regression counts return unsigned integers rather than BIGINT",
+            query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments to regr_count",
+        },
+        RefuseTestCase {
+            description: "a reservoir smaller than the group can sample different rows",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2 AS i) SELECT reservoir_quantile(i,0.5,1) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
+            description: "exact integer weights and values can have an inexact product",
+            query: "WITH t AS (SELECT 1 AS i, 9007199254740991::BIGINT AS y, 3::BIGINT AS x) SELECT weighted_avg(y,x) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
+            description: "one invalid fraction invalidates the entire output array",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2 AS i) SELECT quantile(i,[0.25,1.5]) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
         RefuseTestCase {
             description: "a small average can conceal a lost unit before cancellation",
             query: "WITH t AS (SELECT 1 AS i, 9007199254740992::BIGINT AS v UNION ALL SELECT 2 AS i, 1::BIGINT AS v UNION ALL SELECT 3 AS i, CAST(-9007199254740992 AS BIGINT) AS v) SELECT avg(v) AS r FROM t",
@@ -504,6 +609,66 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a wildcard can return multiple values",
             query: "WITH t AS (SELECT '{}'::JSON AS j) SELECT json_extract(j, '$.*') AS r FROM t",
             expected_reason: "supported constant path",
+        },
+        RefuseTestCase {
+            description: "duplicate merge keys require a separate ordering rule",
+            query: r#"WITH t AS (SELECT '{"v":1,"v":2}'::JSON AS j, '{}'::JSON AS p) SELECT json_merge_patch(j, p) AS r FROM t"#,
+            expected_reason: "supported constant path",
+        },
+        RefuseTestCase {
+            description: "a bucket must not turn infinity into a NULL",
+            query: "WITH t AS (SELECT 'infinity'::DATE AS d) SELECT time_bucket(INTERVAL 1 MONTH, d) AS r FROM t",
+            expected_reason: "cannot represent an infinite date",
+        },
+        RefuseTestCase {
+            description: "EST5EDT lacked New York summer time in 1965",
+            query: "WITH t AS (SELECT '1965-07-01 00:00:00'::TIMESTAMP AS x) SELECT timezone('EST5EDT',x) AS r FROM t",
+            expected_reason: "expected a supported zone",
+        },
+        RefuseTestCase {
+            description: "a historical instant cannot use a modern alias supplied by a column",
+            query: "WITH t AS (SELECT 'est5edt' AS z, '1960-07-01 00:00:00+00'::TIMESTAMPTZ AS x) SELECT timezone(z,x) AS r FROM t",
+            expected_reason: "expected a supported zone",
+        },
+        RefuseTestCase {
+            description: "unknown zones must not silently select UTC",
+            query: "WITH t AS (SELECT '1970-01-01 00:00:00'::TIMESTAMP AS x) SELECT timezone('Not/AZone',x) AS r FROM t",
+            expected_reason: "expected a supported zone",
+        },
+        RefuseTestCase {
+            description: "strptime rejects invalid arguments differently from a timestamp cast",
+            query: "SELECT strptime('', '%Y-%m-%d') AS r",
+            expected_reason: "expected a known timestamp",
+        },
+        RefuseTestCase {
+            description: "an unproven pattern cannot be treated as a Java expression",
+            query: "WITH t AS (SELECT 'a' AS p) SELECT regexp_matches('abc',p) AS r FROM t",
+            expected_reason: "expected a constant string",
+        },
+        RefuseTestCase {
+            description: "a repeated wall clock hour has two possible instants",
+            query: "WITH t AS (SELECT 2024 AS y, 11 AS m, 3 AS d, 1 AS h, 30 AS i, 0 AS s) SELECT make_timestamptz(y,m,d,h,i,s,'America/New_York') AS r FROM t",
+            expected_reason: "in-range calendar fields",
+        },
+        RefuseTestCase {
+            description: "array length is unsigned even when a short array fits in BIGINT",
+            query: "WITH t AS (SELECT '[1]'::JSON AS j) SELECT json_array_length(j) AS r FROM t",
+            expected_reason: "unsigned BIGINT",
+        },
+        RefuseTestCase {
+            description: "a century divisible by 100 but not 400 has no leap day",
+            query: "WITH t AS (SELECT 1900 AS y, 2 AS m, 29 AS d) SELECT make_date(y,m,d) AS r FROM t",
+            expected_reason: "in-range calendar fields",
+        },
+        RefuseTestCase {
+            description: "case-insensitive matching would miss the Kelvin sign",
+            query: "SELECT regexp_matches('K', 'k', 'i') AS r",
+            expected_reason: "shared nonempty literal pattern",
+        },
+        RefuseTestCase {
+            description: "an empty match advances differently on the target",
+            query: "SELECT regexp_extract_all('abc', 'a*') AS r",
+            expected_reason: "shared nonempty literal pattern",
         },
         RefuseTestCase {
             description: "mixed numeric types require a separate promotion rule",

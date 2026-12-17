@@ -12,7 +12,8 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expre
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
-use crate::duckdb::conversion::_helpers::databricks::math::math_call;
+use crate::duckdb::conversion::_helpers::databricks::math::{exact_result, math_call};
+use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
 use crate::duckdb::conversion::_helpers::databricks::text::text_call;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -146,10 +147,19 @@ pub(super) fn call(
         && let [doc, rest @ ..] = raw
         && doc.get("column").is_some()
     {
+        if matches!(name.as_str(), "json_array_length") {
+            return Err(refused_function(&name, "Databricks has no unsigned BIGINT result type; cast the length to BIGINT in DuckDB".to_owned()));
+        }
         return json_call(&name, (doc, rest), columns, log);
     }
     if let Some(value) = temporal_call(&name, raw, columns, log)? {
         return Ok(value);
+    }
+    if matches!(name.as_str(), "str_split_regex" | "string_split_regex") {
+        return regex_call("regexp_split_to_array", raw, columns, log);
+    }
+    if name.starts_with("regexp_") && raw.len() > 1 {
+        return regex_call(&name, raw, columns, log);
     }
     if let ("array_to_string", [_, separator]) = (name.as_str(), raw)
         && !matches!(
@@ -195,7 +205,7 @@ fn typed_call(
         .join(", ");
     let function = name.to_ascii_uppercase();
     if let [(text, Varchar), rest @ ..] = args.as_slice()
-        && let Some(result) = text_call(&name, text, (rest, &raw[1..]), log)?
+        && let Some(result) = text_call(&name, (text, rest, raw), columns, log)?
     {
         return Ok(result);
     }
@@ -213,7 +223,7 @@ fn typed_call(
     });
     let long = |body: String| (format!("CAST({body} AS BIGINT)"), DuckdbType::BIGINT);
     let result = match (name.as_str(), args.as_slice()) {
-        ("length" | "len" | "char_length" | "character_length", [(_, Varchar)]) => {
+        ("len" | "char_length" | "character_length", [(_, Varchar)]) => {
             long(format!("LENGTH({sql})"))
         }
         ("strlen", [(_, Varchar)]) | ("octet_length", [(_, Blob)]) => {
@@ -341,6 +351,36 @@ fn typed_call(
             (format!("(CAST({value} AS STRING) LIKE '-%')"), Boolean)
         }
         ("signbit", [_]) => math_call(&name, (&raw[0], None), columns, log)?,
+        ("atan2", [(_, Double), (_, Double)]) => (
+            exact_result(&name, raw, columns, format!("ATAN2({sql})"))?,
+            Double,
+        ),
+        (
+            "acos" | "acosh" | "asin" | "asinh" | "atan" | "atanh" | "cos" | "cosh" | "exp"
+            | "sinh" | "tan" | "tanh" | "cot" | "ln" | "log" | "log10",
+            [(_, Double | Signed { .. })],
+        ) => {
+            let x = format!("CAST({sql} AS DOUBLE)");
+            let body = match name.as_str() {
+                "ln" | "log" | "log10" => {
+                    let base = if matches!(name.as_str(), "ln") {
+                        "LN"
+                    } else {
+                        "LOG10"
+                    };
+                    format!(
+                        "CASE WHEN {x} < 0 THEN CAST('NaN' AS DOUBLE) WHEN {x} = 0 THEN CAST('-Infinity' AS DOUBLE) ELSE {base}({x}) END"
+                    )
+                }
+                "cot" => {
+                    let pole =
+                        format!("IF(CAST({x} AS STRING) LIKE '-%', '-Infinity', 'Infinity')");
+                    format!("IF({x} = 0, CAST({pole} AS DOUBLE), COT({x}))")
+                }
+                _ => format!("{function}({x})"),
+            };
+            (exact_result(&name, raw, columns, body)?, Double)
+        }
         ("sqrt" | "even" | "degrees" | "radians", [(x, ty)]) if ty.is_numeric() => {
             (double_call(&name, x, *ty)?, Double)
         }

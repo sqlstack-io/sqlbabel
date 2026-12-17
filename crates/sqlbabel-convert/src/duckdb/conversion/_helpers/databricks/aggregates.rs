@@ -12,7 +12,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::{
-    exact_integer_sum, ordered_list, reduction,
+    exact_integer_sum, filtered_sum, ordered_list, reduction, within_group,
 };
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -88,8 +88,31 @@ pub(super) fn projection(
         let _rule = log.rule(WINDOW_RULE);
         return analytic(window, input, log);
     }
+    if let Some(call) = node.get("within_group") {
+        let _rule = log.rule(AGGREGATE_RULE);
+        return within_group(call, input);
+    }
     if let Some(call) = node.get("aggregate_function") {
         let _rule = log.rule(AGGREGATE_RULE);
+        let op = call["name"].as_str().unwrap_or_default();
+        if op.eq_ignore_ascii_case("sum") && !call["filter"].is_null() {
+            return filtered_sum(call, input, log);
+        }
+        if op.eq_ignore_ascii_case("count")
+            && matches!(call["set_quantifier"].as_str(), Some("distinct"))
+        {
+            let fields = understood(
+                call,
+                "aggregate_function",
+                &["name", "args", "set_quantifier"],
+            )?;
+            if let [arg] = list(fields, "args") {
+                let (item, ty) = column(&arg["column"], &input.columns)?;
+                if matches!(ty, Signed { .. } | DuckdbType::Varchar | Double) {
+                    return Ok((format!("COUNT(DISTINCT `{item}`)"), DuckdbType::BIGINT));
+                }
+            }
+        }
         return ordered_list(call, input);
     }
     let Some(call) = node.get("function") else {

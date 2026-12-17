@@ -10,6 +10,7 @@ use sqlbabel_policy::policy::constants::{
 use sqlbabel_policy::bigquery::main::bigquery_policy::bigquery_policy;
 use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
+use sqlbabel_policy::duckdb::constants::DATABRICKS_MATH;
 use sqlbabel_policy::duckdb::main::duckdb_databricks_policy::duckdb_databricks_policy;
 use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
 use sqlbabel_policy::duckdb::main::known_difference::known_difference as duckdb_difference;
@@ -141,7 +142,7 @@ pub(crate) const DUCKDB_DATABRICKS_REPORTING: DialectReporting = DialectReportin
     profile: "dbx-default-v1",
     policy: duckdb_databricks_policy,
     declared: &[],
-    entry: |_| None,
+    entry: |name| (name == DATABRICKS_MATH.name).then_some(&DATABRICKS_MATH),
     ..DUCKDB_REPORTING
 };
 /// How `convert` reads SQLite, which declares no session parameter.
