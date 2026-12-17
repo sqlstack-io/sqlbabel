@@ -1,5 +1,7 @@
 //! Queries: SELECT with its projection and clauses, and WITH.
 
+use std::collections::BTreeMap;
+
 use serde_json::{Map, Value, json};
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
@@ -13,6 +15,7 @@ use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::main::unresolved::unresolved;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_diagnostics::snowflake::refusals::main::ilike_matches::ilike_matches;
 use sqlbabel_semantics::schemas::models::LeafKind;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
@@ -889,7 +892,7 @@ fn convert_projection(
         ));
     }
     match node_kind(item) {
-        Some(("star", payload)) => star(payload, site),
+        Some(("star", payload)) => star(payload, site, true),
         Some(("annotated", payload)) => {
             let construct = node_construct("annotated");
             let _rule = site.context.log.rule(COMMENT);
@@ -1029,13 +1032,22 @@ fn literal_text(item: &Value, locator: &Locator<'_>) -> Option<String> {
     }
 }
 
-/// The columns `*` or `alias.*` names, without those its EXCLUDE list names.
-pub(crate) fn star(payload: &Value, site: Site<'_>) -> Result<Vec<Projected>, Refusal> {
+/// Expand a star in source order. Only a SELECT item can change its expressions or names.
+pub(crate) fn star(
+    payload: &Value,
+    site: Site<'_>,
+    projection: bool,
+) -> Result<Vec<Projected>, Refusal> {
     let log = site.context.log;
     let _rule = log.rule(STAR);
     let construct = node_construct("star");
     let star = payload_object(payload, &construct)?;
-    require_understood(star, &["table", "except"], &construct)?;
+    let allowed: &[&str] = if projection {
+        &["table", "except", "ilike", "replace", "rename"]
+    } else {
+        &["table", "except"]
+    };
+    require_understood(star, allowed, &construct)?;
     let qualifier = star.get("table").and_then(identifier_name);
     let excluded: Vec<String> = list(star, "except")
         .iter()
@@ -1103,13 +1115,79 @@ pub(crate) fn star(payload: &Value, site: Site<'_>) -> Result<Vec<Projected>, Re
             ));
         }
     }
+    let pattern = star.get("ilike").and_then(Value::as_str);
+    if pattern.is_some_and(|p| {
+        !p.is_ascii() || p.contains('\\') || read.iter().any(|name| !name.is_ascii())
+    }) {
+        return Err(outside_conditions(
+            construct,
+            "star ILIKE needs ASCII names and a plain ASCII pattern without escapes".to_owned(),
+        ));
+    }
+    let selected =
+        |name: &String| !excluded.contains(name) && pattern.is_none_or(|p| ilike_matches(p, name));
+    read.retain(|name| selected(name));
+    if pattern.is_some() && read.is_empty() {
+        return Err(outside_conditions(
+            construct,
+            "star ILIKE matches no column".to_owned(),
+        ));
+    }
+    let target = |identifier: &Value, modifier: &str| {
+        let name = identifier_name(identifier)
+            .ok_or_else(|| missing(construct.clone(), format!("{modifier} needs a column name")))?;
+        if read.iter().filter(|column| column.as_str() == name).count() != 1 {
+            return Err(outside_conditions(
+                construct.clone(),
+                format!("{modifier} needs exactly one selected column named `{name}`"),
+            ));
+        }
+        Ok(name)
+    };
+    let mut replacements: BTreeMap<String, &Value> = BTreeMap::new();
+    for entry in list(star, "replace") {
+        let alias = payload_object(entry, &construct)?;
+        require_understood(alias, &["this", "alias"], &construct)?;
+        let name = target(field(alias, "alias", &construct)?, "REPLACE")?;
+        if replacements
+            .insert(name, field(alias, "this", &construct)?)
+            .is_some()
+        {
+            return Err(outside_conditions(
+                construct,
+                "REPLACE names a column twice".to_owned(),
+            ));
+        }
+    }
+    let mut renames: BTreeMap<String, String> = BTreeMap::new();
+    for pair in list(star, "rename") {
+        let Some([old, new]) = pair.as_array().map(Vec::as_slice) else {
+            return Err(missing(construct, "RENAME needs two names".to_owned()));
+        };
+        let name = target(old, "RENAME")?;
+        let alias = identifier_name(new)
+            .ok_or_else(|| missing(construct.clone(), "RENAME needs an alias".to_owned()))?;
+        if renames.insert(name, alias).is_some() {
+            return Err(outside_conditions(
+                construct,
+                "RENAME names a column twice".to_owned(),
+            ));
+        }
+    }
     let mut expanded: Vec<Projected> = Vec::new();
     for relation in relations {
         for column in relation
             .columns
             .iter()
-            .filter(|column| !excluded.contains(&column.name) && !merged(relation, &column.name))
+            .filter(|column| !merged(relation, &column.name) && selected(&column.name))
         {
+            let name = renames
+                .remove(&column.name)
+                .unwrap_or_else(|| column.name.clone());
+            if let Some(value) = replacements.get(&column.name) {
+                expanded.push((Some(name), convert_held(value, site)?));
+                continue;
+            }
             let sql = read_column(&relation.alias, column, log)?;
             site.context.typed.read((column.untainted, column.sourced));
             let emitted = Emitted {
@@ -1130,7 +1208,7 @@ pub(crate) fn star(payload: &Value, site: Site<'_>) -> Result<Vec<Projected>, Re
                     true => order_checked(emitted, site.context)?,
                     false => emitted,
                 };
-            expanded.push((Some(column.name.clone()), emitted));
+            expanded.push((Some(name), emitted));
         }
     }
     Ok(expanded)

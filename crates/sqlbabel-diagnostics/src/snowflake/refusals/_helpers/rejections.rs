@@ -10,6 +10,8 @@ use sqlbabel_syntax::tokens::main::node_location::node_location;
 use sqlbabel_syntax::tokens::models::SourceLines;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
+use crate::snowflake::refusals::main::ilike_matches::ilike_matches;
+
 /// Window functions Snowflake refuses without OVER (error 2064, missing window specification).
 const WINDOW_ONLY_CALLS: [&str; 3] = ["CUME_DIST", "PERCENT_RANK", "NTH_VALUE"];
 
@@ -167,33 +169,6 @@ fn filtered_out_name(star: &Star) -> Option<&str> {
         .chain(renamed)
         .map(|identifier| identifier.name.as_str())
         .find(|name| name.is_ascii() && pattern.is_ascii() && !ilike_matches(pattern, name))
-}
-
-/// Snowflake ILIKE over ASCII text: `%` is any run, `_` one character, and case is ignored.
-fn ilike_matches(pattern: &str, text: &str) -> bool {
-    let (pattern, text) = (pattern.as_bytes(), text.as_bytes());
-    let (mut p, mut t, mut resume) = (0, 0, None);
-    while t < text.len() {
-        match pattern.get(p) {
-            Some(b'%') => {
-                resume = Some((p, t));
-                p += 1;
-            }
-            Some(&wanted) if wanted == b'_' || wanted.eq_ignore_ascii_case(&text[t]) => {
-                p += 1;
-                t += 1;
-            }
-            _ => match resume {
-                Some((star, from)) => {
-                    p = star + 1;
-                    t = from + 1;
-                    resume = Some((star, from + 1));
-                }
-                None => return false,
-            },
-        }
-    }
-    pattern[p..].iter().all(|&byte| byte == b'%')
 }
 
 /// The rejection of a set operation with ALL, which Snowflake supports only for UNION.

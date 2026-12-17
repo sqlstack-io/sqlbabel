@@ -199,8 +199,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: STAR,
         constructs: &["node:star"],
-        conditions: "Expands to the known columns, without those an EXCLUDE list names; each EXCLUDE \
-                     name unquoted and read by the star. No REPLACE or RENAME.",
+        conditions: "Expands known columns in source order, with unquoted EXCLUDE names. SELECT can filter ASCII names with an ASCII ILIKE pattern without escapes, then REPLACE expressions and RENAME columns. Each target must identify one remaining column.",
         failures: &[],
     },
     RuleSpec {

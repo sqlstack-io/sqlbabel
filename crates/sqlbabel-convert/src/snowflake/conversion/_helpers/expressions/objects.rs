@@ -124,7 +124,7 @@ pub(crate) fn object_construct(
     if let [argument] = arguments
         && let Some(("star", payload)) = node_kind(argument)
     {
-        let columns = star(payload, site)?;
+        let columns = star(payload, site, false)?;
         let mut keys: Vec<String> = Vec::new();
         let mut values: Vec<Emitted> = Vec::new();
         for (column, value) in columns {
