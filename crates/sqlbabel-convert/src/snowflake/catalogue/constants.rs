@@ -527,7 +527,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_NUMERIC,
         constructs: &["node:cast"],
-        conditions: "NUMBER to NUMBER or FLOAT; FLOAT to NUMBER of scale 0, or of scale 2, 6 or 8 rounded half away from zero from the double's exact binary value, as recorded, NaN and infinities raising 100046 and more than ten digits once scaled raising float_decimal_digits; not TRY_CAST.",
+        conditions: "NUMBER to NUMBER or FLOAT; FLOAT to NUMBER of scale 0, or of scale 2, 3, 4, 5, 6, 8 or 10 rounded half away from zero from the double's exact binary value, as recorded, NaN and infinities raising 100046 and more than ten digits once scaled raising float_decimal_digits. Scale 9 requires an exact value with no rounding and the same ten-digit limit; not TRY_CAST.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -902,7 +902,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: HASH_RULE,
         constructs: &["fn:HASH"],
-        conditions: "One or more VARCHAR, integer NUMBER, BOOLEAN, DATE or VARIANT values, or NULL, relying on the known divergence hash: a signed 64-bit NUMBER(19,0) that is deterministic and equal for equal arguments in the same order within one run, never Snowflake's value. Integer NUMBERs hash by value whatever their precision; a VARIANT hashes by its JSON text with keys in byte order at every depth (json_fidelity). NUMBERs with a scale, FLOAT and timestamps are refused.",
+        conditions: "One or more VARCHAR, integer NUMBER, BOOLEAN, DATE or VARIANT values, or NULL, relying on the known divergence hash: a signed 64-bit NUMBER(19,0) that is deterministic and equal for equal arguments in the same order within one run, never Snowflake's value. Integer NUMBERs hash by value whatever their precision; a VARIANT hashes by its JSON text with keys in byte order at every depth (json_fidelity). HASH accepts FLOAT, sharing integer keys with equal whole values. NUMBERs with a scale and timestamps are refused.",
         failures: &[],
     },
     RuleSpec {
@@ -980,7 +980,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEXT_REPEAT,
         constructs: &["fn:REPEAT"],
-        conditions: "REPEAT of VARCHAR by a whole NUMBER: the text that many times, empty for zero or a negative count, NULL when either is NULL.",
+        conditions: "REPEAT of VARCHAR by a whole NUMBER, including an integer literal cast to a scaled NUMBER: the text that many times, empty for zero or a negative count, NULL when either is NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -1369,7 +1369,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEXT_REPLACE,
         constructs: &["fn:REPLACE", "fn:SPLIT_PART"],
-        conditions: "VARCHAR operands. REPLACE without a replacement removes matches, and an empty search changes nothing. SPLIT_PART takes a literal or column delimiter; an empty column delimiter gives the whole text for parts 0, 1 and -1 and empty text for other parts, an empty literal delimiter converts only with part 1, giving the whole text, and a NULL delimiter gives NULL; part 0 counts as 1, negative parts count from the end, and a part past the end is empty.",
+        conditions: "VARCHAR operands. REPLACE also accepts a FLOAT subject using its VARCHAR spelling. REPLACE without a replacement removes matches, and an empty search changes nothing. SPLIT_PART takes a literal or column delimiter; an empty column delimiter gives the whole text for parts 0, 1 and -1 and empty text for other parts, an empty literal delimiter converts only with part 1, giving the whole text, and a NULL delimiter gives NULL; part 0 counts as 1, negative parts count from the end, and a part past the end is empty.",
         failures: &[],
     },
     RuleSpec {

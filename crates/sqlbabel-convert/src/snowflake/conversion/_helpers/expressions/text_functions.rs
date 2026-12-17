@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::split_text_part::split_text_part;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
+use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::text::constants::{
     CASE_FOLDING, LONG_S, REGEXP_PATTERN_SYNTAX, UNFOLDED_LETTERS,
@@ -22,7 +23,7 @@ use crate::snowflake::conversion::_helpers::expressions::result_types::result_ty
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
 use crate::snowflake::conversion::_helpers::expressions::statistics::is_statistic;
 use crate::snowflake::conversion::_helpers::expressions::strings::{
-    same_sequence, sequence, sequence_result, text_operand,
+    as_text, same_sequence, sequence, sequence_result, text_operand,
 };
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal, resolve};
@@ -193,7 +194,14 @@ pub(crate) fn replace(
     let _rule = site.context.log.rule(TEXT_REPLACE);
     let mut texts: Vec<String> = Vec::with_capacity(arguments.len());
     for argument in arguments {
-        texts.push(text_operand(argument, construct, site)?);
+        let value = convert_expression(argument, site)?;
+        texts.push(
+            if texts.is_empty() && value.data_type == SnowflakeType::Float {
+                float_to_text(&value.sql, site.context.log)
+            } else {
+                as_text(value, construct, site)?
+            },
+        );
     }
     let replacement = texts.get(2).cloned().unwrap_or_else(|| "''".to_owned());
     Ok(Emitted::new(
