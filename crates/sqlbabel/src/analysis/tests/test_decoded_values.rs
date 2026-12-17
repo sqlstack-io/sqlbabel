@@ -168,6 +168,16 @@ fn given_decoded_or_parsed_values_when_converting_then_they_read_as_recorded() {
             expected_outcome: Err("no recording shows"),
         },
         FirstValueTestCase {
+            description: "a closing bracket escapes itself and a wildcard in a pattern column",
+            sql: "SELECT 'A]%' ILIKE column1 ESCAPE ']' AS v FROM VALUES ('a]]]%')",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a pattern column cannot escape an ordinary letter",
+            sql: "SELECT 'ab' LIKE column1 ESCAPE '!' AS v FROM VALUES ('a!b')",
+            expected_outcome: Err("LIKE escape must precede"),
+        },
+        FirstValueTestCase {
             description: "an ILIKE pattern holding the long s with an ESCAPE is refused",
             sql: "SELECT 'sabc' ILIKE '\u{17f}%' ESCAPE 's' AS v",
             expected_outcome: Err("folding or lower-casing"),
