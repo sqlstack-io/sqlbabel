@@ -194,7 +194,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LIMIT,
         constructs: &["clause:limit", "clause:top", "clause:fetch"],
-        conditions: "Integer literals. TOP <n> and FETCH { FIRST | NEXT } <n> { ROW | ROWS } [ ONLY ] keep the first n rows as LIMIT <n> does, after ORDER BY and DISTINCT, as recorded; with PERCENT or WITH TIES, or with more than one of LIMIT, TOP and FETCH, they are refused.",
+        conditions: "Integer literals, including a count on a set operation. LIMIT NULL keeps all rows and OFFSET NULL skips none. TOP <n> and FETCH { FIRST | NEXT } <n> { ROW | ROWS } [ ONLY ] keep the first n rows as LIMIT <n> does, after ORDER BY and DISTINCT, as recorded; with PERCENT or WITH TIES, or with more than one of LIMIT, TOP and FETCH, they are refused.",
         failures: &[],
     },
     RuleSpec {
