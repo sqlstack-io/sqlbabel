@@ -32,13 +32,18 @@ fn known<'a>(node: &Value, input: &'a DatabricksInput) -> Result<&'a [String], R
         })
 }
 
-fn bounded(node: &Value, ty: DuckdbType, input: &DatabricksInput) -> Result<bool, Refusal> {
+fn bounded(
+    node: &Value,
+    ty: DuckdbType,
+    input: &DatabricksInput,
+    start: &str,
+) -> Result<bool, Refusal> {
     let parse = if ty == DuckdbType::TimestampTz {
         zoned_instant
     } else {
         naive_instant
     };
-    let range = naive_instant("1960-01-01").zip(naive_instant("2100-01-01"));
+    let range = naive_instant(start).zip(naive_instant("2100-01-01"));
     Ok(known(node, input)?
         .iter()
         .all(|s| matches!((parse(s), range), (Some(x), Some((a,b))) if (a..b).contains(&x))))
@@ -76,6 +81,13 @@ pub(super) fn timezone(
         _ => return Err(invalid()),
     };
     let target = cast_type(result, result)?;
+    let mut start = "1960-01-01";
+    let mut resolve = |name: &str| {
+        if name.eq_ignore_ascii_case("EST5EDT") {
+            start = "1970-01-01";
+        }
+        canonical(name).ok_or_else(invalid)
+    };
     let zone = if zone.get("column").is_some() {
         let (key, kind) = expression(zone, input, log)?;
         if kind != DuckdbType::Varchar {
@@ -90,18 +102,18 @@ pub(super) fn timezone(
             case.push_str(&format!(
                 " WHEN {} THEN '{}'",
                 string_literal(value),
-                canonical(value).ok_or_else(invalid)?
+                resolve(value)?
             ));
         }
         format!("{case} END")
     } else {
-        let zone = canonical(literal(zone)?).ok_or_else(invalid)?;
+        let zone = resolve(literal(zone)?)?;
         if matches!(zone, "UTC") {
             return Ok((format!("CAST({sql} AS {target})"), result));
         }
         string_literal(zone)
     };
-    if !bounded(arg, ty, input)? {
+    if !bounded(arg, ty, input, start)? {
         return Err(invalid());
     }
     let value = if ty == DuckdbType::TimestampTz {
@@ -207,7 +219,7 @@ pub(super) fn bucket(
     if !matches!(
         ty,
         DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
-    ) || !bounded(arg, ty, input)?
+    ) || !bounded(arg, ty, input, "1960-01-01")?
     {
         return Err(invalid());
     }

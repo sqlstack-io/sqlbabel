@@ -361,6 +361,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
+            description: "rounding a discrete rank up can select the next row",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2 AS i) SELECT quantile_disc(i,0.28) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
+            description: "each discrete rank in a list must be exact",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2 AS i) SELECT quantile(i,[0.25,0.56]) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
+            description: "descending percentiles have the same rank precision requirement",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2 AS i) SELECT percentile_disc(0.28) WITHIN GROUP (ORDER BY i DESC) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
             description: "regression counts return unsigned integers rather than BIGINT",
             query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) AS r FROM t",
             expected_reason: "no Databricks rule for these arguments to regr_count",
@@ -599,6 +614,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a bucket must not turn infinity into a NULL",
             query: "WITH t AS (SELECT 'infinity'::DATE AS d) SELECT time_bucket(INTERVAL 1 MONTH, d) AS r FROM t",
             expected_reason: "cannot represent an infinite date",
+        },
+        RefuseTestCase {
+            description: "EST5EDT lacked New York summer time in 1965",
+            query: "WITH t AS (SELECT '1965-07-01 00:00:00'::TIMESTAMP AS x) SELECT timezone('EST5EDT',x) AS r FROM t",
+            expected_reason: "expected a supported zone",
+        },
+        RefuseTestCase {
+            description: "a historical instant cannot use a modern alias supplied by a column",
+            query: "WITH t AS (SELECT 'est5edt' AS z, '1960-07-01 00:00:00+00'::TIMESTAMPTZ AS x) SELECT timezone(z,x) AS r FROM t",
+            expected_reason: "expected a supported zone",
         },
         RefuseTestCase {
             description: "unknown zones must not silently select UTC",

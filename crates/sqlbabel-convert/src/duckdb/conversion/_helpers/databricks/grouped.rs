@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::reductions::{bivariate, moments, statistic};
+use crate::duckdb::conversion::_helpers::expressions::casts::decimal_text_value;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
 use crate::duckdb::conversion::constants::AGGREGATE_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
@@ -158,6 +159,18 @@ pub(super) fn within_group(call: &Value, input: &Input) -> Result<ResultColumn, 
     }
 }
 
+/// Cancel factors of five and leave enough bits for every INT array length.
+fn exact_rank(raw: &str) -> bool {
+    let fraction = raw
+        .split_once('.')
+        .map_or("", |(_, digits)| digits.trim_end_matches('0'));
+    let Ok(scale) = u8::try_from(fraction.len()) else {
+        return false;
+    };
+    u32::from(scale) + i32::BITS <= f64::MANTISSA_DIGITS
+        && matches!(decimal_text_value(raw, scale), Some(n) if n % 5_i128.pow(u32::from(scale)) == 0)
+}
+
 /// A reservoir containing every row never samples or replaces a value.
 fn quantile(
     name: &str,
@@ -182,6 +195,7 @@ fn quantile(
         let raw = field(literal, "value").as_str().ok_or_else(unsupported)?;
         if !matches!(field(literal, "literal_type").as_str(), Some("number"))
             || !matches!(raw.parse::<f64>(),Ok(q) if (ZERO..=1.0).contains(&q))
+            || (!matches!(name, "RESERVOIR_QUANTILE" | "QUANTILE_CONT") && !exact_rank(raw))
         {
             return Err(unsupported());
         }
