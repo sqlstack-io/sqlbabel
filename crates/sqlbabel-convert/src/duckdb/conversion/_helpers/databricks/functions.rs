@@ -1,0 +1,283 @@
+//! Scalar calls with a known result type and null behavior in both dialects.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
+    arithmetic, common_factor, double_call, rounding,
+};
+use crate::duckdb::conversion::_helpers::databricks::collections::collection_call;
+use crate::duckdb::conversion::_helpers::databricks::expressions::expression;
+use crate::duckdb::conversion::_helpers::databricks::lists::list_call;
+use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
+use crate::duckdb::conversion::_helpers::databricks::text::text_call;
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, list, refused_function, understood,
+};
+use crate::duckdb::conversion::constants::{CONDITIONAL_RULE, MATH_RULE, TEMPORAL_RULE, TEXT_RULE};
+use crate::duckdb::conversion::models::DatabricksInput as Input;
+use crate::duckdb::conversion::models::DuckdbType;
+
+pub(super) fn call(
+    payload: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{
+        Blob, Boolean, Date, Decimal, Double, Signed, Timestamp, TimestampTz, Varchar,
+    };
+    let fields = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+    let name = field(fields, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if !matches!(
+        field(fields, "set_quantifier").as_str(),
+        None | Some("none")
+    ) {
+        return Err(refused_function(
+            &name,
+            "expected an ordinary scalar call".to_owned(),
+        ));
+    }
+    let raw = list(fields, "args");
+    if let Some(value) = temporal_call(&name, raw, columns, log)? {
+        return Ok(value);
+    }
+    if let ("array_to_string", [_, separator]) = (name.as_str(), raw)
+        && !matches!(
+            separator["literal"]["literal_type"].as_str(),
+            Some("string")
+        )
+    {
+        return Err(refused_function(
+            &name,
+            "array_to_string requires a string literal separator for Databricks".to_owned(),
+        ));
+    }
+    let args = raw
+        .iter()
+        .map(|arg| expression(arg, columns, log))
+        .collect::<Result<Vec<_>, _>>()?;
+    if let Some(value) = collection_call(&name, &args, raw, log)? {
+        return Ok(value);
+    }
+    if let [
+        (sql, ty @ (DuckdbType::List(_) | DuckdbType::Array { .. })),
+        rest @ ..,
+    ] = args.as_slice()
+    {
+        return list_call(&name, (sql, *ty), rest, log);
+    }
+    let sql = args
+        .iter()
+        .map(|(sql, _)| sql.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let function = name.to_ascii_uppercase();
+    if let [(text, Varchar), rest @ ..] = args.as_slice()
+        && let Some(result) = text_call(&name, text, (rest, &raw[1..]), log)?
+    {
+        return Ok(result);
+    }
+    if matches!(
+        name.as_str(),
+        "coalesce" | "ifnull" | "nullif" | "if" | "constant_or_null"
+    ) {
+        let _rule = log.rule(CONDITIONAL_RULE);
+        return match (name.as_str(), args.as_slice()) {
+            ("coalesce", [(_, ty), ..]) | ("ifnull" | "nullif", [(_, ty), _])
+                if *ty != DuckdbType::Interval && args.iter().all(|(_, other)| other == ty) =>
+            {
+                Ok((format!("{function}({sql})"), *ty))
+            }
+            ("if", [(_, Boolean), (_, a), (_, b)]) if a == b => Ok((format!("IF({sql})"), *a)),
+            ("constant_or_null", [(value, ty), (test, _)]) if raw[0].get("literal").is_some() => {
+                Ok((format!("IF({test} IS NULL, NULL, {value})"), *ty))
+            }
+            _ => Err(refused_function(
+                &name,
+                format!("unsupported conditional arguments to {name}"),
+            )),
+        };
+    }
+    let _rule = log.rule(match args.first().map(|arg| arg.1) {
+        Some(Varchar | Blob) => TEXT_RULE,
+        Some(Date | Timestamp | TimestampTz) => TEMPORAL_RULE,
+        _ => MATH_RULE,
+    });
+    let long = |body: String| (format!("CAST({body} AS BIGINT)"), DuckdbType::BIGINT);
+    let result = match (name.as_str(), args.as_slice()) {
+        ("length" | "len" | "char_length" | "character_length", [(_, Varchar)]) => {
+            long(format!("LENGTH({sql})"))
+        }
+        ("strlen", [(_, Varchar)]) | ("octet_length", [(_, Blob)]) => {
+            long(format!("OCTET_LENGTH({sql})"))
+        }
+        ("bit_length", [(_, Varchar)]) => long(format!("BIT_LENGTH({sql})")),
+        ("encode", [(_, Varchar)]) => (format!("ENCODE({sql}, 'UTF-8')"), Blob),
+        ("decode", [(_, Blob)]) => (format!("VALIDATE_UTF8(CAST({sql} AS STRING))"), Varchar),
+        ("repeat", [(value, ty @ (Varchar | Blob)), (count, Signed { .. })]) => {
+            let (input, size) = if *ty == Blob {
+                (
+                    format!("HEX({value})"),
+                    format!("2L * OCTET_LENGTH({value})"),
+                )
+            } else {
+                (value.clone(), format!("OCTET_LENGTH({value})"))
+            };
+            let copies = format!(
+                "CASE WHEN {count} IS NULL OR {value} IS NULL THEN NULL WHEN {count} <= 0 OR {size} = 0 THEN 0 ELSE CAST(CAST(CAST({count} AS BIGINT) * ({size}) AS INT) DIV ({size}) AS INT) END"
+            );
+            let repeated = format!("REPEAT({input}, {copies})");
+            (
+                if *ty == Blob {
+                    format!("UNHEX({repeated})")
+                } else {
+                    repeated
+                },
+                *ty,
+            )
+        }
+        ("md5_number", [(_, Blob | Varchar)]) => {
+            return Err(refused_function(
+                &name,
+                "an unsigned 128-bit digest needs 39 decimal digits on Databricks".to_owned(),
+            ));
+        }
+        ("md5_number_lower" | "md5_number_upper", [(_, Varchar)]) => {
+            return Err(refused_function(
+                &name,
+                "Databricks has no unsigned 64-bit integer result type".to_owned(),
+            ));
+        }
+        ("hex" | "to_hex", [(_, Blob | Varchar | DuckdbType::BIGINT)]) => {
+            (format!("HEX({sql})"), Varchar)
+        }
+        ("bin" | "to_binary", [(_, DuckdbType::BIGINT)]) => (format!("BIN({sql})"), Varchar),
+        ("md5" | "sha1", [(_, Blob | Varchar)]) => (format!("{function}({sql})"), Varchar),
+        ("sha256", [(_, Blob | Varchar)]) => (format!("SHA2({sql}, 256)"), Varchar),
+        ("to_base64" | "base64", [(_, Blob)]) => (
+            format!("REPLACE(BASE64({sql}), CONCAT(CHR(13), CHR(10)), '')"),
+            Varchar,
+        ),
+        ("contains", [(_, Varchar), (_, Varchar)]) => (format!("CONTAINS({sql})"), Boolean),
+        ("prefix" | "starts_with", [(_, Varchar), (_, Varchar)]) => {
+            (format!("STARTSWITH({sql})"), Boolean)
+        }
+        ("suffix" | "ends_with", [(_, Varchar), (_, Varchar)]) => {
+            (format!("ENDSWITH({sql})"), Boolean)
+        }
+        ("instr" | "strpos", [(_, Varchar), (_, Varchar)]) => long(format!("INSTR({sql})")),
+        ("position", [(needle, Varchar), (text, Varchar)]) => {
+            long(format!("INSTR({text}, {needle})"))
+        }
+        ("ltrim" | "rtrim" | "trim", [(text, Varchar), (chars, Varchar)]) => {
+            let side = match name.as_str() {
+                "ltrim" => "LEADING",
+                "rtrim" => "TRAILING",
+                _ => "BOTH",
+            };
+            (format!("TRIM({side} {chars} FROM {text})"), Varchar)
+        }
+        ("ltrim" | "rtrim" | "trim", [(_, Varchar)]) => {
+            let pattern = match name.as_str() {
+                "ltrim" => r"^\p{Zs}+",
+                "rtrim" => r"\p{Zs}+\z",
+                _ => r"^\p{Zs}+|\p{Zs}+\z",
+            };
+            (format!("REGEXP_REPLACE({sql}, r'{pattern}', '')"), Varchar)
+        }
+        ("replace" | "translate", [(_, Varchar), (_, Varchar), (_, Varchar)]) => {
+            (format!("{function}({sql})"), Varchar)
+        }
+        ("concat_ws", [_, _, ..]) if args.iter().all(|(_, ty)| *ty == Varchar) => {
+            (format!("CONCAT_WS({sql})"), Varchar)
+        }
+        ("concat", [_, ..])
+            if args
+                .iter()
+                .all(|(_, ty)| matches!(ty, Varchar | Signed { .. } | DuckdbType::Null)) =>
+        {
+            let parts = args
+                .iter()
+                .map(|(arg, _)| format!("CAST({arg} AS STRING)"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            (format!("CONCAT_WS('', {parts})"), Varchar)
+        }
+        ("greatest" | "least", [(_, ty), _, ..])
+            if *ty != DuckdbType::Interval && args.iter().all(|(_, other)| other == ty) =>
+        {
+            (format!("{function}({sql})"), *ty)
+        }
+        ("add" | "subtract" | "multiply" | "divide" | "mod" | "fdiv" | "fmod", [left, right]) => {
+            arithmetic(&name, left, right, log)?
+        }
+        (
+            "gcd" | "greatest_common_divisor" | "lcm" | "least_common_multiple",
+            [(x, Signed { .. }), (y, Signed { .. })],
+        ) => (common_factor(&name, x, y), DuckdbType::BIGINT),
+        ("ceil" | "ceiling" | "floor" | "trunc" | "round", [(x, ty)]) => {
+            rounding(&name, x, *ty, 0)?
+        }
+        ("round" | "round_even" | "roundbankers", [(x, ty), (_, DuckdbType::INTEGER)]) => {
+            let places = raw[1]["literal"]["value"]
+                .as_str()
+                .unwrap_or_default()
+                .parse()
+                .map_err(|_| {
+                    refused_function(&name, "expected a nonnegative literal scale".to_owned())
+                })?;
+            rounding(&name, x, *ty, places)?
+        }
+        ("sqrt" | "even", [(x, ty)]) if ty.is_numeric() => (double_call(&name, x, *ty)?, Double),
+        ("abs" | "@", [(_, ty @ (Signed { .. } | Decimal { .. } | Double))]) => {
+            (format!("ABS({sql})"), *ty)
+        }
+        ("sign", [(_, Signed { .. } | Decimal { .. } | Double)]) => (
+            format!("CAST(NANVL(SIGN({sql}), 0D) AS TINYINT)"),
+            Signed { bits: 8 },
+        ),
+        ("bit_count", [(_, Signed { bits })]) => {
+            let value = if *bits < i64::BITS as u8 {
+                let mask = (1_u64 << bits) - 1;
+                format!("(CAST({sql} AS BIGINT) & {mask}L)")
+            } else {
+                sql
+            };
+            (
+                format!("CAST(BIT_COUNT({value}) AS TINYINT)"),
+                Signed { bits: 8 },
+            )
+        }
+        ("xor", [(a, ty @ Signed { .. }), (b, other)]) if ty == other => {
+            (format!("({a} ^ {b})"), *ty)
+        }
+        ("pi", []) => ("PI()".to_owned(), Double),
+        ("isinf", [(_, Double)]) => (
+            format!("(ABS({sql}) = CAST('Infinity' AS DOUBLE))"),
+            Boolean,
+        ),
+        ("isnan", [(_, Double)]) => (format!("({sql} = CAST('NaN' AS DOUBLE))"), Boolean),
+        ("isfinite", [(_, Double)]) => (
+            format!("(ABS({sql}) < CAST('Infinity' AS DOUBLE))"),
+            Boolean,
+        ),
+        ("isfinite" | "isinf", [(_, Date | Timestamp | TimestampTz)]) => {
+            let answer = matches!(name.as_str(), "isfinite");
+            (
+                format!("IF({sql} IS NULL, CAST(NULL AS BOOLEAN), {answer})"),
+                Boolean,
+            )
+        }
+        _ => {
+            return Err(refused_function(
+                &name,
+                format!("no Databricks rule for these arguments to {name}"),
+            ));
+        }
+    };
+    Ok(result)
+}

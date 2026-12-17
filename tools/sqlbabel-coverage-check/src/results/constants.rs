@@ -1,5 +1,7 @@
 //! Paths and names of the result-matching measure's files.
 
+/// The second DuckDB recording target keeps its own baseline and limits.
+pub const DATABRICKS_TARGET: &str = "databricks";
 /// The statements file format `sqlbabel verify` writes.
 pub const STATEMENTS_FORMAT: &str = "sqlbabel-translation-statements/1";
 /// The baseline's format name.

@@ -967,7 +967,7 @@ fn given_a_policy_when_loading_its_tolerance_then_only_divergences_setting_ulps_
         let (constructs, problem) = load_tolerance(&directory.path().join("policy.toml"))
             .map_or_else(
                 |problems| (Vec::new(), problems.join("; ")),
-                |(constructs, _, _)| (constructs.into_iter().collect(), String::new()),
+                |policy| (policy.constructs.into_iter().collect(), String::new()),
             );
 
         assert_eq!(

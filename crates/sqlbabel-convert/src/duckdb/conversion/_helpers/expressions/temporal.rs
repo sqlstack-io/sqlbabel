@@ -368,6 +368,11 @@ fn calendar_date(text: &str) -> Option<(i32, u32, u32)> {
         .then_some((year, month, day))
 }
 
+/// Elapsed microseconds since midnight, including DuckDB's distinct end of day.
+pub(crate) fn time_micros(text: &str) -> Option<i64> {
+    clock_time(text).map(|clock| clock.micros())
+}
+
 /// `HH:MM:SS` with up to six digits after the point; hours run to 24, which only `24:00:00` may hold.
 fn clock_time(text: &str) -> Option<Clock> {
     let (whole, fraction) = text.split_once('.').unwrap_or((text, ""));

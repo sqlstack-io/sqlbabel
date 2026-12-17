@@ -22,12 +22,19 @@ pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<Convert
     if !arguments.bindings.is_empty() && arguments.dialect != SourceDialect::Sqlite {
         return Err(BIND_DIALECT_ERROR.to_owned());
     }
-    if arguments.view && arguments.dialect != SourceDialect::Duckdb {
+    if arguments.view
+        && (arguments.dialect != SourceDialect::Duckdb
+            || arguments.target != TargetDialect::Bigquery)
+    {
         return Err(VIEW_DIALECT_ERROR.to_owned());
     }
-    if (arguments.dialect == SourceDialect::Duckdb) != (arguments.target == TargetDialect::Bigquery)
-    {
-        return Err(TARGET_ERROR.to_owned());
+    if (arguments.dialect == SourceDialect::Duckdb) == (arguments.target == TargetDialect::Duckdb) {
+        return Err(match arguments.target {
+            TargetDialect::Duckdb => TARGET_ERROR,
+            TargetDialect::Bigquery => "--target bigquery takes --dialect duckdb",
+            TargetDialect::Databricks => "--target databricks takes --dialect duckdb",
+        }
+        .to_owned());
     }
     match arguments.dialect {
         SourceDialect::Bigquery => bigquery_report(arguments, sql),

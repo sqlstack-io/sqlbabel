@@ -4,19 +4,25 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use crate::formats::main::content_sha256::content_sha256;
-use crate::results::constants::TOLERANCE_KEYS;
+use crate::results::constants::{DATABRICKS_TARGET, TOLERANCE_KEYS};
+use crate::results::models::ResultsPolicy;
 
 /// The constructs of every divergence in the policy at `path` that sets a ULP tolerance or is an estimate, those of the estimates alone, and the file's SHA-256, or every problem: such a divergence must name its constructs.
-pub fn load_tolerance(
-    path: &Path,
-) -> Result<(BTreeSet<String>, BTreeSet<String>, String), Vec<String>> {
+pub fn load_tolerance(path: &Path) -> Result<ResultsPolicy, Vec<String>> {
     let text = std::fs::read_to_string(path)
         .map_err(|error| vec![format!("{}: {error}", path.display())])?;
     let policy: toml::Table =
         toml::from_str(&text).map_err(|error| vec![format!("{}: {error}", path.display())])?;
     let (constructs, estimates, problems) = tolerant_divergences(path, &policy);
+    let databricks =
+        policy.get("duckdb_target").and_then(toml::Value::as_str) == Some(DATABRICKS_TARGET);
     match problems.is_empty() {
-        true => Ok((constructs, estimates, content_sha256(text.as_bytes()))),
+        true => Ok(ResultsPolicy {
+            constructs,
+            estimates,
+            digest: content_sha256(text.as_bytes()),
+            databricks_target: databricks,
+        }),
         false => Err(problems),
     }
 }

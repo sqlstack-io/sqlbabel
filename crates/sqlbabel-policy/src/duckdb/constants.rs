@@ -5,6 +5,8 @@ use crate::policy::models::DivergenceFailure;
 
 /// The DuckDB → BigQuery policy, compiled in.
 pub const POLICY_TEXT: &str = include_str!("../../policy-duckdb.toml");
+/// The DuckDB → Databricks policy, compiled in.
+pub const DATABRICKS_POLICY_TEXT: &str = include_str!("../../policy-duckdb-databricks.toml");
 
 /// One entry per `[divergences.<name>]` of `policy-duckdb.toml`, in its order.
 pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[

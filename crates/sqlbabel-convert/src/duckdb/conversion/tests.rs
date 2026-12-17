@@ -6,6 +6,9 @@ mod helpers;
 mod test_aggregates;
 #[path = "tests/test_convert.rs"]
 mod test_convert;
+#[cfg(feature = "databricks")]
+#[path = "tests/test_databricks.rs"]
+mod test_databricks;
 #[path = "tests/test_effects.rs"]
 mod test_effects;
 #[path = "tests/test_lists.rs"]

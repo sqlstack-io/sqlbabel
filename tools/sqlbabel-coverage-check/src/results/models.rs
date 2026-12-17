@@ -6,6 +6,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::formats::models::ReceiptEvidence;
 
+/// The policy inputs that affect the result measure and its baseline.
+#[derive(Debug)]
+pub struct ResultsPolicy {
+    pub constructs: BTreeSet<String>,
+    pub estimates: BTreeSet<String>,
+    pub digest: String,
+    pub databricks_target: bool,
+}
+
 /// `sqlbabel verify --translation-statements`: every recorded case's outcome and constructs.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -350,6 +359,8 @@ pub struct ResultsReviewFile {
 pub struct ReviewedLimit {
     pub hash: String,
     pub reason: String,
+    /// Pinned syntax example whose conversion was refused, without a translation case.
+    pub syntax_case: Option<String>,
     /// Validated source control, absent for a translation case.
     #[serde(skip)]
     pub control: Option<LimitControl>,

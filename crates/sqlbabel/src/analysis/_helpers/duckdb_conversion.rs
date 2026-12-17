@@ -1,18 +1,20 @@
-//! A DuckDB case, converted to BigQuery by the DuckDB rules or refused.
+//! A DuckDB case, converted by the DuckDB rules or refused.
 
 use std::collections::BTreeMap;
 
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
+use sqlbabel_policy::policy::models::DuckdbTarget;
 
 use crate::analysis::constants::{CASE_SETUP_UNREPLAYED, DUCKDB_CASE_EXTRAS, STATEMENT_REFUSAL};
 use crate::analysis::main::refused_construct::refused_construct;
 
-/// The case's one statement as BigQuery SQL, or why it refuses.
-pub(crate) fn duckdb_conversion(case: &LoadedCase) -> Conversion {
+/// The case's one statement as target SQL, or why it refuses.
+pub(crate) fn duckdb_conversion(case: &LoadedCase, target: DuckdbTarget) -> Conversion {
     let unsupported = match (
         case.setup.is_empty(),
         case.functions.is_empty() && case.overrides.is_empty(),
@@ -27,7 +29,11 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase) -> Conversion {
             constructs: vec![STATEMENT_REFUSAL.to_owned()],
         };
     }
-    match analyze(&case.source_sql, DuckdbOptions::default()) {
+    let converted = match target {
+        DuckdbTarget::Bigquery => analyze(&case.source_sql, DuckdbOptions::default()),
+        DuckdbTarget::Databricks => analyze_databricks(&case.source_sql),
+    };
+    match converted {
         Ok(converted) => Conversion::Converted {
             sql: converted.sql,
             setup: converted.setup,

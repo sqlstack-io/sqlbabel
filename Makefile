@@ -469,6 +469,26 @@ endif
 	  else echo "verify-dialect: $(RESULTS_BASE) has no $(DIALECT) size baseline; checking the committed one only"; against=; fi; \
 	  uv run python -m scripts.check_sql_sizes $(DIALECT_SQL_SIZES) --baseline $(DIALECT_SQL_SIZE_BASELINE) \
 	    --allowances $(SQL_SIZE_ALLOWANCES) $$against; fi
+ifeq ($(DIALECT),duckdb)
+	$(MAKE) verify-duckdb-databricks
+endif
+
+.PHONY: verify-duckdb-databricks
+DUCKDB_DATABRICKS_POLICY = crates/sqlbabel-policy/policy-duckdb-databricks.toml
+DUCKDB_DATABRICKS_PATHS = --evidence $(DUCKDB_DATABRICKS_POLICY) --cases $(call convert_dir,duckdb,cases) \
+  --results $(call convert_dir,duckdb,databricks/results)
+verify-duckdb-databricks: python-module gate-build
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify --strict-errors \
+	  $(DUCKDB_DATABRICKS_PATHS) --translation-statements target/translation-statements-duckdb-databricks.json \
+	  --json > target/verify-duckdb-databricks.json
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel audit --compare $(DUCKDB_DATABRICKS_PATHS) \
+	  --audit-results $(call convert_dir,duckdb,databricks/repeats) > target/audit-duckdb-databricks.txt
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) uv run python -m scripts.check_duckdb_databricks \
+	  $(GATE_DIR)/sqlbabel $(call syntax_evidence_dir,duckdb) target/verify-duckdb-databricks.json
+	@if git show $(RESULTS_BASE):coverage/translation-duckdb/databricks/results-baseline.json > target/base-duckdb-databricks.json 2>/dev/null; \
+	  then against="--against target/base-duckdb-databricks.json"; else against=; fi; \
+	  $(GATE_DIR)/syntax-coverage results target/translation-statements-duckdb-databricks.json $(DUCKDB_RESULTS_ROOTS) \
+	    --policy $(DUCKDB_DATABRICKS_POLICY) --report target/translation-results-duckdb-databricks.json $$against
 
 verify-changed: ## Replay only the recorded cases whose conversion changed since the last verify-changed.
 	$(MAKE) verify-recorded REPLAY_CACHE=$(or $(REPLAY_CACHE),target/replay-cache.json)

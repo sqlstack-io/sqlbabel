@@ -190,8 +190,8 @@ fn liked(
     ))
 }
 
-/// A DuckDB LIKE pattern, with `escape` when given, as BigQuery's backslash-escaped pattern; `None` when it ends in its escape.
-fn like_pattern(pattern: &str, escape: Option<char>) -> Option<String> {
+/// A DuckDB LIKE pattern with backslash escapes; `None` when it ends in its escape.
+pub(crate) fn like_pattern(pattern: &str, escape: Option<char>) -> Option<String> {
     let mut written = String::with_capacity(pattern.len());
     let mut characters = pattern.chars();
     while let Some(character) = characters.next() {

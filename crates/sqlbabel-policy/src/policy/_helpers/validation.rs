@@ -8,12 +8,17 @@ use crate::policy::constants::{
     TIMEZONE_PARAMETER, UTC_ZONE_SPELLINGS,
 };
 use crate::policy::models::{
-    Divergence, DivergenceFailure, EdgeCaseRequirement, PatternArgument, Policy, SessionProfile,
-    SessionValue, TypeEquality, TypePattern,
+    Divergence, DivergenceFailure, DuckdbTarget, EdgeCaseRequirement, EvidenceDialect,
+    PatternArgument, Policy, SessionProfile, SessionValue, TypeEquality, TypePattern,
 };
 
 pub(crate) fn problems(policy: &Policy) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
+    if policy.duckdb_target != DuckdbTarget::Bigquery
+        && policy.source_dialect != EvidenceDialect::Duckdb
+    {
+        found.push("duckdb_target requires source_dialect = \"duckdb\"".to_owned());
+    }
     if policy.schema_version != SCHEMA_VERSION {
         found.push(format!(
             "schema_version is {}, but this build reads version {SCHEMA_VERSION}",

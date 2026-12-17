@@ -1,11 +1,22 @@
 # DuckDB translation results measure
 
-How much documented DuckDB syntax SQLBabel translates to BigQuery with results matching DuckDB,
-measured over the syntax catalogue in `coverage/syntax-duckdb`. The files, outcomes, form states
-and figures are the ones `coverage/translation/README.md` describes for Snowflake; this file lists
-only what differs.
+Measure DuckDB queries separately for BigQuery and Databricks against `coverage/syntax-duckdb`.
+Both targets use the same source cases, links and obligations. Each has its own recordings,
+limits and baseline. See `coverage/translation/README.md` for the form states.
 
-## Inputs
+## Databricks
+
+Run `make verify-duckdb-databricks` offline with the pinned evidence. The report in
+`target/translation-results-duckdb-databricks.json` counts each case reference once, checks
+its repeat separately and compares floats exactly. No BigQuery exclusions or allowances apply.
+The policy uses ANSI mode, UTC and binary collation. The recordings are under
+`convert/duckdb/databricks` and the baseline is in `databricks/results-baseline.json`.
+
+When a form has no direct result, `databricks/reviews/results.toml` cites refused translation
+cases or a DuckDB syntax example. The check reproduces each first refusal. These forms remain
+unmeasured and in the denominator. A refusal on a syntax example proves no result equivalence.
+
+## BigQuery inputs
 
 - Recorded statements: every case under the pinned evidence's `convert/duckdb/cases/`. This
   measure runs the other way from the others: the case is DuckDB SQL, which DuckDB runs for the

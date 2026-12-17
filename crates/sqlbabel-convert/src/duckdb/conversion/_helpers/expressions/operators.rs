@@ -119,7 +119,11 @@ fn number_type(left: &Emitted, right: &Emitted, kind: &str) -> Result<DuckdbType
 }
 
 /// The DECIMAL type DuckDB gives `operator` over two DECIMALs or integers.
-fn decimal_type(operator: Arithmetic, left: DuckdbType, right: DuckdbType) -> DuckdbType {
+pub(crate) fn decimal_type(
+    operator: Arithmetic,
+    left: DuckdbType,
+    right: DuckdbType,
+) -> DuckdbType {
     let (p1, s1) = left.as_decimal().unwrap_or((10, 0));
     let (p2, s2) = right.as_decimal().unwrap_or((10, 0));
     let scale = s1.max(s2);

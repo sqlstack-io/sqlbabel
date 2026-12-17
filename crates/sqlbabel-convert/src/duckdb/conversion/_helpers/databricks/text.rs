@@ -1,0 +1,315 @@
+//! DuckDB character positions and patterns in Databricks SQL.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::collections::list_slice;
+use crate::duckdb::conversion::_helpers::databricks::expressions::{binary_literal, expression};
+use crate::duckdb::conversion::_helpers::expressions::patterns::like_pattern;
+use crate::duckdb::conversion::_helpers::support::tree::{field, flag, outside, understood};
+use crate::duckdb::conversion::constants::{SUBSTRING_HIGH, SUBSTRING_LOW, TEXT_RULE};
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+
+type Scalar = (String, DuckdbType);
+
+fn literal(node: &Value) -> Result<&str, Refusal> {
+    node["literal"]["value"]
+        .as_str()
+        .filter(|_| matches!(node["literal"]["literal_type"].as_str(), Some("string")))
+        .ok_or_else(|| outside("pattern", "expected a constant string".to_owned()))
+}
+
+fn escaped(pattern: &Value, escape: &Value) -> Result<String, Refusal> {
+    let escape = literal(escape)?;
+    if escape.len() != 1 {
+        return Err(outside("like", "expected a single ASCII escape".to_owned()));
+    }
+    let pattern = like_pattern(literal(pattern)?, escape.chars().next())
+        .ok_or_else(|| outside("like", "trailing escape".to_owned()))?;
+    Ok(format!(
+        "DECODE({}, 'UTF-8')",
+        binary_literal(pattern.as_bytes())
+    ))
+}
+
+fn position((sql, ty): &Scalar) -> Result<&str, Refusal> {
+    if !matches!(ty, DuckdbType::Signed { .. }) {
+        return Err(outside(
+            "substring",
+            "expected an integer position".to_owned(),
+        ));
+    }
+    Ok(sql)
+}
+
+pub(super) fn text_index(text: &str, index: &Scalar) -> Result<Scalar, Refusal> {
+    let n = position(index)?;
+    Ok((
+        format!(
+            "IF({text} IS NULL, NULL, IF({n} = 0 OR {n} NOT BETWEEN -2147483647 AND 2147483647, '', SUBSTRING({text}, CAST({n} AS INT), 1)))"
+        ),
+        DuckdbType::Varchar,
+    ))
+}
+
+fn slice(text: &str, start: &str, end: &str) -> String {
+    let left = format!("IF({start} < 0, LENGTH({text}) + {start}, {start} - 1L)");
+    let right = format!("IF({end} < 0, LENGTH({text}) + {end} + 1L, {end})");
+    format!(
+        "IF({start} IS NULL OR {end} IS NULL, NULL, SUBSTRING({text}, CAST(LEAST(LENGTH({text}), GREATEST(0L, {left})) + 1 AS INT), CAST(GREATEST(0L, LEAST(LENGTH({text}), {right}) - GREATEST(0L, {left})) AS INT)))"
+    )
+}
+
+pub(super) fn text_operator(
+    kind: &str,
+    payload: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Scalar, Refusal> {
+    let _rule = log.rule(TEXT_RULE);
+    let emit = |node: &Value| expression(node, input, log);
+    let text = |node: &Value| {
+        let (sql, ty) = emit(node)?;
+        if ty != DuckdbType::Varchar {
+            return Err(outside(kind, "expected text".to_owned()));
+        }
+        Ok(sql)
+    };
+    let sql = match kind {
+        "array_slice" => {
+            let fields = understood(payload, kind, &["this", "start", "end"])?;
+            let (value, ty) = emit(field(fields, "this"))?;
+            let bound = |name, default| match field(fields, name) {
+                Value::Null => Ok(default),
+                node => position(&emit(node)?).map(str::to_owned),
+            };
+            let start = bound("start", "1L".to_owned())?;
+            if matches!(ty, DuckdbType::List(_)) {
+                let end = bound("end", "-1L".to_owned())?;
+                return Ok((list_slice(&value, &start, &end, None), ty));
+            }
+            if ty != DuckdbType::Varchar {
+                return Err(outside(kind, "expected text or a list".to_owned()));
+            }
+            let end = bound("end", format!("LENGTH({value})"))?;
+            return Ok((slice(&value, &start, &end), DuckdbType::Varchar));
+        }
+        "operator" => {
+            let fields = understood(payload, kind, &["this", "operator", "expression"])?;
+            if !matches!(
+                field(fields, "operator")["var"]["this"].as_str(),
+                Some("^@")
+            ) {
+                return Err(outside(kind, "expected a prefix comparison".to_owned()));
+            }
+            format!(
+                "STARTSWITH({}, {})",
+                text(field(fields, "this"))?,
+                text(field(fields, "expression"))?
+            )
+        }
+        "glob" => {
+            let fields = understood(payload, kind, &["left", "right"])?;
+            let value = text(field(fields, "left"))?;
+            let mut pattern = String::new();
+            for byte in literal(field(fields, "right"))?.bytes() {
+                match byte {
+                    b'*' => pattern.push_str("(?:..)*"),
+                    b'?' => pattern.push_str(".."),
+                    b'[' | b'\\' => {
+                        return Err(outside(kind, "unsupported glob class or escape".to_owned()));
+                    }
+                    _ => pattern.push_str(&format!("{byte:02X}")),
+                }
+            }
+            format!("(HEX({value}) RLIKE '^{pattern}$')")
+        }
+        _ => {
+            let fields = understood(payload, kind, &["left", "right", "negated", "escape"])?;
+            let value = text(field(fields, "left"))?;
+            let right = field(fields, "right");
+            let pattern = match field(fields, "escape") {
+                Value::Null => format!("REPLACE({}, CHR(92), REPEAT(CHR(92), 2))", text(right)?),
+                escape => escaped(right, escape)?,
+            };
+            let not = if flag(fields, "negated") { "NOT " } else { "" };
+            format!("({value} {not}LIKE {pattern})")
+        }
+    };
+    Ok((sql, DuckdbType::Boolean))
+}
+
+fn path_part(name: &str, text: &str, args: &[Value]) -> Result<String, Refusal> {
+    let (trim, mode) = match (name, args) {
+        ("parse_filename", [flag, rest @ ..]) if flag.get("boolean").is_some() => {
+            (flag["boolean"]["value"].as_bool().unwrap_or_default(), rest)
+        }
+        (_, rest) => (false, rest),
+    };
+    let separator = match mode {
+        [] => r"/\\",
+        [mode] => match literal(mode)? {
+            "both_slash" => r"/\\",
+            "backslash" => r"\\",
+            "slash" => "/",
+            _ => return Err(outside(name, "unsupported path separator".to_owned())),
+        },
+        _ => return Err(outside(name, "expected one path separator".to_owned())),
+    };
+    Ok(match name {
+        "parse_dirname" => format!(
+            "REGEXP_EXTRACT({text}, r'^([{separator}]|[^{separator}]+(?=[{separator}]))', 0)"
+        ),
+        "parse_dirpath" => {
+            format!("REGEXP_EXTRACT({text}, r'(?s)^([{separator}]\\z|.*(?=[{separator}]))', 0)")
+        }
+        _ => {
+            let base = format!("REGEXP_EXTRACT({text}, r'[^{separator}]*\\z', 0)");
+            if trim {
+                format!("REGEXP_REPLACE({base}, r'\\.[^.]*\\z', '')")
+            } else {
+                base
+            }
+        }
+    })
+}
+
+pub(super) fn text_call(
+    name: &str,
+    text: &str,
+    (args, raw): (&[Scalar], &[Value]),
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    use DuckdbType::{Boolean, Varchar};
+    let result = match (name, args) {
+        ("parse_dirname" | "parse_dirpath" | "parse_filename", _) => {
+            (path_part(name, text, raw)?, Varchar)
+        }
+        ("unhex" | "from_hex", []) => (
+            format!(
+                "TO_BINARY(IF({text} RLIKE '[^0-9a-fA-F]', '??', CONCAT(REPEAT('0', LENGTH({text}) % 2), {text})), 'HEX')"
+            ),
+            DuckdbType::Blob,
+        ),
+        ("from_base64", []) => (
+            format!(
+                "TO_BINARY(IF(LENGTH({text}) % 4 <> 0 OR {text} RLIKE '[^A-Za-z0-9+/=]', '????', REGEXP_REPLACE({text}, r'=[A-Za-z0-9+/]\\z', '==')), 'BASE64')"
+            ),
+            DuckdbType::Blob,
+        ),
+        ("unbin" | "from_binary", []) => {
+            let padded = format!("CONCAT(REPEAT('0', PMOD(-LENGTH({text}), 8)), {text})");
+            let digits = format!(
+                "TRANSFORM(REGEXP_EXTRACT_ALL({padded}, r'(?s).{{4}}', 0), bits -> IF(bits RLIKE '^[01]{{4}}$', CONV(bits, 2, 16), '?'))"
+            );
+            (
+                format!("TO_BINARY(ARRAY_JOIN({digits}, ''), 'HEX')"),
+                DuckdbType::Blob,
+            )
+        }
+        ("url_encode", []) => (
+            format!(
+                "REPLACE(REPLACE(REPLACE(URL_ENCODE({text}), '+', '%20'), '*', '%2A'), '%7E', '~')"
+            ),
+            Varchar,
+        ),
+        ("bin" | "to_binary", []) => (
+            format!(
+                "ARRAY_JOIN(TRANSFORM(REGEXP_EXTRACT_ALL(HEX({text}), '..', 0), octet -> LPAD(CONV(octet, 16, 2), 8, '0')), '')"
+            ),
+            Varchar,
+        ),
+        ("ascii" | "unicode" | "ord", []) => {
+            let empty = if matches!(name, "ascii") { 0 } else { -1 };
+            let first = format!("SUBSTRING({text}, 1, 1)");
+            let bytes = format!(
+                "TRANSFORM(REGEXP_EXTRACT_ALL(HEX({first}), '..', 0), octet -> CAST(CONV(octet, 16, 10) AS INT))"
+            );
+            let code = format!(
+                "AGGREGATE({bytes}, 0, (cp, b) -> cp * 64 + (b & CASE WHEN b < 128 THEN 127 WHEN b < 192 THEN 63 WHEN b < 224 THEN 31 WHEN b < 240 THEN 15 ELSE 7 END))"
+            );
+            (
+                format!("IF({text} = '', {empty}, {code})"),
+                DuckdbType::INTEGER,
+            )
+        }
+        (
+            "overlay",
+            [(replacement, Varchar), (_, DuckdbType::INTEGER)]
+            | [
+                (replacement, Varchar),
+                (_, DuckdbType::INTEGER),
+                (_, DuckdbType::INTEGER),
+            ],
+        ) => {
+            let start = raw[1]["literal"]["value"].as_str().unwrap_or_default();
+            if !start.parse::<i32>().is_ok_and(|n| n > 0) {
+                return Err(outside(
+                    name,
+                    "expected a positive constant position".to_owned(),
+                ));
+            }
+            let count = args
+                .get(2)
+                .map_or(String::new(), |(n, _)| format!(" FOR {n}"));
+            (
+                format!("OVERLAY({text} PLACING {replacement} FROM {start}{count})"),
+                Varchar,
+            )
+        }
+        ("array_extract", [index]) => text_index(text, index)?,
+        ("array_slice" | "list_slice", [start, end]) => {
+            (slice(text, position(start)?, position(end)?), Varchar)
+        }
+        ("substring" | "substr", [start] | [start, _]) => {
+            let start = position(start)?;
+            let width = args
+                .get(1)
+                .map(position)
+                .transpose()?
+                .unwrap_or("4294967295L");
+            let origin = format!("IF({start} < 0, LENGTH({text}) + {start}, {start} - 1L)");
+            let left = format!("GREATEST(0L, {origin} + LEAST(0L, {width}))");
+            let right = format!("LEAST(LENGTH({text}), {origin} + GREATEST(0L, {width}))");
+            (
+                format!(
+                    "CASE WHEN {text} IS NULL OR {start} IS NULL OR {width} IS NULL THEN NULL WHEN {start} NOT BETWEEN {SUBSTRING_LOW} AND {SUBSTRING_HIGH} OR {width} NOT BETWEEN {SUBSTRING_LOW} AND {SUBSTRING_HIGH} THEN RAISE_ERROR('substring argument out of range') ELSE SUBSTRING({text}, CAST(LEAST(LENGTH({text}), {left}) + 1 AS INT), CAST(GREATEST(0L, {right} - {left}) AS INT)) END"
+                ),
+                Varchar,
+            )
+        }
+        ("left" | "right", [count]) => {
+            let n = position(count)?;
+            let function = name.to_ascii_uppercase();
+            (
+                format!(
+                    "IF({n} IS NULL, NULL, {function}({text}, CAST(IF({n} < 0, GREATEST(0L, LENGTH({text}) + {n}), LEAST(LENGTH({text}), {n})) AS INT)))"
+                ),
+                Varchar,
+            )
+        }
+        ("split_part", [(_, Varchar), index]) if !literal(&raw[0])?.is_empty() => {
+            let n = position(index)?;
+            let separator = &args[0].0;
+            (
+                format!(
+                    "IF({text} IS NULL, NULL, IF({n} = 0 OR {n} NOT BETWEEN -2147483647 AND 2147483647, '', SPLIT_PART({text}, {separator}, CAST({n} AS INT))))"
+                ),
+                Varchar,
+            )
+        }
+        ("like_escape" | "not_like_escape", [(_, Varchar), (_, Varchar)]) => {
+            let pattern = escaped(&raw[0], &raw[1])?;
+            let not = if matches!(name, "not_like_escape") {
+                "NOT "
+            } else {
+                ""
+            };
+            (format!("({text} {not}LIKE {pattern})"), Boolean)
+        }
+        _ => return Ok(None),
+    };
+    let _rule = log.rule(TEXT_RULE);
+    Ok(Some(result))
+}

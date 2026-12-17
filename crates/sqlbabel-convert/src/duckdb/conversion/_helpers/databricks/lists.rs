@@ -1,0 +1,247 @@
+//! Scalar consumers of DuckDB lists and fixed-length arrays.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, expression};
+use crate::duckdb::conversion::_helpers::databricks::reductions::{statistic, vector};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    list, outside, refused_function, understood,
+};
+use crate::duckdb::conversion::constants::LIST_RULE;
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+
+type Scalar = (String, DuckdbType);
+
+pub(super) fn element_type(ty: DuckdbType) -> Result<DuckdbType, Refusal> {
+    use DuckdbType::{Array, Boolean, Double, List, Varchar};
+    if let List(element) | Array { element, .. } = ty
+        && matches!(
+            element.get(),
+            Boolean | Double | DuckdbType::INTEGER | DuckdbType::BIGINT | Varchar
+        )
+    {
+        return Ok(element.get());
+    }
+    Err(outside(
+        "array",
+        "expected a list of supported scalar elements".to_owned(),
+    ))
+}
+
+pub(super) fn array(
+    payload: &Value,
+    target: Option<DuckdbType>,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Scalar, Refusal> {
+    let _rule = log.rule(LIST_RULE);
+    let fields = understood(payload, "array", &["expressions"])?;
+    let items = list(fields, "expressions");
+    if let Some(DuckdbType::Array { size, .. }) = target
+        && items.len() != size as usize
+    {
+        return Err(outside(
+            "array",
+            "fixed array length does not match".to_owned(),
+        ));
+    }
+    let mut element = target.map(element_type).transpose()?;
+    let mut text_source = None;
+    let mut cells: Vec<String> = Vec::new();
+    for item in items {
+        let (sql, ty) = expression(item, input, log)?;
+        if ty == DuckdbType::Null {
+            cells.push(sql);
+            continue;
+        }
+        let expected = *element.get_or_insert(ty);
+        if expected == DuckdbType::Varchar && *text_source.get_or_insert(ty) != ty {
+            return Err(outside(
+                "array",
+                "mixed list elements need a common type".to_owned(),
+            ));
+        }
+        if ty == expected {
+            cells.push(sql);
+        } else if target.is_some()
+            && matches!(
+                expected,
+                DuckdbType::Double | DuckdbType::BIGINT | DuckdbType::Varchar
+            )
+        {
+            cells.push(format!("CAST({sql} AS {})", cast_type(ty, expected)?));
+        } else {
+            return Err(outside(
+                "array",
+                "mixed list elements need a common type".to_owned(),
+            ));
+        }
+    }
+    let element = element.ok_or_else(|| outside("array", "give the list a type".to_owned()))?;
+    let ty = target.unwrap_or_else(|| DuckdbType::list_of(element));
+    let spelling = cast_type(ty, ty)?;
+    Ok((
+        format!("CAST(ARRAY({}) AS {spelling})", cells.join(", ")),
+        ty,
+    ))
+}
+
+pub(super) fn element_at(
+    sql: &str,
+    element: DuckdbType,
+    (index, ty): &Scalar,
+) -> Result<Scalar, Refusal> {
+    if !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Null) {
+        return Err(outside(
+            "subscript",
+            "expected an integer position".to_owned(),
+        ));
+    }
+    Ok((
+        format!(
+            "TRY_ELEMENT_AT({sql}, CASE WHEN {index} BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST({index} AS INT), 0) END)"
+        ),
+        element,
+    ))
+}
+
+pub(super) fn list_call(
+    name: &str,
+    (sql, ty): (&str, DuckdbType),
+    args: &[Scalar],
+    log: &ProvenanceLog,
+) -> Result<Scalar, Refusal> {
+    use DuckdbType::{Boolean, Double, Null, Signed, Varchar};
+    let _rule = log.rule(LIST_RULE);
+    let element = element_type(ty)?;
+    let compact = format!("ARRAY_COMPACT({sql})");
+    if args.is_empty()
+        && matches!(element, Double | DuckdbType::INTEGER)
+        && let Some(value) = statistic(name, &compact, element)
+    {
+        return Ok((value, Double));
+    }
+    if let [(right, other)] = args
+        && element == Double
+        && ty == *other
+        && let Some(value) = vector(name, sql, right, ty)
+    {
+        return Ok((value, Double));
+    }
+    let size = |items: &str| {
+        (
+            format!("CAST(ARRAY_SIZE({items}) AS BIGINT)"),
+            DuckdbType::BIGINT,
+        )
+    };
+    let compatible = |other| {
+        element == other
+            || other == Null
+            || matches!((element, other), (Signed { .. }, Signed { .. }))
+    };
+    let result = match (name, args) {
+        ("length" | "len" | "array_length", []) => size(sql),
+        ("list_count", []) => size(&compact),
+        ("list_first", []) => (format!("GET({sql}, 0)"), element),
+        ("list_last", []) => (format!("TRY_ELEMENT_AT({sql}, -1)"), element),
+        ("list_any_value", []) => (format!("GET({compact}, 0)"), element),
+        ("list_extract" | "array_extract" | "list_element", [index]) => {
+            element_at(sql, element, index)?
+        }
+        ("list_position" | "array_indexof" | "array_position", [(x, other)])
+            if compatible(*other) =>
+        {
+            let needle = cast_type(*other, if *other == Null { element } else { *other })?;
+            (
+                format!(
+                    "CAST(NULLIF(IF({x} IS NULL, ARRAY_POSITION(TRANSFORM({sql}, item -> item IS NULL), TRUE), ARRAY_POSITION({sql}, CAST({x} AS {needle}))), 0) AS INT)"
+                ),
+                DuckdbType::INTEGER,
+            )
+        }
+        ("list_contains" | "list_has" | "array_contains" | "contains", [(x, other)])
+            if compatible(*other) =>
+        {
+            (
+                format!(
+                    "ARRAY_CONTAINS({compact}, CAST({x} AS {}))",
+                    cast_type(*other, if *other == Null { element } else { *other })?
+                ),
+                Boolean,
+            )
+        }
+        ("list_has_all" | "list_has_any", [(other, other_ty)]) if ty == *other_ty => {
+            if matches!(name, "list_has_all") {
+                (
+                    format!("(ARRAY_SIZE(ARRAY_EXCEPT(ARRAY_COMPACT({other}), {compact})) = 0)"),
+                    Boolean,
+                )
+            } else {
+                (
+                    format!("ARRAYS_OVERLAP({compact}, ARRAY_COMPACT({other}))"),
+                    Boolean,
+                )
+            }
+        }
+        ("list_min" | "list_max", []) => {
+            let op = if matches!(name, "list_min") {
+                "ARRAY_MIN"
+            } else {
+                "ARRAY_MAX"
+            };
+            (format!("{op}({sql})"), element)
+        }
+        ("list_mode", []) => (
+            format!(
+                "GET(ARRAY_SORT(ARRAY_DISTINCT({compact}), (a, b) -> ARRAY_SIZE(FILTER({compact}, x -> x = b)) - ARRAY_SIZE(FILTER({compact}, x -> x = a))), 0)"
+            ),
+            element,
+        ),
+        (
+            "list_bool_and" | "list_bool_or" | "list_bit_and" | "list_bit_or" | "list_bit_xor",
+            [],
+        ) => {
+            let op = match (name, element) {
+                ("list_bool_and", Boolean) => "AND",
+                ("list_bool_or", Boolean) => "OR",
+                ("list_bit_and", Signed { .. }) => "&",
+                ("list_bit_or", Signed { .. }) => "|",
+                ("list_bit_xor", Signed { .. }) => "^",
+                _ => return Err(outside(name, "unsupported list element type".to_owned())),
+            };
+            let seed = cast_type(element, element)?;
+            (
+                format!(
+                    "AGGREGATE({compact}, CAST(NULL AS {seed}), (a, b) -> IF(a IS NULL, b, a {op} b))"
+                ),
+                element,
+            )
+        }
+        ("array_to_string", [(_, Varchar)]) | ("array_to_string_comma_default", [])
+            if matches!(element, Varchar | Signed { .. }) =>
+        {
+            let separator = args.first().map_or("','", |(value, _)| value.as_str());
+            (
+                format!(
+                    "IF(ARRAY_SIZE({sql}) > 0 AND ARRAY_SIZE({compact}) = 0, NULL, ARRAY_JOIN(CAST({sql} AS ARRAY<STRING>), {separator}))"
+                ),
+                Varchar,
+            )
+        }
+        ("list_string_agg", []) if matches!(element, Varchar | Signed { .. }) => (
+            format!(
+                "IF(ARRAY_SIZE({compact}) = 0, NULL, ARRAY_JOIN(CAST({sql} AS ARRAY<STRING>), ','))"
+            ),
+            Varchar,
+        ),
+        _ => {
+            return Err(refused_function(
+                name,
+                format!("no Databricks list rule for these arguments to {name}"),
+            ));
+        }
+    };
+    Ok(result)
+}

@@ -1,0 +1,3 @@
+[[citation]]
+obligation = "dd.ddl.constraints.t001"
+case = "cases/translation/ddl/constraints.toml#e001"

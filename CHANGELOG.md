@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.98.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.97.0...v0.98.0) (2026-12-17)
+
+
+### Features
+
+* **databricks:** translate typed DuckDB queries and compare their recorded results ([#771](https://github.com/sqlstack-io/sqlbabel/issues/771)) ([d4c08d3](https://github.com/sqlstack-io/sqlbabel/commit/d4c08d344ad1e180ab339b74fc4da29c3fd7a64e))
+
+
+### Bug Fixes
+
+* **snowflake:** refuse suffixes that overwrite formatted nanoseconds ([#777](https://github.com/sqlstack-io/sqlbabel/issues/777)) ([3e08de0](https://github.com/sqlstack-io/sqlbabel/commit/3e08de0051ed5dc14d8e925f42d13d5462ea02f3))
+
+## [0.97.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.96.0...v0.97.0) (2026-12-16)
+
+
+### Features
+
+* **snowflake:** translate typed maps, variant values and planar geometry and verify table changes ([#775](https://github.com/sqlstack-io/sqlbabel/issues/775)) ([0288f36](https://github.com/sqlstack-io/sqlbabel/commit/0288f36f13cf704803a7d3dc23a99c150be8b008))
+
 ## [0.96.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.95.0...v0.96.0) (2026-12-16)
 
 

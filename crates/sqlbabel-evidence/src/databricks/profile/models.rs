@@ -6,7 +6,7 @@ use sqlbabel_compare::values::models::ResultSet;
 use crate::cases::models::{CaseDefinition, Spelling, StateProbe};
 use crate::databricks::journal::constants::WINDOW_LITERAL_OPENING;
 use crate::databricks::profile::_helpers::case_names::marked_statement;
-use crate::databricks::profile::_helpers::cells::text_result;
+use crate::databricks::profile::_helpers::cells::{decode_lists, text_result};
 use crate::databricks::profile::_helpers::effect_scope::{atomic_block, effect_scope_problems};
 use crate::databricks::profile::_helpers::failures::databricks_kind;
 use crate::databricks::profile::_helpers::probes::{databricks_probe, moves_schema};
@@ -30,6 +30,10 @@ impl ReverseTarget for DatabricksEvidence {
 
     fn key_format(&self) -> &'static str {
         "sqlbabel-reverse/databricks/1"
+    }
+
+    fn decode_rows(&self, result: RecordedResult) -> Result<RecordedResult, String> {
+        decode_lists(result)
     }
 }
 

@@ -64,7 +64,7 @@ pub enum Command {
     Review(ReviewArguments),
     /// Convert a SQL project function's body into a DuckDB macro body, printed as JSON.
     Function(FunctionArguments),
-    /// Convert SQL in the dialect `--dialect` names, Snowflake by default, into DuckDB SQL, or refuse it.
+    /// Convert SQL from `--dialect` to `--target`, by default from Snowflake to DuckDB.
     Convert(ConvertArguments),
     /// Convert a query and run it on DuckDB over small fixtures, optionally checking its rows.
     Run(RunArguments),
@@ -131,7 +131,7 @@ pub struct ConvertArguments {
     /// The source dialect. Every dialect but Snowflake is partial: each converts only what its recorded results prove and refuses the rest, and takes no project, schema, override or Python runtime.
     #[arg(long, value_enum, default_value_t = SourceDialect::Snowflake)]
     pub dialect: SourceDialect,
-    /// The dialect to write: DuckDB, or BigQuery from `--dialect duckdb`.
+    /// The dialect to write: DuckDB, or BigQuery or Databricks from `--dialect duckdb`.
     #[arg(long, value_enum, default_value_t = TargetDialect::Duckdb)]
     pub target: TargetDialect,
     /// Declarations a caller passes in memory, as the Python API does, beside the project's.
@@ -560,11 +560,11 @@ pub enum SourceDialect {
     Sqlite,
     /// BigQuery GoogleSQL: partial support, refusing anything no recorded result proves.
     Bigquery,
-    /// DuckDB SQL, converted to BigQuery with `--target bigquery`: partial support, refusing anything no recorded result proves.
+    /// DuckDB SQL, converted with `--target bigquery` or `--target databricks`: partial support, refusing anything no recorded result proves.
     Duckdb,
 }
 
-/// The dialect `convert` writes: DuckDB from every source, BigQuery from DuckDB.
+/// The dialect `convert` writes: DuckDB from other sources, BigQuery or Databricks from DuckDB.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TargetDialect {
@@ -573,6 +573,8 @@ pub enum TargetDialect {
     Duckdb,
     /// BigQuery GoogleSQL, from `--dialect duckdb` only.
     Bigquery,
+    /// Databricks SQL, from `--dialect duckdb` only.
+    Databricks,
 }
 
 /// The dialect `check` reads: Snowflake, PostgreSQL and SQLite have rules; the others are named so `check` can say it has none for them yet.

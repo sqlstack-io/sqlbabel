@@ -39,6 +39,18 @@ fn given_a_recorded_cell_when_importing_then_it_reads_back_as_its_declared_type(
             expected_value: number(25, 1),
         },
         CellTestCase {
+            description: "the statement API writes small decimals with a negative exponent",
+            type_text: "DECIMAL(10,9)",
+            cell: Some("1E-9"),
+            expected_value: number(1, 9),
+        },
+        CellTestCase {
+            description: "fractional places include both coefficient and exponent",
+            type_text: "DECIMAL(10,9)",
+            cell: Some("-1.2E-9"),
+            expected_value: None,
+        },
+        CellTestCase {
             description: "a DECIMAL with more fraction digits than its scale is refused",
             type_text: "DECIMAL(10,2)",
             cell: Some("2.505"),
