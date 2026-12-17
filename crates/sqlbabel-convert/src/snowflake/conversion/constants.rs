@@ -840,9 +840,6 @@ pub(crate) const REGRESSION_CONSTRUCTS: &[&str] = &[
     "fn:REGR_COUNT",
     "fn:REGR_AVGX",
     "fn:REGR_AVGY",
-    "fn:REGR_SXX",
-    "fn:REGR_SXY",
-    "fn:REGR_SYY",
 ];
 pub(crate) const REGR_COUNT: &str = "REGR_COUNT";
 /// ADD_MONTHS of a DATE or timestamp: DATEADD of the rounded months, a month's last day kept.

@@ -506,7 +506,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: REGRESSION_PAIR,
         constructs: REGRESSION_CONSTRUCTS,
-        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), or compute their coordinate means and centered sums of products as FLOAT using order-independent sums under float_sum_order. No DISTINCT.",
+        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), or compute their coordinate means as FLOAT using order-independent sums under float_sum_order. No DISTINCT.",
         failures: &[],
     },
     RuleSpec {

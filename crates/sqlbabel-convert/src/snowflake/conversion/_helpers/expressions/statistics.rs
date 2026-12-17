@@ -46,10 +46,7 @@ const FLOAT_TYPE_NAME: &str = "FLOAT";
 
 /// Regression aggregates accept only whole groups or unordered partitions.
 pub(crate) fn is_regression(name: &str) -> bool {
-    matches!(
-        name,
-        REGR_COUNT | "REGR_AVGX" | "REGR_AVGY" | "REGR_SXX" | "REGR_SXY" | "REGR_SYY"
-    )
+    matches!(name, REGR_COUNT | "REGR_AVGX" | "REGR_AVGY")
 }
 
 /// Whether `name` is a statistical aggregate converted here.
@@ -129,36 +126,17 @@ pub(crate) fn statistic(
         (_, _, [y, x]) if is_regression(name) && !distinct && numeric(x) && numeric(y) => {
             let _rule = context.log.rule(REGRESSION_PAIR);
             diverge(context, FLOAT_SUM_ORDER, construct)?;
-            let x = as_float(x, (construct, context))?;
-            let y = as_float(y, (construct, context))?;
-            let complete = format!("{x} IS NOT NULL AND {y} IS NOT NULL");
-            let sum = |value: &str| {
-                exact_float_sum(
-                    &format!("CASE WHEN {complete} THEN {value} END"),
-                    "",
-                    over,
-                    context.log,
-                )
+            let (value, partner) = match name {
+                "REGR_AVGX" => (x, y),
+                _ => (y, x),
             };
-            let n = format!("count(CASE WHEN {complete} THEN 1 END){over}");
-            let sql = match name {
-                "REGR_AVGX" => format!("({} / {n})", sum(&x)),
-                "REGR_AVGY" => format!("({} / {n})", sum(&y)),
-                _ => {
-                    let (a, b) = match name {
-                        "REGR_SXX" => (&x, &x),
-                        "REGR_SYY" => (&y, &y),
-                        _ => (&x, &y),
-                    };
-                    format!(
-                        "({} - {} * {} / {n})",
-                        sum(&format!("({a}) * ({b})")),
-                        sum(a),
-                        sum(b)
-                    )
-                }
-            };
-            Ok(Emitted::new(sql, SnowflakeType::Float))
+            let value = as_float(value, (construct, context))?;
+            let paired = format!("CASE WHEN {} IS NOT NULL THEN {value} END", partner.sql);
+            let sum = exact_float_sum(&paired, "", over, context.log);
+            Ok(Emitted::new(
+                format!("({sum} / count({paired}){over})"),
+                SnowflakeType::Float,
+            ))
         }
         (Some((_, population, root)), _, [value]) => {
             let shape = Shape {

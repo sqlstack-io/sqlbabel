@@ -75,8 +75,8 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("3.0"),
         },
         FirstValueTestCase {
-            description: "a centered product refuses an order-dependent sum of complete pairs",
-            sql: "SELECT REGR_SXY(y, x::FLOAT) AS s FROM VALUES (2,0.1),(3,0.2),(5,0.3) AS t(y,x)",
+            description: "a regression mean refuses an order-dependent sum of complete pairs",
+            sql: "SELECT REGR_AVGX(y, x::FLOAT) AS s FROM VALUES (2,0.1),(3,0.2),(5,0.3) AS t(y,x)",
             expected_outcome: Err("float_sum_order"),
         },
         FirstValueTestCase {
