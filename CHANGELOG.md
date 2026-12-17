@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.102.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.101.0...v0.102.0) (2026-12-17)
+
+
+### Features
+
+* **databricks:** translate more DuckDB expressions and reductions over inline rows ([#794](https://github.com/sqlstack-io/sqlbabel/issues/794)) ([7d6cc08](https://github.com/sqlstack-io/sqlbabel/commit/7d6cc08adc483e47a11cd3ba9a676fab22a517b8))
+
+
+### Bug Fixes
+
+* **snowflake:** preserve named offset clocks and date separator errors ([#793](https://github.com/sqlstack-io/sqlbabel/issues/793)) ([1cad69f](https://github.com/sqlstack-io/sqlbabel/commit/1cad69f95fc39b0ebdd71a2c81cb4ff28f7e2c7f))
+
 ## [0.101.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.100.0...v0.101.0) (2026-12-17)
 
 
