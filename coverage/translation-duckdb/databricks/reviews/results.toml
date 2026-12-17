@@ -1340,7 +1340,7 @@ reason = "dd.query.with.data-modifying: SBL0002 node:select: the select node has
 
 [limits."dd.query.window.t001"]
 hash = "560aa9f5f9914b95bf80c64e97037e5c75b6e40c1f74c30f74413cd146e8396a"
-reason = "translation/query/window.toml#t001_types: the running SUM of BIGINT returns HUGEINT in DuckDB. Databricks returns BIGINT, which cannot represent the full result range."
+reason = "translation/query/window.toml#t001_types: missing rule: no Databricks window rule for SUM"
 
 [limits."dd.query.with.table-statement.t001"]
 hash = "21fc05b4676207a2e1e3473e734c9499445eab43dec9176664015b09ffaf5e0b"
