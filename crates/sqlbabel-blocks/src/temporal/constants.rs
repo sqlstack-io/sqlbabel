@@ -97,11 +97,11 @@ pub const DATE_FORMATS: &[DateFormat] = &[
     },
     DateFormat {
         snowflake: "YYYY/MM/DD",
-        pattern: "^([0-9]{4})/([0-9]{2})/([0-9]{2})$",
+        pattern: r"^(\d{4})/(\d{1,2})/(\d{1,2})$",
         groups: (1, 2, 3),
         two_digit_year: false,
         named_month: false,
-        null_pattern: None,
+        null_pattern: Some(r"^\d{4}(-\d{1,2}-\d{1,2}|\.\d\d\.\d\d)$"),
     },
     DateFormat {
         snowflake: "DD MON YYYY",

@@ -34,6 +34,7 @@ pub(crate) fn review_command(arguments: &ReviewArguments, stderr: &mut dyn Write
 fn review(arguments: &ReviewArguments) -> Result<usize, String> {
     let (evidence, report) = run_verification(&arguments.paths, (None, None), None)?;
     let converter = PipelineConverter {
+        duckdb_target: evidence.policy.duckdb_target,
         options: conversion_options(&evidence.policy, false),
         python: None,
     };

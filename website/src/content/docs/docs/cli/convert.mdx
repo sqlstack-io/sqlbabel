@@ -5,8 +5,8 @@ sidebar:
   label: "convert"
 ---
 
-`sqlbabel convert` prints the DuckDB SQL for Snowflake SQL, or refuses it. Every statement it
-prints has passed DuckDB's own parse-and-bind check.
+By default, `sqlbabel convert` converts Snowflake SQL to DuckDB SQL and checks that DuckDB can
+parse and bind the result. To convert a DuckDB query, choose BigQuery or Databricks as the target.
 
 ## Usage
 
@@ -17,7 +17,35 @@ sqlbabel convert [OPTIONS] [PATH]
 ```bash
 sqlbabel convert query.sql --no-config
 echo "SELECT 1 AS total" | sqlbabel convert --no-config --json
+echo "SELECT x FROM (VALUES (1), (2)) t(x) WHERE x >= 2" | sqlbabel convert --dialect duckdb --target databricks
 ```
+
+To convert DuckDB SQL to Databricks, use a single `SELECT` with typed literals or inline rows.
+Give each computed column an alias. Run the result in ANSI mode with UTC and binary collation.
+
+```bash
+echo "SELECT bit_count(-1) AS bits, 'a' || CAST(NULL AS VARCHAR) AS label" | sqlbabel convert --dialect duckdb --target databricks
+```
+
+The result counts the 32 bits of the DuckDB integer and keeps `label` null. Use `concat` instead
+of `||` to skip null arguments.
+
+Return a list of integers, doubles, strings or booleans as a Databricks array.
+`list_sort([3, NULL, 1]) AS items` returns `[1, 3, NULL]`. A slice includes both ends:
+`[4, 5, 6][1:2] AS part` returns `[4, 5]`. Use a positive integer literal for the stride.
+
+For a membership test, use `list_contains`. For example,
+`CASE WHEN list_contains([1, NULL, 3], 2) THEN 'yes' ELSE 'no' END AS answer` returns `no`.
+The null element does not count as a match. Indexes start at 1. An out-of-range index returns
+null for a list and an empty string for text.
+
+For dates and times, return a part or a difference rather than a raw `TIME` or `INTERVAL`.
+For example, `hour(TIME '24:00:00') AS h` returns 24. Use `date_diff` to count boundaries
+and `date_sub` to count whole units. From January 31 to February 1, the month boundary count
+is 1 and the whole month count is 0.
+
+SQLBabel refuses external tables, scripts and expressions it cannot preserve, including
+infinite dates as output columns and `reverse` and `levenshtein` on Unicode text.
 
 `PATH` is a SQL file. Without one, or with `-`, `convert` reads standard input. The tables the SQL
 reads come from the [project](/docs/project/) in the current folder. The DuckDB SQL goes
@@ -189,7 +217,7 @@ SQL that does not parse, or that Snowflake rejects, is refused with the same cod
 | `--overrides <path>` | [Replacements](/docs/policy/#replace): a `FUNCTION()` file, or a directory of them, each with `replaces` and `dialect duckdb`. Replaces the project's `overrides/` folder. |
 | `--verified-override NAME=SHA256` | An override verified for the body with that hash, as `convert --json` reports. |
 | `--bind MARKER=LITERAL` | A SQLite parameter's value, written in place of its marker. Repeatable; `--dialect sqlite` only. See [Binding SQLite parameters](#binding-sqlite-parameters). |
-| `--target duckdb\|bigquery` | The dialect to write. Default `duckdb`; `bigquery` takes `--dialect duckdb` only. |
+| `--target duckdb\|bigquery\|databricks` | The dialect to write. Default `duckdb`. With `--dialect duckdb`, specify `bigquery` or `databricks`. |
 | `--view` | The SQL becomes a view's body. A view cannot call a temporary function, so conversion refuses what needs one. `--dialect duckdb --target bigquery` only. |
 | `--compact` | Print each statement on one line instead, in the JSON report too. |
 | `--no-bind-check` | Skip DuckDB's parse and bind of the converted SQL, often the larger part of the conversion time, for callers that run the SQL and handle DuckDB's errors. The check only catches SQLBabel bugs, converted SQL that DuckDB cannot bind; without it, such SQL is reported as converted and fails when run. The other checks and refusals are unchanged. |
