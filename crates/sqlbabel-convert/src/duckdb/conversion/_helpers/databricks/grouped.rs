@@ -76,13 +76,14 @@ pub(super) fn reduction(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<ResultColumn>, Refusal> {
-    use DuckdbType::{Double, Signed, Varchar};
+    use DuckdbType::{Double, Signed};
     if !matches!(
         name,
         "GROUPING_ID"
-            | "FIRST"
-            | "LAST"
-            | "ANY_VALUE"
+            | "REGR_AVGX"
+            | "REGR_AVGY"
+            | "REGR_SXX"
+            | "REGR_SYY"
             | "ARG_MAX"
             | "ARG_MIN"
             | "ARG_MAX_NULL"
@@ -120,6 +121,9 @@ pub(super) fn reduction(
     if name.starts_with("ARG_") {
         return extreme(name, (&item, ty), rest, input).map(Some);
     }
+    if name.starts_with("REGR_") {
+        return paired(name, (&item, ty), rest, input).map(Some);
+    }
     if !rest.is_empty() {
         return Err(unsupported());
     }
@@ -130,16 +134,7 @@ pub(super) fn reduction(
             DuckdbType::BIGINT,
         ),
         "MIN" | "MAX" if finite(input, &item) => (format!("{name}({value})"), ty),
-        "FIRST" | "LAST" | "ANY_VALUE" if matches!(ty, Signed { .. } | Varchar) => {
-            let rows = gathered(sequence(input)?, &value);
-            let sql = match name {
-                "FIRST" => format!("GET({rows}, 0)"),
-                "LAST" => format!("GET(REVERSE({rows}), 0)"),
-                _ => format!("GET(ARRAY_COMPACT({rows}), 0)"),
-            };
-            (sql, ty)
-        }
-        "JSON_GROUP_ARRAY" if matches!(ty, Signed { .. }) => {
+        "JSON_GROUP_ARRAY" if matches!(ty, Signed { .. }) && input.singleton_groups => {
             let rows = gathered(sequence(input)?, &value);
             (
                 format!("IF(COUNT(*) = 0, NULL, TO_JSON({rows}))"),
@@ -163,6 +158,38 @@ pub(super) fn reduction(
         _ => return Err(unsupported()),
     };
     Ok(Some(result))
+}
+
+/// Regression functions take y first and discard the entire pair if either side is null.
+fn paired(
+    name: &str,
+    (y, ty): (&str, DuckdbType),
+    rest: &[Value],
+    input: &Input,
+) -> Result<ResultColumn, Refusal> {
+    let [arg] = rest else {
+        return Err(unsupported());
+    };
+    let (x, other) = column(&arg["column"], &input.columns)?;
+    if ty != other
+        || !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Double)
+        || !finite(input, y)
+        || !finite(input, &x)
+    {
+        return Err(unsupported());
+    }
+    let item = if name.ends_with('X') { &x } else { y };
+    let pair = format!("IF(`{x}` IS NULL OR `{y}` IS NULL, NULL, CAST(`{item}` AS DOUBLE))");
+    let rows = gathered(sequence(input)?, &pair);
+    let values = format!("ARRAY_COMPACT({rows})");
+    let sql = if name.starts_with("REGR_AVG") {
+        statistic("list_avg", &values, DuckdbType::Double).ok_or_else(unsupported)?
+    } else {
+        let variance =
+            statistic("list_var_pop", &values, DuckdbType::Double).ok_or_else(unsupported)?;
+        format!("({variance} * ARRAY_SIZE({values}))")
+    };
+    Ok((sql, DuckdbType::Double))
 }
 
 fn compensated(name: &str, values: &str) -> String {

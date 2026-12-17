@@ -39,7 +39,6 @@ fn scalar(ty: DuckdbType) -> bool {
         ty,
         DuckdbType::INTEGER
             | DuckdbType::BIGINT
-            | DuckdbType::Double
             | DuckdbType::Varchar
             | DuckdbType::Boolean
             | DuckdbType::Decimal { .. }

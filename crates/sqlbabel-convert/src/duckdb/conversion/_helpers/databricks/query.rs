@@ -49,6 +49,13 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         fixture = Some((alias, columns));
     }
     let (from, mut input) = relation(select, fixture, log)?;
+    if let Some([key]) = field(select, "group_by")["expressions"]
+        .as_array()
+        .map(Vec::as_slice)
+        && let Some(node) = key.get("column")
+    {
+        input.singleton_groups = input.distinct.contains(&column(node, &input.columns)?.0);
+    }
     if !list(select, "windows").is_empty() {
         let [window] = list(select, "windows") else {
             return Err(outside("window", "expected one named window".to_owned()));
