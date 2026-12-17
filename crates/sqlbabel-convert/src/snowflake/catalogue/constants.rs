@@ -966,8 +966,10 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TRY_HEX_DECODE_BINARY",
             "fn:TO_BINARY",
             "fn:TRY_TO_BINARY",
+            "fn:DECOMPRESS_BINARY",
+            "fn:DECOMPRESS_STRING",
         ],
-        conditions: "Text digests and unsigned MD5 halves. SHA2 only at 256 bits. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8.",
+        conditions: "Text digests and unsigned MD5 halves. SHA2 only at 256 bits. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8. DECOMPRESS_STRING and DECOMPRESS_BINARY read a direct COMPRESS of text with matching literal ZLIB, ZSTD or BZ2 methods, including ZLIB(1) read with ZLIB. Compressed bytes alone are not converted.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[

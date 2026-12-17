@@ -322,6 +322,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
                 None => temporal_text((value, format), &construct, site),
             }
         }
+        ("DECOMPRESS_BINARY" | "DECOMPRESS_STRING", parts) => {
+            super::encodings::decompress(&name, parts, &construct, site)
+        }
         (
             "TRY_BASE64_DECODE_BINARY"
             | "BASE64_DECODE_BINARY"
