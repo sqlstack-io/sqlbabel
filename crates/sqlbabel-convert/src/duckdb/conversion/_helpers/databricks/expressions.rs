@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator
 use crate::duckdb::conversion::_helpers::databricks::functions::call;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
+use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
 use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type};
@@ -101,6 +102,17 @@ pub(super) fn expression(
         }
         "operator" if !matches!(payload["operator"]["var"]["this"].as_str(), Some("^@")) => {
             let fields = understood(payload, kind, &["this", "operator", "expression"])?;
+            if matches!(
+                field(fields, "operator")["var"]["this"].as_str(),
+                Some("^" | "**")
+            ) {
+                return math_call(
+                    "pow",
+                    (field(fields, "this"), Some(field(fields, "expression"))),
+                    columns,
+                    log,
+                );
+            }
             list_operator(
                 field(fields, "operator")["var"]["this"]
                     .as_str()

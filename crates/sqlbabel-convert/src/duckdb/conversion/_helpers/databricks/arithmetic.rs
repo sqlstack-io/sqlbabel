@@ -31,6 +31,14 @@ pub(super) fn double_call(name: &str, x: &str, ty: DuckdbType) -> Result<String,
     if matches!(name, "sqrt") {
         return Ok(format!("SQRT({value})"));
     }
+    if matches!(name, "degrees" | "radians") {
+        let factor = if matches!(name, "degrees") {
+            180.0 / std::f64::consts::PI
+        } else {
+            std::f64::consts::PI / 180.0
+        };
+        return Ok(format!("({value} * {factor:?}D)"));
+    }
     let up = integral_double("ceil", &format!("ABS({value})"));
     Ok(format!(
         "IF({value} = 0 OR ABS({value}) >= CAST('Infinity' AS DOUBLE), {value}, SIGN({value}) * ({up} + {up} % 2D))"

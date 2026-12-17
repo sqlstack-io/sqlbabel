@@ -7,6 +7,11 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "a null exponent does not shift the following row's reciprocal",
+            query: "WITH t AS (SELECT 3 AS x, NULL::INT AS y UNION ALL SELECT 4 AS x, -1 AS y) SELECT x ^ y AS p FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `x`, CAST(NULL AS INT) AS `y` UNION ALL SELECT CAST('4' AS INT) AS `x`, CAST('-1' AS INT) AS `y`) SELECT CASE WHEN CAST(`x` AS DOUBLE) = CAST('4.0' AS DOUBLE) AND CAST(`y` AS DOUBLE) = CAST('-1.0' AS DOUBLE) THEN CAST('0.25' AS DOUBLE) ELSE CAST(NULL AS DOUBLE) END AS `p` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a positional read uses the declared field order even on a null record",
             query: "WITH t AS (SELECT CAST(NULL AS STRUCT(z INTEGER, a VARCHAR)) AS s) SELECT struct_extract_at(s, 2) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(NULL AS STRUCT<`z`: INT, `a`: STRING>) AS `s`) SELECT `s`.`a` AS `r` FROM `t`",
@@ -205,6 +210,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "equality cannot separate both signs of zero in one column",
+            query: "WITH t AS (SELECT '-0'::DOUBLE AS x UNION ALL SELECT '0'::DOUBLE AS x) SELECT signbit(x) AS s FROM t",
+            expected_reason: "expected exact numeric results over literal columns",
+        },
+        RefuseTestCase {
+            description: "an inexact reciprocal needs a rounding guarantee",
+            query: "WITH t AS (SELECT 3 AS x, -1 AS y) SELECT pow(x, y) AS p FROM t",
+            expected_reason: "expected exact numeric results over literal columns",
+        },
+        RefuseTestCase {
+            description: "a computed row invalidates the entire power domain",
+            query: "WITH t AS (SELECT 3 AS x UNION ALL SELECT 2 + 2 AS x) SELECT x ** x AS p FROM t",
+            expected_reason: "expected exact numeric results over literal columns",
+        },
         RefuseTestCase {
             description: "an overflowing list entry must not be decoded as a null element",
             query: "WITH t AS (SELECT '[1,2147483648]' AS x) SELECT x::INTEGER[] AS r FROM t",

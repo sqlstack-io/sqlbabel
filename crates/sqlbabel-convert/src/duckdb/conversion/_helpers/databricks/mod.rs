@@ -6,6 +6,7 @@ pub(crate) mod expressions;
 pub(crate) mod functions;
 pub(crate) mod json;
 pub(crate) mod lists;
+pub(crate) mod math;
 pub(crate) mod query;
 pub(crate) mod records;
 pub(crate) mod reductions;

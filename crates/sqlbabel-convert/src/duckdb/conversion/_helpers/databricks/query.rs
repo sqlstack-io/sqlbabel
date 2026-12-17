@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::aggregates::{distinct_keys, key, projection};
 use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
+use crate::duckdb::conversion::_helpers::databricks::math::numeric_values;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -60,6 +61,11 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
                 && let Some(values) = text_values(field(cte, "this"), index)
             {
                 columns.text_values.push((name.clone(), values));
+            }
+            if matches!(ty, DuckdbType::Double | DuckdbType::Signed { .. })
+                && let Some(values) = numeric_values(field(cte, "this"), index)
+            {
+                columns.numeric_values.push((name.clone(), values));
             }
         }
         sql = format!("WITH `{alias}` AS ({body}) ");

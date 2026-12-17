@@ -1,0 +1,154 @@
+//! Fold exact operations over a closed relation without depending on either engine's libm.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::{column, typed_text};
+use crate::duckdb::conversion::_helpers::support::tree::refused_function;
+use crate::duckdb::conversion::constants::MATH_RULE;
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+
+const ZERO: f64 = 0.0;
+
+/// Reject mixed signs of zero because SQL equality cannot distinguish them.
+pub(super) fn numeric_values(node: &Value, index: usize) -> Option<Vec<Option<f64>>> {
+    let mut rows = vec![node];
+    let mut values: Vec<Option<f64>> = Vec::new();
+    let mut zero = None;
+    while let Some(row) = rows.pop() {
+        if let Some(union) = row.get("union") {
+            rows.extend([&union["right"], &union["left"]]);
+            continue;
+        }
+        let cell = &row["select"]["expressions"][index]["alias"]["this"];
+        let value = cell.get("cast").map_or(cell, |cast| &cast["this"]);
+        if value.get("null").is_some() {
+            values.push(None);
+            continue;
+        }
+        let literal = value
+            .get("neg")
+            .map_or(value, |neg| &neg["this"])
+            .get("literal")?;
+        let Ok(mut x) = literal["value"].as_str()?.parse::<f64>() else {
+            return None;
+        };
+        if value.get("neg").is_some() && x != ZERO {
+            x = -x;
+        }
+        if x == ZERO
+            && zero
+                .replace(x.to_bits())
+                .is_some_and(|bits| bits != x.to_bits())
+        {
+            return None;
+        }
+        values.push(Some(x));
+    }
+    Some(values)
+}
+
+fn next_after(x: f64, y: f64) -> f64 {
+    if x.is_nan() || y.is_nan() {
+        f64::NAN
+    } else if x < y {
+        x.next_up()
+    } else if x > y {
+        x.next_down()
+    } else {
+        y
+    }
+}
+
+/// Require exact products and keep their rounding residuals above underflow.
+fn power(mut base: f64, exponent: f64) -> Option<f64> {
+    const MIN_PRODUCT: f64 = f64::MIN_POSITIVE / f64::EPSILON * 4.0;
+    if exponent.fract() != ZERO || exponent.abs() > f64::from(f64::MANTISSA_DIGITS) {
+        return None;
+    }
+    if exponent < ZERO {
+        let reciprocal = base.recip();
+        if !reciprocal.is_normal() || base.mul_add(reciprocal, -1.0) != ZERO {
+            return None;
+        }
+        base = reciprocal;
+    }
+    let mut product = 1.0;
+    let mut remaining = exponent.abs();
+    while remaining > ZERO {
+        let next = product * base;
+        if base.is_finite()
+            && base != ZERO
+            && (!next.is_finite()
+                || next.abs() < MIN_PRODUCT
+                || base.mul_add(product, -next) != ZERO)
+        {
+            return None;
+        }
+        product = next;
+        remaining -= 1.0;
+    }
+    Some(product)
+}
+
+pub(super) fn math_call(
+    name: &str,
+    (left, right): (&Value, Option<&Value>),
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{Boolean, Double};
+    let _rule = log.rule(MATH_RULE);
+    let invalid = || {
+        refused_function(
+            name,
+            "expected exact numeric results over literal columns".to_owned(),
+        )
+    };
+    let lookup = |arg: &Value| {
+        let (key, ty) = column(arg.get("column").ok_or_else(invalid)?, &input.columns)?;
+        if ty != Double && !matches!(name, "pow" | "power") {
+            return Err(invalid());
+        }
+        input
+            .numeric_values
+            .iter()
+            .find(|(k, _)| *k == key)
+            .ok_or_else(invalid)
+    };
+    let (key, values) = lookup(left)?;
+    let other = right.map(lookup).transpose()?;
+    let double = |x: f64| typed_text(&format!("{x:?}"), Double).ok_or_else(invalid);
+    let (ty, spelling) = if other.is_some() {
+        (Double, "DOUBLE")
+    } else {
+        (Boolean, "BOOLEAN")
+    };
+    let mut sql = String::new();
+    for (i, &value) in values.iter().enumerate() {
+        let Some(x) = value else { continue };
+        let mut condition = format!("CAST(`{key}` AS DOUBLE) = {}", double(x)?);
+        let result = if let Some((key, values)) = other {
+            let Some(y) = values[i] else { continue };
+            condition.push_str(&format!(" AND CAST(`{key}` AS DOUBLE) = {}", double(y)?));
+            double(if matches!(name, "nextafter") {
+                next_after(x, y)
+            } else {
+                power(x, y).ok_or_else(invalid)?
+            })?
+        } else {
+            x.is_sign_negative().to_string()
+        };
+        sql.push_str(&format!(" WHEN {condition} THEN {result}"));
+    }
+    let null = format!("CAST(NULL AS {spelling})");
+    Ok((
+        if sql.is_empty() {
+            null
+        } else {
+            format!("CASE{sql} ELSE {null} END")
+        },
+        ty,
+    ))
+}
