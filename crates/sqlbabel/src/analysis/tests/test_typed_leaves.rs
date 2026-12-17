@@ -4,12 +4,19 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 const TYPED_REFUSAL: &str = "may hold a DATE or timestamp";
 
 #[test]
-fn given_a_variant_holding_a_typed_leaf_when_compared_by_text_then_conversion_refuses() {
+fn given_typed_leaves_when_compared_then_direct_boxes_keep_their_types_and_ambiguous_text_refuses()
+{
     let test_cases = [
         FirstValueTestCase {
-            description: "a DATE in a VARIANT against its text is refused",
+            description: "a boxed DATE differs from boxed text",
             sql: "SELECT TO_VARIANT('2024-01-01'::DATE) = TO_VARIANT('2024-01-01') AS e",
-            expected_outcome: Err(TYPED_REFUSAL),
+            expected_outcome: Ok("false"),
+        },
+        FirstValueTestCase {
+            description: "a nanosecond distinguishes timestamps with the same displayed milliseconds",
+            sql: "SELECT TO_VARIANT('2024-01-01 10:00:00.123456789'::TIMESTAMP_NTZ) \
+                  = TO_VARIANT('2024-01-01 10:00:00.123456788'::TIMESTAMP_NTZ) AS e",
+            expected_outcome: Ok("false"),
         },
         FirstValueTestCase {
             description: "objects holding a DATE and its text are refused",
@@ -18,10 +25,10 @@ fn given_a_variant_holding_a_typed_leaf_when_compared_by_text_then_conversion_re
             expected_outcome: Err(TYPED_REFUSAL),
         },
         FirstValueTestCase {
-            description: "a timestamp in a VARIANT against its text is refused, also with <>",
+            description: "a boxed timestamp differs from boxed text with <>",
             sql: "SELECT TO_VARIANT('2024-01-01 10:00:00'::TIMESTAMP_NTZ) \
                   <> TO_VARIANT('2024-01-01 10:00:00.000') AS e",
-            expected_outcome: Err(TYPED_REFUSAL),
+            expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
             description: "a DATE nested in an array, compared with text, is refused",

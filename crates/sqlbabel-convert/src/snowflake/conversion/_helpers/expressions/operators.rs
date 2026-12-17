@@ -38,7 +38,9 @@ use crate::snowflake::conversion::_helpers::expressions::temporal::{
 use crate::snowflake::conversion::_helpers::support::divergence::{
     diverge, require_widening_range,
 };
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Literal};
+use crate::snowflake::conversion::_helpers::support::scope::{
+    Context, Emitted, Literal, VariantRoot,
+};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     field, node_construct, payload_object, require_understood,
@@ -581,6 +583,27 @@ fn variant_equality(
         "neq" => "NOT ",
         _ => "",
     };
+    let direct = match (&variant.temporal_scalar, &other.temporal_scalar) {
+        (Some(a), Some(b)) if variant.leaf_kind == other.leaf_kind => Some(format!("({a} = {b})")),
+        (Some(a), Some(b)) => Some(format!(
+            "CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL ELSE FALSE END"
+        )),
+        (Some(a), None) if other.data_type == SnowflakeType::SemiStructured && other.untainted => {
+            Some(format!(
+                "CASE WHEN {a} IS NULL OR {} IS NULL THEN NULL ELSE FALSE END",
+                other.sql
+            ))
+        }
+        (None, Some(b)) if variant.untainted => Some(format!(
+            "CASE WHEN {} IS NULL OR {b} IS NULL THEN NULL ELSE FALSE END",
+            variant.sql
+        )),
+        _ => None,
+    };
+    let typed = direct.is_some()
+        || (variant.temporal_scalar.is_some()
+            && other.data_type == SnowflakeType::Varchar
+            && variant.root == VariantRoot::Date);
     let compared = match other.data_type {
         SnowflakeType::Varchar => {
             format!("({} = {})", json_text(&variant.sql, context.log), other.sql)
@@ -588,11 +611,13 @@ fn variant_equality(
         SnowflakeType::Number { scale: 0, .. } => {
             json_number_equal((&variant.sql, &other.sql), context.log)
         }
-        SnowflakeType::SemiStructured => format!(
-            "(CAST({} AS VARCHAR) = CAST({} AS VARCHAR))",
-            json_output(&variant.sql, context.log),
-            json_output(&other.sql, context.log)
-        ),
+        SnowflakeType::SemiStructured => direct.unwrap_or_else(|| {
+            format!(
+                "(CAST({} AS VARCHAR) = CAST({} AS VARCHAR))",
+                json_output(&variant.sql, context.log),
+                json_output(&other.sql, context.log)
+            )
+        }),
         _ => return Ok(None),
     };
     let _rule = context.log.rule(VARIANT_EQUALITY);
@@ -602,7 +627,7 @@ fn variant_equality(
         other_variant && variant.leaf_kind.is_some() && variant.leaf_kind == other.leaf_kind;
     compared_by_text(
         (
-            (variant.untainted && (other.untainted || !other_variant)) || one_kind,
+            (variant.untainted && (other.untainted || !other_variant)) || one_kind || typed,
             variant.sourced || (other.sourced && other_variant),
         ),
         construct,

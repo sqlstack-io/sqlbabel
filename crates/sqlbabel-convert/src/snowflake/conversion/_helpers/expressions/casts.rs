@@ -297,6 +297,13 @@ pub(crate) fn convert_cast(
     };
     Ok(Emitted {
         literal_clock,
+        temporal_scalar: match (operand.data_type, target.data_type) {
+            (
+                SnowflakeType::TimestampNtz { precision: from },
+                SnowflakeType::TimestampLtz { precision },
+            ) if from <= precision && !trying => Some(operand.sql),
+            _ => None,
+        },
         utc_offset: zoned_in_utc((operand.data_type, operand.utc_offset), target.data_type),
         declared: operand.declared.clone(),
         not_null: (operand.not_null || operand.literal.is_some()) && !trying,

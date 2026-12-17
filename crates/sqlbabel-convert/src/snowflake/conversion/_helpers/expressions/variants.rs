@@ -621,11 +621,24 @@ pub(crate) fn to_variant(
         _ => VariantRoot::Dynamic,
     };
     let leaf_kind = built_kind(std::slice::from_ref(&value));
+    let temporal_scalar = match value.data_type {
+        SnowflakeType::Date | SnowflakeType::TimestampNtz { .. } => Some(value.sql.clone()),
+        SnowflakeType::TimestampLtz { .. } => {
+            Some(value.temporal_scalar.clone().unwrap_or_else(|| {
+                sqlbabel_blocks::temporal::main::utc_wall_time::utc_wall_time(
+                    &value.sql,
+                    context.log,
+                )
+            }))
+        }
+        _ => None,
+    };
     let (values, held) = leaves(vec![value], construct, context)?;
     let sql = values.into_iter().next().unwrap_or_default();
     Ok(Emitted {
         root,
         leaf_kind,
+        temporal_scalar,
         ..built(sql, held, root, context)
     })
 }

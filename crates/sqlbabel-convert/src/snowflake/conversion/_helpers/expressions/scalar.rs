@@ -114,12 +114,19 @@ fn converted(node: &Value, site: Site<'_>, held: bool) -> Result<Emitted, Refusa
         .order_free(free && keeps_order(node))
         .suffix_free(suffixed && keeps_suffix(node));
     let keeps_kind = keeps_leaf_kind(node);
+    let direct_box = matches!(node_kind(node), Some(("cast", _)))
+        || matches!(node_kind(node), Some((CALL_KIND, payload)) if call_name(payload).eq_ignore_ascii_case("TO_VARIANT"));
     let emitted = converted_checked(node, inner, (held, suffixed)).map(|emitted| {
         let (untainted, sourced) = typed.since(reads);
         Emitted {
             untainted,
             sourced,
             leaf_kind: if keeps_kind { emitted.leaf_kind } else { None },
+            temporal_scalar: if direct_box {
+                emitted.temporal_scalar
+            } else {
+                None
+            },
             unordered: emitted.unordered || (passes_order(node) && order.mark() > mark),
             ..emitted
         }

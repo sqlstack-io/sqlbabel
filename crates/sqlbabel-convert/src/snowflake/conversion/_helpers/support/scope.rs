@@ -48,6 +48,8 @@ pub(crate) struct Emitted {
     pub(crate) sourced: bool,
     /// For VARIANT values: the one typed kind every string leaf is proven to be, when proven.
     pub(crate) leaf_kind: Option<LeafKind>,
+    /// A temporal scalar boxed directly as VARIANT, before formatting drops submilliseconds.
+    pub(crate) temporal_scalar: Option<String>,
     /// Whether the value is proven never NULL: a non-NULL literal, a column proven so, or a cast of one.
     pub(crate) not_null: bool,
     /// Whether the value depends on an array order Snowflake leaves undefined.
@@ -114,6 +116,7 @@ impl Emitted {
             untainted: false,
             sourced: false,
             leaf_kind: None,
+            temporal_scalar: None,
             not_null: false,
             unordered: false,
             suffixed: false,

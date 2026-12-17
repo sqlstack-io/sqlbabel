@@ -1046,7 +1046,8 @@ pub(crate) fn star(payload: &Value, site: Site<'_>) -> Result<Vec<Projected>, Re
     {
         return Err(outside_conditions(
             construct.clone(),
-            "a star over a FULL JOIN USING, whose merged keys Snowflake lists first".to_owned(),
+            "a star over a FULL or RIGHT JOIN USING, whose merged keys Snowflake lists first"
+                .to_owned(),
         ));
     }
     if relations.iter().any(|relation| reads_hidden(relation)) {
