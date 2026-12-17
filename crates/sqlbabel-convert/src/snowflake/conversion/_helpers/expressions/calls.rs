@@ -372,6 +372,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         (
             "BITNOT"
             | "GETBIT"
+            | "BITSHIFTLEFT"
             | "BITSHIFTRIGHT"
             | "BITMAP_BUCKET_NUMBER"
             | "BITMAP_BIT_POSITION"

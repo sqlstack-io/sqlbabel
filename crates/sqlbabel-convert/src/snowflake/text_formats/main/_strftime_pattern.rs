@@ -7,6 +7,19 @@ use crate::snowflake::text_formats::_helpers::adjacency::{
 };
 use crate::snowflake::text_formats::constants::BARE_FRACTION;
 
+/// One separator or quoted literal with percent signs escaped, and the bytes consumed.
+fn literal_text(written: &str) -> Option<(String, usize)> {
+    let Some(quoted) = written.strip_prefix('"') else {
+        let separator = separator_at(written)?;
+        return Some((separator.to_string(), separator.len_utf8()));
+    };
+    let (literal, after) = quoted.split_once('"')?;
+    if literal.is_empty() || after.starts_with('"') || literal.contains('\0') {
+        return None;
+    }
+    Some((literal.replace('%', "%%"), written.len() - after.len()))
+}
+
 /// The remainder after FF, excluding fields with explicit precision such as FF9.
 fn after_bare_fraction(rest: &str) -> Option<&str> {
     let after = rest.strip_prefix(BARE_FRACTION)?;
@@ -51,9 +64,9 @@ pub(in crate::snowflake) fn strftime_pattern(
             }
             None => {
                 previous = None;
-                let separator = separator_at(rest).ok_or_else(unknown)?;
-                pattern.push(separator);
-                rest = &rest[separator.len_utf8()..];
+                let (literal, length) = literal_text(written).ok_or_else(unknown)?;
+                pattern.push_str(&literal);
+                rest = &rest[length..];
             }
         }
     }

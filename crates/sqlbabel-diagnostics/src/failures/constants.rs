@@ -223,6 +223,11 @@ pub const INCOMPATIBLE_SRID: SnowflakeCode = SnowflakeCode {
     errno: 100_388,
     sqlstate: "P0000",
 };
+/// The bitwise operation has no padding direction and the byte counts differ.
+pub const UNEQUAL_BINARY_LENGTHS: SnowflakeCode = SnowflakeCode {
+    errno: 100_544,
+    sqlstate: "22026",
+};
 /// A period whose end does not follow its beginning.
 pub const INVALID_PERIOD: SnowflakeCode = SnowflakeCode {
     errno: 100_574,
@@ -301,6 +306,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_WKB, ErrorKind::InvalidArgument),
     (INVALID_GEOMETRY, ErrorKind::InvalidArgument),
     (INCOMPATIBLE_SRID, ErrorKind::InvalidArgument),
+    (UNEQUAL_BINARY_LENGTHS, ErrorKind::InvalidArgument),
     (BASE64_DECODE_FAILED, ErrorKind::InvalidArgument),
     (FLATTEN_ELEMENT_NOT_ARRAY, ErrorKind::InvalidArgument),
     (ZERO_RANGE_STEP, ErrorKind::InvalidArgument),
