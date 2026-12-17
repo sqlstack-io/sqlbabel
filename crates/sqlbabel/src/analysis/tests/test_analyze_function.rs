@@ -73,6 +73,13 @@ fn given_hash_when_running_the_conversion_then_equal_values_hash_equally_and_ord
             expected_values: vec!["true".to_owned()],
         },
         EventResultTestCase {
+            description: "FLOAT keys preserve integer equality, signed zero, fractions and NULL",
+            sql: "SELECT HASH(7::FLOAT) = HASH(7) AND HASH('-0'::FLOAT) = HASH(0) \
+                  AND HASH(1.5::FLOAT) <> HASH(2::FLOAT) AND HASH(NULL::FLOAT) = HASH(NULL) AS same FROM events",
+            payload: "{}",
+            expected_values: vec!["true".to_owned()],
+        },
+        EventResultTestCase {
             description: "the arguments' order changes the hash, and NULL hashes to a value",
             sql: "SELECT HASH('a', 'b') <> HASH('b', 'a') AND HASH(NULL) IS NOT NULL AS ordered FROM events",
             payload: "{}",

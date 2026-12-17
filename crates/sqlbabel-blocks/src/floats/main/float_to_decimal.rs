@@ -10,8 +10,8 @@ use crate::blocks::constants::NUMBER_RANGE_MESSAGE;
 use crate::blocks::main::column_type::column_type;
 use crate::floats::_helpers::values::bound;
 use crate::floats::constants::{
-    EXACT_DOUBLE_INTEGER, FLOAT_DECIMAL_DIGITS, FLOAT_DECIMAL_SCALES, FLOAT_DECIMAL_UNITS_LIMIT,
-    FLOAT_TO_DECIMAL, SIGNIFICAND_SHIFT, VANISHING_DOUBLE,
+    EXACT_DECIMAL_SCALE, EXACT_DOUBLE_INTEGER, FLOAT_DECIMAL_DIGITS, FLOAT_DECIMAL_SCALES,
+    FLOAT_DECIMAL_UNITS_LIMIT, FLOAT_TO_DECIMAL, SIGNIFICAND_SHIFT, VANISHING_DOUBLE,
 };
 use crate::raises::main::raised::raised;
 
@@ -27,7 +27,7 @@ pub fn float_to_decimal(
             "float_to_decimal needs a NUMBER target, not {result}"
         ));
     };
-    if !FLOAT_DECIMAL_SCALES.contains(&scale) {
+    if scale != EXACT_DECIMAL_SCALE && !FLOAT_DECIMAL_SCALES.contains(&scale) {
         return Err(format!(
             "a FLOAT rounded to scale {scale}, which no recording shows"
         ));
@@ -50,10 +50,19 @@ pub fn float_to_decimal(
     let unproven = raised(&format!(
         "{FLOAT_DECIMAL_DIGITS}: a FLOAT rounded to more significant digits than recordings show"
     ));
+    let exact = if scale == EXACT_DECIMAL_SCALE {
+        let factor = 1_u64 << scale;
+        let error = raised(&format!(
+            "{FLOAT_DECIMAL_DIGITS}: unverified FLOAT rounding at scale {scale}"
+        ));
+        format!("WHEN {sql} * {factor} <> trunc({sql} * {factor}) THEN {error} ")
+    } else {
+        String::new()
+    };
     let body = format!(
         "(CASE WHEN {sql} IS NULL THEN NULL \
          WHEN isnan({sql}) OR isinf({sql}) OR {magnitude} >= 1e{whole} THEN {overflow} \
-         ELSE list_transform([{units}], lambda float_units: \
+         {exact}ELSE list_transform([{units}], lambda float_units: \
          CASE WHEN float_units >= CAST({limit} AS HUGEINT) THEN {overflow} \
          WHEN float_units >= CAST({FLOAT_DECIMAL_UNITS_LIMIT} AS HUGEINT) THEN {unproven} \
          ELSE CAST(CAST(CASE WHEN {sql} < 0 THEN -float_units ELSE float_units END AS DECIMAL(38,0)) \

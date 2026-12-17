@@ -86,6 +86,12 @@ fn hash_keys(
             SnowflakeType::Number { scale: 0, .. } => {
                 Ok(format!("CAST({} AS HUGEINT)", operand.sql))
             }
+            SnowflakeType::Float if matches!(name, "HASH") => Ok(format!(
+                "list_transform([{}], lambda f: CASE WHEN f IS NULL THEN NULL \
+                 WHEN f = trunc(f) AND try_cast(f AS HUGEINT) IS NOT NULL THEN CAST(f AS HUGEINT) \
+                 ELSE CAST(hash(f) AS HUGEINT) END)[1]",
+                operand.sql
+            )),
             SnowflakeType::SemiStructured => Ok(json_hash_key(&operand.sql, site.context.log)),
             other => Err(outside_conditions(
                 construct.clone(),

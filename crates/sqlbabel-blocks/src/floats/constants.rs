@@ -16,6 +16,8 @@ pub const VANISHING_DOUBLE: &str = "1e-19";
 pub const SIGNIFICAND_SHIFT: i32 = 60;
 /// The scales recordings show a FLOAT rounded to.
 pub const FLOAT_DECIMAL_SCALES: &[u8] = &[2, 3, 4, 5, 6, 8, 10];
+/// A binary fraction fits this scale exactly if its reduced denominator divides 2^9.
+pub const EXACT_DECIMAL_SCALE: u8 = 9;
 /// The divergence of a FLOAT rounded to more significant digits than recordings show.
 pub const FLOAT_DECIMAL_DIGITS: &str = "float_decimal_digits";
 /// The most significant digits of a rounded FLOAT recordings show: its scaled value stays below.
