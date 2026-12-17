@@ -396,6 +396,7 @@
     "fidelity/part_functions.toml#second_of_timestamps": "shape_only",
     "fidelity/part_functions.toml#year_of_dates": "shape_only",
     "fidelity/part_functions.toml#year_of_timestamps": "shape_only",
+    "fidelity/planar_point.toml#adjacent_sign_before_geography": "matching_error",
     "fidelity/position.toml#position_comma": "shape_only",
     "fidelity/position.toml#position_from": "shape_only",
     "fidelity/position.toml#position_in": "shape_only",

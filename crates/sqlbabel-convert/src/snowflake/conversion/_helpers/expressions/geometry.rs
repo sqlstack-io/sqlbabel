@@ -470,8 +470,14 @@ fn decode_shape(
     let unsupported = outside_shape_domain(geographic);
     let ewkt = r"^\s*(?:SRID=(\d+);)?([^;]*)$";
     let text_shape = format!("try_cast(regexp_extract(s,'{ewkt}',2) AS GEOMETRY)");
-    let text_srid = format!("CAST(nullif(regexp_extract(s,'{ewkt}',1),'') AS INTEGER)");
-    let binary_srid = "CAST('0x' || substr(s,17,2) || substr(s,15,2) || substr(s,13,2) || substr(s,11,2) AS INTEGER)";
+    let text_shape = if geographic {
+        text_shape
+    } else {
+        format!("IF(regexp_matches(s,'[0-9][+-]'),NULL,{text_shape})")
+    };
+    let text_srid = format!("nullif(regexp_extract(s,'{ewkt}',1),'')::INT");
+    let binary_srid =
+        "('0x' || substr(s,17,2) || substr(s,15,2) || substr(s,13,2) || substr(s,11,2))::INT";
     let (shape, reference, failure) = if auto {
         (
             format!(
@@ -532,8 +538,8 @@ fn decode_shape(
     };
     let bad_srid = if geographic { " OR g[2] <> 4326" } else { "" };
     format!(
-        "list_transform([{input}], lambda s: CASE WHEN s IS NULL THEN NULL ELSE \
-         list_transform([row(replace(replace(CAST({shape} AS VARCHAR), ' (', '('), ', ', ','), {reference})], lambda g: \
+        "list_transform([{input}],lambda s: CASE WHEN s IS NULL THEN NULL ELSE \
+         list_transform([row(replace(replace(({shape})::VARCHAR,' (','('),', ',','),{reference})],lambda g: \
          CASE WHEN g[1] IS NULL{bad_srid} THEN {malformed} WHEN {compatible}{domain} \
          THEN struct_pack(wkt := g[1], srid := {srid}) ELSE {unsupported} END)[1] END)[1]"
     )

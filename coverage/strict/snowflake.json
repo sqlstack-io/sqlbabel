@@ -421,6 +421,7 @@
   "fidelity/part_functions.toml#year_of_dates~canonical": "translated",
   "fidelity/part_functions.toml#year_of_timestamps": "translated",
   "fidelity/part_functions.toml#year_of_timestamps~canonical": "translated",
+  "fidelity/planar_point.toml#adjacent_sign_before_geography": "translated",
   "fidelity/position.toml#position_comma": "translated",
   "fidelity/position.toml#position_comma~canonical": "translated",
   "fidelity/position.toml#position_from": "translated",
