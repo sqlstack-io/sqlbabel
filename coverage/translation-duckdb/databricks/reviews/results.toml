@@ -233,18 +233,6 @@ reason = "dd.security_admin.create-secret.drop-secret: SBL0002 node:drop_secret:
 hash = "d0b029bbbfee51ed03ac896c761d5ceb9d406abfa84e08229fe2fb8b10fe0788"
 reason = "translation/transaction_session/indexes.begin.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
-[limits."dd.transaction_session.set-variable.reset-variable.t001"]
-hash = "8b40e45dab0f9190404020aa6876fefe382617317d1ddbee8c36c40db97e8a20"
-reason = "translation/transaction_session/set-variable.reset-variable.hand.toml#h001: missing rule: set_statement is outside single-table row mutations"
-
-[limits."dd.transaction_session.set-variable.set-variable-to.t001"]
-hash = "e8692a26321c06f038c3162f1d8070536f48290ab85e170b2844da80cca7cc7a"
-reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h001: missing rule: set_statement is outside single-table row mutations"
-
-[limits."dd.transaction_session.set-variable.set-variable-to.t002"]
-hash = "c8ca5d65f8d1cdeef7bfe006160488d38b3b316454a79e399fc4c9962eb50838"
-reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h002: missing rule: set_statement is outside single-table row mutations"
-
 [limits."dd.transaction_session.set.reset.o013"]
 syntax_case = "dd.transaction_session.set.reset.k57b1dfd6657a"
 hash = "57b1dfd6657ae974bc6573c0b89375f8cdeb18cb17276cbf41c2a9450e0b21a9"

@@ -5,6 +5,7 @@ use crate::duckdb::conversion::_helpers::databricks::effects::{
     checked, insert, mutation, setup_table, tree, unsupported,
 };
 use crate::duckdb::conversion::_helpers::databricks::joined_mutations::joined_mutation;
+use crate::duckdb::conversion::_helpers::databricks::variables::variable_insert;
 use crate::duckdb::conversion::_helpers::databricks::views::view_mutations;
 use crate::duckdb::conversion::models::ConvertedEffect;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -68,6 +69,8 @@ pub(in crate::duckdb) fn convert_databricks_effect(
     let first = tree(&statements[0])?;
     let statements = if first.get("create_view").is_some() {
         view_mutations(statements, &table, &input, &log)?
+    } else if first.get("set_statement").is_some() {
+        variable_insert(statements, &table, &input, &log)?
     } else if first.get("alter_table").is_some() {
         let (create, converted) = alter_columns(statements, (&table, &input), &setup[0], &log)?;
         setup[0] = create;

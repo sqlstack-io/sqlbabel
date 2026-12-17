@@ -85,6 +85,21 @@ fn given_a_local_table_when_mutating_then_bind_names_and_read_back_the_same_tabl
             ],
             expected_divergences: &[],
         },
+        EffectTestCase {
+            description: "a reset variable contributes one null, not an empty result",
+            statements: &[
+                "SET VARIABLE amount = 7",
+                "RESET VARIABLE amount",
+                "INSERT INTO items VALUES (getvariable('amount'), 'blue')",
+            ],
+            probes: &["items"],
+            expected_statements: &[
+                "CREATE VIEW `items_variable` AS SELECT CAST('7' AS INT) AS `value`",
+                "ALTER VIEW `items_variable` AS SELECT CAST(NULL AS INT) AS `value`",
+                "INSERT INTO `items` SELECT `value`, 'blue' FROM `items_variable`",
+            ],
+            expected_divergences: &[],
+        },
     ];
     let setup = ["CREATE TABLE items (qty INTEGER, label VARCHAR)".to_owned()];
     for test_case in test_cases {
