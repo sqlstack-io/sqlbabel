@@ -1,7 +1,113 @@
 //! DuckDB query semantics that need explicit Databricks spellings.
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, EffectTestCase, RefuseTestCase,
+};
+
+#[test]
+fn given_a_local_table_when_mutating_then_bind_names_and_read_back_the_same_table() {
+    let test_cases = [EffectTestCase {
+        description: "reordered aliases, conditional update and counted truncate",
+        statements: &[
+            "INSERT INTO items BY NAME SELECT 'blue' AS label, 7 AS qty",
+            "UPDATE items SET label = 'green' WHERE qty = 7",
+            "TRUNCATE TABLE items",
+        ],
+        probes: &["items"],
+        expected_statements: &[
+            "INSERT INTO `items` (`label`, `qty`) VALUES ('blue', CAST('7' AS INT))",
+            "UPDATE `items` SET `label` = 'green' WHERE (`qty` = CAST('7' AS INT))",
+            "DELETE FROM `items`",
+        ],
+        expected_divergences: &[],
+    }];
+    let setup = ["CREATE TABLE items (qty INTEGER, label VARCHAR)".to_owned()];
+    for test_case in test_cases {
+        let statements: Vec<String> = test_case.statements.iter().map(|s| s.to_string()).collect();
+        let probes: Vec<String> = test_case.probes.iter().map(|s| s.to_string()).collect();
+        let converted =
+            analyze_databricks_effect((&setup, &statements), &probes).expect(test_case.description);
+        assert_eq!(
+            converted.setup,
+            ["CREATE TABLE `items` (`qty` INT, `label` STRING) USING DELTA"],
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            converted.statements, test_case.expected_statements,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            converted.probes,
+            ["SELECT * FROM `items`"],
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire_case() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "qualified destination",
+            query: "DELETE FROM other.items",
+            expected_reason: "schema",
+        },
+        RefuseTestCase {
+            description: "different table",
+            query: "DELETE FROM other",
+            expected_reason: "setup table",
+        },
+        RefuseTestCase {
+            description: "returned rows",
+            query: "DELETE FROM items RETURNING qty",
+            expected_reason: "returning",
+        },
+        RefuseTestCase {
+            description: "implicit assignment cast",
+            query: "UPDATE items SET qty = '7'",
+            expected_reason: "implicit type conversion",
+        },
+        RefuseTestCase {
+            description: "external read",
+            query: "INSERT INTO items SELECT qty, label FROM other",
+            expected_reason: "setup table",
+        },
+        RefuseTestCase {
+            description: "duplicate alias",
+            query: "INSERT INTO items BY NAME SELECT 1 AS qty, 2 AS qty",
+            expected_reason: "duplicate BY NAME",
+        },
+        RefuseTestCase {
+            description: "conflict action",
+            query: "INSERT INTO items VALUES (1, 'blue') ON CONFLICT DO NOTHING",
+            expected_reason: "on_conflict",
+        },
+        RefuseTestCase {
+            description: "second statement",
+            query: "DELETE FROM items; DROP TABLE items",
+            expected_reason: "one statement",
+        },
+    ];
+    let setup = ["CREATE TABLE items (qty INTEGER, label VARCHAR)".to_owned()];
+    for test_case in test_cases {
+        let refusal = analyze_databricks_effect(
+            (&setup, &[test_case.query.to_owned()]),
+            &["items".to_owned()],
+        )
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
 
 #[test]
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {

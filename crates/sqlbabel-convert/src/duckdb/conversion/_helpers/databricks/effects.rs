@@ -1,0 +1,250 @@
+//! Row mutations on a single unconstrained table created by the case.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_parse::databricks::parse_strict;
+use sqlbabel_syntax::{Expression, ExpressionWalk};
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, name};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, list, node_kind, refused, understood,
+};
+use crate::duckdb::conversion::constants::MAX_TREE_DEPTH;
+use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+
+pub(crate) fn setup_table(first: &Expression) -> Result<(String, Input, String), Refusal> {
+    let create = tree(first)?;
+    let fields = understood(
+        &create["create_table"],
+        "create_table",
+        &["name", "columns"],
+    )?;
+    let table = local_table(field(fields, "name"))?;
+    let mut input = Input::default();
+    let mut definitions: Vec<String> = Vec::new();
+    for column in list(fields, "columns") {
+        understood(column, "column", &["name", "data_type"])?;
+        let key = name(&column["name"])?;
+        if !column["nullable"].is_null()
+            || input
+                .columns
+                .iter()
+                .any(|(other, _)| key.eq_ignore_ascii_case(other))
+        {
+            return Err(unsupported(
+                "expected distinct nullable columns without constraints",
+            ));
+        }
+        let ty = &column["data_type"];
+        understood(ty, "type", &["data_type"])?;
+        let (sql, kind) = match ty["data_type"].as_str() {
+            Some("int") => ("INT", DuckdbType::Signed { bits: 32 }),
+            Some("var_char") => ("STRING", DuckdbType::Varchar),
+            _ => return Err(unsupported("the table requires INTEGER or VARCHAR columns")),
+        };
+        definitions.push(format!("`{key}` {sql}"));
+        input.columns.push((key, kind));
+    }
+    let sql = checked(format!(
+        "CREATE TABLE `{table}` ({}) USING DELTA",
+        definitions.join(", ")
+    ))?;
+    Ok((table, input, sql))
+}
+
+pub(crate) fn unsupported(reason: &str) -> Refusal {
+    refused("statement", reason.to_owned())
+}
+
+pub(crate) fn tree(item: &Expression) -> Result<Value, Refusal> {
+    if item.tree_depth() > MAX_TREE_DEPTH {
+        return Err(unsupported("statement exceeds the conversion depth limit"));
+    }
+    serde_json::to_value(item).map_err(|error| unsupported(&error.to_string()))
+}
+
+pub(crate) fn checked(sql: String) -> Result<String, Refusal> {
+    match parse_strict(&sql) {
+        Ok(parsed) if parsed.gaps.is_empty() && parsed.statements.len() == 1 => Ok(sql),
+        _ => Err(unsupported(
+            "Databricks must read one complete effect statement",
+        )),
+    }
+}
+
+fn local_table(node: &Value) -> Result<String, Refusal> {
+    understood(node, "table", &["name"])?;
+    let table = name(&node["name"])?;
+    if table.contains(' ') || node["name"]["quoted"] == true {
+        return Err(unsupported("expected an unquoted local table"));
+    }
+    Ok(table)
+}
+
+fn destination(node: &Value, input: &Input) -> Result<(String, DuckdbType), Refusal> {
+    let key = name(node)?;
+    input
+        .columns
+        .iter()
+        .find(|(other, _)| key.eq_ignore_ascii_case(other))
+        .cloned()
+        .ok_or_else(|| unsupported("unknown destination column"))
+}
+
+fn value(
+    node: &Value,
+    ty: DuckdbType,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let (sql, actual) = expression(node, input, log)?;
+    if actual != ty && actual != DuckdbType::Null {
+        return Err(unsupported(
+            "an assignment requires an implicit type conversion",
+        ));
+    }
+    Ok(sql)
+}
+
+pub(crate) fn insert(
+    node: &Value,
+    table: &str,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let fields = understood(node, "insert", &["table", "columns", "query", "by_name"])?;
+    if !local_table(&node["table"])?.eq_ignore_ascii_case(table) {
+        return Err(unsupported("INSERT must target the setup table"));
+    }
+    if node["by_name"] == true {
+        if !list(fields, "columns").is_empty() {
+            return Err(unsupported("BY NAME cannot specify destination columns"));
+        }
+        return named_insert(&node["query"]["select"], table, input, log);
+    }
+    let mut columns: Vec<(String, DuckdbType)> = Vec::new();
+    for column in list(fields, "columns") {
+        let pair = destination(column, input)?;
+        if columns.contains(&pair) {
+            return Err(unsupported("duplicate INSERT column"));
+        }
+        columns.push(pair);
+    }
+    if columns.is_empty() {
+        columns.clone_from(&input.columns);
+    }
+    let keys = columns
+        .iter()
+        .map(|(key, _)| format!("`{key}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let project = |items: &[Value], source: &Input| -> Result<String, Refusal> {
+        if items.len() != columns.len() {
+            return Err(unsupported("INSERT row width differs from the destination"));
+        }
+        Ok(items
+            .iter()
+            .zip(&columns)
+            .map(|(item, (_, ty))| value(item, *ty, source, log))
+            .collect::<Result<Vec<_>, _>>()?
+            .join(", "))
+    };
+    let query = &node["query"];
+    let sql = if let Some(select) = query.get("select") {
+        let fields = understood(select, "select", &["expressions", "from"])?;
+        let from = understood(&select["from"], "from", &["expressions"])?;
+        if !matches!(list(from,"expressions"), [source] if local_table(&source["table"])?.eq_ignore_ascii_case(table))
+        {
+            return Err(unsupported("INSERT SELECT reads only the setup table"));
+        }
+        format!(
+            "SELECT {} FROM `{table}`",
+            project(list(fields, "expressions"), input)?
+        )
+    } else {
+        let fields = understood(&query["values"], "values", &["expressions"])?;
+        let mut rows: Vec<String> = Vec::new();
+        for row in list(fields, "expressions") {
+            let row = understood(row, "row", &["expressions"])?;
+            rows.push(format!(
+                "({})",
+                project(list(row, "expressions"), &Input::default())?
+            ));
+        }
+        format!("VALUES {}", rows.join(", "))
+    };
+    checked(format!("INSERT INTO `{table}` ({keys}) {sql}"))
+}
+
+/// Spell out the target order for an aliased constant projection.
+fn named_insert(
+    select: &Value,
+    table: &str,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let select = understood(select, "select", &["expressions"])?;
+    let mut keys: Vec<String> = Vec::new();
+    let mut values: Vec<String> = Vec::new();
+    for item in list(select, "expressions") {
+        let alias = understood(&item["alias"], "alias", &["this", "alias"])?;
+        let (key, ty) = destination(field(alias, "alias"), input)?;
+        let quoted = format!("`{key}`");
+        if keys.contains(&quoted) {
+            return Err(unsupported("duplicate BY NAME alias"));
+        }
+        keys.push(quoted);
+        values.push(value(field(alias, "this"), ty, &Input::default(), log)?);
+    }
+    checked(format!(
+        "INSERT INTO `{table}` ({}) VALUES ({})",
+        keys.join(", "),
+        values.join(", ")
+    ))
+}
+
+/// Use DELETE for TRUNCATE to preserve the affected-row count on a table without constraints.
+pub(crate) fn mutation(
+    node: &Value,
+    table: &str,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let (kind, payload) = node_kind(node).ok_or_else(|| unsupported("expected one mutation"))?;
+    let allowed: &[&str] = match kind {
+        "insert" => return insert(payload, table, input, log),
+        "update" => &["table", "set", "where_clause"],
+        "delete" => &["table", "where_clause"],
+        "truncate" if matches!(payload["target"].as_str(), Some("Table")) => &["table", "target"],
+        _ => {
+            return Err(refused(
+                kind,
+                format!("{kind} is outside single-table row mutations"),
+            ));
+        }
+    };
+    let fields = understood(payload, kind, allowed)?;
+    if !local_table(&payload["table"])?.eq_ignore_ascii_case(table) {
+        return Err(unsupported("the mutation must target the setup table"));
+    }
+    let mut sql = if matches!(kind, "update") {
+        let [assignment] = list(fields, "set") else {
+            return Err(unsupported("expected one assignment"));
+        };
+        let (key, ty) = destination(&assignment[0], input)?;
+        let rhs = value(&assignment[1], ty, input, log)?;
+        format!("UPDATE `{table}` SET `{key}` = {rhs}")
+    } else {
+        format!("DELETE FROM `{table}`")
+    };
+    if !payload["where_clause"].is_null() {
+        let predicate = understood(&payload["where_clause"], "where", &["this"])?;
+        let (test, ty) = expression(field(predicate, "this"), input, log)?;
+        if ty != DuckdbType::Boolean {
+            return Err(unsupported("expected a Boolean predicate"));
+        }
+        sql.push_str(&format!(" WHERE {test}"));
+    }
+    checked(sql)
+}

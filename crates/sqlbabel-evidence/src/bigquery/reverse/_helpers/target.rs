@@ -1,22 +1,14 @@
-//! BigQuery scripts, effects and guard failures for DuckDB conversions.
+//! BigQuery scripts and guard failures for DuckDB conversions.
 
 use crate::bigquery::profile::models::BigqueryEvidence;
-use crate::bigquery::reverse::_helpers::effect_judge::{
-    converted_parts, effect_key, replayable_effect, reverse_effect_judge,
-};
-use crate::bigquery::reverse::constants::{RECORDED_DIALECT, REVERSE_KEY_FORMAT};
+use crate::bigquery::reverse::constants::REVERSE_KEY_FORMAT;
+use crate::bigquery::reverse::main::_recorded_script::recorded_script;
 use crate::cases::models::LoadedCase;
-use crate::constants::EVIDENCE_FORMAT;
-use crate::pending::models::{PendingCase, PendingEffect};
-use crate::results::models::SessionDefaults;
-use crate::reverse::models::ReverseJudged;
 use crate::reverse::types::ReverseTarget;
 use crate::verify::main::divergence_error::divergence_error;
-use crate::verify::models::{EffectConversion, Verdict};
-use crate::verify::types::CaseConverter;
+use crate::verify::models::Verdict;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
-use std::path::Path;
 
 impl ReverseTarget for BigqueryEvidence {
     fn dialect(&self) -> EvidenceDialect {
@@ -29,63 +21,6 @@ impl ReverseTarget for BigqueryEvidence {
 
     fn script(&self, setup: &[String], sql: String) -> Option<String> {
         Some(recorded_script(setup, &sql))
-    }
-
-    fn judge_effect(
-        &self,
-        case: &LoadedCase,
-        results: (&Path, Option<&SessionDefaults>),
-        policy: &Policy,
-        converter: &dyn CaseConverter,
-    ) -> Option<ReverseJudged> {
-        Some(reverse_effect_judge(case, results, policy, converter))
-    }
-
-    /// The pending file of effect case `case`'s conversion: its BigQuery setup, its statements as the SQL the recorder matches, and its probes; `None` when the reverse arm does not replay it or it does not convert.
-    fn effect_pending(
-        &self,
-        case: &LoadedCase,
-        converter: &dyn CaseConverter,
-        duckdb_version: &str,
-    ) -> Option<PendingCase> {
-        if !replayable_effect(case) {
-            return None;
-        }
-        let EffectConversion::Converted {
-            setup,
-            statements,
-            probes,
-            ..
-        } = converter.convert_effect(case)
-        else {
-            return None;
-        };
-        let converted = (setup.as_slice(), statements.as_slice(), probes.as_slice());
-        let key = effect_key(&case.reference, converted);
-        let parts = converted_parts(case, converted);
-        Some(PendingCase {
-            format: EVIDENCE_FORMAT,
-            case_hash: key,
-            case_reference: case.reference.clone(),
-            source_dialect: RECORDED_DIALECT.to_owned(),
-            session_parameters: case.session_parameters.clone(),
-            pinned_parameters: case.pinned_parameters.clone(),
-            source_sql: statements.join(";\n"),
-            duckdb_version: duckdb_version.to_owned(),
-            values: None,
-            compile_error: None,
-            expected_error: None,
-            setup_sql: Vec::new(),
-            setup,
-            effect: Some(PendingEffect {
-                statements,
-                probes,
-                returning: false,
-                parts,
-            }),
-            bindings: Vec::new(),
-            clock: None,
-        })
     }
 
     /// Where BigQuery raised and DuckDB returned rows: a divergence the conversion relied on whose error BigQuery raised, or a failure. The conversion's own `ERROR(...)` guard raising fails unless the case expects the divergence that guard declares.
@@ -143,13 +78,5 @@ impl ReverseTarget for BigqueryEvidence {
                 ),
             },
         }
-    }
-}
-
-/// The script BigQuery records for a query conversion: its setup statements, such as temporary function definitions, then the query, joined by `;` and a line break; the query alone, keyed as before, when there is no setup.
-pub(crate) fn recorded_script(setup: &[String], sql: &str) -> String {
-    match setup.is_empty() {
-        true => sql.to_owned(),
-        false => format!("{};\n{sql}", setup.join(";\n")),
     }
 }

@@ -6,3 +6,5 @@ pub(crate) const STATEMENT_CONSTRUCT: &str = "statement";
 pub(crate) const ROW_PICKS: &[&str] = &["first", "arbitrary", "last", "any_value"];
 /// Those of `ROW_PICKS` that skip NULLs, returning NULL only for a group holding nothing else.
 pub(crate) const PICKS_SKIPPING_NULL: &[&str] = &["any_value"];
+/// Why an effect case reading catalogue facts is refused: the replay compares table rows.
+pub(crate) const EFFECT_PROBE_REFUSED: &str = "statement unsupported: the reverse arm reads only a table's rows after an effect, no catalogue facts";
