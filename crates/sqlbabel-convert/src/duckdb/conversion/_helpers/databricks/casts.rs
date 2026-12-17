@@ -43,7 +43,10 @@ pub(super) fn text_projection(
     let Some(key) = cast["this"].get("column") else {
         return Ok(None);
     };
-    let (name, _) = column(key, &input.columns)?;
+    let (name, source) = column(key, &input.columns)?;
+    if source != DuckdbType::Varchar {
+        return Ok(None);
+    }
     let Some((_, values)) = input.text_values.iter().find(|(alias, _)| *alias == name) else {
         return Ok(None);
     };
@@ -51,6 +54,15 @@ pub(super) fn text_projection(
     let Ok(target) = target_type(field(fields, "to")) else {
         return Ok(None);
     };
+    if target == DuckdbType::Json {
+        for value in values {
+            if serde_json::from_str::<Value>(value).is_err() {
+                return Ok(None);
+            }
+        }
+        let _rule = log.rule(CAST_RULE);
+        return Ok(Some((format!("`{name}`"), target)));
+    }
     let spelling = match target {
         DuckdbType::Signed { bits: 8 } => "TINYINT".to_owned(),
         DuckdbType::Signed { bits: 16 } => "SMALLINT".to_owned(),

@@ -46,7 +46,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         let (body, mut columns) = rows(field(cte, "this"), log)?;
         columns.distinct = distinct_keys(field(cte, "this"), &columns);
         for (index, (name, ty)) in columns.columns.iter().enumerate() {
-            if *ty == DuckdbType::Varchar
+            if matches!(ty, DuckdbType::Varchar | DuckdbType::Json)
                 && let Some(values) = text_values(field(cte, "this"), index)
             {
                 columns.text_values.push((name.clone(), values));

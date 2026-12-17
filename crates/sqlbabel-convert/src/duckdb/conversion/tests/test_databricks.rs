@@ -12,6 +12,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT CAST(NULL AS STRUCT<`z`: INT, `a`: STRING>) AS `s`) SELECT `s`.`a` AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "a JSON null on the first duplicate key differs from a missing key and SQL null",
+            query: r#"WITH t AS (SELECT '{"k":null,"k":7}'::JSON AS j UNION ALL SELECT '{}'::JSON AS j UNION ALL SELECT NULL::JSON AS j) SELECT j -> '$.k' AS r FROM t"#,
+            expected_sql: r#"WITH `t` AS (SELECT '{"k":null,"k":7}' AS `j` UNION ALL SELECT '{}' AS `j` UNION ALL SELECT CAST(NULL AS STRING) AS `j`) SELECT CASE `j` WHEN '{"k":null,"k":7}' THEN 'null' WHEN '{}' THEN NULL ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
+            description: "strip null fields recursively without shifting array elements",
+            query: r#"WITH t AS (SELECT '{"k":[null,{"z":null,"a":2}]}'::JSON AS j) SELECT json_strip_nulls(j) AS r FROM t"#,
+            expected_sql: r#"WITH `t` AS (SELECT '{"k":[null,{"z":null,"a":2}]}' AS `j`) SELECT CASE `j` WHEN '{"k":[null,{"z":null,"a":2}]}' THEN '{"k":[null,{"a":2}]}' ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
             description: "a validated integer list can use the target array decoder",
             query: "WITH t AS (SELECT '[-3, 0, 7]' AS x) SELECT x::INTEGER[] AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT '[-3, 0, 7]' AS `x`) SELECT FROM_JSON(`x`, 'ARRAY<INT>') AS `r` FROM `t`",
@@ -294,6 +304,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "matching record widths do not prove that branch fields agree",
             query: "WITH t AS (SELECT CAST(NULL AS STRUCT(a INTEGER)) AS s UNION ALL SELECT CAST(NULL AS STRUCT(b INTEGER)) AS s) SELECT s.a AS r FROM t",
             expected_reason: "equal column types and names",
+        },
+        RefuseTestCase {
+            description: "invalid JSON cannot silently become a text column",
+            query: "SELECT 'bad'::JSON AS j",
+            expected_reason: "expected a validated JSON literal",
+        },
+        RefuseTestCase {
+            description: "a wildcard can return multiple values",
+            query: "WITH t AS (SELECT '{}'::JSON AS j) SELECT json_extract(j, '$.*') AS r FROM t",
+            expected_reason: "supported constant path",
         },
         RefuseTestCase {
             description: "mixed numeric types require a separate promotion rule",
