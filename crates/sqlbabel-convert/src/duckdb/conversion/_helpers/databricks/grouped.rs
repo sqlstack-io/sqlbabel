@@ -4,14 +4,23 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::column;
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    column, expression, string_literal,
+};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
-use crate::duckdb::conversion::_helpers::databricks::reductions::statistic;
+use crate::duckdb::conversion::_helpers::databricks::reductions::{bivariate, moments, statistic};
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
 use crate::duckdb::conversion::constants::AGGREGATE_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 type ResultColumn = (String, DuckdbType);
+
+const ZERO: f64 = 0.0;
+const RESERVOIR_SIZE: usize = 8192;
+/// AVG carries four extra decimal places. Below this count a non-tie is more than half a guard unit from a tie.
+const DECIMAL_AVG_LIMIT: usize = 10_000;
+/// Leave room for fourth powers and their partial sums in a DOUBLE accumulator.
+const MOMENT_BOUND: f64 = 1e60;
 
 fn unsupported() -> Refusal {
     outside(
@@ -35,13 +44,48 @@ fn gathered(key: &str, sql: &str) -> String {
     )
 }
 
+pub(super) fn filtered_sum(
+    call: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<ResultColumn, Refusal> {
+    let fields = understood(
+        call,
+        "aggregate_function",
+        &["name", "args", "set_quantifier", "filter"],
+    )?;
+    let [arg] = list(fields, "args") else {
+        return Err(unsupported());
+    };
+    let (item, ty) = column(&arg["column"], &input.columns)?;
+    if !matches!(field(fields, "set_quantifier").as_str(), Some("none")) {
+        return Err(unsupported());
+    }
+    let (condition, DuckdbType::Boolean) = expression(field(fields, "filter"), input, log)? else {
+        return Err(unsupported());
+    };
+    let sql = format!("IF({condition}, `{item}`, NULL)");
+    match ty {
+        DuckdbType::Signed { .. } if exact_integer_sum(input, &item) => {
+            Ok((format!("SUM({sql})"), DuckdbType::Hugeint))
+        }
+        DuckdbType::Double if finite(input, &item) => {
+            let rows = gathered(sequence(input)?, &sql);
+            let sum = statistic("list_sum", &format!("ARRAY_COMPACT({rows})"), ty)
+                .ok_or_else(unsupported)?;
+            Ok((sum, ty))
+        }
+        _ => Err(unsupported()),
+    }
+}
+
 pub(super) fn ordered_list(call: &Value, input: &Input) -> Result<ResultColumn, Refusal> {
     let fields = understood(
         call,
         "aggregate_function",
         &["name", "args", "set_quantifier", "order_by"],
     )?;
-    let ([arg], [term]) = (list(fields, "args"), list(fields, "order_by")) else {
+    let ([arg, rest @ ..], [term]) = (list(fields, "args"), list(fields, "order_by")) else {
         return Err(unsupported());
     };
     let op = field(fields, "name")
@@ -51,8 +95,7 @@ pub(super) fn ordered_list(call: &Value, input: &Input) -> Result<ResultColumn, 
     let term = understood(term, "order_by", &["this", "explicit_asc"])?;
     let (key, order) = column(&field(term, "this")["column"], &input.columns)?;
     let (item, ty) = column(&arg["column"], &input.columns)?;
-    if !matches!(op.as_str(), "list" | "array_agg")
-        || !matches!(field(fields, "set_quantifier").as_str(), Some("none"))
+    if !matches!(field(fields, "set_quantifier").as_str(), Some("none"))
         || !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Varchar)
         || !matches!(order, DuckdbType::Signed { .. } | DuckdbType::Varchar)
         || (key != item && !input.distinct.contains(&key))
@@ -60,14 +103,115 @@ pub(super) fn ordered_list(call: &Value, input: &Input) -> Result<ResultColumn, 
         return Err(unsupported());
     }
     let rows = gathered(&key, &format!("`{item}`"));
+    if matches!(op.as_str(), "string_agg" | "listagg") && ty == DuckdbType::Varchar {
+        let separator = match rest {
+            [] => "','".to_owned(),
+            [v] if matches!(v["literal"]["literal_type"].as_str(), Some("string")) => {
+                string_literal(v["literal"]["value"].as_str().ok_or_else(unsupported)?)
+            }
+            _ => return Err(unsupported()),
+        };
+        return Ok((
+            format!("IF(COUNT(`{item}`) = 0, NULL, ARRAY_JOIN({rows}, {separator}))"),
+            ty,
+        ));
+    }
+    if !matches!(op.as_str(), "list" | "array_agg") || !rest.is_empty() {
+        return Err(unsupported());
+    }
     Ok((
         format!("IF(COUNT(*) = 0, NULL, {rows})"),
         DuckdbType::list_of(ty),
     ))
 }
 
+fn numbers<'a>(input: &'a Input, key: &str) -> Result<&'a [Option<f64>], Refusal> {
+    input
+        .numeric_values
+        .iter()
+        .find(|(k, _)| k == key)
+        .map(|(_, v)| v.as_slice())
+        .ok_or_else(unsupported)
+}
+
 fn finite(input: &Input, key: &str) -> bool {
-    matches!(input.numeric_values.iter().find(|(k, _)| k == key), Some((_, values)) if values.iter().flatten().all(|x| x.is_finite()))
+    matches!(numbers(input,key),Ok(values) if values.iter().flatten().all(|x| x.is_finite()))
+}
+
+pub(super) fn within_group(call: &Value, input: &Input) -> Result<ResultColumn, Refusal> {
+    let fields = understood(call, "within_group", &["this", "order_by"])?;
+    let [term] = list(fields, "order_by") else {
+        return Err(unsupported());
+    };
+    let term = understood(term, "order_by", &["this", "explicit_asc", "desc"])?;
+    let (item, ty) = column(&field(term, "this")["column"], &input.columns)?;
+    let (op, args) = scalar(&field(fields, "this")["function"])?;
+    let desc = field(term, "desc").as_bool().unwrap_or_default();
+    match (op.as_str(), args, desc) {
+        ("mode", [], false) if matches!(ty, DuckdbType::Signed { .. }) => {
+            Ok((format!("MODE(`{item}`, TRUE)"), ty))
+        }
+        ("percentile_cont", [q], false) => quantile("QUANTILE_CONT", (&item, ty), q, input),
+        ("percentile_disc", [q], true) => quantile("DESC_DISC", (&item, ty), q, input),
+        _ => Err(unsupported()),
+    }
+}
+
+/// A reservoir containing every row never samples or replaces a value.
+fn quantile(
+    name: &str,
+    (item, ty): (&str, DuckdbType),
+    fraction: &Value,
+    input: &Input,
+) -> Result<ResultColumn, Refusal> {
+    if !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Double) || !finite(input, item) {
+        return Err(unsupported());
+    }
+    if matches!(name, "RESERVOIR_QUANTILE") && numbers(input, item)?.len() > RESERVOIR_SIZE {
+        return Err(unsupported());
+    }
+    let continuous = matches!(name, "QUANTILE_CONT");
+    let result = if continuous { DuckdbType::Double } else { ty };
+    let sorted = format!(
+        "SORT_ARRAY(COLLECT_LIST(`{item}`), {})",
+        !matches!(name, "DESC_DISC")
+    );
+    let rank = |node: &Value| -> Result<String, Refusal> {
+        let literal = understood(&node["literal"], "literal", &["literal_type", "value"])?;
+        let raw = field(literal, "value").as_str().ok_or_else(unsupported)?;
+        if !matches!(field(literal, "literal_type").as_str(), Some("number"))
+            || !matches!(raw.parse::<f64>(),Ok(q) if (ZERO..=1.0).contains(&q))
+        {
+            return Err(unsupported());
+        }
+        let q = format!("CAST('{raw}' AS DOUBLE)");
+        let pos = format!("((ARRAY_SIZE(v) - 1) * {q})");
+        Ok(match name {
+            "RESERVOIR_QUANTILE" => format!("GET(v, FLOOR({pos}))"),
+            "QUANTILE_CONT" => format!(
+                "(GET(v, FLOOR({pos})) * (1D - ({pos} % 1D)) + GET(v, CEIL({pos})) * ({pos} % 1D))"
+            ),
+            _ => format!("GET(v, GREATEST(0, CEIL(ARRAY_SIZE(v) * {q}) - 1))"),
+        })
+    };
+    let (sql, output) = if let Some(array) = fraction.get("array") {
+        let fields = understood(array, "array", &["expressions"])?;
+        let args = list(fields, "expressions");
+        if args.is_empty() || matches!(name, "DESC_DISC") {
+            return Err(unsupported());
+        }
+        let ranks = args.iter().map(rank).collect::<Result<Vec<_>, _>>()?;
+        (
+            format!("ARRAY({})", ranks.join(", ")),
+            DuckdbType::list_of(result),
+        )
+    } else {
+        (rank(fraction)?, result)
+    };
+    Ok((
+        format!("GET(TRANSFORM(ARRAY({sorted}), v -> IF(ARRAY_SIZE(v) = 0, NULL, {sql})), 0)"),
+        output,
+    ))
 }
 
 /// Bound every partial sum because cancellation can hide rounding in a DOUBLE fold.
@@ -90,6 +234,29 @@ pub(super) fn reduction(
     if !matches!(
         name,
         "GROUPING_ID"
+            | "GROUPING"
+            | "QUANTILE"
+            | "QUANTILE_CONT"
+            | "QUANTILE_DISC"
+            | "RESERVOIR_QUANTILE"
+            | "ENTROPY"
+            | "SUM"
+            | "DECIMAL_AVERAGE"
+            | "GEOMEAN"
+            | "GEOMETRIC_MEAN"
+            | "SKEWNESS"
+            | "KURTOSIS"
+            | "KURTOSIS_POP"
+            | "CORR"
+            | "COVAR_POP"
+            | "COVAR_SAMP"
+            | "REGR_SXY"
+            | "REGR_SLOPE"
+            | "REGR_INTERCEPT"
+            | "REGR_COUNT"
+            | "REGR_R2"
+            | "WEIGHTED_AVG"
+            | "WAVG"
             | "REGR_AVGX"
             | "REGR_AVGY"
             | "REGR_SXX"
@@ -131,7 +298,21 @@ pub(super) fn reduction(
     if name.starts_with("ARG_") {
         return extreme(name, (&item, ty), rest, input).map(Some);
     }
-    if name.starts_with("REGR_") {
+    if matches!(
+        name,
+        "QUANTILE" | "QUANTILE_CONT" | "QUANTILE_DISC" | "RESERVOIR_QUANTILE"
+    ) {
+        let [fraction] = rest else {
+            return Err(unsupported());
+        };
+        return quantile(name, (&item, ty), fraction, input).map(Some);
+    }
+    if name.starts_with("REGR_")
+        || matches!(
+            name,
+            "CORR" | "COVAR_POP" | "COVAR_SAMP" | "WEIGHTED_AVG" | "WAVG"
+        )
+    {
         return paired(name, (&item, ty), rest, input).map(Some);
     }
     if !rest.is_empty() {
@@ -139,10 +320,62 @@ pub(super) fn reduction(
     }
     let value = format!("`{item}`");
     let result = match name {
-        "GROUPING_ID" => (
+        "GROUPING_ID" | "GROUPING" => (
             format!("CAST(GROUPING({value}) AS BIGINT)"),
             DuckdbType::BIGINT,
         ),
+        "ENTROPY" if matches!(ty, Signed { .. } | DuckdbType::Varchar) => {
+            let rows = gathered(sequence(input)?, &value);
+            (
+                format!(
+                    "GET(TRANSFORM(ARRAY(ARRAY_COMPACT({rows})), v -> AGGREGATE(ARRAY_DISTINCT(v), 0D, (s, x) -> s + GET(TRANSFORM(ARRAY(ARRAY_SIZE(FILTER(v, z -> z = x)) / ARRAY_SIZE(v)), p -> -p * LOG2(p)), 0))), 0)"
+                ),
+                Double,
+            )
+        }
+        "SUM" | "AVG"
+            if matches!(
+                ty,
+                DuckdbType::Decimal {
+                    precision: 1..=18,
+                    ..
+                }
+            ) =>
+        {
+            let DuckdbType::Decimal { scale, .. } = ty else {
+                return Err(unsupported());
+            };
+            if matches!(name, "SUM") {
+                return Ok(Some((
+                    format!("CAST(SUM({value}) AS DECIMAL(38,{scale}))"),
+                    DuckdbType::Decimal {
+                        precision: 38,
+                        scale,
+                    },
+                )));
+            }
+            (
+                format!("TRY_DIVIDE(CAST(SUM({value}) AS DOUBLE), COUNT({value}))"),
+                Double,
+            )
+        }
+        "SUM" if matches!(ty, Signed { .. }) && exact_integer_sum(input, &item) => {
+            (format!("SUM({value})"), DuckdbType::Hugeint)
+        }
+        "DECIMAL_AVERAGE"
+            if matches!(
+                ty,
+                DuckdbType::Decimal {
+                    precision: 1..=18,
+                    ..
+                }
+            ) =>
+        {
+            if numbers(input, sequence(input)?)?.len() >= DECIMAL_AVG_LIMIT {
+                return Err(unsupported());
+            }
+            (format!("CAST(AVG({value}) AS {})", ty.name()), ty)
+        }
         "MIN" | "MAX" if finite(input, &item) => (format!("{name}({value})"), ty),
         "JSON_GROUP_ARRAY" if matches!(ty, Signed { .. }) && input.singleton_groups => {
             let rows = gathered(sequence(input)?, &value);
@@ -162,6 +395,22 @@ pub(super) fn reduction(
             let values = format!("ARRAY_COMPACT({rows})");
             let sql = match name {
                 "FAVG" | "FSUM" => compensated(name, &values),
+                "SKEWNESS" | "KURTOSIS" | "KURTOSIS_POP"
+                    if numbers(input, &item)?
+                        .iter()
+                        .flatten()
+                        .all(|v| v.abs() <= MOMENT_BOUND) =>
+                {
+                    moments(name, &values)
+                }
+                "GEOMEAN" | "GEOMETRIC_MEAN"
+                    if numbers(input, &item)?.iter().flatten().all(|x| *x > ZERO) =>
+                {
+                    format!(
+                        "EXP(TRY_DIVIDE(AGGREGATE({values}, 0D, (s, x) -> s + LN(x)), ARRAY_SIZE({values})))"
+                    )
+                }
+                "SUM" if ty != Double => return Err(unsupported()),
                 _ => statistic(
                     &format!("list_{}", name.to_ascii_lowercase()),
                     &values,
@@ -193,6 +442,42 @@ fn paired(
         || !finite(input, &x)
     {
         return Err(unsupported());
+    }
+    if matches!(name, "REGR_COUNT") {
+        return Ok((
+            format!("COUNT(`{y}`, `{x}`)"),
+            DuckdbType::Unsigned { bits: 32 },
+        ));
+    }
+    if !matches!(name, "REGR_AVGX" | "REGR_AVGY" | "REGR_SXX" | "REGR_SYY") {
+        if numbers(input, y)?
+            .iter()
+            .chain(numbers(input, &x)?)
+            .flatten()
+            .any(|v| v.abs() > MOMENT_BOUND)
+        {
+            return Err(unsupported());
+        }
+        let pair = format!(
+            "IF(`{x}` IS NULL OR `{y}` IS NULL, NULL, NAMED_STRUCT('x', CAST(`{x}` AS DOUBLE), 'y', CAST(`{y}` AS DOUBLE)))"
+        );
+        let rows = gathered(sequence(input)?, &pair);
+        let values = format!("ARRAY_COMPACT({rows})");
+        if matches!(name, "WEIGHTED_AVG" | "WAVG")
+            && ty != DuckdbType::Double
+            && !(ty == DuckdbType::BIGINT
+                && exact_integer_sum(input, y)
+                && exact_integer_sum(input, &x)
+                && numbers(input, y)?
+                    .iter()
+                    .zip(numbers(input, &x)?)
+                    .map(|(a, b)| (a.unwrap_or_default() * b.unwrap_or_default()).abs())
+                    .sum::<f64>()
+                    < (1_u64 << f64::MANTISSA_DIGITS) as f64)
+        {
+            return Err(unsupported());
+        }
+        return Ok((bivariate(name, &values), DuckdbType::Double));
     }
     let item = if name.ends_with('X') { &x } else { y };
     let pair = format!("IF(`{x}` IS NULL OR `{y}` IS NULL, NULL, CAST(`{item}` AS DOUBLE))");

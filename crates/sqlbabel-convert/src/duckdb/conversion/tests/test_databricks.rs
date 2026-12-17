@@ -7,6 +7,11 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "regression counts only complete pairs",
+            query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x`, CAST(NULL AS INT) AS `y` UNION ALL SELECT CAST('2' AS INT) AS `x`, CAST('7' AS INT) AS `y`) SELECT COUNT(`y`, `x`) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the position from posexplode starts at zero",
             query: "SELECT * FROM unnest([7]) WITH ORDINALITY",
             expected_sql: "SELECT * FROM (SELECT col AS `unnest`, pos + 1L AS `ordinality` FROM POSEXPLODE(CAST(ARRAY(CAST('7' AS INT)) AS ARRAY<INT>)))",
@@ -355,6 +360,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a reservoir smaller than the group can sample different rows",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2 AS i) SELECT reservoir_quantile(i,0.5,1) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
+            description: "exact integer weights and values can have an inexact product",
+            query: "WITH t AS (SELECT 1 AS i, 9007199254740991::BIGINT AS y, 3::BIGINT AS x) SELECT weighted_avg(y,x) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
+            description: "one invalid fraction invalidates the entire output array",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2 AS i) SELECT quantile(i,[0.25,1.5]) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
         RefuseTestCase {
             description: "a small average can conceal a lost unit before cancellation",
             query: "WITH t AS (SELECT 1 AS i, 9007199254740992::BIGINT AS v UNION ALL SELECT 2 AS i, 1::BIGINT AS v UNION ALL SELECT 3 AS i, CAST(-9007199254740992 AS BIGINT) AS v) SELECT avg(v) AS r FROM t",

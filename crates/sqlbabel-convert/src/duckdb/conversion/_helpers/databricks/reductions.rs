@@ -33,6 +33,58 @@ pub(super) fn vector(name: &str, left: &str, right: &str, ty: DuckdbType) -> Opt
     })
 }
 
+/// Keep DuckDB's update order: covariance uses the old x mean and the new y mean.
+pub(super) fn bivariate(name: &str, values: &str) -> String {
+    if matches!(name, "WEIGHTED_AVG" | "WAVG") {
+        return format!(
+            "AGGREGATE({values}, NAMED_STRUCT('w', 0D, 'v', 0D), (s, p) -> NAMED_STRUCT('w', s.w + p.x, 'v', s.v + p.x * p.y), s -> IF(ARRAY_SIZE({values}) = 0, NULL, IF(s.w = 0D, IF(s.v = 0D, CAST('NaN' AS DOUBLE), SIGN(s.v) * CAST('Infinity' AS DOUBLE)), s.v / s.w)))"
+        );
+    }
+    let mx = "s.x + (p.x - s.x) / (s.n + 1)";
+    let my = "s.y + (p.y - s.y) / (s.n + 1)";
+    let corr = "COALESCE(TRY_DIVIDE(s.xy / s.n, SQRT(s.xx / s.n) * SQRT(s.yy / s.n)), CAST('NaN' AS DOUBLE))";
+    let finish = match name {
+        "COVAR_POP" => "s.xy / s.n".to_owned(),
+        "COVAR_SAMP" => "TRY_DIVIDE(s.xy, s.n - 1)".to_owned(),
+        "REGR_SXY" => "s.n * (s.xy / s.n)".to_owned(),
+        "REGR_SLOPE" => {
+            "COALESCE(TRY_DIVIDE(s.xy / s.n, s.xx / s.n), CAST('NaN' AS DOUBLE))".to_owned()
+        }
+        "REGR_INTERCEPT" => {
+            "s.sy / s.n - TRY_DIVIDE(s.xy / s.n, s.xx / s.n) * (s.sx / s.n)".to_owned()
+        }
+        "REGR_R2" => format!("IF(s.xx = 0D, NULL, IF(s.yy = 0D, 1D, POWER({corr}, 2)))"),
+        _ => corr.to_owned(),
+    };
+    format!(
+        "AGGREGATE({values}, NAMED_STRUCT('n', 0, 'x', 0D, 'y', 0D, 'xx', 0D, 'yy', 0D, 'xy', 0D, 'sx', 0D, 'sy', 0D), (s, p) -> NAMED_STRUCT('n', s.n + 1, 'x', {mx}, 'y', {my}, 'xx', s.xx + (p.x - s.x) * (p.x - ({mx})), 'yy', s.yy + (p.y - s.y) * (p.y - ({my})), 'xy', s.xy + (p.x - s.x) * (p.y - ({my})), 'sx', s.sx + p.x, 'sy', s.sy + p.y), s -> IF(s.n = 0, NULL, {finish}))"
+    )
+}
+
+/// Central moments share the old mean and the previous row's lower moments.
+pub(super) fn moments(name: &str, values: &str) -> String {
+    let n = "(s.n + 1D)";
+    let step = format!("((x - s.m) / {n})");
+    let square = format!("({step} * {step})");
+    let term = format!("((x - s.m) * {step} * s.n)");
+    let ratio = "(s.n * (s.m4 / s.m2) / s.m2)";
+    let (min, finish) = match name {
+        "SKEWNESS" => (
+            3,
+            "SQRT(s.n * (s.n - 1)) / (s.n - 2) * (SQRT(s.n) * (s.m3 / s.m2) / SQRT(s.m2))"
+                .to_owned(),
+        ),
+        "KURTOSIS_POP" => (2, format!("{ratio} - 3")),
+        _ => (
+            4,
+            format!("(s.n - 1) * ((s.n + 1) * {ratio} - 3 * (s.n - 1)) / ((s.n - 2) * (s.n - 3))"),
+        ),
+    };
+    format!(
+        "AGGREGATE({values}, NAMED_STRUCT('n', 0D, 'm', 0D, 'm2', 0D, 'm3', 0D, 'm4', 0D), (s, x) -> NAMED_STRUCT('n', {n}, 'm', s.m + {step}, 'm2', s.m2 + {term}, 'm3', s.m3 + ({term} * {step} * ({n} - 2) - 3 * {step} * s.m2), 'm4', s.m4 + ({term} * {square} * ({n} * {n} - 3 * {n} + 3) + 6 * {square} * s.m2 - 4 * {step} * s.m3)), s -> IF(s.n < {min} OR s.m2 <= 0D, NULL, {finish}))"
+    )
+}
+
 fn median(values: &str) -> String {
     format!(
         "GET(TRANSFORM(ARRAY(ARRAY_SORT({values})), v -> IF(ARRAY_SIZE(v) % 2 = 1, GET(v, ARRAY_SIZE(v) DIV 2), GET(v, ARRAY_SIZE(v) DIV 2 - 1) / 2D + GET(v, ARRAY_SIZE(v) DIV 2) / 2D)), 0)"
