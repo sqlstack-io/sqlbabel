@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.99.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.98.0...v0.99.0) (2026-12-17)
+
+
+### Features
+
+* **databricks:** translate DuckDB scalars, reductions, lists and typed casts ([#783](https://github.com/sqlstack-io/sqlbabel/issues/783)) ([86c2dca](https://github.com/sqlstack-io/sqlbabel/commit/86c2dca7e1821ce430d311ab4865ebf8bdcee0a2))
+* **snowflake:** preserve local clock fields, quoted formats and binary padding ([#779](https://github.com/sqlstack-io/sqlbabel/issues/779)) ([ef73c55](https://github.com/sqlstack-io/sqlbabel/commit/ef73c5549074018ed022744e489961baa99259e9))
+
+
+### Bug Fixes
+
+* **snowflake:** reject missing separators between planar coordinates ([#784](https://github.com/sqlstack-io/sqlbabel/issues/784)) ([3924979](https://github.com/sqlstack-io/sqlbabel/commit/3924979f87e7cb4c9a26ad78c1c436beeb75167b))
+
 ## [0.98.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.97.0...v0.98.0) (2026-12-17)
 
 
