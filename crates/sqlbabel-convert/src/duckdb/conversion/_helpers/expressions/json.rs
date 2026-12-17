@@ -740,5 +740,8 @@ fn special_number(token: &str) -> bool {
         .strip_prefix('-')
         .unwrap_or(token)
         .to_ascii_lowercase();
-    SPECIAL_NUMBERS.contains(&unsigned.as_str()) || token.parse::<f64>().is_ok_and(f64::is_infinite)
+    // Ignoring the value checks JSON number syntax without narrowing it to f64.
+    SPECIAL_NUMBERS.contains(&unsigned.as_str())
+        || token.parse::<f64>().is_ok_and(f64::is_infinite)
+            && serde_json::from_str::<serde::de::IgnoredAny>(token).is_ok()
 }

@@ -112,6 +112,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: r#"WITH `t` AS (SELECT '{"k":[null,{"z":null,"a":2}]}' AS `j`) SELECT CASE `j` WHEN '{"k":[null,{"z":null,"a":2}]}' THEN '{"k":[null,{"a":2}]}' ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
         },
         ConvertTestCase {
+            description: "overflow does not make leading zeros or an empty fraction valid JSON",
+            query: "WITH t AS (SELECT '01e999' AS j UNION ALL SELECT '[00.1e999]' AS j UNION ALL SELECT '1.e999' AS j UNION ALL SELECT '-1.0e+999' AS j) SELECT json_valid(j) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '01e999' AS `j` UNION ALL SELECT '[00.1e999]' AS `j` UNION ALL SELECT '1.e999' AS `j` UNION ALL SELECT '-1.0e+999' AS `j`) SELECT CASE `j` WHEN '01e999' THEN false WHEN '[00.1e999]' THEN false WHEN '1.e999' THEN false WHEN '-1.0e+999' THEN true ELSE CAST(NULL AS BOOLEAN) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "deep merge ignores a JSON null patch but propagates SQL null",
             query: r#"WITH t AS (SELECT '{"v":2}'::JSON AS j, 'null'::JSON AS p) SELECT json_deep_merge(j, p) AS r FROM t"#,
             expected_sql: r#"WITH `t` AS (SELECT '{"v":2}' AS `j`, 'null' AS `p`) SELECT CASE `p` WHEN 'null' THEN CASE `j` WHEN '{"v":2}' THEN '{"v":2}' ELSE 'null' END ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
