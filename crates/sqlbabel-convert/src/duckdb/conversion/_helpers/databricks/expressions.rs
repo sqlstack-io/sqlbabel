@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::arithmetic::arithmetic;
+use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
@@ -15,7 +16,7 @@ use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
 use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
-use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type};
+use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type, uuid_text};
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::literals::number;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
@@ -28,7 +29,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
-    DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, TEMPORAL_RULE, TEXT_RULE,
+    DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, MEDIAN_BIGINT_DIGITS,
+    TEMPORAL_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
@@ -64,31 +66,35 @@ fn lookup(wanted: &str, columns: &Columns) -> Result<(String, DuckdbType), Refus
 
 fn input_column(payload: &Value, columns: &Input) -> Result<(String, DuckdbType), Refusal> {
     let fields = understood(payload, "column", &["name", "table"])?;
+    let (item, ty) = lookup(&name(field(fields, "name"))?, &columns.columns)?;
     let prefix = if field(fields, "table").is_null() {
         String::new()
     } else {
         let table = name(field(fields, "table"))?;
-        if !columns
+        let visible = columns
             .relation
             .as_ref()
             .is_some_and(|(_, visible)| visible.eq_ignore_ascii_case(&table))
-            && !columns
+            || columns
                 .outer
                 .as_ref()
-                .is_some_and(|outer| outer.eq_ignore_ascii_case(&table))
-        {
+                .is_some_and(|outer| outer.eq_ignore_ascii_case(&table));
+        let bound = match &columns.generated {
+            Some((alias, key)) if key == &item => alias.eq_ignore_ascii_case(&table),
+            _ => visible,
+        };
+        if !bound {
             return Err(unresolved_node("column", format!("no input named {table}")));
         }
         format!("`{table}`.")
     };
-    let (name, ty) = lookup(&name(field(fields, "name"))?, &columns.columns)?;
-    if columns.infinite.contains(&name) {
+    if columns.infinite.contains(&item) {
         return Err(outside(
             "column",
             "Databricks cannot represent an infinite date or timestamp".to_owned(),
         ));
     }
-    Ok((format!("{prefix}`{name}`"), ty))
+    Ok((format!("{prefix}`{item}`"), ty))
 }
 
 pub(super) fn expression(
@@ -101,7 +107,38 @@ pub(super) fn expression(
     let emit = |item: &Value| expression(item, columns, log);
     match kind {
         "column" => input_column(payload, columns),
+        "at_time_zone" => {
+            let fields = understood(payload, kind, &["this", "zone"])?;
+            timezone(field(fields, "zone"), field(fields, "this"), columns, log)
+        }
         "exists" | "subquery" | "all" | "any" => subquery(kind, payload, columns, log),
+        "in" if !payload["query"].is_null() => subquery(kind, payload, columns, log),
+        "in" => {
+            let _rule = log.rule(COMPARISON_RULE);
+            let fields = understood(payload, kind, &["this", "expressions", "not"])?;
+            let (left, ty) = emit(field(fields, "this"))?;
+            let mut items: Vec<String> = Vec::new();
+            for item in list(fields, "expressions") {
+                let (sql, other) = emit(item)?;
+                if other != DuckdbType::Null {
+                    comparable(ty, other)?;
+                }
+                items.push(sql);
+            }
+            if items.is_empty()
+                || !matches!(
+                    ty,
+                    DuckdbType::Signed { .. } | DuckdbType::Varchar | DuckdbType::Boolean
+                )
+            {
+                return Err(outside(kind, "expected a scalar IN list".to_owned()));
+            }
+            let op = if flag(fields, "not") { "NOT IN" } else { "IN" };
+            Ok((
+                format!("({left} {op} ({}))", items.join(", ")),
+                DuckdbType::Boolean,
+            ))
+        }
         "extract" => extract(payload, columns, log),
         CASE_KIND => case(payload, columns, log),
         "j_s_o_n_extract" | "operator"
@@ -159,7 +196,7 @@ pub(super) fn expression(
                 log,
             )
         }
-        "array_slice" | "operator" | "like" | "i_like" | "glob" => {
+        "array_slice" | "operator" | "like" | "i_like" | "glob" | "similar_to" => {
             text_operator(kind, payload, columns, log)
         }
         "comprehension" => comprehension(payload, columns, log),
@@ -288,6 +325,49 @@ fn predicate(
     let logic = matches!(kind, "and" | "or");
     let _rule = log.rule(if logic { LOGIC_RULE } else { COMPARISON_RULE });
     let fields = understood(payload, kind, &["left", "right"])?;
+    if !logic && let Some(payload) = field(fields, "left").get("collation") {
+        let collate = understood(payload, "collation", &["this", "collation"])?;
+        let invalid = || {
+            outside(
+                "collation",
+                "expected NOCASE on text with shared lowercase mappings".to_owned(),
+            )
+        };
+        if !field(collate, "collation")
+            .as_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case("nocase"))
+        {
+            return Err(invalid());
+        }
+        let lower = |node: &Value| {
+            let (key, ty) = column(&node["column"], &columns.columns)?;
+            let (_, values) = columns
+                .text_values
+                .iter()
+                .find(|(k, _)| *k == key)
+                .ok_or_else(invalid)?;
+            if ty != DuckdbType::Varchar
+                || values
+                    .iter()
+                    .flat_map(|s| s.chars())
+                    .any(|c| !matches!(c, '\0'..='\u{ff}' | '\u{1f300}'..='\u{1faff}'))
+            {
+                return Err(invalid());
+            }
+            Ok(format!("LOWER(`{key}`)"))
+        };
+        let left = lower(field(collate, "this"))?;
+        let right = lower(field(fields, "right"))?;
+        let sql = format!("({left} {operator} {right})");
+        return Ok((
+            if matches!(kind, "null_safe_neq") {
+                format!("(NOT {sql})")
+            } else {
+                sql
+            },
+            DuckdbType::Boolean,
+        ));
+    }
     let bound = &field(fields, "right")["literal"];
     if let Some(call) = field(fields, "left").get("function")
         && matches!(bound["literal_type"].as_str(), Some("number"))
@@ -384,6 +464,14 @@ fn cast(
         failure
     })?;
     let value = field(cast, "this");
+    if target == DuckdbType::BIGINT
+        && let Some(call) = value.get("function")
+        && matches!(call["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("json_array_length"))
+        && let (name, [doc, rest @ ..]) = scalar(call)?
+    {
+        let (length, _) = json_call(&name, (doc, rest), columns, log)?;
+        return Ok((format!("CAST({length} AS BIGINT)"), target));
+    }
     if target == DuckdbType::Json {
         let (sql, source) = expression(value, columns, log)?;
         if source == DuckdbType::Null {
@@ -420,6 +508,12 @@ fn cast(
         }
     }
     let (sql, source) = expression(value, columns, log)?;
+    if let DuckdbType::Decimal { precision, .. } = source
+        && precision <= MEDIAN_BIGINT_DIGITS
+        && target == DuckdbType::BIGINT
+    {
+        return Ok((format!("CAST(ROUND({sql}, 0) AS BIGINT)"), target));
+    }
     let spelling = cast_type(source, target)?;
     Ok((format!("CAST({sql} AS {spelling})"), target))
 }
@@ -462,6 +556,7 @@ pub(super) fn string_literal(text: &str) -> String {
 pub(super) fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
     use DuckdbType::{Blob, Date, Double, Timestamp, TimestampTz};
     match target {
+        DuckdbType::Uuid => Some(string_literal(&uuid_text(text)?)),
         DuckdbType::Time => Some(format!("{}L", time_micros(text)?)),
         DuckdbType::Interval => Some(interval_sql(interval_text(text)?)),
         Blob => Some(binary_literal(&blob_text(text)?)),
@@ -531,6 +626,7 @@ pub(super) fn cast_type(source: DuckdbType, target: DuckdbType) -> Result<String
         DuckdbType::Timestamp if exact => Ok("TIMESTAMP_NTZ".to_owned()),
         DuckdbType::TimestampTz if exact => Ok("TIMESTAMP".to_owned()),
         DuckdbType::Blob if exact => Ok("BINARY".to_owned()),
+        DuckdbType::Uuid if exact => Ok("STRING".to_owned()),
         Varchar if exact => Ok("STRING".to_owned()),
         Double if exact => Ok("DOUBLE".to_owned()),
         DuckdbType::INTEGER if exact => Ok("INT".to_owned()),
@@ -585,10 +681,20 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
         {
             Ok((format!("UNHEX('{text}')"), DuckdbType::Blob))
         }
-        Some("string" | "dollar_string" | "tagged_dollar_string")
+        Some("string" | "escape_string" | "dollar_string" | "tagged_dollar_string")
             if !negative && !text.contains('\0') =>
         {
             Ok((string_literal(text), DuckdbType::Varchar))
+        }
+        Some("number") if text.contains(['e', 'E']) => {
+            let Ok(value) = text.parse::<f64>() else {
+                return Err(outside(kind, "invalid scientific notation".to_owned()));
+            };
+            if !value.is_finite() {
+                return Err(outside(kind, "expected a finite number".to_owned()));
+            }
+            let value = if negative { -value } else { value };
+            Ok((format!("CAST('{value:?}' AS DOUBLE)"), DuckdbType::Double))
         }
         Some("number") => {
             let value = number(text, negative).map_err(|mut failure| {

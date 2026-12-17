@@ -94,6 +94,8 @@ pub const LOGIC_RULE: &str = "duckdb.logic";
 pub const CONDITIONAL_RULE: &str = "duckdb.conditional";
 /// The rule writing a mathematical function call.
 pub const MATH_RULE: &str = "duckdb.math";
+/// Below this magnitude, preserve the small correction to twice the input before log1p.
+pub const ATANH_SMALL_INPUT: f64 = 0.5;
 /// The rule writing a text or BLOB function call.
 pub const TEXT_RULE: &str = "duckdb.text";
 /// The divergence of a lower or upper guard raising on a character DuckDB and BigQuery map differently.

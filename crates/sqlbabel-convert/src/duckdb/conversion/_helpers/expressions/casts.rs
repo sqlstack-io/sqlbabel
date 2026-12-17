@@ -916,7 +916,7 @@ fn to_uuid(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
 }
 
 /// DuckDB's text of the UUID `text` reads as; `None` where DuckDB cannot read it.
-fn uuid_text(text: &str) -> Option<String> {
+pub(crate) fn uuid_text(text: &str) -> Option<String> {
     let inner = text
         .strip_prefix('{')
         .and_then(|rest| rest.strip_suffix('}'))

@@ -12,7 +12,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::{
-    exact_integer_sum, ordered_list, reduction,
+    exact_integer_sum, filtered_sum, ordered_list, reduction, within_group,
 };
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -73,14 +73,103 @@ pub(super) fn key(item: &Value, input: &Input) -> Result<String, Refusal> {
     Ok(format!("`{name}`"))
 }
 
+pub(super) fn grouping(
+    node: &Value,
+    items: &[Value],
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let group = understood(node, "group_by", &["expressions", "all"])?;
+    let invalid = || {
+        outside(
+            "group_by",
+            "expected grouping columns or simple grouping sets".to_owned(),
+        )
+    };
+    let keys = list(group, "expressions");
+    if flag(group, "all") {
+        let mut columns: Vec<String> = Vec::new();
+        for item in items {
+            if item.get("column").is_some() {
+                columns.push(key(item, input)?);
+            } else if !matches!(scalar(&item["alias"]["this"]["function"]), Ok((op, _)) if op == "count")
+            {
+                return Err(invalid());
+            }
+        }
+        if !keys.is_empty() || columns.is_empty() {
+            return Err(invalid());
+        }
+        return Ok(columns.join(", "));
+    }
+    if let [item] = keys
+        && let Some(sets) = item.get("grouping_sets")
+    {
+        let fields = understood(sets, "grouping_sets", &["expressions"])?;
+        let mut groups: Vec<String> = Vec::new();
+        for set in list(fields, "expressions") {
+            if let Some(tuple) = set.get("tuple") {
+                understood(tuple, "tuple", &[])?;
+                groups.push("()".to_owned());
+                continue;
+            }
+            let paren = understood(&set["paren"], "paren", &["this"])?;
+            let term = field(paren, "this");
+            let fields = understood(&term["column"], "column", &["name"])?;
+            let alias = identifier(field(fields, "name"))?;
+            let value = if input
+                .columns
+                .iter()
+                .any(|(k, _)| k.eq_ignore_ascii_case(&alias))
+            {
+                key(term, input)?
+            } else {
+                let item = items
+                    .iter()
+                    .find(|x| x["alias"]["alias"]["name"].as_str() == Some(&alias))
+                    .ok_or_else(invalid)?;
+                let predicate = &item["alias"]["this"];
+                if !matches!(node_kind(predicate), Some(("gt" | "lt" | "eq", p)) if p["left"].get("column").is_some() && p["right"].get("literal").is_some())
+                {
+                    return Err(invalid());
+                }
+                expression(predicate, input, log)?.0
+            };
+            groups.push(format!("({value})"));
+        }
+        if groups.is_empty() {
+            return Err(invalid());
+        }
+        return Ok(format!("GROUPING SETS ({})", groups.join(", ")));
+    }
+    if keys.is_empty() {
+        return Err(invalid());
+    }
+    Ok(keys
+        .iter()
+        .map(|item| key(item, input))
+        .collect::<Result<Vec<_>, _>>()?
+        .join(", "))
+}
+
 pub(super) fn projection(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{Boolean, Double, Interval, Signed};
-    if let Some(cast) = node.get("cast")
-        && let Some(result) = text_projection(cast, input, log)?
+    if let Some(cast) = node.get("cast").or_else(|| node.get("try_cast"))
+        && let Some(result) = text_projection(cast, node.get("try_cast").is_some(), input, log)?
+    {
+        return Ok(result);
+    }
+    if let Some(call) = node.get("function")
+        && call["name"]
+            .as_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case("try"))
+        && let (_, [arg]) = scalar(call)?
+        && let Some(cast) = arg.get("cast")
+        && let Some(result) = text_projection(cast, true, input, log)?
     {
         return Ok(result);
     }
@@ -88,8 +177,31 @@ pub(super) fn projection(
         let _rule = log.rule(WINDOW_RULE);
         return analytic(window, input, log);
     }
+    if let Some(call) = node.get("within_group") {
+        let _rule = log.rule(AGGREGATE_RULE);
+        return within_group(call, input);
+    }
     if let Some(call) = node.get("aggregate_function") {
         let _rule = log.rule(AGGREGATE_RULE);
+        let op = call["name"].as_str().unwrap_or_default();
+        if op.eq_ignore_ascii_case("sum") && !call["filter"].is_null() {
+            return filtered_sum(call, input, log);
+        }
+        if op.eq_ignore_ascii_case("count")
+            && matches!(call["set_quantifier"].as_str(), Some("distinct"))
+        {
+            let fields = understood(
+                call,
+                "aggregate_function",
+                &["name", "args", "set_quantifier"],
+            )?;
+            if let [arg] = list(fields, "args") {
+                let (item, ty) = column(&arg["column"], &input.columns)?;
+                if matches!(ty, Signed { .. } | DuckdbType::Varchar | Double) {
+                    return Ok((format!("COUNT(DISTINCT `{item}`)"), DuckdbType::BIGINT));
+                }
+            }
+        }
         return ordered_list(call, input);
     }
     let Some(call) = node.get("function") else {

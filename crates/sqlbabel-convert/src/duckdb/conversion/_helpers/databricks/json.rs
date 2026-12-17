@@ -4,13 +4,117 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{column, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    column, expression, string_literal,
+};
+use crate::duckdb::conversion::_helpers::databricks::json_pairs::pair;
+use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::expressions::json::{Spelling, spelling};
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{
-    Node, document, located, written,
+    Node, document, located, quoted, written,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::{JSON_NULL, JSON_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+
+/// In Java's fixed-point range, a short decimal has a unique round-trip spelling.
+fn fixed_double(input: &DatabricksInput, key: &str) -> bool {
+    const ZERO: f64 = 0.0;
+    const SAFE_DIGITS: usize = f64::DIGITS as usize;
+    let Some((_, rows)) = input.numeric_values.iter().find(|(alias, _)| alias == key) else {
+        return false;
+    };
+    rows.iter().flatten().all(|x| {
+        *x == ZERO
+            || (1e-3..1e7).contains(&x.abs())
+                && format!("{x:e}")
+                    .split_once('e')
+                    .is_some_and(|(mantissa, _)| {
+                        mantissa.bytes().filter(u8::is_ascii_digit).count() <= SAFE_DIGITS
+                    })
+    })
+}
+
+pub(super) fn create_json(
+    name: &str,
+    args: &[Value],
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{Json, Signed, Varchar};
+    let _rule = log.rule(JSON_RULE);
+    let invalid = || {
+        refused_function(
+            name,
+            "expected scalar values with known JSON spelling".to_owned(),
+        )
+    };
+    let scalar = |arg: &Value| {
+        let (sql, ty) = expression(arg, input, log)?;
+        match ty {
+            Signed { .. } | DuckdbType::Boolean => Ok(format!("CAST({sql} AS STRING)")),
+            Varchar if arg.get("literal").is_some() => Ok(string_literal(&quoted(literal(arg)?))),
+            Varchar => Ok(json_call("json_quote", (arg, &[]), input, log)?.0),
+            DuckdbType::Double
+                if fixed_double(input, &column(&arg["column"], &input.columns)?.0) =>
+            {
+                Ok(format!("CAST({sql} AS STRING)"))
+            }
+            _ => Err(invalid()),
+        }
+    };
+    let sql = match (name, args) {
+        ("to_json", [arg]) => scalar(arg)?,
+        ("array_to_json", [arg]) => {
+            let (sql, DuckdbType::List(element)) = expression(arg, input, log)? else {
+                return Err(invalid());
+            };
+            if !matches!(element.get(), Signed { .. }) {
+                return Err(invalid());
+            }
+            format!("TO_JSON({sql})")
+        }
+        ("row_to_json", [arg]) if arg.get("struct").is_some() => {
+            let record = record_projection(arg, input, log)?.ok_or_else(invalid)?;
+            if !record
+                .fields
+                .iter()
+                .all(|(_, ty)| matches!(ty, Signed { .. }))
+            {
+                return Err(invalid());
+            }
+            format!("TO_JSON({}, MAP('ignoreNullFields', 'false'))", record.sql)
+        }
+        ("json_object", [key, value]) if key.get("column").is_some() => {
+            let (key, Varchar) = column(&key["column"], &input.columns)? else {
+                return Err(invalid());
+            };
+            let (sql, Signed { .. }) = expression(value, input, log)? else {
+                return Err(invalid());
+            };
+            let (_, texts) = input
+                .text_values
+                .iter()
+                .find(|(k, _)| *k == key)
+                .ok_or_else(invalid)?;
+            if texts.iter().any(|s| s.chars().any(char::is_control)) {
+                return Err(invalid());
+            }
+            format!("TO_JSON(MAP(`{key}`, {sql}))")
+        }
+        ("json_object", [_, _, ..]) if args.len().is_multiple_of(2) => {
+            let mut pairs: Vec<String> = Vec::new();
+            for [field, value] in args.as_chunks::<2>().0 {
+                let key = string_literal(&quoted(literal(field)?));
+                pairs.push(format!("{key}, ':', COALESCE({}, 'null')", scalar(value)?));
+            }
+            format!("CONCAT('{{', {}, '}}')", pairs.join(", ',', "))
+        }
+        _ => return Err(invalid()),
+    };
+    Ok((sql, Json))
+}
 
 pub(super) fn json_call(
     name: &str,
@@ -26,8 +130,27 @@ pub(super) fn json_call(
             "expected literal JSON documents and a supported constant path".to_owned(),
         )
     };
+    if matches!(name, "json_array") {
+        let mut entries: Vec<String> = Vec::new();
+        for arg in std::iter::once(doc).chain(rest) {
+            let (key, ty) = column(&arg["column"], &input.columns)?;
+            let member = match ty {
+                DuckdbType::Signed { .. } => format!("CAST(`{key}` AS STRING)"),
+                DuckdbType::Double if fixed_double(input, &key) => {
+                    format!("CAST(`{key}` AS STRING)")
+                }
+                Varchar => json_call("json_quote", (arg, &[]), input, log)?.0,
+                _ => return Err(invalid()),
+            };
+            entries.push(format!("COALESCE({member}, 'null')"));
+        }
+        return Ok((
+            format!("CONCAT('[', {}, ']')", entries.join(", ',', ")),
+            Json,
+        ));
+    }
     let (key, ty) = column(doc.get("column").ok_or_else(invalid)?, &input.columns)?;
-    if ty != Json {
+    if ty != Json && !(ty == Varchar && matches!(name, "json_valid" | "json_type" | "json_quote")) {
         return Err(invalid());
     }
     let (_, values) = input
@@ -36,6 +159,16 @@ pub(super) fn json_call(
         .find(|(alias, _)| *alias == key)
         .ok_or_else(invalid)?;
     let output = match (name, rest) {
+        (
+            "json_contains" | "json_merge_patch" | "json_deep_merge" | "json_merge_patch_diff",
+            [arg],
+        ) => {
+            return pair(name, (&key, values), arg, input).ok_or_else(invalid);
+        }
+        ("json_valid", []) => Boolean,
+        ("json_array_length", [] | [_]) => DuckdbType::Unsigned { bits: 64 },
+        ("json_structure", []) => Json,
+        ("json_quote", []) if ty == Varchar => Json,
         ("json_keys", [] | [_]) => DuckdbType::list_of(Varchar),
         ("json_exists", [_]) => Boolean,
         ("json_type", [] | [_])
@@ -61,6 +194,7 @@ pub(super) fn json_call(
     };
     let spelling = match output {
         Boolean => "BOOLEAN",
+        DuckdbType::Unsigned { .. } => "DECIMAL(20,0)",
         DuckdbType::List(_) => "ARRAY<STRING>",
         _ => "STRING",
     };
@@ -69,6 +203,15 @@ pub(super) fn json_call(
         sql.push_str(" WHEN NULL THEN NULL");
     }
     for text in values {
+        if matches!(name, "json_valid" | "json_quote") {
+            let result = if matches!(name, "json_valid") {
+                valid(text).ok_or_else(invalid)?.to_string()
+            } else {
+                string_literal(&quoted(text))
+            };
+            sql.push_str(&format!(" WHEN {} THEN {result}", string_literal(text)));
+            continue;
+        }
         if text.contains('\\')
             && !matches!(
                 name,
@@ -93,6 +236,20 @@ pub(super) fn json_call(
         sql = format!("IF({value} IS NULL, NULL, {sql})");
     }
     Ok((sql, output))
+}
+
+fn valid(text: &str) -> Option<bool> {
+    match spelling(text) {
+        Spelling::Invalid => Some(false),
+        Spelling::TooDeep => {
+            let mut inner = text.trim_matches([' ', '\n', '\t', '\r']);
+            while let Some(body) = inner.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+                inner = body.trim_matches([' ', '\n', '\t', '\r']);
+            }
+            (inner.is_empty() || matches!(spelling(inner), Spelling::Standard)).then_some(true)
+        }
+        _ => Some(true),
+    }
 }
 
 fn simple_path(arg: &Value) -> Option<String> {
@@ -150,6 +307,11 @@ fn evaluate(name: &str, mut root: Node, path: &str, replacement: Option<&str>) -
             Some(format!("ARRAY({keys})"))
         }
         "json_type" => Some(string_literal(kind(value))),
+        "json_array_length" => Some(match value {
+            Array(items) => items.len().to_string(),
+            _ => "0".to_owned(),
+        }),
+        "json_structure" => Some(string_literal(&structure(value)?)),
         "json_extract_string" | "json_extract_path_text" | "json_value" if matches!(value,Scalar(s) if s == JSON_NULL) => {
             Some("NULL".to_owned())
         }
@@ -167,6 +329,37 @@ fn evaluate(name: &str, mut root: Node, path: &str, replacement: Option<&str>) -
         }
         "json_pretty" => Some(string_literal(&pretty(value, 0)?)),
         _ => Some(string_literal(&written(value)?)),
+    }
+}
+
+fn structure(value: &Node) -> Option<String> {
+    match value {
+        Node::Object(fields) if fields.is_empty() => Some(quoted("JSON")),
+        Node::Object(fields) => {
+            let mut parts: Vec<String> = Vec::new();
+            let mut keys: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
+            for (key, item) in fields {
+                if !keys.insert(key) {
+                    return None;
+                }
+                parts.push(format!("{}:{}", quoted(key), structure(item)?));
+            }
+            Some(format!("{{{}}}", parts.join(",")))
+        }
+        Node::Array(items) => {
+            let mut common = None;
+            for item in items {
+                let ty = structure(item)?;
+                if !matches!(item, Node::Scalar(s) if s == JSON_NULL) {
+                    if common.as_ref().is_some_and(|prior| prior != &ty) {
+                        return None;
+                    }
+                    common = Some(ty);
+                }
+            }
+            Some(format!("[{}]", common.as_deref().unwrap_or("\"NULL\"")))
+        }
+        Node::Scalar(_) => Some(quoted(kind(value))),
     }
 }
 
