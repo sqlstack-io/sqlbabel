@@ -611,6 +611,7 @@ pub(crate) fn to_variant(
         return Ok(value);
     }
     let root = match value.data_type {
+        SnowflakeType::Date => VariantRoot::Date,
         SnowflakeType::Float => VariantRoot::Double,
         _ => VariantRoot::Dynamic,
     };
@@ -618,6 +619,7 @@ pub(crate) fn to_variant(
     let (values, held) = leaves(vec![value], construct, context)?;
     let sql = values.into_iter().next().unwrap_or_default();
     Ok(Emitted {
+        root,
         leaf_kind,
         ..built(sql, held, root, context)
     })

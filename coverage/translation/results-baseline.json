@@ -5022,7 +5022,7 @@
     "generated/json_lenience/try_parse_json.toml#try_parse_json_lenient_guard_17": "matching",
     "generated/json_lenience/try_parse_json.toml#try_parse_json_lenient_guard_18": "declared_divergence",
     "generated/json_lenience/try_parse_json.toml#try_parse_json_lenient_guard_19": "declared_divergence",
-    "generated/json_lenience/try_parse_json.toml#try_parse_json_lenient_guard_2": "declared_divergence",
+    "generated/json_lenience/try_parse_json.toml#try_parse_json_lenient_guard_2": "matching",
     "generated/json_lenience/try_parse_json.toml#try_parse_json_lenient_guard_20": "declared_divergence",
     "generated/json_lenience/try_parse_json.toml#try_parse_json_lenient_guard_21": "declared_divergence",
     "generated/json_lenience/try_parse_json.toml#try_parse_json_lenient_guard_22": "declared_divergence",

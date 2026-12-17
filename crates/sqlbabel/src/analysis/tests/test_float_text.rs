@@ -137,3 +137,44 @@ fn given_a_float_when_written_as_text_then_its_digits_follow_the_recorded_bands(
         );
     }
 }
+#[test]
+fn given_numeric_operands_when_converting_then_only_proven_values_cross() {
+    let test_cases = [
+        FirstValueTestCase {
+            description: "REPLACE reads the FLOAT as Snowflake text",
+            sql: "SELECT REPLACE(1.5::FLOAT, '.', ',') AS v",
+            expected_outcome: Ok("1,5"),
+        },
+        FirstValueTestCase {
+            description: "scale nine keeps the last exact binary fraction",
+            sql: "SELECT (-0.001953125::FLOAT)::NUMBER(38,9) AS v",
+            expected_outcome: Ok("-0.001953125"),
+        },
+        FirstValueTestCase {
+            description: "scale nine refuses to round a half unit",
+            sql: "SELECT (0.0009765625::FLOAT)::NUMBER(38,9) AS v",
+            expected_outcome: Err("float_decimal_digits"),
+        },
+        FirstValueTestCase {
+            description: "a scaled integer count repeats the full string",
+            sql: "SELECT REPEAT('ab', 2::NUMBER(38,6)) AS v",
+            expected_outcome: Ok("abab"),
+        },
+        FirstValueTestCase {
+            description: "a fractional count is not silently rounded",
+            sql: "SELECT REPEAT('x', 2.5::NUMBER(38,6)) AS v",
+            expected_outcome: Err("REPEAT of VARCHAR"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_first_outcome(test_case.sql, test_case.expected_outcome),
+            test_case
+                .expected_outcome
+                .map(str::to_owned)
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}

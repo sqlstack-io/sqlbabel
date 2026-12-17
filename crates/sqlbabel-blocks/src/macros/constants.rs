@@ -60,6 +60,8 @@ pub const JSON_CHECKED_V2: &str = "json_checked_v2";
 pub const JSON_CHECKED_V3: &str = "json_checked_v3";
 /// The fast read check for simple single-quoted strings and malformed tokens.
 pub const JSON_CHECKED_V4: &str = "json_checked_v4";
+/// The fast read check for a single bare key with an integer value.
+pub const JSON_CHECKED_V5: &str = "json_checked_v5";
 /// The full read check of JSON text for Databricks's reader.
 pub const DATABRICKS_JSON_READ_V1: &str = "databricks_json_read_v1";
 /// The fast read check of JSON text, falling back to `databricks_json_read_v1`.

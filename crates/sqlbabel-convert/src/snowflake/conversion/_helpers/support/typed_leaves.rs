@@ -83,9 +83,9 @@ pub(crate) fn built_kind(values: &[Emitted]) -> Option<LeafKind> {
             SnowflakeType::Date => Some(LeafKind::Date),
             SnowflakeType::TimestampNtz { .. } => Some(LeafKind::Timestamp),
             SnowflakeType::TimestampLtz { .. } => Some(LeafKind::TimestampLocal),
-            SnowflakeType::SemiStructured => {
-                value.leaf_kind.filter(|k| *k != LeafKind::FloatContainer)
-            }
+            SnowflakeType::SemiStructured => value
+                .leaf_kind
+                .filter(|k| !matches!(k, LeafKind::FloatContainer | LeafKind::XmlFields)),
             _ => None,
         };
         kinds.push(kind);
