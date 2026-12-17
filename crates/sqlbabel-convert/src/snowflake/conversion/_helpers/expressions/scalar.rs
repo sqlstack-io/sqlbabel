@@ -114,12 +114,29 @@ fn converted(node: &Value, site: Site<'_>, held: bool) -> Result<Emitted, Refusa
         .order_free(free && keeps_order(node))
         .suffix_free(suffixed && keeps_suffix(node));
     let keeps_kind = keeps_leaf_kind(node);
+    let direct_box = matches!(node_kind(node), Some(("cast", _)))
+        || matches!(node_kind(node), Some((CALL_KIND, payload)) if call_name(payload).eq_ignore_ascii_case("TO_VARIANT"));
+    let keeps_array = node.get("case").is_some()
+        || matches!(node_kind(node), Some((CALL_KIND, payload)) if call_name(payload).eq_ignore_ascii_case("ARRAY_CONSTRUCT"));
+    let keeps_key = matches!(node_kind(node), Some(("if_func" | "case", _)))
+        || matches!(node_kind(node), Some((CALL_KIND, payload)) if matches!(call_name(payload).as_str(), "OBJECT_CONSTRUCT" | IFF_NAME));
     let emitted = converted_checked(node, inner, (held, suffixed)).map(|emitted| {
         let (untainted, sourced) = typed.since(reads);
         Emitted {
             untainted,
             sourced,
             leaf_kind: if keeps_kind { emitted.leaf_kind } else { None },
+            tagged_key: if keeps_key { emitted.tagged_key } else { None },
+            array_keys: if keeps_array {
+                emitted.array_keys
+            } else {
+                None
+            },
+            temporal_scalar: if direct_box {
+                emitted.temporal_scalar
+            } else {
+                None
+            },
             unordered: emitted.unordered || (passes_order(node) && order.mark() > mark),
             ..emitted
         }

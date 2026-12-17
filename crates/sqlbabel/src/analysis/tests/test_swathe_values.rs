@@ -5,6 +5,61 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "NULL flags take precedence over a start beyond the text",
+            sql: "SELECT REGEXP_SUBSTR_ALL('x','x',5,1,f) IS NULL AS v FROM (SELECT NULL::VARCHAR AS f) t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "an absent group is NULL even beyond the text",
+            sql: "SELECT REGEXP_SUBSTR_ALL('x','(x)',p,1,'e',2) IS NULL AS v FROM (SELECT 5 AS p) t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a valid search beyond the text returns an empty array",
+            sql: "SELECT REGEXP_SUBSTR_ALL('x','x',5,1,f)::VARCHAR AS v FROM (SELECT 'c' AS f) t",
+            expected_outcome: Ok("[]"),
+        },
+        FirstValueTestCase {
+            description: "a wrapped clock prints seconds but compares nanoseconds",
+            sql: "WITH v AS (SELECT '13:45:01.123456789'::TIME(9) AS x, '13:45:01.123456788'::TIME(9) AS y) \
+                  SELECT TO_JSON(x::VARIANT) || ':' || IFF(TO_VARIANT(x) = y, 'same', 'different') AS r FROM v",
+            expected_outcome: Ok("\"13:45:01\":different"),
+        },
+        FirstValueTestCase {
+            description: "the descending rank advances only above fourteen twenty-fifths",
+            sql: "SELECT PERCENTILE_DISC(0.559) WITHIN GROUP (ORDER BY column1 DESC)::VARCHAR || ',' || \
+                  PERCENTILE_DISC(0.560) WITHIN GROUP (ORDER BY column1 DESC)::VARCHAR || ',' || \
+                  PERCENTILE_DISC(0.561) WITHIN GROUP (ORDER BY column1 DESC)::VARCHAR AS q \
+                  FROM VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),\
+                  (16),(17),(18),(19),(20),(21),(22),(23),(24),(25)",
+            expected_outcome: Ok("12,12,11"),
+        },
+        FirstValueTestCase {
+            description: "the first descending quartile picks the largest of four values",
+            sql: "SELECT PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY column1 DESC) AS q FROM VALUES (-3),(2),(4),(8),(NULL)",
+            expected_outcome: Ok("8"),
+        },
+        FirstValueTestCase {
+            description: "a continuous percentile on an exact rank keeps all integer digits",
+            sql: "SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY column1::NUMBER(20,0) DESC) OVER () AS q FROM VALUES (1),(9007199254740993),(9007199254740995),(NULL)",
+            expected_outcome: Ok("9007199254740993.000"),
+        },
+        FirstValueTestCase {
+            description: "a wide integer quartile uses its two neighbors, not the unused extreme",
+            sql: "SELECT PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY column1::NUMBER(38,0)) AS q FROM VALUES (-4),(1),(3),(99999999999999999999999999999999999999)",
+            expected_outcome: Ok("-0.250"),
+        },
+        FirstValueTestCase {
+            description: "a fractional rank between equal wide decimals adds three places",
+            sql: "SELECT PERCENTILE_CONT(0.333) WITHIN GROUP (ORDER BY column1::NUMBER(38,10)) AS q FROM VALUES (NULL),(2.0000000001),(2.0000000001)",
+            expected_outcome: Ok("2.0000000001000"),
+        },
+        FirstValueTestCase {
+            description: "a continuous percentile between distinct values still raises",
+            sql: "SELECT PERCENTILE_CONT(0.501) WITHIN GROUP (ORDER BY column1::NUMBER(20,0)) AS q FROM VALUES (1),(9007199254740993),(9007199254740995)",
+            expected_outcome: Err("percentile_interpolation"),
+        },
+        FirstValueTestCase {
             description: "an odd wide MEDIAN keeps the exact middle integer",
             sql: "SELECT MEDIAN(column1::NUMBER(38,0)) AS m FROM VALUES (0),(9007199254740993),(9007199254740995),(NULL)",
             expected_outcome: Ok("9007199254740993.000"),
@@ -80,6 +135,50 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Err("float_sum_order"),
         },
         FirstValueTestCase {
+            description: "distinct y values round to the same double",
+            sql: "SELECT CORR(column1,column2) AS r FROM VALUES
+                (1.000000000000000001,1),(1.000000000000000002,2)",
+            expected_outcome: Err("correlation_range"),
+        },
+        FirstValueTestCase {
+            description: "distinct x values round to the same double",
+            sql: "SELECT REGR_R2(column2,column1) AS r FROM VALUES
+                (1.000000000000000001,1),(1.000000000000000002,2)",
+            expected_outcome: Err("correlation_range"),
+        },
+        FirstValueTestCase {
+            description: "a tenth is not a quarter unit",
+            sql: "SELECT CORR(column1,column2) AS r FROM VALUES (0.1,1),(0.5,2)",
+            expected_outcome: Err("correlation_range"),
+        },
+        FirstValueTestCase {
+            description: "off-grid y has no partner",
+            sql: "SELECT CORR(column1,column2) AS r FROM VALUES
+                (1.000000000000000001,NULL),(-1.25,1),(1.50,2)",
+            expected_outcome: Ok("1.0"),
+        },
+        FirstValueTestCase {
+            description: "a regression sum checks the unrounded dependent coordinate",
+            sql: "SELECT REGR_SXY(column1,column2) AS r FROM VALUES
+                (1.000000000000000001,1),(1.000000000000000002,2)",
+            expected_outcome: Err("correlation_range"),
+        },
+        FirstValueTestCase {
+            description: "a single complete pair has zero centered sum",
+            sql: "SELECT REGR_SYY(column1,column2) AS r FROM VALUES (1.01,1),(2,NULL)",
+            expected_outcome: Ok("0.0"),
+        },
+        FirstValueTestCase {
+            description: "an incomplete pair does not move the intercept",
+            sql: "SELECT REGR_INTERCEPT(column1,column2) AS r FROM VALUES (5,1),(11,4),(30,NULL)",
+            expected_outcome: Ok("3.0"),
+        },
+        FirstValueTestCase {
+            description: "a fractional predictor lacks a recorded rounding rule",
+            sql: "SELECT REGR_SLOPE(column1,column2) AS r FROM VALUES (5,1.25),(11,4.5)",
+            expected_outcome: Err("whole NUMBER x coordinate"),
+        },
+        FirstValueTestCase {
             description: "a running average counts only rows in its frame",
             sql: "SELECT AVG(column1::FLOAT) OVER (ORDER BY column1 ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS a FROM VALUES (1),(2),(4) ORDER BY column1 DESC",
             expected_outcome: Ok("3.0"),
@@ -122,6 +221,27 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             description: "REGEXP_LIKE with a pattern column in the recorded syntax runs",
             sql: "SELECT REGEXP_LIKE(s, p) AS m FROM (SELECT 'yielding' AS s, '[a-z]+ing' AS p) AS t",
             expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a computed last case flag wins before a dot-all flag",
+            sql: "SELECT REGEXP_LIKE('A' || CHR(10), 'a.', f) AS m FROM (SELECT 'cis' AS f) AS t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "the end of the second match counts characters and both match lengths",
+            sql: "SELECT REGEXP_INSTR('éaabbbaaa', 'a+', 1, n, 1) AS m FROM (SELECT 2 AS n) AS t",
+            expected_outcome: Ok("10"),
+        },
+        FirstValueTestCase {
+            description: "a repeated capture starts after the first identical text",
+            sql: "SELECT REGEXP_INSTR('é12:12', '([0-9]+):([0-9]+)', 1, 1, 0, 'e', g) AS m \
+                  FROM (SELECT 2 AS g) AS t",
+            expected_outcome: Ok("5"),
+        },
+        FirstValueTestCase {
+            description: "replacement counts occurrences from the supplied position",
+            sql: "SELECT REGEXP_REPLACE('xéxx', 'x', 'ab', n, 2) AS m FROM (SELECT 2 AS n) AS t",
+            expected_outcome: Ok("xéxab"),
         },
         FirstValueTestCase {
             description: "REGEXP_LIKE with a NULL pattern from a column is NULL",

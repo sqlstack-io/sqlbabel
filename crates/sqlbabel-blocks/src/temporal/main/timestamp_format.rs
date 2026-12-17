@@ -21,14 +21,21 @@ pub fn timestamp_format(written: &str) -> Result<TimestampFormat, String> {
                 return Err(format!("the format element {name} twice"));
             }
             rest = &rest[name.len()..];
-            let numeric = !matches!(field, TimestampField::Meridiem | TimestampField::MonthName);
+            let numeric = !matches!(
+                field,
+                TimestampField::Meridiem | TimestampField::MonthName | TimestampField::Offset
+            );
             let adjacent = numeric
                 && (previous_numeric
                     || TIMESTAMP_FORMAT_ELEMENTS.iter().any(|(other, kind, _)| {
-                        !matches!(kind, TimestampField::Meridiem | TimestampField::MonthName)
-                            && rest
-                                .get(..other.len())
-                                .is_some_and(|start| start.eq_ignore_ascii_case(other))
+                        !matches!(
+                            kind,
+                            TimestampField::Meridiem
+                                | TimestampField::MonthName
+                                | TimestampField::Offset
+                        ) && rest
+                            .get(..other.len())
+                            .is_some_and(|start| start.eq_ignore_ascii_case(other))
                     }));
             fields.push(*field);
             let reads = match adjacent {
@@ -68,6 +75,8 @@ pub fn timestamp_format(written: &str) -> Result<TimestampFormat, String> {
         && (has(TimestampField::Month) != has(TimestampField::MonthName))
         && has(TimestampField::Day);
     let clock = !(has(TimestampField::Hour24) && has(TimestampField::Hour12))
+        && (has(TimestampField::Second)
+            || !(has(TimestampField::Fraction) || has(TimestampField::Offset)))
         && has(TimestampField::Hour12) == has(TimestampField::Meridiem)
         && (has(TimestampField::Minute) || !has(TimestampField::Second))
         && (has(TimestampField::Hour24)

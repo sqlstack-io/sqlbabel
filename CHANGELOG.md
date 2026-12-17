@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.104.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.103.0...v0.104.0) (2026-12-17)
+
+
+### Features
+
+* **databricks:** translate DuckDB projections, joins and typed scalar expressions ([#800](https://github.com/sqlstack-io/sqlbabel/issues/800)) ([891cb9d](https://github.com/sqlstack-io/sqlbabel/commit/891cb9dfd730a35168636ecb964a4bf772c55d1a))
+* **snowflake:** preserve typed variant keys and translate row patterns ([#801](https://github.com/sqlstack-io/sqlbabel/issues/801)) ([2643e73](https://github.com/sqlstack-io/sqlbabel/commit/2643e73ff29a0c34abbbed26dbdf1c81865734f9))
+
 ## [0.103.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.102.0...v0.103.0) (2026-12-17)
 
 

@@ -212,7 +212,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                        NUMBER(38,0) below 2e34 in magnitude, it keeps an odd middle exactly or \
                        averages thousandths in double precision for even counts.",
         ),
-        fine_when: "The percentile lands on a row or between equal values.",
+        fine_when: "The percentile lands on a row or between equal values, or at a quarter step between NUMBER(38,0) values below 10^12 in magnitude.",
         wrong_when: "PERCENTILE_CONT would interpolate between different values, or MEDIAN's \
                      middle values are too wide: DuckDB raises an error where Snowflake returns a \
                      value, never a different value.",
@@ -375,9 +375,9 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         details: Some(
             "The checked syntax is literal characters, '.', groups, alternation, plain \
                        bracket expressions, single '*', '+' and '?', and anchors at the ends. How \
-                       REGEXP_COUNT, REGEXP_INSTR, REGEXP_REPLACE and REGEXP_SUBSTR treat empty \
+                       REGEXP_COUNT, REGEXP_INSTR, REGEXP_REPLACE, REGEXP_SUBSTR and REGEXP_SUBSTR_ALL treat empty \
                        matches has not been checked against Snowflake, so a pattern that matches \
-                       empty text raises an error.",
+                       empty text raises an error. A parameter column can contain only c, i and s.",
         ),
         fine_when: "Column patterns use only the checked syntax.",
         wrong_when: "A column pattern uses other syntax, such as escapes or counted repetition: \
@@ -431,6 +431,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         fine_when: "Every order of addition gives the exact total.",
         wrong_when: "Any other FLOAT values: DuckDB raises an error where Snowflake returns a \
                      value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "correlation_range",
+        title: "Correlation and regression require exact pair sums",
+        differs: "DuckDB raises an error when rounding the sums could change CORR, REGR_R2, REGR_SXX, REGR_SXY, REGR_SYY, REGR_SLOPE or REGR_INTERCEPT.",
+        details: None,
+        fine_when: "There are fewer than two complete pairs, or both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216.",
+        wrong_when: "For other pairs, DuckDB raises an error where Snowflake can return a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
@@ -572,11 +581,13 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "time_submicro",
-        title: "TIME values finer than a microsecond raise an error",
-        differs: "Snowflake keeps a TIME to nanoseconds, but only TIME values to microseconds \
-                  have been checked against Snowflake.",
-        details: Some("A TIME literal with a part below a microsecond is refused."),
-        fine_when: "TIME values have no part below a microsecond.",
+        title: "Reading a TIME from text can raise below a microsecond",
+        differs: "Snowflake keeps nanoseconds. DuckDB raises an error for text columns with \
+                  nonzero digits past microseconds.",
+        details: Some(
+            "Casting a literal such as '12:34:56.123456789' to TIME(9) keeps all nine digits. TO_TIME still refuses such a literal.",
+        ),
+        fine_when: "The text has no part below a microsecond, or you cast a valid clock literal directly to TIME.",
         wrong_when: "Text read as a TIME has a part below a microsecond: DuckDB raises an error \
                      where Snowflake returns a value, never a different value.",
         failure: DivergenceFailure::Loud,

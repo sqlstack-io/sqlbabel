@@ -329,7 +329,18 @@ impl Ordered<'_> {
             return Err(refuse(format!("{name} of a {} key", key.data_type)));
         };
         let descending = flag(ordered, "desc");
+        let wide = precision == PERCENTILE_MAX_PRECISION && matches!(scale, 0 | 10);
         let (operand, data_type) = match continuous {
+            true if wide => {
+                diverge(self.site.context, PERCENTILE_INTERPOLATION, &construct)?;
+                (
+                    key.sql,
+                    SnowflakeType::Number {
+                        precision,
+                        scale: scale + PERCENTILE_EXTRA_DIGITS,
+                    },
+                )
+            }
             true if precision + PERCENTILE_EXTRA_DIGITS > PERCENTILE_MAX_PRECISION => {
                 return Err(refuse(format!(
                     "PERCENTILE_CONT of NUMBER({precision},{scale}) overflows NUMBER(38)"
@@ -341,43 +352,58 @@ impl Ordered<'_> {
                     precision: precision + PERCENTILE_EXTRA_DIGITS,
                     scale: scale + PERCENTILE_EXTRA_DIGITS,
                 };
-                (cast(&key.sql, widened, log).map_err(refuse)?, widened)
+                (key.sql, widened)
             }
-            false if descending => {
-                return Err(refuse("PERCENTILE_DISC in descending order".to_owned()));
-            }
+            false if descending => (format!("-({})", key.sql), key.data_type),
             false => (key.sql, key.data_type),
         };
-        let fraction = match descending {
+        let fraction = match continuous && descending {
             true => PERCENTILE_DECIMALS - fraction,
             false => fraction,
         };
-        let function = if continuous {
-            "quantile_cont"
+        let sql = if continuous {
+            let between = raised(&format!(
+                "{PERCENTILE_INTERPOLATION}: inexact PERCENTILE_CONT"
+            ));
+            if wide && scale == 0 && fraction.is_multiple_of(PERCENTILE_DECIMALS / 4) {
+                let value = cast("lo", data_type, log).map_err(refuse)?;
+                let sql = format!(
+                    "list_transform([list_sort(list({operand}) FILTER (WHERE {operand} IS NOT NULL){over}, 'ASC')], \
+                     lambda xs: list_transform([(len(xs)::HUGEINT - 1) * {fraction}], lambda p: \
+                     list_transform([xs[(p // {unit})::BIGINT + 1]], lambda lo: \
+                     list_transform([xs[(p // {unit})::BIGINT + 2]], lambda hi: \
+                     CASE WHEN xs IS NULL OR p % {unit} = 0 OR lo = hi THEN {value} \
+                     WHEN abs(lo) < 1000000000000 AND abs(hi) < 1000000000000 \
+                     THEN CAST(CAST(lo AS DECIMAL(16,3)) + (CAST(hi AS DECIMAL(16,3)) - CAST(lo AS DECIMAL(16,3))) * CAST(p % {unit} AS DECIMAL(4,0)) * 0.001 AS DECIMAL(38,3)) \
+                     ELSE {between} END)[1])[1])[1])[1]",
+                    over = self.over,
+                    unit = PERCENTILE_DECIMALS
+                );
+                return Ok(Emitted::new(
+                    cast(&sql, data_type, log).map_err(refuse)?,
+                    data_type,
+                ));
+            }
+            format!(
+                "list_transform([list_sort(list({operand}) FILTER (WHERE {operand} IS NOT NULL){over}, 'ASC')], \
+                 lambda xs: list_transform([(len(xs)::HUGEINT - 1) * {fraction}], lambda p: \
+                 list_transform([(p // {unit})::BIGINT + 1], lambda i: \
+                 CASE WHEN xs IS NULL OR p % {unit} = 0 OR xs[i] = xs[i+1] \
+                 THEN xs[i] ELSE {between} END)[1])[1])[1]",
+                over = self.over,
+                unit = PERCENTILE_DECIMALS
+            )
         } else {
-            "quantile_disc"
+            let sign = if descending { "-" } else { "" };
+            format!(
+                "{sign}quantile_disc({operand}, {}.{:0width$}){}",
+                fraction / PERCENTILE_DECIMALS,
+                fraction % PERCENTILE_DECIMALS,
+                self.over,
+                width = PERCENTILE_FRACTION_DIGITS
+            )
         };
-        let sql = cast(
-            &format!(
-                "{function}({operand}, {fraction}/{PERCENTILE_DECIMALS}){}",
-                self.over
-            ),
-            data_type,
-            log,
-        )
-        .map_err(refuse)?;
-        let sql = match continuous {
-            true => format!(
-                "(CASE WHEN {sql} IS NULL OR list_contains(list({operand}){over}, {sql}) THEN {sql} \
-                 ELSE {} END)",
-                raised(&format!(
-                    "{PERCENTILE_INTERPOLATION}: PERCENTILE_CONT between two different values, \
-                     which Snowflake interpolates inexactly"
-                )),
-                over = self.over
-            ),
-            false => sql,
-        };
+        let sql = cast(&sql, data_type, log).map_err(refuse)?;
         Ok(Emitted::new(sql, data_type))
     }
 }

@@ -35,7 +35,7 @@ fn ipv6_text(words: &str) -> String {
     )
 }
 
-fn address_sql(input: &str, prefix: Option<&str>, trying: bool) -> String {
+fn address_sql(input: &str, prefix: Option<&str>, trying: bool, ordered: bool) -> String {
     let octet = "(0|[1-9][0-9]?|1[0-9]{2}|2[0-4][0-9]|25[0-5])";
     let dotted = format!("{octet}(\\.{octet}){{3}}");
     let group = "[0-9a-f]{1,4}";
@@ -53,18 +53,30 @@ fn address_sql(input: &str, prefix: Option<&str>, trying: bool) -> String {
         let shift = format!("CAST(least({bits}, greatest(0, {bits} * i - p[2])) AS INTEGER)");
         format!("(({value} >> {shift}) << {shift})")
     };
-    let v4 = mask("CAST(x AS INTEGER)", 8);
-    let v6 = ipv6_text(&format!(
-        "list_transform({}, lambda x, i: lower(hex({})))",
-        ipv6_words(),
-        mask("CAST('0x' || x AS INTEGER)", 16)
-    ));
+    let (v4, v6) = if ordered {
+        (
+            "'4' || array_to_string(list_transform(string_split(s,'.'),lambda x: lpad(x,3,'0')), '')".to_owned(),
+            format!("'6' || array_to_string(list_transform({},lambda x: lpad(x,4,'0')), '')", ipv6_words()),
+        )
+    } else {
+        (
+            format!(
+                "array_to_string(list_transform(string_split(s,'.'), lambda x, i: {}), '.')",
+                mask("CAST(x AS INTEGER)", 8)
+            ),
+            ipv6_text(&format!(
+                "list_transform({}, lambda x, i: lower(hex({})))",
+                ipv6_words(),
+                mask("CAST('0x' || x AS INTEGER)", 16)
+            )),
+        )
+    };
     let max_v4 = if prefix.is_some() { 32 } else { 128 };
     let prefix = prefix.unwrap_or("128");
     format!(
         "list_transform([row(lower({input}), {prefix})], lambda p: list_transform([p[1]], lambda s: CASE \
         WHEN s IS NULL OR p[2] IS NULL THEN NULL \
-        WHEN regexp_full_match(s, '{dotted}') THEN CASE WHEN p[2] NOT BETWEEN 0 AND {} THEN {range} ELSE array_to_string(list_transform(string_split(s,'.'), lambda x, i: {v4}), '.') END \
+        WHEN regexp_full_match(s, '{dotted}') THEN CASE WHEN p[2] NOT BETWEEN 0 AND {} THEN {range} ELSE {v4} END \
         ELSE list_transform([regexp_replace(s, ':{dotted}$', ':0:0')], lambda h: CASE \
         WHEN regexp_full_match(h, '{group}(:{group}){{7}}') OR (regexp_full_match(h,'({group}(:{group})*)?::({group}(:{group})*)?') AND len(regexp_extract_all(h,'[0-9a-f]+')) < 8) \
         THEN CASE WHEN h <> s THEN {mixed} WHEN p[2] NOT BETWEEN 0 AND 128 THEN {range} ELSE {v6} END \
@@ -73,8 +85,39 @@ fn address_sql(input: &str, prefix: Option<&str>, trying: bool) -> String {
     )
 }
 
+pub(super) fn address_cast(node: &Value) -> Option<&Value> {
+    let (value, target) = super::structured::plain_cast(node)?;
+    let ("custom", "IPADDRESS") = (
+        target.get("data_type")?.as_str()?,
+        target.get("name")?.as_str()?,
+    ) else {
+        return None;
+    };
+    if let Some(text) = value.pointer("/literal/value").and_then(Value::as_str)
+        && text.parse::<std::net::IpAddr>().is_err()
+    {
+        return None;
+    }
+    Some(value)
+}
+
+pub(super) fn cast_sql(value: &Value, ordered: bool, site: Site<'_>) -> Result<String, Refusal> {
+    let _rule = site.context.log.rule(IP_TEXT);
+    let text = convert_expression(value, site)?;
+    if text.data_type != SnowflakeType::Varchar {
+        return Err(outside_conditions(
+            function_construct("TO_IPADDRESS"),
+            "expected IP address text".to_owned(),
+        ));
+    }
+    Ok(address_sql(&text.sql, None, false, ordered))
+}
+
 /// Keep IPADDRESS distinct from VARCHAR until an explicit reader consumes it.
 pub(crate) fn ip_text(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    if let Some(value) = address_cast(node) {
+        return cast_sql(value, false, site).map(Some);
+    }
     let Some(("function", payload)) = node_kind(node) else {
         return Ok(None);
     };
@@ -130,5 +173,6 @@ pub(crate) fn ip_text(node: &Value, site: Site<'_>) -> Result<Option<String>, Re
         &text.sql,
         prefix.as_deref(),
         matches!(name.as_str(), "TRY_TO_IPADDRESS"),
+        false,
     )))
 }

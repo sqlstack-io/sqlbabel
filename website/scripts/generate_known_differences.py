@@ -104,6 +104,7 @@ AREAS = {
         "percentile_interpolation",
         "mode_of_no_rows",
         "float_sum_order",
+        "correlation_range",
         "extreme_key_ties",
         "mode_ties",
         "array_agg_order",

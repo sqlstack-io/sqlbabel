@@ -59,6 +59,12 @@ pub(crate) fn data_metric(
         return Err(refuse());
     }
     let (sql, columns) = convert_query(query, None, context, true)?;
+    if matches!(name.as_str(), "SKEW" | "KURTOSIS") {
+        return Err(outside_conditions(
+            construct.clone(),
+            format!("SNOWFLAKE.CORE.{name} has different rounding and overflow behavior in DuckDB"),
+        ));
+    }
     if let Some(statistic) = statistic_metric(&name, &sql, &columns, context)
         .map_err(|reason| outside_conditions(construct.clone(), reason))?
     {

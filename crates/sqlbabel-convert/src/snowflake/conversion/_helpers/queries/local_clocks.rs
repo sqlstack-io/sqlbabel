@@ -5,6 +5,7 @@ use serde_json::Value;
 use crate::snowflake::conversion::_helpers::expressions::casts::data_type_name;
 use crate::snowflake::conversion::_helpers::expressions::scalar::call_name;
 use crate::snowflake::conversion::_helpers::expressions::temporal::zoned_literal_clock;
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::unit_name;
 use crate::snowflake::conversion::_helpers::support::scope::ProjectedClock;
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_STRING, Payload, flag, identifier_name, integer_literal, list, unexpected_fields,
@@ -33,7 +34,19 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
     }
     let query = cte.get("this")?;
     let union = query.get("union").is_some();
-    let (rewritten, clocks) = project(query.clone(), false)?;
+    let differences = union
+        && list(select, "expressions").iter().all(|item| {
+            item.pointer("/alias/this/function").is_some_and(|call| {
+                matches!(
+                    call_name(call).as_str(),
+                    "DATEDIFF" | "TIMEDIFF" | "TIMESTAMPDIFF"
+                ) && matches!(
+                    call.pointer("/args/0").and_then(unit_name).as_deref(),
+                    Some("YEAR" | "MONTH" | "DAY" | "HOUR")
+                )
+            })
+        });
+    let (rewritten, clocks) = project(query.clone(), false, differences)?;
     if clocks.is_empty() {
         return None;
     }
@@ -72,15 +85,15 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
 type IndexedClock = (usize, String, ProjectedClock);
 
 /// A UNION ALL can carry offset text only if every branch supplies it at the same positions.
-fn project(mut node: Value, union: bool) -> Option<(Value, Vec<IndexedClock>)> {
+fn project(mut node: Value, union: bool, differences: bool) -> Option<(Value, Vec<IndexedClock>)> {
     if let Some(operation) = node.get_mut("union") {
         let fields = operation.as_object()?;
         if !flag(fields, "all") || !unexpected_fields(fields, &["left", "right", "all"]).is_empty()
         {
             return None;
         }
-        let (left, clocks) = project(operation.get_mut("left")?.take(), true)?;
-        let (right, other) = project(operation.get_mut("right")?.take(), true)?;
+        let (left, clocks) = project(operation.get_mut("left")?.take(), true, differences)?;
+        let (right, other) = project(operation.get_mut("right")?.take(), true, differences)?;
         if !clocks.iter().map(|c| c.0).eq(other.iter().map(|c| c.0)) {
             return None;
         }
@@ -115,8 +128,11 @@ fn project(mut node: Value, union: bool) -> Option<(Value, Vec<IndexedClock>)> {
         }
         let source = cast.get("this")?;
         let clock = if union {
-            if explicit(source)? {
-                return None;
+            match explicit(source) {
+                Some(false) => (),
+                Some(true) if differences => (),
+                None if differences && source.get("null").is_some() => (),
+                _ => return None,
             }
             ProjectedClock::Values { utc: false }
         } else if explicit(source).is_some() {
@@ -155,7 +171,7 @@ fn project(mut node: Value, union: bool) -> Option<(Value, Vec<IndexedClock>)> {
     }
     for (index, _, _) in &clocks {
         let expr = &mut node["select"]["expressions"][*index]["alias"]["this"];
-        if integers && explicit(&expr["cast"]["this"]) == Some(true) {
+        if integers && !differences && explicit(&expr["cast"]["this"]) == Some(true) {
             return None;
         }
         *expr = expr["cast"]["this"].take();

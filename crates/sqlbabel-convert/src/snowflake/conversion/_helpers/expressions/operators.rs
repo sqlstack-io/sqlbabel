@@ -7,7 +7,9 @@ use sqlbabel_blocks::blocks::main::double_arithmetic::double_arithmetic;
 use sqlbabel_blocks::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::Divisor;
+use sqlbabel_blocks::held::main::variant_double::variant_double;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
+use sqlbabel_blocks::semi_structured::main::json_decimal::json_decimal;
 use sqlbabel_blocks::semi_structured::main::json_number_equal::json_number_equal;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
@@ -22,6 +24,7 @@ use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::schemas::models::LeafKind;
 use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::main::comparison::comparison;
 use sqlbabel_semantics::snowflake::typing::main::numeric_add_subtract::numeric_add_subtract;
@@ -31,28 +34,35 @@ use sqlbabel_semantics::snowflake::typing::main::numeric_multiply::numeric_multi
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, literal_cast};
-use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+use crate::snowflake::conversion::_helpers::expressions::scalar::{
+    convert_expression, convert_held,
+};
 use crate::snowflake::conversion::_helpers::expressions::temporal::{
     FarTimestamp, far_timestamp, literal_date, timestamp_literal,
 };
 use crate::snowflake::conversion::_helpers::support::divergence::{
     diverge, require_widening_range,
 };
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Literal};
+use crate::snowflake::conversion::_helpers::support::scope::{
+    Context, Emitted, Literal, VariantRoot,
+};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     field, node_construct, payload_object, require_understood,
 };
-use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
+use crate::snowflake::conversion::_helpers::support::typed_leaves::{
+    compared_by_text, comparison_key,
+};
 use crate::snowflake::conversion::constants::DATE_NAME;
 use sqlbabel_blocks::blocks::constants::NANOSECOND_DIGITS;
 
-use crate::snowflake::catalogue::constants::NAIVE_LOCAL_COMPARISON;
+use crate::snowflake::conversion::constants::NAIVE_LOCAL_COMPARISON;
 use crate::snowflake::conversion::constants::{
     COMPARISON, DATE_DAY_ARITHMETIC, DATE_LITERAL_COMPARISON, DATE_TIMESTAMP_COMPARISON, DAY_UNIT,
     DECIMAL_ARITHMETIC, DECIMAL_DIVISION, DECIMAL_MODULO, EQUALITY_KIND, FAR_TIMESTAMP_COMPARISON,
     FLOAT_ARITHMETIC, FLOAT_MODULO, LOGIC, MICROSECOND_DIGITS, MOD_PAIR, NULL_ARITHMETIC,
     NULL_SAFE_COMPARISON, NULL_SUM_PRECISION, TEXT_NUMBER_COMPARISON, VARIANT_EQUALITY,
+    VARIANT_HELD_UNREAD,
 };
 use sqlbabel_policy::policy::constants::{NUMERIC_RANGE, SESSION_TIMEZONE_UTC, TIMESTAMP_RANGE};
 
@@ -113,10 +123,70 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
     let construct = node_construct(kind);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["left", "right"], &construct)?;
-    Ok((
-        convert_expression(field(payload, "left", &construct)?, site)?,
-        convert_expression(field(payload, "right", &construct)?, site)?,
-    ))
+    if matches!(kind, "eq" | "neq" | "lt" | "lte" | "gt" | "gte")
+        && let Some(left) = super::ip_addresses::address_cast(field(payload, "left", &construct)?)
+        && let Some(right) = super::ip_addresses::address_cast(field(payload, "right", &construct)?)
+    {
+        let key = |value| {
+            super::ip_addresses::cast_sql(value, true, site)
+                .map(|sql| Emitted::new(sql, SnowflakeType::Varchar))
+        };
+        return Ok((key(left)?, key(right)?));
+    }
+    let convert = if matches!(kind, "eq" | "neq") {
+        let left = field(payload, "left", &construct)?;
+        let right = field(payload, "right", &construct)?;
+        for (wrapped, scalar) in [(left, right), (right, left)] {
+            if scalar.get("column").is_some()
+                && super::variants::wrapped_column(wrapped, site).is_some()
+                && let operand = convert_expression(scalar, site)?
+                && matches!(operand.data_type, SnowflakeType::Time { .. })
+                && let Some(leaf) = super::variants::typed_leaf(wrapped, operand.data_type, site)?
+            {
+                let _rule = site.context.log.rule(VARIANT_EQUALITY);
+                return Ok((leaf, operand));
+            }
+        }
+        convert_held
+    } else {
+        convert_expression
+    };
+    let left = convert(field(payload, "left", &construct)?, site)?;
+    let right = convert(field(payload, "right", &construct)?, site)?;
+    if !left.is_variant_held() && !right.is_variant_held() {
+        return Ok((left, right));
+    }
+    let _rule = site.context.log.rule(VARIANT_EQUALITY);
+    let numeric = |value: Emitted| {
+        let sql = match (value.data_type, value.root) {
+            (SnowflakeType::Float, _) => return Ok(value),
+            (
+                SnowflakeType::Number {
+                    precision: 1..=15,
+                    scale: 0,
+                },
+                _,
+            ) => format!("CAST({} AS DOUBLE)", value.sql),
+            (SnowflakeType::SemiStructured, VariantRoot::Double) => {
+                variant_double(&value.sql, site.context.log)
+            }
+            (SnowflakeType::SemiStructured, VariantRoot::Element { double: true }) => {
+                let number = variant_double("element_value", site.context.log);
+                format!(
+                    "list_transform([{}], lambda element_value: CASE WHEN json_type(CAST(element_value AS JSON)) = 'NULL' THEN error('JSON null in a FLOAT comparison') ELSE {number} END)[1]",
+                    value.sql
+                )
+            }
+            _ => {
+                return Err(outside_conditions(
+                    construct.clone(),
+                    VARIANT_HELD_UNREAD.to_owned(),
+                ));
+            }
+        };
+        Ok(Emitted::new(sql, SnowflakeType::Float))
+    };
+    Ok((numeric(left)?, numeric(right)?))
 }
 
 /// `+ - * /`.
@@ -581,6 +651,64 @@ fn variant_equality(
         "neq" => "NOT ",
         _ => "",
     };
+    if let Some(boxed) = &variant.temporal_scalar {
+        let scalar = match (variant.leaf_kind, other.data_type) {
+            (Some(LeafKind::Date), SnowflakeType::Date)
+            | (Some(LeafKind::Timestamp), SnowflakeType::TimestampNtz { .. }) => {
+                Some(other.sql.clone())
+            }
+            (Some(LeafKind::TimestampLocal), SnowflakeType::TimestampLtz { .. }) => Some(
+                other
+                    .temporal_scalar
+                    .clone()
+                    .unwrap_or_else(|| utc_wall_time(&other.sql, context.log)),
+            ),
+            _ => None,
+        };
+        if let Some(scalar) = scalar {
+            let _rule = context.log.rule(VARIANT_EQUALITY);
+            return Ok(Some(Emitted::new(
+                format!("({negation}({boxed} = {scalar}))"),
+                SnowflakeType::Boolean,
+            )));
+        }
+    }
+    let direct = match (&variant.temporal_scalar, &other.temporal_scalar) {
+        _ if (!variant.untainted || !other.untainted)
+            && variant.array_keys.is_some()
+            && other.array_keys.is_some() =>
+        {
+            variant
+                .array_keys
+                .as_ref()
+                .zip(other.array_keys.as_ref())
+                .map(|(a, b)| format!("({a} = {b})"))
+        }
+        _ if variant.tagged_key.is_some() || other.tagged_key.is_some() => {
+            comparison_key(variant, context)
+                .zip(comparison_key(other, context))
+                .map(|(a, b)| format!("({a} = {b})"))
+        }
+        (Some(a), Some(b)) if variant.leaf_kind == other.leaf_kind => Some(format!("({a} = {b})")),
+        (Some(a), Some(b)) => Some(format!(
+            "CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL ELSE FALSE END"
+        )),
+        (Some(a), None) if other.data_type == SnowflakeType::SemiStructured && other.untainted => {
+            Some(format!(
+                "CASE WHEN {a} IS NULL OR {} IS NULL THEN NULL ELSE FALSE END",
+                other.sql
+            ))
+        }
+        (None, Some(b)) if variant.untainted => Some(format!(
+            "CASE WHEN {} IS NULL OR {b} IS NULL THEN NULL ELSE FALSE END",
+            variant.sql
+        )),
+        _ => None,
+    };
+    let typed = direct.is_some()
+        || (variant.temporal_scalar.is_some()
+            && other.data_type == SnowflakeType::Varchar
+            && variant.root == VariantRoot::Date);
     let compared = match other.data_type {
         SnowflakeType::Varchar => {
             format!("({} = {})", json_text(&variant.sql, context.log), other.sql)
@@ -588,11 +716,22 @@ fn variant_equality(
         SnowflakeType::Number { scale: 0, .. } => {
             json_number_equal((&variant.sql, &other.sql), context.log)
         }
-        SnowflakeType::SemiStructured => format!(
-            "(CAST({} AS VARCHAR) = CAST({} AS VARCHAR))",
-            json_output(&variant.sql, context.log),
-            json_output(&other.sql, context.log)
-        ),
+        SnowflakeType::Number { precision, scale }
+            if variant.root == VariantRoot::Decimal && scale < MAX_PRECISION =>
+        {
+            let number = json_decimal(&other.sql, (precision, scale), context.log);
+            format!(
+                "(CAST({} AS VARCHAR) = CAST({number} AS VARCHAR))",
+                variant.sql
+            )
+        }
+        SnowflakeType::SemiStructured => direct.unwrap_or_else(|| {
+            format!(
+                "(CAST({} AS VARCHAR) = CAST({} AS VARCHAR))",
+                json_output(&variant.sql, context.log),
+                json_output(&other.sql, context.log)
+            )
+        }),
         _ => return Ok(None),
     };
     let _rule = context.log.rule(VARIANT_EQUALITY);
@@ -602,7 +741,7 @@ fn variant_equality(
         other_variant && variant.leaf_kind.is_some() && variant.leaf_kind == other.leaf_kind;
     compared_by_text(
         (
-            (variant.untainted && (other.untainted || !other_variant)) || one_kind,
+            (variant.untainted && (other.untainted || !other_variant)) || one_kind || typed,
             variant.sourced || (other.sourced && other_variant),
         ),
         construct,

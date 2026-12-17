@@ -38,6 +38,10 @@ pub enum TimestampField {
     Minute,
     /// Second, one or two digits.
     Second,
+    /// Fractional seconds, retained as digits to avoid a microsecond round trip.
+    Fraction,
+    /// Signed offset validated but discarded when reading a wall clock as NTZ.
+    Offset,
     /// AM or PM in any case.
     Meridiem,
 }
