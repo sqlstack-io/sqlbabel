@@ -556,6 +556,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "supported constant path",
         },
         RefuseTestCase {
+            description: "strptime rejects invalid arguments differently from a timestamp cast",
+            query: "SELECT strptime('', '%Y-%m-%d') AS r",
+            expected_reason: "expected a known timestamp",
+        },
+        RefuseTestCase {
             description: "an unproven pattern cannot be treated as a Java expression",
             query: "WITH t AS (SELECT 'a' AS p) SELECT regexp_matches('abc',p) AS r FROM t",
             expected_reason: "expected a constant string",

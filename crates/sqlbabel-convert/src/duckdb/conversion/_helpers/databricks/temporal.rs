@@ -287,13 +287,8 @@ fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result
                 return Err(invalid());
             }
         }
-        if value.bytes().any(|b| b.is_ascii_digit()) {
-            return Err(invalid());
-        }
-        if matches!(name, "try_strptime") {
+        if matches!(name, "try_strptime") && !value.bytes().any(|b| b.is_ascii_digit()) {
             Ok(null.clone())
-        } else if value.is_empty() || !value.is_ascii() {
-            Ok(format!("CAST({} AS {target})", string_literal(text)))
         } else {
             Err(invalid())
         }
