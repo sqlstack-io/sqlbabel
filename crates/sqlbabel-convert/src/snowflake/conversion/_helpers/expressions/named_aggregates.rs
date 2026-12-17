@@ -66,10 +66,12 @@ pub(crate) fn named_aggregate(
     require_understood(payload, &["name", "args", SET_QUANTIFIER], &construct)?;
     let distinct = is_distinct(payload);
     let distinct_xor = distinct && name == BITXOR_AGG_NAME && window.is_none();
+    let distinct_object = distinct && name == "OBJECT_AGG" && window.is_none();
     if distinct != (name == MULTI_COUNT)
         && !is_statistic(name)
         && name != ANY_VALUE_NAME
         && !distinct_xor
+        && !distinct_object
     {
         return Err(refuse(format!(
             "{name} with or without DISTINCT as written"
@@ -90,6 +92,21 @@ pub(crate) fn named_aggregate(
         .iter()
         .enumerate()
         .map(|(index, argument)| match (name, index) {
+            ("OBJECT_AGG", 1) if distinct_object => {
+                // Serialised JSON equality is not VARIANT equality for arbitrary objects.
+                let number = super::variants::wrapped_column(argument, site)
+                    .filter(|_| argument.get("j_s_o_n_extract").is_none())
+                    .ok_or_else(|| {
+                        refuse("OBJECT_AGG DISTINCT needs a wrapped number".to_owned())
+                    })?;
+                let value = convert_expression(number, site)?;
+                if !matches!(value.data_type, SnowflakeType::Number { scale: 0, .. }) {
+                    return Err(refuse(
+                        "OBJECT_AGG DISTINCT needs integer values".to_owned(),
+                    ));
+                }
+                Ok(value)
+            }
             ("OBJECT_AGG", 1) => convert_held(argument, site),
             _ => convert_expression(argument, site),
         })
@@ -102,6 +119,26 @@ pub(crate) fn named_aggregate(
             (distinct, &over),
             (&construct, site.context),
         ),
+        (ANY_VALUE_NAME, [value]) if window.is_some() => {
+            if !matches!(
+                value.data_type,
+                SnowflakeType::Number { .. } | SnowflakeType::Varchar
+            ) || super::scalar::calls_volatile(&list(payload, "args")[0], site.context)
+            {
+                return Err(refuse(
+                    "ANY_VALUE over a partition needs stable text or numbers".to_owned(),
+                ));
+            }
+            // Include NULL in the uniqueness check. DuckDB's any_value skips it.
+            let x = &value.sql;
+            let ambiguous = raised("ANY_VALUE has more than one possible value in this partition");
+            Ok(Emitted::new(
+                format!(
+                    "CASE WHEN count(DISTINCT struct_pack(v := {x})){over} > 1 THEN {ambiguous} ELSE min({x}){over} END"
+                ),
+                value.data_type,
+            ))
+        }
         (ANY_VALUE_NAME, [value]) if value.data_type != SnowflakeType::Null => {
             diverge(site.context, ANY_VALUE_CHOICE, &construct)?;
             compared_value(value, &construct, site.context)?;
@@ -253,7 +290,11 @@ pub(crate) fn named_aggregate(
         {
             diverge(site.context, JSON_FIDELITY, &construct)?;
             Ok(built(
-                json_object_agg((&key.sql, &read_json(value, site.context)), &over, log),
+                json_object_agg(
+                    (&key.sql, &read_json(value, site.context)),
+                    (false, &over),
+                    log,
+                ),
                 value.is_variant_held(),
                 VariantRoot::Container,
                 site.context,
@@ -263,26 +304,29 @@ pub(crate) fn named_aggregate(
             if matches!(key.data_type, SnowflakeType::Varchar)
                 && matches!(value.data_type, SnowflakeType::Number { .. }) =>
         {
-            log.equivalence(OBJECT_AGG_VALUE_PAIR);
+            if !distinct_object {
+                log.equivalence(OBJECT_AGG_VALUE_PAIR);
+            }
             let _rule = log.rule(TO_VARIANT_RULE);
             let value = to_variant(value.clone(), &construct, site.context)?;
             diverge(site.context, JSON_FIDELITY, &construct)?;
             Ok(Emitted::new(
-                json_object_agg((&key.sql, &value.sql), &over, log),
+                json_object_agg((&key.sql, &value.sql), (distinct_object, &over), log),
                 SnowflakeType::SemiStructured,
             ))
         }
         ("MEDIAN", [value]) => median(value, &over, &construct, site.context),
-        ("MODE", [value]) if window.is_none() && mode_value(value.data_type) => {
+        ("MODE", [value]) if mode_value(value.data_type) => {
             let _rule = log.rule(MODE_RULE);
             diverge(site.context, MODE_TIES, &construct)?;
-            if !site.scope.grouped {
+            let can_be_empty = window.is_none() && !site.scope.grouped;
+            if can_be_empty {
                 diverge(site.context, MODE_OF_NO_ROWS, &construct)?;
             }
-            let mode = most_frequent(&value.sql, value.data_type, log).map_err(refuse)?;
-            let sql = match site.scope.grouped {
-                true => mode,
-                false => {
+            let mode = most_frequent(value, &over, log).map_err(refuse)?;
+            let sql = match can_be_empty {
+                false => mode,
+                true => {
                     let empty = mode_of_no_rows(value.data_type, log).map_err(refuse)?;
                     format!("(CASE WHEN count(*) = 0 THEN {empty} ELSE {mode} END)")
                 }
@@ -382,11 +426,9 @@ fn mode_value(data_type: SnowflakeType) -> bool {
 }
 
 /// The group's most frequent value; values tied for most frequent, or -0 beside 0, raise `mode_ties`.
-fn most_frequent(
-    value: &str,
-    data_type: SnowflakeType,
-    log: &ProvenanceLog,
-) -> Result<String, String> {
+fn most_frequent(operand: &Emitted, over: &str, log: &ProvenanceLog) -> Result<String, String> {
+    let value = &operand.sql;
+    let data_type = operand.data_type;
     let raise = cast(
         &raised(&format!(
             "{MODE_TIES}: MODE of a group whose most frequent values tie"
@@ -394,17 +436,17 @@ fn most_frequent(
         data_type,
         log,
     )?;
-    let counts = format!("map_values(histogram({value}))");
+    let counts = format!("map_values(histogram({value}){over})");
     let signs = match data_type {
         SnowflakeType::Float => format!(
-            " OR (count(CASE WHEN {value} = 0 AND signbit({value}) THEN 1 END) > 0 \
-             AND count(CASE WHEN {value} = 0 AND NOT signbit({value}) THEN 1 END) > 0)"
+            " OR (count(CASE WHEN {value} = 0 AND signbit({value}) THEN 1 END){over} > 0 \
+             AND count(CASE WHEN {value} = 0 AND NOT signbit({value}) THEN 1 END){over} > 0)"
         ),
         _ => String::new(),
     };
     Ok(format!(
         "(CASE WHEN list_sort({counts}, 'DESC')[1] = list_sort({counts}, 'DESC')[2]{signs} \
-         THEN {raise} ELSE mode({value}) END)"
+         THEN {raise} ELSE mode({value}){over} END)"
     ))
 }
 

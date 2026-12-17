@@ -1407,6 +1407,20 @@ pub(crate) fn temporal_text(
             };
             return Ok(written_clock(&sql, text, true));
         }
+        if truncation.is_none()
+            && (builtin(source, "AS_TIMESTAMP_LTZ", site).is_some()
+                || (operand.utc_offset && builtin(source, "AS_TIMESTAMP_TZ", site).is_some()))
+        {
+            if matches!(operand.data_type, SnowflakeType::TimestampLtz { .. }) {
+                diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
+            }
+            rely_on_declared(&operand.declared, construct, site.context)?;
+            let wall = utc_wall_time(&operand.sql, site.context.log);
+            return Ok(Emitted::new(
+                format!("strftime({wall}, '%Y-%m-%d %H:%M:%S.%n') || ' Z'"),
+                SnowflakeType::Varchar,
+            ));
+        }
         return Err(refuse(zoned_local(
             &format!("the format '{written}'"),
             operand.data_type,

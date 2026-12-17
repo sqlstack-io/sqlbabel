@@ -314,6 +314,17 @@ pub const INVALID_PARAMETER_VALUE: SnowflakeCode = SnowflakeCode {
     sqlstate: "22023",
 };
 
+/// NTH_VALUE with a position beyond Snowflake's limit.
+pub const NTH_POSITION_LIMIT: SnowflakeCode = SnowflakeCode {
+    errno: 1046,
+    sqlstate: "22023",
+};
+/// An explicit frame on an interpolation window.
+pub const INTERPOLATION_FRAME: SnowflakeCode = SnowflakeCode {
+    errno: 2303,
+    sqlstate: "0A000",
+};
+
 /// Every Snowflake error the recordings hold, and its kind.
 pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (NUMBER_OUT_OF_RANGE, ErrorKind::NumericOverflow),
@@ -368,6 +379,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (SQUARE_ROOT_OF_NEGATIVE, ErrorKind::InvalidArgument),
     (UNKNOWN_TIME_ZONE, ErrorKind::InvalidArgument),
     (INVALID_PARAMETER_VALUE, ErrorKind::InvalidArgument),
+    (NTH_POSITION_LIMIT, ErrorKind::Compilation),
+    (INTERPOLATION_FRAME, ErrorKind::Compilation),
     (
         SnowflakeCode {
             errno: 1007,

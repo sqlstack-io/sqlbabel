@@ -5,10 +5,11 @@ use sqlbabel_diagnostics::failures::constants::{
     ARGUMENT_OUT_OF_RANGE, BASE64_DECODE_FAILED, BOOLEAN_NOT_RECOGNIZED, CHARACTER_CODE_FAILURES,
     DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO, DIVISION_FAILURES,
     FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED, HEX_DECODE_FAILURES,
-    INVALID_BUCKET, INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD, INVALID_POWER,
-    INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY, JSON_NOT_PARSED, KEY_EXISTS_FAILURES,
-    LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED,
-    NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, RANGE_STEP_FAILURES,
+    INTERPOLATION_FRAME, INVALID_BUCKET, INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD,
+    INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY, JSON_NOT_PARSED,
+    KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES,
+    NTH_POSITION_LIMIT, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE,
+    OBJECT_KEY_EXISTS, RANGE_STEP_FAILURES,
     REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES,
     TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
     UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
@@ -640,8 +641,8 @@ pub const RULES: &[RuleSpec] = &[
     crate::snowflake::conversion::constants::XML_SPEC,
     RuleSpec {
         id: PARSE_JSON_RULE,
-        constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON"],
-        conditions: "One VARCHAR argument. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON reads a single unquoted identifier key with an integer of up to 18 digits, reads simple single-quoted strings as text and TRY_PARSE_JSON of malformed tokens such as bad text, truex, 123abc, 2025-01-01, {a:}, undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
+        constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "fn:CHECK_JSON"],
+        conditions: "CHECK_JSON under IS NULL or IS NOT NULL tests for a diagnostic, accepting trailing commas in integer arrays and rejecting missing object values. One VARCHAR argument. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON reads a single unquoted identifier key with an integer of up to 18 digits, reads simple single-quoted strings as text and TRY_PARSE_JSON of malformed tokens such as bad text, truex, 123abc, 2025-01-01, {a:}, undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
         failures: &[FailureMode {
             kind: ErrorKind::JsonParse,
             snowflake: &[JSON_NOT_PARSED],
@@ -799,8 +800,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: VARIANT_KIND_CAST,
-        constructs: &["node:cast"],
-        conditions: "A VARIANT cast to OBJECT or ARRAY: a value of that kind unchanged, SQL NULL and JSON null give SQL NULL; another value raises for OBJECT and becomes a one-element array for ARRAY, as recorded.",
+        constructs: &["node:cast", "fn:TO_OBJECT"],
+        conditions: "TO_OBJECT of PARSE_JSON reads a nested JSON string before requiring an object. A VARIANT cast to OBJECT or ARRAY: a value of that kind unchanged, SQL NULL and JSON null give SQL NULL; another value raises for OBJECT and becomes a one-element array for ARRAY, as recorded.",
         failures: &[FailureMode {
             kind: ErrorKind::VariantCast,
             snowflake: &[VARIANT_NOT_CAST],
@@ -1238,7 +1239,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: AS_VARIANT_RULE,
         constructs: crate::snowflake::conversion::constants::AS_VARIANT_CONSTRUCTS,
-        conditions: "AS_BINARY, AS_DATE, AS_TIME and AS_TIMESTAMP_NTZ read the corresponding typed column directly through a VARIANT conversion. AS_ARRAY and AS_OBJECT keep a VARIANT of the requested kind. On PARSE_JSON, AS_BOOLEAN keeps booleans, AS_CHAR and AS_VARCHAR keep strings, AS_INTEGER keeps whole numbers, and AS_DOUBLE and AS_REAL read numbers, including numbers held in FLOAT containers and their projected fields. AS_NUMBER and AS_DECIMAL round fixed-point tokens to the requested scale and ignore exponent numbers. Other kinds including JSON null give NULL.",
+        conditions: "AS_BINARY, AS_DATE, AS_TIME, AS_TIMESTAMP_NTZ, AS_TIMESTAMP_LTZ and AS_TIMESTAMP_TZ read the corresponding typed column directly through a VARIANT conversion. AS_ARRAY and AS_OBJECT keep a VARIANT of the requested kind. On PARSE_JSON, AS_BOOLEAN keeps booleans, AS_CHAR and AS_VARCHAR keep strings, AS_INTEGER keeps whole numbers, and AS_DOUBLE and AS_REAL read numbers, including numbers held in FLOAT containers and their projected fields. AS_NUMBER and AS_DECIMAL round fixed-point tokens to the requested scale and ignore exponent numbers. Other kinds including JSON null give NULL.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1511,7 +1512,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEMPORAL_TEXT_FORMAT,
         constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
-        conditions: "Standalone T and F in TIMESTAMP_NTZ masks write the letter itself. Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for a direct text read by TO_TIME, TIME or TRY_TO_TIME, a TIME cast of a projected explicit clock or a TIME(9) read back from a direct VARIANT wrapper or matching object key), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
+        conditions: "Standalone T and F in TIMESTAMP_NTZ masks write the letter itself. Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. AS_TIMESTAMP_LTZ read in UTC formats with a Z suffix for YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for a direct text read by TO_TIME, TIME or TRY_TO_TIME, a TIME cast of a projected explicit clock or a TIME(9) read back from a direct VARIANT wrapper or matching object key), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
         failures: &[],
     },
     RuleSpec {
@@ -1644,9 +1645,20 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: WINDOW_FIRST_LAST,
-        constructs: &["fn:FIRST_VALUE", "fn:LAST_VALUE", "node:window_function"],
-        conditions: "An ORDER BY; no frame or the whole partition, which is Snowflake's default for these functions. COUNT_IF converts over a ROWS frame from UNBOUNDED PRECEDING to CURRENT ROW, as recorded; other named aggregates refuse frames.",
-        failures: &[],
+        constructs: &[
+            "fn:FIRST_VALUE",
+            "fn:LAST_VALUE",
+            "fn:NTH_VALUE",
+            "node:nth_value",
+            "fn:INTERPOLATE_BFILL",
+            "fn:INTERPOLATE_FFILL",
+            "node:window_function",
+        ],
+        conditions: "An ORDER BY; no frame or the whole partition, which is Snowflake's default for these functions. NTH_VALUE counts from either end with optional IGNORE NULLS, up to position 1000. INTERPOLATE_BFILL and INTERPOLATE_FFILL use the next or preceding non-NULL value, including the current row, and reject explicit frames.",
+        failures: &[FailureMode {
+            kind: ErrorKind::Compilation,
+            snowflake: &[NTH_POSITION_LIMIT, INTERPOLATION_FRAME],
+        }],
     },
     RuleSpec {
         id: WINDOW_VALUE_FRAME,
@@ -1854,7 +1866,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NAMED_AGGREGATES,
         constructs: NAMED_AGGREGATES_CONSTRUCTS,
-        conditions: "ANY_VALUE of any typed value, the group's one value, raising any_value_choice for a group holding different values, a FLOAT's -0 and 0 among them, and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. They read non-literal VARCHAR as NUMBER(18,5) before rounding, with a NUMBER(13,0) result. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(DISTINCT a, b, ...) counts distinct rows of values none of which is NULL.",
+        conditions: "ANY_VALUE over an unordered partition requires one distinct fixed-point or text value, counting NULL, and raises on ambiguity. As a group aggregate it returns a member of the group, relying on any_value_choice and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. They read non-literal VARCHAR as NUMBER(18,5) before rounding, with a NUMBER(13,0) result. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG over an unordered partition or group (including DISTINCT pairs with wrapped integer values for groups) of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(DISTINCT a, b, ...) counts distinct rows of values none of which is NULL.",
         failures: KEY_EXISTS_FAILURES,
     },
     RuleSpec {
@@ -1872,7 +1884,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: MODE_RULE,
         constructs: &["fn:MODE"],
-        conditions: "MODE of NUMBER, FLOAT, VARCHAR, BOOLEAN, DATE or TIMESTAMP_NTZ values as an aggregate in a query with GROUP BY, not over a window: the most frequent non-NULL value, NULL when every value in the group is NULL. Without GROUP BY, over no rows Snowflake gives the type's zero in some plans and NULL in others, so the converted SQL raises mode_of_no_rows. Where several values tie for most frequent, or a FLOAT group holds both -0 and 0, which Snowflake chooses among is not recorded, so the converted SQL raises mode_ties.",
+        conditions: "MODE of NUMBER, FLOAT, VARCHAR, BOOLEAN, DATE or TIMESTAMP_NTZ values as an aggregate or over an unordered partition: the most frequent non-NULL value, NULL when every value in the group is NULL. Without GROUP BY, over no rows Snowflake gives the type's zero in some plans and NULL in others, so the converted SQL raises mode_of_no_rows. Where several values tie for most frequent, or a FLOAT group holds both -0 and 0, which Snowflake chooses among is not recorded, so the converted SQL raises mode_ties.",
         failures: &[],
     },
     RuleSpec {
@@ -1901,7 +1913,7 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: PARSE_JSON_VARIANT,
-        constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON"],
+        constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "fn:CHECK_JSON"],
         conditions: "A VARIANT operand is read as its text, as TO_VARCHAR writes it: a string's characters, an object's or array's JSON; JSON null and a missing value are NULL. The text is then parsed as PARSE_JSON parses text.",
         failures: &[],
     },

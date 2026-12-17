@@ -105,6 +105,9 @@ pub const DISTINCT_WINDOW_AGGREGATE: &str = "count";
 pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
     DIGEST,
     TOP_K,
+    ANY_VALUE_NAME,
+    "OBJECT_AGG",
+    "MODE",
     "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
@@ -119,6 +122,9 @@ pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
 pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
     DIGEST,
     TOP_K,
+    ANY_VALUE_NAME,
+    "OBJECT_AGG",
+    "MODE",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
     "BOOLXOR_AGG",
@@ -1735,6 +1741,8 @@ pub(crate) const AS_VARIANT_CONSTRUCTS: &[&str] = &[
     "fn:AS_DATE",
     "fn:AS_TIME",
     "fn:AS_TIMESTAMP_NTZ",
+    "fn:AS_TIMESTAMP_LTZ",
+    "fn:AS_TIMESTAMP_TZ",
     "fn:AS_BINARY",
 ];
 /// ARRAY_REMOVE_AT.

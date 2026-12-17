@@ -485,6 +485,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             super::xml::xml_call(parts, &construct, site)
         }
         ("PARSE_JSON" | "TRY_PARSE_JSON", parts) => parse_json(parts, &construct, site),
+        ("TO_OBJECT", [value]) => super::semi_structured::to_object(value, &construct, site),
         ("GET" | "GET_PATH" | "GET_IGNORE_CASE", parts) => {
             variant_get(&name, parts, &construct, site)
         }

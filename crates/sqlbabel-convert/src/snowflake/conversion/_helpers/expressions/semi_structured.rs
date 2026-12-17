@@ -90,6 +90,20 @@ pub(crate) fn parse_json(
         }
     };
     diverge(site.context, JSON_FIDELITY, construct)?;
+    if construct.name == "CHECK_JSON" {
+        // Only the presence of a diagnostic is observable under IS [NOT] NULL.
+        let parsed = json_guarded("src", true, JsonCheck::Snowflake(None), site.context.log);
+        return Ok(Emitted::new(
+            format!(
+                r#"list_transform([{text}], lambda src: CASE
+                    WHEN src IS NULL OR regexp_full_match(src, '\s*') THEN NULL
+                    WHEN regexp_full_match(src, '\s*\[(\s*-?[0-9]+\s*,)+\s*\]\s*') THEN NULL
+                    WHEN regexp_full_match(src, '\s*\{{\s*"[^"\\]*"\s*:\s*\}}\s*') THEN TRUE
+                    WHEN {parsed} IS NULL THEN TRUE END)[1]"#
+            ),
+            SnowflakeType::Boolean,
+        ));
+    }
     let trying = construct.name == TRY_PARSE_JSON_NAME;
     Ok(semi_structured(json_guarded(
         &text,
@@ -97,6 +111,34 @@ pub(crate) fn parse_json(
         JsonCheck::Snowflake(None),
         site.context.log,
     )))
+}
+
+/// TO_OBJECT parses a string inside the VARIANT before checking its kind.
+pub(crate) fn to_object(
+    value: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let log = site.context.log;
+    let _rule = log.rule(VARIANT_KIND_CAST);
+    let Some(args) = super::temporal_functions::builtin(value, "PARSE_JSON", site) else {
+        return Err(outside_conditions(
+            construct.clone(),
+            "expected PARSE_JSON".to_owned(),
+        ));
+    };
+    let parse = super::super::support::tree::function_construct("PARSE_JSON");
+    let json = parse_json(args, &parse, site)?.sql;
+    let parsed = json_guarded(
+        "json_extract_string(v, '$')",
+        false,
+        JsonCheck::Snowflake(None),
+        log,
+    );
+    let object = format!(
+        "list_transform([{json}], lambda v: CASE WHEN json_type(v) = 'VARCHAR' THEN {parsed} ELSE v END)[1]"
+    );
+    Ok(semi_structured(json_kind_cast(&object, "OBJECT", log)))
 }
 
 /// A VARIANT base column guarded as PARSE_JSON's result is; `reads` lists its literal paths read.
