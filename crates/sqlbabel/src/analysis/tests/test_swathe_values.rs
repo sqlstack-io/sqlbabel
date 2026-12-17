@@ -202,6 +202,12 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("10"),
         },
         FirstValueTestCase {
+            description: "a repeated capture starts after the first identical text",
+            sql: "SELECT REGEXP_INSTR('é12:12', '([0-9]+):([0-9]+)', 1, 1, 0, 'e', g) AS m \
+                  FROM (SELECT 2 AS g) AS t",
+            expected_outcome: Ok("5"),
+        },
+        FirstValueTestCase {
             description: "replacement counts occurrences from the supplied position",
             sql: "SELECT REGEXP_REPLACE('xéxx', 'x', 'ab', n, 2) AS m FROM (SELECT 2 AS n) AS t",
             expected_outcome: Ok("xéxab"),

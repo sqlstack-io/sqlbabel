@@ -1441,7 +1441,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: REGEXP_COUNTING,
         constructs: &["fn:REGEXP_COUNT", "fn:REGEXP_INSTR"],
-        conditions: "Non-overlapping matches of supported literal or column patterns. COUNT accepts a whole start position. INSTR locates a non-overlapping match from a character position and returns its start or end, or zero if absent. Empty matches raise regexp_pattern_syntax.",
+        conditions: "Non-overlapping matches of supported literal or column patterns. COUNT accepts a whole start position. INSTR locates a non-overlapping match from a character position and returns its start or end, or zero if absent. With e and a group number, it locates a required, non-nested capture and raises for an index outside the captures. Empty matches raise regexp_pattern_syntax.",
         failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {

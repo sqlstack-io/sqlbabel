@@ -1153,6 +1153,45 @@ fn regexp_like_parameters(
     ))
 }
 
+/// Capture the prefix rather than searching for a group's text, which may occur earlier.
+fn group_offset(pattern: &str, site: Site<'_>) -> Option<String> {
+    if pattern.contains(['\\', '|', '*', '?', '{']) || pattern.contains(")+") {
+        return None;
+    }
+    let mut offsets: Vec<String> = Vec::new();
+    let mut open = None;
+    for (at, c) in pattern.char_indices() {
+        match c {
+            '(' if open.is_some() => return None,
+            '(' => open = Some(at),
+            ')' => {
+                let start = open.take()?;
+                let prefix = |end| {
+                    let (before, after) = pattern.split_at(end);
+                    string_literal(&format!("^({before}){after}$"), site.context.log)
+                };
+                offsets.push(format!(
+                    "WHEN {} THEN length(regexp_extract(m[o], if(r['e'] = 0, {}, {}), 1))",
+                    offsets.len() + 1,
+                    prefix(start),
+                    prefix(at + 1)
+                ));
+            }
+            _ => {}
+        }
+    }
+    if open.is_some() || offsets.is_empty() || offsets.len() != capture_groups(pattern) {
+        return None;
+    }
+    let invalid = raised(&format!(
+        "{REGEXP_PATTERN_SYNTAX}: group outside the pattern's captures"
+    ));
+    Some(format!(
+        "CASE r['g'] {} ELSE CAST({invalid} AS BIGINT) END",
+        offsets.join(" ")
+    ))
+}
+
 /// Count characters in gaps and earlier matches to locate a non-overlapping occurrence.
 fn regexp_span(
     name: &str,
@@ -1174,7 +1213,13 @@ fn regexp_span(
         }
         _ => (None, args),
     };
+    let mut group = None;
     let (numbers, flags) = match (replacement.is_some(), options) {
+        (false, [_, _, _, flags, index]) if matches!(&flags.literal, Some(Literal::Text(s)) if matches!(s.as_str(), "e")) =>
+        {
+            group = Some(index);
+            (&options[..options.len() - 2], "''".to_owned())
+        }
         (true, [_, _, flags]) | (false, [_, _, _, flags]) => (
             &options[..options.len() - 1],
             parameter_prefix(flags, (construct, site))?,
@@ -1182,7 +1227,7 @@ fn regexp_span(
         (_, [_] | [_, _]) | (false, [_, _, _]) => (options, "''".to_owned()),
         _ => return Err(refuse("a capture group with a computed REGEXP span")),
     };
-    if numbers.iter().any(|arg| {
+    if numbers.iter().chain(group).any(|arg| {
         !matches!(
             arg.data_type,
             SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Null
@@ -1199,6 +1244,19 @@ fn regexp_span(
             arg.sql.as_str()
         });
     let end = numbers.get(2).map_or("0", |arg| arg.sql.as_str());
+    let (group_field, null_group, offset) = match group {
+        Some(index) => (
+            format!(", g := {}", index.sql),
+            " OR r['g'] IS NULL",
+            group_offset(pattern, site)
+                .ok_or_else(|| refuse("REGEXP_INSTR needs flat, required capture groups"))?,
+        ),
+        None => (
+            String::new(),
+            "",
+            "CAST(r['e'] AS BIGINT) * length(m[o])".to_owned(),
+        ),
+    };
     let pattern = string_literal(&greedy(pattern), log);
     let empty = empty_match_guard(name, "r['q']", (construct, site))?;
     let invalid = raised(&tagged_message(
@@ -1215,17 +1273,11 @@ fn regexp_span(
             SnowflakeType::Varchar,
             "VARCHAR",
         ),
-        None => (
-            1,
-            "0",
-            "i + CAST(r['e'] AS BIGINT) * length(m[o])".to_owned(),
-            REGEXP_COUNT_TYPE,
-            "BIGINT",
-        ),
+        None => (1, "0", format!("i + {offset}"), REGEXP_COUNT_TYPE, "BIGINT"),
     };
     let sql = format!(
-        "list_transform([struct_pack(t := {text}, q := {flags} || {pattern}, p := {position}, o := {occurrence}, e := {end})], lambda r: CASE \
-        WHEN r['t'] IS NULL OR r['q'] IS NULL OR r['p'] IS NULL OR r['o'] IS NULL OR r['e'] IS NULL THEN NULL \
+        "list_transform([struct_pack(t := {text}, q := {flags} || {pattern}, p := {position}, o := {occurrence}, e := {end}{group_field})], lambda r: CASE \
+        WHEN r['t'] IS NULL OR r['q'] IS NULL OR r['p'] IS NULL OR r['o'] IS NULL OR r['e'] IS NULL{null_group} THEN NULL \
         WHEN r['p'] < 1 OR r['o'] < {minimum} OR r['e'] NOT IN (0,1) THEN CAST({invalid} AS {sql_type}) \
         WHEN {empty} THEN NULL WHEN r['p'] > length(r['t']) OR r['o'] > length(r['t']) THEN {missing} ELSE \
         list_transform([CAST(least(r['p'], length(r['t']) + 1) AS BIGINT)], lambda p: \
@@ -1236,12 +1288,14 @@ fn regexp_span(
     );
     if let SnowflakeType::Number { precision, scale } = ty {
         let _counted = log.rule(REGEXP_COUNTING);
-        let precision = numbers
-            .iter()
-            .fold(precision, |width, arg| match arg.data_type {
-                SnowflakeType::Number { precision, .. } => width.max(precision),
-                _ => width,
-            });
+        let precision =
+            numbers
+                .iter()
+                .chain(group)
+                .fold(precision, |width, arg| match arg.data_type {
+                    SnowflakeType::Number { precision, .. } => width.max(precision),
+                    _ => width,
+                });
         let ty = SnowflakeType::Number { precision, scale };
         return Ok(Emitted::new(
             cast(&sql, ty, log).map_err(|reason| refuse(&reason))?,
