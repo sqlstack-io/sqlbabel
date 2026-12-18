@@ -18,6 +18,8 @@ mod test_composition;
 mod test_conversion_budget;
 #[path = "tests/test_coverage_batch.rs"]
 mod test_coverage_batch;
+#[path = "tests/test_databricks_json.rs"]
+mod test_databricks_json;
 #[path = "tests/test_decoded_values.rs"]
 mod test_decoded_values;
 #[path = "tests/test_divergence_modes.rs"]

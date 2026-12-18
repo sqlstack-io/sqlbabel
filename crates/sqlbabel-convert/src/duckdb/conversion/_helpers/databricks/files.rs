@@ -9,7 +9,9 @@ use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
-use crate::duckdb::conversion::_helpers::support::tree::{identifier, list, outside, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    identifier, list, outside, outside_function, understood,
+};
 use crate::duckdb::conversion::models::DuckdbType;
 
 fn volume(path: &str) -> bool {
@@ -28,14 +30,21 @@ fn volume(path: &str) -> bool {
 }
 
 /// Validate each document without reserialising numbers, whitespace or key order.
-fn json_lines(value: &Value, path: &str, options: &[Value]) -> Result<bool, Refusal> {
+fn json_lines(value: &Value, options: &[Value]) -> Result<bool, Refusal> {
     understood(&value["column"], "column", &["name"])?;
-    let lines = match options {
-        [] => path.ends_with(".jsonl"),
-        [opt] => matches!(literal(option(opt, "format")?)?, "newline_delimited"),
-        _ => false,
+    let format = match options {
+        [] => "auto",
+        [opt] => literal(option(opt, "format")?)?,
+        _ => return Ok(false),
     };
-    Ok(lines && name(&value["column"]["name"])?.eq_ignore_ascii_case("json"))
+    if matches!(format, "auto") {
+        return Err(outside_function(
+            "read_json_objects",
+            "read_json_objects can expand a top-level array into multiple rows even in a .jsonl file; use format = 'newline_delimited' for one document per line".to_owned(),
+        ));
+    }
+    Ok(matches!(format, "newline_delimited")
+        && name(&value["column"]["name"])?.eq_ignore_ascii_case("json"))
 }
 
 pub(super) fn file_query(
@@ -87,7 +96,7 @@ pub(super) fn file_query(
         format!("WITH `{key}` AS ({sql}) ")
     };
     if matches!(format, "text") {
-        if !json_lines(value, path, options)? {
+        if !json_lines(value, options)? {
             return Err(invalid());
         }
         let line = "TRIM(BOTH ' \\t\\r\\n' FROM `value`)";
