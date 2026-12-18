@@ -77,6 +77,7 @@ forms = [
   "dd.expressions.pattern-matching.op-bang-tilde-star",
   "dd.expressions.text.op-starts-with",
   "dd.expressions.list.op-and-and",
+  "dd.expressions.geometry.op-and-and",
   "dd.expressions.list.op-contains",
   "dd.expressions.list.op-contained-by",
   "dd.expressions.list.op-arrow-distance",
@@ -147,6 +148,9 @@ reason = "Equality and the null test are read only by their forms' cited cases."
 [[cited_forms]]
 forms = [
   "dd.expressions.data-types.array",
+  "dd.expressions.data-types.bit",
+  "dd.expressions.data-types.variant",
+  "dd.expressions.geometry.geometry-crs-type",
   "dd.expressions.data-types.bigint",
   "dd.expressions.data-types.bignum",
   "dd.expressions.data-types.blob",
@@ -194,7 +198,7 @@ constructs = ["syntax:double_colon_cast"]
 forms = ["dd.expressions.cast.double-colon"]
 
 [[no_form]]
-constructs = ["node:cast", "node:try_cast", "cast:ARRAY", "cast:BIGINT", "cast:BIGNUM", "cast:BINARY", "cast:BLOB", "cast:BOOLEAN", "cast:CHAR", "cast:DATE", "cast:DECIMAL", "cast:DOUBLE", "cast:FLOAT", "cast:INT", "cast:INT128", "cast:INT16", "cast:INT32", "cast:INT64", "cast:INTERVAL", "cast:OBJECT", "cast:SMALLINT", "cast:STRING", "cast:TIME", "cast:TIME_NS", "cast:TIMESTAMP", "cast:TIMESTAMP_MS", "cast:TIMESTAMP_NS", "cast:TIMESTAMP_S", "cast:TIMESTAMPTZ", "cast:TIMESTAMPTZ_NS", "cast:TINYINT", "cast:TUPLE", "cast:UBIGINT", "cast:UINT128", "cast:UINT16", "cast:UINT32", "cast:UINT64", "cast:UINT8", "cast:UINTEGER", "cast:USMALLINT", "cast:UTINYINT", "cast:UUID", "cast:VARCHAR", "cast:VARIANT"]
+constructs = ["node:cast", "node:try_cast", "cast:BIT", "cast:ARRAY", "cast:BIGINT", "cast:BIGNUM", "cast:BINARY", "cast:BLOB", "cast:BOOLEAN", "cast:CHAR", "cast:DATE", "cast:DECIMAL", "cast:DOUBLE", "cast:FLOAT", "cast:INT", "cast:INT128", "cast:INT16", "cast:INT32", "cast:INT64", "cast:INTERVAL", "cast:OBJECT", "cast:SMALLINT", "cast:STRING", "cast:TIME", "cast:TIME_NS", "cast:TIMESTAMP", "cast:TIMESTAMP_MS", "cast:TIMESTAMP_NS", "cast:TIMESTAMP_S", "cast:TIMESTAMPTZ", "cast:TIMESTAMPTZ_NS", "cast:TINYINT", "cast:TUPLE", "cast:UBIGINT", "cast:UINT128", "cast:UINT16", "cast:UINT32", "cast:UINT64", "cast:UINT8", "cast:UINTEGER", "cast:USMALLINT", "cast:UTINYINT", "cast:UUID", "cast:VARCHAR", "cast:VARIANT"]
 reason = "A cast and the type it names are read only by the type and cast forms' cited cases."
 
 # Literals, identifiers and the trailing comma: the tree keeps no trace of a literal's lexical kind, an
@@ -460,8 +464,8 @@ reason = "x[i] reads as one subscript node over text, lists, structs and maps al
 constructs = ["node:subscript", "spelling:subscript_index"]
 
 [[cited_forms]]
-forms = ["dd.expressions.struct.op-subscript"]
-reason = "x['a'] reads as the subscript node over a STRUCT or a MAP alike, and MAPs are not translatable; the form's cases must read a STRUCT's field."
+forms = ["dd.expressions.struct.op-subscript", "dd.expressions.map.op-subscript"]
+reason = "x['a'] reads as the subscript node over a STRUCT or a MAP alike; each case must use its own operand type."
 constructs = ["node:subscript", "spelling:subscript_key"]
 
 [[no_form]]
@@ -509,7 +513,7 @@ reason = "~ and !~ read as a call of regexp_matches, the negated one under NOT; 
 constructs = ["fn:REGEXP_MATCHES"]
 
 # bit_length, length and octet_length name a bit-string form beside their text and blob forms, and
-# DuckDB statements record no argument types; a call reaches the bit-string form only beside a BIT cast.
+# a BIT cast distinguishes the bit-string overloads from ordinary text and blob calls.
 [[within]]
 constructs = ["cast:BIT"]
 forms = ["dd.functions.bitstring.bit-length", "dd.functions.bitstring.length", "dd.functions.bitstring.octet-length"]
@@ -1285,3 +1289,55 @@ constructs = ["clause:limit"]
 [[link]]
 constructs = ["node:nearest_join"]
 forms = ["dd.query.from.nearest-join"]
+
+[[link]]
+constructs = ["cast:ENUM"]
+forms = ["dd.expressions.enum.enum-type"]
+
+[[link]]
+constructs = ["cast:MAP"]
+forms = ["dd.expressions.data-types.map", "dd.expressions.map.map-type"]
+
+[[link]]
+constructs = ["cast:UNION"]
+forms = ["dd.expressions.data-types.union", "dd.expressions.union.union-type"]
+
+[[link]]
+constructs = ["node:map"]
+forms = ["dd.expressions.map.map-literal"]
+
+[[link]]
+constructs = ["node:dot", "fn:UNION_VALUE"]
+forms = ["dd.expressions.union.op-dot"]
+
+[[link]]
+constructs = ["cast:GEOMETRY"]
+forms = ["dd.expressions.data-types.geometry"]
+
+[[link]]
+constructs = ["fn:ST_ASTEXT"]
+forms = ["dd.functions.geometry.st-aswkt"]
+
+[[link]]
+constructs = ["fn:UNION_VALUE"]
+forms = ["dd.functions.union.union-value"]
+
+[[link]]
+constructs = ["spelling:bit_bitwise_and"]
+forms = ["dd.expressions.bitstring.op-amp"]
+
+[[link]]
+constructs = ["spelling:bit_bitwise_or"]
+forms = ["dd.expressions.bitstring.op-pipe"]
+
+[[link]]
+constructs = ["spelling:bit_bitwise_left_shift"]
+forms = ["dd.expressions.bitstring.op-shift-left"]
+
+[[link]]
+constructs = ["spelling:bit_bitwise_right_shift"]
+forms = ["dd.expressions.bitstring.op-shift-right"]
+
+[[link]]
+constructs = ["spelling:bit_bitwise_not"]
+forms = ["dd.expressions.bitstring.op-tilde"]

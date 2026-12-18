@@ -260,9 +260,18 @@ fn sql_constructs(
         }
         let type_name: fn(&DataType) -> String = match case.source_dialect {
             EvidenceDialect::Databricks => databricks_cast_type_name,
+            EvidenceDialect::Duckdb => |ty| match ty {
+                DataType::Bit { .. } => "BIT".to_owned(),
+                _ => cast_type_name(ty),
+            },
             _ => cast_type_name,
         };
-        let mut suffixed: Vec<String> = match case.source_dialect {
+        let mut replaced_keys: Vec<String> = match case.source_dialect {
+            EvidenceDialect::Duckdb => {
+                let ops = duckdb_bit_keys(statement);
+                keys.extend(ops.iter().map(|op| format!("{SPELLING}bit_{op}")));
+                ops.into_iter().map(|op| format!("node:{op}")).collect()
+            }
             EvidenceDialect::Databricks => {
                 keys.extend(element_type_keys(statement));
                 let mut replaced = suffixed_number_keys(statement);
@@ -281,8 +290,8 @@ fn sql_constructs(
                 EvidenceDialect::Databricks | EvidenceDialect::Bigquery => key.replace(' ', "_"),
                 _ => key,
             };
-            if let Some(position) = suffixed.iter().position(|suffix| *suffix == key) {
-                suffixed.swap_remove(position);
+            if let Some(position) = replaced_keys.iter().position(|original| *original == key) {
+                replaced_keys.swap_remove(position);
             } else {
                 keys.insert(key);
             }
@@ -314,6 +323,29 @@ fn sql_constructs(
         keys.remove(&format!("{SPELLING}except"));
     }
     Ok(keys.into_iter().collect())
+}
+
+/// Return the operator keys whose left operand is explicitly a DuckDB bit string.
+fn duckdb_bit_keys(statement: &Expression) -> Vec<&'static str> {
+    let bit = |arg: &Expression| matches!(arg, Expression::Cast(cast) if matches!(cast.to, DataType::Bit { .. }));
+    let mut replaced: Vec<&str> = Vec::new();
+    for node in statement.dfs() {
+        match node {
+            Expression::BitwiseAnd(op)
+            | Expression::BitwiseOr(op)
+            | Expression::BitwiseLeftShift(op)
+            | Expression::BitwiseRightShift(op)
+                if bit(&op.left) =>
+            {
+                replaced.push(node.variant_name());
+            }
+            Expression::BitwiseNot(op) if bit(&op.this) => {
+                replaced.push(node.variant_name());
+            }
+            _ => {}
+        }
+    }
+    replaced
 }
 
 /// The cast keys of each Databricks number with a type suffix under `statement`, such as `5L`: a literal of its type, which writes no cast.

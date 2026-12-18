@@ -1063,9 +1063,9 @@ fn given_batch_two_constructs_when_converting_then_they_match_their_recordings()
             expected_outcome: Ok("-1.000000"),
         },
         FirstValueTestCase {
-            description: "RATIO_TO_REPORT over an ordered window refuses",
-            sql: "SELECT RATIO_TO_REPORT(x) OVER (ORDER BY x) AS v FROM (VALUES (1), (2)) AS t(x)",
-            expected_outcome: Err("SQLBabel cannot convert RATIO_TO_REPORT with ORDER BY"),
+            description: "ordered RATIO_TO_REPORT divides the first row by the whole partition",
+            sql: "SELECT RATIO_TO_REPORT(x) OVER (ORDER BY x) AS v FROM (VALUES (1), (2)) AS t(x) ORDER BY x",
+            expected_outcome: Ok("0.333333"),
         },
         FirstValueTestCase {
             description: "IS_DECIMAL of a JSON fraction is true",

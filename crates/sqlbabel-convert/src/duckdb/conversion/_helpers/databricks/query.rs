@@ -21,7 +21,7 @@ use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_colu
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, flag, list, node_kind, outside, refused, understood,
+    Payload, field, flag, list, node_kind, outside, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
     FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, QUERY_RULE,
@@ -76,6 +76,7 @@ fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, 
     }
     let (from, mut input) = relation(select, fixture, log)?;
     input.grouped = !field(select, "group_by").is_null();
+    input.filtered = !field(select, "where_clause").is_null() || !field(select, "having").is_null();
     if let Some([key]) = field(select, "group_by")["expressions"]
         .as_array()
         .map(Vec::as_slice)
@@ -1088,10 +1089,64 @@ fn relation(
                     },
                 )
             }
-            [relation] => values(&relation["subquery"], log)?,
+            [relation] => match metadata_refusal(&relation["function"]) {
+                Some(reason) => return Err(reason),
+                None => values(&relation["subquery"], log)?,
+            },
             _ => return Err(refused("from", "expected one input relation".to_owned())),
         }
     })
+}
+
+fn metadata_refusal(call: &Value) -> Option<Refusal> {
+    let op = call["name"].as_str()?.to_ascii_lowercase();
+    let reason = match op.as_str() {
+        "icu_calendar_names" => "Databricks cannot enumerate DuckDB's ICU calendars",
+        "pg_timezone_names" => {
+            "Databricks cannot enumerate DuckDB's time zones and current offsets"
+        }
+        "pragma_storage_info" => "Databricks cannot inspect DuckDB storage segments",
+        "pragma_table_info" => {
+            "Databricks cannot inspect DuckDB's local table schema and column identifiers"
+        }
+        "pragma_collations" => "Databricks cannot enumerate DuckDB's installed collations",
+        "pragma_platform" | "pragma_version" => "Databricks cannot report the DuckDB build",
+        "pragma_database_size" => "Databricks cannot inspect the size of attached DuckDB databases",
+        "duckdb_available_metrics"
+        | "duckdb_columns"
+        | "duckdb_connection_count"
+        | "duckdb_constraints"
+        | "duckdb_coordinate_systems"
+        | "duckdb_databases"
+        | "duckdb_dependencies"
+        | "duckdb_extension_repositories"
+        | "duckdb_extensions"
+        | "duckdb_external_file_cache"
+        | "duckdb_functions"
+        | "duckdb_grammar_extensions"
+        | "duckdb_indexes"
+        | "duckdb_keywords"
+        | "duckdb_log_contexts"
+        | "duckdb_logs"
+        | "duckdb_memory"
+        | "duckdb_optimizers"
+        | "duckdb_prepared_statements"
+        | "duckdb_profiling_settings"
+        | "duckdb_schemas"
+        | "duckdb_secret_type_parameters"
+        | "duckdb_secret_types"
+        | "duckdb_secrets"
+        | "duckdb_sequences"
+        | "duckdb_settings"
+        | "duckdb_tables"
+        | "duckdb_temporary_files"
+        | "duckdb_triggers"
+        | "duckdb_types"
+        | "duckdb_variables"
+        | "duckdb_views" => "Databricks cannot inspect DuckDB's local catalog or engine state",
+        _ => return None,
+    };
+    Some(refused_function(&op, format!("{op}: {reason}")))
 }
 
 fn repeated_rows(call: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
