@@ -14,8 +14,8 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::duckdb::conversion::constants::{
     AVERAGE_COUNT_LIMIT, AVERAGE_ROUNDING_DIVERGENCE, AVERAGE_ROUNDING_ERROR, EXACT_HALF_LIMIT,
-    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_RAISE_DIVERGENCE, INT64_RAISE_DIVERGENCE, LIST_RULE,
-    LIST_SUM_ORDER_ERROR, MAD_HALF_ERROR,
+    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_RAISE_DIVERGENCE, INT64_RAISE_DIVERGENCE,
+    JAVASCRIPT_RULE, LIST_RULE, LIST_SUM_ORDER_ERROR, MAD_HALF_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 use sqlbabel_blocks::floats::constants::{EXACT_DOUBLE_INTEGER, FLOAT_SUM_ORDER};
@@ -36,8 +36,28 @@ const AGGREGATE_NAMES: &[&str] = &[
 
 /// The list aggregates this module converts, by the aggregate's name: `list_<name>` and `array_<name>` call it.
 const AGGREGATES: &[&str] = &[
-    "sum", "avg", "min", "max", "count", "bit_and", "bit_or", "bit_xor", "bool_and", "bool_or",
-    "median", "mode", "mad",
+    "sum",
+    "avg",
+    "min",
+    "max",
+    "count",
+    "bit_and",
+    "bit_or",
+    "bit_xor",
+    "bool_and",
+    "bool_or",
+    "median",
+    "mode",
+    "mad",
+    "product",
+    "var_pop",
+    "var_samp",
+    "stddev_pop",
+    "stddev_samp",
+    "sem",
+    "kurtosis",
+    "kurtosis_pop",
+    "skewness",
 ];
 
 /// The list aggregate `name` of converted arguments; `None` where `name` is no list aggregate.
@@ -96,9 +116,6 @@ fn string_aggregated(
 
 /// The aggregate `list_aggregate` names in known text.
 fn named(function: &Emitted, name: &str) -> Result<&'static str, Refusal> {
-    if let Some(refusal) = known_text(function).and_then(statistic) {
-        return Err(refusal);
-    }
     known_text(function)
         .and_then(|text| {
             AGGREGATES
@@ -107,6 +124,9 @@ fn named(function: &Emitted, name: &str) -> Result<&'static str, Refusal> {
         })
         .copied()
         .ok_or_else(|| {
+            if let Some(refusal) = known_text(function).and_then(statistic) {
+                return refusal;
+            }
             refused_function(
                 name,
                 format!(
@@ -134,6 +154,24 @@ fn aggregated(
             return Ok(computed(sql, value.data_type, true));
         }
         "mad" => return deviation(name, list, element, site),
+        "product" | "var_pop" | "var_samp" | "stddev_pop" | "stddev_samp" | "sem" | "kurtosis"
+        | "kurtosis_pop" | "skewness" => {
+            if !matches!(element, DuckdbType::Signed { .. } | DuckdbType::Double) {
+                return Err(outside_function(
+                    name,
+                    "ordered statistics require signed integers or DOUBLEs".to_owned(),
+                ));
+            }
+            let _rule = site.log.rule(JAVASCRIPT_RULE);
+            let rows = Rows::at(site);
+            let e = &rows.element;
+            let sql = format!(
+                "sqlbabel_list_statistic(ARRAY(SELECT CAST({e} AS FLOAT64) {} WHERE {e} IS NOT NULL ORDER BY {}), '{aggregate}')",
+                rows.from(list),
+                rows.position
+            );
+            return Ok(computed(sql, DuckdbType::Double, true));
+        }
         _ => {}
     }
     let (shape, data_type) = typed(name, aggregate, element)?;

@@ -94,6 +94,11 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             expected_sql: null_column.leak(),
         },
         ConvertTestCase {
+            description: "list statistics skip nulls and retain offset order even when the element alias is taken",
+            query: "SELECT list_stddev_samp(d) AS r, list_aggregate(l, 'sem') AS s FROM input",
+            expected_sql: "SELECT sqlbabel_list_statistic(ARRAY(SELECT CAST(e1 AS FLOAT64) FROM UNNEST(d) AS e1 WITH OFFSET AS o WHERE e1 IS NOT NULL ORDER BY o), 'stddev_samp') AS r, sqlbabel_list_statistic(ARRAY(SELECT CAST(e1 AS FLOAT64) FROM UNNEST(l) AS e1 WITH OFFSET AS o WHERE e1 IS NOT NULL ORDER BY o), 'sem') AS s FROM input",
+        },
+        ConvertTestCase {
             description: "a transform of a list that may be NULL raises in the IF that keeps it NULL",
             query: "SELECT list_transform(n, lambda x: x + 1) AS r FROM input",
             expected_sql: null_transform.leak(),
@@ -441,9 +446,9 @@ fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
             expected_reason: "a step known only when the query runs",
         },
         RefuseTestCase {
-            description: "a statistic of a list's elements, and list_aggregate naming one, as their aggregates refuse",
-            query: "SELECT list_stddev_samp(d) AS r, list_aggregate(d, 'sem') AS s FROM input",
-            expected_reason: "unpublished accumulation order",
+            description: "text elements cannot be silently cast for a list statistic",
+            query: "SELECT list_stddev_samp(['1', '2']) AS r FROM input",
+            expected_reason: "ordered statistics require signed integers or DOUBLEs",
         },
         RefuseTestCase {
             description: "a series of DOUBLEs refuses",
