@@ -902,7 +902,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DECODE_RULE,
         constructs: &["fn:DECODE"],
-        conditions: "An expression compared with each search as rule.comparison compares them, NULL matching NULL, not FLOAT against NUMBER, which no recording proves near a double's precision; the first matching result, else the default or NULL; results and default unify, NUMBER beside FLOAT included.",
+        conditions: "An expression compared with each search as rule.comparison compares them, NULL matching NULL. Against FLOAT, NUMBER must have zero scale and its magnitude must not exceed 2^53. The first matching result, else the default or NULL; results and default unify, NUMBER beside FLOAT included.",
         failures: &[],
     },
     RuleSpec {
@@ -1429,8 +1429,13 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: REGEXP_PARAMETERS,
-        constructs: &["fn:REGEXP_LIKE", "fn:REGEXP_SUBSTR", "fn:REGEXP_SUBSTR_ALL"],
-        conditions: "REGEXP_LIKE, REGEXP_SUBSTR or REGEXP_SUBSTR_ALL with a computed or literal parameter string of c, i and s (and e and m for REGEXP_SUBSTR and REGEXP_SUBSTR_ALL), as RE2 inline flags: i matches case-insensitively, c case-sensitively (the last wins), s lets . match a line feed, m lets ^ and $ match at line feeds.",
+        constructs: &[
+            "fn:REGEXP_LIKE",
+            "fn:REGEXP_COUNT",
+            "fn:REGEXP_SUBSTR",
+            "fn:REGEXP_SUBSTR_ALL",
+        ],
+        conditions: "REGEXP_LIKE, REGEXP_COUNT, REGEXP_SUBSTR or REGEXP_SUBSTR_ALL with a computed or literal parameter string of c, i and s (and e and m for REGEXP_SUBSTR and REGEXP_SUBSTR_ALL), as RE2 inline flags: i matches case-insensitively, c case-sensitively (the last wins), s lets . match a line feed, m lets ^ and $ match at line feeds.",
         failures: &[],
     },
     RuleSpec {
@@ -1910,7 +1915,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LAMBDA_RULE,
         constructs: &["fn:FILTER", "fn:TRANSFORM"],
-        conditions: "A VARIANT array and a lambda of one parameter, untyped or, over strings, typed VARCHAR, bound to each element as a VARIANT, JSON nulls included, or over SPLIT, or FILTER of SPLIT, as the VARCHAR it holds; an object counts as an array of itself. FILTER keeps the elements whose BOOLEAN predicate is TRUE; TRANSFORM maps each to its value as a VARIANT, raising json_fidelity where a value is NULL, which Snowflake keeps as undefined. NULL arrays are NULL.",
+        conditions: "A VARIANT array and a lambda of one parameter, untyped or, over strings or parsed strings and integers in TRANSFORM, typed VARCHAR, bound to each element as a VARIANT, JSON nulls included, or over SPLIT, or FILTER of SPLIT, as the VARCHAR it holds; an object counts as an array of itself. FILTER keeps the elements whose BOOLEAN predicate is TRUE, including JSON null in a parsed integer array compared with a smaller integer using >; TRANSFORM maps each to its value as a VARIANT, raising json_fidelity where a value is NULL, which Snowflake keeps as undefined. NULL arrays are NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -1939,7 +1944,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: REDUCE_RULE,
         constructs: &["fn:REDUCE"],
-        conditions: "REDUCE(array, initial, (acc, x) -> body) with a FLOAT initial value and a FLOAT body over untyped parameters, the element a VARIANT: the elements folded left in array order, as recorded; the initial value for an empty array, NULL for NULL, NULL for a value other than an array when the initial value is NULL, as recorded, and otherwise a raise for a value other than an array, relying on json_fidelity.",
+        conditions: "REDUCE(array, initial, (acc, x) -> body) with a FLOAT initial value and a FLOAT body over untyped parameters, or a whole initial value for a FLOAT fold adding integer elements to the optionally scaled accumulator, the element a VARIANT: the elements folded left in array order, as recorded; the initial value for an empty array, NULL for NULL, NULL for a value other than an array when the initial value is NULL, as recorded, and otherwise a raise for a value other than an array, relying on json_fidelity.",
         failures: &[],
     },
     RuleSpec {

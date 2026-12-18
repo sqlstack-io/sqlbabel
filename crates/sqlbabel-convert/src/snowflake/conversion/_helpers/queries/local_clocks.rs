@@ -36,24 +36,43 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
     let union = query.get("union").is_some();
     let expressions = list(select, "expressions");
     let local_readers = union
-        && expressions
-            .iter()
-            .any(|item| item.pointer("/alias/this/function").is_some())
+        && expressions.iter().any(|item| item.get("alias").is_some())
         && expressions.iter().all(|item| {
             if item.get("column").is_some() {
                 return true;
             }
+            if let Some(target) = item.pointer("/alias/this/cast/to").and_then(data_type_name) {
+                return matches!(
+                    target.as_str(),
+                    "DATE" | "TIMESTAMP_NTZ" | "TIMESTAMP_NTZ(9)"
+                );
+            }
             item.pointer("/alias/this/function").is_some_and(|call| {
-                if matches!(call_name(call).as_str(), "TO_TIMESTAMP_NTZ") {
-                    return true;
+                let unit = call.pointer("/args/0").and_then(unit_name);
+                match call_name(call).as_str() {
+                    "TO_TIMESTAMP_NTZ" => true,
+                    "DATE_PART" => {
+                        matches!(
+                            unit.as_deref(),
+                            Some(
+                                "YEAR"
+                                    | "MONTH"
+                                    | "DAY"
+                                    | "HOUR"
+                                    | "MINUTE"
+                                    | "SECOND"
+                                    | "DAYOFWEEK"
+                                    | "TIMEZONE_HOUR"
+                                    | "TIMEZONE_MINUTE"
+                            )
+                        ) || (expressions.len() > 1
+                            && matches!(unit.as_deref(), Some("EPOCH_SECOND")))
+                    }
+                    "DATEDIFF" | "TIMEDIFF" | "TIMESTAMPDIFF" => {
+                        matches!(unit.as_deref(), Some("YEAR" | "MONTH" | "DAY" | "HOUR"))
+                    }
+                    _ => false,
                 }
-                matches!(
-                    call_name(call).as_str(),
-                    "DATEDIFF" | "TIMEDIFF" | "TIMESTAMPDIFF"
-                ) && matches!(
-                    call.pointer("/args/0").and_then(unit_name).as_deref(),
-                    Some("YEAR" | "MONTH" | "DAY" | "HOUR")
-                )
             })
         });
     let (rewritten, clocks) = project(query.clone(), false, local_readers)?;

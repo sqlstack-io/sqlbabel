@@ -156,6 +156,11 @@ fn given_a_released_helper_when_defined_then_its_definition_is_unchanged() {
     let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
     let test_cases = [
         PinnedDefinitionTestCase {
+            description: "json_exponent_v1's released definition is unchanged; a change takes a new version",
+            name: "json_exponent_v1",
+            expected_md5: Some("b42394f515e312f46739f53b8dde2127"),
+        },
+        PinnedDefinitionTestCase {
             description: "json_read_v1's released definition is unchanged; a change takes a new version",
             name: "json_read_v1",
             expected_md5: Some("6e7bc1434c3616170e100d80a1ded22d"),

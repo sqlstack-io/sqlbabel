@@ -4,10 +4,10 @@ use serde_json::Value;
 use sqlbabel_blocks::arrays::main::json_array_written::json_array_written;
 use sqlbabel_blocks::blocks::constants::NUMBER_RANGE_MESSAGE;
 use sqlbabel_blocks::blocks::main::cast::cast;
+use sqlbabel_blocks::macros::constants::JSON_EXPONENT_V1;
+use sqlbabel_blocks::macros::main::helper_call::helper_call;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::semi_structured::constants::{
-    DOUBLE_LEAST_NORMAL, JSON_EXPONENT_NUMBER_PATTERN, JSON_FIDELITY, VARIANT_TYPED_VALUES,
-};
+use sqlbabel_blocks::semi_structured::constants::{JSON_FIDELITY, VARIANT_TYPED_VALUES};
 use sqlbabel_blocks::semi_structured::main::json_array_to_string::json_array_to_string;
 use sqlbabel_blocks::semi_structured::models::PickedKeys;
 use sqlbabel_blocks::text::main::json_parse_url::json_parse_url;
@@ -181,6 +181,27 @@ pub(crate) fn direct_kind(
     };
     let log = site.context.log;
     let construct = function_construct(name);
+    if (TYPED_CHECKS.contains(&name)
+        || VARIANT_KINDS.iter().any(|(check, _)| *check == name)
+        || matches!(name, "IS_INTEGER" | "IS_DECIMAL"))
+        && let Some([text]) = builtin(value, "PARSE_JSON", site)
+        && text.get("column").is_some()
+        && let raw = convert_expression(text, site)?
+        && raw.data_type == SnowflakeType::Varchar
+    {
+        let arguments = std::slice::from_ref(value);
+        let mut test = match name {
+            "IS_INTEGER" | "IS_DECIMAL" => {
+                super::semi_structured::variant_inspect(name, arguments, &construct, site)?
+            }
+            _ if TYPED_CHECKS.contains(&name) => {
+                return parsed_scalar(name, arguments, &construct, site).map(Some);
+            }
+            _ => variant_function(name, arguments, &construct, site)?,
+        };
+        test.sql = format!("if({}, false, {})", exponent_number(&raw.sql), test.sql);
+        return Ok(Some(test));
+    }
     let mismatch = |sql, data_type| Emitted {
         utc_offset: matches!(data_type, SnowflakeType::TimestampTz { .. }),
         ..Emitted::new(sql, data_type)
@@ -472,9 +493,7 @@ fn as_variant(
     {
         let raw = source.sql;
         let direct = if data_type == SnowflakeType::Float {
-            format!(
-                "WHEN regexp_full_match({raw}, '{JSON_EXPONENT_NUMBER_PATTERN}') AND abs(try_cast({raw} AS DOUBLE)) BETWEEN {DOUBLE_LEAST_NORMAL} AND 1.7976931348623157e308 THEN CAST({raw} AS DOUBLE)"
-            )
+            format!("WHEN {} THEN CAST({raw} AS DOUBLE)", exponent_number(&raw))
         } else {
             format!(
                 "WHEN regexp_full_match({raw}, '-?(0|[1-9][0-9]{{0,36}})[.]0+') AND len(replace({raw}, '-', '')) <= 39 THEN CAST({raw} AS DECIMAL(38,0))"
@@ -486,6 +505,11 @@ fn as_variant(
         ));
     }
     Ok(Emitted::new(checked, data_type))
+}
+
+/// Snowflake stores a normal exponent number as DOUBLE, never as a fixed decimal.
+fn exponent_number(raw: &str) -> String {
+    helper_call(JSON_EXPONENT_V1, &[raw])
 }
 
 /// Inspect the token before JSON storage loses the distinction between fixed and exponent numbers.
@@ -511,9 +535,7 @@ fn parsed_scalar(
     }
     let raw = source.sql;
     let json = variant(value, construct, site)?;
-    let exponent = format!(
-        "regexp_full_match({raw}, '{JSON_EXPONENT_NUMBER_PATTERN}') AND abs(try_cast({raw} AS DOUBLE)) BETWEEN {DOUBLE_LEAST_NORMAL} AND 1.7976931348623157e308"
-    );
+    let exponent = exponent_number(&raw);
     let (rule, data_type, body) = match (name, rest) {
         ("IS_CHAR" | "IS_VARCHAR", []) => (
             VARIANT_KIND_RULE,
@@ -527,7 +549,7 @@ fn parsed_scalar(
                 "WHEN {exponent} THEN true ELSE json_type({json}) IN ('BIGINT','UBIGINT','DOUBLE')"
             ),
         ),
-        ("IS_DATE_VALUE", []) => (
+        (_, []) if TYPED_CHECKS.contains(&name) => (
             VARIANT_TYPED_CHECK,
             SnowflakeType::Boolean,
             format!("WHEN {exponent} THEN false WHEN {json} IS NOT NULL THEN false"),

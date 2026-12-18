@@ -69,7 +69,7 @@ const DAY_UNIT: &str = "DAY";
 const UNBOUNDED_PRECEDING: &str = "UnboundedPreceding";
 const UNBOUNDED_FOLLOWING: &str = "UnboundedFollowing";
 const CURRENT_ROW: &str = "CurrentRow";
-/// The one named aggregate whose window frame is recorded: COUNT_IF over a running ROWS frame.
+/// COUNT_IF has recorded ordered ROWS frames ending at the current row.
 const COUNT_IF_NAME: &str = "COUNT_IF";
 /// LAG and LEAD as the parser names generic calls of them.
 const LAG_NAME: &str = "LAG";
@@ -891,10 +891,13 @@ fn ordered_window(payload: &Value, over: &Over<'_>, site: Site<'_>) -> Result<Em
     within_group(payload, site, Some(&over.clause(None, site)))
 }
 
-/// Whether a frame is the rows from the partition's start to the current row.
+/// Whether a frame runs from a preceding row or the partition start to the current row.
 fn is_running(frame: &Value) -> bool {
     frame.get("kind").and_then(Value::as_str) == Some(ROWS)
-        && frame.get("start").and_then(Value::as_str) == Some(UNBOUNDED_PRECEDING)
+        && frame
+            .get("start")
+            .and_then(frame_bound)
+            .is_some_and(|(_, offset)| offset < 0)
         && frame
             .get("end")
             .is_none_or(|end| end.is_null() || end.as_str() == Some(CURRENT_ROW))
