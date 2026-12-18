@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.109.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.108.0...v0.109.0) (2026-12-18)
+
+
+### Features
+
+* **databricks:** translate DuckDB window sums, calendar shifts and scalar expressions ([#816](https://github.com/sqlstack-io/sqlbabel/issues/816)) ([c975705](https://github.com/sqlstack-io/sqlbabel/commit/c9757050793d0488842c1222f810a6c1e9103693))
+* **snowflake:** evaluate spherical areas and correlated split rows ([#833](https://github.com/sqlstack-io/sqlbabel/issues/833)) ([3279ee1](https://github.com/sqlstack-io/sqlbabel/commit/3279ee14c1ce694deabeeddca4a4f67ddb019502))
+
 ## [0.108.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.107.0...v0.108.0) (2026-12-18)
 
 
