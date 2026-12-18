@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_policy::policy::constants::APPROXIMATE_RESULT;
+use sqlbabel_policy::policy::constants::{APPROXIMATE_RESULT, UNORDERED_PICK};
 
 use crate::duckdb::conversion::_helpers::databricks::bits::bit_projection;
 use crate::duckdb::conversion::_helpers::databricks::casts::text_projection;
@@ -29,8 +29,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{AGGREGATE_RULE, WINDOW_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
-/// Estimates are allowed only as the sole final result. Replay still compares their values.
-pub(super) fn estimate(
+/// Keep estimates and unordered choices out of downstream expressions.
+pub(super) fn direct_aggregate(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
@@ -38,6 +38,24 @@ pub(super) fn estimate(
     let Ok((op, [arg, rest @ ..])) = scalar(&node["function"]) else {
         return Ok(None);
     };
+    let pick = match (op.as_str(), rest) {
+        ("first" | "arbitrary", []) => Some(("FIRST", false)),
+        ("last", []) => Some(("LAST", false)),
+        ("any_value", []) => Some(("FIRST", true)),
+        _ => None,
+    };
+    if let Some((function, skip_null)) = pick {
+        let (key, ty) = column(&arg["column"], &input.columns)?;
+        if !matches!(
+            ty,
+            DuckdbType::Signed { .. } | DuckdbType::Varchar | DuckdbType::Boolean
+        ) {
+            return Ok(None);
+        }
+        let _rule = log.rule(AGGREGATE_RULE);
+        log.divergence(UNORDERED_PICK, &format!("fn:{op}"));
+        return Ok(Some((format!("{function}(`{key}`, {skip_null})"), ty)));
+    }
     if !matches!(
         op.as_str(),
         "approx_count_distinct" | "list_approx_count_distinct" | "approx_quantile"

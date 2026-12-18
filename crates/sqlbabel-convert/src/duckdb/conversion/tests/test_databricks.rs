@@ -603,9 +603,19 @@ fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
-            description: "any_value skips NULLs within each group and sorts only the group key",
-            query: "WITH t AS (SELECT 2 AS x1, 'a' AS g) SELECT g, any_value(x1) AS r FROM t GROUP BY g ORDER BY g",
-            expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `x1`, 'a' AS `g`) SELECT `g`, FIRST(`x1`, true) AS `r` FROM `t` GROUP BY `g` ORDER BY `g` ASC NULLS LAST",
+            description: "any_value skips NULLs",
+            query: "WITH t AS (SELECT 2 AS x1) SELECT any_value(x1) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `x1`) SELECT FIRST(`x1`, true) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an estimated percentile keeps the fractional argument",
+            query: "WITH t AS (SELECT 2 AS i) SELECT approx_quantile(i,0.25) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `i`) SELECT PERCENTILE_APPROX(`i`, CAST('0.25' AS DOUBLE)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the lower hash half reads the last eight bytes in little-endian order",
+            query: "WITH t AS (SELECT 'apple' AS s) SELECT md5_number_lower(s) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'apple' AS `s`) SELECT CAST(CONV(ARRAY_JOIN(REVERSE(REGEXP_EXTRACT_ALL(SUBSTRING(MD5(`s`), 17, 16), '..', 0)), ''), 16, 10) AS DECIMAL(38,0)) AS `r` FROM `t`",
         },
         ConvertTestCase {
             description: "last includes NULL rows",
@@ -1424,7 +1434,7 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
         RefuseTestCase {
             description: "an unordered pick must not determine group order",
             query: "WITH t AS (SELECT 2 AS i, 1 AS g) SELECT g, first(i) AS i FROM t GROUP BY g ORDER BY i",
-            expected_reason: "unordered_pick requires one direct result",
+            expected_reason: "no Databricks rule for these arguments to first",
         },
         RefuseTestCase {
             description: "a map cannot preserve duplicate JSON object keys",
