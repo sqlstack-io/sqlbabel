@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.107.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.106.0...v0.107.0) (2026-12-18)
+
+
+### Features
+
+* **databricks:** preserve typed DuckDB macro and enum updates ([#812](https://github.com/sqlstack-io/sqlbabel/issues/812)) ([a54cf06](https://github.com/sqlstack-io/sqlbabel/commit/a54cf06889829c8aa7cb88e6dd27a6f629244f23))
+* **snowflake:** translate collection windows, structured constructors and fractional statistics ([#814](https://github.com/sqlstack-io/sqlbabel/issues/814)) ([cfa82d7](https://github.com/sqlstack-io/sqlbabel/commit/cfa82d708d559975fac9d66c9a6baef8a7f6152b))
+
 ## [0.106.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.105.0...v0.106.0) (2026-12-18)
 
 
