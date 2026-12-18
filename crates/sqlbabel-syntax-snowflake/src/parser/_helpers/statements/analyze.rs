@@ -1875,8 +1875,11 @@ impl Parser {
 static SNOWFLAKE_RESERVED: LazyLock<HashSet<&'static str>> =
     LazyLock::new(|| SNOWFLAKE_RESERVED_KEYWORDS.iter().copied().collect());
 
-/// Whether `word`, in any case, is a Snowflake reserved keyword; each is upper-case ASCII.
+/// Reserved keywords consist entirely of ASCII letters. Skip the hash lookup for numbered names.
 pub(crate) fn snowflake_reserved_word(word: &str) -> bool {
+    if !word.as_bytes().last().is_some_and(u8::is_ascii_alphabetic) {
+        return false;
+    }
     let mut upper: [u8; SNOWFLAKE_RESERVED_LONGEST] = [0; SNOWFLAKE_RESERVED_LONGEST];
     let Some(buffer) = upper.get_mut(..word.len()) else {
         return false;

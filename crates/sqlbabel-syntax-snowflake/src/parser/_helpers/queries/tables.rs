@@ -1,5 +1,6 @@
 //! Parser queries: tables.
 
+use crate::parser::_helpers::statements::analyze::snowflake_reserved_word;
 use crate::parser::models::Parser;
 use sqlbabel_syntax::expressions::columns::models::ColumnDef;
 use sqlbabel_syntax::expressions::functions::models::AtIndex;
@@ -1504,9 +1505,7 @@ impl Parser {
             self.config.dialect,
             Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
         ) && !part.quoted
-            && crate::parser::constants::SNOWFLAKE_RESERVED_KEYWORDS
-                .iter()
-                .any(|keyword| part.name.eq_ignore_ascii_case(keyword))
+            && snowflake_reserved_word(&part.name)
         {
             return Err(self.parse_error(format!(
                 "Reserved word {} cannot be an unquoted object name",
