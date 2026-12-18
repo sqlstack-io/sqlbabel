@@ -416,7 +416,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CASE,
         constructs: &["node:case"],
-        conditions: "BOOLEAN conditions, or a simple CASE whose values compare with the operand; results unify. A searched CASE used only as a window ordering key may have one THEN cast to a far-future TIMESTAMP_NTZ above microseconds beside nanosecond timestamps or NULL. It sorts above finite values without changing their precision, inline or as the last alias of a final CTE with a single direct reader. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
+        conditions: "BOOLEAN conditions, or a simple CASE whose values compare with the operand; results unify. A searched CASE reads integer text literals of up to 38 digits beside NUMBER(38,0) as that type. A searched CASE used only as a window ordering key may have one THEN cast to a far-future TIMESTAMP_NTZ above microseconds beside nanosecond timestamps or NULL. It sorts above finite values without changing their precision, inline or as the last alias of a final CTE with a single direct reader. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
         failures: &[],
     },
     RuleSpec {
@@ -1996,7 +1996,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: FLOAT_MODULO,
         constructs: &["node:mod", "fn:MOD"],
-        conditions: "Two finite FLOAT operands, or a FLOAT operand with a non-zero numeric literal divisor: the remainder as a FLOAT with the dividend's sign, as C's fmod computes it, a zero remainder positive.",
+        conditions: "A finite FLOAT or whole NUMBER dividend and a finite FLOAT divisor, or a FLOAT operand with a non-zero numeric literal divisor: the remainder as a FLOAT with the dividend's sign, as C's fmod computes it, a zero remainder positive.",
         failures: DIVISION_FAILURES,
     },
 ];

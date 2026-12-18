@@ -9,6 +9,7 @@ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::schemas::models::LeafKind;
 use sqlbabel_semantics::snowflake::types::main::utc_kept::utc_kept;
+use sqlbabel_semantics::snowflake::typing::constants::{MAX_PRECISION, NUMBER_38_0};
 use sqlbabel_semantics::snowflake::typing::main::text_reading::text_reading;
 use sqlbabel_semantics::snowflake::typing::main::unify::unify;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
@@ -385,6 +386,28 @@ pub(crate) fn case_expression(
         None => None,
     };
     branches.extend(otherwise.iter().cloned());
+    // A constant integer string beside NUMBER(38,0) does not go through the
+    // narrower conversion used for a VARCHAR column.
+    if operand_node.is_none()
+        && branches.iter().any(|b| b.data_type == NUMBER_38_0)
+        && branches
+            .iter()
+            .all(|b| b.data_type == NUMBER_38_0 || matches!(b.literal, Some(Literal::Text(_))))
+    {
+        for branch in &mut branches {
+            if let Some(Literal::Text(text)) = &branch.literal {
+                let digits = text.strip_prefix('-').unwrap_or(text);
+                if !digits.is_empty()
+                    && digits.len() <= usize::from(MAX_PRECISION)
+                    && digits.bytes().all(|c| c.is_ascii_digit())
+                {
+                    let sql = cast(&branch.sql, NUMBER_38_0, site.context.log)
+                        .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+                    *branch = Emitted::new(sql, NUMBER_38_0);
+                }
+            }
+        }
+    }
     if sentinel.is_some()
         && branches.iter().any(|branch| {
             !matches!(

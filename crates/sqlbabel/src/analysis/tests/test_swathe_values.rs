@@ -5,6 +5,16 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "a constant CASE alternative preserves whole values beyond DOUBLE precision",
+            sql: "SELECT CASE WHEN FALSE THEN 1::NUMBER(38,0) ELSE '-9007199254740993' END AS n",
+            expected_outcome: Ok("-9007199254740993"),
+        },
+        FirstValueTestCase {
+            description: "a whole dividend does not round a fractional divisor",
+            sql: "SELECT x % y AS r FROM (SELECT -7::NUMBER(38,0) AS x, 2.5::FLOAT AS y) AS t",
+            expected_outcome: Ok("-2.0"),
+        },
+        FirstValueTestCase {
             description: "IS_DECIMAL accepts a whole scaled number after JSON drops its zeros",
             sql: "SELECT IS_DECIMAL(OBJECT_CONSTRUCT('k', 1.00::NUMBER(5,2)):k) AS v",
             expected_outcome: Ok("true"),
