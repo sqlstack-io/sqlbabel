@@ -515,10 +515,8 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
 fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_session_hold_as_for_snowflake()
  {
     let allow_databricks = &[
-        "--dialect",
-        "duckdb",
-        "--target",
-        "databricks",
+        "--dialect=duckdb",
+        "--target=databricks",
         "--allow-differences",
     ];
     let test_cases = [
@@ -969,7 +967,12 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
         ConvertTestCase {
             description: "a value above signed BIGINT uses decimal with a type notice",
             sql: "WITH t AS (SELECT '18446744073709551615' AS x) SELECT x::UBIGINT AS r FROM t",
-            flags: allow_databricks,
+            flags: &[
+                "--dialect=duckdb",
+                "--target=databricks",
+                "--config",
+                "tests/cli/fixtures/allow_integer.toml",
+            ],
             mention: "signed_integer_result",
             expected_outcome: convert_outcome(0, true),
         },
