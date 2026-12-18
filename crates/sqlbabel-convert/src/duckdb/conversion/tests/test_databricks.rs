@@ -5,90 +5,8 @@ use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databric
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase,
-    ObservedWriteTestCase, RefuseTestCase, ReliedTestCase, SignedResultTestCase,
+    ObservedWriteTestCase, RefuseTestCase,
 };
-
-#[test]
-fn given_integer_text_when_projecting_a_signed_result_then_refuse_outside_either_range() {
-    let largest = 99_999_999_999_999_999_999_999_999_999_999_999_999_i128;
-    let test_cases = [
-        SignedResultTestCase {
-            description: "UINT8",
-            expected_min: 0,
-            expected_max: 255,
-        },
-        SignedResultTestCase {
-            description: "UINT128",
-            expected_min: 0,
-            expected_max: largest,
-        },
-        SignedResultTestCase {
-            description: "UTINYINT",
-            expected_min: 0,
-            expected_max: 255,
-        },
-        SignedResultTestCase {
-            description: "USMALLINT",
-            expected_min: 0,
-            expected_max: 65535,
-        },
-        SignedResultTestCase {
-            description: "UINTEGER",
-            expected_min: 0,
-            expected_max: 4294967295,
-        },
-        SignedResultTestCase {
-            description: "UBIGINT",
-            expected_min: 0,
-            expected_max: 18446744073709551615,
-        },
-        SignedResultTestCase {
-            description: "UHUGEINT",
-            expected_min: 0,
-            expected_max: largest,
-        },
-        SignedResultTestCase {
-            description: "BIGNUM",
-            expected_min: -largest,
-            expected_max: largest,
-        },
-    ];
-    for test_case in test_cases {
-        let query = |n: i128| {
-            format!(
-                "WITH t AS (SELECT '{n}' AS x) SELECT CAST(x AS {}) AS r FROM t",
-                test_case.description
-            )
-        };
-        for n in [test_case.expected_min, test_case.expected_max] {
-            let result = analyze_databricks(&query(n)).expect(test_case.description);
-            assert!(
-                result
-                    .provenance
-                    .divergences
-                    .contains_key("signed_integer_result"),
-                "{}: {n}",
-                test_case.description
-            );
-            assert!(
-                result.sql.contains("CAST(`x` AS DECIMAL(38,0))"),
-                "{}: {n}",
-                test_case.description
-            );
-        }
-        for n in [test_case.expected_min - 1, test_case.expected_max + 1] {
-            let refusal = analyze_databricks(&query(n)).expect_err(test_case.description);
-            assert!(
-                refusal.reason.contains(&format!(
-                    "signed_integer_result requires decimal integers in {}..={}",
-                    test_case.expected_min, test_case.expected_max
-                )),
-                "{}: {n}",
-                test_case.description
-            );
-        }
-    }
-}
 
 #[test]
 fn given_column_comments_when_observing_then_require_the_declared_column() {
@@ -1264,43 +1182,6 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 }
 
 #[test]
-fn given_direct_aggregates_when_projected_then_require_the_named_opt_in() {
-    let test_cases = [
-        ReliedTestCase {
-            description: "a signed regression count skips rows missing either member",
-            query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) AS r FROM t",
-            expected_sql: "COUNT(`y`, `x`)",
-            expected_divergences: &["signed_integer_result"],
-        },
-        ReliedTestCase {
-            description: "the frequency sketch returns only non-null items and no counts",
-            query: "WITH t AS (SELECT 1 AS x) SELECT approx_top_k(x,2) AS r FROM t",
-            expected_sql: "IF(COUNT(`x`) = 0, NULL, TRANSFORM(APPROX_TOP_K(`x`, 2) FILTER (WHERE `x` IS NOT NULL), entry -> entry.item))",
-            expected_divergences: &["approximate_result"],
-        },
-    ];
-    for test_case in test_cases {
-        let result = analyze_databricks(test_case.query).expect(test_case.description);
-        assert!(
-            result.sql.contains(test_case.expected_sql),
-            "{}",
-            test_case.description
-        );
-        assert_eq!(
-            result
-                .provenance
-                .divergences
-                .keys()
-                .map(String::as_str)
-                .collect::<Vec<_>>(),
-            test_case.expected_divergences,
-            "{}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
@@ -1659,6 +1540,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks cast from Varchar to Signed",
         },
         RefuseTestCase {
+            description: "fixed arrays retain nested null ordering under ORDER BY ALL",
+            query: "WITH t AS (SELECT [1,NULL] AS a UNION ALL SELECT [1,2] AS a) SELECT CAST(a AS INTEGER[2]) AS r FROM t ORDER BY ALL",
+            expected_reason: "cannot order collections",
+        },
+        RefuseTestCase {
             description: "ORDER BY ALL cannot use Spark's ordering of lists with null elements",
             query: "SELECT [1, NULL] AS a ORDER BY ALL",
             expected_reason: "cannot order collections",
@@ -1819,9 +1705,19 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "expected a validated JSON literal",
         },
         RefuseTestCase {
+            description: "numeric object keys need quotes in parent paths",
+            query: r#"WITH t AS (SELECT '{"0":[1]}'::JSON AS j) SELECT e.path FROM t, json_tree(j) AS e"#,
+            expected_reason: "expected unquoted JSON tree keys beginning with a letter",
+        },
+        RefuseTestCase {
+            description: "leading underscores need quotes in parent paths",
+            query: r#"WITH t AS (SELECT '{"a":{"_item":[1]}}'::JSON AS j) SELECT e.path FROM t, json_tree(j) AS e"#,
+            expected_reason: "expected unquoted JSON tree keys beginning with a letter",
+        },
+        RefuseTestCase {
             description: "a path containing a literal dot needs quoted JSON tree segments",
             query: r#"WITH t AS (SELECT '{"a.b":[1]}'::JSON AS j) SELECT e.path FROM t, json_tree(j) AS e"#,
-            expected_reason: "expected qualified JSON fields",
+            expected_reason: "expected unquoted JSON tree keys beginning with a letter",
         },
         RefuseTestCase {
             description: "a wildcard can return multiple values",

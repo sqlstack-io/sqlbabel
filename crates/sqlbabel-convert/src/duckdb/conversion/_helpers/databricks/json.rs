@@ -496,7 +496,10 @@ fn entries(node: &Node, (parent, path): (&str, &str), tree: bool) -> Option<Vec<
         }
         Node::Object(items) => {
             for (key, item) in items {
-                if key.is_empty() || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+                if key.is_empty()
+                    || (tree && !key.as_bytes()[0].is_ascii_alphabetic())
+                    || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                {
                     return None;
                 }
                 member(key, item, format!("{path}.{key}"))?;
@@ -583,7 +586,16 @@ pub(super) fn json_rows(
         let Some(value) = located(&root, &path).ok_or_else(invalid)? else {
             continue;
         };
-        let entries_sql = entries(value, (&path, &path), tree).ok_or_else(invalid)?;
+        let entries_sql = entries(value, (&path, &path), tree).ok_or_else(|| {
+            if tree {
+                refused_function(
+                    &op,
+                    "expected unquoted JSON tree keys beginning with a letter".to_owned(),
+                )
+            } else {
+                invalid()
+            }
+        })?;
         if !entries_sql.is_empty() {
             rows.push_str(&format!(
                 " WHEN {} THEN ARRAY({})",

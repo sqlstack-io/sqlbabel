@@ -715,7 +715,10 @@ fn order_and_limit(
         if !field(order, "all").is_null() {
             let all = understood(field(order, "all"), "order_by", &["desc", "nulls_first"])?;
             for (alias, ty) in columns {
-                if matches!(ty, DuckdbType::List(_) | DuckdbType::Pairs(..)) {
+                if matches!(
+                    ty,
+                    DuckdbType::List(_) | DuckdbType::Array { .. } | DuckdbType::Pairs(..)
+                ) {
                     return Err(outside("order_by", "cannot order collections".to_owned()));
                 }
                 terms.push(order_term(
