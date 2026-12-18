@@ -3,14 +3,19 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::SIGNED_INTEGER_RESULT;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    column, expression, string_literal,
+    column, expression, name, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::json::group_structure;
+use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
 use crate::duckdb::conversion::_helpers::databricks::reductions::{bivariate, moments, statistic};
+use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::expressions::casts::{decimal_text_value, target_type};
+use crate::duckdb::conversion::_helpers::expressions::lists::integer_bins;
+use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, outside, outside_function, understood,
 };
@@ -18,6 +23,91 @@ use crate::duckdb::conversion::constants::AGGREGATE_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 type ResultColumn = (String, DuckdbType);
+
+/// Count each right-closed bin separately so empty bins survive and NULLs never count.
+pub(super) fn histogram(
+    select: &Value,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, Columns)>, Refusal> {
+    let Ok((op, [table, arg])) = scalar(&select["from"]["expressions"][0]["function"]) else {
+        return Ok(None);
+    };
+    if !matches!(op.as_str(), "histogram_values") {
+        return Ok(None);
+    }
+    let invalid = || {
+        outside_function(
+            &op,
+            "expected a closed BIGINT column and default bins".to_owned(),
+        )
+    };
+    let fields = understood(
+        select,
+        "select",
+        &["with", "expressions", "from", "order_by"],
+    )?;
+    let from = understood(&select["from"], "from", &["expressions"])?;
+    let order = understood(&select["order_by"], "order_by", &["all"])?;
+    understood(field(order, "all"), "order_by", &[])?;
+    let [item] = list(fields, "expressions") else {
+        return Err(invalid());
+    };
+    understood(&item["star"], "star", &[])?;
+    understood(&table["column"], "column", &["name"])?;
+    let with = &select["with"];
+    let ctes = understood(with, "with", &["ctes"])?;
+    let [cte] = list(ctes, "ctes") else {
+        return Err(invalid());
+    };
+    let (alias, body, input) = fixture_rows(with, log)?;
+    let (key, ty) = column(&arg["column"], &input.columns)?;
+    if list(from, "expressions").len() != 1
+        || !name(&table["column"]["name"])?.eq_ignore_ascii_case(&alias)
+        || ty != DuckdbType::BIGINT
+    {
+        return Err(invalid());
+    }
+    let index = input
+        .columns
+        .iter()
+        .position(|(k, _)| *k == key)
+        .ok_or_else(invalid)?;
+    let mut rows = vec![&cte["this"]];
+    let mut values = Vec::new();
+    while let Some(row) = rows.pop() {
+        if let Some(union) = row.get("union") {
+            rows.extend([&union["left"], &union["right"]]);
+            continue;
+        }
+        let cell = &row["select"]["expressions"][index]["alias"]["this"]["cast"]["this"];
+        if cell.get("null").is_none() {
+            values.push(i128::from(integer(cell).ok_or_else(invalid)?));
+        }
+    }
+    let low = *values.iter().min().ok_or_else(invalid)?;
+    let high = *values.iter().max().ok_or_else(invalid)?;
+    if low == high || values.len() > u32::MAX as usize {
+        return Err(invalid());
+    }
+    let _rule = log.rule(AGGREGATE_RULE);
+    let mut parts = Vec::new();
+    let mut above = String::new();
+    for bound in integer_bins((low, high), 10, true) {
+        parts.push(format!("SELECT {bound}L AS `bin`, COUNT(*) AS `count` FROM `{alias}` WHERE {above}`{key}` <= {bound}L"));
+        above = format!("`{key}` > {bound}L AND ");
+    }
+    log.divergence(SIGNED_INTEGER_RESULT, "fn:histogram_values");
+    Ok(Some((
+        format!(
+            "WITH `{alias}` AS ({body}) {} ORDER BY `bin` ASC NULLS LAST",
+            parts.join(" UNION ALL ")
+        ),
+        vec![
+            ("bin".to_owned(), DuckdbType::BIGINT),
+            ("count".to_owned(), DuckdbType::BIGINT),
+        ],
+    )))
+}
 
 const ZERO: f64 = 0.0;
 const RESERVOIR_SIZE: usize = 8192;

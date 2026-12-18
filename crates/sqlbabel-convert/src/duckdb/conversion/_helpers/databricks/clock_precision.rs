@@ -9,12 +9,13 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{column, strin
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::date_functions::EPOCH_MICROS_RANGE;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
-    digit_value, naive_instant, time_micros, unit_type, zoned_instant,
+    digit_value, naive_instant, split_offset, time_micros, unit_type, zoned_instant,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{outside, understood};
 use crate::duckdb::conversion::constants::{
-    CAST_RULE, MAX_FRACTION_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND, NANOSECOND_DIGITS,
-    NANOSECOND_YEARS,
+    CAST_RULE, MAX_FRACTION_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND, MINUTES_PER_HOUR,
+    NANOSECOND_DIGITS, NANOSECOND_YEARS, OFFSET_HOURS_LIMIT, SECONDS_PER_MINUTE,
+    TIMETZ_OFFSET_BITS,
 };
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
@@ -55,6 +56,35 @@ pub(super) fn reading(text: &str, ty: DuckdbType, digits: usize) -> Option<Strin
     (EPOCH_MICROS_RANGE.0..=EPOCH_MICROS_RANGE.1)
         .contains(&micros)
         .then(|| format!("CAST(TIMESTAMP_MICROS({micros}L) AS TIMESTAMP_NTZ)"))
+}
+
+/// DuckDB biases UTC microseconds by the largest legal offset and breaks ties by offset.
+pub(super) fn time_sort_key(cast: &Value) -> Result<i64, Refusal> {
+    understood(cast, "cast", &["this", "to"])?;
+    let ty = &cast["to"];
+    understood(ty, "type", &["data_type", "timezone"])?;
+    let invalid = || {
+        outside(
+            "timetz_byte_comparable",
+            "expected an explicit fixed-offset TIME literal".to_owned(),
+        )
+    };
+    let text = literal(&cast["this"])?;
+    let (clock, minutes) = split_offset(text).ok_or_else(invalid)?;
+    let offset = &text[clock.len()..];
+    if !matches!(ty["data_type"].as_str(), Some("time"))
+        || ty["timezone"] != true
+        || !matches!(offset.as_bytes(), [_, _, _] | [_, _, _, b':', _, _])
+    {
+        return Err(invalid());
+    }
+    let micros = time_micros(clock).ok_or_else(invalid)?;
+    let bias = (OFFSET_HOURS_LIMIT * MINUTES_PER_HOUR - minutes) * SECONDS_PER_MINUTE - 1;
+    let normalized = micros + bias * MICROS_PER_SECOND;
+    normalized
+        .checked_mul(1_i64 << TIMETZ_OFFSET_BITS)
+        .and_then(|key| key.checked_add(bias))
+        .ok_or_else(invalid)
 }
 
 pub(super) fn clock_precision(

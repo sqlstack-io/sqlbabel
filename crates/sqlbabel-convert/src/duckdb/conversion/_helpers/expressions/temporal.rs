@@ -403,7 +403,7 @@ fn clock_time(text: &str) -> Option<Clock> {
 }
 
 /// The clock text of `text` and the minutes its `+HH`, `+HH:MM` or `+HHMM` offset adds, none meaning UTC.
-fn split_offset(text: &str) -> Option<(&str, i64)> {
+pub(crate) fn split_offset(text: &str) -> Option<(&str, i64)> {
     let Some(at) = text.rfind(['+', '-']) else {
         return Some((text, 0));
     };
