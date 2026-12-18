@@ -20,6 +20,17 @@ pub(crate) fn bound(
     (lookup, functions): (RelationLookup<'_>, FunctionLookup<'_>),
 ) -> Result<(), PrintedSqlFailure> {
     with_engine(|engine| {
+        if sql.contains("h3_") && super::lexing::lexed(sql).h3 {
+            engine
+                .connection
+                .execute_batch(crate::checking::constants::LOAD_H3)
+                .map_err(|error| PrintedSqlFailure {
+                    stage: CheckStage::Engine,
+                    message: format!(
+                        "H3 requires the signed h3 extension installed from community: {error}"
+                    ),
+                })?;
+        }
         let mut definitions = table_definitions(names, lookup);
         definitions.extend(function_definitions(names, functions));
         engine.keep_only(&definitions.iter().map(|(name, _)| name.as_str()).collect())?;

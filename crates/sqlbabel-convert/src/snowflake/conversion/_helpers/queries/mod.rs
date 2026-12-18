@@ -16,3 +16,4 @@ pub(crate) mod set_operations;
 pub(crate) mod sources;
 pub(crate) mod sparse;
 pub(crate) mod split_to_table;
+pub(crate) mod variant_projection;

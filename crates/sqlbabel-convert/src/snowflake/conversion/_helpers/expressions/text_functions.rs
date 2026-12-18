@@ -436,10 +436,19 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let null_escape = escape_node
         .and_then(node_kind)
         .is_some_and(|(kind, _)| kind == NULL_KIND);
-    if null_escape && kind == ILIKE_KIND {
+    let null_pattern = quantifier.is_none()
+        && escape_node.is_none()
+        && node_kind(right).is_some_and(|(kind, _)| kind == NULL_KIND);
+    if (null_escape || null_pattern) && kind == ILIKE_KIND {
         return Ok(Emitted::new(
             "CAST(NULL AS VARCHAR)".to_owned(),
             SnowflakeType::Varchar,
+        ));
+    }
+    if null_pattern {
+        return Ok(Emitted::new(
+            "CAST(NULL AS BOOLEAN)".to_owned(),
+            SnowflakeType::Boolean,
         ));
     }
     let escape_character = match escape_node.filter(|_| !null_escape) {
@@ -828,14 +837,23 @@ fn regexp_number(
     let _counted = log.rule(REGEXP_COUNTING);
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
     let mut result_type = REGEXP_COUNT_TYPE;
+    let mut computed_prefix = None;
     let (position, parameters, from_start) = match (name, rest) {
         (_, []) => ("1".to_owned(), String::new(), true),
         ("REGEXP_COUNT", [position] | [position, _]) => {
             let flags = match rest.get(1) {
                 None => String::new(),
                 Some(parameters) => {
-                    extracting_flags(&text_literal(parameters, construct, site)?)
-                        .ok_or_else(|| refuse("REGEXP_COUNT parameters other than c, i, m and s"))?
+                    let value = convert_expression(parameters, site)?;
+                    if let Some(Literal::Text(flags)) = &value.literal {
+                        extracting_flags(flags).ok_or_else(|| {
+                            refuse("REGEXP_COUNT parameters other than c, i, m and s")
+                        })?
+                    } else {
+                        let _parameters = log.rule(REGEXP_PARAMETERS);
+                        computed_prefix = Some(parameter_prefix(&value, (construct, site))?);
+                        String::new()
+                    }
                 }
             };
             let position = convert_expression(position, site)?;
@@ -867,7 +885,7 @@ fn regexp_number(
         _ => return Err(refuse("a REGEXP function with these arguments")),
     };
     let pattern = if literal {
-        if from_start {
+        if from_start && computed_prefix.is_none() {
             return count_from_start(
                 text,
                 &format!("{parameters}{}", greedy(pattern)),
@@ -900,8 +918,9 @@ fn regexp_number(
          '^((?s:.*?))(?:' || r['q'] || ')', 1)) + 1 ELSE 0"
         )
     };
+    let prefix = computed_prefix.unwrap_or_else(|| format!("'{parameters}'"));
     let sql = format!(
-        "list_transform([struct_pack(t := {text}, q := '{parameters}' || {pattern}, \
+        "list_transform([struct_pack(t := {text}, q := {prefix} || {pattern}, \
          p := {position})], lambda r: CASE \
          WHEN r['t'] IS NULL OR r['q'] IS NULL OR r['p'] IS NULL THEN NULL {result} END)[1]"
     );
@@ -1785,6 +1804,9 @@ pub(crate) fn type_name(
                 .any(|child| node_kind(child).is_some_and(|(kind, _)| kind == NULL_KIND))
         });
     let mut name = match data_type {
+        SnowflakeType::Varchar | SnowflakeType::Boolean if null_pattern(operand) => {
+            SnowflakeType::Null.to_string()
+        }
         SnowflakeType::Varchar => varchar_name.ok_or_else(|| {
             refuse("SYSTEM$TYPEOF of VARCHAR, whose length or kind is not tracked".to_owned())
         })?,
@@ -1799,7 +1821,6 @@ pub(crate) fn type_name(
                  to nanoseconds"
             )));
         }
-        SnowflakeType::Boolean if null_pattern(operand) => SnowflakeType::Null.to_string(),
         SnowflakeType::Boolean if null_operand => {
             return Err(refuse(
                 "SYSTEM$TYPEOF of a predicate other than ILIKE with a NULL operand, which \

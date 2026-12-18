@@ -105,16 +105,21 @@ pub(crate) fn unordered_array_agg(call: &Payload, site: Site<'_>) -> Result<Emit
     .array_agg()
 }
 
-/// ARRAY_AGG without WITHIN GROUP over a window `over` without ORDER BY or frame: each row's partition, in no defined order.
+/// The window determines membership even when the reader ignores element order.
 pub(crate) fn windowed_array_agg(
     call: &Payload,
     over: &str,
+    order: &[Value],
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     Ordered {
         call,
-        order: &[],
-        by: Ordering::Unordered,
+        order,
+        by: if order.is_empty() {
+            Ordering::Unordered
+        } else {
+            Ordering::Written
+        },
         site: site.placed(Placement::ROW),
         over: format!(" OVER ({over})"),
     }
@@ -149,6 +154,7 @@ impl Ordered<'_> {
         let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
         let (value, delimiter) = match list(self.call, "args") {
             [value] => (value, String::new()),
+            [value, delimiter] if delimiter.get("null").is_some() => (value, String::new()),
             [value, delimiter] => match convert_expression(delimiter, self.site)?.literal {
                 Some(Literal::Text(text)) => (value, text),
                 _ => return Err(refuse("a LISTAGG delimiter other than a text literal")),
@@ -192,9 +198,6 @@ impl Ordered<'_> {
         let log = self.site.context.log;
         let _rule = log.rule(ARRAY_AGG_RULE);
         let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
-        if !self.over.is_empty() && self.by != Ordering::Unordered {
-            return Err(refuse("ARRAY_AGG WITHIN GROUP as a window function"));
-        }
         let [value] = list(self.call, "args") else {
             return Err(refuse("ARRAY_AGG takes one value"));
         };
@@ -219,12 +222,13 @@ impl Ordered<'_> {
         if distinct && emitted.data_type == SnowflakeType::SemiStructured {
             return Err(refuse(&format!("ARRAY_AGG DISTINCT {DUPLICATE_VARIANTS}")));
         }
+        let whole = matches!(emitted.data_type, SnowflakeType::Number { scale: 0, .. });
         if distinct
             && self.by == Ordering::Written
-            && !(text && self.order_is_value(&emitted.sql)?)
+            && !((text || whole) && self.order_is_value(&emitted.sql)?)
         {
             return Err(refuse(
-                "ARRAY_AGG DISTINCT of other than text ordered by its value",
+                "ARRAY_AGG DISTINCT requires text or whole numbers ordered by value",
             ));
         }
         let present = emitted.sql.clone();
@@ -234,7 +238,7 @@ impl Ordered<'_> {
         if self.by == Ordering::Unordered {
             compared_value(&emitted, &construct, self.site.context)?;
         }
-        let element = match text {
+        let element = match text || (whole && distinct && self.by != Ordering::Unordered) {
             true => emitted.sql,
             false => leaf(emitted, held, &construct, self.site.context)?,
         };
@@ -278,7 +282,7 @@ impl Ordered<'_> {
                 for (position, item) in self.order.iter().enumerate() {
                     tie_keys.push(format!("k{position} := {}", order_key(item, self.site)?));
                 }
-                tied_array(&element, &present, (&tie_keys, &order))
+                tied_array(&element, &present, (&tie_keys, &order), &self.over)
             }
             Ordering::Written | Ordering::Value => array,
         };
@@ -325,10 +329,25 @@ impl Ordered<'_> {
         };
         let ordered = payload_object(item, &node_construct("ordered"))?;
         let key = convert_expression(field(ordered, "this", &construct)?, self.site)?;
+        let descending = flag(ordered, "desc");
+        if !continuous && key.data_type == SnowflakeType::Float {
+            let direction = if descending { "DESC" } else { "ASC" };
+            return Ok(Emitted::new(
+                format!(
+                    "quantile_disc({}, {}.{:0width$} ORDER BY {} {direction}){}",
+                    key.sql,
+                    fraction / PERCENTILE_DECIMALS,
+                    fraction % PERCENTILE_DECIMALS,
+                    key.sql,
+                    self.over,
+                    width = PERCENTILE_FRACTION_DIGITS
+                ),
+                key.data_type,
+            ));
+        }
         let SnowflakeType::Number { precision, scale } = key.data_type else {
             return Err(refuse(format!("{name} of a {} key", key.data_type)));
         };
-        let descending = flag(ordered, "desc");
         let wide = precision == PERCENTILE_MAX_PRECISION && matches!(scale, 0 | 10);
         let (operand, data_type) = match continuous {
             true if wide => {
@@ -435,13 +454,18 @@ pub(super) fn thousandths(digits: &str) -> Option<u32> {
 }
 
 /// ARRAY_AGG of `element` in `order`, raising where rows tied on `tie_keys` hold different values.
-fn tied_array(element: &str, present: &str, (tie_keys, order): (&[String], &str)) -> String {
+fn tied_array(
+    element: &str,
+    present: &str,
+    (tie_keys, order): (&[String], &str),
+    over: &str,
+) -> String {
     let tied = raised(&format!(
         "{ARRAY_AGG_ORDER}: ARRAY_AGG WITHIN GROUP of different values tied on its order"
     ));
     format!(
         "list_transform([list(struct_pack(k := struct_pack({}), v := {element}){order}) \
-         FILTER (WHERE {present} IS NOT NULL)], lambda array_agg_rows: CASE WHEN array_agg_rows \
+         FILTER (WHERE {present} IS NOT NULL){over}], lambda array_agg_rows: CASE WHEN array_agg_rows \
          IS NULL THEN CAST('[]' AS JSON) WHEN len(list_distinct(list_transform(array_agg_rows, \
          lambda array_agg_row: array_agg_row['k']))) = len(list_distinct(array_agg_rows)) THEN \
          CAST(to_json(list_transform(array_agg_rows, lambda array_agg_row: array_agg_row['v'])) AS JSON) \

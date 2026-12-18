@@ -141,6 +141,21 @@ fn given_a_float_when_written_as_text_then_its_digits_follow_the_recorded_bands(
 fn given_numeric_operands_when_converting_then_only_proven_values_cross() {
     let test_cases = [
         FirstValueTestCase {
+            description: "DECODE compares the exact integer boundary with FLOAT",
+            sql: "SELECT DECODE(9007199254740992, 9007199254740992::FLOAT, 'equal') AS v",
+            expected_outcome: Ok("equal"),
+        },
+        FirstValueTestCase {
+            description: "DECODE cannot silently round an adjacent integer onto a FLOAT",
+            sql: "SELECT DECODE(9007199254740992::FLOAT, 9007199254740993, 'equal') AS v",
+            expected_outcome: Err("outside exact FLOAT range"),
+        },
+        FirstValueTestCase {
+            description: "DECODE refuses unproven fractional comparisons",
+            sql: "SELECT DECODE(0.1, 0.1::FLOAT, 'equal') AS v",
+            expected_outcome: Err("fractional NUMBER"),
+        },
+        FirstValueTestCase {
             description: "REPLACE reads the FLOAT as Snowflake text",
             sql: "SELECT REPLACE(1.5::FLOAT, '.', ',') AS v",
             expected_outcome: Ok("1,5"),

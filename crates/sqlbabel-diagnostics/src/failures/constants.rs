@@ -198,6 +198,21 @@ pub const INVALID_IP: SnowflakeCode = SnowflakeCode {
     errno: 260_026,
     sqlstate: "22018",
 };
+/// A literal GET index outside the nonnegative signed 32-bit range.
+pub const INVALID_EXTRACTION_PATH: SnowflakeCode = SnowflakeCode {
+    errno: 1_852,
+    sqlstate: "22023",
+};
+/// GET_PATH cannot start a compound field path with a decimal digit.
+pub const INVALID_FIELD_PATH: SnowflakeCode = SnowflakeCode {
+    errno: 100_073,
+    sqlstate: "22000",
+};
+/// PARSE_IP rejected address text in strict mode.
+pub const IP_PARSE_ERROR: SnowflakeCode = SnowflakeCode {
+    errno: 100_188,
+    sqlstate: "22000",
+};
 /// A network prefix wider than its address family.
 pub const INVALID_PREFIX: SnowflakeCode = SnowflakeCode {
     errno: 937,
@@ -236,6 +251,31 @@ pub const INVALID_AZIMUTH_ARGUMENT: SnowflakeCode = SnowflakeCode {
 /// The requested H3 hierarchy level is out of range for the cell.
 pub const INVALID_H3_RESOLUTION: SnowflakeCode = SnowflakeCode {
     errno: 100_415,
+    sqlstate: "P0000",
+};
+/// Resolution outside zero to fifteen.
+pub const H3_LEVEL: SnowflakeCode = SnowflakeCode {
+    errno: 100_410,
+    sqlstate: "P0000",
+};
+/// Invalid latitude or longitude.
+pub const H3_COORDINATES: SnowflakeCode = SnowflakeCode {
+    errno: 100_411,
+    sqlstate: "P0000",
+};
+/// Invalid grid radius.
+pub const H3_DISK: SnowflakeCode = SnowflakeCode {
+    errno: 100_412,
+    sqlstate: "P0000",
+};
+/// Cell count above the coverage limit.
+pub const H3_LIMIT: SnowflakeCode = SnowflakeCode {
+    errno: 100_418,
+    sqlstate: "P0000",
+};
+/// Incompatible cell resolutions.
+pub const H3_MIXED: SnowflakeCode = SnowflakeCode {
+    errno: 100_422,
     sqlstate: "P0000",
 };
 /// Line vertex access requires a line string.
@@ -299,6 +339,37 @@ pub const INVALID_PARAMETER_VALUE: SnowflakeCode = SnowflakeCode {
     sqlstate: "22023",
 };
 
+/// NTH_VALUE with a position beyond Snowflake's limit.
+pub const NTH_POSITION_LIMIT: SnowflakeCode = SnowflakeCode {
+    errno: 1046,
+    sqlstate: "22023",
+};
+/// An explicit frame on an interpolation window.
+pub const INTERPOLATION_FRAME: SnowflakeCode = SnowflakeCode {
+    errno: 2303,
+    sqlstate: "0A000",
+};
+/// SUM or AVG with DISTINCT and an ORDER BY in its window.
+pub const ORDERED_DISTINCT_SUM: SnowflakeCode = SnowflakeCode {
+    errno: 2336,
+    sqlstate: "42601",
+};
+/// A structured constructor cannot infer an element or field type.
+pub const UNTYPED_ARGUMENT: SnowflakeCode = SnowflakeCode {
+    errno: 2016,
+    sqlstate: "22000",
+};
+/// TIME_SLICE with a zero slice length.
+pub const INVALID_SLICE_LENGTH: SnowflakeCode = SnowflakeCode {
+    errno: 1008,
+    sqlstate: "22023",
+};
+/// A requested truncation larger than the source vector.
+pub const VECTOR_TOO_LONG: SnowflakeCode = SnowflakeCode {
+    errno: 1884,
+    sqlstate: "22023",
+};
+
 /// Every Snowflake error the recordings hold, and its kind.
 pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (NUMBER_OUT_OF_RANGE, ErrorKind::NumericOverflow),
@@ -332,10 +403,18 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_PERIOD, ErrorKind::InvalidArgument),
     (INVALID_WKT, ErrorKind::InvalidArgument),
     (INVALID_IP, ErrorKind::InvalidArgument),
+    (INVALID_EXTRACTION_PATH, ErrorKind::InvalidArgument),
+    (INVALID_FIELD_PATH, ErrorKind::InvalidArgument),
+    (IP_PARSE_ERROR, ErrorKind::InvalidArgument),
     (INVALID_PREFIX, ErrorKind::InvalidArgument),
     (INVALID_WKB, ErrorKind::InvalidArgument),
     (INVALID_GEOMETRY, ErrorKind::InvalidArgument),
     (INCOMPATIBLE_SRID, ErrorKind::InvalidArgument),
+    (H3_LEVEL, ErrorKind::InvalidArgument),
+    (H3_COORDINATES, ErrorKind::InvalidArgument),
+    (H3_DISK, ErrorKind::InvalidArgument),
+    (H3_LIMIT, ErrorKind::InvalidArgument),
+    (H3_MIXED, ErrorKind::InvalidArgument),
     (INVALID_H3_RESOLUTION, ErrorKind::InvalidArgument),
     (NOT_A_LINE, ErrorKind::InvalidArgument),
     (INVALID_AZIMUTH_ARGUMENT, ErrorKind::InvalidArgument),
@@ -350,6 +429,12 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (SQUARE_ROOT_OF_NEGATIVE, ErrorKind::InvalidArgument),
     (UNKNOWN_TIME_ZONE, ErrorKind::InvalidArgument),
     (INVALID_PARAMETER_VALUE, ErrorKind::InvalidArgument),
+    (NTH_POSITION_LIMIT, ErrorKind::Compilation),
+    (INTERPOLATION_FRAME, ErrorKind::Compilation),
+    (ORDERED_DISTINCT_SUM, ErrorKind::Compilation),
+    (UNTYPED_ARGUMENT, ErrorKind::Compilation),
+    (INVALID_SLICE_LENGTH, ErrorKind::Compilation),
+    (VECTOR_TOO_LONG, ErrorKind::Compilation),
     (
         SnowflakeCode {
             errno: 1007,
@@ -541,8 +626,24 @@ pub const ZONE_FAILURES: &[FailureMode] = &[FailureMode {
     snowflake: &[UNKNOWN_TIME_ZONE],
 }];
 
+/// DATEADD can overflow and TIME_SLICE rejects a zero length.
+pub const DATE_ARITHMETIC_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::NumericOverflow,
+        snowflake: &[NUMBER_OUT_OF_RANGE],
+    },
+    FailureMode {
+        kind: ErrorKind::Compilation,
+        snowflake: &[INVALID_SLICE_LENGTH],
+    },
+];
+
 /// Structured casts check every value and enforce element nullability.
 pub const STRUCTURED_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::Compilation,
+        snowflake: &[UNTYPED_ARGUMENT],
+    },
     FailureMode {
         kind: ErrorKind::VariantCast,
         snowflake: &[NULL_ELEMENT, STRUCTURED_MISMATCH],
@@ -572,7 +673,14 @@ pub const VARIANT_CAST_FAILURES: &[FailureMode] = &[
 pub const H3_FAILURES: &[FailureMode] = &[
     FailureMode {
         kind: ErrorKind::InvalidArgument,
-        snowflake: &[INVALID_H3_RESOLUTION],
+        snowflake: &[
+            INVALID_H3_RESOLUTION,
+            H3_LEVEL,
+            H3_COORDINATES,
+            H3_DISK,
+            H3_LIMIT,
+            H3_MIXED,
+        ],
     },
     FailureMode {
         kind: ErrorKind::NumericOverflow,
