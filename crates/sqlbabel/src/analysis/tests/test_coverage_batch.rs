@@ -1063,9 +1063,9 @@ fn given_batch_two_constructs_when_converting_then_they_match_their_recordings()
             expected_outcome: Ok("-1.000000"),
         },
         FirstValueTestCase {
-            description: "RATIO_TO_REPORT over an ordered window refuses",
-            sql: "SELECT RATIO_TO_REPORT(x) OVER (ORDER BY x) AS v FROM (VALUES (1), (2)) AS t(x)",
-            expected_outcome: Err("SQLBabel cannot convert RATIO_TO_REPORT with ORDER BY"),
+            description: "ordered RATIO_TO_REPORT divides the first row by the whole partition",
+            sql: "SELECT RATIO_TO_REPORT(x) OVER (ORDER BY x) AS v FROM (VALUES (1), (2)) AS t(x) ORDER BY x",
+            expected_outcome: Ok("0.333333"),
         },
         FirstValueTestCase {
             description: "IS_DECIMAL of a JSON fraction is true",
@@ -1581,14 +1581,19 @@ fn given_urls_when_converting_parse_url_then_parts_and_parameters_are_read_as_re
             expected_outcome: Ok("scheme not specified"),
         },
         BuiltFirstValueTestCase {
-            description: "a URL with user information raises",
+            description: "a simple user name stays in the host",
             sql: read("https://user@example.com/", "['host']"),
+            expected_outcome: Ok("user@example.com"),
+        },
+        BuiltFirstValueTestCase {
+            description: "more than one user separator still raises",
+            sql: read("https://a@b@example.com/", "['host']"),
             expected_outcome: Err("a URL in a shape no recording shows"),
         },
         BuiltFirstValueTestCase {
-            description: "the strict mode refuses",
-            sql: "SELECT PARSE_URL('https://example.com/')::VARCHAR AS v".to_owned(),
-            expected_outcome: Err("permissive mode 1"),
+            description: "the default mode preserves a host after an empty scheme",
+            sql: "SELECT PARSE_URL('://example.com/')['host']::VARCHAR AS v".to_owned(),
+            expected_outcome: Ok("example.com"),
         },
     ];
     for test_case in test_cases {

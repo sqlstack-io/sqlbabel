@@ -198,6 +198,21 @@ pub const INVALID_IP: SnowflakeCode = SnowflakeCode {
     errno: 260_026,
     sqlstate: "22018",
 };
+/// A literal GET index outside the nonnegative signed 32-bit range.
+pub const INVALID_EXTRACTION_PATH: SnowflakeCode = SnowflakeCode {
+    errno: 1_852,
+    sqlstate: "22023",
+};
+/// GET_PATH cannot start a compound field path with a decimal digit.
+pub const INVALID_FIELD_PATH: SnowflakeCode = SnowflakeCode {
+    errno: 100_073,
+    sqlstate: "22000",
+};
+/// PARSE_IP rejected address text in strict mode.
+pub const IP_PARSE_ERROR: SnowflakeCode = SnowflakeCode {
+    errno: 100_188,
+    sqlstate: "22000",
+};
 /// A network prefix wider than its address family.
 pub const INVALID_PREFIX: SnowflakeCode = SnowflakeCode {
     errno: 937,
@@ -299,6 +314,37 @@ pub const INVALID_PARAMETER_VALUE: SnowflakeCode = SnowflakeCode {
     sqlstate: "22023",
 };
 
+/// NTH_VALUE with a position beyond Snowflake's limit.
+pub const NTH_POSITION_LIMIT: SnowflakeCode = SnowflakeCode {
+    errno: 1046,
+    sqlstate: "22023",
+};
+/// An explicit frame on an interpolation window.
+pub const INTERPOLATION_FRAME: SnowflakeCode = SnowflakeCode {
+    errno: 2303,
+    sqlstate: "0A000",
+};
+/// SUM or AVG with DISTINCT and an ORDER BY in its window.
+pub const ORDERED_DISTINCT_SUM: SnowflakeCode = SnowflakeCode {
+    errno: 2336,
+    sqlstate: "42601",
+};
+/// A structured constructor cannot infer an element or field type.
+pub const UNTYPED_ARGUMENT: SnowflakeCode = SnowflakeCode {
+    errno: 2016,
+    sqlstate: "22000",
+};
+/// TIME_SLICE with a zero slice length.
+pub const INVALID_SLICE_LENGTH: SnowflakeCode = SnowflakeCode {
+    errno: 1008,
+    sqlstate: "22023",
+};
+/// A requested truncation larger than the source vector.
+pub const VECTOR_TOO_LONG: SnowflakeCode = SnowflakeCode {
+    errno: 1884,
+    sqlstate: "22023",
+};
+
 /// Every Snowflake error the recordings hold, and its kind.
 pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (NUMBER_OUT_OF_RANGE, ErrorKind::NumericOverflow),
@@ -332,6 +378,9 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_PERIOD, ErrorKind::InvalidArgument),
     (INVALID_WKT, ErrorKind::InvalidArgument),
     (INVALID_IP, ErrorKind::InvalidArgument),
+    (INVALID_EXTRACTION_PATH, ErrorKind::InvalidArgument),
+    (INVALID_FIELD_PATH, ErrorKind::InvalidArgument),
+    (IP_PARSE_ERROR, ErrorKind::InvalidArgument),
     (INVALID_PREFIX, ErrorKind::InvalidArgument),
     (INVALID_WKB, ErrorKind::InvalidArgument),
     (INVALID_GEOMETRY, ErrorKind::InvalidArgument),
@@ -350,6 +399,12 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (SQUARE_ROOT_OF_NEGATIVE, ErrorKind::InvalidArgument),
     (UNKNOWN_TIME_ZONE, ErrorKind::InvalidArgument),
     (INVALID_PARAMETER_VALUE, ErrorKind::InvalidArgument),
+    (NTH_POSITION_LIMIT, ErrorKind::Compilation),
+    (INTERPOLATION_FRAME, ErrorKind::Compilation),
+    (ORDERED_DISTINCT_SUM, ErrorKind::Compilation),
+    (UNTYPED_ARGUMENT, ErrorKind::Compilation),
+    (INVALID_SLICE_LENGTH, ErrorKind::Compilation),
+    (VECTOR_TOO_LONG, ErrorKind::Compilation),
     (
         SnowflakeCode {
             errno: 1007,
@@ -541,8 +596,24 @@ pub const ZONE_FAILURES: &[FailureMode] = &[FailureMode {
     snowflake: &[UNKNOWN_TIME_ZONE],
 }];
 
+/// DATEADD can overflow and TIME_SLICE rejects a zero length.
+pub const DATE_ARITHMETIC_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::NumericOverflow,
+        snowflake: &[NUMBER_OUT_OF_RANGE],
+    },
+    FailureMode {
+        kind: ErrorKind::Compilation,
+        snowflake: &[INVALID_SLICE_LENGTH],
+    },
+];
+
 /// Structured casts check every value and enforce element nullability.
 pub const STRUCTURED_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::Compilation,
+        snowflake: &[UNTYPED_ARGUMENT],
+    },
     FailureMode {
         kind: ErrorKind::VariantCast,
         snowflake: &[NULL_ELEMENT, STRUCTURED_MISMATCH],

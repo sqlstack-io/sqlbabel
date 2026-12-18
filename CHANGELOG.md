@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.106.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.105.0...v0.106.0) (2026-12-18)
+
+
+### Features
+
+* **databricks:** translate typed DuckDB file reads, mutations and schema changes ([#811](https://github.com/sqlstack-io/sqlbabel/issues/811)) ([a3e0aaa](https://github.com/sqlstack-io/sqlbabel/commit/a3e0aaa68c3f04a72662226e3654fc76977cf011))
+* **snowflake:** preserve clock precision, JSON reads, subtotal masks and window ranks ([#809](https://github.com/sqlstack-io/sqlbabel/issues/809)) ([ff5a355](https://github.com/sqlstack-io/sqlbabel/commit/ff5a355aa950850670a4667db93087faaff47db9))
+
+## [0.105.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.104.0...v0.105.0) (2026-12-17)
+
+
+### Features
+
+* **databricks:** preserve DuckDB nested values and typed projections ([#807](https://github.com/sqlstack-io/sqlbabel/issues/807)) ([8d3468b](https://github.com/sqlstack-io/sqlbabel/commit/8d3468bdb5c5035b12a6dd8c636ddaf0816345ed))
+* **snowflake:** translate projections, ordered statistics and typed clock reads ([#805](https://github.com/sqlstack-io/sqlbabel/issues/805)) ([8ce56df](https://github.com/sqlstack-io/sqlbabel/commit/8ce56df9c5727564c8f2fa7102ff06c6166a81bd))
+
 ## [0.104.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.103.0...v0.104.0) (2026-12-17)
 
 

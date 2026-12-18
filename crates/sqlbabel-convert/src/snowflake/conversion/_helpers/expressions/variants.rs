@@ -48,7 +48,9 @@ use crate::snowflake::conversion::_helpers::expressions::strings::text_operand;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, VariantRoot};
+use crate::snowflake::conversion::_helpers::support::scope::{
+    Context, Emitted, Literal, VariantRoot,
+};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_STRING, Payload, function_construct, is_distinct, list, node_kind, require_understood,
@@ -63,10 +65,10 @@ use crate::snowflake::conversion::constants::{
     ARRAY_CONSTRUCT_COMPACT_RULE, ARRAY_CONSTRUCT_NAME, ARRAY_CONSTRUCT_RULE, ARRAY_CONTAINS_RULE,
     ARRAY_EXCEPT_RULE, ARRAY_POSITION_RULE, ARRAY_POSITION_TYPE, ARRAY_SIZE_RULE,
     ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, DATE_NAME, FUNCTION_KIND,
-    OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_KEYS_RULE, OBJECT_PICK_RULE, PARSE_URL_RULE,
-    PICKED_ARRAY_FUNCTIONS, SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS,
-    VARCHAR_NAME, VARIANT_INSPECT, VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_PATH,
-    VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
+    NULL_KIND, OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_KEYS_RULE, OBJECT_PICK_RULE,
+    PARSE_IP_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS, SORTED_ARRAY_FUNCTION, SPLIT_RULE,
+    TO_VARIANT_RULE, TYPED_CHECKS, VARCHAR_NAME, VARIANT_INSPECT, VARIANT_KIND_RULE, VARIANT_KINDS,
+    VARIANT_PATH, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
 };
 
 /// A singleton object read back with the same plain key also returns SQL NULL when the key was omitted.
@@ -160,7 +162,8 @@ pub(crate) fn direct_kind(
             return Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)));
         }
         "TYPEOF" => VARIANT_TYPE_NAME,
-        "AS_DATE" | "AS_BINARY" | "AS_TIME" | "AS_TIMESTAMP_NTZ" => AS_VARIANT_RULE,
+        "AS_DATE" | "AS_BINARY" | "AS_TIME" | "AS_TIMESTAMP_NTZ" | "AS_TIMESTAMP_LTZ"
+        | "AS_TIMESTAMP_TZ" => AS_VARIANT_RULE,
         _ if TYPED_CHECKS.contains(&name) => VARIANT_TYPED_CHECK,
         "IS_CHAR" | "IS_VARCHAR" | "IS_DOUBLE" | "IS_REAL" | "IS_DECIMAL" | "IS_INTEGER"
         | "IS_BOOLEAN" | "IS_OBJECT" | "IS_ARRAY" => VARIANT_KIND_RULE,
@@ -171,10 +174,16 @@ pub(crate) fn direct_kind(
         "AS_BINARY" => Some(SnowflakeType::Binary),
         "AS_TIME" => Some(SnowflakeType::Time { precision: 9 }),
         "AS_TIMESTAMP_NTZ" => Some(SnowflakeType::TimestampNtz { precision: 9 }),
+        "AS_TIMESTAMP_LTZ" => Some(SnowflakeType::TimestampLtz { precision: 9 }),
+        "AS_TIMESTAMP_TZ" => Some(SnowflakeType::TimestampTz { precision: 9 }),
         _ => None,
     };
     let log = site.context.log;
     let construct = function_construct(name);
+    let mismatch = |sql, data_type| Emitted {
+        utc_offset: matches!(data_type, SnowflakeType::TimestampTz { .. }),
+        ..Emitted::new(sql, data_type)
+    };
     if let Some(data_type) = target
         && builtin(value, "PARSE_JSON", site).is_some()
     {
@@ -187,7 +196,7 @@ pub(crate) fn direct_kind(
             log,
         )
         .map_err(|reason| refused(&construct, &reason))?;
-        return Ok(Some(Emitted::new(sql, data_type)));
+        return Ok(Some(mismatch(sql, data_type)));
     }
     let Some(column) = wrapped_column(value, site) else {
         return Ok(None);
@@ -233,7 +242,7 @@ pub(crate) fn direct_kind(
             return Ok(Some(operand));
         }
         let sql = cast("NULL", data_type, log).map_err(|reason| refused(&construct, &reason))?;
-        return Ok(Some(Emitted::new(sql, data_type)));
+        return Ok(Some(mismatch(sql, data_type)));
     }
     let (result, data_type) = if rule == VARIANT_TYPE_NAME {
         (format!("'{kind}'"), SnowflakeType::Varchar)
@@ -583,6 +592,34 @@ fn held_number(value: &Value, construct: &Construct, site: Site<'_>) -> Result<E
     ))
 }
 
+fn parse_ip(
+    (text, kind, mode): (&Value, &Value, &[Value]),
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(PARSE_IP_RULE);
+    let Some(Literal::Text(kind)) = convert_expression(kind, site)?.literal else {
+        return Err(refused(construct, "PARSE_IP needs a literal mode"));
+    };
+    let kind = kind.to_ascii_lowercase();
+    if !matches!(kind.as_str(), "inet" | "cidr") {
+        return Err(refused(construct, "PARSE_IP requires INET or CIDR"));
+    }
+    let text = text_key(text, construct, site)?;
+    let permissive = match mode {
+        [] => false,
+        [flag] if node_kind(flag).is_some_and(|(kind, _)| kind == NULL_KIND) => {
+            return Ok(semi_structured("CAST(NULL AS JSON)".to_owned()));
+        }
+        [flag] if number_literal_text(flag).as_deref() == Some("1") => true,
+        _ => return Err(refused(construct, "unsupported PARSE_IP mode")),
+    };
+    diverge(site.context, JSON_FIDELITY, construct)?;
+    Ok(semi_structured(super::ip_addresses::parse_ip(
+        &text, &kind, permissive,
+    )))
+}
+
 /// One of the semi-structured functions this module converts, by its upper-case name.
 pub(crate) fn variant_function(
     name: &str,
@@ -707,17 +744,28 @@ pub(crate) fn variant_function(
             let separator = text_operand(separator, construct, site)?;
             Ok(semi_structured(json_split((&text, &separator), log)))
         }
+        ("PARSE_IP", [text, kind, mode @ ..]) if mode.len() <= 1 => {
+            parse_ip((text, kind, mode), construct, site)
+        }
         ("PARSE_URL", [text, mode @ ..]) if mode.len() <= 1 => {
             let _rule = log.rule(PARSE_URL_RULE);
-            if mode.first().and_then(number_literal_text).as_deref() != Some("1") {
-                return Err(refused(
-                    construct,
-                    "PARSE_URL other than in permissive mode 1, which no recording shows",
-                ));
-            }
+            let permissive = match mode {
+                [] => false,
+                [flag] if node_kind(flag).is_some_and(|(kind, _)| kind == NULL_KIND) => {
+                    return Ok(semi_structured("CAST(NULL AS JSON)".to_owned()));
+                }
+                [flag] if number_literal_text(flag).as_deref() == Some("0") => false,
+                [flag] if number_literal_text(flag).as_deref() == Some("1") => true,
+                _ => {
+                    return Err(refused(
+                        construct,
+                        "expected a literal PARSE_URL mode 0 or 1",
+                    ));
+                }
+            };
             diverge(site.context, JSON_FIDELITY, construct)?;
             let text = text_operand(text, construct, site)?;
-            Ok(semi_structured(json_parse_url(&text, log)))
+            Ok(semi_structured(json_parse_url(&text, permissive, log)))
         }
         ("TO_VARIANT", [value]) => {
             let _rule = log.rule(TO_VARIANT_RULE);
@@ -766,6 +814,10 @@ fn object_pick(
         [array] if built_array(array) => {
             diverge(site.context, JSON_FIDELITY, construct)?;
             PickedKeys::Array(variant(array, construct, site)?)
+        }
+        [key] if builtin(key, "PARSE_JSON", site).is_some() => {
+            diverge(site.context, JSON_FIDELITY, construct)?;
+            PickedKeys::Variant(variant(key, construct, site)?)
         }
         _ => PickedKeys::Text(
             keys.iter()

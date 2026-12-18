@@ -29,6 +29,7 @@ use sqlbabel_blocks::temporal::main::zone_checked::zone_checked;
 use sqlbabel_blocks::temporal::main::zone_to_zone::zone_to_zone;
 use sqlbabel_blocks::temporal::models::TimestampField;
 use sqlbabel_blocks::times::constants::{NANOS_PER_DAY, NANOS_PER_SECOND};
+use sqlbabel_blocks::times::main::epoch_clock::epoch_clock;
 use sqlbabel_blocks::times::main::text_to_time::text_to_time;
 use sqlbabel_blocks::times::main::time_add_value::time_add_value;
 use sqlbabel_blocks::times::main::time_diff_value::time_diff_value;
@@ -61,7 +62,7 @@ use crate::snowflake::conversion::_helpers::support::scope::Context;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    field, function_construct, list, node_construct, payload_object, require_understood,
+    field, function_construct, keyword, list, node_construct, payload_object, require_understood,
     unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{
@@ -230,6 +231,9 @@ pub(crate) fn date_part(
     let _rule = site.context.log.rule(DATE_PART_RULE);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let unit = unit_name(unit).ok_or_else(|| refuse("an unreadable date part".to_owned()))?;
+    if let Some(part) = super::intervals::span_part(value, &unit, site)? {
+        return Ok(part);
+    }
     let source = value;
     let value = match unit.as_str() {
         "HOUR" | "MINUTE" | "SECOND" | "NANOSECOND" => {
@@ -339,6 +343,11 @@ pub(crate) fn date_trunc(
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let unit = unit_name(unit).ok_or_else(|| refuse("an unreadable unit".to_owned()))?;
     let operand = convert_expression(value, site)?;
+    if matches!(operand.data_type, SnowflakeType::Time { .. }) && matches!(unit.as_str(), "DAY") {
+        return Err(refuse(
+            "Snowflake rejects truncating TIME to DAY (error 2152)".to_owned(),
+        ));
+    }
     if matches!(operand.data_type, SnowflakeType::Time { .. })
         && matches!(unit.as_str(), "HOUR" | "MINUTE")
     {
@@ -406,12 +415,13 @@ pub(crate) fn time_slice(
     };
     let value = convert_expression(value, site)?;
     let length = convert_expression(length, site)?;
-    if matches!(&length.literal, Some(Literal::Number(text)) if !text.parse::<i32>().is_ok_and(|n| n > 0))
-    {
-        return Err(refuse(
-            "TIME_SLICE requires a positive slice length".to_owned(),
-        ));
-    }
+    let zero = match &length.literal {
+        Some(Literal::Number(text)) => match text.parse::<i32>() {
+            Ok(n) if n >= 0 => n == 0,
+            _ => return Err(refuse("TIME_SLICE needs a positive length".to_owned())),
+        },
+        _ => false,
+    };
     if !matches!(length.data_type, SnowflakeType::Number { scale: 0, .. }) {
         return Err(refuse("TIME_SLICE needs a whole slice length".to_owned()));
     }
@@ -441,7 +451,12 @@ pub(crate) fn time_slice(
     };
     let interval = format!("INTERVAL (CAST({} AS INTEGER)) {unit}", length.sql);
     let start = format!("time_bucket({interval}, {base}, DATE '{origin}')");
-    let sql = if end {
+    let sql = if zero {
+        raised(&tagged_message(
+            sqlbabel_diagnostics::failures::constants::INVALID_SLICE_LENGTH,
+            "Invalid slice length",
+        ))
+    } else if end {
         format!("{start} + {interval}")
     } else {
         start
@@ -516,6 +531,9 @@ pub(crate) fn last_day(
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let (value, unit) = match arguments {
         [value] => (value, MONTH_UNIT.to_owned()),
+        [value, unit] if keyword(unit).as_deref() == Some(MONTH_UNIT) => {
+            (value, MONTH_UNIT.to_owned())
+        }
         [value, unit] => (
             value,
             unit_name(unit).ok_or_else(|| refuse("an unreadable LAST_DAY unit".to_owned()))?,
@@ -671,6 +689,18 @@ fn shift(
         other => return Err(refuse(format!("a {other} amount"))),
     }
     let operand = match operand.data_type {
+        SnowflakeType::Date if matches!(unit, "HOUR") => {
+            let midnight = SnowflakeType::TimestampNtz { precision: 0 };
+            Emitted::new(
+                cast(&operand.sql, midnight, site.context.log).map_err(refuse)?,
+                midnight,
+            )
+        }
+        SnowflakeType::Time { .. } if matches!(unit, "DAY") => {
+            return Err(refuse(
+                "Snowflake rejects adding DAY to TIME (error 2152)".to_owned(),
+            ));
+        }
         SnowflakeType::Varchar => {
             let ntz = SnowflakeType::TimestampNtz { precision: 9 };
             let sql = cast_to(&operand, &ntz.to_string(), false, (site.context, construct))
@@ -1384,29 +1414,39 @@ pub(crate) fn temporal_text(
                 }
                 None => local.sql,
             };
-            return Ok(written_clock(&sql, text, true));
+            return Ok(super::casts::written_clock(&sql, text, true));
+        }
+        if truncation.is_none()
+            && (builtin(source, "AS_TIMESTAMP_LTZ", site).is_some()
+                || (operand.utc_offset && builtin(source, "AS_TIMESTAMP_TZ", site).is_some()))
+        {
+            if matches!(operand.data_type, SnowflakeType::TimestampLtz { .. }) {
+                diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
+            }
+            rely_on_declared(&operand.declared, construct, site.context)?;
+            let wall = utc_wall_time(&operand.sql, site.context.log);
+            return Ok(Emitted::new(
+                format!("strftime({wall}, '%Y-%m-%d %H:%M:%S.%n') || ' Z'"),
+                SnowflakeType::Varchar,
+            ));
         }
         return Err(refuse(zoned_local(
             &format!("the format '{written}'"),
             operand.data_type,
         )));
     }
-    let operand = convert_expression(value, site)?;
+    let formatted = if written == CLOCK_NANOS_FORMAT {
+        super::temporal::formatted_clock(value, site)?
+    } else {
+        None
+    };
+    let from_text = formatted.is_some();
+    let operand = match formatted {
+        Some(clock) => clock,
+        None => convert_expression(value, site)?,
+    };
     if let SnowflakeType::Time { precision } = operand.data_type {
-        let from_parts = value
-            .pointer("/function/name")
-            .and_then(Value::as_str)
-            .is_some_and(|name| name.eq_ignore_ascii_case("TIME_FROM_PARTS"))
-            && !site
-                .context
-                .schema
-                .functions
-                .contains_key("TIME_FROM_PARTS")
-            && !site
-                .context
-                .options
-                .overrides
-                .contains_key("TIME_FROM_PARTS");
+        let from_parts = builtin(value, "TIME_FROM_PARTS", site).is_some();
         let clock = match builtin(value, "TO_TIME", site) {
             Some([source]) => Some(source),
             _ => value.pointer("/cast/this"),
@@ -1419,7 +1459,7 @@ pub(crate) fn temporal_text(
             });
         if !clock_format(
             &written,
-            from_parts || from_clock || builtin(value, "AS_TIME", site).is_some(),
+            from_text || from_parts || from_clock || builtin(value, "AS_TIME", site).is_some(),
         ) {
             return Err(refuse(format!(
                 "the TIME format '{written}', which no recording shows"
@@ -1490,20 +1530,6 @@ fn projected_clock(clock: &Value, site: Site<'_>) -> bool {
                 .iter()
                 .any(|(column, _)| *column == name)
         })
-}
-
-/// Explicit TZH:TZM uses a colon; the default timestamp format uses compact offsets.
-pub(crate) fn written_clock(wall: &str, text: &str, formatted: bool) -> Emitted {
-    let (fraction, offset) = match formatted {
-        true => ("%n", "left(tz, 3) || ':' || right(tz, 2)"),
-        false => ("%g", "tz"),
-    };
-    Emitted::new(
-        format!(
-            "strftime({wall}, '%Y-%m-%d %H:%M:%S.{fraction}') || ' ' || list_transform([replace(split_part({text}, ' ', 3), ':', '')], lambda tz: CASE WHEN tz IN ('+0000','-0000') THEN 'Z' ELSE {offset} END)[1]"
-        ),
-        SnowflakeType::Varchar,
-    )
 }
 
 /// Fixed-point FM pictures keep the input sign even when the magnitude rounds to zero or overflows.
@@ -1703,7 +1729,7 @@ pub(crate) fn current_time(
     })
 }
 
-/// TO_TIME and TRY_TO_TIME of text, without a format or with `HH24:MI` or `HH24MI`.
+/// TO_TIME and TRY_TO_TIME of text in the recorded clock formats.
 pub(crate) fn to_time(
     name: &str,
     arguments: &[Value],
@@ -1714,10 +1740,19 @@ pub(crate) fn to_time(
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let (text, format) = match arguments {
         [text] => (text, TimeFormat::Auto),
+        [text, mask] if mask.get("column").is_some() => {
+            return super::temporal::clock_format_column(
+                (text, mask),
+                name.starts_with("TRY_"),
+                construct,
+                site,
+            );
+        }
         [text, format] => match convert_expression(format, site)?.literal {
             Some(Literal::Text(format)) => match format.as_str() {
                 "HH24:MI" => (text, TimeFormat::HourMinute),
                 "HH24MI" => (text, TimeFormat::CompactHourMinute),
+                "HH12:MI AM" => (text, TimeFormat::HourMinutePeriod),
                 other => return Err(refuse(format!("{name} with the format '{other}'"))),
             },
             _ => return Err(refuse(format!("{name} with a format other than a literal"))),
@@ -1778,15 +1813,17 @@ pub(crate) fn to_time(
     let data_type = SnowflakeType::Time {
         precision: NANOSECOND_DIGITS,
     };
-    Ok(Emitted::new(
+    let sql = if format == TimeFormat::Auto && text.get("column").is_some() {
+        epoch_clock(&operand.sql, false, failure, site.context.log)
+    } else {
         text_to_time(
             &operand.sql,
             (format, NANOSECOND_DIGITS),
             failure,
             site.context.log,
-        ),
-        data_type,
-    ))
+        )
+    };
+    Ok(Emitted::new(sql, data_type))
 }
 
 /// DATE_FROM_PARTS(year, month, day) of rounded numbers, with overflowing parts carried.

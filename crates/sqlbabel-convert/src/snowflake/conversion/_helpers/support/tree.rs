@@ -198,6 +198,11 @@ pub(crate) fn column(node: &Value) -> Option<String> {
     identifier_name(fields.get("name")?)
 }
 
+/// A keyword parsed as an unqualified column, excluding quoted identifiers.
+pub(crate) fn keyword(node: &Value) -> Option<String> {
+    column(node).filter(|_| node.pointer("/column/name/quoted") == Some(&Value::Bool(false)))
+}
+
 /// The text of an integer literal node.
 pub(crate) fn integer_literal(node: &Value) -> Option<u64> {
     let ("literal", payload) = node_kind(node)? else {
