@@ -754,6 +754,41 @@ forms = ["sf.dml.update"]
 constructs = ["node:update"]
 reason = "Only the isolated UPDATE cases with before and after row probes establish this effect."
 
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.rename-to"]
+constructs = ["node:alter_table"]
+reason = "The renamed table keeps both rows and accepts a targeted update. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-view.rename-to"]
+constructs = ["node:alter_object"]
+reason = "A renamed view stays live, and the original name is reusable. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table"]
+constructs = ["node:create_table"]
+reason = "The new table accepts a row with the new column name and starts empty. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table-like"]
+constructs = ["node:create_table"]
+reason = "LIKE copies the column names and types but none of the source rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-view.create-view-as"]
+constructs = ["node:create_view"]
+reason = "A view reads the changed value, not a snapshot taken at creation. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-table"]
+constructs = ["node:drop_table"]
+reason = "Dropping a table releases its name for a fresh table without old rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-view"]
+constructs = ["node:drop_view"]
+reason = "Dropping a view releases its name for a table and leaves its base rows intact. Only the cited scripts check this effect."
+
 [[no_form]]
 constructs = ["node:alter_object", "node:create_table", "node:create_view", "node:drop_table", "node:drop_view"]
 reason = "The catalogue probes establish names and kinds only. They cannot establish the object definitions or data."

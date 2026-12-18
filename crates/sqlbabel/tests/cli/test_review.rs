@@ -20,11 +20,11 @@ fn given_recorded_cases_when_exporting_for_review_then_each_case_shows_sql_and_e
         },
         ReviewTestCase {
             description: "a refusal shows the line and column of the construct it refuses",
-            file: "temporal/current_time_batch2.slt",
+            file: "comparison/temporal_text_comparisons.slt",
             expected_lines: &[
-                "SELECT SYSTEM$TYPEOF(CURRENT_DATE()) AS value",
+                "SELECT d >= 'soon' AS a FROM input",
                 "refused",
-                "# outside a rule's type conditions at 4:8: SYSTEM$TYPEOF text read before REGEXP_REPLACE(..., '\\[.*\\]$', '') removes its storage suffix, which depends on Snowflake's plan",
+                "# outside a rule's type conditions at 4:8: comparing DATE with VARCHAR needs an implicit conversion",
             ],
         },
         ReviewTestCase {

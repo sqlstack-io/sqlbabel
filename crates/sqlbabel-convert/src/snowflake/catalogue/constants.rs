@@ -17,15 +17,7 @@ use sqlbabel_diagnostics::failures::constants::{
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
 
-const COMPARISON_CONSTRUCTS: &[&str] = &[
-    "node:eq",
-    "node:neq",
-    "node:lt",
-    "node:lte",
-    "node:gt",
-    "node:gte",
-    "node:between",
-];
+use crate::snowflake::conversion::constants::COMPARISON_CONSTRUCTS;
 const VARIANCE_CONSTRUCTS: &[&str] = &[
     "fn:VARIANCE",
     "fn:VAR_SAMP",
@@ -491,6 +483,12 @@ pub const RULES: &[RuleSpec] = &[
         failures: &[],
     },
     RuleSpec {
+        id: crate::snowflake::conversion::constants::HIGHER_MOMENT,
+        constructs: &["fn:SKEW", "fn:KURTOSIS"],
+        conditions: "Grouped sample skewness and excess kurtosis of whole NUMBER, FLOAT or numeric text. NULL below three or four non-NULL inputs respectively. Otherwise requires up to 1024 values within ±256, both values and mean in half units and nonzero variance. Bias multipliers round to twelve places and fixed-point sample variance to six. No DISTINCT or window.",
+        failures: &[],
+    },
+    RuleSpec {
         id: VARIANCE_RULE,
         constructs: VARIANCE_CONSTRUCTS,
         conditions: "Of a NUMBER of scale s at most 12, as an aggregate or over a window with an unordered, running or ROWS frame, DISTINCT included except for VARIANCE, which Snowflake rejects, and except over an ordered window: the exact (n·Σx² − (Σx)²) / (n(n−1)), or / n² for the population, rounded half up to NUMBER(38, min(6 + 2s, 12)), NULL below two values (one for the population), as recorded; the standard deviations are the square root of that rounded variance, as a FLOAT. A total beyond 38 digits raises numeric_range.",
@@ -643,7 +641,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SYSTEM_TYPE_NAME,
         constructs: &["fn:SYSTEM$TYPEOF"],
-        conditions: "SYSTEM$TYPEOF(x) includes [SB1], [SB2] or [SB8] for nonnegative integer literals whose smallest signed storage is one, two or eight bytes, [LOB] for NULL, known VARCHAR declarations, nonempty ASCII literals and their concatenation, [DOUBLE] for nonaggregate FLOAT expressions and FLOAT statistics, and [SB16] for NUMBER(38,s) variances. Other types convert only where REGEXP_REPLACE(..., '\\\\[.*\\\\]$', '') removes the storage suffix Snowflake's plan decides, around the call or around a column of its text: until then the text passes only through projections, CTE and FROM subquery columns, UNION ALL branches and, as a SELECT's sole output, its own ORDER BY key, and refuses anywhere else that reads it. x's Snowflake type as text, NUMBER(p,s), FLOAT, BOOLEAN, DATE, TIME(p), TIMESTAMP_NTZ(p), TIMESTAMP_LTZ(p), TIMESTAMP_TZ(p) or NULL, as recorded; x is typed, not evaluated, so a cast whose conversion is unproven is typed as its target. Text without a known width or default declaration and semi-structured types refuse, as their length and kind are not tracked; so do DATEADD of a timestamp below nanoseconds, which Snowflake was recorded widening to TIMESTAMP_NTZ(9), and a BOOLEAN predicate other than ILIKE with a NULL operand, which it was recorded typing NULL for ILIKE.",
+        conditions: "SYSTEM$TYPEOF(x) includes [SB1], [SB2] or [SB8] for nonnegative integer literals whose smallest signed storage is one, two or eight bytes, [LOB] for NULL, known VARCHAR declarations, nonempty ASCII literals and their concatenation, [DOUBLE] for nonaggregate FLOAT expressions and FLOAT statistics, and [SB16] for NUMBER(38,s) variances. The statement clocks CURRENT_DATE and CURRENT_TIMESTAMP have [SB4] and [SB16], a TIME(9) column cast has [SB8], and subtracting NULL from a numeric column has [SB1]. Other types convert only where REGEXP_REPLACE(..., '\\\\[.*\\\\]$', '') removes the storage suffix Snowflake's plan decides, around the call or around a column of its text: until then the text passes only through projections, CTE and FROM subquery columns, UNION ALL branches and, as a SELECT's sole output, its own ORDER BY key, and refuses anywhere else that reads it. x's Snowflake type as text, NUMBER(p,s), FLOAT, BOOLEAN, DATE, TIME(p), TIMESTAMP_NTZ(p), TIMESTAMP_LTZ(p), TIMESTAMP_TZ(p) or NULL, as recorded; x is typed, not evaluated, so a cast whose conversion is unproven is typed as its target. Text without a known width or default declaration and semi-structured types refuse, as their length and kind are not tracked; so do DATEADD of a timestamp below nanoseconds, which Snowflake was recorded widening to TIMESTAMP_NTZ(9), and a BOOLEAN predicate other than ILIKE with a NULL operand, which it was recorded typing NULL for ILIKE.",
         failures: &[],
     },
     RuleSpec {
@@ -907,7 +905,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ROUNDING,
         constructs: &["fn:ROUND", "fn:CEIL", "fn:FLOOR", "fn:TRUNC", "fn:TRUNCATE"],
-        conditions: "A NUMBER or FLOAT; ROUND to literal places (0 by default, possibly negative), half away from zero, or for a NUMBER with the rounding mode 'HALF_TO_EVEN', half to even, as recorded, 'HALF_AWAY_FROM_ZERO' as without a mode; CEIL and FLOOR to literal places where a whole rounding step fits the recorded result precision; ROUND (including named EXPR and SCALE), CEIL, FLOOR, TRUNC and TRUNCATE with a whole scale column on NUMBER(p,s) give NUMBER(38,s); fractional or cast numeric scale constants round to whole places and preserve the input scale on numeric literals narrower than 18 digits (precision 18) or NUMBER(38,0); TRUNC and TRUNCATE to literal places (0 by default, possibly negative), toward zero, a FLOAT multiplied by 10^p (or divided by 10^-p), truncated and divided back, as recorded (TRUNC(0.29, 2) is 0.28 in both), and TRUNC or TRUNCATE of a temporal value and a literal unit as DATE_TRUNC of the unit and the value. A NUMBER(p,s) whose scale drops to d is NUMBER(min(38, p + 1), max(d, 0)), else its own type, as recorded; a FLOAT stays FLOAT, a zero result positive, and ROUND of a FLOAT to places p multiplies by 10^p, rounds and divides by 10^p, as recorded, so it overflows to infinity where that product does. A result beyond NUMBER(38,0) raises, as Snowflake does.",
+        conditions: "A private literal DECFLOAT column read only as unbounded VARCHAR after rounding to nonnegative places uses a common decimal scale with room for a carry. A NUMBER or FLOAT; ROUND to literal places (0 by default, possibly negative), half away from zero, or for a NUMBER with the rounding mode 'HALF_TO_EVEN', half to even, as recorded, 'HALF_AWAY_FROM_ZERO' as without a mode; CEIL and FLOOR to literal places where a whole rounding step fits the recorded result precision; ROUND (including named EXPR and SCALE), CEIL, FLOOR, TRUNC and TRUNCATE with a whole scale column on NUMBER(p,s) give NUMBER(38,s); fractional or cast numeric scale constants round to whole places and preserve the input scale on numeric literals narrower than 18 digits (precision 18) or NUMBER(38,0); TRUNC and TRUNCATE to literal places (0 by default, possibly negative), toward zero, a FLOAT multiplied by 10^p (or divided by 10^-p), truncated and divided back, as recorded (TRUNC(0.29, 2) is 0.28 in both), and TRUNC or TRUNCATE of a temporal value and a literal unit as DATE_TRUNC of the unit and the value. A NUMBER(p,s) whose scale drops to d is NUMBER(min(38, p + 1), max(d, 0)), else its own type, as recorded; a FLOAT stays FLOAT, a zero result positive, and ROUND of a FLOAT to places p multiplies by 10^p, rounds and divides by 10^p, as recorded, so it overflows to infinity where that product does. A result beyond NUMBER(38,0) raises, as Snowflake does.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1145,13 +1143,13 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: FLOAT_MATH,
         constructs: crate::snowflake::conversion::constants::FLOAT_MATH_CONSTRUCTS,
-        conditions: "PI() or NUMBER and FLOAT arguments, returning FLOAT. HAVERSINE takes two latitude and longitude pairs in degrees and returns kilometres on a sphere of radius 6371 km. ATAN2 also reads text as FLOAT and treats either sign of zero as positive. LOG rejects a nonpositive argument or base one with 100043. ACOS, ASIN, ACOSH and ATANH outside their domains raise 100044; ATANH at either endpoint returns signed infinity.",
+        conditions: "SQUARE of private DECFLOAT literals can be read as VARCHAR when exact within 38 digits. PI() or NUMBER and FLOAT arguments, returning FLOAT. HAVERSINE takes two latitude and longitude pairs in degrees and returns kilometres on a sphere of radius 6371 km. ATAN2 also reads text as FLOAT and treats either sign of zero as positive. LOG rejects a nonpositive argument or base one with 100043. ACOS, ASIN, ACOSH and ATANH outside their domains raise 100044; ATANH at either endpoint returns signed infinity.",
         failures: LOGARITHM_FAILURES,
     },
     RuleSpec {
         id: POWER_RULE,
         constructs: &["fn:POWER", "fn:POW"],
-        conditions: "Powers of two FLOATs or two NUMBERs with equal scales, as FLOAT. Whole powers of ten use decimal parsing to round ties to even. Negative bases with fractional exponents raise.",
+        conditions: "Private DECFLOAT literals raised to small integral powers can be read as VARCHAR when the result terminates and fits within 38 digits. Powers of two FLOATs or two NUMBERs with equal scales, as FLOAT. Whole powers of ten use decimal parsing to round ties to even. Negative bases with fractional exponents raise.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[INVALID_POWER],
@@ -1639,9 +1637,10 @@ pub const RULES: &[RuleSpec] = &[
             "node:nth_value",
             "fn:INTERPOLATE_BFILL",
             "fn:INTERPOLATE_FFILL",
+            "fn:INTERPOLATE_LINEAR",
             "node:window_function",
         ],
-        conditions: "An ORDER BY; no frame or the whole partition, which is Snowflake's default for these functions. NTH_VALUE counts from either end with optional IGNORE NULLS, up to position 1000. INTERPOLATE_BFILL and INTERPOLATE_FFILL use the next or preceding non-NULL value, including the current row, and reject explicit frames.",
+        conditions: "An ORDER BY; no frame or the whole partition, which is Snowflake's default for these functions. NTH_VALUE counts from either end with optional IGNORE NULLS, up to position 1000. INTERPOLATE_BFILL and INTERPOLATE_FFILL use the next or preceding non-NULL value, including the current row, and reject explicit frames. INTERPOLATE_LINEAR fills internal gaps in a NUMBER, FLOAT or numeric text column with one unique non-NULL whole-number or DATE ordering column and no explicit frame. NUMBER requires an exact result at the input scale and signed 128-bit intermediate products. Text converts to FLOAT before interpolation.",
         failures: &[FailureMode {
             kind: ErrorKind::Compilation,
             snowflake: &[NTH_POSITION_LIMIT, INTERPOLATION_FRAME],
@@ -1780,7 +1779,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DECIMAL_MODULO,
         constructs: &["node:mod", "fn:MOD"],
-        conditions: "NUMBER operands; the result has the larger operand's digits before the point, at least two, and the larger scale, with the dividend's sign. Where the operands' common type needs more than 38 digits, which DuckDB's `%` computes as a double, a whole-number divisor gives the exact remainder of the whole part plus the fraction, and other divisors refuse. A zero divisor raises division by zero. Not FLOAT operands.",
+        conditions: "NUMBER operands; the result has the larger operand's digits before the point, at least two, and the larger scale, with the dividend's sign. Where the operands' common type needs more than 38 digits, which DuckDB's `%` computes as a double, a whole-number divisor gives the exact remainder of the whole part plus the fraction, and a divisor of larger scale than the dividend uses exact digitwise remainders. Other wide pairs refuse. A zero divisor raises division by zero. Not FLOAT operands.",
         failures: DIVISION_FAILURES,
     },
     RuleSpec {

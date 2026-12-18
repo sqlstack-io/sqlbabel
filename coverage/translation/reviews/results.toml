@@ -111,9 +111,9 @@ reviewed_utc = "2026-11-06T01:52:45Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "0ba6d4ee231704e8a3946548dac6fa76de38afa3e81bfbb886345fa70c434e2b"
+sha256 = "333204878d5a8cf5c2eaa748caff82ad99bf986881a052ce6e399ed70114e7e2"
 scope = "full"
-reviewed_utc = "2026-12-16T18:00:48Z"
+reviewed_utc = "2026-12-18T14:02:12Z"
 
 [[signoff]]
 subject = "declared-refusal:any-value-float-zero"
