@@ -56,9 +56,7 @@ use crate::snowflake::conversion::_helpers::expressions::temporal::{
     is_temporal, literal_date, proven_time_text, temporal_cast, time_submicro, timestamp_literal,
     zoned_literal_clock,
 };
-use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
-    variant_clock, written_clock,
-};
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::variant_clock;
 use crate::snowflake::conversion::_helpers::expressions::variants::{to_variant, written_array};
 use crate::snowflake::conversion::_helpers::support::declared::rely_on_declared;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
@@ -104,30 +102,23 @@ pub(crate) fn convert_cast(
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["this", "to"], &construct)?;
     let to = field(payload, "to", &construct)?;
-    if to
-        .get("data_type")
-        .and_then(Value::as_str)
-        .is_some_and(|written| TEXT_TYPE_SPELLINGS.contains(&written))
-    {
-        site.context.log.equivalence(TEXT_TYPE_PAIR);
-    }
-    let type_name = data_type_name(to).ok_or_else(|| {
-        missing(
-            construct.clone(),
-            "a cast target type has no name".to_owned(),
-        )
-    })?;
-    if is_structured(to) {
-        return Err(missing(
-            construct,
-            format!("casting to the structured type {type_name} {STRUCTURED_UNSUPPORTED}"),
-        ));
-    }
+    let type_name = scalar_target(to, &construct, site.context.log)?;
     let log = site.context.log;
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let target = cast_target(&type_name, &ProvenanceLog::default()).map_err(refuse)?;
     log.facet(TARGET_FACET, type_family(target.data_type));
     let operand_node = field(payload, "this", &construct)?;
+    if matches!(kind, "cast")
+        && type_name == VARIANT_NAME
+        && let Some(result) = super::structured::constructor(operand_node, false, site)
+    {
+        return result;
+    }
+    if matches!((kind, type_name.as_str()), ("cast", "ARRAY"))
+        && let Some(array) = super::numeric_functions::vector_array(operand_node, site)?
+    {
+        return Ok(array);
+    }
     if let Some(digits) = number_literal_text(operand_node)
         && type_name != VARIANT_NAME
         && !is_temporal(target.data_type)
@@ -1368,4 +1359,44 @@ fn timestamp_text(
             log,
         ))
     }
+}
+/// Explicit TZH:TZM uses a colon; the default timestamp format uses compact offsets.
+pub(crate) fn written_clock(wall: &str, text: &str, formatted: bool) -> Emitted {
+    let (fraction, offset) = match formatted {
+        true => ("%n", "left(tz, 3) || ':' || right(tz, 2)"),
+        false => ("%g", "tz"),
+    };
+    Emitted::new(
+        format!(
+            "strftime({wall}, '%Y-%m-%d %H:%M:%S.{fraction}') || ' ' || list_transform([replace(split_part({text}, ' ', 3), ':', '')], lambda tz: CASE WHEN tz IN ('+0000','-0000') THEN 'Z' ELSE {offset} END)[1]"
+        ),
+        SnowflakeType::Varchar,
+    )
+}
+
+fn scalar_target(
+    to: &Value,
+    construct: &Construct,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    if to
+        .get("data_type")
+        .and_then(Value::as_str)
+        .is_some_and(|written| TEXT_TYPE_SPELLINGS.contains(&written))
+    {
+        log.equivalence(TEXT_TYPE_PAIR);
+    }
+    let type_name = data_type_name(to).ok_or_else(|| {
+        missing(
+            construct.clone(),
+            "a cast target type has no name".to_owned(),
+        )
+    })?;
+    if is_structured(to) {
+        return Err(missing(
+            construct.clone(),
+            format!("casting to the structured type {type_name} {STRUCTURED_UNSUPPORTED}"),
+        ));
+    }
+    Ok(type_name)
 }

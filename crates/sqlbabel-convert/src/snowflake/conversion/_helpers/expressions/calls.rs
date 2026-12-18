@@ -207,6 +207,11 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
     if let Some(result) = super::h3::read(&name, arguments, site)? {
         return Ok(result);
     }
+    if let ("ARRAY_SIZE", [value]) = (name.as_str(), arguments)
+        && let Some(result) = super::structured::constructor(value, true, site)
+    {
+        return result;
+    }
     if let ("ARRAY_SIZE" | "MAP_SIZE", [value]) = (name.as_str(), arguments)
         && let Some(result) =
             super::structured::read(value, super::structured::Read::Size(&name), site)
@@ -485,7 +490,8 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             super::xml::xml_call(parts, &construct, site)
         }
         ("PARSE_JSON" | "TRY_PARSE_JSON", parts) => parse_json(parts, &construct, site),
-        ("GET" | "GET_PATH" | "GET_IGNORE_CASE", parts) => {
+        ("TO_OBJECT", [value]) => super::semi_structured::to_object(value, &construct, site),
+        ("GET" | "GET_PATH" | "GET_IGNORE_CASE" | "JSON_EXTRACT_PATH_TEXT", parts) => {
             variant_get(&name, parts, &construct, site)
         }
         ("MAP_SIZE" | "MAP_ENTRIES" | "MAP_KEYS" | "MAP_CONTAINS_KEY", parts) => {

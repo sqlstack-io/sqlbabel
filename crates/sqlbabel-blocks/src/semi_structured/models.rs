@@ -44,8 +44,10 @@ pub(crate) struct CheckedRead<'a> {
 pub enum PickedKeys {
     /// Converted text key expressions.
     Text(Vec<String>),
-    /// The SQL of a VARIANT array of strings.
+    /// A typed ARRAY supplies one key per string.
     Array(String),
+    /// A VARIANT array is one key, whose rendering may vary.
+    Variant(String),
 }
 
 /// A typed SQL value put in a VARIANT, by how DuckDB holds it.

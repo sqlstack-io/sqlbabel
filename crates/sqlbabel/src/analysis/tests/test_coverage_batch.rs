@@ -1581,14 +1581,19 @@ fn given_urls_when_converting_parse_url_then_parts_and_parameters_are_read_as_re
             expected_outcome: Ok("scheme not specified"),
         },
         BuiltFirstValueTestCase {
-            description: "a URL with user information raises",
+            description: "a simple user name stays in the host",
             sql: read("https://user@example.com/", "['host']"),
+            expected_outcome: Ok("user@example.com"),
+        },
+        BuiltFirstValueTestCase {
+            description: "more than one user separator still raises",
+            sql: read("https://a@b@example.com/", "['host']"),
             expected_outcome: Err("a URL in a shape no recording shows"),
         },
         BuiltFirstValueTestCase {
-            description: "the strict mode refuses",
-            sql: "SELECT PARSE_URL('https://example.com/')::VARCHAR AS v".to_owned(),
-            expected_outcome: Err("permissive mode 1"),
+            description: "the default mode preserves a host after an empty scheme",
+            sql: "SELECT PARSE_URL('://example.com/')['host']::VARCHAR AS v".to_owned(),
+            expected_outcome: Ok("example.com"),
         },
     ];
     for test_case in test_cases {

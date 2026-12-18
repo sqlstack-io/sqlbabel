@@ -436,10 +436,19 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let null_escape = escape_node
         .and_then(node_kind)
         .is_some_and(|(kind, _)| kind == NULL_KIND);
-    if null_escape && kind == ILIKE_KIND {
+    let null_pattern = quantifier.is_none()
+        && escape_node.is_none()
+        && node_kind(right).is_some_and(|(kind, _)| kind == NULL_KIND);
+    if (null_escape || null_pattern) && kind == ILIKE_KIND {
         return Ok(Emitted::new(
             "CAST(NULL AS VARCHAR)".to_owned(),
             SnowflakeType::Varchar,
+        ));
+    }
+    if null_pattern {
+        return Ok(Emitted::new(
+            "CAST(NULL AS BOOLEAN)".to_owned(),
+            SnowflakeType::Boolean,
         ));
     }
     let escape_character = match escape_node.filter(|_| !null_escape) {
@@ -1785,6 +1794,9 @@ pub(crate) fn type_name(
                 .any(|child| node_kind(child).is_some_and(|(kind, _)| kind == NULL_KIND))
         });
     let mut name = match data_type {
+        SnowflakeType::Varchar | SnowflakeType::Boolean if null_pattern(operand) => {
+            SnowflakeType::Null.to_string()
+        }
         SnowflakeType::Varchar => varchar_name.ok_or_else(|| {
             refuse("SYSTEM$TYPEOF of VARCHAR, whose length or kind is not tracked".to_owned())
         })?,
@@ -1799,7 +1811,6 @@ pub(crate) fn type_name(
                  to nanoseconds"
             )));
         }
-        SnowflakeType::Boolean if null_pattern(operand) => SnowflakeType::Null.to_string(),
         SnowflakeType::Boolean if null_operand => {
             return Err(refuse(
                 "SYSTEM$TYPEOF of a predicate other than ILIKE with a NULL operand, which \

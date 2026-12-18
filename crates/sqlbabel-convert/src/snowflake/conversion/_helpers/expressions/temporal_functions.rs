@@ -62,7 +62,7 @@ use crate::snowflake::conversion::_helpers::support::scope::Context;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    field, function_construct, list, node_construct, payload_object, require_understood,
+    field, function_construct, keyword, list, node_construct, payload_object, require_understood,
     unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{
@@ -415,12 +415,13 @@ pub(crate) fn time_slice(
     };
     let value = convert_expression(value, site)?;
     let length = convert_expression(length, site)?;
-    if matches!(&length.literal, Some(Literal::Number(text)) if !text.parse::<i32>().is_ok_and(|n| n > 0))
-    {
-        return Err(refuse(
-            "TIME_SLICE requires a positive slice length".to_owned(),
-        ));
-    }
+    let zero = match &length.literal {
+        Some(Literal::Number(text)) => match text.parse::<i32>() {
+            Ok(n) if n >= 0 => n == 0,
+            _ => return Err(refuse("TIME_SLICE needs a positive length".to_owned())),
+        },
+        _ => false,
+    };
     if !matches!(length.data_type, SnowflakeType::Number { scale: 0, .. }) {
         return Err(refuse("TIME_SLICE needs a whole slice length".to_owned()));
     }
@@ -450,7 +451,12 @@ pub(crate) fn time_slice(
     };
     let interval = format!("INTERVAL (CAST({} AS INTEGER)) {unit}", length.sql);
     let start = format!("time_bucket({interval}, {base}, DATE '{origin}')");
-    let sql = if end {
+    let sql = if zero {
+        raised(&tagged_message(
+            sqlbabel_diagnostics::failures::constants::INVALID_SLICE_LENGTH,
+            "Invalid slice length",
+        ))
+    } else if end {
         format!("{start} + {interval}")
     } else {
         start
@@ -525,6 +531,9 @@ pub(crate) fn last_day(
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let (value, unit) = match arguments {
         [value] => (value, MONTH_UNIT.to_owned()),
+        [value, unit] if keyword(unit).as_deref() == Some(MONTH_UNIT) => {
+            (value, MONTH_UNIT.to_owned())
+        }
         [value, unit] => (
             value,
             unit_name(unit).ok_or_else(|| refuse("an unreadable LAST_DAY unit".to_owned()))?,
@@ -1405,7 +1414,21 @@ pub(crate) fn temporal_text(
                 }
                 None => local.sql,
             };
-            return Ok(written_clock(&sql, text, true));
+            return Ok(super::casts::written_clock(&sql, text, true));
+        }
+        if truncation.is_none()
+            && (builtin(source, "AS_TIMESTAMP_LTZ", site).is_some()
+                || (operand.utc_offset && builtin(source, "AS_TIMESTAMP_TZ", site).is_some()))
+        {
+            if matches!(operand.data_type, SnowflakeType::TimestampLtz { .. }) {
+                diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
+            }
+            rely_on_declared(&operand.declared, construct, site.context)?;
+            let wall = utc_wall_time(&operand.sql, site.context.log);
+            return Ok(Emitted::new(
+                format!("strftime({wall}, '%Y-%m-%d %H:%M:%S.%n') || ' Z'"),
+                SnowflakeType::Varchar,
+            ));
         }
         return Err(refuse(zoned_local(
             &format!("the format '{written}'"),
@@ -1507,20 +1530,6 @@ fn projected_clock(clock: &Value, site: Site<'_>) -> bool {
                 .iter()
                 .any(|(column, _)| *column == name)
         })
-}
-
-/// Explicit TZH:TZM uses a colon; the default timestamp format uses compact offsets.
-pub(crate) fn written_clock(wall: &str, text: &str, formatted: bool) -> Emitted {
-    let (fraction, offset) = match formatted {
-        true => ("%n", "left(tz, 3) || ':' || right(tz, 2)"),
-        false => ("%g", "tz"),
-    };
-    Emitted::new(
-        format!(
-            "strftime({wall}, '%Y-%m-%d %H:%M:%S.{fraction}') || ' ' || list_transform([replace(split_part({text}, ' ', 3), ':', '')], lambda tz: CASE WHEN tz IN ('+0000','-0000') THEN 'Z' ELSE {offset} END)[1]"
-        ),
-        SnowflakeType::Varchar,
-    )
 }
 
 /// Fixed-point FM pictures keep the input sign even when the magnitude rounds to zero or overflows.

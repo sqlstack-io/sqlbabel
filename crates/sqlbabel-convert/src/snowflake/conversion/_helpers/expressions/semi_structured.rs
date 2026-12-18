@@ -1,5 +1,8 @@
 //! VARIANT values held as DuckDB `JSON`: parsing, paths, inspection and casts.
 
+use crate::snowflake::conversion::constants::CHECK_JSON_NAME;
+use crate::snowflake::conversion::constants::GET_NAME;
+use crate::snowflake::conversion::constants::JSON_PATH_TEXT_NAME;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::INLINE_ARGUMENT_LIMIT;
 use sqlbabel_blocks::blocks::main::cast::cast;
@@ -62,7 +65,7 @@ use sqlbabel_policy::policy::constants::{DATE_TEXT_SPELLING, TIMESTAMP_RANGE};
 /// The lambda parameter a long VARIANT is bound to while its kind is checked.
 const HELD_KIND: &str = "held_kind";
 
-/// PARSE_JSON or TRY_PARSE_JSON of text: raises wherever the two parsers may disagree.
+/// Parse text, or check only the presence of a diagnostic for CHECK_JSON under a null test.
 pub(crate) fn parse_json(
     arguments: &[Value],
     construct: &Construct,
@@ -90,6 +93,19 @@ pub(crate) fn parse_json(
         }
     };
     diverge(site.context, JSON_FIDELITY, construct)?;
+    if construct.name == CHECK_JSON_NAME {
+        let parsed = json_guarded("src", true, JsonCheck::Snowflake(None), site.context.log);
+        return Ok(Emitted::new(
+            format!(
+                r#"list_transform([{text}], lambda src: CASE
+                    WHEN src IS NULL OR regexp_full_match(src, '\s*') THEN NULL
+                    WHEN regexp_full_match(src, '\s*\[(\s*-?[0-9]+\s*,)+\s*\]\s*') THEN NULL
+                    WHEN regexp_full_match(src, '\s*\{{\s*"[^"\\]*"\s*:\s*\}}\s*') THEN TRUE
+                    WHEN {parsed} IS NULL THEN TRUE END)[1]"#
+            ),
+            SnowflakeType::Boolean,
+        ));
+    }
     let trying = construct.name == TRY_PARSE_JSON_NAME;
     Ok(semi_structured(json_guarded(
         &text,
@@ -97,6 +113,34 @@ pub(crate) fn parse_json(
         JsonCheck::Snowflake(None),
         site.context.log,
     )))
+}
+
+/// TO_OBJECT parses a string inside the VARIANT before checking its kind.
+pub(crate) fn to_object(
+    value: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let log = site.context.log;
+    let _rule = log.rule(VARIANT_KIND_CAST);
+    let Some(args) = super::temporal_functions::builtin(value, "PARSE_JSON", site) else {
+        return Err(outside_conditions(
+            construct.clone(),
+            "expected PARSE_JSON".to_owned(),
+        ));
+    };
+    let parse = super::super::support::tree::function_construct("PARSE_JSON");
+    let json = parse_json(args, &parse, site)?.sql;
+    let parsed = json_guarded(
+        "json_extract_string(v, '$')",
+        false,
+        JsonCheck::Snowflake(None),
+        log,
+    );
+    let object = format!(
+        "list_transform([{json}], lambda v: CASE WHEN json_type(v) = 'VARCHAR' THEN {parsed} ELSE v END)[1]"
+    );
+    Ok(semi_structured(json_kind_cast(&object, "OBJECT", log)))
 }
 
 /// A VARIANT base column guarded as PARSE_JSON's result is; `reads` lists its literal paths read.
@@ -188,6 +232,29 @@ pub(crate) fn variant_get(
             format!("{name} takes two arguments"),
         ));
     };
+    if name == GET_NAME
+        && super::temporal_functions::builtin(value, "MAP_CONSTRUCT", site).is_some()
+    {
+        return super::maps::read(name, arguments, construct, site);
+    }
+    if name == JSON_PATH_TEXT_NAME {
+        let log = site.context.log;
+        let parse = super::super::support::tree::function_construct("PARSE_JSON");
+        let base = parse_json(std::slice::from_ref(value), &parse, site)?;
+        let path = convert_expression(key, site)?;
+        if !matches!(path.data_type, SnowflakeType::Varchar | SnowflakeType::Null) {
+            return Err(outside_conditions(
+                construct.clone(),
+                "expected a text path".to_owned(),
+            ));
+        }
+        let extracted = json_path(&base.sql, JsonPath::Computed(&path.sql), log)
+            .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+        return Ok(Emitted::new(
+            json_text(&extracted, log),
+            SnowflakeType::Varchar,
+        ));
+    }
     let base = variant_operand(value, construct, site)?;
     match name {
         "GET" if invalid_index(key) => {

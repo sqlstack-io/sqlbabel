@@ -162,7 +162,8 @@ pub(crate) fn direct_kind(
             return Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)));
         }
         "TYPEOF" => VARIANT_TYPE_NAME,
-        "AS_DATE" | "AS_BINARY" | "AS_TIME" | "AS_TIMESTAMP_NTZ" => AS_VARIANT_RULE,
+        "AS_DATE" | "AS_BINARY" | "AS_TIME" | "AS_TIMESTAMP_NTZ" | "AS_TIMESTAMP_LTZ"
+        | "AS_TIMESTAMP_TZ" => AS_VARIANT_RULE,
         _ if TYPED_CHECKS.contains(&name) => VARIANT_TYPED_CHECK,
         "IS_CHAR" | "IS_VARCHAR" | "IS_DOUBLE" | "IS_REAL" | "IS_DECIMAL" | "IS_INTEGER"
         | "IS_BOOLEAN" | "IS_OBJECT" | "IS_ARRAY" => VARIANT_KIND_RULE,
@@ -173,10 +174,16 @@ pub(crate) fn direct_kind(
         "AS_BINARY" => Some(SnowflakeType::Binary),
         "AS_TIME" => Some(SnowflakeType::Time { precision: 9 }),
         "AS_TIMESTAMP_NTZ" => Some(SnowflakeType::TimestampNtz { precision: 9 }),
+        "AS_TIMESTAMP_LTZ" => Some(SnowflakeType::TimestampLtz { precision: 9 }),
+        "AS_TIMESTAMP_TZ" => Some(SnowflakeType::TimestampTz { precision: 9 }),
         _ => None,
     };
     let log = site.context.log;
     let construct = function_construct(name);
+    let mismatch = |sql, data_type| Emitted {
+        utc_offset: matches!(data_type, SnowflakeType::TimestampTz { .. }),
+        ..Emitted::new(sql, data_type)
+    };
     if let Some(data_type) = target
         && builtin(value, "PARSE_JSON", site).is_some()
     {
@@ -189,7 +196,7 @@ pub(crate) fn direct_kind(
             log,
         )
         .map_err(|reason| refused(&construct, &reason))?;
-        return Ok(Some(Emitted::new(sql, data_type)));
+        return Ok(Some(mismatch(sql, data_type)));
     }
     let Some(column) = wrapped_column(value, site) else {
         return Ok(None);
@@ -235,7 +242,7 @@ pub(crate) fn direct_kind(
             return Ok(Some(operand));
         }
         let sql = cast("NULL", data_type, log).map_err(|reason| refused(&construct, &reason))?;
-        return Ok(Some(Emitted::new(sql, data_type)));
+        return Ok(Some(mismatch(sql, data_type)));
     }
     let (result, data_type) = if rule == VARIANT_TYPE_NAME {
         (format!("'{kind}'"), SnowflakeType::Varchar)
@@ -742,15 +749,23 @@ pub(crate) fn variant_function(
         }
         ("PARSE_URL", [text, mode @ ..]) if mode.len() <= 1 => {
             let _rule = log.rule(PARSE_URL_RULE);
-            if mode.first().and_then(number_literal_text).as_deref() != Some("1") {
-                return Err(refused(
-                    construct,
-                    "PARSE_URL other than in permissive mode 1, which no recording shows",
-                ));
-            }
+            let permissive = match mode {
+                [] => false,
+                [flag] if node_kind(flag).is_some_and(|(kind, _)| kind == NULL_KIND) => {
+                    return Ok(semi_structured("CAST(NULL AS JSON)".to_owned()));
+                }
+                [flag] if number_literal_text(flag).as_deref() == Some("0") => false,
+                [flag] if number_literal_text(flag).as_deref() == Some("1") => true,
+                _ => {
+                    return Err(refused(
+                        construct,
+                        "expected a literal PARSE_URL mode 0 or 1",
+                    ));
+                }
+            };
             diverge(site.context, JSON_FIDELITY, construct)?;
             let text = text_operand(text, construct, site)?;
-            Ok(semi_structured(json_parse_url(&text, log)))
+            Ok(semi_structured(json_parse_url(&text, permissive, log)))
         }
         ("TO_VARIANT", [value]) => {
             let _rule = log.rule(TO_VARIANT_RULE);
@@ -799,6 +814,10 @@ fn object_pick(
         [array] if built_array(array) => {
             diverge(site.context, JSON_FIDELITY, construct)?;
             PickedKeys::Array(variant(array, construct, site)?)
+        }
+        [key] if builtin(key, "PARSE_JSON", site).is_some() => {
+            diverge(site.context, JSON_FIDELITY, construct)?;
+            PickedKeys::Variant(variant(key, construct, site)?)
         }
         _ => PickedKeys::Text(
             keys.iter()
