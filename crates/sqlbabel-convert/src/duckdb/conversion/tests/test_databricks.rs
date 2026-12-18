@@ -831,6 +831,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `n` UNION ALL SELECT CAST(NULL AS INT) AS `n`) SELECT (`n` > (SELECT MAX(`n`) FROM `t` AS `t`) AND (SELECT IF(COUNT(*) = COUNT(`n`), TRUE, NULL) FROM `t` AS `t`)) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "gamma and log gamma disagree at a negative integer pole",
+            query: "WITH t AS (SELECT '-3'::DOUBLE AS x) SELECT gamma(x) AS g, lgamma(x) AS l FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('-3' AS DOUBLE) AS `x`) SELECT CASE WHEN CAST(`x` AS DOUBLE) = CAST('-3.0' AS DOUBLE) THEN CAST('NaN' AS DOUBLE) ELSE CAST(NULL AS DOUBLE) END AS `g`, CASE WHEN CAST(`x` AS DOUBLE) = CAST('-3.0' AS DOUBLE) THEN CAST('Infinity' AS DOUBLE) ELSE CAST(NULL AS DOUBLE) END AS `l` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a single non-null mode survives filtering",
+            query: "WITH t AS (SELECT 4 AS a UNION ALL SELECT NULL::INT AS a) SELECT mode(a) AS r FROM t WHERE a IS NOT NULL",
+            expected_sql: "WITH `t` AS (SELECT CAST('4' AS INT) AS `a` UNION ALL SELECT CAST(NULL AS INT) AS `a`) SELECT MODE(`a`, TRUE) AS `r` FROM `t` WHERE (`a` IS NOT NULL)",
+        },
+        ConvertTestCase {
+            description: "values in different rows cannot form a regression pair",
+            query: "WITH t AS (SELECT 1 AS y, NULL::INT AS x UNION ALL SELECT NULL::INT AS y, 2 AS x) SELECT regr_intercept(y,x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `y`, CAST(NULL AS INT) AS `x` UNION ALL SELECT CAST(NULL AS INT) AS `y`, CAST('2' AS INT) AS `x`) SELECT REGR_INTERCEPT(`y`, `x`) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a fixed width includes missing elements and permits a missing list",
             query: "WITH t AS (SELECT [1,NULL] AS a UNION ALL SELECT NULL::INTEGER[] AS a) SELECT CAST(a AS INTEGER[2]) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(ARRAY(CAST('1' AS INT), NULL) AS ARRAY<INT>) AS `a` UNION ALL SELECT CAST(NULL AS ARRAY<INT>) AS `a`) SELECT `a` AS `r` FROM `t`",
@@ -1488,6 +1503,26 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "two generators must not replace a zip with a cross product",
             query: "SELECT unnest([1]) AS a, unnest([2,3]) AS b",
             expected_reason: "expected one list generator alongside plain columns",
+        },
+        RefuseTestCase {
+            description: "carrying a minute cannot wrap to the following day",
+            query: "WITH t AS (SELECT 23 AS h, 59 AS m, '60'::DOUBLE AS s) SELECT make_time(h,m,s) AS r FROM t",
+            expected_reason: "expected known in-range calendar fields",
+        },
+        RefuseTestCase {
+            description: "a fractional gamma value needs a proven rounding bound",
+            query: "WITH t AS (SELECT '0.5'::DOUBLE AS x) SELECT gamma(x) AS r FROM t",
+            expected_reason: "expected exact numeric results",
+        },
+        RefuseTestCase {
+            description: "a tied mode cannot depend on execution order",
+            query: "WITH t AS (SELECT 1 AS a UNION ALL SELECT 2 AS a) SELECT mode(a) AS r FROM t",
+            expected_reason: "expected at most one distinct non-null mode candidate",
+        },
+        RefuseTestCase {
+            description: "a later complete regression pair requires numerical agreement",
+            query: "WITH t AS (SELECT 1 AS y, NULL::INT AS x UNION ALL SELECT 3 AS y, 2 AS x) SELECT regr_intercept(y,x) AS r FROM t",
+            expected_reason: "cannot guarantee intercept rounding for complete pairs",
         },
         RefuseTestCase {
             description: "a later row may violate the fixed array length",
