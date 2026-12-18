@@ -15,7 +15,7 @@ use crate::duckdb::conversion::_helpers::expressions::json_literals::{
     Node, document, located, quoted, written,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
-use crate::duckdb::conversion::constants::{JSON_NULL, JSON_RULE};
+use crate::duckdb::conversion::constants::{JSON_NEGATIVE_ZERO, JSON_NULL, JSON_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 /// In Java's fixed-point range, a short decimal has a unique round-trip spelling.
@@ -150,7 +150,9 @@ pub(super) fn json_call(
         ));
     }
     let (key, ty) = column(doc.get("column").ok_or_else(invalid)?, &input.columns)?;
-    if ty != Json && !(ty == Varchar && matches!(name, "json_valid" | "json_type" | "json_quote")) {
+    if ty != Json
+        && !(ty == Varchar && matches!(name, "json" | "json_valid" | "json_type" | "json_quote"))
+    {
         return Err(invalid());
     }
     let (_, values) = input
@@ -311,7 +313,7 @@ fn evaluate(name: &str, mut root: Node, path: &str, replacement: Option<&str>) -
             Array(items) => items.len().to_string(),
             _ => "0".to_owned(),
         }),
-        "json_structure" => Some(string_literal(&structure(value)?)),
+        "json_structure" => Some(string_literal(&structure(value, false)?)),
         "json_extract_string" | "json_extract_path_text" | "json_value" if matches!(value,Scalar(s) if s == JSON_NULL) => {
             Some("NULL".to_owned())
         }
@@ -332,7 +334,35 @@ fn evaluate(name: &str, mut root: Node, path: &str, replacement: Option<&str>) -
     }
 }
 
-fn structure(value: &Node) -> Option<String> {
+/// Uniform schemas survive grouping; arrays mixed with objects have only JSON in common.
+pub(super) fn group_structure(input: &DatabricksInput, key: &str) -> Option<String> {
+    if input.filtered || input.grouped || input.generated.is_some() || input.outer.is_some() {
+        return None;
+    }
+    let (_, values) = input.text_values.iter().find(|(name, _)| name == key)?;
+    let mut schemas: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut kinds: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
+    for text in values {
+        let node = document(text)?;
+        if !matches!(&node, Node::Scalar(s) if s == JSON_NULL) {
+            kinds.insert(kind(&node));
+            schemas.insert(structure(&node, true)?);
+        }
+    }
+    let schema = if kinds.contains("ARRAY") && kinds.contains("OBJECT") {
+        quoted("JSON")
+    } else if schemas.len() <= 1 {
+        schemas.pop_first().unwrap_or_else(|| quoted("NULL"))
+    } else {
+        return None;
+    };
+    Some(format!(
+        "IF(COUNT(*) = 0, NULL, {})",
+        string_literal(&schema)
+    ))
+}
+
+fn structure(value: &Node, grouped: bool) -> Option<String> {
     match value {
         Node::Object(fields) if fields.is_empty() => Some(quoted("JSON")),
         Node::Object(fields) => {
@@ -342,14 +372,14 @@ fn structure(value: &Node) -> Option<String> {
                 if !keys.insert(key) {
                     return None;
                 }
-                parts.push(format!("{}:{}", quoted(key), structure(item)?));
+                parts.push(format!("{}:{}", quoted(key), structure(item, grouped)?));
             }
             Some(format!("{{{}}}", parts.join(",")))
         }
         Node::Array(items) => {
             let mut common = None;
             for item in items {
-                let ty = structure(item)?;
+                let ty = structure(item, grouped)?;
                 if !matches!(item, Node::Scalar(s) if s == JSON_NULL) {
                     if common.as_ref().is_some_and(|prior| prior != &ty) {
                         return None;
@@ -359,6 +389,7 @@ fn structure(value: &Node) -> Option<String> {
             }
             Some(format!("[{}]", common.as_deref().unwrap_or("\"NULL\"")))
         }
+        Node::Scalar(s) if grouped && s == JSON_NEGATIVE_ZERO => Some(quoted("UBIGINT")),
         Node::Scalar(_) => Some(quoted(kind(value))),
     }
 }

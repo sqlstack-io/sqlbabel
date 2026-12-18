@@ -8,8 +8,9 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::json::group_structure;
 use crate::duckdb::conversion::_helpers::databricks::reductions::{bivariate, moments, statistic};
-use crate::duckdb::conversion::_helpers::expressions::casts::decimal_text_value;
+use crate::duckdb::conversion::_helpers::expressions::casts::{decimal_text_value, target_type};
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
 use crate::duckdb::conversion::constants::AGGREGATE_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
@@ -239,6 +240,69 @@ pub(super) fn exact_integer_sum(input: &Input, key: &str) -> bool {
             < (1_u64 << f64::MANTISSA_DIGITS) as f64
 }
 
+/// Even decimal medians average unscaled integers as doubles, then truncate before restoring the scale.
+pub(super) fn group_median(
+    arg: &Value,
+    distinct: bool,
+    input: &Input,
+) -> Result<ResultColumn, Refusal> {
+    use DuckdbType::{Decimal, Double, Signed};
+    let (value, ty) = if let Some(cast) = arg.get("cast") {
+        let fields = understood(cast, "cast", &["this", "to"])?;
+        let (key, Decimal { scale, .. }) = column(&fields["this"]["column"], &input.columns)?
+        else {
+            return Err(unsupported());
+        };
+        let target = target_type(&fields["to"])?;
+        if !matches!(target, Decimal {scale: s, ..} if s == scale) {
+            return Err(unsupported());
+        }
+        (format!("CAST(`{key}` AS {})", target.name()), target)
+    } else {
+        let (key, ty) = column(&arg["column"], &input.columns)?;
+        if matches!(ty, Signed { .. } | Double) && !finite(input, &key) {
+            return Err(unsupported());
+        }
+        (format!("`{key}`"), ty)
+    };
+    let collect = if distinct {
+        "COLLECT_SET"
+    } else {
+        "COLLECT_LIST"
+    };
+    let values = format!("{collect}({value})");
+    match ty {
+        Signed { .. } | Double => Ok((
+            statistic(
+                "list_median",
+                &format!("TRANSFORM({values}, x -> CAST(x AS DOUBLE))"),
+                Double,
+            )
+            .ok_or_else(unsupported)?,
+            Double,
+        )),
+        Decimal {
+            precision: 1..=18,
+            scale,
+        } => {
+            let factor = 10_u64.pow(u32::from(scale));
+            let mid = "ARRAY_SIZE(v) DIV 2";
+            let mean = format!(
+                "(CAST(GET(v, {mid} - 1) * {factor} AS DOUBLE) / 2D + CAST(GET(v, {mid}) * {factor} AS DOUBLE) / 2D)"
+            );
+            let even = format!("CAST(CAST({mean} AS BIGINT) AS DECIMAL(19,0)) * 1E-{scale}BD");
+            Ok((
+                format!(
+                    "GET(TRANSFORM(ARRAY(ARRAY_SORT({values})), v -> IF(ARRAY_SIZE(v) % 2 = 1, GET(v, {mid}), CAST({even} AS {}))), 0)",
+                    ty.name()
+                ),
+                ty,
+            ))
+        }
+        _ => Err(unsupported()),
+    }
+}
+
 pub(super) fn reduction(
     name: &str,
     call: &Value,
@@ -262,6 +326,7 @@ pub(super) fn reduction(
             | "GEOMEAN"
             | "GEOMETRIC_MEAN"
             | "SKEWNESS"
+            | "KURTOSIS"
             | "KURTOSIS_POP"
             | "CORR"
             | "COVAR_POP"
@@ -291,7 +356,10 @@ pub(super) fn reduction(
             | "STDDEV_POP"
             | "PRODUCT"
             | "MAD"
+            | "MEDIAN"
             | "JSON_GROUP_ARRAY"
+            | "JSON_GROUP_OBJECT"
+            | "JSON_GROUP_STRUCTURE"
             | "MIN"
             | "MAX"
     ) {
@@ -302,6 +370,9 @@ pub(super) fn reduction(
     let [arg, rest @ ..] = args else {
         return Err(unsupported());
     };
+    if matches!(name, "MEDIAN") && rest.is_empty() {
+        return group_median(arg, false, input).map(Some);
+    }
     if matches!(name, "COUNT_IF" | "COUNTIF") && rest.is_empty() {
         let (predicate, DuckdbType::Boolean) = expression(arg, input, log)? else {
             return Err(unsupported());
@@ -317,6 +388,31 @@ pub(super) fn reduction(
     let (item, ty) = column(&arg["column"], &input.columns)?;
     if matches!(name, "MIN" | "MAX") && ty != Double {
         return Ok(None);
+    }
+    if matches!(name, "JSON_GROUP_OBJECT") {
+        let [value] = rest else {
+            return Err(unsupported());
+        };
+        let (value, Signed { .. }) = column(&value["column"], &input.columns)? else {
+            return Err(unsupported());
+        };
+        let (_, keys) = input
+            .text_values
+            .iter()
+            .find(|(key, _)| *key == item)
+            .ok_or_else(unsupported)?;
+        if ty != DuckdbType::Varchar
+            || (!input.singleton_groups && keys.len() > 1)
+            || keys.iter().any(|key| key.chars().any(char::is_control))
+        {
+            return Err(unsupported());
+        }
+        return Ok(Some((
+            format!(
+                "IF(COUNT(*) = 0, NULL, TO_JSON(MAP_FROM_ENTRIES(COLLECT_LIST(NAMED_STRUCT('key', `{item}`, 'value', `{value}`)))))"
+            ),
+            DuckdbType::Json,
+        )));
     }
     if name.starts_with("ARG_") {
         return extreme(name, (&item, ty), rest, input).map(Some);
@@ -405,6 +501,10 @@ pub(super) fn reduction(
             DuckdbType::Hugeint,
         ),
         "MIN" | "MAX" if finite(input, &item) => (format!("{name}({value})"), ty),
+        "JSON_GROUP_STRUCTURE" if ty == DuckdbType::Json => (
+            group_structure(input, &item).ok_or_else(unsupported)?,
+            DuckdbType::Json,
+        ),
         "JSON_GROUP_ARRAY" if matches!(ty, Signed { .. }) && input.singleton_groups => {
             let rows = gathered(sequence(input)?, &value);
             (
@@ -423,7 +523,7 @@ pub(super) fn reduction(
             let values = format!("ARRAY_COMPACT({rows})");
             let sql = match name {
                 "FAVG" | "FSUM" => compensated(name, &values),
-                "SKEWNESS" | "KURTOSIS_POP"
+                "SKEWNESS" | "KURTOSIS" | "KURTOSIS_POP"
                     if numbers(input, &item)?
                         .iter()
                         .flatten()

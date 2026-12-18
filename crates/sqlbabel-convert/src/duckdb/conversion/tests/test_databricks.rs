@@ -345,6 +345,16 @@ fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "grouped JSON normalizes nested integer negative zero only",
+            query: r#"WITH t AS (SELECT '{"x":[-0],"y":-1,"z":-0.0}'::JSON AS x) SELECT json_group_structure(x) AS r FROM t"#,
+            expected_sql: r#"WITH `t` AS (SELECT '{"x":[-0],"y":-1,"z":-0.0}' AS `x`) SELECT IF(COUNT(*) = 0, NULL, '{"x":["UBIGINT"],"y":"BIGINT","z":"DOUBLE"}') AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
+            description: "asymmetric binomial coefficients preserve argument order and integer precision",
+            query: "WITH t AS (SELECT 67 AS n, 33 AS k) SELECT binom(n,k) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('67' AS INT) AS `n`, CAST('33' AS INT) AS `k`) SELECT CASE WHEN `n` = 67 AND `k` = 33 THEN CAST('14226520737620288370' AS DECIMAL(38,0)) ELSE CAST(NULL AS DECIMAL(38,0)) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "alias reads the output label rather than the input name",
             query: "WITH t AS (SELECT 1 AS n) SELECT alias(n) AS a FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n`) SELECT 'a' AS `a` FROM `t`",
@@ -959,6 +969,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks rule for these arguments to to_base",
         },
         RefuseTestCase {
+            description: "factorial overflow cannot become a rounded decimal",
+            query: "WITH t AS (SELECT 34 AS x) SELECT factorial(x) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments to factorial",
+        },
+        RefuseTestCase {
+            description: "a surrogate is not a Unicode scalar",
+            query: "WITH t AS (SELECT 55296 AS x) SELECT chr(x) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments to chr",
+        },
+        RefuseTestCase {
             description: "a non-v7 UUID does not encode an epoch millisecond timestamp",
             query: "WITH t AS (SELECT '00000000-0000-4000-8000-000000000000'::UUID AS x) SELECT uuid_extract_timestamp(x) AS r FROM t",
             expected_reason: "expected version 7 UUIDs",
@@ -1037,6 +1057,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "sorting on an arbitrary key would reorder first",
             query: "WITH t AS (SELECT 2 AS i UNION ALL SELECT 1 AS i) SELECT first(i) AS r FROM t",
             expected_reason: "no Databricks rule for these arguments to first",
+        },
+        RefuseTestCase {
+            description: "a map cannot preserve duplicate JSON object keys",
+            query: "WITH t AS (SELECT 'a' AS k, 1 AS v UNION ALL SELECT 'a' AS k, 2 AS v) SELECT json_group_object(k,v) AS r FROM t",
+            expected_reason: "ordered reduction",
         },
         RefuseTestCase {
             description: "top results with tied values need a tie policy",

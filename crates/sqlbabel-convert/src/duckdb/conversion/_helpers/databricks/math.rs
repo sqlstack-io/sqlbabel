@@ -4,7 +4,9 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{column, typed_text};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    binary_literal, column, typed_text,
+};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::{ATANH_SMALL_INPUT, MATH_RULE};
@@ -218,6 +220,77 @@ fn power(mut base: f64, exponent: f64) -> Option<f64> {
         remaining -= 1.0;
     }
     Some(product)
+}
+
+/// Fold only exact INTEGER inputs. DuckDB HUGEINT results must fit DECIMAL(38,0).
+pub(super) fn integer_call(
+    name: &str,
+    args: &[Value],
+    input: &DatabricksInput,
+) -> Option<(String, DuckdbType)> {
+    let lookup = |arg: &Value| {
+        let Ok((key, _)) = column(arg.get("column")?, &input.columns) else {
+            return None;
+        };
+        input.numeric_values.iter().find(|(k, _)| *k == key)
+    };
+    let (key, values) = lookup(&args[0])?;
+    let other = match args.get(1) {
+        Some(arg) => Some(lookup(arg)?),
+        None => None,
+    };
+    let (ty, spelling) = if matches!(name, "chr") {
+        (DuckdbType::Varchar, "STRING")
+    } else {
+        (DuckdbType::Hugeint, "DECIMAL(38,0)")
+    };
+    let mut arms = String::new();
+    for (i, value) in values.iter().enumerate() {
+        let Some(x) = value else { continue };
+        let mut condition = format!("`{key}` = {x}");
+        let y = if let Some((k, ys)) = other {
+            let Some(y) = ys[i] else { continue };
+            condition.push_str(&format!(" AND `{k}` = {y}"));
+            Some(y)
+        } else {
+            None
+        };
+        let integer = |v: f64| {
+            (v >= ZERO && v.fract() == ZERO && v <= f64::from(i32::MAX)).then_some(v as u32)
+        };
+        let n = integer(*x)?;
+        let text = if matches!(name, "chr") {
+            let bytes = binary_literal(char::from_u32(n)?.to_string().as_bytes());
+            format!("DECODE({bytes}, 'UTF-8')")
+        } else {
+            let result = if let Some(y) = y {
+                let k = integer(y)?;
+                if k > n {
+                    0
+                } else {
+                    (1..=k.min(n - k)).try_fold(1_u128, |a, j| {
+                        Some(a.checked_mul(u128::from(n - j + 1))? / u128::from(j))
+                    })?
+                }
+            } else {
+                (1..=n).try_fold(1_u128, |a, j| a.checked_mul(u128::from(j)))?
+            };
+            if result >= 10_u128.pow(38) {
+                return None;
+            }
+            format!("CAST('{result}' AS {spelling})")
+        };
+        arms.push_str(&format!(" WHEN {condition} THEN {text}"));
+    }
+    let null = format!("CAST(NULL AS {spelling})");
+    Some((
+        if arms.is_empty() {
+            null
+        } else {
+            format!("CASE{arms} ELSE {null} END")
+        },
+        ty,
+    ))
 }
 
 pub(super) fn math_call(

@@ -14,7 +14,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::geometry::point_projection;
 use crate::duckdb::conversion::_helpers::databricks::grouped::{
-    exact_integer_sum, filtered_sum, ordered_list, reduction, within_group,
+    exact_integer_sum, filtered_sum, group_median, ordered_list, reduction, within_group,
 };
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
@@ -158,6 +158,33 @@ pub(super) fn grouping(
         .join(", "))
 }
 
+fn distinct_aggregate(call: &Value, input: &Input) -> Result<(String, DuckdbType), Refusal> {
+    let fields = understood(
+        call,
+        "aggregate_function",
+        &["name", "args", "set_quantifier"],
+    )?;
+    if let [arg] = list(fields, "args") {
+        if fields["name"]
+            .as_str()
+            .is_some_and(|name| name.eq_ignore_ascii_case("median"))
+        {
+            return group_median(arg, true, input);
+        }
+        let (item, ty) = column(&arg["column"], &input.columns)?;
+        if matches!(
+            ty,
+            DuckdbType::Signed { .. } | DuckdbType::Varchar | DuckdbType::Double
+        ) {
+            return Ok((format!("COUNT(DISTINCT `{item}`)"), DuckdbType::BIGINT));
+        }
+    }
+    Err(outside(
+        "aggregate",
+        "expected a distinct scalar column".to_owned(),
+    ))
+}
+
 pub(super) fn projection(
     node: &Value,
     input: &Input,
@@ -224,20 +251,10 @@ pub(super) fn projection(
         if op.eq_ignore_ascii_case("sum") && !call["filter"].is_null() {
             return filtered_sum(call, input, log);
         }
-        if op.eq_ignore_ascii_case("count")
+        if (op.eq_ignore_ascii_case("count") || op.eq_ignore_ascii_case("median"))
             && matches!(call["set_quantifier"].as_str(), Some("distinct"))
         {
-            let fields = understood(
-                call,
-                "aggregate_function",
-                &["name", "args", "set_quantifier"],
-            )?;
-            if let [arg] = list(fields, "args") {
-                let (item, ty) = column(&arg["column"], &input.columns)?;
-                if matches!(ty, Signed { .. } | DuckdbType::Varchar | Double) {
-                    return Ok((format!("COUNT(DISTINCT `{item}`)"), DuckdbType::BIGINT));
-                }
-            }
+            return distinct_aggregate(call, input);
         }
         return ordered_list(call, input);
     }
