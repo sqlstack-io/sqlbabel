@@ -31,7 +31,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                        than 127 distinct characters, which it cannot encode.",
         ),
         fine_when: "Cased letters are ASCII or one of ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß.",
-        wrong_when: "Other cased letters or more than 127 distinct folded characters raise an error.",
+        wrong_when: "For other cased letters or more than 127 distinct folded characters, \
+                     DuckDB raises an error where Snowflake returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
@@ -556,7 +557,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                        raises an error too.",
         ),
         fine_when: "Words contain ordinary letters, digits and apostrophes, separated by spaces, underscores, hyphens, dots or at signs.",
-        wrong_when: "Unrecorded characters, title-case digraphs and Georgian letters raise an error.",
+        wrong_when: "For unsupported characters, title-case digraphs or Georgian letters, \
+                     DuckDB raises an error where Snowflake returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

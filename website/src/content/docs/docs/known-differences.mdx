@@ -222,7 +222,7 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 - **What differs:** JAROWINKLER_SIMILARITY ignores case and compares characters rather than bytes.
 - **Fine when:** Cased letters are ASCII or one of ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß.
-- **Wrong when:** Other cased letters or more than 127 distinct folded characters raise an error.
+- **Wrong when:** For other cased letters or more than 127 distinct folded characters, DuckDB raises an error where Snowflake returns a value, never a different value.
 
 #### `case_folding`
 
@@ -246,7 +246,7 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 - **What differs:** INITCAP recognises spaces, tabs, line feeds and a subset of punctuation as word boundaries.
 - **Fine when:** Words contain ordinary letters, digits and apostrophes, separated by spaces, underscores, hyphens, dots or at signs.
-- **Wrong when:** Unrecorded characters, title-case digraphs and Georgian letters raise an error.
+- **Wrong when:** For unsupported characters, title-case digraphs or Georgian letters, DuckDB raises an error where Snowflake returns a value, never a different value.
 
 ### Dates and times
 
