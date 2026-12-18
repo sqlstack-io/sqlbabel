@@ -386,8 +386,20 @@ fn given_snowflake_copy_effects_when_loading_then_only_local_tables_are_allowed(
 }
 
 #[test]
-fn given_snowflake_transactions_when_loading_then_only_balanced_local_writes_are_allowed() {
+fn given_snowflake_effects_when_loading_then_metadata_is_local_and_transactions_balance() {
     let test_cases = [
+        LoadTestCase {
+            description: "Snowflake can observe a named local key, sequence and comment",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t ADD CONSTRAINT t_key PRIMARY KEY (i)\", \"COMMENT ON COLUMN t.i IS 'item'\", \"CREATE SEQUENCE s INCREMENT = 3\"]\nstate = [{ catalogue = \"constraints\", table = \"t\", names = [\"t_key\"] }, { catalogue = \"comments\", table = \"t\" }, { catalogue = \"sequences\", names = [\"s\"] }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "Snowflake cannot write a column comment outside the case schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COMMENT ON COLUMN other.t.i IS 'item'\"]\nstate = [{ catalogue = \"comments\", table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
         LoadTestCase {
             description: "A rollback may precede a fresh transaction",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
