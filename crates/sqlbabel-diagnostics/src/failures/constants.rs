@@ -682,6 +682,18 @@ pub const DATE_ARITHMETIC_FAILURES: &[FailureMode] = &[
     },
 ];
 
+/// VECTOR_TRUNCATE bounds are known at compilation, array dimensions at conversion.
+pub const VECTOR_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::Compilation,
+        snowflake: &[VECTOR_TOO_LONG],
+    },
+    FailureMode {
+        kind: ErrorKind::VariantCast,
+        snowflake: &[STRUCTURED_MISMATCH],
+    },
+];
+
 /// Structured casts check every value and enforce element nullability.
 pub const STRUCTURED_FAILURES: &[FailureMode] = &[
     FailureMode {

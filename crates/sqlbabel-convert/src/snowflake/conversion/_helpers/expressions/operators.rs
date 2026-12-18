@@ -124,6 +124,15 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["left", "right"], &construct)?;
     if matches!(kind, "eq" | "neq" | "lt" | "lte" | "gt" | "gte")
+        && let Some(keys) = super::strings::english_keys(
+            field(payload, "left", &construct)?,
+            field(payload, "right", &construct)?,
+            site,
+        )
+    {
+        return keys;
+    }
+    if matches!(kind, "eq" | "neq" | "lt" | "lte" | "gt" | "gte")
         && let Some(left) = super::ip_addresses::address_cast(field(payload, "left", &construct)?)
         && let Some(right) = super::ip_addresses::address_cast(field(payload, "right", &construct)?)
     {

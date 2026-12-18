@@ -449,6 +449,7 @@ fn using_join(
     let mut merged_columns: Vec<ColumnSpec> = Vec::new();
     let mut equalities: Vec<Value> = Vec::with_capacity(keys.len());
     let unwidened: Vec<ColumnSpec> = relation.columns.clone();
+    let mut text_key = None;
     for key in keys {
         let name = identifier_name(key)
             .ok_or_else(|| missing(construct.clone(), "a USING key has no name".to_owned()))?;
@@ -473,6 +474,15 @@ fn using_join(
             .map(|column| column.data_type);
         let merged_type = match (earlier_type, joined.data_type) {
             (Some(left), right) if left == right => left,
+            (Some(SnowflakeType::Varchar), SnowflakeType::Number { scale: 0, .. })
+                if keyword == INNER_JOIN_KEYWORD && keys.len() == 1 && earlier.len() == 1 =>
+            {
+                text_key = Some((
+                    quoted_identifier(&owner.alias, log),
+                    quoted_identifier(&name, log),
+                ));
+                SnowflakeType::Varchar
+            }
             (
                 Some(SnowflakeType::Number {
                     precision: left,
@@ -528,7 +538,7 @@ fn using_join(
             && keyword == INNER_JOIN_KEYWORD
         {
             joined.data_type = merged_type;
-            joined.widened = true;
+            joined.widened = text_key.is_none();
         }
         let side =
             |alias: &str| json!({"column": {"name": {"name": name}, "table": {"name": alias}}});
@@ -552,6 +562,13 @@ fn using_join(
         placement: Placement::ROW,
     };
     let condition = condition_sql(&condition, site)?;
+    if let Some((left, key)) = text_key {
+        let right = quoted_identifier(&relation.alias, log);
+        let sql = format!(
+            " CROSS JOIN LATERAL (SELECT {right}.* REPLACE ({left}.{key} AS {key}) FROM {source_sql} WHERE {condition}) AS {right}"
+        );
+        return Ok((sql, relation));
+    }
     if !matches!(keyword, FULL_JOIN_KEYWORD | "RIGHT JOIN") {
         merging.replace(Some(Merging {
             keys: Vec::new(),

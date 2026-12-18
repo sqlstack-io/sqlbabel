@@ -151,7 +151,7 @@ pub const RULES: &[RuleSpec] = &[
             "join:natural",
             "join:natural_left",
         ],
-        conditions: "A NATURAL inner or left join of two sources with one shared column uses it as the key. INNER, LEFT, RIGHT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side in INNER and LEFT joins or the joined side in RIGHT joins, a qualified one its own side's; a bare star leaves out the joined source's keys and puts a single shared key first for two sources, otherwise converting only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. Keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. A RIGHT join keeps each qualified key's type and gives the bare key the right type. Its bare star refuses.",
+        conditions: "A NATURAL inner or left join of two sources with one shared column uses it as the key. INNER, LEFT, RIGHT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side in INNER and LEFT joins or the joined side in RIGHT joins, a qualified one its own side's; a bare star leaves out the joined source's keys and puts a single shared key first for two sources, otherwise converting only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. For a single INNER key between two sources, left VARCHAR against right whole NUMBER returns the left spelling for all three reads. Otherwise keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. A RIGHT join keeps each qualified key's type and gives the bare key the right type. Its bare star refuses.",
         failures: &[],
     },
     RuleSpec {
@@ -1137,12 +1137,10 @@ pub const RULES: &[RuleSpec] = &[
             "fn:VECTOR_L2_DISTANCE",
             "fn:VECTOR_TRUNCATE",
             "fn:VECTOR_NORMALIZE",
+            "node:cast",
         ],
-        conditions: "Two explicit VECTOR casts from JSON-backed arrays with matching element types and dimensions. Requires finite FLOAT or integral INT elements in the 32-bit range, a nonzero norm for cosine, and the declared length. Raises outside those bounds. NULL vectors give NULL. An ARRAY cast or null test can read VECTOR_NORMALIZE of a nonzero vector or VECTOR_TRUNCATE of a FLOAT vector with a positive literal length, raising when it exceeds the original dimension.",
-        failures: &[FailureMode {
-            kind: ErrorKind::Compilation,
-            snowflake: &[sqlbabel_diagnostics::failures::constants::VECTOR_TOO_LONG],
-        }],
+        conditions: "Two explicit VECTOR casts from JSON-backed arrays with matching element types and dimensions. Requires finite FLOAT or integral INT elements in the 32-bit range, a nonzero norm for cosine, and the declared length. Raises outside those bounds. NULL vectors give NULL. An ARRAY cast or null test can read an explicit VECTOR cast, VECTOR_NORMALIZE of a nonzero vector or VECTOR_TRUNCATE of a FLOAT vector with a positive literal length, raising when it exceeds the original dimension.",
+        failures: sqlbabel_diagnostics::failures::constants::VECTOR_FAILURES,
     },
     RuleSpec {
         id: FLOAT_MATH,
@@ -1533,8 +1531,14 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: CASE_MAPPING,
-        constructs: &["fn:UPPER", "fn:LOWER", "fn:COLLATION"],
-        conditions: "A VARCHAR operand; characters with multi-character mappings are expanded first. Turkish UPPER maps i to İ. COLLATION reports a literal de, de-ci or en locale on a VARCHAR column even when the value is NULL.",
+        constructs: &[
+            "fn:UPPER",
+            "fn:LOWER",
+            "fn:COLLATION",
+            "fn:COLLATE",
+            "node:collation",
+        ],
+        conditions: "A VARCHAR operand; characters with multi-character mappings are expanded first. Turkish UPPER maps i to İ. COLLATION reports a literal de, de-ci or en locale on a VARCHAR column even when the value is NULL. A left COLLATE operand compares ASCII letters under en, or letters and spaces under en-ci and en-ci-rtrim, raising for other characters. A single final collated column keeps its original spelling.",
         failures: &[],
     },
     RuleSpec {
@@ -1863,13 +1867,13 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DIGEST_RULE,
         constructs: DIGEST_CONSTRUCTS,
-        conditions: "Interpolated literal percentile in thousandths from 0 to 1 of up to six non-NULL whole numbers or FLOAT values, grouped or over unordered partitions, including ESTIMATE of NULL or directly over ACCUMULATE. Raise beyond six observations or for values outside exact quarter steps from -2^50 to 2^50, where midpoint arithmetic could round.",
+        conditions: "Interpolated literal percentile in thousandths from 0 to 1 of up to six non-NULL whole numbers or FLOAT values, grouped or over unordered partitions, including ESTIMATE of NULL or directly over ACCUMULATE. A private grouped state can also feed ESTIMATE or COMBINE then ESTIMATE within the same pooled bounds. Raise beyond six observations or for values outside exact quarter steps from -2^50 to 2^50, where midpoint arithmetic could round.",
         failures: &[],
     },
     RuleSpec {
         id: TOP_K_RULE,
         constructs: TOP_K_CONSTRUCTS,
-        conditions: "Top frequencies of text and whole numbers, grouped or over unordered partitions. Also read NULL or an accumulated state directly with ESTIMATE. Require one to ten ranks and enough counters for every distinct non-NULL value (at most four distinct values for omitted counters). Raise if any returned frequency ties, a selected value exceeds 65536 bytes or a counter would be evicted.",
+        conditions: "Top frequencies of text and whole numbers, grouped or over unordered partitions. Also read NULL or an accumulated state directly with ESTIMATE. A private grouped state can also feed ESTIMATE or COMBINE then ESTIMATE without changing explicit capacity, subject to the same pooled bounds. Require one to ten ranks and enough counters for every distinct non-NULL value (at most four distinct values for omitted counters). Raise if any returned frequency ties, a selected value exceeds 65536 bytes or a counter would be evicted.",
         failures: &[],
     },
     RuleSpec {

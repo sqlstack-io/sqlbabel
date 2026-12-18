@@ -340,6 +340,97 @@ pub(super) fn collation(
     ))
 }
 
+fn english<'a>(input: &'a Value, site: Site<'_>) -> Option<(&'a Value, &'a str)> {
+    let node = input.pointer("/paren/this").unwrap_or(input);
+    let (text, locale) =
+        if let Some([text, spec]) = super::temporal_functions::builtin(node, "COLLATE", site) {
+            (text, spec.pointer("/literal/value")?.as_str()?)
+        } else {
+            let fields = node.get("collation")?.as_object()?;
+            if !super::super::support::tree::unexpected_fields(
+                fields,
+                &["this", "collation", "quoted", "double_quoted"],
+            )
+            .is_empty()
+            {
+                return None;
+            }
+            (fields.get("this")?, fields.get("collation")?.as_str()?)
+        };
+    matches!(locale, "en" | "en-ci" | "en-ci-rtrim").then_some((text, locale))
+}
+
+/// A returned string retains its spelling. Do not erase a collation another clause could use.
+pub(crate) fn returned_collation(
+    input: &Value,
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    use crate::snowflake::conversion::_helpers::support::tree::{
+        column, identifier_name, unexpected_fields,
+    };
+    let (text, _) = english(input, site)?;
+    let select = site.context.locator.tree().get("select")?.as_object()?;
+    let [item] = list(select, "expressions") else {
+        return None;
+    };
+    if !std::ptr::eq(input, item.pointer("/alias/this")?)
+        || !unexpected_fields(select, &["expressions", "from", "order_by", "with"]).is_empty()
+    {
+        return None;
+    }
+    if let Some(order) = select.get("order_by").and_then(Value::as_object) {
+        let alias = identifier_name(item.pointer("/alias/alias")?)?;
+        for key in list(order, "expressions") {
+            if column(key.get("this")?)? == alias {
+                return None;
+            }
+        }
+    }
+    let _rule = site.context.log.rule(CASE_MAPPING);
+    Some(english_text(text, site))
+}
+
+fn english_text(input: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let value = convert_expression(input, site)?;
+    if value.data_type != SnowflakeType::Varchar {
+        return Err(outside_conditions(
+            function_construct("COLLATE"),
+            "expected VARCHAR operands".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+/// Compare whole words before breaking ties by case, with lowercase first.
+pub(super) fn english_keys(
+    left: &Value,
+    right: &Value,
+    site: Site<'_>,
+) -> Option<Result<(Emitted, Emitted), Refusal>> {
+    let (text, locale) = english(left, site)?;
+    let _rule = site.context.log.rule(CASE_MAPPING);
+    let key = |value| {
+        let operand = english_text(value, site)?;
+        let (pattern, sql) = match locale {
+            "en" => (
+                "[a-zA-Z]*",
+                "lower(x) || '!' || regexp_replace(x, '[A-Z]', '~', 'g')",
+            ),
+            "en-ci-rtrim" => ("[a-zA-Z ]*", "lower(rtrim(x, ' '))"),
+            _ => ("[a-zA-Z ]*", "lower(x)"),
+        };
+        let error = raised("English comparison requires simple ASCII text");
+        Ok(Emitted::new(
+            format!(
+                "list_transform([{}], lambda x: CASE WHEN x IS NULL THEN NULL WHEN regexp_full_match(x, '{pattern}') THEN {sql} ELSE {error} END)[1]",
+                operand.sql
+            ),
+            SnowflakeType::Varchar,
+        ))
+    };
+    Some(key(text).and_then(|a| key(right).map(|b| (a, b))))
+}
+
 /// TRIM, with an optional side and character list.
 pub(crate) fn trim(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct("trim");

@@ -219,7 +219,9 @@ fn convert_query_kind(
             if let Some(combined) = super::bitmap_projection::combine(select, request) {
                 return combined;
             }
-            if let Some(projected) = super::variant_projection::read(select, context) {
+            if let Some(projected) = super::sketch_projection::read(select, context)
+                .or_else(|| super::variant_projection::read(select, context))
+            {
                 return convert_select(&projected, request, false);
             }
             let bitmap = super::bitmap_projection::read(select, context);
@@ -1031,7 +1033,7 @@ fn convert_projection(
             let emitted = if order_only {
                 ordering_case(this, site)
             } else {
-                None
+                super::super::expressions::strings::returned_collation(this, site)
             }
             .unwrap_or_else(|| convert_held(this, site))?;
             Ok(vec![(Some(name), emitted)])
