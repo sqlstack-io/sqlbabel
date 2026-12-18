@@ -623,6 +623,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `i`) SELECT PERCENTILE_APPROX(`i`, CAST('0.25' AS DOUBLE)) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "an open RE2 quote matches the entire remaining text literally",
+            query: "WITH t AS (SELECT 'a' AS x, '\\Qa' AS p) SELECT regexp_full_match(x, p) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'a' AS `x`, DECODE(UNHEX('5C5161'), 'UTF-8') AS `p`) SELECT (`x` = SUBSTRING(`p`, 3)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an unsigned tolerant cast rejects negative fractions before rounding",
+            query: "WITH t AS (SELECT '-0.2' AS s) SELECT TRY_CAST(s AS UTINYINT) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '-0.2' AS `s`) SELECT CASE WHEN `s` NOT LIKE '-0.%' AND CAST(`s` AS DECIMAL(38,0)) BETWEEN 0 AND 255 THEN CAST(`s` AS DECIMAL(38,0)) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "binary units use powers of 1024",
+            query: "WITH t AS (SELECT '3 KiB' AS s) SELECT parse_formatted_bytes(s) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '3 KiB' AS `s`) SELECT CAST(CASE `s` WHEN '3 KiB' THEN 3072L END AS BIGINT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the lower hash half reads the last eight bytes in little-endian order",
             query: "WITH t AS (SELECT 'apple' AS s) SELECT md5_number_lower(s) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT 'apple' AS `s`) SELECT CAST(CONV(ARRAY_JOIN(REVERSE(REGEXP_EXTRACT_ALL(SUBSTRING(MD5(`s`), 17, 16), '..', 0)), ''), 16, 10) AS DECIMAL(38,0)) AS `r` FROM `t`",
@@ -1369,8 +1384,13 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "unique input key",
         },
         RefuseTestCase {
-            description: "a column pattern cannot quote past the full match anchor",
-            query: "WITH t AS (SELECT 'a' AS x, '\\Qa' AS p) SELECT regexp_full_match(x, p) AS r FROM t",
+            description: "a byte count beyond exact DOUBLE integers needs a separate rounding proof",
+            query: "WITH t AS (SELECT '9007199254740993 bytes' AS s) SELECT parse_formatted_bytes(s) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments",
+        },
+        RefuseTestCase {
+            description: "a quoted prefix followed by regex syntax is not literal equality",
+            query: "WITH t AS (SELECT 'a' AS x, '\\Qa\\E.*' AS p) SELECT regexp_full_match(x, p) AS r FROM t",
             expected_reason: "shared nonempty literal pattern",
         },
         RefuseTestCase {

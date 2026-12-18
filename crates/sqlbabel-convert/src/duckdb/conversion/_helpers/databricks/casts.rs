@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::collections::list_set;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     cast_type, column, expression, string_literal, typed_text,
 };
-use crate::duckdb::conversion::_helpers::databricks::formatting::doubles;
+use crate::duckdb::conversion::_helpers::databricks::formatting::{doubles, parsed_size};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
 use crate::duckdb::conversion::_helpers::databricks::json::{json_call, numeric_path};
@@ -29,8 +29,17 @@ pub(super) fn signed_result(
     input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
-    if let Some(cast) = node.get("cast") {
+    let tolerant = node.get("try_cast").is_some();
+    if let Some(cast) = node.get("cast").or_else(|| node.get("try_cast")) {
         let to = &cast["to"];
+        if tolerant
+            && !matches!(
+                to["data_type"].as_str(),
+                Some("uint8" | "uint16" | "uint32" | "uint64")
+            )
+        {
+            return Ok(None);
+        }
         let limit = 10_i128.pow(38) - 1;
         let (low, high) = match to["data_type"].as_str() {
             Some("uint128") => (0, limit),
@@ -58,19 +67,38 @@ pub(super) fn signed_result(
         if ty != DuckdbType::Varchar {
             return Ok(None);
         }
-        if !values.iter().all(|s| {
-            s.parse::<i128>()
-                .is_ok_and(|n| (low..=high).contains(&n) && n.to_string() == *s)
-        }) {
-            return Err(outside(
-                "cast",
-                format!("{SIGNED_INTEGER_RESULT} requires decimal integers in {low}..={high}"),
-            ));
-        }
         let _rule = log.rule(CAST_RULE);
-        log.divergence(SIGNED_INTEGER_RESULT, "node:cast");
+        let number = format!("CAST(`{key}` AS DECIMAL(38,0))");
+        let sql = if tolerant {
+            if !values.iter().all(|s| {
+                matches!(s.as_str(), "-0")
+                    || s.parse::<i128>()
+                        .is_ok_and(|n| n.to_string() == *s && n.unsigned_abs() <= limit as u128)
+                    || s.strip_prefix("-0.").is_some_and(|digits| {
+                        !digits.is_empty() && digits.as_bytes().iter().all(u8::is_ascii_digit)
+                    })
+            }) {
+                return Ok(None);
+            }
+            log.divergence(SIGNED_INTEGER_RESULT, "node:try_cast");
+            format!(
+                "CASE WHEN `{key}` NOT LIKE '-0.%' AND {number} BETWEEN 0 AND {high} THEN {number} END"
+            )
+        } else {
+            if !values.iter().all(|s| {
+                s.parse::<i128>()
+                    .is_ok_and(|n| (low..=high).contains(&n) && n.to_string() == *s)
+            }) {
+                return Err(outside(
+                    "cast",
+                    format!("{SIGNED_INTEGER_RESULT} requires decimal integers in {low}..={high}"),
+                ));
+            }
+            log.divergence(SIGNED_INTEGER_RESULT, "node:cast");
+            number
+        };
         return Ok(Some((
-            format!("CAST(`{key}` AS DECIMAL(38,0))"),
+            sql,
             DuckdbType::Decimal {
                 precision: 38,
                 scale: 0,
@@ -81,6 +109,17 @@ pub(super) fn signed_result(
         return Ok(None);
     };
     let result = match (op.as_str(), args) {
+        ("parse_formatted_bytes", [arg]) if arg.get("column").is_some() => {
+            let (key, ty) = column(&arg["column"], &input.columns)?;
+            let Some((_, values)) = input.text_values.iter().find(|(k, _)| *k == key) else {
+                return Ok(None);
+            };
+            if ty != DuckdbType::Varchar {
+                return Ok(None);
+            }
+            let _rule = log.rule(TEXT_RULE);
+            parsed_size(&key, values).map(|sql| (sql, DuckdbType::Unsigned { bits: 64 }))
+        }
         ("uuid_extract_version", [arg]) if arg.get("column").is_some() => {
             let (key, ty) = column(&arg["column"], &input.columns)?;
             if ty != DuckdbType::Uuid {
@@ -222,6 +261,57 @@ fn radix_integer(name: &str, values: &[String]) -> Option<String> {
     Some(format!("{sql} END"))
 }
 
+/// Render the sign before SQL equality can collapse negative zero into positive zero.
+fn double_text(node: &Value, input: &DatabricksInput) -> Option<String> {
+    let render = |x: f64| {
+        let repr = format!("{x:e}");
+        if repr
+            .split('e')
+            .next()?
+            .bytes()
+            .filter(u8::is_ascii_digit)
+            .count()
+            > f64::DIGITS as usize
+        {
+            return None;
+        }
+        printed_double(x)
+    };
+    if let Some(product) = node.get("mul") {
+        let factor = &product["left"]["neg"]["this"]["literal"];
+        if matches!(factor["literal_type"].as_str(), Some("number"))
+            && matches!(factor["value"].as_str(), Some("1" | "1.0"))
+        {
+            return doubles(&product["right"], input, |x| {
+                x.is_finite().then(|| render(-x))?
+            });
+        }
+        return None;
+    }
+    if let Ok((name, [arg, fallback])) = scalar(&node["function"])
+        && matches!(name.as_str(), "coalesce")
+        && let Some(cast) = fallback.get("cast")
+        && matches!(target_type(&cast["to"]), Ok(DuckdbType::Double))
+        && matches!(
+            cast["this"]["literal"]["literal_type"].as_str(),
+            Some("string")
+        )
+    {
+        let Ok(x) = cast["this"]["literal"]["value"].as_str()?.parse::<f64>() else {
+            return None;
+        };
+        if !x.is_finite() {
+            return None;
+        }
+        return Some(format!(
+            "COALESCE({}, {})",
+            doubles(arg, input, render)?,
+            string_literal(&render(x)?)
+        ));
+    }
+    doubles(node, input, render)
+}
+
 pub(super) fn text_projection(
     cast: &Value,
     tolerant: bool,
@@ -241,6 +331,14 @@ pub(super) fn text_projection(
         let prefix = if tolerant { "TRY_" } else { "" };
         let spelling = cast_type(target, target)?;
         return Ok(Some((format!("{prefix}CAST({sql} AS {spelling})"), target)));
+    }
+    if !tolerant
+        && matches!(target_type(&cast["to"]), Ok(DuckdbType::Varchar))
+        && let Some(sql) = double_text(&cast["this"], input)
+    {
+        understood(cast, "cast", &["this", "to"])?;
+        let _rule = log.rule(CAST_RULE);
+        return Ok(Some((sql, DuckdbType::Varchar)));
     }
     let Some(key) = cast["this"].get("column") else {
         return Ok(None);
@@ -262,24 +360,6 @@ pub(super) fn text_projection(
         }
         Err(_) => return Ok(None),
     };
-    if !tolerant && source == DuckdbType::Double && target == DuckdbType::Varchar {
-        let _rule = log.rule(CAST_RULE);
-        return Ok(doubles(&cast["this"], input, |x| {
-            let repr = format!("{x:e}");
-            if repr
-                .split('e')
-                .next()?
-                .bytes()
-                .filter(u8::is_ascii_digit)
-                .count()
-                > f64::DIGITS as usize
-            {
-                return None;
-            }
-            printed_double(x)
-        })
-        .map(|sql| (sql, target)));
-    }
     if source != DuckdbType::Varchar {
         return Ok(None);
     }
@@ -312,9 +392,18 @@ pub(super) fn text_projection(
                 "DECIMAL(38,0)".to_owned()
             }
             DuckdbType::Decimal { precision, scale }
-                if values
-                    .iter()
-                    .all(|s| invalid_word(s) || decimal_text_value(s, scale).is_some()) =>
+                if values.iter().all(|s| {
+                    invalid_word(s)
+                        || decimal_text_value(s, scale).is_some()
+                        || s.split_once(['e', 'E']).is_some_and(|(digits, exponent)| {
+                            !digits.is_empty()
+                                && digits.as_bytes().iter().all(u8::is_ascii_digit)
+                                && exponent.parse::<u8>().is_ok_and(|power| {
+                                    digits.len() + usize::from(power)
+                                        <= usize::from(precision - scale)
+                                })
+                        })
+                }) =>
             {
                 format!("DECIMAL({precision},{scale})")
             }

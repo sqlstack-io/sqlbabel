@@ -122,12 +122,31 @@ pub(super) fn regex_call(
         let Some((_, values)) = input.text_values.iter().find(|(k, _)| *k == key) else {
             return Err(invalid());
         };
-        if ty != Varchar
-            || values
+        if ty != Varchar {
+            return Err(invalid());
+        }
+        if !values.is_empty()
+            && values
                 .iter()
-                .flat_map(|s| s.split('|'))
-                .any(|part| part.contains(['(', ')', ':']) || common(part).is_none())
+                .all(|s| s.starts_with(r"\Q") && !s.contains(r"\E"))
         {
+            return Ok((format!("({sql} = SUBSTRING(`{key}`, 3))"), Boolean));
+        }
+        if values
+            .iter()
+            .flat_map(|s| s.split('|'))
+            .any(|part| part.contains(['(', ')', ':']) || common(part).is_none())
+        {
+            if let Some(col) = arg.get("column") {
+                let (subject, _) = column(col, &input.columns)?;
+                if input
+                    .text_values
+                    .iter()
+                    .any(|(k, rows)| *k == subject && rows.is_empty())
+                {
+                    return Ok(("CAST(NULL AS BOOLEAN)".to_owned(), Boolean));
+                }
+            }
             return Err(invalid());
         }
         let start = string_literal(r"(?d)\A(?:");

@@ -20,31 +20,32 @@ pub(crate) fn case_comparator<'policy>(
         && policy.divergences.contains_key(SIGNED_INTEGER_RESULT)
         && let Some(constructs) = provenance.divergences.get(SIGNED_INTEGER_RESULT)
     {
-        let (target, sources): (&str, &[&str]) = if constructs.contains("node:cast") {
-            (
-                "DECIMAL(38,0)",
-                &[
-                    "UTINYINT",
-                    "USMALLINT",
-                    "UINTEGER",
-                    "UBIGINT",
-                    "UHUGEINT",
-                    "BIGNUM",
-                ],
-            )
-        } else if constructs.contains("fn:enum_code") {
-            ("SMALLINT", &["UTINYINT"])
-        } else if constructs.contains("fn:uuid_extract_version")
-            || constructs.contains("fn:regr_count")
-        {
-            ("BIGINT", &["UINTEGER"])
-        } else if constructs.contains("fn:md5_number_upper")
-            || constructs.contains("fn:md5_number_lower")
-        {
-            ("DECIMAL(38,0)", &["UBIGINT"])
-        } else {
-            ("BIGINT", &["UBIGINT"])
-        };
+        let (target, sources): (&str, &[&str]) =
+            if constructs.contains("node:cast") || constructs.contains("node:try_cast") {
+                (
+                    "DECIMAL(38,0)",
+                    &[
+                        "UTINYINT",
+                        "USMALLINT",
+                        "UINTEGER",
+                        "UBIGINT",
+                        "UHUGEINT",
+                        "BIGNUM",
+                    ],
+                )
+            } else if constructs.contains("fn:enum_code") {
+                ("SMALLINT", &["UTINYINT"])
+            } else if constructs.contains("fn:uuid_extract_version")
+                || constructs.contains("fn:regr_count")
+            {
+                ("BIGINT", &["UINTEGER"])
+            } else if constructs.contains("fn:md5_number_upper")
+                || constructs.contains("fn:md5_number_lower")
+            {
+                ("DECIMAL(38,0)", &["UBIGINT"])
+            } else {
+                ("BIGINT", &["UBIGINT"])
+            };
         for source in sources {
             comparator.to_mut().type_equality.push(TypeEquality {
                 snowflake: target.to_owned(),
