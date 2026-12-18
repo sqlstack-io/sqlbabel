@@ -234,26 +234,33 @@ pub(crate) fn named_aggregate(
             ))
         }
         (MULTI_COUNT, [_, _, ..]) => {
+            if !distinct
+                && arguments
+                    .iter()
+                    .any(|argument| argument.data_type == SnowflakeType::SemiStructured)
+            {
+                return Err(refuse(
+                    "COUNT of multiple values including a VARIANT".to_owned(),
+                ));
+            }
             let present: Vec<String> = arguments
                 .iter()
                 .map(|argument| format!("{} IS NOT NULL", argument.sql))
                 .collect();
-            let values: Vec<&str> = arguments
-                .iter()
-                .map(|argument| argument.sql.as_str())
-                .collect();
+            let present = present.join(" AND ");
+            let sql = if distinct {
+                let values = arguments
+                    .iter()
+                    .map(|argument| argument.sql.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("count(DISTINCT CASE WHEN {present} THEN ({values}) END){over}")
+            } else {
+                format!("count(CASE WHEN {present} THEN 1 END){over}")
+            };
             let data_type = count(log);
             Ok(Emitted::new(
-                cast(
-                    &format!(
-                        "count(DISTINCT CASE WHEN {} THEN ({}) END){over}",
-                        present.join(" AND "),
-                        values.join(", ")
-                    ),
-                    data_type,
-                    log,
-                )
-                .map_err(refuse)?,
+                cast(&sql, data_type, log).map_err(refuse)?,
                 data_type,
             ))
         }
@@ -547,7 +554,8 @@ fn check_modifiers(name: &str, distinct: bool, windowed: bool) -> Result<(), Ref
     let refuse = |reason| outside_conditions(function_construct(name), reason);
     let distinct_xor = distinct && name == BITXOR_AGG_NAME && !windowed;
     let distinct_object = distinct && name == OBJECT_AGG_NAME && !windowed;
-    if distinct != (name == MULTI_COUNT)
+    if distinct
+        && name != MULTI_COUNT
         && !is_statistic(name)
         && name != ANY_VALUE_NAME
         && !distinct_xor

@@ -361,6 +361,23 @@ fn modulo_of(
             SnowflakeType::Float,
         ));
     }
+    if left.data_type == SnowflakeType::Float && right.data_type == SnowflakeType::Float {
+        use sqlbabel_blocks::raises::main::raised::raised;
+        use sqlbabel_diagnostics::failures::constants::DIVISION_BY_ZERO;
+        use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+        let _float = log.rule(FLOAT_MODULO);
+        let zero = raised(&tagged_message(DIVISION_BY_ZERO, "Division by zero"));
+        let invalid = raised("MOD requires finite FLOAT operands");
+        return Ok(Emitted::new(
+            format!(
+                "list_transform([[{}, {}]], lambda v: CASE WHEN v[1] IS NULL OR v[2] IS NULL THEN NULL \
+                     WHEN v[2] = 0 THEN {zero} WHEN isfinite(v[1]) AND isfinite(v[2]) THEN (v[1] % v[2]) + 0.0 \
+                     ELSE {invalid} END)[1]",
+                left.sql, right.sql
+            ),
+            SnowflakeType::Float,
+        ));
+    }
     if !matches!(
         (left.data_type, right.data_type, result),
         (

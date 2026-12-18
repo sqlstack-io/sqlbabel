@@ -291,6 +291,26 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("0"),
         },
         FirstValueTestCase {
+            description: "a nonzero start preserves the prefix before the selected match",
+            sql: "SELECT REGEXP_REPLACE('aabac', 'a', '-', 2, 2) AS r",
+            expected_outcome: Ok("aab-c"),
+        },
+        FirstValueTestCase {
+            description: "geohash interleaves longitude first at a non-default precision",
+            sql: "SELECT ST_GEOHASH(TO_GEOGRAPHY('POINT(-5.6 42.6)'), 5) AS r",
+            expected_outcome: Ok("ezs42"),
+        },
+        FirstValueTestCase {
+            description: "a FLOAT remainder keeps the sign of the dividend",
+            sql: "SELECT MOD(x, y) AS r FROM (SELECT -5.5::FLOAT AS x, 2::FLOAT AS y) AS t",
+            expected_outcome: Ok("-1.5"),
+        },
+        FirstValueTestCase {
+            description: "multiple COUNT arguments retain duplicates but skip incomplete rows",
+            sql: "SELECT COUNT(x, y) AS n FROM (SELECT 1 AS x, 'a' AS y UNION ALL SELECT 1, 'a' UNION ALL SELECT 2, NULL) AS t",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
             description: "a short UUID is not padded by the text reader",
             sql: "SELECT TO_UUID('01234567-89AB-CDEF-0123-456789ABCDE')::VARCHAR AS u",
             expected_outcome: Ok("01234567-89ab-cdef-0123-456789abcde"),
