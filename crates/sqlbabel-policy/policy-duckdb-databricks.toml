@@ -123,6 +123,13 @@ default = "refuse"
 failure = "value"
 reason = "A direct unsigned or BIGNUM result returns as SMALLINT, BIGINT or DECIMAL(38,0). Conversion requires a proof that the exact integer fits."
 
+[divergences.interval_result]
+constructs = ["node:interval", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "A direct interval returns as YEAR TO MONTH or DAY TO SECOND. The months, days and microseconds must survive separately."
+
 [divergences.math_last_place]
 constructs = ["fn:CBRT", "fn:LOG2", "fn:SIN"]
 replay = "warn"
