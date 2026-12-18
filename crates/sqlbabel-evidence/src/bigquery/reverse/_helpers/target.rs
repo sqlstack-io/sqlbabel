@@ -4,6 +4,7 @@ use crate::bigquery::profile::models::BigqueryEvidence;
 use crate::bigquery::reverse::constants::REVERSE_KEY_FORMAT;
 use crate::bigquery::reverse::main::_recorded_script::recorded_script;
 use crate::cases::models::LoadedCase;
+use crate::results::models::RecordedFailure;
 use crate::reverse::types::ReverseTarget;
 use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::models::Verdict;
@@ -21,6 +22,11 @@ impl ReverseTarget for BigqueryEvidence {
 
     fn script(&self, setup: &[String], sql: String) -> Option<String> {
         Some(recorded_script(setup, &sql))
+    }
+
+    fn missing_first_element(&self, recorded: &RecordedFailure) -> bool {
+        recorded.sqlstate.as_deref() == Some("invalidQuery")
+            && recorded.message.as_deref() == Some("Array index 0 is out of bounds (overflow)")
     }
 
     /// Where BigQuery raised and DuckDB returned rows: a divergence the conversion relied on whose error BigQuery raised, or a failure. The conversion's own `ERROR(...)` guard raising fails unless the case expects the divergence that guard declares.

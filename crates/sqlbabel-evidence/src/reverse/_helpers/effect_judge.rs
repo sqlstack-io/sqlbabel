@@ -10,7 +10,7 @@ use sqlbabel_diagnostics::failures::main::engine_failure::engine_failure;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::Policy;
 
-use crate::cases::models::{CaseRole, EffectParts, LoadedCase, StateProbe};
+use crate::cases::models::{CaseRole, CatalogueKind, EffectParts, LoadedCase, StateProbe};
 use crate::replay::main::replay_effect::replay_effect;
 use crate::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::results::main::load_receipt::load_receipt;
@@ -257,19 +257,31 @@ pub(crate) fn reverse_effect_judge(
     judged(Verdict::Passed, checked, unproven)
 }
 
-/// Each probe as the DuckDB query reading it: a table's rows, which both engines hold unordered, so they compare as a multiset; `None` when a probe reads catalogue facts.
+fn source_probe(probe: &StateProbe) -> Option<String> {
+    let table = probe.table.as_deref()?;
+    match probe.catalogue {
+        None => Some(format!("SELECT * FROM {table}")),
+        Some(CatalogueKind::Comments)
+            if table
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_') =>
+        {
+            let filter = format!(
+                "database_name = current_database() AND schema_name = current_schema() AND lower(table_name) = '{}'",
+                table.to_ascii_lowercase()
+            );
+            Some(format!(
+                "SELECT '' AS field_name, comment AS remark FROM duckdb_tables() WHERE {filter} UNION ALL SELECT column_name, comment FROM duckdb_columns() WHERE {filter}"
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// Read table rows or the full set of table and column comments as a multiset.
 fn source_probes(case: &LoadedCase) -> Option<Vec<String>> {
     let effect = case.effect.as_ref()?;
-    effect
-        .state
-        .iter()
-        .map(
-            |probe: &StateProbe| match (probe.catalogue, probe.table.as_deref()) {
-                (None, Some(table)) => Some(format!("SELECT * FROM {table}")),
-                _ => None,
-            },
-        )
-        .collect()
+    effect.state.iter().map(source_probe).collect()
 }
 
 /// Why `loaded` is not a fresh receipt of the conversion whose recorded states show what the case declares, if it is not.

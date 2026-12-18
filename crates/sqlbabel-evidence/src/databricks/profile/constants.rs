@@ -509,3 +509,6 @@ pub const PATH_ELEMENTS: &[&str] = &[
 pub const HIVE_UDF_PREFIX: &str = "org.apache.hadoop.hive.ql.udf.";
 /// The column mask operations an `ALTER TABLE ... SetProperty` action may run on a case table, its mask a function the case creates.
 pub const MASK_PROPERTIES: &[&str] = &["COLUMN SET MASK", "COLUMN DROP MASK"];
+/// The corresponding strict Databricks seed access, restricted to index zero on an empty array.
+pub(crate) const EMPTY_SEED: &str =
+    "[INVALID_ARRAY_INDEX] The index 0 is out of bounds. The array has 0 elements.";

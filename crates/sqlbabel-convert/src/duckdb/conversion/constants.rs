@@ -69,10 +69,14 @@ pub const MAX_ARRAY_SIZE: u64 = 100_000;
 pub const GENERATE_ARRAY_LIMIT: i128 = 1_048_576;
 /// DuckDB's DConstants::MAX_VECTOR_SIZE, checked when reserving a list's child vector.
 pub const MAX_VECTOR_SIZE: i128 = 1 << 37;
+/// The aggregate whose uniform frequencies admit a cardinality lookup.
+pub const ENTROPY: &str = "entropy";
+/// Bound the number of scores emitted in the uniform entropy lookup.
+pub const ENTROPY_KEY_LIMIT: u32 = 32;
 /// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.
 pub const LAMBDA_RULE: &str = "duckdb.lambda";
-/// Why `list_reduce` refuses.
-pub const LIST_REDUCE_REASON: &str = "BigQuery has no fold over an array, so no rule applies a lambda to each element and the result so far";
+/// The subset for which an ordered reduction preserves each intermediate result.
+pub const LIST_REDUCE_REASON: &str = "list_reduce requires addition of the two lambda parameters over an INTEGER or DOUBLE list column with an optional INTEGER literal seed";
 /// Why `list_distinct` and `list_intersect` refuse: DuckDB's docs leave their order to its hash.
 pub const LIST_HASH_ORDER_REASON: &str = "DuckDB's documentation leaves the order of the elements open (\"Does not preserve the original order\"), so no rule writes the order DuckDB returns; within list_sort, length, list_unique or a containment test it converts";
 /// DuckDB's error where `list_select` or `list_where` reads a NULL in its second list, which the converted SQL raises too.
@@ -759,6 +763,8 @@ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
     ("sqlbabel_jaro_winkler_similarity", JARO_WINKLER_HELPER),
     ("sqlbabel_nextafter", NEXTAFTER_HELPER),
     ("sqlbabel_statistic", STATISTIC_HELPER),
+    ("sqlbabel_list_statistic", LIST_STATISTIC_HELPER),
+    ("sqlbabel_reduce_add", REDUCE_ADD_HELPER),
     ("sqlbabel_entropy", ENTROPY_HELPER),
     ("sqlbabel_mode", MODE_HELPER),
     (GAMMA_NAME, GAMMA_HELPER),
@@ -781,6 +787,59 @@ for (const x of xs) {
 if (winner === null) throw new Error('mode_ties: several values tie for most frequent');
 return winner;
 """"#;
+/// Two INTEGERs add exactly as doubles. Check the narrower range before the next step.
+const REDUCE_ADD_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_reduce_add(xs ARRAY<FLOAT64>, seed FLOAT64, integral BOOL) RETURNS FLOAT64 LANGUAGE js AS r"""
+let total = seed;
+for (const x of xs) {
+  if (total === null || x === null) return null;
+  total += x;
+  if (integral && (total < -2147483648 || total > 2147483647)) throw new Error('Out of Range Error: Overflow in addition of INT32');
+}
+return total;
+""""#;
+/// Update in list order, keeping variance and higher moments separate because they round differently.
+const LIST_STATISTIC_HELPER: &str = concat!(
+    r#"CREATE TEMP FUNCTION sqlbabel_list_statistic(xs ARRAY<FLOAT64>, op STRING) RETURNS FLOAT64 LANGUAGE js AS r"""
+"#,
+    include_str!("math/fma.js"),
+    r#"if (!xs || !xs.length) return null;
+if (op === 'product') return xs.reduce((a, x) => a * x, 1);
+const higher = op === 'skewness' || op === 'kurtosis' || op === 'kurtosis_pop';
+if (higher && xs.length < (op === 'skewness' ? 3 : op === 'kurtosis' ? 4 : 2)) return null;
+let n = 0, mean = 0, m2 = 0, m3 = 0, m4 = 0;
+for (const x of xs) {
+  const delta = x - mean, step = delta / (n + 1);
+  mean += step;
+  if (higher) {
+    const term = delta * step * n, square = step * step;
+    if (op !== 'skewness') m4 += fma(-4 * step, m3, fma(term * square, n * n - n + 1, 6 * square * m2));
+    m3 += fma(term * step, n - 1, -3 * step * m2);
+    m2 += term;
+  } else {
+    m2 += delta * (x - mean);
+  }
+  n++;
+}
+if (higher) {
+  if (m2 <= 0) return null;
+  if (op === 'skewness') {
+    const skew = Math.sqrt(n * (n - 1)) / (n - 2) * (Math.sqrt(n) * (m3 / m2) / Math.sqrt(m2));
+    if (!Number.isFinite(skew)) throw new Error('Skewness is out of range!');
+    return skew;
+  }
+  const ratio = n * (m4 / m2) / m2;
+  const kurt = op === 'kurtosis_pop' ? ratio - 3 : (n - 1) * fma(n + 1, ratio, -3 * (n - 1)) / ((n - 2) * (n - 3));
+  if (!Number.isFinite(kurt)) throw new Error('Kurtosis is out of range!');
+  return kurt;
+}
+const divisor = op.endsWith('_samp') ? n - 1 : n;
+if (!divisor) return null;
+if (n === 1 && op !== 'sem') return 0;
+const variance = m2 / divisor;
+if (op === 'sem') return Math.sqrt(variance) / Math.sqrt(n);
+return op.startsWith('var_') ? variance : Math.sqrt(variance);
+""""#
+);
 /// Center before taking powers so a large common offset does not dominate the moments.
 const STATISTIC_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_statistic(xs ARRAY<FLOAT64>, op STRING, q FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
 if (!xs || !xs.length) return null;
@@ -1102,7 +1161,8 @@ function jaro(P, T, cutoff) {
 return jaro(utf8(x), utf8(y), cutoff);
 """"#;
 /// DuckDB's jaro_winkler_similarity: the Jaro similarity boosted by a common prefix of up to four bytes, weighted 0.1. DuckDB's build computes the boost as one fused multiply-add, which `fma` rounds exactly.
-const JARO_WINKLER_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_jaro_winkler_similarity(x STRING, y STRING, cutoff FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
+const JARO_WINKLER_HELPER: &str = concat!(
+    r#"CREATE TEMP FUNCTION sqlbabel_jaro_winkler_similarity(x STRING, y STRING, cutoff FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
 if (x === null || y === null || cutoff === null) return null;
 function utf8(text) {
   const bytes = [];
@@ -1157,35 +1217,9 @@ function jaro(P, T, cutoff) {
   const similarity = (common / pLength + common / tLength + (common - transpositions) / common) / 3;
   return similarity >= cutoff ? similarity : 0;
 }
-function fma(a, b, c) {
-  if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c)) return a * b + c;
-  const view = new DataView(new ArrayBuffer(8));
-  const parts = (v) => {
-    view.setFloat64(0, v);
-    const bits = view.getBigUint64(0);
-    const exponent = Number((bits >> 52n) & 2047n);
-    let mantissa = bits & ((1n << 52n) - 1n);
-    if (exponent) mantissa |= 1n << 52n;
-    return [bits >> 63n ? -mantissa : mantissa, exponent ? exponent - 1075 : -1074];
-  };
-  const [ma, ea] = parts(a), [mb, eb] = parts(b), [mc, ec] = parts(c);
-  const low = Math.min(ea + eb, ec);
-  let n = ((ma * mb) << BigInt(ea + eb - low)) + (mc << BigInt(ec - low));
-  if (n === 0n) return a * b + c;
-  const negative = n < 0n;
-  if (negative) n = -n;
-  const shift = Math.max(n.toString(2).length - 53, -1074 - low);
-  let q = n, exponent = low;
-  if (shift > 0) {
-    q = n >> BigInt(shift);
-    const rest = n - (q << BigInt(shift)), half = 1n << BigInt(shift - 1);
-    if (rest > half || (rest === half && (q & 1n))) q += 1n;
-    exponent += shift;
-  }
-  const value = Number(q) * 2 ** exponent;
-  return negative ? -value : value;
-}
-const P = utf8(x), T = utf8(y);
+"#,
+    include_str!("math/fma.js"),
+    r#"const P = utf8(x), T = utf8(y);
 let prefix = 0;
 while (prefix < Math.min(P.length, T.length, 4) && P[prefix] === T[prefix]) prefix++;
 let jaroCutoff = cutoff;
@@ -1196,7 +1230,8 @@ if (jaroCutoff > 0.7) {
 let similarity = jaro(P, T, jaroCutoff);
 if (similarity > 0.7) similarity = fma(prefix * 0.1, 1 - similarity, similarity);
 return similarity >= cutoff ? similarity : 0;
-""""#;
+""""#
+);
 /// C's nextafter, as DuckDB computes it over DOUBLE: the next double from `x` toward `y`.
 const NEXTAFTER_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_nextafter(x FLOAT64, y FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
 if (x === null || y === null) return null;
