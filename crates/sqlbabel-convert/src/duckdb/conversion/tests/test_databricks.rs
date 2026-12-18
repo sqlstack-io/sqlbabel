@@ -5,7 +5,7 @@ use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databric
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase,
-    ObservedWriteTestCase, RefuseTestCase, SignedResultTestCase,
+    ObservedWriteTestCase, RefuseTestCase, ReliedTestCase, SignedResultTestCase,
 };
 
 #[test]
@@ -1224,6 +1224,43 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 }
 
 #[test]
+fn given_direct_aggregates_when_projected_then_require_the_named_opt_in() {
+    let test_cases = [
+        ReliedTestCase {
+            description: "a signed regression count skips rows missing either member",
+            query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) AS r FROM t",
+            expected_sql: "COUNT(`y`, `x`)",
+            expected_divergences: &["signed_integer_result"],
+        },
+        ReliedTestCase {
+            description: "the frequency sketch returns only non-null items and no counts",
+            query: "WITH t AS (SELECT 1 AS x) SELECT approx_top_k(x,2) AS r FROM t",
+            expected_sql: "IF(COUNT(`x`) = 0, NULL, TRANSFORM(APPROX_TOP_K(`x`, 2) FILTER (WHERE `x` IS NOT NULL), entry -> entry.item))",
+            expected_divergences: &["approximate_result"],
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks(test_case.query).expect(test_case.description);
+        assert!(
+            result.sql.contains(test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            result
+                .provenance
+                .divergences
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            test_case.expected_divergences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
@@ -1407,9 +1444,14 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "ordered reduction",
         },
         RefuseTestCase {
-            description: "regression counts return unsigned integers rather than BIGINT",
-            query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) AS r FROM t",
+            description: "a signed regression count cannot change the type of downstream arithmetic",
+            query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) + 1 AS r FROM t",
             expected_reason: "no Databricks rule for these arguments to regr_count",
+        },
+        RefuseTestCase {
+            description: "the frequency sketch needs a positive size",
+            query: "WITH t AS (SELECT 1 AS x) SELECT approx_top_k(x,0) AS r FROM t",
+            expected_reason: "expected a top-k size",
         },
         RefuseTestCase {
             description: "a reservoir smaller than the group can sample different rows",

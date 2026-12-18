@@ -5,7 +5,9 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_policy::policy::constants::{APPROXIMATE_RESULT, UNORDERED_PICK};
+use sqlbabel_policy::policy::constants::{
+    APPROXIMATE_RESULT, SIGNED_INTEGER_RESULT, UNORDERED_PICK,
+};
 
 use crate::duckdb::conversion::_helpers::databricks::bits::bit_projection;
 use crate::duckdb::conversion::_helpers::databricks::casts::text_projection;
@@ -38,6 +40,26 @@ pub(super) fn direct_aggregate(
     let Ok((op, [arg, rest @ ..])) = scalar(&node["function"]) else {
         return Ok(None);
     };
+    if matches!(op.as_str(), "regr_count")
+        && input.generated.is_none()
+        && let [other] = rest
+    {
+        let (y, left) = column(&arg["column"], &input.columns)?;
+        let (x, right) = column(&other["column"], &input.columns)?;
+        if ![left, right]
+            .iter()
+            .all(|ty| matches!(ty, DuckdbType::Double | DuckdbType::Signed { .. }))
+            || !input
+                .numeric_values
+                .iter()
+                .any(|(key, rows)| *key == y && rows.len() <= u32::MAX as usize)
+        {
+            return Ok(None);
+        }
+        let _rule = log.rule(AGGREGATE_RULE);
+        log.divergence(SIGNED_INTEGER_RESULT, "fn:regr_count");
+        return Ok(Some((format!("COUNT(`{y}`, `{x}`)"), DuckdbType::BIGINT)));
+    }
     let pick = match (op.as_str(), rest) {
         ("first" | "arbitrary", []) => Some(("FIRST", false)),
         ("last", []) => Some(("LAST", false)),
@@ -58,7 +80,7 @@ pub(super) fn direct_aggregate(
     }
     if !matches!(
         op.as_str(),
-        "approx_count_distinct" | "list_approx_count_distinct" | "approx_quantile"
+        "approx_count_distinct" | "list_approx_count_distinct" | "approx_quantile" | "approx_top_k"
     ) {
         return Ok(None);
     }
@@ -70,6 +92,24 @@ pub(super) fn direct_aggregate(
         )
     };
     let result = match (op.as_str(), rest) {
+        ("approx_top_k", [k]) if ty == DuckdbType::INTEGER => {
+            let literal = understood(&k["literal"], "literal", &["literal_type", "value"])?;
+            let raw = field(literal, "value").as_str().ok_or_else(invalid)?;
+            if !matches!(field(literal, "literal_type").as_str(), Some("number"))
+                || !raw.parse::<u32>().is_ok_and(|n| (1..=10_000).contains(&n))
+            {
+                return Err(outside(
+                    "aggregate",
+                    "expected a top-k size from 1 to 10000".to_owned(),
+                ));
+            }
+            (
+                format!(
+                    "IF(COUNT(`{key}`) = 0, NULL, TRANSFORM(APPROX_TOP_K(`{key}`, {raw}) FILTER (WHERE `{key}` IS NOT NULL), entry -> entry.item))"
+                ),
+                DuckdbType::list_of(ty),
+            )
+        }
         ("approx_count_distinct", []) if matches!(ty, DuckdbType::Signed { .. }) => (
             format!("APPROX_COUNT_DISTINCT(`{key}`)"),
             DuckdbType::BIGINT,
