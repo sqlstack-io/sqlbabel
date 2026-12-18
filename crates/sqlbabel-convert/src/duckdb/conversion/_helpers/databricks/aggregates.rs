@@ -5,9 +5,13 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::{
+    APPROXIMATE_RESULT, SIGNED_INTEGER_RESULT, UNORDERED_PICK,
+};
 
 use crate::duckdb::conversion::_helpers::databricks::bits::bit_projection;
 use crate::duckdb::conversion::_helpers::databricks::casts::text_projection;
+use crate::duckdb::conversion::_helpers::databricks::collections::zipped;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name as identifier,
 };
@@ -17,6 +21,7 @@ use crate::duckdb::conversion::_helpers::databricks::grouped::{
     exact_integer_sum, filtered_sum, group_median, ordered_list, reduction, within_group,
 };
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
+use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
@@ -26,6 +31,117 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{AGGREGATE_RULE, WINDOW_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+
+/// Keep estimates and unordered choices out of downstream expressions.
+pub(super) fn direct_aggregate(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Ok((op, [arg, rest @ ..])) = scalar(&node["function"]) else {
+        return Ok(None);
+    };
+    if matches!(op.as_str(), "regr_count")
+        && input.generated.is_none()
+        && let [other] = rest
+    {
+        let (y, left) = column(&arg["column"], &input.columns)?;
+        let (x, right) = column(&other["column"], &input.columns)?;
+        if ![left, right]
+            .iter()
+            .all(|ty| matches!(ty, DuckdbType::Double | DuckdbType::Signed { .. }))
+            || !input
+                .numeric_values
+                .iter()
+                .any(|(key, rows)| *key == y && rows.len() <= u32::MAX as usize)
+        {
+            return Ok(None);
+        }
+        let _rule = log.rule(AGGREGATE_RULE);
+        log.divergence(SIGNED_INTEGER_RESULT, "fn:regr_count");
+        return Ok(Some((format!("COUNT(`{y}`, `{x}`)"), DuckdbType::BIGINT)));
+    }
+    let pick = match (op.as_str(), rest) {
+        ("first" | "arbitrary", []) => Some(("FIRST", false)),
+        ("last", []) => Some(("LAST", false)),
+        ("any_value", []) => Some(("FIRST", true)),
+        _ => None,
+    };
+    if let Some((function, skip_null)) = pick {
+        let (key, ty) = column(&arg["column"], &input.columns)?;
+        if !matches!(
+            ty,
+            DuckdbType::Signed { .. } | DuckdbType::Varchar | DuckdbType::Boolean
+        ) {
+            return Ok(None);
+        }
+        let _rule = log.rule(AGGREGATE_RULE);
+        log.divergence(UNORDERED_PICK, &format!("fn:{op}"));
+        return Ok(Some((format!("{function}(`{key}`, {skip_null})"), ty)));
+    }
+    if !matches!(
+        op.as_str(),
+        "approx_count_distinct" | "list_approx_count_distinct" | "approx_quantile" | "approx_top_k"
+    ) {
+        return Ok(None);
+    }
+    let (key, ty) = column(&arg["column"], &input.columns)?;
+    let invalid = || {
+        outside(
+            "aggregate",
+            format!("{op} requires integer inputs and a constant percentile for quantiles"),
+        )
+    };
+    let result = match (op.as_str(), rest) {
+        ("approx_top_k", [k]) if ty == DuckdbType::INTEGER => {
+            let literal = understood(&k["literal"], "literal", &["literal_type", "value"])?;
+            let raw = field(literal, "value").as_str().ok_or_else(invalid)?;
+            if !matches!(field(literal, "literal_type").as_str(), Some("number"))
+                || !raw.parse::<u32>().is_ok_and(|n| (1..=10_000).contains(&n))
+            {
+                return Err(outside(
+                    "aggregate",
+                    "expected a top-k size from 1 to 10000".to_owned(),
+                ));
+            }
+            (
+                format!(
+                    "IF(COUNT(`{key}`) = 0, NULL, TRANSFORM(APPROX_TOP_K(`{key}`, {raw}) FILTER (WHERE `{key}` IS NOT NULL), entry -> entry.item))"
+                ),
+                DuckdbType::list_of(ty),
+            )
+        }
+        ("approx_count_distinct", []) if matches!(ty, DuckdbType::Signed { .. }) => (
+            format!("APPROX_COUNT_DISTINCT(`{key}`)"),
+            DuckdbType::BIGINT,
+        ),
+        ("list_approx_count_distinct", [])
+            if matches!(element_type(ty)?, DuckdbType::Signed { .. }) =>
+        {
+            (
+                format!("CAST(ARRAY_SIZE(ARRAY_DISTINCT(ARRAY_COMPACT(`{key}`))) AS BIGINT)"),
+                DuckdbType::BIGINT,
+            )
+        }
+        ("approx_quantile", [q]) if ty == DuckdbType::INTEGER => {
+            let literal = understood(&q["literal"], "literal", &["literal_type", "value"])?;
+            let raw = field(literal, "value").as_str().ok_or_else(invalid)?;
+            if !matches!(field(literal, "literal_type").as_str(), Some("number"))
+                || !raw.parse::<f64>().is_ok_and(|q| (0.0..=1.0).contains(&q))
+            {
+                return Err(invalid());
+            }
+            (
+                format!("PERCENTILE_APPROX(`{key}`, CAST('{raw}' AS DOUBLE))"),
+                ty,
+            )
+        }
+        _ => return Err(invalid()),
+    };
+    let _rule = log.rule(AGGREGATE_RULE);
+    log.divergence(APPROXIMATE_RESULT, &format!("fn:{op}"));
+    Ok(Some(result))
+}
 
 fn distinct(node: &Value, index: usize) -> bool {
     let mut seen: BTreeSet<i64> = BTreeSet::new();
@@ -191,10 +307,21 @@ pub(super) fn projection(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{Boolean, Double, Interval, Signed};
+    if let Ok((name, args)) = scalar(&node["function"])
+        && matches!(name.as_str(), "list_zip")
+    {
+        return zipped(args, input, log);
+    }
     if let Some(result) = bit_projection(node, input, log)? {
         return Ok(result);
     }
     if let Some(result) = enum_projection(node, input, log)? {
+        if matches!(result.1, DuckdbType::Unsigned { .. }) {
+            return Err(outside(
+                "enum_code",
+                "Databricks has no UTINYINT; project the code as SMALLINT".to_owned(),
+            ));
+        }
         return Ok(result);
     }
     let signed = matches!(node["cast"]["to"]["data_type"].as_str(), Some("big_int"));

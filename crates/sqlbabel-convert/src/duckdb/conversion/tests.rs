@@ -9,6 +9,9 @@ mod test_convert;
 #[cfg(feature = "databricks")]
 #[path = "tests/test_databricks.rs"]
 mod test_databricks;
+#[cfg(feature = "databricks")]
+#[path = "tests/test_databricks_opt_ins.rs"]
+mod test_databricks_opt_ins;
 #[path = "tests/test_effects.rs"]
 mod test_effects;
 #[path = "tests/test_lists.rs"]

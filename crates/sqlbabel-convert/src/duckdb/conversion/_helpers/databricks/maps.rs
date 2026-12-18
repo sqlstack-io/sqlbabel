@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::tree::{list, outside, understood};
 use crate::duckdb::conversion::constants::LIST_RULE;
-use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType, Element};
 
 fn invalid() -> Refusal {
     outside(
@@ -330,7 +330,22 @@ fn ordered_projection(
             DuckdbType::list_of(DuckdbType::Varchar),
         ),
         ("map_entries", []) => {
-            return Err(outside("map_entries", "the named entry list has no verified equivalent struct array type; project a key or value".to_owned()));
+            let rows = pairs
+                .iter()
+                .map(|(key, value)| {
+                    format!(
+                        "NAMED_STRUCT('key', {}, 'value', {value})",
+                        string_literal(key)
+                    )
+                })
+                .collect::<Vec<_>>();
+            (
+                format!("ARRAY({})", rows.join(", ")),
+                DuckdbType::Pairs(
+                    Element::of(DuckdbType::Varchar).ok_or_else(invalid)?,
+                    Element::of(int).ok_or_else(invalid)?,
+                ),
+            )
         }
         ("map_values", []) => (format!("ARRAY({})", vals()), DuckdbType::list_of(int)),
         ("cardinality", []) => (

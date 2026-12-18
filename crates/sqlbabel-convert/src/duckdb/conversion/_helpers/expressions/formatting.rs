@@ -34,7 +34,7 @@ pub(crate) const BAR_WIDTH: f64 = 80.0;
 /// The widest bar DuckDB draws.
 pub(crate) const BAR_MAX_WIDTH: f64 = 1000.0;
 /// The units `parse_formatted_bytes` reads, lowercased, and the bytes each stands for.
-const BYTE_UNITS: &[(&[&str], u64)] = &[
+pub(crate) const BYTE_UNITS: &[(&[&str], u64)] = &[
     (&["b", "byte", "bytes"], 1),
     (&["k", "kb", "kilobyte", "kilobytes"], 1_000),
     (&["m", "mb", "megabyte", "megabytes"], 1_000_000),

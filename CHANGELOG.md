@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.111.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.110.0...v0.111.0) (2026-12-18)
+
+
+### Features
+
+* **databricks:** preserve integer values by opt-in and isolate staged CSV imports ([#834](https://github.com/sqlstack-io/sqlbabel/issues/834)) ([e1e9d9a](https://github.com/sqlstack-io/sqlbabel/commit/e1e9d9afba171440a659383bc619f08f04c731bb))
+* **snowflake:** preserve decimal precision in numeric readers and interpolation ([#841](https://github.com/sqlstack-io/sqlbabel/issues/841)) ([301f9c3](https://github.com/sqlstack-io/sqlbabel/commit/301f9c3ecdcffe07f455d7ce022ee5c838cda427))
+* **snowflake:** track local table and view lifecycles in integer scripts ([#842](https://github.com/sqlstack-io/sqlbabel/issues/842)) ([bdb40df](https://github.com/sqlstack-io/sqlbabel/commit/bdb40dfc815763c500bd2109e53967ad454aac7f))
+
+
+### Bug Fixes
+
+* **databricks:** label receipts with the observed release and reject mixed comparisons ([#844](https://github.com/sqlstack-io/sqlbabel/issues/844)) ([76f080e](https://github.com/sqlstack-io/sqlbabel/commit/76f080e201cae5c6c67c1eda0ccd8b80874ae33d))
+* **snowflake:** load local table clone and swap effect cases ([#845](https://github.com/sqlstack-io/sqlbabel/issues/845)) ([e75d72b](https://github.com/sqlstack-io/sqlbabel/commit/e75d72bbf7e3bec7d8208af3812dc91402efe1b8))
+
 ## [0.110.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.109.0...v0.110.0) (2026-12-18)
 
 

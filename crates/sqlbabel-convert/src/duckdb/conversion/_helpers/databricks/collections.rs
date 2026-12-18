@@ -4,16 +4,199 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, expression};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, column, expression};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, list_call};
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, outside, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::{LIST_RULE, MAX_ARRAY_SIZE};
+use crate::duckdb::conversion::constants::{DOUBLE_ZERO, LIST_RULE, MAX_ARRAY_SIZE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType, Element};
 
 type Scalar = (String, DuckdbType);
+
+fn literal_list(row: &Value, index: usize) -> Option<Option<&[Value]>> {
+    let cell = &row["select"]["expressions"][index]["alias"]["this"];
+    let value = cell.get("cast").map_or(cell, |cast| &cast["this"]);
+    if value.get("null").is_some() {
+        return Some(None);
+    }
+    Some(Some(value["array"]["expressions"].as_array()?))
+}
+
+/// Only compare literal keys whose spelling preserves equality after the list cast.
+fn keys(items: &[Value], ty: DuckdbType) -> Option<std::collections::BTreeSet<String>> {
+    let mut distinct: std::collections::BTreeSet<String> = Default::default();
+    for item in items {
+        if item.get("null").is_some() {
+            continue;
+        }
+        let value = item.get("neg").map_or(item, |n| &n["this"]);
+        let text = value["literal"]["value"].as_str()?;
+        let key = match (ty, value["literal"]["literal_type"].as_str()) {
+            (DuckdbType::Varchar, Some("string")) => text.to_owned(),
+            (DuckdbType::Signed { .. }, Some("number"))
+                if text.bytes().all(|b| b.is_ascii_digit()) =>
+            {
+                text.trim_start_matches('0').to_owned()
+            }
+            (DuckdbType::Double, Some("number"))
+                if text.len() <= f64::DIGITS as usize && !text.contains(['e', 'E']) =>
+            {
+                let Ok(n) = text.parse::<f64>() else {
+                    return None;
+                };
+                if n == DOUBLE_ZERO && item.get("neg").is_some() {
+                    return None;
+                }
+                n.to_string()
+            }
+            _ => return None,
+        };
+        distinct.insert(if item.get("neg").is_some() && !key.is_empty() {
+            format!("-{key}")
+        } else {
+            key
+        });
+    }
+    Some(distinct)
+}
+
+/// Check every UNION ALL arm. A set with at most one member exposes no traversal order.
+pub(super) fn bounded_collection(
+    node: &Value,
+    with: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<Scalar>, Refusal> {
+    let Some([cte]) = with["ctes"].as_array().map(Vec::as_slice) else {
+        return Ok(None);
+    };
+    if input.generated.is_some()
+        || input.relation.is_none()
+        || with["recursive"].as_bool().unwrap_or_default()
+    {
+        return Ok(None);
+    }
+    let (left, right, width) = if let Some(cast) = node.get("cast")
+        && let Ok(DuckdbType::Array { element, size }) = target_type(&cast["to"])
+    {
+        understood(cast, "cast", &["this", "to"])?;
+        (&cast["this"], None, Some((element, size)))
+    } else if let Ok((op, args)) = scalar(&node["function"]) {
+        match (op.as_str(), args) {
+            ("list_distinct" | "array_distinct", [a]) => (a, None, None),
+            ("list_intersect" | "array_intersect", [a, b]) => (a, Some(b), None),
+            _ => return Ok(None),
+        }
+    } else {
+        return Ok(None);
+    };
+    let index = |arg: &Value| {
+        let Ok((key, DuckdbType::List(element))) = column(&arg["column"], &input.columns) else {
+            return None;
+        };
+        Some((input.columns.iter().position(|(k, _)| *k == key)?, element))
+    };
+    let Some((i, element)) = index(left) else {
+        return Ok(None);
+    };
+    let other = if let Some(arg) = right {
+        let Some((j, ty)) = index(arg) else {
+            return Ok(None);
+        };
+        if ty != element {
+            return Ok(None);
+        }
+        Some(j)
+    } else {
+        None
+    };
+    let mut rows = vec![&cte["this"]];
+    while let Some(row) = rows.pop() {
+        if let Some(union) = row.get("union") {
+            rows.extend([&union["left"], &union["right"]]);
+            continue;
+        }
+        let Some(items) = literal_list(row, i) else {
+            return Ok(None);
+        };
+        let Some(items) = items else {
+            continue;
+        };
+        if let Some((_, size)) = width {
+            if items.len() != size as usize {
+                return Ok(None);
+            }
+            continue;
+        }
+        let Some(mut set) = keys(items, element.get()) else {
+            return Ok(None);
+        };
+        if let Some(j) = other {
+            let Some(rhs) = literal_list(row, j) else {
+                return Ok(None);
+            };
+            let Some(keys) = keys(rhs.unwrap_or_default(), element.get()) else {
+                return Ok(None);
+            };
+            set.retain(|v| keys.contains(v));
+        }
+        if set.len() > 1 {
+            return Ok(None);
+        }
+    }
+    if let Some((target, size)) = width {
+        if target != element {
+            return Ok(None);
+        }
+        let _rule = log.rule(LIST_RULE);
+        let (sql, _) = expression(left, input, log)?;
+        return Ok(Some((sql, DuckdbType::Array { element, size })));
+    }
+    list_set("list", (left, right), input, log).map(Some)
+}
+
+/// A missing list contributes no elements, but a missing element keeps its position.
+pub(super) fn zipped(
+    args: &[Value],
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Scalar, Refusal> {
+    let _rule = log.rule(LIST_RULE);
+    let invalid = || {
+        refused_function(
+            "list_zip",
+            "expected two lists and an optional literal truncation flag".to_owned(),
+        )
+    };
+    let [left, right, rest @ ..] = args else {
+        return Err(invalid());
+    };
+    let truncate = match rest {
+        [] => false,
+        [flag] => flag["boolean"]["value"].as_bool().ok_or_else(invalid)?,
+        _ => return Err(invalid()),
+    };
+    let array = |node: &Value| {
+        let (sql, ty) = expression(node, input, log)?;
+        let DuckdbType::List(element) = ty else {
+            return Err(invalid());
+        };
+        element_type(ty)?;
+        Ok((format!("COALESCE({sql}, ARRAY())"), element))
+    };
+    let (a, first) = array(left)?;
+    let (b, second) = array(right)?;
+    let pairs = format!("ZIP_WITH({a}, {b}, (x, y) -> NAMED_STRUCT('element1', x, 'element2', y))");
+    let sql = if truncate {
+        format!("SLICE({pairs}, 1, LEAST(ARRAY_SIZE({a}), ARRAY_SIZE({b})))")
+    } else {
+        pairs
+    };
+    Ok((sql, DuckdbType::Pairs(first, second)))
+}
 
 /// DuckDB's hash-table traversal order is visible unless the consumer sorts or counts the set.
 pub(super) fn set_consumer(
@@ -33,6 +216,23 @@ pub(super) fn set_consumer(
         ("list_intersect" | "array_intersect", [items, other]) => (items, Some(other)),
         _ => return Ok(None),
     };
+    let (set, ty) = list_set(outer, (left, right), input, log)?;
+    Ok(Some(if count {
+        (
+            format!("CAST(ARRAY_SIZE({set}) AS BIGINT)"),
+            DuckdbType::BIGINT,
+        )
+    } else {
+        (sorted(outer, &set, &[])?, ty)
+    }))
+}
+
+pub(super) fn list_set(
+    outer: &str,
+    (left, right): (&Value, Option<&Value>),
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Scalar, Refusal> {
     let _rule = log.rule(LIST_RULE);
     let (sql, ty) = expression(left, input, log)?;
     if !matches!(ty, DuckdbType::List(_)) {
@@ -54,14 +254,7 @@ pub(super) fn set_consumer(
     } else {
         format!("ARRAY_DISTINCT(ARRAY_COMPACT({sql}))")
     };
-    Ok(Some(if count {
-        (
-            format!("CAST(ARRAY_SIZE({set}) AS BIGINT)"),
-            DuckdbType::BIGINT,
-        )
-    } else {
-        (sorted(outer, &set, &[])?, ty)
-    }))
+    Ok((set, ty))
 }
 
 /// Compare zeros as equal, retaining the first left-hand representative and its sign.

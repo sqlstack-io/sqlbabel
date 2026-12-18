@@ -477,9 +477,9 @@ fn given_interval_literals_when_converting_then_dates_and_timestamps_move_by_the
             expected_outcome: Err("an INTERVAL in HOUR added to DATE"),
         },
         FirstValueTestCase {
-            description: "an interval in months stays refused",
+            description: "a DATE minus one calendar month keeps the day of the month",
             sql: "SELECT '2024-03-05'::DATE - INTERVAL '1 month' AS v",
-            expected_outcome: Err("an INTERVAL other than"),
+            expected_outcome: Ok("2024-02-05"),
         },
     ];
     for test_case in test_cases {
