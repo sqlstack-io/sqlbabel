@@ -17,15 +17,7 @@ use sqlbabel_diagnostics::failures::constants::{
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
 
-const COMPARISON_CONSTRUCTS: &[&str] = &[
-    "node:eq",
-    "node:neq",
-    "node:lt",
-    "node:lte",
-    "node:gt",
-    "node:gte",
-    "node:between",
-];
+use crate::snowflake::conversion::constants::COMPARISON_CONSTRUCTS;
 const VARIANCE_CONSTRUCTS: &[&str] = &[
     "fn:VARIANCE",
     "fn:VAR_SAMP",
@@ -488,6 +480,12 @@ pub const RULES: &[RuleSpec] = &[
         id: MONTHS_BETWEEN_RULE,
         constructs: &["fn:MONTHS_BETWEEN"],
         conditions: "MONTHS_BETWEEN of DATEs and TIMESTAMP_NTZs, as NUMBER(27,6): the whole months between their calendar months where their days of month match or both are a month's last day, the clock ignored; otherwise those months plus the difference of their days and clocks over 31 days, rounded half away from zero at six decimals, as recorded. DATE inputs never tie; a timestamp tie at the sixth decimal no recording shows. NULL where either is NULL.",
+        failures: &[],
+    },
+    RuleSpec {
+        id: crate::snowflake::conversion::constants::HIGHER_MOMENT,
+        constructs: &["fn:SKEW", "fn:KURTOSIS"],
+        conditions: "Grouped sample skewness and excess kurtosis of whole NUMBER, FLOAT or numeric text. NULL below three or four non-NULL inputs respectively. Otherwise requires up to 1024 values within ±256, both values and mean in half units and nonzero variance. Bias multipliers round to twelve places and fixed-point sample variance to six. No DISTINCT or window.",
         failures: &[],
     },
     RuleSpec {

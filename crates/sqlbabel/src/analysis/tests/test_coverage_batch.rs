@@ -1282,6 +1282,31 @@ fn given_misspelled_text_when_trying_a_month_name_format_then_it_is_null_and_spa
 fn given_exact_numeric_readers_when_converting_then_precision_and_rounding_are_preserved() {
     let test_cases = [
         FirstValueTestCase {
+            description: "corrected excess kurtosis keeps a half-unit mean and twelve decimal places",
+            sql: "WITH t AS (SELECT column1::INT AS x FROM VALUES (2),(2),(5),(9),(NULL)) SELECT KURTOSIS(x) = -0.049586776861 AS v FROM t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "an off-grid mean refuses instead of rounding the center",
+            sql: "WITH t AS (SELECT column1::INT AS x FROM VALUES (1),(2),(4)) SELECT SKEW(x) AS v FROM t",
+            expected_outcome: Err("Expected bounded half-unit observations"),
+        },
+        FirstValueTestCase {
+            description: "dimension output cannot claim an unrecorded positive precision",
+            sql: "SELECT ST_DIMENSION(TO_GEOGRAPHY('POINT(1 1)')) AS v",
+            expected_outcome: Err("ST_DIMENSION as NUMBER(0,0)"),
+        },
+        FirstValueTestCase {
+            description: "large float endpoints are weighted before adding",
+            sql: "WITH t AS (SELECT column1::INT AS k, column2::FLOAT AS x FROM VALUES (0,'0'),(2,NULL),(4,'1e308')) SELECT INTERPOLATE_LINEAR(x) OVER (ORDER BY k) = '5e307'::FLOAT AS v FROM t QUALIFY k = 2",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "opposite float endpoints do not overflow during subtraction",
+            sql: "WITH t AS (SELECT column1::INT AS k, column2::FLOAT AS x FROM VALUES (0,'-1e308'),(2,NULL),(4,'1e308')) SELECT INTERPOLATE_LINEAR(x) OVER (ORDER BY k) = 0 AS v FROM t QUALIFY k = 2",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "descending interpolation weights text numbers by distance",
             sql: "WITH t AS (SELECT column1::INT AS k, column2::VARCHAR AS x FROM VALUES (1,'-5'),(4,NULL),(5,'7')) SELECT INTERPOLATE_LINEAR(x) OVER (ORDER BY k DESC) = 4 AS v FROM t QUALIFY k = 4",
             expected_outcome: Ok("true"),

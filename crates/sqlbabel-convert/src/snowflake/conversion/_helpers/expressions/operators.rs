@@ -58,26 +58,16 @@ use sqlbabel_blocks::blocks::constants::NANOSECOND_DIGITS;
 
 use crate::snowflake::conversion::constants::NAIVE_LOCAL_COMPARISON;
 use crate::snowflake::conversion::constants::{
-    COMPARISON, DATE_DAY_ARITHMETIC, DATE_LITERAL_COMPARISON, DATE_TIMESTAMP_COMPARISON, DAY_UNIT,
-    DECIMAL_ARITHMETIC, DECIMAL_DIVISION, DECIMAL_MODULO, EQUALITY_KIND, FAR_TIMESTAMP_COMPARISON,
-    FLOAT_ARITHMETIC, FLOAT_MODULO, LOGIC, MICROSECOND_DIGITS, MOD_PAIR, NULL_ARITHMETIC,
-    NULL_SAFE_COMPARISON, NULL_SUM_PRECISION, TEXT_NUMBER_COMPARISON, VARIANT_EQUALITY,
-    VARIANT_HELD_UNREAD,
+    COMPARISON, COMPARISON_CONSTRUCTS, DATE_DAY_ARITHMETIC, DATE_LITERAL_COMPARISON,
+    DATE_TIMESTAMP_COMPARISON, DAY_UNIT, DECIMAL_ARITHMETIC, DECIMAL_DIVISION, DECIMAL_MODULO,
+    EQUALITY_KIND, FAR_TIMESTAMP_COMPARISON, FLOAT_ARITHMETIC, FLOAT_MODULO, LOGIC,
+    MICROSECOND_DIGITS, MOD_PAIR, NULL_ARITHMETIC, NULL_SAFE_COMPARISON, NULL_SUM_PRECISION,
+    TEXT_NUMBER_COMPARISON, VARIANT_EQUALITY, VARIANT_HELD_UNREAD,
 };
 use sqlbabel_policy::policy::constants::{NUMERIC_RANGE, SESSION_TIMEZONE_UTC, TIMESTAMP_RANGE};
 
 /// Characters in a `YYYY-MM-DD` date.
 const ISO_DATE_LENGTH: usize = 10;
-/// The constructs whose DATE beside TIMESTAMP_NTZ comparisons are recorded.
-const DATE_TIMESTAMP_SITES: &[&str] = &[
-    "node:eq",
-    "node:neq",
-    "node:lt",
-    "node:lte",
-    "node:gt",
-    "node:gte",
-    "node:between",
-];
 /// Characters in an `HH:MI:SS` time.
 const CLOCK_TIME_LENGTH: usize = 8;
 
@@ -1025,7 +1015,7 @@ fn date_timestamp(
     context: &Context<'_>,
 ) -> Result<(Emitted, Emitted), Refusal> {
     let other = timestamp.data_type;
-    if !DATE_TIMESTAMP_SITES.contains(&construct.key().as_str()) {
+    if !COMPARISON_CONSTRUCTS.contains(&construct.key().as_str()) {
         return Err(outside_conditions(
             construct.clone(),
             format!("comparing DATE with {other} is recorded only in a comparison or BETWEEN"),
