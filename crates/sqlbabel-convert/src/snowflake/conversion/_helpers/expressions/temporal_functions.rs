@@ -71,11 +71,11 @@ use crate::snowflake::conversion::constants::{
     DAY_UNIT, DECIMAL_EPOCH_RULE, FRACTIONAL_DATE_AMOUNT, FROM_PARTS, LAST_DAY_RULE,
     LEAST_GREATEST, MAX_FRACTION_DIGITS_U8, MICROSECOND_DIGITS, MONTH_UNIT,
     MONTHS_BETWEEN_MONTH_NANOSECONDS, MONTHS_BETWEEN_RULE, MONTHS_BETWEEN_TYPE, NULL_BRANCHES,
-    NUMBER_TEXT_FORMAT, OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES, SCALE_DIGITS, SYSDATE_NAME,
-    TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC,
-    TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE,
-    TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE,
-    ZONE_COLUMNS, ZONED_PARTS,
+    OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES, SCALE_DIGITS, SYSDATE_NAME, TEMPORAL_TEXT_FORMAT,
+    TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC, TIME_ZONE_CONVERSION,
+    TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE, TO_DATE_TEMPORAL,
+    TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE, ZONE_COLUMNS,
+    ZONED_PARTS,
 };
 use crate::snowflake::text_formats::main::_clock_format::clock_format;
 use crate::snowflake::text_formats::main::_strftime_pattern::strftime_pattern;
@@ -245,6 +245,28 @@ pub(crate) fn date_part(
         let _null = site.context.log.rule(NULL_BRANCHES);
         let null = cast("NULL", SnowflakeType::Varchar, site.context.log).map_err(refuse)?;
         return Ok(Emitted::new(null, SnowflakeType::Null));
+    }
+    if let Some(local) = value.local_literal()
+        && matches!(
+            unit.as_str(),
+            "TIMEZONE_HOUR" | "TIMEZONEHOUR" | "TIMEZONE_MINUTE" | "TIMEZONEMINUTE"
+        )
+    {
+        let log = site.context.log;
+        let _zoned = log.rule(ZONED_PARTS);
+        let utc = utc_wall_time(&value.sql, log);
+        let offset = format!("date_diff('minute', {utc}, {})", local.sql);
+        let part = if unit.ends_with("HOUR") {
+            format!("({offset} // 60)")
+        } else {
+            let guard = raised("Unproven minute sign for negative fractional offsets");
+            format!("list_transform([{offset} % 60], lambda m: IF(m < 0, {guard}, m))[1]")
+        };
+        let ty = SnowflakeType::Number {
+            precision: 9,
+            scale: 0,
+        };
+        return Ok(Emitted::new(cast(&part, ty, log).map_err(refuse)?, ty));
     }
     let operand = zoned_part_operand(value, &unit, (construct, site)).map_err(refuse)?;
     let operand = match operand {
@@ -687,6 +709,32 @@ fn shift(
         }
         SnowflakeType::Null if month_end => {}
         other => return Err(refuse(format!("a {other} amount"))),
+    }
+    if matches!(unit, "HOUR")
+        && !operand.utc_offset
+        && let Some(zone) = &operand.zone
+    {
+        let log = site.context.log;
+        let _zoned = log.rule(UTC_OFFSET_ARITHMETIC);
+        let ty = SnowflakeType::TimestampNtz {
+            precision: MICROSECOND_DIGITS,
+        };
+        let utc = utc_wall_time(&operand.sql, log);
+        let wall = utc_to_zone(&utc, zone, ty, log);
+        let advance = |sql, amount| {
+            shift(
+                (unit, amount),
+                Emitted::new(sql, ty),
+                false,
+                (construct, site),
+            )
+        };
+        let instant = advance(utc, amount.clone())?;
+        let local = advance(wall, amount)?;
+        return Ok(Emitted {
+            literal_clock: Some(local.sql),
+            ..Emitted::new(utc_zoned(&instant.sql, log), operand.data_type)
+        });
     }
     let operand = match operand.data_type {
         SnowflakeType::Date if matches!(unit, "HOUR") => {
@@ -1190,7 +1238,8 @@ pub(crate) fn to_timestamp(
             false,
         ) if !trying
             && (!matches!(operand.data_type, SnowflakeType::TimestampTz { .. })
-                || (operand.utc_offset && name.ends_with("_NTZ"))) =>
+                || ((operand.utc_offset || operand.literal_clock.is_some())
+                    && name.ends_with("_NTZ"))) =>
         {
             let _temporal = log.rule(TO_TIMESTAMP_TEMPORAL);
             let sql = cast_to(
@@ -1302,10 +1351,20 @@ fn formatted_date(
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(DATE_FORMAT_RULE);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
-    let Some(Literal::Text(written)) = convert_expression(format, site)?.literal else {
-        return Err(refuse(
-            "TO_DATE with a format that is not literal text".to_owned(),
-        ));
+    let mask = convert_expression(format, site)?;
+    let (written, dynamic) = match mask.literal {
+        Some(Literal::Text(text)) => (text, false),
+        None if !trying
+            && format.get("column").is_some()
+            && mask.data_type == SnowflakeType::Varchar =>
+        {
+            ("YYYY-MM-DD".to_owned(), true)
+        }
+        _ => {
+            return Err(refuse(
+                "TO_DATE with a format that is not literal text".to_owned(),
+            ));
+        }
     };
     let Some(known) = DATE_FORMATS.iter().find(|known| match known.named_month {
         true => known.snowflake == written,
@@ -1331,10 +1390,17 @@ fn formatted_date(
         )));
     }
     diverge(site.context, DATE_TEXT_SPELLING, construct)?;
-    Ok(Emitted::new(
-        formatted_text_to_date(&operand.sql, (known, trying), site.context.log),
-        SnowflakeType::Date,
-    ))
+    let date = formatted_text_to_date(&operand.sql, (known, trying), site.context.log);
+    let sql = if dynamic {
+        let guard = raised("Expected YYYY-MM-DD as the date format");
+        format!(
+            "CASE WHEN {0} IS NULL THEN NULL WHEN {0} = 'YYYY-MM-DD' THEN {date} ELSE {guard} END",
+            mask.sql
+        )
+    } else {
+        date
+    };
+    Ok(Emitted::new(sql, SnowflakeType::Date))
 }
 
 /// A common future fallback can win only if both timestamps are NULL. Format it separately so the finite winner keeps its nanoseconds.
@@ -1476,11 +1542,22 @@ pub(crate) fn temporal_text(
         ));
     }
     let precision = match operand.data_type {
+        SnowflakeType::Binary if matches!(written.as_str(), "BASE64" | "HEX") => {
+            let encode = if matches!(written.as_str(), "BASE64") {
+                "to_base64"
+            } else {
+                "hex"
+            };
+            return Ok(Emitted::new(
+                format!("{encode}({})", operand.sql),
+                SnowflakeType::Varchar,
+            ));
+        }
         SnowflakeType::Date => None,
         SnowflakeType::TimestampNtz { precision } => Some(precision),
         SnowflakeType::Null => Some(NANOSECOND_DIGITS),
         SnowflakeType::Number { .. } | SnowflakeType::Float => {
-            return number_text(&operand, &written, construct, site);
+            return super::numeric_functions::number_text(&operand, &written, construct, site);
         }
         zoned @ SnowflakeType::TimestampTz { .. } => {
             return Err(refuse(zoned_local(
@@ -1531,99 +1608,6 @@ fn projected_clock(clock: &Value, site: Site<'_>) -> bool {
                 .any(|(column, _)| *column == name)
         })
 }
-
-/// Fixed-point FM pictures keep the input sign even when the magnitude rounds to zero or overflows.
-fn number_text(
-    operand: &Emitted,
-    written: &str,
-    construct: &Construct,
-    site: Site<'_>,
-) -> Result<Emitted, Refusal> {
-    let _rule = site.context.log.rule(NUMBER_TEXT_FORMAT);
-    let refuse = |reason: String| outside_conditions(construct.clone(), reason);
-    let (whole, fraction) = fixed_number_format(written).ok_or_else(|| {
-        refuse(format!(
-            "the number format '{written}', which no recording shows"
-        ))
-    })?;
-    if fraction >= MAX_PRECISION {
-        return Err(refuse(format!(
-            "the number format '{written}', whose {fraction} fraction digits DuckDB writes without the leading zero; there is no wider DECIMAL"
-        )));
-    }
-    let sql = &operand.sql;
-    let SnowflakeType::Number { precision, scale } = operand.data_type else {
-        if !matches!(
-            written.to_ascii_uppercase().as_str(),
-            "FM9990.0" | "FM990.00" | "FM9999990.0" | "FM9999990.0000"
-        ) {
-            return Err(refuse(format!("the unrecorded FLOAT format '{written}'")));
-        }
-        return Ok(fixed_picture(sql, whole, fraction, true));
-    };
-    let carry = u8::from(scale > fraction);
-    let needed = (precision - scale).saturating_add(carry);
-    if needed > whole {
-        if whole <= MAX_PRECISION - fraction {
-            return Ok(fixed_picture(sql, whole, fraction, false));
-        }
-        return Err(refuse(format!(
-            "the number format '{written}' for NUMBER({precision},{scale}), whose values may need more than {whole} whole digits"
-        )));
-    }
-    let wide = scale.max(fraction);
-    Ok(Emitted::new(
-        format!(
-            "list_transform([CAST({sql} AS DECIMAL(38,{wide}))], lambda number_value: \
-             CASE WHEN number_value IS NULL THEN NULL \
-             ELSE (CASE WHEN number_value < 0 THEN '-' ELSE '' END) || \
-             CAST(CAST(abs(round(number_value, {fraction})) AS DECIMAL(38,{fraction})) AS VARCHAR) END)[1]"
-        ),
-        SnowflakeType::Varchar,
-    ))
-}
-
-/// Snowflake rounds FLOAT's 16-significant-digit spelling, not its binary approximation.
-fn fixed_picture(sql: &str, whole: u8, fraction: u8, float: bool) -> Emitted {
-    let (negative, magnitude) = match float {
-        true => ("signbit(n) AND NOT isnan(n)", "printf('%.16g', abs(n))"),
-        false => ("n < 0", "abs(n)"),
-    };
-    let width = whole + fraction;
-    let overflow = format!(
-        "{}.{}",
-        "#".repeat(whole.into()),
-        "#".repeat(fraction.into())
-    );
-    Emitted::new(
-        format!(
-            "list_transform([{sql}], lambda n: CASE WHEN n IS NULL THEN NULL ELSE \
-             (CASE WHEN {negative} THEN '-' ELSE '' END) || \
-             coalesce(CAST(TRY_CAST({magnitude} AS DECIMAL({width},{fraction})) AS VARCHAR), '{overflow}') END)[1]"
-        ),
-        SnowflakeType::Varchar,
-    )
-}
-
-/// The whole digits and fraction digits of a format `FM`, nines, one zero, a point and zeros.
-fn fixed_number_format(written: &str) -> Option<(u8, u8)> {
-    let upper = written.to_ascii_uppercase();
-    let body = upper.strip_prefix("FM")?;
-    let (whole, fraction) = body.split_once('.')?;
-    let nines = whole.strip_suffix('0')?;
-    if !nines.bytes().all(|byte| byte == b'9')
-        || fraction.is_empty()
-        || !fraction.bytes().all(|byte| byte == b'0')
-    {
-        return None;
-    }
-    let (Ok(whole), Ok(fraction)) = (u8::try_from(whole.len()), u8::try_from(fraction.len()))
-    else {
-        return None;
-    };
-    Some((whole, fraction))
-}
-
 /// The value of up to two decimal digits.
 fn small_integer(digits: &str) -> Option<u8> {
     if digits.is_empty() || digits.len() > SCALE_DIGITS {

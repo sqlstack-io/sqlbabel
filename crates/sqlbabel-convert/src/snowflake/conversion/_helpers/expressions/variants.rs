@@ -67,8 +67,9 @@ use crate::snowflake::conversion::constants::{
     ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, DATE_NAME, FUNCTION_KIND,
     NULL_KIND, OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_KEYS_RULE, OBJECT_PICK_RULE,
     PARSE_IP_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS, SORTED_ARRAY_FUNCTION, SPLIT_RULE,
-    TO_VARIANT_RULE, TYPED_CHECKS, VARCHAR_NAME, VARIANT_INSPECT, VARIANT_KIND_RULE, VARIANT_KINDS,
-    VARIANT_PATH, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
+    STATEMENT_CLOCKS, TO_VARIANT_RULE, TYPED_CHECKS, VARCHAR_NAME, VARIANT_INSPECT,
+    VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_PATH, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME,
+    VARIANT_TYPED_CHECK,
 };
 
 /// A singleton object read back with the same plain key also returns SQL NULL when the key was omitted.
@@ -203,17 +204,10 @@ pub(crate) fn direct_kind(
     };
     let clock = column.get("function").is_some_and(|call| {
         let name = call_name(call);
-        matches!(
-            name.as_str(),
-            "CURRENT_DATE"
-                | "CURRENT_TIMESTAMP"
-                | "CURRENT_TIME"
-                | "LOCALTIME"
-                | "LOCALTIMESTAMP"
-                | "GETDATE"
-                | "SYSTIMESTAMP"
-                | "SYSDATE"
-        ) && !site.context.schema.functions.contains_key(&name)
+        STATEMENT_CLOCKS
+            .iter()
+            .any(|id| id.strip_prefix("fn:") == Some(name.as_str()))
+            && !site.context.schema.functions.contains_key(&name)
             && !site.context.options.overrides.contains_key(&name)
     });
     if column.get("column").is_none()

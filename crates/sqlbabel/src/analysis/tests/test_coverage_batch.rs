@@ -1873,7 +1873,7 @@ fn given_each_documented_format_element_when_writing_text_then_it_converts_as_re
         FirstValueTestCase {
             description: "MONMM, which Snowflake writes as the full name, not MON then MM",
             sql: "SELECT TO_CHAR(DATE '2024-09-05', 'MONMM') AS v",
-            expected_outcome: Err("which no recording shows"),
+            expected_outcome: Ok("September"),
         },
         FirstValueTestCase {
             description: "MON directly before DD, unrecorded",

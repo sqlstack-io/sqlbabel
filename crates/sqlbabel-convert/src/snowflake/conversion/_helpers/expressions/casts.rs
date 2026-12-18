@@ -950,7 +950,9 @@ pub(crate) fn to_varchar_call(
             .rule(crate::snowflake::conversion::constants::TEMPORAL_TEXT_FORMAT);
         return Ok(written_clock(&local.sql, text, false));
     }
-    if operand.is_variant_held() && name == VARIANT_TEXT_FUNCTION {
+    let variant_text = name == VARIANT_TEXT_FUNCTION
+        || super::temporal_functions::builtin(value, "PARSE_JSON", site).is_some();
+    if operand.is_variant_held() && variant_text {
         let target = cast_target("VARCHAR", &ProvenanceLog::default()).map_err(refuse)?;
         return held_cast(
             operand,
@@ -963,7 +965,7 @@ pub(crate) fn to_varchar_call(
         return Err(refuse(format!("{name} of a VARIANT has no recording")));
     }
     if operand.data_type == SnowflakeType::SemiStructured {
-        if name != VARIANT_TEXT_FUNCTION {
+        if !variant_text {
             return Err(refuse(format!("{name} of a VARIANT has no recording")));
         }
         let _rule = site.context.log.rule(VARIANT_TO_VARCHAR);

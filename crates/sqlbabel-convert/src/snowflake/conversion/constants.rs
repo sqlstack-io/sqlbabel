@@ -284,7 +284,18 @@ pub(crate) const BASE64_DECODER: &str = "TRY_BASE64_DECODE_BINARY";
 pub const TO_BOOLEAN_RULE: &str = "rule.to_boolean";
 /// MOD and % of NUMBERs.
 pub const DECIMAL_MODULO: &str = "rule.decimal_modulo";
-/// CURRENT_DATE, CURRENT_TIMESTAMP and SYSDATE.
+/// Statement clock functions, including UTC SYSDATE.
+pub const STATEMENT_CLOCKS: &[&str] = &[
+    "fn:CURRENT_DATE",
+    "fn:CURRENT_TIMESTAMP",
+    "fn:CURRENT_TIME",
+    "fn:LOCALTIME",
+    "fn:LOCALTIMESTAMP",
+    "fn:GETDATE",
+    "fn:SYSTIMESTAMP",
+    "fn:SYSDATE",
+];
+/// Statement clock conversion.
 pub const CURRENT_TIME_RULE: &str = "rule.current_time";
 /// Casting text to TIME.
 pub const CAST_TEXT_TIME: &str = "rule.cast_text_time";
