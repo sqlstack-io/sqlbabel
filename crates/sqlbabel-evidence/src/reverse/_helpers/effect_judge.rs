@@ -1,4 +1,4 @@
-//! One DuckDB effect case judged: DuckDB's run of its source statements against BigQuery's receipt of their conversion.
+//! One DuckDB effect case judged: DuckDB's run of its source statements against the target's receipt of their conversion.
 
 use std::path::Path;
 
@@ -8,12 +8,9 @@ use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay
 use sqlbabel_compare::comparison::models::RowOrder;
 use sqlbabel_diagnostics::failures::main::engine_failure::engine_failure;
 use sqlbabel_diagnostics::provenance::models::Provenance;
-use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
+use sqlbabel_policy::policy::models::Policy;
 
-use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
-use crate::bigquery::reverse::constants::{EFFECT_PROBE_REFUSED, REVERSE_KEY_FORMAT};
 use crate::cases::models::{CaseRole, EffectParts, LoadedCase, StateProbe};
-use crate::dialects::types::EvidenceProfile;
 use crate::replay::main::replay_effect::replay_effect;
 use crate::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::results::main::load_receipt::load_receipt;
@@ -22,15 +19,15 @@ use crate::results::models::{
     LoadedReceipt, RecordedFailure, RecordedOutcome, SessionDefaults, StatementOutcome,
     StatementResult,
 };
-use crate::reverse::constants::{STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
-use crate::reverse::main::reverse_result_key::reverse_result_key;
+use crate::reverse::constants::{EFFECT_PROBE_REFUSED, STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
 use crate::reverse::models::ReverseJudged;
+use crate::reverse::types::ReverseTarget;
 use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::main::session_check::session_check;
 use crate::verify::models::{EffectConversion, ErrorCheck, SessionCheck, Verdict};
 use crate::verify::types::CaseConverter;
 
-/// A converted effect case: its BigQuery setup, statements and probes.
+/// A converted effect case: its target setup, statements and probes.
 pub(crate) type ConvertedEffect<'a> = (&'a [String], &'a [String], &'a [String]);
 
 /// Whether the reverse arm replays effect case `case`: a conversion case with no clock, bindings, project functions or returned rows.
@@ -44,6 +41,7 @@ pub(crate) fn replayable_effect(case: &LoadedCase) -> bool {
 
 /// The recording key of an effect conversion: the setup, statements and probes, each part labelled.
 pub(crate) fn effect_key(
+    target: &(impl ReverseTarget + ?Sized),
     reference: &str,
     (setup, statements, probes): ConvertedEffect<'_>,
 ) -> String {
@@ -56,10 +54,10 @@ pub(crate) fn effect_key(
     .map(|(part, sql)| format!("-- {part}\n{}", sql.join(";\n")))
     .collect::<Vec<String>>()
     .join("\n");
-    reverse_result_key(REVERSE_KEY_FORMAT, reference, &text)
+    target.result_key(reference, &text)
 }
 
-/// The hashes a BigQuery receipt of the conversion names: each converted part's canonical JSON, and the case's session parameters.
+/// The hashes a target receipt of the conversion names: each converted part's canonical JSON, and the case's session parameters.
 pub(crate) fn converted_parts(
     case: &LoadedCase,
     (setup, statements, probes): ConvertedEffect<'_>,
@@ -78,13 +76,14 @@ pub(crate) fn converted_parts(
     }
 }
 
-/// The verdict of effect case `case`, its BigQuery receipt read from `results`.
+/// The verdict of effect case `case`, its target receipt read from `results`.
 pub(crate) fn reverse_effect_judge(
     case: &LoadedCase,
     (results, defaults): (&Path, Option<&SessionDefaults>),
-    policy: &Policy,
+    (target, policy): (&(impl ReverseTarget + ?Sized), &Policy),
     converter: &dyn CaseConverter,
 ) -> ReverseJudged {
+    let title = target.dialect().title();
     let refused = |reasons: Vec<String>, constructs: Vec<String>| ReverseJudged {
         verdict: Verdict::Refused {
             reasons,
@@ -125,7 +124,7 @@ pub(crate) fn reverse_effect_judge(
         statements.as_slice(),
         converted_probes.as_slice(),
     );
-    let key = effect_key(&case.reference, converted);
+    let key = effect_key(target, &case.reference, converted);
     let judged =
         |verdict: Verdict, error_check: Option<ErrorCheck>, unproven: bool| ReverseJudged {
             verdict,
@@ -140,20 +139,28 @@ pub(crate) fn reverse_effect_judge(
         Ok(None) => return judged(Verdict::Pending, None, false),
         Err(error) => return failed(error.to_string()),
     };
-    if stored.metadata.source_dialect != EvidenceDialect::Bigquery
+    if stored.metadata.source_dialect != target.dialect()
         || stored.metadata.outcome != RecordedOutcome::Effect
     {
-        return failed("the recording is no BigQuery effect receipt".to_owned());
+        return failed(format!("the recording is no {title} effect receipt"));
     }
     let unproven = match session_check(case, &stored.metadata, defaults) {
         SessionCheck::Mismatch(reason) => return failed(reason),
         SessionCheck::Matches => false,
         SessionCheck::Unproven => true,
     };
-    let loaded = match load_receipt(results, &stored.metadata) {
+    let mut loaded = match load_receipt(results, &stored.metadata) {
         Ok(loaded) => loaded,
         Err(error) => return failed(error.to_string()),
     };
+    for (before, after) in &mut loaded.probes {
+        for reading in [before, after] {
+            *reading = match target.decode_rows(reading.clone()) {
+                Ok(decoded) => decoded,
+                Err(reason) => return failed(reason),
+            };
+        }
+    }
     if let Some(reason) = receipt_problem(case, &loaded, (converted, &provenance)) {
         return failed(reason);
     }
@@ -195,19 +202,19 @@ pub(crate) fn reverse_effect_judge(
                     Verdict::Diverged {
                         divergence: expected.to_owned(),
                         error: message,
-                        matched: matched.replacen("DuckDB error", "BigQuery error", 1),
+                        matched: matched.replacen("DuckDB error", &format!("{title} error"), 1),
                         rows_proven: false,
                     },
                     None,
                     unproven,
                 ),
                 None => failed(format!(
-                    "statement {}: BigQuery raised, but not the error {expected} names: {message}",
+                    "statement {}: {title} raised, but not the error {expected} names: {message}",
                     index + 1
                 )),
             };
         }
-        match statement_check(recorded, replayed, policy) {
+        match statement_check(recorded, replayed, (target, policy)) {
             Ok(None) => {}
             Ok(Some(check)) => {
                 let rank =
@@ -244,7 +251,7 @@ pub(crate) fn reverse_effect_judge(
     }
     if let Some(expected) = expected {
         return failed(format!(
-            "the case expects {expected}, but BigQuery raised no error where DuckDB completed a statement"
+            "the case expects {expected}, but {title} raised no error where DuckDB completed a statement"
         ));
     }
     judged(Verdict::Passed, checked, unproven)
@@ -339,22 +346,23 @@ fn receipt_problem(
     }
 }
 
-/// Whether DuckDB's outcome of one source statement is BigQuery's of its conversion: how the errors compare where both raised, or why not.
+/// Whether DuckDB's outcome of one source statement is the target's of its conversion: how the errors compare where both raised, or why not.
 fn statement_check(
     recorded: &StatementOutcome,
     replayed: &ReplayedStatement,
-    policy: &Policy,
+    (target, policy): (&(impl ReverseTarget + ?Sized), &Policy),
 ) -> Result<Option<ErrorCheck>, String> {
+    let title = target.dialect().title();
     match (recorded.outcome, replayed) {
         (StatementResult::Error, ReplayedStatement::Raised(error)) => match &recorded.error {
-            Some(failure) => Ok(Some(failure_kinds(failure, error))),
+            Some(failure) => Ok(Some(failure_kinds(target, failure, error))),
             None => Err("the receipt records an error without its details".to_owned()),
         },
         (StatementResult::Error, _) => {
-            Err("BigQuery raised an error, but DuckDB completed it".to_owned())
+            Err(format!("{title} raised an error, but DuckDB completed it"))
         }
         (StatementResult::Done, ReplayedStatement::Raised(error)) => {
-            Err(format!("BigQuery completed it, but DuckDB failed: {error}"))
+            Err(format!("{title} completed it, but DuckDB failed: {error}"))
         }
         (StatementResult::Done, ReplayedStatement::Rows) => Err(
             "DuckDB returned rows, where an effect statement's outcome is its affected-row count"
@@ -363,18 +371,26 @@ fn statement_check(
         (StatementResult::Done, ReplayedStatement::Counted(count)) => {
             match recorded.affected_rows {
                 Some(affected) if affected == *count => Ok(None),
-                Some(affected) => Err(format!("BigQuery affected {affected} rows, DuckDB {count}")),
-                None => uncounted(recorded, policy, "BigQuery reports no count, DuckDB one"),
+                Some(affected) => Err(format!("{title} affected {affected} rows, DuckDB {count}")),
+                None => uncounted(
+                    recorded,
+                    policy,
+                    &format!("{title} reports no count, DuckDB one"),
+                ),
             }
         }
         (StatementResult::Done, ReplayedStatement::Uncounted) => match recorded.affected_rows {
             None => Ok(None),
-            Some(_) => uncounted(recorded, policy, "DuckDB reports no count, BigQuery one"),
+            Some(_) => uncounted(
+                recorded,
+                policy,
+                &format!("DuckDB reports no count, {title} one"),
+            ),
         },
     }
 }
 
-/// Accepts a count only one engine reports when the policy names BigQuery's statement type; otherwise why not.
+/// Accepts a count only one engine reports when the policy names the target's statement type; otherwise why not.
 fn uncounted(
     recorded: &StatementOutcome,
     policy: &Policy,
@@ -391,9 +407,13 @@ fn uncounted(
     }
 }
 
-/// How DuckDB's `error` compares with BigQuery's `recorded` one: the same kind agrees, any other differs.
-fn failure_kinds(recorded: &RecordedFailure, error: &str) -> ErrorCheck {
-    let Some(kind) = bigquery_evidence().failure_kind(recorded).flatten() else {
+/// How DuckDB's `error` compares with the target's `recorded` one: the same kind agrees, any other differs.
+fn failure_kinds(
+    target: &(impl ReverseTarget + ?Sized),
+    recorded: &RecordedFailure,
+    error: &str,
+) -> ErrorCheck {
+    let Some(kind) = target.failure_kind(recorded).flatten() else {
         return ErrorCheck::UnknownSnowflakeError {
             errno: recorded.errno,
             sqlstate: recorded.sqlstate.clone(),

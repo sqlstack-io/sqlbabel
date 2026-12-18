@@ -13,9 +13,9 @@ use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::results::main::load_result::load_result;
 use crate::results::models::{RecordedOutcome, SessionDefaults, StoredResult};
+use crate::reverse::_helpers::file_input::replay_sql;
 use crate::reverse::_helpers::source_members::source_members;
 use crate::reverse::constants::{STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
-use crate::reverse::main::reverse_result_key::reverse_result_key;
 use crate::reverse::models::ReverseJudged;
 use crate::reverse::types::ReverseTarget;
 use crate::verify::main::case_comparator::case_comparator;
@@ -72,7 +72,7 @@ pub(crate) fn reverse_judge(
             vec![STATEMENT_CONSTRUCT.to_owned()],
         );
     };
-    let key = reverse_result_key(target.key_format(), &case.reference, &sql);
+    let key = target.result_key(&case.reference, &sql);
     let judged =
         |verdict: Verdict, error_check: Option<ErrorCheck>, unproven: bool| ReverseJudged {
             verdict,
@@ -102,8 +102,16 @@ pub(crate) fn reverse_judge(
             Err(reason) => return judged(Verdict::Failed { reason }, None, unproven),
         };
     }
-    let (verdict, error_check) =
-        recorded_verdict((target, policy), case, &stored, (&sql, &provenance));
+    let source = match replay_sql(&case.source_sql, &sql, results) {
+        Ok(source) => source,
+        Err(reason) => return judged(Verdict::Failed { reason }, None, unproven),
+    };
+    let (verdict, error_check) = recorded_verdict(
+        (target, policy),
+        (case, &source),
+        &stored,
+        (&sql, &provenance),
+    );
     judged(verdict, error_check, unproven)
 }
 
@@ -121,7 +129,7 @@ fn replayable(case: &LoadedCase) -> bool {
 /// The verdict of a converted case whose target recording is `stored`.
 fn recorded_verdict(
     (target, policy): (&dyn ReverseTarget, &Policy),
-    case: &LoadedCase,
+    (case, source): (&LoadedCase, &str),
     stored: &StoredResult,
     conversion: (&str, &Provenance),
 ) -> (Verdict, Option<ErrorCheck>) {
@@ -158,7 +166,7 @@ fn recorded_verdict(
             .map_or_else(String::new, |profile| profile.duckdb_time_zone.clone()),
         null_order: policy.comparator.null_order.duckdb_setting().to_owned(),
     };
-    let replayed = replay_on_engine((&[], &case.source_sql), None, &settings);
+    let replayed = replay_on_engine((&[], source), None, &settings);
     let target_message = stored
         .metadata
         .error
@@ -167,7 +175,7 @@ fn recorded_verdict(
         .unwrap_or_default();
     match (&stored.rows, replayed) {
         (Some(recorded), Ok(rows)) if relies_on_members(policy, conversion.1) => {
-            let groups = source_members(&case.source_sql)
+            let groups = source_members(source)
                 .and_then(|sql| replay_on_engine((&[], &sql), None, &settings));
             let verdict = match groups {
                 Ok(groups) => match compare_with_members(

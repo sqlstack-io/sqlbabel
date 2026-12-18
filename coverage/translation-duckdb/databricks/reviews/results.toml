@@ -5,69 +5,41 @@ reason = "dd.ddl.alter-database: SBL0001 statement: the SQL does not parse: Synt
 
 [limits."dd.ddl.alter-table.add-check.t001"]
 hash = "9e2c463df314c6e547c6509346abcabca4de8829efacb755bfcb791bc5f69934"
-reason = "translation/ddl/alter-table.add-check.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.add-check.toml#e001: missing rule: unsupported Delta column alteration"
 
 [limits."dd.ddl.alter-table.add-constraint.t001"]
 hash = "531a67423c668323e8c34928bb2c2d81e3314612a83dd289d7042ca8ce4c0dc6"
-reason = "translation/ddl/alter-table.add-constraint.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.add-constraint.toml#e001: missing rule: unsupported Delta column alteration"
 
 [limits."dd.ddl.alter-table.add-foreign-key.t001"]
 hash = "667c15ed9eac24a4b66a0e8845717dc5aa8cead3358a6bc484c566aa2b1001d0"
-reason = "translation/ddl/alter-table.add-foreign-key.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.add-foreign-key.toml#e001: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.ddl.alter-table.add-primary-key.t001"]
 hash = "e0b134fcf410efbd3406b4ce6f5ee661b0263a2fffcee1bb15f8de20268bbea0"
-reason = "translation/ddl/alter-table.add-primary-key.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.ddl.alter-table.alter.t001"]
-hash = "7865f5746227257686d3387858d21d06359fd148ed7960e982d5a80b397570d8"
-reason = "translation/ddl/alter-table.alter.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.ddl.alter-table.alter.t002"]
-hash = "829c5a67478ac5788868e69e846c1f8b0a0e93399573bbe1e42eebe20ee49d4b"
-reason = "translation/ddl/alter-table.alter.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.add-primary-key.toml#e001: missing rule: unsupported Delta column alteration"
 
 [limits."dd.ddl.alter-table.alter.t003"]
 hash = "5f1338c1fbc33aa0dc5f8b67d2bfbd7c78ae37611385b6d3f7639f1c174c96e5"
-reason = "translation/ddl/alter-table.alter.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.alter.toml#e003: missing rule: unsupported Delta column alteration"
 
 [limits."dd.ddl.alter-table.alter.t004"]
 hash = "2b4f69c79d38d6aef67c63aa5207d3fa14f34dddd572abf561e8302122258050"
-reason = "translation/ddl/alter-table.alter.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.alter.hand.toml#h001: missing rule: only INSERT can follow a column alteration"
 
 [limits."dd.ddl.alter-table.drop-constraint.o001"]
 syntax_case = "dd.ddl.alter-table.drop-constraint.k3ee2a4180944"
 hash = "3ee2a41809443a6d41feb6438881db9d06109d5cc3407badd08578eafbf9771d"
 reason = "dd.ddl.alter-table.drop-constraint: SBL0001 statement: the SQL does not parse: No support for that ALTER TABLE option yet!"
 
-[limits."dd.ddl.alter-table.drop.t001"]
-hash = "27c8a64e26a047c00fb7ab7696b94960ad6fc2641d25e3192fe3c9ae504da38d"
-reason = "translation/ddl/alter-table.drop.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.ddl.alter-table.rename-to.syntax.t001"]
-hash = "d0f5ead615d655c6e42947504dc04daa1632230aa4cfd7059a82d3ce19b9d04c"
-reason = "translation/ddl/alter-table.rename-to.syntax.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.ddl.alter-table.rename-to.t001"]
-hash = "bfc66a7a72f65632d0e3e06ce74efb341fde06d458711ac7dbc310cc48d1f352"
-reason = "translation/ddl/alter-table.rename-to.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.ddl.alter-table.rename-to.t002"]
-hash = "63848c39807767622922cfe71599dee376eb635223b8a68fc2272edb0acaa61c"
-reason = "translation/ddl/alter-table.rename-to.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
 [limits."dd.ddl.alter-table.table-options.t001"]
 hash = "fff49cb07cb708a5683193a4305fd0f86fcaa5d6d3c966184215cc993ee106cc"
-reason = "translation/ddl/alter-table.table-options.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.ddl.alter-view.t001"]
-hash = "596e887ded985b2bc34de9601e4deb4161c80ad4ddc583ac49c5d5d331009a7e"
-reason = "translation/ddl/alter-view.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/alter-table.table-options.toml#e001: missing rule: unsupported Delta column alteration"
 
 [limits."dd.ddl.comment-on.o001"]
 syntax_case = "dd.ddl.comment-on.kd2c3fbd5bc3c"
 hash = "d2c3fbd5bc3c70aaac39f4c4f4bf33a1b80f430bb7e064d7ccadd1d23b54624e"
-reason = "dd.ddl.comment-on: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.comment-on: SBL0002 node:comment: COMMENT is outside self-contained query conversion"
 
 [limits."dd.ddl.comment-on.schema-or-database.o002"]
 syntax_case = "dd.ddl.comment-on.schema-or-database.k5a53cf247d5d"
@@ -76,70 +48,70 @@ reason = "dd.ddl.comment-on.schema-or-database: SBL0001 statement: the SQL does 
 
 [limits."dd.ddl.constraints.t001"]
 hash = "0f7ac324cc01e50cd34891a258a8ee00a564e1087ec2846bc0e52bfba5457d45"
-reason = "translation/ddl/constraints.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/constraints.toml#e001: missing rule: one probe must read the mutated table"
 
 [limits."dd.ddl.create-index.create-index-on.o001"]
 syntax_case = "dd.ddl.create-index.create-index-on.k7fb034ff2cba"
 hash = "7fb034ff2cbad5d3800db3254e05faec6222b592da795784dae969d149201c61"
-reason = "dd.ddl.create-index.create-index-on: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.create-index.create-index-on: SBL0002 node:create_index: CREATE INDEX is outside self-contained query conversion"
 
 [limits."dd.ddl.create-index.drop-index.o001"]
 syntax_case = "dd.ddl.create-index.drop-index.k5af829361a05"
 hash = "5af829361a0571c6895f71452f1e935a5eccf510acae7bfde1b2dca545d8d5e1"
-reason = "dd.ddl.create-index.drop-index: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.create-index.drop-index: SBL0002 node:drop_object: DROP OBJECT is outside self-contained query conversion"
 
 [limits."dd.ddl.create-macro.o001"]
 syntax_case = "dd.ddl.create-macro.ke6d9748a550e"
 hash = "e6d9748a550edd0878380c912e35a31ecfa002d08cda9cac0100c51100d169dc"
-reason = "dd.ddl.create-macro: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.create-macro: SBL0002 node:create_function: CREATE FUNCTION is outside self-contained query conversion"
 
 [limits."dd.ddl.create-schema.nested.t001"]
 hash = "51a00eb920455204cd41e1aff638691519eb3a48086c8e615d5bd7bea880b309"
-reason = "translation/ddl/create-schema.nested.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-schema.nested.toml#e001: missing rule: create_schema is outside single-table row mutations"
 
 [limits."dd.ddl.create-schema.t001"]
 hash = "959bdd7996dee91d2c5b8bdd3a4218701b6be694f9bc27e41d0fe1c9c9379470"
-reason = "translation/ddl/create-schema.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-schema.toml#e001: missing rule: create_schema is outside single-table row mutations"
 
 [limits."dd.ddl.create-schema.t002"]
 hash = "23a90044968669bbb397cb4a162595f95e45e4bb8d383994af9fe7da893e01a4"
-reason = "translation/ddl/create-schema.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-schema.toml#e002: missing rule: create_schema is outside single-table row mutations"
 
 [limits."dd.ddl.create-sequence.if-not-exists.o001"]
 syntax_case = "dd.ddl.create-sequence.if-not-exists.k1b45420e0498"
 hash = "1b45420e0498dd20f3c1f99c6db0d5ff43331c2d59f9babc87d4a6da703a6d80"
-reason = "dd.ddl.create-sequence.if-not-exists: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.create-sequence.if-not-exists: SBL0002 node:create_sequence: CREATE SEQUENCE is outside self-contained query conversion"
 
 [limits."dd.ddl.create-sequence.sequence.o001"]
 syntax_case = "dd.ddl.create-sequence.sequence.ke6ac98a88276"
 hash = "e6ac98a882763ccf72238e97e239c774b238c9246cf939669e5142c57e5647e6"
-reason = "dd.ddl.create-sequence.sequence: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.create-sequence.sequence: SBL0002 node:create_sequence: CREATE SEQUENCE is outside self-contained query conversion"
 
 [limits."dd.ddl.create-table.as.t001"]
 hash = "dfe99b0937e5a00541c78203c59991c1d4571fe5e4d07aa0829ef5d7fd3c9618"
-reason = "translation/ddl/create-table.as.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-table.as.toml#e001: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.ddl.create-table.as.t002"]
 hash = "fb0e08b591566222576a4d3e0e70e884f963c2700fc5630d739d90f30fe966d6"
-reason = "translation/ddl/create-table.as.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-table.as.toml#e002: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.ddl.create-table.foreign-key-on-delete-cascade.t001"]
 hash = "9cada7d28f5203b8b24e8fc7612ec85414b5902635c1a4b700b5f45eca8a0d90"
-reason = "translation/ddl/create-table.foreign-key-on-delete-cascade.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-table.foreign-key-on-delete-cascade.toml#e001: parse fidelity: the SQL does not parse: FOREIGN KEY constraints cannot use CASCADE, SET NULL or SET DEFAULT"
 
 [limits."dd.ddl.create-table.named-check.t001"]
 hash = "6561bf3bf227b11635b608361b684503d355236b8398f6280f6a7d0f3c77df16"
-reason = "translation/ddl/create-table.named-check.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-table.named-check.toml#e001: missing rule: one probe must read the mutated table"
 
 [limits."dd.ddl.create-trigger.create-trigger-before-after.o001"]
 syntax_case = "dd.ddl.create-trigger.create-trigger-before-after.kf88c4985e554"
 hash = "f88c4985e554a098250fa1e5322e323ccfddcc3176b4fc780413cdb01ac39d5a"
-reason = "dd.ddl.create-trigger.create-trigger-before-after: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.create-trigger.create-trigger-before-after: SBL0002 node:create_trigger: CREATE TRIGGER is outside self-contained query conversion"
 
 [limits."dd.ddl.create-trigger.drop-trigger-on.o001"]
 syntax_case = "dd.ddl.create-trigger.drop-trigger-on.k30ad4edad0f7"
 hash = "30ad4edad0f768b7b7d03100c59e7630355c6ca7532ef20c07c1a8ac3b64e770"
-reason = "dd.ddl.create-trigger.drop-trigger-on: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.create-trigger.drop-trigger-on: SBL0002 node:drop_trigger: DROP TRIGGER is outside self-contained query conversion"
 
 [limits."dd.ddl.create-trigger.instead-of.o003"]
 syntax_case = "dd.ddl.create-trigger.instead-of.kcbdaba251eee"
@@ -154,545 +126,96 @@ reason = "dd.ddl.create-trigger.temporary: SBL0001 statement: the SQL does not p
 [limits."dd.ddl.create-type.o001"]
 syntax_case = "dd.ddl.create-type.kc6de51febd59"
 hash = "c6de51febd592783caef30991118aa265c29f223d91fbbb5fe7cebff7c738e50"
-reason = "dd.ddl.create-type: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.create-type: SBL0002 node:create_type: CREATE TYPE is outside self-contained query conversion"
 
 [limits."dd.ddl.create-type.or-replace.o001"]
 syntax_case = "dd.ddl.create-type.or-replace.kb19874a67e55"
 hash = "b19874a67e55acde31dcee54ea1d97983e9ab1a79d66bb7c91ec985eb1c01634"
-reason = "dd.ddl.create-type.or-replace: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.create-type.or-replace: SBL0002 node:create_type: CREATE TYPE is outside self-contained query conversion"
 
 [limits."dd.ddl.create-view.secure.t001"]
 hash = "2d159bf55ed8dd796c2f793132df861326b3a3a72c672e8c0df476a94aeb8ac1"
-reason = "translation/ddl/create-view.secure.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.ddl.create-view.view-as.t001"]
-hash = "51917d9f16f43ff140fc2648f98483174ea842a22c08fa39f50991c4db72a541"
-reason = "translation/ddl/create-view.view-as.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.ddl.create-view.view-as.t002"]
-hash = "ebfa194504a9069bc9f2f450bcdb9afba6a04769bffffa5d1041a841c1387d95"
-reason = "translation/ddl/create-view.view-as.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/create-view.secure.toml#e001: missing rule: no rule handles `secure` set on create_view"
 
 [limits."dd.ddl.drop.t001"]
 hash = "e14b77185feb770106cb365118f9d4caa1bd16e1c4cbe8b939a5a9525b3375cc"
-reason = "translation/ddl/drop.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/drop.toml#e001: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.ddl.drop.t002"]
 hash = "8aafc4fc113eca7beaa73529f88a5824b6e36b0c37a81e433c9468de2b69f558"
-reason = "translation/ddl/drop.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.ddl.drop.t003"]
-hash = "8779da580f63365aef80d6e1e56bae7d120f0322fd643f7eb538d6cc9ac61eb1"
-reason = "translation/ddl/drop.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/drop.toml#e002: missing rule: drop_table is outside single-table row mutations"
 
 [limits."dd.ddl.enum.enum-from-select.o001"]
 syntax_case = "dd.ddl.enum.enum-from-select.kce1cc18ca820"
 hash = "ce1cc18ca8205f538d66cfa4fde6497723940b1dd515d1dba50896cba626737c"
-reason = "dd.ddl.enum.enum-from-select: SBL0002 node:select: the select node has no fields"
+reason = "dd.ddl.enum.enum-from-select: SBL0002 node:create_type: CREATE TYPE is outside self-contained query conversion"
 
 [limits."dd.ddl.text.column-compression.t001"]
 hash = "8350a7ead46cb27a043e1b05d42425347ae4e516d47ddb60a94470c0b7ad34cb"
-reason = "translation/ddl/text.column-compression.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/ddl/text.column-compression.toml#e001: missing rule: create_table is outside single-table row mutations"
 
 [limits."dd.dml.copy.from-database-to-schema.o001"]
 syntax_case = "dd.dml.copy.from-database-to-schema.kebeda368caec"
 hash = "ebeda368caecfc93bf6edd4eb6517828200c2e6d2bba5688d28f598010ad784f"
-reason = "dd.dml.copy.from-database-to-schema: SBL0002 node:select: the select node has no fields"
+reason = "dd.dml.copy.from-database-to-schema: SBL0002 node:copy: COPY requires a source file or catalog operation"
 
 [limits."dd.dml.copy.from.o001"]
 syntax_case = "dd.dml.copy.from.k8d6d4b50eab3"
 hash = "8d6d4b50eab35e07a8ff2c343116930082ec614d0df63186d0b39448f532e62a"
-reason = "dd.dml.copy.from: SBL0002 node:select: the select node has no fields"
+reason = "dd.dml.copy.from: SBL0002 node:copy: COPY requires a source file or catalog operation"
 
 [limits."dd.dml.copy.legacy-options.o001"]
 syntax_case = "dd.dml.copy.legacy-options.k18d07df7e64e"
 hash = "18d07df7e64e19fec7727969812249b8fe25c41bf9d1f4a2687419aa2d0c87fc"
-reason = "dd.dml.copy.legacy-options: SBL0002 node:select: the select node has no fields"
+reason = "dd.dml.copy.legacy-options: SBL0002 node:copy: COPY requires a source file or catalog operation"
 
 [limits."dd.dml.copy.to.o001"]
 syntax_case = "dd.dml.copy.to.kb19067bfb6e1"
 hash = "b19067bfb6e1fb3987f5c01370f1041b757a1111ba38b1ad60d5334328480064"
-reason = "dd.dml.copy.to: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.dml.delete.delete-from.t001"]
-hash = "dd1c27a2511b306464bb102120763c4025993061e5b4cb7aae3edced56d8f206"
-reason = "translation/dml/delete.delete-from.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.delete.delete-from.t002"]
-hash = "9c54bbe40dec70b2969175bee0c86df0637f8cf7df962231da1f6396e90c30e8"
-reason = "translation/dml/delete.delete-from.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.delete.delete-from.t003"]
-hash = "7ba1f23fed5e860b880796a5315004876a79d202581fce04e7f37f5f6ad861da"
-reason = "translation/dml/delete.delete-from.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.delete.truncate.t001"]
-hash = "d8db6de1d13bbbf5db47cf478f28c1d27481195ccec12f233ca3366be698b08a"
-reason = "translation/dml/delete.truncate.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.delete.truncate.t002"]
-hash = "a72f4674f38cd377fd3a99d084b78a96b1a3a5d1ad1a8ab3a8c1b556cc590d53"
-reason = "translation/dml/delete.truncate.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.insert.t001"]
-hash = "c29850698bb38db7b4b8f6b83ff39bd13cecaf9400a219640f7d620b0612a35c"
-reason = "translation/dml/insert.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.insert.t002"]
-hash = "1c4698791024079eda2314c6f3394b9cb8544b68404c837ef84b289293c34e3d"
-reason = "translation/dml/insert.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.insert.t003"]
-hash = "bd852f67904115163e8a752b55968d330678348bdf12327f979a129f8656f418"
-reason = "translation/dml/insert.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.insert.t004"]
-hash = "2c805271fbb118741f346b86e3154216ace37e1da6f33dc5cff8f204a365ef56"
-reason = "translation/dml/insert.toml#e004: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "dd.dml.copy.to: SBL0002 node:copy: COPY requires a source file or catalog operation"
 
 [limits."dd.dml.insert.t005"]
 hash = "d35171869be942a7e0bfc4946899299747f9ec9f27f4580ea4ad7bfdf0ffd183"
-reason = "translation/dml/insert.toml#e005: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/insert.toml#e005: missing rule: no rule handles `constraints`, `primary_key` set on column"
 
 [limits."dd.dml.insert.t006"]
 hash = "4ac422449722473b4583dccfa81c56e7917e149497e5c81f4e33922485fd006a"
-reason = "translation/dml/insert.toml#e006: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.merge-into.t001"]
-hash = "6da51b07a7e50292ef9ea27d751b79fd80e853a92e196f266fb104da7283046c"
-reason = "translation/dml/merge-into.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.merge-into.t002"]
-hash = "05426048698d19f8b70a88b2f57c0d1da2f891fdbb0becd00fc6801575070b85"
-reason = "translation/dml/merge-into.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/insert.toml#e006: missing rule: no rule handles `constraints`, `primary_key` set on column"
 
 [limits."dd.dml.merge-into.t003"]
 hash = "b20e3051c912d081e085d00bc35490466f2bf77fcfd581e3bfea912fe3d3fa1f"
-reason = "translation/dml/merge-into.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.merge-into.using-columns.t001"]
-hash = "78529fe00b540b6db9083335f86ad7866db84391317c9fbe688d421913a7ce49"
-reason = "translation/dml/merge-into.using-columns.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/merge-into.toml#e003: missing rule: the source key must contain distinct integers"
 
 [limits."dd.dml.update.returning.t001"]
 hash = "8b067d58902efecbaf45360a17725d4c288c500bfb551b1f2c628a8d2fdd98e4"
-reason = "translation/dml/update.returning.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.update.t001"]
-hash = "a90e46871d71c4a3ce351814fb2c3fc10b1fbf360b8e7626a5b3fbe9a5495e15"
-reason = "translation/dml/update.toml#e001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.update.t002"]
-hash = "7d184cbc0e0e26aca780d53f5f08c00d94d9c5f0c9e9b485e4cc3e1d0d59583b"
-reason = "translation/dml/update.toml#e002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.dml.update.t003"]
-hash = "678c48152fe38a3ea80114dd243568809d48f826c919e6b376f2170f380104a0"
-reason = "translation/dml/update.toml#e003: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/dml/update.returning.toml#e001: missing rule: no rule handles `returning` set on update"
 
 [limits."dd.dml.update.t004"]
 hash = "d81bf1f3c6de7c8a0e43bec773255e211f6e00b842128c726726a597a141b84f"
-reason = "translation/dml/update.toml#e004: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.expressions.prepared-statements.auto-parameter.t001"]
-hash = "618826d9b066c6fc380cf61e40afb752885192deeff245366b126e4eecaacc56"
-reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.expressions.prepared-statements.named-parameter.t001"]
-hash = "67f0bed2ec7e713a9f6306844f67256a42156200f93d2e3185bfc05c04df6763"
-reason = "translation/expressions/prepared-statements.named-parameter.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.expressions.prepared-statements.positional-parameter.t001"]
-hash = "94b62cbff616d7aae743ee8d967a11b2d69ba2ec2ceaa4c16b1bf6ff547f1b26"
-reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.expressions.prepared-statements.positional-parameter.t002"]
-hash = "271400ef89e1c1e46e96c58d6ae8a6aab1a9df6a7a79a587d08524588c013066"
-reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.functions.auto-detection.sniff-csv.o001"]
-syntax_case = "dd.functions.auto-detection.sniff-csv.k7e9ac3c9a324"
-hash = "7e9ac3c9a324a472f55d9719214f825c7a5c517bbffd30c341eaf11a1a1c3642"
-reason = "dd.functions.auto-detection.sniff-csv: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.blob.read-blob.o001"]
-syntax_case = "dd.functions.blob.read-blob.k16825536f8ae"
-hash = "16825536f8aee191f0a98f81907f9c8701e9568942eb6ddd4167018ddbe97383"
-reason = "dd.functions.blob.read-blob: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.create-sequence.setval.o001"]
-syntax_case = "dd.functions.create-sequence.setval.kf50fbc655895"
-hash = "f50fbc655895c54fe79f1cd96608a3b1cee963356601a07ffd88c2c4629a64fc"
-reason = "dd.functions.create-sequence.setval: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.csv-overview.read-csv.o001"]
-syntax_case = "dd.functions.csv-overview.read-csv.k9ab4fb852968"
-hash = "9ab4fb852968d91f7d79380c78f022692afaf3a92005d8223dbf7879a3047e26"
-reason = "dd.functions.csv-overview.read-csv: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.loading-json.read-json-objects-parameters.o001"]
-syntax_case = "dd.functions.loading-json.read-json-objects.k29c69a4a02b1"
-hash = "29c69a4a02b1fdf4fa613ede109ed03d5e8f2605b9b64c157d4762defccdbc6b"
-reason = "dd.functions.loading-json.read-json-objects-parameters: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.loading-json.read-json-objects.o001"]
-syntax_case = "dd.functions.loading-json.read-json-objects.k29c69a4a02b1"
-hash = "29c69a4a02b1fdf4fa613ede109ed03d5e8f2605b9b64c157d4762defccdbc6b"
-reason = "dd.functions.loading-json.read-json-objects: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.loading-json.read-json-parameters.o001"]
-syntax_case = "dd.functions.loading-json.read-json.k4935a47f7861"
-hash = "4935a47f7861a7dc9e6562abe250cbe3aa14186ab86a8656d64c57fecb579470"
-reason = "dd.functions.loading-json.read-json-parameters: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.loading-json.read-json.o001"]
-syntax_case = "dd.functions.loading-json.read-json.k4935a47f7861"
-hash = "4935a47f7861a7dc9e6562abe250cbe3aa14186ab86a8656d64c57fecb579470"
-reason = "dd.functions.loading-json.read-json: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.logging-overview.disable-logging.o001"]
-syntax_case = "dd.functions.logging-overview.disable-logging.k96534f08437d"
-hash = "96534f08437dd4ae172a1b90d6e950e2ff85b05f82cacf2e7ad99363dc83dae4"
-reason = "dd.functions.logging-overview.disable-logging: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.functions.logging-overview.duckdb-logs-parsed.o001"]
-syntax_case = "dd.functions.logging-overview.duckdb-logs-parsed.k71bb4fea373b"
-hash = "71bb4fea373b25395cbf012cc2d060ae3ed9fd8a701927cc4aa8fafd3fad3eb8"
-reason = "dd.functions.logging-overview.duckdb-logs-parsed: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.logging-overview.enable-logging.o001"]
-syntax_case = "dd.functions.logging-overview.enable-logging.ka77cbee3f9ec"
-hash = "a77cbee3f9ec8d318f6414035eaa6270879ce0d1cd44f118861756f2bb0396bf"
-reason = "dd.functions.logging-overview.enable-logging: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.functions.logging-overview.truncate-duckdb-logs.o001"]
-syntax_case = "dd.functions.logging-overview.truncate-duckdb-logs.k58228427d583"
-hash = "58228427d583b0671bf925505e47d50758d879d9b30437a02489d3dbd7866311"
-reason = "dd.functions.logging-overview.truncate-duckdb-logs: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.metadata.parquet-bloom-probe.o001"]
-syntax_case = "dd.functions.metadata.parquet-bloom-probe.k7dd117d2e2ef"
-hash = "7dd117d2e2efcf6ce774dcf863c6d345f763f62b6869018fe82916af6020b564"
-reason = "dd.functions.metadata.parquet-bloom-probe: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.metadata.parquet-file-metadata.o001"]
-syntax_case = "dd.functions.metadata.parquet-file-metadata.k41e3b36b6cde"
-hash = "41e3b36b6cde03611558b70e788552eaf2d1de471a60d05d44cbfc46c574464f"
-reason = "dd.functions.metadata.parquet-file-metadata: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.metadata.parquet-full-metadata.o001"]
-syntax_case = "dd.functions.metadata.parquet-full-metadata.k84809762bf2c"
-hash = "84809762bf2c791c5e80f8eceaffa4c37030853216a6587ad7667fe3d14bb7da"
-reason = "dd.functions.metadata.parquet-full-metadata: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.metadata.parquet-kv-metadata.o001"]
-syntax_case = "dd.functions.metadata.parquet-kv-metadata.k136f3d89c5eb"
-hash = "136f3d89c5eb686c18c6a2448ef68dc49a7297922d3cac5ceda454208830b819"
-reason = "dd.functions.metadata.parquet-kv-metadata: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.metadata.parquet-metadata.o001"]
-syntax_case = "dd.functions.metadata.parquet-metadata.kfab17fdde4d4"
-hash = "fab17fdde4d46e9a5275fe101052b76932b9ecb69d696e60d969333e403ec298"
-reason = "dd.functions.metadata.parquet-metadata: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.metadata.parquet-schema.o001"]
-syntax_case = "dd.functions.metadata.parquet-schema.kcc10df1fa7d0"
-hash = "cc10df1fa7d0264d227604ff3920c082b9da2e4d959413ddfea90c2f48021b2f"
-reason = "dd.functions.metadata.parquet-schema: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.numeric.setseed.o001"]
-syntax_case = "dd.functions.numeric.setseed.kf022b8c30959"
-hash = "f022b8c30959e4fa90038ae808ecc17fe5db19e85fc064d566362233a086e297"
-reason = "dd.functions.numeric.setseed: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.overview.write-log.o001"]
-syntax_case = "dd.functions.overview.write-log.ke0ff0a5b3c34"
-hash = "e0ff0a5b3c34b72f0a5c7d9b154e924a0cb90805875090951996c439e4e8d8b5"
-reason = "dd.functions.overview.write-log: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.parquet-overview.read-parquet-parameters.o001"]
-syntax_case = "dd.functions.parquet-overview.read-parquet.kf3c0aff033dc"
-hash = "f3c0aff033dc3f00e6750fd84784d717f770ef4fba05ce14adfffaece9a6fac8"
-reason = "dd.functions.parquet-overview.read-parquet-parameters: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.parquet-overview.read-parquet.o001"]
-syntax_case = "dd.functions.parquet-overview.read-parquet.kf3c0aff033dc"
-hash = "f3c0aff033dc3f00e6750fd84784d717f770ef4fba05ce14adfffaece9a6fac8"
-reason = "dd.functions.parquet-overview.read-parquet: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.peg-parser.check-peg-parser.o001"]
-syntax_case = "dd.functions.peg-parser.check-peg-parser.k797d49db96f0"
-hash = "797d49db96f0771f408e829b82b7184c1547c1c2a10f9af079a4e72aa5e58e56"
-reason = "dd.functions.peg-parser.check-peg-parser: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.read-duckdb.read-duckdb.o001"]
-syntax_case = "dd.functions.read-duckdb.read-duckdb.k95a5afef7808"
-hash = "95a5afef78088b6776537f43144028a9c10fc497d8a03dd56e770cb60fd970dd"
-reason = "dd.functions.read-duckdb.read-duckdb: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.secrets-manager.which-secret.o001"]
-syntax_case = "dd.functions.secrets-manager.which-secret.k17feb07e2fb2"
-hash = "17feb07e2fb259054d69a87b9e560c9b6eff5b7b346cea403be729ee97585c0f"
-reason = "dd.functions.secrets-manager.which-secret: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.sql-to-and-from-json.json-deserialize-sql.t001"]
-hash = "1ec909c8bf955ed855d0d87be4fa3b3ed4512d0d864ca2ae8605d56dc01964f7"
-reason = "translation/functions/sql-to-and-from-json.json-deserialize-sql.toml#t001_literal: missing rule: no Databricks rule for these arguments to json_serialize_sql"
-
-[limits."dd.functions.text.hash.o001"]
-syntax_case = "dd.functions.text.hash.k05c6a29d4d3c"
-hash = "05c6a29d4d3c21f6f82f3addf93df1fa3641ffc940338148ddf46d0988b1bc10"
-reason = "dd.functions.text.hash: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.text.read-text.o001"]
-syntax_case = "dd.functions.text.read-text.ke69c7c9e6dc5"
-hash = "e69c7c9e6dc577d1a09374a15fdccc090f8bcbce21750cde1a2c153e9b61dfe8"
-reason = "dd.functions.text.read-text: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.timestamptz.timetz-byte-comparable.o001"]
-syntax_case = "dd.functions.timestamptz.timetz-byte-comparable.k03c5c3907c98"
-hash = "03c5c3907c980584295c7f3cfc161e74012aa2193bec474e56df32afed050116"
-reason = "dd.functions.timestamptz.timetz-byte-comparable: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.alias.o001"]
-syntax_case = "dd.functions.utility.alias.k78d1e03348df"
-hash = "78d1e03348dffb5e124f6fb649a51c75310d02e4fd33f9dadc2b26bcf647eb27"
-reason = "dd.functions.utility.alias: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.can-cast-implicitly.o001"]
-syntax_case = "dd.functions.utility.can-cast-implicitly.k9d4ed8977033"
-hash = "9d4ed89770336482d03faed46f83158a246d706a01ab2b7f28767cea25721aac"
-reason = "dd.functions.utility.can-cast-implicitly: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.checkpoint.o001"]
-syntax_case = "dd.functions.utility.checkpoint.k40c789338e70"
-hash = "40c789338e70098a6959c1b2bc02d470ab7cc8a19b556bf5dfc6ce990d8dbdd4"
-reason = "dd.functions.utility.checkpoint: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.utility.create-sort-key.o001"]
-syntax_case = "dd.functions.utility.create-sort-key.k3f0fb2305df7"
-hash = "3f0fb2305df7ea31aef9ee4b9e376a8149297c5650d852c8f5afa996b10fda89"
-reason = "dd.functions.utility.create-sort-key: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.current-catalog.o001"]
-syntax_case = "dd.functions.utility.current-catalog.k2556f40dbf92"
-hash = "2556f40dbf92196be08cd4ffe29efec2be7d868b4d922dec7a693bbc2099d5a4"
-reason = "dd.functions.utility.current-catalog: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.current-database.o001"]
-syntax_case = "dd.functions.utility.current-database.k82a0bbeb0895"
-hash = "82a0bbeb0895ac5e76a6eda3ea8961eaf4b35389184f8a0fd547711a1bd3f992"
-reason = "dd.functions.utility.current-database: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.current-query-id.o001"]
-syntax_case = "dd.functions.utility.current-query-id.k02e7770a195b"
-hash = "02e7770a195bed146409398bda73aa4e1a3574b99fea4b05262dce9ecb146fc9"
-reason = "dd.functions.utility.current-query-id: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.current-query.o001"]
-syntax_case = "dd.functions.utility.current-query.k22ccee46cdf2"
-hash = "22ccee46cdf22f80914f409c2a17fda0d99ae0c31462d454ab36bab1b02cad84"
-reason = "dd.functions.utility.current-query: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.current-schema.o001"]
-syntax_case = "dd.functions.utility.current-schema.kb15c87bf1ac6"
-hash = "b15c87bf1ac6deac56465c76c173901cbcf9fc8c3787c4f8ed9952a1d143b07a"
-reason = "dd.functions.utility.current-schema: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.current-schemas.o001"]
-syntax_case = "dd.functions.utility.current-schemas.kcbf51ab1e196"
-hash = "cbf51ab1e1962ed05cfb6227b71e78bd5760b77ae9ce2826892f8321c569d0e5"
-reason = "dd.functions.utility.current-schemas: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.current-setting.o001"]
-syntax_case = "dd.functions.utility.current-setting.kf644744d82cf"
-hash = "f644744d82cf5d13b894763eee4b86a40147e66242c37414727f93fd95969c45"
-reason = "dd.functions.utility.current-setting: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.currval.o001"]
-syntax_case = "dd.functions.utility.currval.k234562d767be"
-hash = "234562d767be76159ce8813a24252d0bc0ff600a002d256e9fa0bc5319f3369f"
-reason = "dd.functions.utility.currval: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.duckdb-format-sql.o001"]
-syntax_case = "dd.functions.utility.duckdb-format-sql.k53295074de74"
-hash = "53295074de7442669ea755efd8ae06f077389467d35f29dec9f7b7d4ac45ea16"
-reason = "dd.functions.utility.duckdb-format-sql: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.force-checkpoint.o001"]
-syntax_case = "dd.functions.utility.force-checkpoint.k811ff8fa6c33"
-hash = "811ff8fa6c33ac52d9c02db08f00a7e8e0df32fbe153f163f54892d8388deae1"
-reason = "dd.functions.utility.force-checkpoint: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.utility.get-block-size.o001"]
-syntax_case = "dd.functions.utility.get-block-size.kb1461b2f335d"
-hash = "b1461b2f335dd73740cae2a22b66a25c172d37a451f511f0cf047432ce6edd56"
-reason = "dd.functions.utility.get-block-size: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.get-type.o001"]
-syntax_case = "dd.functions.utility.get-type.k72cdb32c5ea3"
-hash = "72cdb32c5ea3550e6130dc20b996d19db1cb031189ba05cca41a2757cdd0c691"
-reason = "dd.functions.utility.get-type: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.getenv.o001"]
-syntax_case = "dd.functions.utility.getenv.k23b3b2d6bd5d"
-hash = "23b3b2d6bd5d1df9583fc2d31ccdf466379e4e9327be8b35438729bd7fb7f0d4"
-reason = "dd.functions.utility.getenv: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.glob.o001"]
-syntax_case = "dd.functions.utility.glob.ka0a2fb32d3c2"
-hash = "a0a2fb32d3c2bf6e57b2d839764b4318291a69e686403e378e5dc122ecb32412"
-reason = "dd.functions.utility.glob: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.utility.hash.o001"]
-syntax_case = "dd.functions.text.hash.k05c6a29d4d3c"
-hash = "05c6a29d4d3c21f6f82f3addf93df1fa3641ffc940338148ddf46d0988b1bc10"
-reason = "dd.functions.utility.hash: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.icu-sort-key.o001"]
-syntax_case = "dd.functions.utility.icu-sort-key.kc11414061c52"
-hash = "c11414061c529f6ecb9504e578dbdebe88395523b68ee34288d612dbf6b04a91"
-reason = "dd.functions.utility.icu-sort-key: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.in-search-path.o001"]
-syntax_case = "dd.functions.utility.in-search-path.kf6c7c8be09e9"
-hash = "f6c7c8be09e9c7d4b549c35624d964d440443fcda92f59b82c09c58d1b6b27db"
-reason = "dd.functions.utility.in-search-path: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.is-histogram-other-bin.o001"]
-syntax_case = "dd.functions.utility.is-histogram-other-bin.kd2eff1533769"
-hash = "d2eff1533769df58a9c4b5b536a45af3fe8d141ed718a60ca62bd849776bcae6"
-reason = "dd.functions.utility.is-histogram-other-bin: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.make-type.o001"]
-syntax_case = "dd.functions.utility.make-type.ke4c5ba96919f"
-hash = "e4c5ba96919f098c49902b2c946e59b82501c05c652870af9332d40817e63805"
-reason = "dd.functions.utility.make-type: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.nextval.o001"]
-syntax_case = "dd.functions.utility.nextval.kb7ec3f7a9d50"
-hash = "b7ec3f7a9d50d5c404bb663f6501f077461897ff3724a3f18f3ffb31e8c2e588"
-reason = "dd.functions.utility.nextval: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.pg-typeof.o001"]
-syntax_case = "dd.functions.utility.pg-typeof.k85980af63cac"
-hash = "85980af63cacbb378f7cefb35369477882a29871c39be479bd142c7d6e69aaf6"
-reason = "dd.functions.utility.pg-typeof: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.query-table.o001"]
-syntax_case = "dd.functions.utility.query-table.ke501012c1815"
-hash = "e501012c18155ca908fcdb0577a60adf1df88f280162a923bcf4ca8874df00e4"
-reason = "dd.functions.utility.query-table: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.utility.query.o001"]
-syntax_case = "dd.functions.utility.query.k02c180e3aa0a"
-hash = "02c180e3aa0a44ea54ce28027278146851d2453f2407d22e1b28120e5ed80b9e"
-reason = "dd.functions.utility.query: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.utility.read-blob.o001"]
-syntax_case = "dd.functions.blob.read-blob.k16825536f8ae"
-hash = "16825536f8aee191f0a98f81907f9c8701e9568942eb6ddd4167018ddbe97383"
-reason = "dd.functions.utility.read-blob: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.utility.read-text.o001"]
-syntax_case = "dd.functions.text.read-text.ke69c7c9e6dc5"
-hash = "e69c7c9e6dc577d1a09374a15fdccc090f8bcbce21750cde1a2c153e9b61dfe8"
-reason = "dd.functions.utility.read-text: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.utility.replace-type.o001"]
-syntax_case = "dd.functions.utility.replace-type.kae983925785a"
-hash = "ae983925785a98e68bbda6115a74cb689a75378606b540cfcdb4e684494e8acd"
-reason = "dd.functions.utility.replace-type: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.sleep-ms.o001"]
-syntax_case = "dd.functions.utility.sleep-ms.kc97de510a6ce"
-hash = "c97de510a6ceb09ef3895dccce11f9d06837114e92f0faa7a16608853cb04bb5"
-reason = "dd.functions.utility.sleep-ms: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.sql-tokenize.o001"]
-syntax_case = "dd.functions.utility.sql-tokenize.kd1513adf5ffc"
-hash = "d1513adf5ffc715522942ff931ee4f315735a9b71708c135754cb053473e7f63"
-reason = "dd.functions.utility.sql-tokenize: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.utility.stats.o001"]
-syntax_case = "dd.functions.utility.stats.kb33fed8d0247"
-hash = "b33fed8d0247d3619766783277bf1aee62727236131a2ad2c9dc2f0280b59569"
-reason = "dd.functions.utility.stats: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.txid-current.o001"]
-syntax_case = "dd.functions.utility.txid-current.k237f5e0e60a5"
-hash = "237f5e0e60a592c3b1e4678da886e07a5689fc950556476be5a4fd69ad5d0e24"
-reason = "dd.functions.utility.txid-current: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.typeof.o001"]
-syntax_case = "dd.functions.utility.typeof.k180f2a26f414"
-hash = "180f2a26f414ddde11e9c4d181b3da4c0500ded146c1f9556aef86b2daa87ee6"
-reason = "dd.functions.utility.typeof: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.uuidv7.o001"]
-syntax_case = "dd.functions.utility.uuidv7.k61393867bc6e"
-hash = "61393867bc6e6370412552885cff9a3596e141d37d47a54641261ee0abe8ec8e"
-reason = "dd.functions.utility.uuidv7: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.utility.version.o001"]
-syntax_case = "dd.functions.utility.version.k5e2f33bcfc90"
-hash = "5e2f33bcfc9089b9370eae5f924dd33dd2a334391fb05b5dceea957355ade1a7"
-reason = "dd.functions.utility.version: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.query.attach.qualified-table.o014"]
-syntax_case = "dd.query.attach.qualified-table.k84bb51708bb6"
-hash = "84bb51708bb634c75d954b4fd17c61562eb12121a1335bd7551340a8caccf07a"
-reason = "dd.query.attach.qualified-table: SBL0002 node:table: no rule handles `catalog`, `catalog_parts`, `schema` set on table"
-
-[limits."dd.query.friendly-sql.replacement-scan.o001"]
-syntax_case = "dd.query.friendly-sql.replacement-scan.k415dc9896a27"
-hash = "415dc9896a276b7eec6fe64f58a00c21140a4b02ccaf7384534a2c85dae9d75c"
-reason = "dd.query.friendly-sql.replacement-scan: SBL0003 node:identifier: only simple identifier names are supported"
-
-[limits."dd.query.sample.o001"]
-syntax_case = "dd.query.sample.k5cd72abd9775"
-hash = "5cd72abd977535caddfcda2e84025306dc367bfe1ff1cff71c3dea0701083bc3"
-reason = "dd.query.sample: SBL0002 node:select: no rule handles `sample` set on select"
+reason = "translation/dml/update.toml#e004: missing rule: the source key must contain distinct integers"
 
 [limits."dd.query.with.data-modifying.o001"]
 syntax_case = "dd.query.with.data-modifying.kf21232dedee2"
 hash = "f21232dedee2af0ca669248f1b8e897700af810293d3577a9fc7df5c0ee5ffd4"
-reason = "dd.query.with.data-modifying: SBL0002 node:select: the select node has no fields"
+reason = "dd.query.with.data-modifying: SBL0002 node:insert: INSERT is outside self-contained query conversion"
 
 [limits."dd.query.window.t001"]
 hash = "560aa9f5f9914b95bf80c64e97037e5c75b6e40c1f74c30f74413cd146e8396a"
 reason = "translation/query/window.toml#t001_types: missing rule: no Databricks window rule for SUM"
 
-[limits."dd.query.with.using-key-aggregates.o001"]
-syntax_case = "dd.query.with.using-key-aggregates.k32d8a438e54e"
-hash = "32d8a438e54ecbe580b337fc980df51bcf005e33a8a2ed56aecb37619f597b28"
-reason = "dd.query.with.using-key-aggregates: SBL0002 node:cte: no rule handles `key_items` set on cte"
-
 [limits."dd.security_admin.create-secret.create-secret-type.o001"]
 syntax_case = "dd.security_admin.create-secret.create-secret-type.k977d7a212ddf"
 hash = "977d7a212ddf784cb979cf027c248e05b074996cf9cba0b298602bf7209d2121"
-reason = "dd.security_admin.create-secret.create-secret-type: SBL0002 node:select: the select node has no fields"
+reason = "dd.security_admin.create-secret.create-secret-type: SBL0002 node:create_secret: CREATE SECRET is outside self-contained query conversion"
 
 [limits."dd.security_admin.create-secret.drop-secret.o001"]
 syntax_case = "dd.security_admin.create-secret.drop-secret.kc95aaa9fff0f"
 hash = "c95aaa9fff0fa80277d48c34364228d2be29ef730bbe279be2c899f3ac3bc9b7"
-reason = "dd.security_admin.create-secret.drop-secret: SBL0002 node:select: the select node has no fields"
+reason = "dd.security_admin.create-secret.drop-secret: SBL0002 node:drop_secret: DROP SECRET is outside self-contained query conversion"
 
 [limits."dd.transaction_session.indexes.begin.t001"]
 hash = "d0b029bbbfee51ed03ac896c761d5ceb9d406abfa84e08229fe2fb8b10fe0788"
-reason = "translation/transaction_session/indexes.begin.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.transaction_session.set-variable.reset-variable.t001"]
-hash = "8b40e45dab0f9190404020aa6876fefe382617317d1ddbee8c36c40db97e8a20"
-reason = "translation/transaction_session/set-variable.reset-variable.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.transaction_session.set-variable.set-variable-to.t001"]
-hash = "e8692a26321c06f038c3162f1d8070536f48290ab85e170b2844da80cca7cc7a"
-reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
-
-[limits."dd.transaction_session.set-variable.set-variable-to.t002"]
-hash = "c8ca5d65f8d1cdeef7bfe006160488d38b3b316454a79e399fc4c9962eb50838"
-reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/indexes.begin.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
 [limits."dd.transaction_session.set.reset.o013"]
 syntax_case = "dd.transaction_session.set.reset.k57b1dfd6657a"
@@ -702,205 +225,125 @@ reason = "dd.transaction_session.set.reset: SBL0001 statement: the SQL does not 
 [limits."dd.transaction_session.set.set-to.o001"]
 syntax_case = "dd.transaction_session.set.set-to.k84fa693ed721"
 hash = "84fa693ed721652e33a83105f6f71aa7a49c6c5baf5b197ac47bd3cdb181393d"
-reason = "dd.transaction_session.set.set-to: SBL0002 node:select: the select node has no fields"
+reason = "dd.transaction_session.set.set-to: SBL0002 node:set_statement: SET STATEMENT changes the source session"
 
 [limits."dd.transaction_session.transactions.abort.t001"]
 hash = "94da9191ab0a7350b5eba19b8f0a87c4bb75a9df5e378f46d489f433f552a2e6"
-reason = "translation/transaction_session/transactions.abort.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/transactions.abort.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
 [limits."dd.transaction_session.transactions.begin.t001"]
 hash = "a38a4d5a886d0894ec85890bb083663df55ae86811a467d3d49eb36960154392"
-reason = "translation/transaction_session/transactions.begin.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/transactions.begin.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
 [limits."dd.transaction_session.transactions.commit.t001"]
 hash = "b0c87efb7e6f76aeb5530385fea45756cce4d049c317e4f762aa4f6853ad06c5"
-reason = "translation/transaction_session/transactions.commit.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/transactions.commit.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
 [limits."dd.transaction_session.transactions.rollback.t001"]
 hash = "aa6b389ac0755fea4fdc469365f8d2059461269d4bc6c86dfd2e23b31611f588"
-reason = "translation/transaction_session/transactions.rollback.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
+reason = "translation/transaction_session/transactions.rollback.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
 [limits."dd.transaction_session.use.o001"]
 syntax_case = "dd.transaction_session.use.k05edd822955c"
 hash = "05edd822955c8cdf243ddd0c7deb50dc3728f230fb098fe134ca7dad66ec2803"
-reason = "dd.transaction_session.use: SBL0002 node:select: the select node has no fields"
+reason = "dd.transaction_session.use: SBL0002 node:use: USE changes the source session"
 
 [limits."dd.utility.analyze.o001"]
 syntax_case = "dd.utility.analyze.k217acdbed624"
 hash = "217acdbed6242ff0c4b45c2d2d20fabf7819587af3f045b0bbcd500b6f9c5107"
-reason = "dd.utility.analyze: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.analyze: SBL0002 node:utility_statement: ANALYZE is outside self-contained query conversion"
 
 [limits."dd.utility.attach.attach.o001"]
 syntax_case = "dd.utility.attach.attach.k4907b63f1b02"
 hash = "4907b63f1b02ec1375526ac29b03b917c16ffc66d1fc0a4c356fd18b5a8033b5"
-reason = "dd.utility.attach.attach: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.attach.attach: SBL0002 node:attach: ATTACH changes the source session"
 
 [limits."dd.utility.attach.detach.o001"]
 syntax_case = "dd.utility.attach.detach.k327b2832afa1"
 hash = "327b2832afa14704a6c13b3964c35aceca9980ce5557853ae5ca02d57f30d06c"
-reason = "dd.utility.attach.detach: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.attach.detach: SBL0002 node:detach: DETACH changes the source session"
 
 [limits."dd.utility.attach.options.o053"]
 syntax_case = "dd.utility.attach.options.kafc6809b76f0"
 hash = "afc6809b76f0f7685f48d7c3cd2928ad71ae782e9de421575e0b3aeb6e279257"
-reason = "dd.utility.attach.options: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.call.o001"]
-syntax_case = "dd.utility.call.k15ffe0edb179"
-hash = "15ffe0edb1797ff97f601542ba2a277659a520ca417a0003aaa46a8597943a21"
-reason = "dd.utility.call: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.attach.options: SBL0002 node:attach: ATTACH changes the source session"
 
 [limits."dd.utility.checkpoint.o001"]
 syntax_case = "dd.utility.checkpoint.k0de324280814"
 hash = "0de324280814aebfe0ff6d40bf52007b858b565bbb9191ae31619347a669a1d5"
-reason = "dd.utility.checkpoint: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.checkpoint: SBL0002 node:utility_statement: CHECKPOINT is outside self-contained query conversion"
 
 [limits."dd.utility.connect.connect.o001"]
 syntax_case = "dd.utility.connect.connect.ka7218e833726"
 hash = "a7218e83372671ac4dea29f367f46eca0d445b9339c406af41b93e5d7f777521"
-reason = "dd.utility.connect.connect: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.connect.connect: SBL0002 node:connect_database: CONNECT DATABASE changes the source session"
 
 [limits."dd.utility.connect.disconnect.o001"]
 syntax_case = "dd.utility.connect.disconnect.k6ab06dcfaa51"
 hash = "6ab06dcfaa51790dd7c96d52d3be8ae0a193daa13c0f14d45b7452d43d58f643"
-reason = "dd.utility.connect.disconnect: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.describe.o010"]
-syntax_case = "dd.utility.describe.keaa6ff9f7bba"
-hash = "eaa6ff9f7bba993ae6b03f7b362d8a4c64a4859abc481986f455e5227ab77ef3"
-reason = "dd.utility.describe: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.connect.disconnect: SBL0002 node:connect_database: CONNECT DATABASE changes the source session"
 
 [limits."dd.utility.export.export-database.o001"]
 syntax_case = "dd.utility.export.export-database.ka922ecce7826"
 hash = "a922ecce782663f77b0d5ad06c5681337f1f120f521b2c5870c1a4dd958a8809"
-reason = "dd.utility.export.export-database: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.export.export-database: SBL0002 node:export: EXPORT requires a source file or catalog operation"
 
 [limits."dd.utility.export.import-database.o001"]
 syntax_case = "dd.utility.export.import-database.kf9dd029a505b"
 hash = "f9dd029a505bbfe989fdd0753b1d16caa6b045476a4b96a3a658d69e6b5a4a2a"
-reason = "dd.utility.export.import-database: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.export.import-database: SBL0002 node:utility_statement: IMPORT DATABASE is outside self-contained query conversion"
 
 [limits."dd.utility.extension-repositories.create.o001"]
 syntax_case = "dd.utility.extension-repositories.create.k45439475cd02"
 hash = "45439475cd022fe8bb53e0c07a32dc97ccea790d45bba7e47be479509278eda4"
-reason = "dd.utility.extension-repositories.create: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.extension-repositories.create: SBL0002 node:create_extension_repository: CREATE EXTENSION REPOSITORY is outside self-contained query conversion"
 
 [limits."dd.utility.extension-repositories.drop.o001"]
 syntax_case = "dd.utility.extension-repositories.drop.k2146fa36d034"
 hash = "2146fa36d0347a8b92d3787b8e9c1e4ea1fed297ed39ecc97549d317b6115902"
-reason = "dd.utility.extension-repositories.drop: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.extension-repositories.drop: SBL0002 node:drop_extension_repository: DROP EXTENSION REPOSITORY is outside self-contained query conversion"
 
 [limits."dd.utility.extension-repositories.install-from.o001"]
 syntax_case = "dd.utility.extension-repositories.install-from.k9cc36f0ffc9a"
 hash = "9cc36f0ffc9aa1476598800bfe643ddb10ca3054242945df0e030c4d644dee25"
-reason = "dd.utility.extension-repositories.install-from: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.extension-repositories.install-from: SBL0002 node:install: INSTALL manages DuckDB extensions"
 
 [limits."dd.utility.extension-repositories.install-path.o001"]
 syntax_case = "dd.utility.extension-repositories.install-path.ka2bfa1013a70"
 hash = "a2bfa1013a70a18d9480ded63cc1b40d3617274a2cb90a0eeb6bcf9e84a0cc59"
-reason = "dd.utility.extension-repositories.install-path: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.list-tables.show-all-tables.o001"]
-syntax_case = "dd.utility.list-tables.show-all-tables.k45ea7f3cadc6"
-hash = "45ea7f3cadc6e817e9634eca10c403866a7fdb95d94a7384c154dca588c58f00"
-reason = "dd.utility.list-tables.show-all-tables: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.list-tables.show-tables-from.o001"]
-syntax_case = "dd.utility.list-tables.show-tables-from.k83b14f8d1028"
-hash = "83b14f8d1028036f86a6fb585a286a2676dc619ba01fdb4a1a6c2d0f9ffbeaba"
-reason = "dd.utility.list-tables.show-tables-from: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.list-tables.show-tables.o001"]
-syntax_case = "dd.utility.list-tables.show-tables.k0911281e3012"
-hash = "0911281e30125ba385272b96dee2f5e947201513bb6a06be34aa19b36958341c"
-reason = "dd.utility.list-tables.show-tables: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.extension-repositories.install-path: SBL0002 node:install: INSTALL manages DuckDB extensions"
 
 [limits."dd.utility.load-and-install.install.o001"]
 syntax_case = "dd.utility.load-and-install.install.k904449160478"
 hash = "904449160478340826bfd1009e65fffc4a86ecc7e132a2939fef9e734a41f7e4"
-reason = "dd.utility.load-and-install.install: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.load-and-install.install: SBL0002 node:install: INSTALL manages DuckDB extensions"
 
 [limits."dd.utility.load-and-install.load.o001"]
 syntax_case = "dd.utility.load-and-install.load.kd2fa49b4f551"
 hash = "d2fa49b4f551b24cb03fb706671a67f385198b1f5e1354fc24ca50d104661b3a"
-reason = "dd.utility.load-and-install.load: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.load-and-install.load: SBL0002 node:load_extension: LOAD EXTENSION manages DuckDB extensions"
 
 [limits."dd.utility.pragmas.pragma-assign.o001"]
 syntax_case = "dd.utility.pragmas.pragma-assign.ka238bd89a6cc"
 hash = "a238bd89a6cccb3bbec1ab7de0ff60769d87e45626543b81a0ff675ca7d22ed5"
-reason = "dd.utility.pragmas.pragma-assign: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.pragmas.pragma-call.o001"]
-syntax_case = "dd.utility.pragmas.pragma-call.k38ff057930f1"
-hash = "38ff057930f1cba30fa217b52ab120de34d0de8505d84927d462b8f9437b26f5"
-reason = "dd.utility.pragmas.pragma-call: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.pragmas.pragma.o001"]
-syntax_case = "dd.utility.pragmas.pragma.k31410b0a001a"
-hash = "31410b0a001ab6333a159dea0e83583ba62ae653a2b039be25350c0bf49f3108"
-reason = "dd.utility.pragmas.pragma: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.pragmas.pragma-assign: SBL0002 node:pragma: PRAGMA requires DuckDB session or catalog metadata"
 
 [limits."dd.utility.prepare.deallocate.o001"]
 syntax_case = "dd.utility.prepare.deallocate.k765056f7191b"
 hash = "765056f7191b683e376a8259eb8ec69f91910e22b61e90f9b85903fa09721028"
-reason = "dd.utility.prepare.deallocate: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.prepare.execute.o001"]
-syntax_case = "dd.utility.prepare.execute.kd96ce88e1e4a"
-hash = "d96ce88e1e4a9f95b137359e4cadc68357c6335ec9acb58fc5f097625d096ca6"
-reason = "dd.utility.prepare.execute: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.prepare.prepare-as.o019"]
-syntax_case = "dd.utility.prepare.prepare-as.kc0c3982d869f"
-hash = "c0c3982d869f21093027da2357f7af45c083c62c0172c19935ca8f991f63fda5"
-reason = "dd.utility.prepare.prepare-as: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.profiling.explain-analyze.o001"]
-syntax_case = "dd.utility.profiling.explain-analyze.k4be449d611d7"
-hash = "4be449d611d7edf6d993e73c0260649bd01da3fcaff8a9c070207245240b3824"
-reason = "dd.utility.profiling.explain-analyze: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.profiling.explain-sql.o001"]
-syntax_case = "dd.utility.profiling.explain-sql.ka0e0fa9ae6a7"
-hash = "a0e0fa9ae6a7f492bd9f8a69862f20f1be064ed2461dd66378d738a9d23af9e7"
-reason = "dd.utility.profiling.explain-sql: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.profiling.explain.o001"]
-syntax_case = "dd.utility.profiling.explain.k77e696aa8407"
-hash = "77e696aa840780c484a791e9831da7a5cbf6ea96d86ac9bbe5fdf2548a067441"
-reason = "dd.utility.profiling.explain: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.show.show-databases.o001"]
-syntax_case = "dd.utility.show.show-databases.k18f8032fc6a9"
-hash = "18f8032fc6a9cf4b7ee1a3e8af61851d1d2a3edb19cacdb5420eeae592d93d6e"
-reason = "dd.utility.show.show-databases: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.show.show-schemas.o001"]
-syntax_case = "dd.utility.show.show-schemas.k44370d927c25"
-hash = "44370d927c250e4eba6a73e6f686778ed9f771bce3cb7cf0ebf2b836ee9e46eb"
-reason = "dd.utility.show.show-schemas: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.show.show.o001"]
-syntax_case = "dd.utility.show.show.kfd3d979d1fb4"
-hash = "fd3d979d1fb49bd74f9f58ca2fc09deeb2821ad391c6b91f73b6e9dde6ef59da"
-reason = "dd.utility.show.show: SBL0002 node:select: the select node has no fields"
-
-[limits."dd.utility.summarize.o011"]
-syntax_case = "dd.utility.summarize.kcb08dfa8af66"
-hash = "cb08dfa8af66ea26099c8f62b9f9d5518352e62251843718879bf57a0f05135e"
-reason = "dd.utility.summarize: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.prepare.deallocate: SBL0002 node:utility_statement: DEALLOCATE is outside self-contained query conversion"
 
 [limits."dd.utility.update-extensions.o001"]
 syntax_case = "dd.utility.update-extensions.k093d630f1bf0"
 hash = "093d630f1bf031f51e593f5a4257f8c53204566a2ae4fb9fd4b67c0fba3735e6"
-reason = "dd.utility.update-extensions: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.update-extensions: SBL0002 node:update_extensions: UPDATE EXTENSIONS manages DuckDB extensions"
 
 [limits."dd.utility.vacuum.o001"]
 syntax_case = "dd.utility.vacuum.k0a4540e8c33c"
 hash = "0a4540e8c33c71222a68ff5ecc1a167b406de9961ac3cc69649c6152a6d7a9b7"
-reason = "dd.utility.vacuum: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.vacuum: SBL0002 node:utility_statement: VACUUM is outside self-contained query conversion"
 
 [limits."dd.utility.vacuum.vacuum-full.o001"]
 syntax_case = "dd.utility.vacuum.vacuum-full.kb521e7595c8f"
 hash = "b521e7595c8ff54617dccc104442bdf9d2ea0cb647c2a62bea9b66a6ff72f9e1"
-reason = "dd.utility.vacuum.vacuum-full: SBL0002 node:select: the select node has no fields"
+reason = "dd.utility.vacuum.vacuum-full: SBL0002 node:utility_statement: VACUUM is outside self-contained query conversion"

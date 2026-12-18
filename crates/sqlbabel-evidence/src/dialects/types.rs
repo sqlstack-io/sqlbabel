@@ -10,6 +10,11 @@ use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 /// How one warehouse writes its cases and stores its rows where they differ from the shared form.
 pub trait EvidenceProfile: std::fmt::Debug + Sync {
+    /// Whether a read-only command runs on its own, without the generated input CTE.
+    fn standalone_query(&self, _query: &str) -> bool {
+        false
+    }
+
     /// The SQL a case runs on the warehouse when written its own way; `None` for the shared form.
     fn source_sql(&self, _case: &CaseDefinition, _spelling: Spelling) -> Option<String> {
         None

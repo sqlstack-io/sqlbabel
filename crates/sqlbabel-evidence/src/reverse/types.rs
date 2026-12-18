@@ -7,11 +7,16 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
 
 use crate::cases::models::LoadedCase;
+use crate::constants::EVIDENCE_FORMAT;
 use crate::dialects::types::EvidenceProfile;
-use crate::pending::models::PendingCase;
+use crate::pending::models::{PendingCase, PendingEffect};
+use crate::results::main::content_sha256::content_sha256;
 use crate::results::models::SessionDefaults;
+use crate::reverse::_helpers::effect_judge::{
+    converted_parts, effect_key, replayable_effect, reverse_effect_judge,
+};
 use crate::reverse::models::ReverseJudged;
-use crate::verify::models::Verdict;
+use crate::verify::models::{EffectConversion, Verdict};
 use crate::verify::types::CaseConverter;
 
 /// Recording and replay must agree on the target, script and versioned receipt namespace.
@@ -21,6 +26,11 @@ pub trait ReverseTarget: EvidenceProfile {
 
     /// The target's versioned prefix for recording keys.
     fn key_format(&self) -> &'static str;
+
+    /// Key a conversion by its target namespace, case reference and emitted SQL.
+    fn result_key(&self, reference: &str, sql: &str) -> String {
+        content_sha256(format!("{}\n{reference}\n{sql}", self.key_format()).as_bytes())
+    }
 
     /// Decode target renderings that DuckDB returns as native values in this direction.
     fn decode_rows(&self, result: RecordedResult) -> Result<RecordedResult, String> {
@@ -49,24 +59,66 @@ pub trait ReverseTarget: EvidenceProfile {
         }
     }
 
-    /// No effect can be recorded until the target defines its setup and read-back.
-    fn effect_pending(
-        &self,
-        _case: &LoadedCase,
-        _converter: &dyn CaseConverter,
-        _version: &str,
-    ) -> Option<PendingCase> {
-        None
-    }
-
-    /// `None` refuses an effect for which the target has no replay rule.
+    /// Compare the recorded conversion with the DuckDB statements and table readings.
     fn judge_effect(
         &self,
-        _case: &LoadedCase,
-        _results: (&Path, Option<&SessionDefaults>),
-        _policy: &Policy,
-        _converter: &dyn CaseConverter,
+        case: &LoadedCase,
+        results: (&Path, Option<&SessionDefaults>),
+        policy: &Policy,
+        converter: &dyn CaseConverter,
     ) -> Option<ReverseJudged> {
-        None
+        Some(reverse_effect_judge(
+            case,
+            results,
+            (self, policy),
+            converter,
+        ))
+    }
+
+    /// The pending file of effect case `case`'s conversion: its target setup, its statements as the SQL the recorder matches, and its probes; `None` when the reverse arm does not replay it or it does not convert.
+    fn effect_pending(
+        &self,
+        case: &LoadedCase,
+        converter: &dyn CaseConverter,
+        duckdb_version: &str,
+    ) -> Option<PendingCase> {
+        if !replayable_effect(case) {
+            return None;
+        }
+        let EffectConversion::Converted {
+            setup,
+            statements,
+            probes,
+            ..
+        } = converter.convert_effect(case)
+        else {
+            return None;
+        };
+        let converted = (setup.as_slice(), statements.as_slice(), probes.as_slice());
+        let key = effect_key(self, &case.reference, converted);
+        let parts = converted_parts(case, converted);
+        Some(PendingCase {
+            format: EVIDENCE_FORMAT,
+            case_hash: key,
+            case_reference: case.reference.clone(),
+            source_dialect: self.dialect().name().to_owned(),
+            session_parameters: case.session_parameters.clone(),
+            pinned_parameters: case.pinned_parameters.clone(),
+            source_sql: statements.join(";\n"),
+            duckdb_version: duckdb_version.to_owned(),
+            values: None,
+            compile_error: None,
+            expected_error: None,
+            setup_sql: Vec::new(),
+            setup,
+            effect: Some(PendingEffect {
+                statements,
+                probes,
+                returning: false,
+                parts,
+            }),
+            bindings: Vec::new(),
+            clock: None,
+        })
     }
 }

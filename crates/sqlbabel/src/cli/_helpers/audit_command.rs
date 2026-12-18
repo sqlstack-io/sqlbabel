@@ -1,5 +1,6 @@
 //! `sqlbabel audit`: `--sample` writes pending files for re-recording; `--compare` checks them.
 
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -13,8 +14,10 @@ use sqlbabel_evidence::pending::main::write_pending::write_pending;
 use sqlbabel_evidence::replay::main::engine_version::engine_version;
 use sqlbabel_evidence::results::main::load_result::load_result;
 use sqlbabel_evidence::results::models::RecordedOutcome;
+use sqlbabel_policy::policy::models::{DuckdbTarget, EvidenceDialect};
 
-use crate::cli::_helpers::evidence::{load_evidence, parse_percent};
+use crate::analysis::models::PipelineConverter;
+use crate::cli::_helpers::evidence::{load_evidence, parse_percent, reverse_target};
 use crate::cli::models::AuditArguments;
 
 pub(crate) fn audit_sample_command(
@@ -159,10 +162,26 @@ fn sample_pending(
 
 fn compare(arguments: &AuditArguments) -> Result<Vec<AuditEntry>, String> {
     let evidence = load_evidence(&arguments.paths)?;
+    let mut unordered: BTreeMap<String, EvidenceDialect> = BTreeMap::new();
+    let target = evidence.policy.duckdb_target;
+    if evidence.policy.source_dialect == EvidenceDialect::Duckdb
+        && target == DuckdbTarget::Databricks
+    {
+        let converter = PipelineConverter {
+            duckdb_target: target,
+            ..Default::default()
+        };
+        for case in &evidence.cases {
+            if let Some(pending) = reverse_target(target).effect_pending(case, &converter, "") {
+                unordered.insert(pending.case_hash, reverse_target(target).dialect());
+            }
+        }
+    }
     let entries = compare_audit(
         &evidence.cases,
         &arguments.paths.results,
         &arguments.audit_results,
+        &unordered,
     )
     .map_err(|error| error.to_string())?;
     match &arguments.nondeterministic {

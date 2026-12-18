@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_evidence::cases::models::LoadedCase;
@@ -48,8 +49,11 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase, target: DuckdbTarget) -> Conv
     }
 }
 
-/// An effect case's setup, statements and table probes as BigQuery SQL over the scratch datasets, or why it refuses.
-pub(crate) fn duckdb_effect_conversion(case: &LoadedCase) -> EffectConversion {
+/// An effect case's setup, statements and table probes in the selected target dialect.
+pub(crate) fn duckdb_effect_conversion(
+    case: &LoadedCase,
+    target: DuckdbTarget,
+) -> EffectConversion {
     let refused = |construct: String, reason: String| EffectConversion::Refused {
         reasons: vec![reason],
         constructs: vec![construct],
@@ -70,17 +74,17 @@ pub(crate) fn duckdb_effect_conversion(case: &LoadedCase) -> EffectConversion {
             _ => {
                 return refused(
                     STATEMENT_REFUSAL.to_owned(),
-                    "no rule reads catalogue facts on BigQuery; a probe reads a table's rows"
-                        .to_owned(),
+                    "no rule reads catalogue facts; a probe reads a table's rows".to_owned(),
                 );
             }
         }
     }
-    match analyze_effect(
-        (&case.setup, &effect.statements),
-        &probes,
-        DuckdbOptions::default(),
-    ) {
+    let script = (case.setup.as_slice(), effect.statements.as_slice());
+    let result = match target {
+        DuckdbTarget::Bigquery => analyze_effect(script, &probes, DuckdbOptions::default()),
+        DuckdbTarget::Databricks => analyze_databricks_effect(script, &probes),
+    };
+    match result {
         Ok(converted) => EffectConversion::Converted {
             setup: converted.setup,
             statements: converted.statements,
