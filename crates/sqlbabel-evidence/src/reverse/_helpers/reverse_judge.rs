@@ -106,8 +106,12 @@ pub(crate) fn reverse_judge(
         Ok(source) => source,
         Err(reason) => return judged(Verdict::Failed { reason }, None, unproven),
     };
-    let (verdict, error_check) =
-        recorded_verdict((target, policy), case, &stored, (&source, &provenance));
+    let (verdict, error_check) = recorded_verdict(
+        (target, policy),
+        (case, &source),
+        &stored,
+        (&sql, &provenance),
+    );
     judged(verdict, error_check, unproven)
 }
 
@@ -125,7 +129,7 @@ fn replayable(case: &LoadedCase) -> bool {
 /// The verdict of a converted case whose target recording is `stored`.
 fn recorded_verdict(
     (target, policy): (&dyn ReverseTarget, &Policy),
-    case: &LoadedCase,
+    (case, source): (&LoadedCase, &str),
     stored: &StoredResult,
     conversion: (&str, &Provenance),
 ) -> (Verdict, Option<ErrorCheck>) {
@@ -162,7 +166,7 @@ fn recorded_verdict(
             .map_or_else(String::new, |profile| profile.duckdb_time_zone.clone()),
         null_order: policy.comparator.null_order.duckdb_setting().to_owned(),
     };
-    let replayed = replay_on_engine((&[], conversion.0), None, &settings);
+    let replayed = replay_on_engine((&[], source), None, &settings);
     let target_message = stored
         .metadata
         .error
@@ -171,7 +175,7 @@ fn recorded_verdict(
         .unwrap_or_default();
     match (&stored.rows, replayed) {
         (Some(recorded), Ok(rows)) if relies_on_members(policy, conversion.1) => {
-            let groups = source_members(&case.source_sql)
+            let groups = source_members(source)
                 .and_then(|sql| replay_on_engine((&[], &sql), None, &settings));
             let verdict = match groups {
                 Ok(groups) => match compare_with_members(
