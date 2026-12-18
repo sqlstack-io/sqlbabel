@@ -1282,6 +1282,16 @@ fn given_misspelled_text_when_trying_a_month_name_format_then_it_is_null_and_spa
 fn given_exact_numeric_readers_when_converting_then_precision_and_rounding_are_preserved() {
     let test_cases = [
         FirstValueTestCase {
+            description: "descending interpolation weights text numbers by distance",
+            sql: "WITH t AS (SELECT column1::INT AS k, column2::VARCHAR AS x FROM VALUES (1,'-5'),(4,NULL),(5,'7')) SELECT INTERPOLATE_LINEAR(x) OVER (ORDER BY k DESC) = 4 AS v FROM t QUALIFY k = 4",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a gap above the exact double range keeps the low digits",
+            sql: "WITH t AS (SELECT column1::INT AS k, column2::NUMBER(22,2) AS x FROM VALUES (1,9007199254740992.01),(2,NULL),(4,9007199254740992.07)) SELECT INTERPOLATE_LINEAR(x) OVER (ORDER BY k) = 9007199254740992.03 AS v FROM t QUALIFY k = 2",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "a common scale wider than 38 digits keeps the dividend sign and exact remainder",
             sql: "SELECT MOD(-99999999999999999999999999999999999999::NUMBER(38,0), 0.0000000031::NUMBER(38,10)) = -0.0000000003 AS v",
             expected_outcome: Ok("true"),

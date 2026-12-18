@@ -1639,9 +1639,10 @@ pub const RULES: &[RuleSpec] = &[
             "node:nth_value",
             "fn:INTERPOLATE_BFILL",
             "fn:INTERPOLATE_FFILL",
+            "fn:INTERPOLATE_LINEAR",
             "node:window_function",
         ],
-        conditions: "An ORDER BY; no frame or the whole partition, which is Snowflake's default for these functions. NTH_VALUE counts from either end with optional IGNORE NULLS, up to position 1000. INTERPOLATE_BFILL and INTERPOLATE_FFILL use the next or preceding non-NULL value, including the current row, and reject explicit frames.",
+        conditions: "An ORDER BY; no frame or the whole partition, which is Snowflake's default for these functions. NTH_VALUE counts from either end with optional IGNORE NULLS, up to position 1000. INTERPOLATE_BFILL and INTERPOLATE_FFILL use the next or preceding non-NULL value, including the current row, and reject explicit frames. INTERPOLATE_LINEAR fills internal gaps in a NUMBER, FLOAT or numeric text column with one unique non-NULL whole-number or DATE ordering column and no explicit frame. NUMBER requires an exact result at the input scale and signed 128-bit intermediate products. Text converts to FLOAT before interpolation.",
         failures: &[FailureMode {
             kind: ErrorKind::Compilation,
             snowflake: &[NTH_POSITION_LIMIT, INTERPOLATION_FRAME],
