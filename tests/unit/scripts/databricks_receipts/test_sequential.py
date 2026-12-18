@@ -185,7 +185,7 @@ def test_given_a_new_release_when_recorded_then_receipt_and_audit_use_it(
 
     def version(*, sql: str) -> Row:
         assert sql == VERSION_QUERY
-        return succeeded([[json.dumps({"dbsql_version": test_case.release})]])
+        return succeeded([[json.dumps({"dbsql_version": test_case.release}), "UTF8_BINARY"]])
 
     monkeypatch.setattr(fake, "_version", version)
     out: Path = tmp_path / "out"
@@ -199,6 +199,42 @@ def test_given_a_new_release_when_recorded_then_receipt_and_audit_use_it(
         == receipts_in(out)[0]["engine_version"]
         == test_case.expected_version
     )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        StopTestCase(
+            description="case-insensitive strings",
+            sql="UTF8_LCASE",
+            expected_error="expected literal collation UTF8_BINARY",
+        ),
+        StopTestCase(
+            description="missing observation",
+            sql="",
+            expected_error="expected literal collation UTF8_BINARY",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_unverified_collation_when_recording_then_no_receipts_are_written(
+    test_case: StopTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake: FakeClient = use(monkeypatch, FakeClient({}))
+
+    def version(*, sql: str) -> Row:
+        assert sql == VERSION_QUERY
+        return succeeded([[json.dumps({"dbsql_version": "2026.49"}), *test_case.sql.split()]])
+
+    monkeypatch.setattr(fake, "_version", version)
+    with pytest.raises(RefereeError, match=test_case.expected_error):
+        record_sequential(
+            cases=[case("SELECT 1", "db.q.k1")],
+            out=tmp_path / "out",
+            private=tmp_path / "private",
+            seed=None,
+        )
+    assert not (tmp_path / "out").exists()
 
 
 @pytest.mark.parametrize(
@@ -1127,7 +1163,7 @@ def test_given_another_release_after_a_lost_version_check_reply_when_run_then_th
             turns={1},
             failure=ReplyLost(f"{REPLY_LOST}: The read operation timed out"),
         )
-        return succeeded([[json.dumps({"dbsql_version": test_case.sql})]])
+        return succeeded([[json.dumps({"dbsql_version": test_case.sql}), "UTF8_BINARY"]])
 
     monkeypatch.setattr(fake, "_version", version)
 
@@ -1198,7 +1234,7 @@ def test_given_a_lost_case_statement_reply_when_executed_then_it_is_not_sent_aga
         ),
         NotResentTestCase(
             description="the version check with other spacing",
-            sql="SELECT  current_version()",
+            sql="SELECT  current_version(), collation('x')",
             expected_sent=[],
             expected_error="not on the allow-list of statements sent again",
         ),
