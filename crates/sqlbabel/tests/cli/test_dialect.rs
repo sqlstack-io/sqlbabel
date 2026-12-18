@@ -994,7 +994,7 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             description: "an allowed rounding difference cannot reorder rows",
             sql: "WITH t AS (SELECT 8 AS x) SELECT cbrt(x) AS r FROM t ORDER BY r",
             flags: allow_databricks,
-            mention: "rounded results require ungrouped rows",
+            mention: "order by input columns or the projected grouping key",
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
