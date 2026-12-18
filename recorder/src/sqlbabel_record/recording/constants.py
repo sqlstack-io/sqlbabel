@@ -119,7 +119,8 @@ CONSTRAINTS_PROBE: str = (
     "AND LOWER(table_name) = '{table}' AND LOWER(constraint_name) IN ({names}) ORDER BY 1"
 )
 SEQUENCES_PROBE: str = (
-    "SELECT LOWER(sequence_name) AS name, start_value, increment, next_value, ordered, comment "
+    'SELECT LOWER(sequence_name) AS name, "START_VALUE", "INCREMENT", '
+    '"NEXT_VALUE", "ORDERED", "COMMENT" '
     "FROM information_schema.sequences "
     "WHERE sequence_schema = CURRENT_SCHEMA() AND LOWER(sequence_name) IN ({names}) ORDER BY 1"
 )
