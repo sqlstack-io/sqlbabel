@@ -94,7 +94,7 @@ pub(crate) fn copy_csv(
         schema.push(format!("c{index} {sql}"));
     }
     checked(format!(
-        "INSERT INTO `{table}` SELECT {} FROM read_files('{path}', format => 'csv', schema => '{}', header => true, enforceSchema => true, mode => 'FAILFAST')",
+        "INSERT INTO `{table}` SELECT {} FROM read_files('{path}', format => 'csv', schema => '{}', header => true, enforceSchema => true, multiLine => true, escape => '\"', mode => 'FAILFAST')",
         columns.join(", "),
         schema.join(", ")
     ))

@@ -362,7 +362,7 @@ fn given_a_local_table_when_mutating_then_bind_names_and_read_back_the_same_tabl
             ],
             probes: &["items"],
             expected_statements: &[
-                "INSERT INTO `items` SELECT c0, c1 FROM read_files('/Volumes/data/docs/files/items.csv', format => 'csv', schema => 'c0 INT, c1 STRING', header => true, enforceSchema => true, mode => 'FAILFAST')",
+                "INSERT INTO `items` SELECT c0, c1 FROM read_files('/Volumes/data/docs/files/items.csv', format => 'csv', schema => 'c0 INT, c1 STRING', header => true, enforceSchema => true, multiLine => true, escape => '\"', mode => 'FAILFAST')",
             ],
             expected_divergences: &[],
         },
@@ -373,7 +373,7 @@ fn given_a_local_table_when_mutating_then_bind_names_and_read_back_the_same_tabl
             ],
             probes: &["items"],
             expected_statements: &[
-                "INSERT INTO `items` SELECT c0, c1 FROM read_files('/Volumes/data/docs/files/items.csv', format => 'csv', schema => 'c0 INT, c1 STRING', header => true, enforceSchema => true, mode => 'FAILFAST')",
+                "INSERT INTO `items` SELECT c0, c1 FROM read_files('/Volumes/data/docs/files/items.csv', format => 'csv', schema => 'c0 INT, c1 STRING', header => true, enforceSchema => true, multiLine => true, escape => '\"', mode => 'FAILFAST')",
             ],
             expected_divergences: &[],
         },

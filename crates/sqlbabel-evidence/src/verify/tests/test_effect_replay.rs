@@ -43,7 +43,7 @@ fn given_a_staged_csv_when_copying_then_only_the_verified_disposable_file_is_rea
         let dir = tempfile::tempdir().expect("temporary directory");
         let fixtures = dir.path().join("fixtures");
         std::fs::create_dir(&fixtures).expect("create fixtures directory");
-        let csv = b"id,label\n7,pear\n,lime\n7,pear\n";
+        let csv = b"id,name\n1,\"a\nb\"\n2,\"c\"\"d\"\n3,z\n";
         let name = format!("{}.csv", content_sha256(csv));
         let original = fixtures.join(&name);
         std::fs::write(&original, csv).expect("write fixture");
@@ -62,7 +62,7 @@ fn given_a_staged_csv_when_copying_then_only_the_verified_disposable_file_is_rea
                 .expect_err("digest changed")
                 .contains("digest mismatch")
         );
-        let setup = ["CREATE TABLE items (id INT, label VARCHAR)".to_owned()];
+        let setup = ["CREATE TABLE items (id INT PRIMARY KEY, label VARCHAR NOT NULL, CHECK ((id = 1 AND label = 'a\nb') OR (id = 2 AND label = 'c\"d') OR (id = 3 AND label = 'z')))".to_owned()];
         let blocked = format!(
             "COPY items FROM '{}' (FORMAT CSV, HEADER TRUE)",
             original.to_string_lossy().replace('\'', "''")
