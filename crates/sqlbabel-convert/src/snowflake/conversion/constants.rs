@@ -10,7 +10,6 @@ pub(crate) const AS_TIMESTAMP_TZ: &str = "AS_TIMESTAMP_TZ";
 pub(crate) const CLOCK_NANOS_FORMAT: &str = "HH24:MI:SS.FF9";
 /// Recorded local timestamp with an explicit offset.
 pub(crate) const CLOCK_OFFSET_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM";
-
 /// HASH.
 pub const HASH_RULE: &str = "rule.hash";
 /// The digits of HASH's result, NUMBER(19,0), a signed 64-bit integer.
@@ -140,7 +139,6 @@ pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
 ];
 /// Fractional digits in Snowflake VARIANT timestamp text.
 pub const MILLISECOND_DIGITS: u8 = 3;
-
 /// Fractional digits DuckDB's TIMESTAMP and TIMESTAMPTZ hold.
 pub const MICROSECOND_DIGITS: u8 = 6;
 /// The first date every DuckDB nanosecond timestamp on it can hold (DuckDB's range starts 1677-09-21).
@@ -753,7 +751,6 @@ pub const OBJECT_INSERT_RULE: &str = "rule.object_insert";
 pub const OBJECT_CONSTRUCT_RULE: &str = "rule.object_construct";
 /// The two-argument form reads an instant rather than its local fields.
 pub(crate) const CONVERT_TIMEZONE: &str = "CONVERT_TIMEZONE";
-
 /// The zone from which CONVERT_TIMEZONE's three-argument form is covered.
 pub const UTC_ZONE: &str = "UTC";
 /// The recorded zone names always at offset zero, which read no region's rules.
@@ -826,7 +823,6 @@ pub const CAST_TEMPORAL: &str = "rule.cast_temporal";
 pub const CAST_TEXT_TIMESTAMP: &str = "rule.cast_text_timestamp";
 /// Casts of TIMESTAMP_TZ values known to be at +00:00 to TIMESTAMP_NTZ or DATE.
 pub const CAST_UTC_ZONED: &str = "rule.cast_utc_zoned";
-
 /// SUM of FLOAT.
 pub const SUM_FLOAT: &str = "rule.sum_float";
 /// Accept the target's order for unspecified or tied array elements.
@@ -837,7 +833,6 @@ pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
 pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
 /// Accept losing timestamp digits beyond milliseconds in a VARIANT.
 pub const VARIANT_TIMESTAMP_MILLIS: &str = "variant_timestamp_millis";
-
 /// SELECT with its FROM, WHERE and projection.
 pub const SELECT: &str = "rule.select";
 /// SELECT DISTINCT.
@@ -932,6 +927,18 @@ pub const COALESCE: &str = "rule.coalesce";
 pub const IFF: &str = "rule.iff";
 /// VARIANCE, VAR_POP and STDDEV of a NUMBER, exact and rounded half up to the recorded scale.
 pub const VARIANCE_RULE: &str = "rule.variance";
+/// The constructs whose DATE beside TIMESTAMP_NTZ comparisons are recorded.
+pub(crate) const COMPARISON_CONSTRUCTS: &[&str] = &[
+    "node:eq",
+    "node:neq",
+    "node:lt",
+    "node:lte",
+    "node:gt",
+    "node:gte",
+    "node:between",
+];
+/// Corrected third and fourth central moments on bounded half units.
+pub const HIGHER_MOMENT: &str = "rule.higher_moment";
 /// VARIANCE, VAR_POP and STDDEV of a FLOAT or text, with exact sums.
 pub const VARIANCE_FLOAT_RULE: &str = "rule.variance_float";
 /// COVAR_SAMP and COVAR_POP of NUMBER or FLOAT pairs, with exact sums.
@@ -1010,7 +1017,6 @@ pub const WINDOW_OFFSET: &str = "rule.window_offset";
 pub const WINDOW_FIRST_LAST: &str = "rule.window_first_last";
 /// COUNT, SUM, MIN and MAX over a window.
 pub const WINDOW_AGGREGATE: &str = "rule.window_aggregate";
-
 /// The AVG spelling, which may rely on `numeric_range`.
 pub const AVG_NAME: &str = "AVG";
 /// The node kind of a plain call.
@@ -1037,7 +1043,6 @@ pub const AGGREGATE_NODE_KINDS: &[&str] = &[
     "within_group",
     AGGREGATE_CALL_KIND,
 ];
-
 /// Every call spelling a rule converts; each is exercised by recorded cases.
 pub const CALL_SPELLINGS: &[SpellingRule] = &[
     SpellingRule {
@@ -1292,7 +1297,6 @@ pub const RLIKE_PAIR: &str = "rlike_to_regexp_like";
 pub const SUBSCRIPT_PAIR: &str = "subscript_to_get";
 /// POSITION spelled as CHARINDEX.
 pub const POSITION_PAIR: &str = "position_to_charindex";
-
 /// The pair behind converting `DATE '...'`, `TIMESTAMP '...'` and `TIME '...'` as casts of their text.
 pub const TYPED_LITERAL_PAIR: &str = "typed_literal_to_cast";
 /// The parser's literal types for typed literals, each also the type its text is cast to.
