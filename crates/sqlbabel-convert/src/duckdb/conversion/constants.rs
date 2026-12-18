@@ -69,6 +69,10 @@ pub const MAX_ARRAY_SIZE: u64 = 100_000;
 pub const GENERATE_ARRAY_LIMIT: i128 = 1_048_576;
 /// DuckDB's DConstants::MAX_VECTOR_SIZE, checked when reserving a list's child vector.
 pub const MAX_VECTOR_SIZE: i128 = 1 << 37;
+/// The aggregate whose uniform frequencies admit a cardinality lookup.
+pub const ENTROPY: &str = "entropy";
+/// Bound the number of scores emitted in the uniform entropy lookup.
+pub const ENTROPY_KEY_LIMIT: u32 = 32;
 /// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.
 pub const LAMBDA_RULE: &str = "duckdb.lambda";
 /// Why `list_reduce` refuses.

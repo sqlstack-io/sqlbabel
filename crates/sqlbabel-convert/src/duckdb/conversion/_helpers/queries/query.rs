@@ -30,8 +30,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE, QUERY_RULE,
-    VOLATILE_FUNCTIONS, WINDOW_RULE,
+    ENTROPY_KEY_LIMIT, FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE,
+    QUERY_RULE, VOLATILE_FUNCTIONS, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
@@ -1147,7 +1147,7 @@ pub(crate) fn constant_relation(
     let mut columns: Columns = Vec::new();
     let mut never_null: Vec<String> = Vec::new();
     let mut sequence_bounds: Vec<(String, i128)> = Vec::new();
-    let mut uniform_keys = Vec::new();
+    let mut uniform_keys: Vec<(String, u32)> = Vec::new();
     let mut distinct: Vec<String> = Vec::new();
     let mut structs: Vec<(String, Vec<Field>)> = Vec::new();
     for (index, column) in names.iter().enumerate() {
@@ -1217,7 +1217,8 @@ pub(crate) fn constant_relation(
 /// A filter or grouping can take any subset of a column, whereas a list stays intact.
 fn uniform_keys_in_column(rows: &[Vec<Emitted>], index: usize, ty: DuckdbType) -> Option<u32> {
     fn keys<'a>(values: impl Iterator<Item = Option<&'a Constant>>) -> Option<u32> {
-        let mut seen = Vec::new();
+        let mut seen: Vec<&Constant> = Vec::new();
+        let mut count = 0;
         let mut repeated = false;
         for value in values {
             let value = value?;
@@ -1231,13 +1232,12 @@ fn uniform_keys_in_column(rows: &[Vec<Emitted>], index: usize, ty: DuckdbType) -
                 repeated = true;
             } else {
                 seen.push(value);
-                if seen.len() > 32 {
+                count += 1;
+                if count > ENTROPY_KEY_LIMIT {
                     return None;
                 }
             }
         }
-        // Distinct keys and a single repeated key both have equal frequencies.
-        let count = u32::try_from(seen.len()).ok()?;
         (!repeated || count == 1).then_some(count)
     }
     let mut values = rows.iter().map(|row| row[index].constant.as_ref());

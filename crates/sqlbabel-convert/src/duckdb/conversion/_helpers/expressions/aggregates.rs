@@ -21,8 +21,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{
     ACCUMULATION_ORDER_REASON, AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR,
     ARRAY_AGG_ANY_ORDER, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE,
-    AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT,
-    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_SUM_ANY_ORDER, FUNCTION_KIND,
+    AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, ENTROPY,
+    EXACT_HALF_LIMIT, EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_SUM_ANY_ORDER, FUNCTION_KIND,
     INT64_RAISE_DIVERGENCE, JAVASCRIPT_RULE, JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION,
     LISTAGG_ANY_ORDER, MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR,
     MEDIAN_ZERO_SIGN_ERROR, MODE_TIES_DIVERGENCE, NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE,
@@ -298,7 +298,7 @@ fn aggregated(
             "no rule converts ORDER BY in this aggregate, whose result it cannot change".to_owned(),
         ));
     }
-    if name == "entropy"
+    if name == ENTROPY
         && modifiers.over.is_empty()
         && !modifiers.distinct
         && let [x] = args.as_slice()
@@ -496,8 +496,7 @@ fn paired_statistic(name: &str, y: &str, x: &str) -> Result<String, Refusal> {
     })
 }
 
-/// For uniform keys DuckDB groups take log2 of the cardinality, but lists accumulate
-/// one fused term per key. Already at three keys the results differ by one ULP.
+/// For uniform keys DuckDB groups take log2 of the cardinality, but lists accumulate one fused term per key.
 pub(super) fn entropy_scores(x: &Emitted, site: Site<'_>, list: bool) -> Option<String> {
     if site.outputs || !site.scope.bound.is_empty() || !site.scope.sources.is_empty() {
         return None;

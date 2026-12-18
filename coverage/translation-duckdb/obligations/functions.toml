@@ -1061,6 +1061,17 @@ cases = ["cases/translation/functions/aggregates.decimal-average.toml#t003_null"
 required = true
 
 [[obligation]]
+id = "dd.functions.aggregates.entropy.t005"
+form = "dd.functions.aggregates.entropy"
+kind = "type_combination"
+target = "BIGINT"
+note = "Three distinct group keys round one ULP above the corresponding list entropy."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.entropy.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.aggregates.entropy.t001"
 form = "dd.functions.aggregates.entropy"
 kind = "type_combination"
@@ -10477,6 +10488,17 @@ cases = ["cases/translation/functions/list.list-intersect.toml#t012_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.list.list-kurtosis.t004"
+form = "dd.functions.list.list-kurtosis"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "Sample kurtosis of five distinct values, with and without a NULL element."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-kurtosis.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.list-kurtosis.t001"
 form = "dd.functions.list.list-kurtosis"
 kind = "type_combination"
@@ -11992,6 +12014,17 @@ note = "list_pack(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/list.list-value.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-var-pop.t004"
+form = "dd.functions.list.list-var-pop"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "Finite list elements overflow the variance accumulator to positive infinity."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-var-pop.hand.toml#h001"]
 required = true
 
 [[obligation]]
