@@ -8,8 +8,56 @@ use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
 use sqlbabel_evidence::verify::models::EffectConversion;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::analysis::constants::STATEMENT_REFUSAL;
+use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
 use crate::analysis::main::local_script::local_script;
+use crate::analysis::models::LocalRelation;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Resolve a local CREATE, refusing LIKE when an empty CTAS would lose a NOT NULL constraint.
+pub(crate) fn local_relation<'a>(
+    sql: &'a str,
+    words: &[&'a str],
+    objects: &BTreeMap<&str, LocalRelation<'a>>,
+) -> Option<LocalRelation<'a>> {
+    match words {
+        [
+            "CREATE",
+            kind,
+            _,
+            "AS",
+            "SELECT",
+            "*",
+            "FROM",
+            source,
+            limit @ ..,
+        ] => {
+            let from = objects.get(source)?;
+            if !limit.is_empty() && (from.not_null || from.view_source.is_some()) {
+                return None;
+            }
+            Some(LocalRelation {
+                columns: from.columns.clone(),
+                view_source: (*kind == VIEW).then_some(*source),
+                not_null: false,
+            })
+        }
+        ["CREATE", "TABLE", _, ..] => {
+            let (_, definitions) = sql.split_once(" (")?;
+            let mut columns: BTreeSet<&str> = BTreeSet::new();
+            for definition in definitions.split(", ") {
+                if !columns.insert(definition.split_once(' ')?.0) {
+                    return None;
+                }
+            }
+            Some(LocalRelation {
+                columns,
+                view_source: None,
+                not_null: definitions.contains(" NOT NULL"),
+            })
+        }
+        _ => None,
+    }
+}
 
 /// Replay only the statements checked by the recording profile.
 pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion {
@@ -72,8 +120,15 @@ pub(crate) fn local_sql(sql: &str) -> Option<String> {
     let words = normalized.split_ascii_whitespace().collect::<Vec<_>>();
     match words.as_slice() {
         ["CREATE", "TABLE", name, "LIKE", source] => Some(format!(
-            "CREATE TABLE {name} AS SELECT * FROM {source} LIMIT 0"
+            "CREATE TABLE \"{name}\" AS SELECT * FROM \"{source}\" LIMIT 0"
         )),
+        ["CREATE", kind, name, "AS", "SELECT", "*", "FROM", source] => Some(format!(
+            "CREATE {kind} \"{name}\" AS SELECT * FROM \"{source}\""
+        )),
+        ["ALTER", kind, name, "RENAME", "TO", new] => {
+            Some(format!("ALTER {kind} \"{name}\" RENAME TO \"{new}\""))
+        }
+        ["DROP", kind, name] => Some(format!("DROP {kind} \"{name}\"")),
         ["CREATE", "TABLE", ..] if normalized.contains('(') => {
             let (prefix, columns) = normalized.split_once('(')?;
             let table = prefix.strip_prefix("CREATE TABLE ")?.trim_end();
