@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.105.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.104.0...v0.105.0) (2026-12-17)
+
+
+### Features
+
+* **databricks:** preserve DuckDB nested values and typed projections ([#807](https://github.com/sqlstack-io/sqlbabel/issues/807)) ([8d3468b](https://github.com/sqlstack-io/sqlbabel/commit/8d3468bdb5c5035b12a6dd8c636ddaf0816345ed))
+* **snowflake:** translate projections, ordered statistics and typed clock reads ([#805](https://github.com/sqlstack-io/sqlbabel/issues/805)) ([8ce56df](https://github.com/sqlstack-io/sqlbabel/commit/8ce56df9c5727564c8f2fa7102ff06c6166a81bd))
+
 ## [0.104.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.103.0...v0.104.0) (2026-12-17)
 
 
