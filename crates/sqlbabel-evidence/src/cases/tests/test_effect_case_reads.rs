@@ -387,16 +387,39 @@ fn given_snowflake_copy_effects_when_loading_then_only_local_tables_are_allowed(
 
 #[test]
 fn given_a_snowflake_sequence_when_pending_then_the_increment_column_is_quoted() {
-    let effects = pending_effects_in(
-        "snowflake",
-        (
-            "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE SEQUENCE s INCREMENT = 3\"]\nstate = [{ catalogue = \"sequences\", names = [\"s\"] }]",
-        ),
-        None,
-    )
-    .expect("the sequence case loads");
-    assert!(effects[0].probes[0].contains(", \"INCREMENT\", "));
+    let test_cases = [PendingProbeTestCase {
+        description: "INCREMENT is a keyword in the statement but a column in the probe",
+        with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE SEQUENCE s INCREMENT = 3\"]\nstate = [{ catalogue = \"sequences\", names = [\"s\"] }]",
+        expected_effect: Ok((
+            &["CREATE SEQUENCE s INCREMENT = 3"],
+            &[
+                "SELECT LOWER(sequence_name) AS name, \"START_VALUE\", \"INCREMENT\", \"NEXT_VALUE\", \"ORDERED\", \"COMMENT\" FROM information_schema.sequences WHERE sequence_schema = CURRENT_SCHEMA() AND LOWER(sequence_name) IN ('s') ORDER BY 1",
+            ],
+        )),
+    }];
+    for test_case in test_cases {
+        let effects = pending_effects_in(
+            "snowflake",
+            (
+                "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+                test_case.with,
+            ),
+            None,
+        )
+        .expect("the sequence case loads");
+        assert_eq!(
+            effects[0].statements,
+            test_case.expected_effect.expect("valid effect").0,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            effects[0].probes,
+            test_case.expected_effect.expect("valid effect").1,
+            "{}",
+            test_case.description
+        );
+    }
 }
 
 #[test]
