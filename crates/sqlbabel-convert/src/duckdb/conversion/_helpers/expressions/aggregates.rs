@@ -312,6 +312,13 @@ fn aggregated(
             true,
         ));
     }
+    if !modifiers.distinct && modifiers.over.is_empty() && !modifiers.descending
+        && modifiers.filter.is_none() && site.scope.sources.is_empty() && site.scope.bound.is_empty()
+        && !site.outputs && matches!(raw.first().and_then(node_kind), Some(("column", _)))
+        && let Some(sql) = exact_statistic(&name, &args, site)?
+    {
+        return Ok(computed(sql, DuckdbType::Double, true));
+    }
     if site.options.statistic_rounding && !modifiers.distinct && modifiers.over.is_empty() {
         let helper = match (name.as_str(), args.as_slice()) {
             ("entropy", [x])
@@ -471,6 +478,57 @@ fn aggregated(
             [x] => plain(&name, x, &modifiers, site),
             _ => Err(arity(&name, args.len())),
         },
+    }
+}
+
+/// The only division in a two-point running mean is by two. With bounded eighths both
+/// arrival orders give the same exact centered products, including a singleton partition.
+fn exact_statistic(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Option<String>, Refusal> {
+    let [first, rest @ ..] = args else { return Ok(None) };
+    if !site.scope.exact_groups.contains(&first.sql) { return Ok(None); }
+    let pair = site.scope.pairs.iter().any(|(column, _)| column == &first.sql);
+    let value = doubled(name, first)?.sql;
+    let sql = match (name, rest) {
+        ("fsum" | "kahan_sum" | "sumkahan", []) => format!("SUM({value})"),
+        ("favg", []) => format!("SAFE_DIVIDE(SUM({value}), COUNT({value}))"),
+        ("mad" | "product", []) => {
+            let _rule = site.log.rule(JAVASCRIPT_RULE);
+            format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), '{name}', 0.5)")
+        }
+        ("quantile_cont", [q]) if matches!(fraction(q), Some((1 | 3, 4))) => {
+            let _rule = site.log.rule(JAVASCRIPT_RULE);
+            format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), 'quantile_cont', {})", doubled(name, q)?.sql)
+        }
+        ("var_pop" | "var_samp" | "stddev_pop" | "stddev_samp" | "sem" | "kurtosis_pop" | "skewness" | "kurtosis", []) if pair => {
+            let _rule = site.log.rule(JAVASCRIPT_RULE);
+            format!("sqlbabel_list_statistic(ARRAY_AGG({value} IGNORE NULLS), '{name}')")
+        }
+        ("corr" | "covar_pop" | "covar_samp" | "regr_slope" | "regr_r2" | "regr_sxx" | "regr_sxy" | "regr_syy", [other]) if pair && site.scope.exact_groups.contains(&other.sql) => {
+            two_point_statistic(name, &value, &doubled(name, other)?.sql)
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some(sql))
+}
+
+/// For one or two complete pairs the raw sums and the correction term are exact.
+fn two_point_statistic(name: &str, y: &str, x: &str) -> String {
+    let px = format!("IF({y} IS NULL, NULL, {x})");
+    let py = format!("IF({x} IS NULL, NULL, {y})");
+    let n = format!("COUNT({px})");
+    let centered = |a: &str, b: &str| format!("(SUM({a} * {b}) - SAFE_DIVIDE(SUM({a}) * SUM({b}), {n}))");
+    let xx = centered(&px, &px);
+    let yy = centered(&py, &py);
+    let xy = centered(&px, &py);
+    match name {
+        "covar_pop" => format!("SAFE_DIVIDE({xy}, {n})"),
+        "covar_samp" => format!("SAFE_DIVIDE({xy}, {n} - 1)"),
+        "regr_sxx" => xx,
+        "regr_syy" => yy,
+        "regr_sxy" => xy,
+        "regr_slope" => format!("IEEE_DIVIDE({xy}, {xx})"),
+        "regr_r2" => format!("IF({xx} > 0, 1.0, NULL)"),
+        _ => format!("IEEE_DIVIDE({xy}, SQRT({xx} * {yy}))"),
     }
 }
 

@@ -73,6 +73,12 @@ pub const MAX_VECTOR_SIZE: i128 = 1 << 37;
 pub const ENTROPY: &str = "entropy";
 /// Bound the number of scores emitted in the uniform entropy lookup.
 pub const ENTROPY_KEY_LIMIT: u32 = 32;
+/// Scaling eighths to integers leaves three spare bits for quarter interpolation and deviations.
+pub const GROUP_SCALE: f64 = 8.0;
+/// A difference of two scaled values fits in twelve bits, even before taking fourth powers.
+pub const GROUP_MAGNITUDE: f64 = 1024.0;
+/// Bound every partial sum and product of scaled magnitudes, even when a group omits factors.
+pub const GROUP_LIMIT: f64 = 1_125_899_906_842_624.0;
 /// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.
 pub const LAMBDA_RULE: &str = "duckdb.lambda";
 /// The subset for which an ordered reduction preserves each intermediate result.

@@ -27,6 +27,10 @@ pub(crate) struct Scope {
     pub(crate) sequence_bounds: Vec<(String, i128)>,
     /// Maximum distinct non-NULL keys for columns with uniform frequencies in every group or list.
     pub(crate) uniform_keys: Vec<(String, u32)>,
+    /// Constant numeric columns whose sums, products and quartile interpolation are exact in any order.
+    pub(crate) exact_groups: Vec<String>,
+    /// Numeric columns with at most two non-NULL values per key, or across the relation for None.
+    pub(crate) pairs: Vec<(String, Option<String>)>,
     /// The columns whose known values are all distinct and none NULL, which order rows with no ties.
     pub(crate) distinct: Vec<String>,
     /// The lambda parameters in scope, innermost last, each hiding a column or an outer parameter of its name.

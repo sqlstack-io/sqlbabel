@@ -30,7 +30,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    ENTROPY_KEY_LIMIT, FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE,
+    ENTROPY_KEY_LIMIT, FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, GROUP_LIMIT, GROUP_SCALE, GROUP_MAGNITUDE, LIST_SIZE_DIVERGENCE,
     QUERY_RULE, VOLATILE_FUNCTIONS, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
@@ -1148,6 +1148,8 @@ pub(crate) fn constant_relation(
     let mut never_null: Vec<String> = Vec::new();
     let mut sequence_bounds: Vec<(String, i128)> = Vec::new();
     let mut uniform_keys: Vec<(String, u32)> = Vec::new();
+    let mut exact_groups: Vec<String> = Vec::new();
+    let mut pairs = Vec::new();
     let mut distinct: Vec<String> = Vec::new();
     let mut structs: Vec<(String, Vec<Field>)> = Vec::new();
     for (index, column) in names.iter().enumerate() {
@@ -1176,6 +1178,26 @@ pub(crate) fn constant_relation(
         }
         if let Some(limit) = uniform_keys_in_column(rows, index, data_type) {
             uniform_keys.push((quoted(column), limit));
+        }
+        if matches!(data_type, DuckdbType::Signed { .. } | DuckdbType::Double)
+            && exact_group(rows, index)
+        {
+            exact_groups.push(quoted(column));
+            let present: Vec<_> = rows.iter().filter(|row| row[index].constant != Some(Constant::Null)).collect();
+            if present.len() <= 2 {
+                pairs.push((quoted(column), None));
+            } else {
+                for (key, name) in names.iter().enumerate() {
+                    let mut seen = Vec::new();
+                    if present.iter().all(|row| {
+                        let Some(Constant::Text(value)) = &row[key].constant else { return false };
+                        seen.push(value);
+                        seen.iter().filter(|other| **other == value).count() <= 2
+                    }) {
+                        pairs.push((quoted(column), Some(name.clone())));
+                    }
+                }
+            }
         }
         let bound = rows
             .iter()
@@ -1207,11 +1229,35 @@ pub(crate) fn constant_relation(
         never_null,
         sequence_bounds,
         uniform_keys,
+        exact_groups,
+        pairs,
         distinct,
         structs,
         ..Scope::default()
     };
     Ok((sql, scope))
+}
+
+/// Each factor bounds both the scaled magnitude and the denominator, so even a subset product stays normal and exact.
+fn exact_group(rows: &[Vec<Emitted>], index: usize) -> bool {
+    let mut bound = 1.0;
+    for row in rows {
+        let value = match row[index].constant {
+            Some(Constant::Null) => continue,
+            Some(Constant::Int(n)) => n as f64,
+            Some(Constant::Double(x)) => x,
+            _ => return false,
+        };
+        let scaled = value.abs() * GROUP_SCALE;
+        if scaled > GROUP_MAGNITUDE || scaled.fract() != 0.0 || value.is_sign_negative() && value == 0.0 {
+            return false;
+        }
+        bound *= scaled.max(GROUP_SCALE);
+        if bound > GROUP_LIMIT {
+            return false;
+        }
+    }
+    true
 }
 
 /// A filter or grouping can take any subset of a column, whereas a list stays intact.
@@ -1411,7 +1457,16 @@ fn group_by(
 }
 
 /// `scope`, with no column never NULL or distinct where `select` groups by `ROLLUP`, `CUBE` or `GROUPING SETS`, which leave keys out of some result rows: those read NULL there and repeat across sets.
-fn grouped_scope(select: &Payload, scope: Scope) -> Scope {
+fn grouped_scope(select: &Payload, mut scope: Scope) -> Scope {
+    let key = field(select, "group_by").get("expressions").and_then(Value::as_array)
+        .and_then(|keys| match keys.as_slice() {
+            [one] => node_kind(one),
+            _ => None,
+        }).and_then(|(kind, column)| {
+            if kind != "column" || column.get("table").is_some_and(|table| !table.is_null()) { return None; }
+            identifier(column.get("name")?).ok()
+        });
+    scope.pairs.retain(|(_, required)| required.is_none() || *required == key);
     let sets = field(select, "group_by")
         .get("expressions")
         .and_then(Value::as_array)
