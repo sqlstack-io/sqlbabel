@@ -253,6 +253,31 @@ pub const INVALID_H3_RESOLUTION: SnowflakeCode = SnowflakeCode {
     errno: 100_415,
     sqlstate: "P0000",
 };
+/// Resolution outside zero to fifteen.
+pub const H3_LEVEL: SnowflakeCode = SnowflakeCode {
+    errno: 100_410,
+    sqlstate: "P0000",
+};
+/// Invalid latitude or longitude.
+pub const H3_COORDINATES: SnowflakeCode = SnowflakeCode {
+    errno: 100_411,
+    sqlstate: "P0000",
+};
+/// Invalid grid radius.
+pub const H3_DISK: SnowflakeCode = SnowflakeCode {
+    errno: 100_412,
+    sqlstate: "P0000",
+};
+/// Cell count above the coverage limit.
+pub const H3_LIMIT: SnowflakeCode = SnowflakeCode {
+    errno: 100_418,
+    sqlstate: "P0000",
+};
+/// Incompatible cell resolutions.
+pub const H3_MIXED: SnowflakeCode = SnowflakeCode {
+    errno: 100_422,
+    sqlstate: "P0000",
+};
 /// Line vertex access requires a line string.
 pub const NOT_A_LINE: SnowflakeCode = SnowflakeCode {
     errno: 100_401,
@@ -385,6 +410,11 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_WKB, ErrorKind::InvalidArgument),
     (INVALID_GEOMETRY, ErrorKind::InvalidArgument),
     (INCOMPATIBLE_SRID, ErrorKind::InvalidArgument),
+    (H3_LEVEL, ErrorKind::InvalidArgument),
+    (H3_COORDINATES, ErrorKind::InvalidArgument),
+    (H3_DISK, ErrorKind::InvalidArgument),
+    (H3_LIMIT, ErrorKind::InvalidArgument),
+    (H3_MIXED, ErrorKind::InvalidArgument),
     (INVALID_H3_RESOLUTION, ErrorKind::InvalidArgument),
     (NOT_A_LINE, ErrorKind::InvalidArgument),
     (INVALID_AZIMUTH_ARGUMENT, ErrorKind::InvalidArgument),
@@ -643,7 +673,14 @@ pub const VARIANT_CAST_FAILURES: &[FailureMode] = &[
 pub const H3_FAILURES: &[FailureMode] = &[
     FailureMode {
         kind: ErrorKind::InvalidArgument,
-        snowflake: &[INVALID_H3_RESOLUTION],
+        snowflake: &[
+            INVALID_H3_RESOLUTION,
+            H3_LEVEL,
+            H3_COORDINATES,
+            H3_DISK,
+            H3_LIMIT,
+            H3_MIXED,
+        ],
     },
     FailureMode {
         kind: ErrorKind::NumericOverflow,

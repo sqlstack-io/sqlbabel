@@ -136,6 +136,9 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
     let convert = if matches!(kind, "eq" | "neq") {
         let left = field(payload, "left", &construct)?;
         let right = field(payload, "right", &construct)?;
+        if let Some(keys) = super::h3_native::geometry_keys(left, right, site)? {
+            return Ok(keys);
+        }
         for (wrapped, scalar) in [(left, right), (right, left)] {
             if scalar.get("column").is_some()
                 && super::variants::wrapped_column(wrapped, site).is_some()

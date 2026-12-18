@@ -1122,7 +1122,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: H3_INDEX,
         constructs: H3_CONSTRUCTS,
-        conditions: "Read valid H3 cells as integers or 15 hexadecimal digits. Guard noncanonical spellings. Validation also tests malformed cells. Parent and child levels require nonnegative integer literals. Read child counts, NULL tests and literal membership up to two levels below the cell, without exposing child order.",
+        conditions: "Read valid H3 cells as integers or 15 hexadecimal digits. Guard noncanonical spellings. Validation also tests malformed cells. Parent and child levels require nonnegative integer literals. Read child counts, NULL tests and literal membership up to two levels below the cell, without exposing child order. Spatial and grid reads require the signed DuckDB h3 extension installed from community. Load it explicitly with automatic installation disabled. Read cell centres, boundary equality, grid paths, distances and disks up to two steps. Accept numeric coordinates and WKT points, small single-ring triangles and rectangles through resolution 9, and JSON lists of up to 64 cell IDs with expansion by at most two levels. Unsupported shapes raise.",
         failures: H3_FAILURES,
     },
     RuleSpec {
