@@ -13,6 +13,16 @@ fn given_integer_text_when_projecting_a_signed_result_then_refuse_outside_either
     let largest = 99_999_999_999_999_999_999_999_999_999_999_999_999_i128;
     let test_cases = [
         SignedResultTestCase {
+            description: "UINT8",
+            expected_min: 0,
+            expected_max: 255,
+        },
+        SignedResultTestCase {
+            description: "UINT128",
+            expected_min: 0,
+            expected_max: largest,
+        },
+        SignedResultTestCase {
             description: "UTINYINT",
             expected_min: 0,
             expected_max: 255,
@@ -1262,8 +1272,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "Databricks has no UBIGINT",
         },
         RefuseTestCase {
-            description: "a bare enum code has no matching signed output type",
-            query: "SELECT enum_code(CAST('a' AS ENUM('a', 'b'))) AS r",
+            description: "a signed enum code requires a sole projection",
+            query: "SELECT enum_code(CAST('a' AS ENUM('a', 'b'))) AS r, 2 AS n",
             expected_reason: "Databricks has no UTINYINT",
         },
         RefuseTestCase {
@@ -1615,6 +1625,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a nanosecond clock cannot use the microsecond result type",
             query: "SELECT CAST('12:34:56' AS TIME_NS) AS r",
             expected_reason: "no Databricks conversion for this DuckDB custom cast",
+        },
+        RefuseTestCase {
+            description: "calendar shifts cannot turn negative infinity into a missing date",
+            query: "WITH t AS (SELECT '-infinity'::DATE AS d) SELECT date_add(d, INTERVAL 1 MONTH) AS r FROM t",
+            expected_reason: "cannot represent an infinite date",
+        },
+        RefuseTestCase {
+            description: "a mixed interval cannot collapse a calendar month into thirty days",
+            query: "SELECT INTERVAL '1 month -30 days 01:00:00' AS span",
+            expected_reason: "no native Databricks result",
         },
         RefuseTestCase {
             description: "a star must not expose an internal interval array",

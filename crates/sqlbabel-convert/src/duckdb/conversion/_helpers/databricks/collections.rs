@@ -33,6 +33,23 @@ pub(super) fn set_consumer(
         ("list_intersect" | "array_intersect", [items, other]) => (items, Some(other)),
         _ => return Ok(None),
     };
+    let (set, ty) = list_set(outer, (left, right), input, log)?;
+    Ok(Some(if count {
+        (
+            format!("CAST(ARRAY_SIZE({set}) AS BIGINT)"),
+            DuckdbType::BIGINT,
+        )
+    } else {
+        (sorted(outer, &set, &[])?, ty)
+    }))
+}
+
+pub(super) fn list_set(
+    outer: &str,
+    (left, right): (&Value, Option<&Value>),
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Scalar, Refusal> {
     let _rule = log.rule(LIST_RULE);
     let (sql, ty) = expression(left, input, log)?;
     if !matches!(ty, DuckdbType::List(_)) {
@@ -54,14 +71,7 @@ pub(super) fn set_consumer(
     } else {
         format!("ARRAY_DISTINCT(ARRAY_COMPACT({sql}))")
     };
-    Ok(Some(if count {
-        (
-            format!("CAST(ARRAY_SIZE({set}) AS BIGINT)"),
-            DuckdbType::BIGINT,
-        )
-    } else {
-        (sorted(outer, &set, &[])?, ty)
-    }))
+    Ok((set, ty))
 }
 
 /// Compare zeros as equal, retaining the first left-hand representative and its sign.

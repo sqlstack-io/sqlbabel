@@ -270,6 +270,12 @@ pub(super) fn projection(
         return Ok(result);
     }
     if let Some(result) = enum_projection(node, input, log)? {
+        if matches!(result.1, DuckdbType::Unsigned { .. }) {
+            return Err(outside(
+                "enum_code",
+                "Databricks has no UTINYINT; project the code as SMALLINT".to_owned(),
+            ));
+        }
         return Ok(result);
     }
     let signed = matches!(node["cast"]["to"]["data_type"].as_str(), Some("big_int"));

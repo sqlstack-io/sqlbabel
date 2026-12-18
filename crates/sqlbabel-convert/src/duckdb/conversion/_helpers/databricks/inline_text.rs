@@ -102,12 +102,7 @@ pub(super) fn enum_projection(
             format!("CAST({pos} - 1 AS SMALLINT)"),
             DuckdbType::Signed { bits: 16 },
         ),
-        "enum_code" if outer.is_none() => {
-            return Err(outside(
-                "enum_code",
-                "Databricks has no UTINYINT; project the code as SMALLINT".to_owned(),
-            ));
-        }
+        "enum_code" if outer.is_none() => (format!("{pos} - 1"), DuckdbType::Unsigned { bits: 8 }),
         "enum_first" | "enum_last" | "" if matches!(to["data_type"].as_str(), Some("var_char")) => {
             let text = match op.as_str() {
                 "enum_first" => labels[0].clone(),

@@ -34,7 +34,7 @@ pub const DATABRICKS_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {
         name: SIGNED_INTEGER_RESULT,
         title: "Unsigned and arbitrary-size integers return in signed types",
-        differs: "Databricks returns BIGINT or DECIMAL(38,0) instead of an unsigned integer or BIGNUM.",
+        differs: "Databricks returns SMALLINT, BIGINT or DECIMAL(38,0) instead of an unsigned integer or BIGNUM.",
         details: Some(
             "The integer value stays exact. Conversion refuses values outside the supported range.",
         ),

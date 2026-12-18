@@ -117,11 +117,11 @@ failure = "member"
 reason = "Without ORDER BY, Databricks can pick a different row of the group. Only ANY_VALUE skips NULLs."
 
 [divergences.signed_integer_result]
-constructs = ["node:cast", "fn:cardinality", "fn:map_extract_value", "fn:variant_array_length", "fn:json_array_length", "fn:md5_number_upper", "fn:md5_number_lower"]
+constructs = ["node:cast", "fn:cardinality", "fn:map_extract_value", "fn:variant_array_length", "fn:json_array_length", "fn:md5_number_upper", "fn:md5_number_lower", "fn:list_unique", "fn:array_unique", "fn:enum_code"]
 replay = "warn"
 default = "refuse"
 failure = "value"
-reason = "A direct unsigned or BIGNUM result returns as a signed BIGINT or DECIMAL(38,0). Conversion requires a proof that the exact integer fits."
+reason = "A direct unsigned or BIGNUM result returns as SMALLINT, BIGINT or DECIMAL(38,0). Conversion requires a proof that the exact integer fits."
 
 [divergences.math_last_place]
 constructs = ["fn:CBRT", "fn:LOG2", "fn:SIN"]

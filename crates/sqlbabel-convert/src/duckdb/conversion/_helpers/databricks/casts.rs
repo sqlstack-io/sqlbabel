@@ -5,11 +5,13 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::SIGNED_INTEGER_RESULT;
 
+use crate::duckdb::conversion::_helpers::databricks::collections::list_set;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     cast_type, column, string_literal, typed_text,
 };
 use crate::duckdb::conversion::_helpers::databricks::formatting::doubles;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
@@ -45,7 +47,7 @@ pub(super) fn signed_result(
             _ => return Ok(None),
         };
         understood(cast, "cast", &["this", "to"])?;
-        understood(to, "type", &["data_type", "name"])?;
+        understood(to, "type", &["data_type", "name", "spelling"])?;
         let Some(source) = cast["this"].get("column") else {
             return Ok(None);
         };
@@ -79,6 +81,23 @@ pub(super) fn signed_result(
         return Ok(None);
     };
     let result = match (op.as_str(), args) {
+        ("enum_code", [_]) => {
+            let Some((code, _)) = enum_projection(node, input, log)? else {
+                return Ok(None);
+            };
+            log.divergence(SIGNED_INTEGER_RESULT, "fn:enum_code");
+            return Ok(Some((
+                format!("CAST({code} AS SMALLINT)"),
+                DuckdbType::Signed { bits: 16 },
+            )));
+        }
+        ("list_unique" | "array_unique", [arg]) => {
+            let (set, _) = list_set(&op, (arg, None), input, log)?;
+            Some((
+                format!("ARRAY_SIZE({set})"),
+                DuckdbType::Unsigned { bits: 64 },
+            ))
+        }
         ("md5_number_upper" | "md5_number_lower", [arg]) if arg.get("column").is_some() => {
             let (key, ty) = column(&arg["column"], &input.columns)?;
             if ty != DuckdbType::Varchar {
