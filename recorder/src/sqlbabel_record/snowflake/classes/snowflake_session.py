@@ -9,11 +9,15 @@ from functools import partial
 from importlib.metadata import version
 from typing import Any
 
+import pyarrow as pa
 from snowflake.connector.errors import NotSupportedError, ProgrammingError
 
 from sqlbabel_record.recording.constants import (
     COUNTED_DML,
+    EXACT_CALL_TYPES,
     EXPLAIN_PREFIX,
+    FLOW_OPERATOR,
+    MISSING_VARIABLE_ERROR,
     PARAMETER_KEY_COLUMN,
     PARAMETER_VALUE_COLUMN,
     QUERY_ID_CHARACTERS,
@@ -92,16 +96,16 @@ class SnowflakeSession:
             )
         except UnrecordableResultError as error:
             if isinstance(error.__cause__, NotSupportedError) and (
-                "->>" in statement or statement.lstrip().upper().startswith("CALL ")
+                FLOW_OPERATOR in statement or statement.lstrip().upper().startswith("CALL ")
             ):
-                return self._call_result(cursor.sfqid, cursor.fetchall())
+                return self._call_result(query_id=cursor.sfqid, rows=cursor.fetchall())
             return StatementResult(
                 query_id=cursor.sfqid, columns=(), table=None, failure=None, refusal=str(error)
             )
         except ProgrammingError as error:
             if not (
                 unset_variable
-                and error.errno == 2211
+                and error.errno == MISSING_VARIABLE_ERROR
                 and error.sqlstate
                 and error.sqlstate not in SESSION_DEPENDENT_SQLSTATES
                 and error.sqlstate[:2] not in SESSION_FAILURE_SQLSTATE_CLASSES
@@ -119,25 +123,22 @@ class SnowflakeSession:
         finally:
             cursor.close()
 
-    def _call_result(self, query_id: str, rows: list[tuple[Any, ...]]) -> StatementResult:
+    def _call_result(self, *, query_id: str, rows: list[tuple[Any, ...]]) -> StatementResult:
         """Read a JSON-only CALL once as Arrow, keeping the original statement's identity."""
         if not query_id or not set(query_id) <= QUERY_ID_CHARACTERS:
             raise RecorderError("cannot read the CALL result without a valid query ID")
         cursor: Any = self._connection.cursor()
         try:
             cursor.execute(f"SELECT * FROM TABLE(RESULT_SCAN('{query_id}'))")
-            result = fetch_exact(
+            result: StatementResult = fetch_exact(
                 cursor=cursor, exact=partial(sub_microsecond_counts, connection=self._connection)
             )
-            table = result.table
+            table: pa.Table | None = result.table
             if table is None or table.num_rows != len(rows):
                 raise RecorderError("CALL result row count changed")
-            if len(rows) < 2:
+            if len(rows) <= 1:
                 return replace(result, query_id=query_id)
-            # RESULT_SCAN can reorder rows. Use only exact keys and keep the Arrow values.
-            if any(
-                column.type_name not in {"FIXED", "TEXT", "BOOLEAN"} for column in result.columns
-            ):
+            if any(column.type_name not in EXACT_CALL_TYPES for column in result.columns):
                 raise RecorderError("cannot establish exact CALL row order")
             positions: dict[tuple[Any, ...], list[int]] = {}
             for index, row in enumerate(zip(*(c.to_pylist() for c in table.columns), strict=True)):

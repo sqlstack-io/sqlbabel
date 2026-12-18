@@ -3,110 +3,114 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import pyarrow as pa
 import pytest
 from snowflake.connector.errors import NotSupportedError, ProgrammingError
 
-from sqlbabel_record.recording.main.record_pending import record_pending
-from sqlbabel_record.recording.models import PendingCase
-from sqlbabel_record.snowflake.classes.snowflake_session import SnowflakeSession
+from tests.unit.recorder.src.sqlbabel_record.snowflake._test_types import (
+    FlowReceiptTestCase,
+    UnsetReceiptTestCase,
+)
+from tests.unit.recorder.src.sqlbabel_record.snowflake.helpers import context_cursor, record_receipt
 
-_INPUT = "WITH input AS (\n  SELECT 1 AS ordinal\n)\n"
-_QUERY = "00000000-0000-0000-0000-000000000001"
+_INPUT: str = "WITH input AS (\n  SELECT 1 AS ordinal\n)\n"
+_QUERY: str = "00000000-0000-0000-0000-000000000001"
 
 
 @pytest.mark.parametrize(
-    ("sql", "rows"),
-    [
-        (
-            "SELECT column1 AS id, column2 AS units FROM VALUES (1, NULL), (2, -9) ->> "
+    "test_case",
+    (
+        FlowReceiptTestCase(
+            description="restore the original order after a reversed scan",
+            sql="SELECT column1 AS id, column2 AS units FROM VALUES (1, NULL), (2, -9) ->> "
             "SELECT id, units FROM $1 ORDER BY id",
-            {"ID": [1, 2], "UNITS": [None, -9]},
+            expected_rows={"ID": [1, 2], "UNITS": [None, -9]},
         ),
-        (
-            "SELECT 17 AS n ->> SELECT n + 4 AS n FROM $1 ->> "
+        FlowReceiptTestCase(
+            description="preserve values from different segments",
+            sql="SELECT 17 AS n ->> SELECT n + 4 AS n FROM $1 ->> "
             "SELECT a.n AS first_n, b.n AS second_n FROM $2 AS a CROSS JOIN $1 AS b",
-            {"FIRST_N": [17], "SECOND_N": [21]},
+            expected_rows={"FIRST_N": [17], "SECOND_N": [21]},
         ),
-        (
-            "SELECT column1 AS id, column2 AS units FROM VALUES (1, 8), (2, -3) WHERE column1 = 2 "
+        FlowReceiptTestCase(
+            description="keep the final projection order",
+            sql="SELECT column1 AS id, column2 AS units FROM VALUES (1, 8), (2, -3) WHERE column1 = 2 "
             "->> SELECT $2 AS units, $1 AS id FROM $1",
-            {"UNITS": [-3], "ID": [2]},
+            expected_rows={"UNITS": [-3], "ID": [2]},
         ),
-        ("SELECT $amount AS r", None),
-    ],
+    ),
+    ids=lambda case: case.description,
 )
-def test_flow_receipts(tmp_path: Path, sql: str, rows: dict[str, list[int | None]] | None) -> None:
-    statement = _INPUT + sql
-    setup = () if rows else ("SET amount = 9", "UNSET amount")
-    digest = hashlib.sha256(statement.encode()).hexdigest()
-    case = PendingCase(
-        digest,
-        "example.toml#one",
-        "snowflake",
-        (),
-        statement,
-        "v2.0.0",
-        setup=setup,
-        compile_error=rows is None,
-    )
-    connection = Mock()
-    cursor = connection.cursor.return_value
-    calls: list[str] = []
-
-    def execute(query: str) -> Mock:
-        calls.append(query)
-        cursor.fetchall.return_value = []
-        cursor.description = (
-            (SimpleNamespace(name="key"), SimpleNamespace(name="value"))
-            if query == "SHOW PARAMETERS IN SESSION"
-            else ()
+def test_given_json_flow_when_recording_then_arrow_preserves_order(
+    test_case: FlowReceiptTestCase, tmp_path: Path
+) -> None:
+    rows: dict[str, list[int | None]] = test_case.expected_rows
+    original: Mock = Mock(sfqid=_QUERY, description=())
+    original.fetch_arrow_all.side_effect = NotSupportedError()
+    original.fetchall.return_value = list(zip(*rows.values(), strict=True))
+    scan: Mock = Mock(sfqid="00000000-0000-0000-0000-000000000002")
+    scan.description = tuple(
+        SimpleNamespace(
+            name=name, type_code=0, precision=38, scale=0, internal_size=None, is_nullable=True
         )
-        cursor.sfqid = _QUERY
-        if query == statement:
-            if rows is None:
-                raise ProgrammingError(
-                    msg="Session variable '$AMOUNT' does not exist",
-                    errno=2211,
-                    sqlstate="02000",
-                    sfqid=_QUERY,
-                )
-            cursor.fetch_arrow_all.side_effect = NotSupportedError()
-            cursor.fetchall.return_value = list(zip(*rows.values(), strict=True))
-        elif query == f"SELECT * FROM TABLE(RESULT_SCAN('{_QUERY}'))" and rows:
-            cursor.sfqid = "00000000-0000-0000-0000-000000000002"
-            cursor.description = tuple(
-                Mock(type_code=0, precision=38, scale=0, internal_size=None, is_nullable=True)
-                for _ in rows
-            )
-            for column, name in zip(cursor.description, rows, strict=True):
-                column.name = name
-            cursor.fetch_arrow_all.side_effect = None
-            cursor.fetch_arrow_all.return_value = pa.table({k: v[::-1] for k, v in rows.items()})
-        return cursor
-
-    cursor.execute.side_effect = execute
-    cursor.fetchone.return_value = ("version",)
-    summary = record_pending(
-        cases=[case],
-        results=tmp_path,
-        open_session=lambda _: SnowflakeSession(connection),
-        batch_size=1,
-        clock=lambda: "2026-01-01T00:00:00Z",
+        for name in rows
     )
-    assert summary.recorded == 1 and summary.failures == int(rows is None)
-    assert calls.count(statement) == 1
-    receipt = json.loads((tmp_path / f"{digest}.json").read_bytes())
+    scan.fetch_arrow_all.return_value = pa.table({k: v[::-1] for k, v in rows.items()})
+    connection: Mock = Mock()
+    connection.cursor.side_effect = [Mock(), context_cursor(), context_cursor(), original, scan]
+    statement: str = _INPUT + test_case.sql
+    summary, receipt = record_receipt(
+        directory=tmp_path, connection=connection, statement=statement
+    )
+    original.execute.assert_called_once_with(statement)
+    scan.execute.assert_called_once_with(f"SELECT * FROM TABLE(RESULT_SCAN('{_QUERY}'))")
+    assert summary.recorded == 1 and summary.failures == 0
     assert receipt["query_id_sha256"] == hashlib.sha256(_QUERY.encode()).hexdigest()
-    if rows is None:
-        assert calls[:3] == [*setup, statement]
-        assert receipt["error"]["errno"] == 2211 and receipt["error"]["sqlstate"] == "02000"
-    else:
-        data = (tmp_path / f"{digest}.arrow").read_bytes()
-        assert hashlib.sha256(data).hexdigest() == receipt["arrow_sha256"]
-        assert pa.ipc.open_file(data).read_all().to_pydict() == rows
+    data: bytes = (tmp_path / f"{receipt['case_hash']}.arrow").read_bytes()
+    assert hashlib.sha256(data).hexdigest() == receipt["arrow_sha256"]
+    assert pa.ipc.open_file(data).read_all().to_pydict() == test_case.expected_rows
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        UnsetReceiptTestCase(
+            description="missing variable after UNSET",
+            expected_errno=2211,
+            expected_sqlstate="02000",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_unset_when_recording_then_error_keeps_sqlstate(
+    test_case: UnsetReceiptTestCase, tmp_path: Path
+) -> None:
+    setup: tuple[str, ...] = ("SET amount = 9", "UNSET amount")
+    statement: str = _INPUT + "SELECT $amount AS r"
+    cursor: Mock = Mock()
+    cursor.execute.side_effect = [
+        None,
+        None,
+        ProgrammingError(
+            msg="Session variable '$AMOUNT' does not exist",
+            errno=2211,
+            sqlstate="02000",
+            sfqid=_QUERY,
+        ),
+    ]
+    connection: Mock = Mock()
+    connection.cursor.side_effect = [cursor, cursor, cursor, context_cursor(), context_cursor()]
+    summary, receipt = record_receipt(
+        directory=tmp_path, connection=connection, statement=statement, setup=setup
+    )
+    assert cursor.execute.call_args_list == [call(sql) for sql in (*setup, statement)]
+    assert summary.recorded == 1 and summary.failures == 1
+    assert receipt["query_id_sha256"] == hashlib.sha256(_QUERY.encode()).hexdigest()
+    assert (
+        receipt["error"]["errno"] == test_case.expected_errno
+        and receipt["error"]["sqlstate"] == test_case.expected_sqlstate
+    )
