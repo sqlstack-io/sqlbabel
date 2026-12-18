@@ -2,6 +2,6 @@
 
 pub(crate) mod _helpers;
 pub mod constants;
-pub mod main;
+pub(crate) mod main;
 #[cfg(test)]
 mod tests;

@@ -72,6 +72,17 @@ pub(crate) fn understood<'a>(
     let Some(object) = payload.as_object() else {
         return Err(refused(kind, format!("the {kind} node has no fields")));
     };
+    if matches!(kind, "cte")
+        && !understood.contains(&"key_items")
+        && list(object, "key_items")
+            .iter()
+            .any(|item| item.get("function").is_some())
+    {
+        return Err(refused(
+            "using_key_aggregate",
+            "USING KEY combines recursive rows by key with a payload aggregate".to_owned(),
+        ));
+    }
     let unexpected: Vec<&str> = object
         .iter()
         .filter(|(field, value)| {

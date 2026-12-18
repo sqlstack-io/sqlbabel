@@ -5,6 +5,28 @@
 # statement of a signed declared-refusal group is a declared refusal. See README.md.
 
 [[obligation]]
+id = "dd.query.attach.qualified-table.t001"
+form = "dd.query.attach.qualified-table"
+kind = "type_combination"
+target = "no input"
+note = "qualified_table returns INTEGER in a DuckDB session."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/attach.qualified-table.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.query.friendly-sql.replacement-scan.t001"
+form = "dd.query.friendly-sql.replacement-scan"
+kind = "type_combination"
+target = "no input"
+note = "Read signed identifiers by scanning a Parquet path directly."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/friendly-sql.replacement-scan.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.query.from.from.t001"
 form = "dd.query.from.from"
 kind = "type_combination"
@@ -324,6 +346,17 @@ cases = ["cases/translation/query/qualify.toml#t002_types"]
 required = true
 
 [[obligation]]
+id = "dd.query.sample.t001"
+form = "dd.query.sample"
+kind = "type_combination"
+target = "no input"
+note = "sample returns INTEGER in a DuckDB session."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/sample.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.query.select.t001"
 form = "dd.query.select"
 kind = "type_combination"
@@ -629,4 +662,15 @@ note = "SELECT * FROM (TABLE input) ORDER BY ordinal"
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/with.table-statement.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.with.using-key-aggregates.t001"
+form = "dd.query.with.using-key-aggregates"
+kind = "type_combination"
+target = "no input"
+note = "using_key_aggregates returns INTEGER in a DuckDB session."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/with.using-key-aggregates.hand.toml#h001"]
 required = true

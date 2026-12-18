@@ -20,12 +20,16 @@ pub const SESSION_STATEMENTS: [&str; 9] = [
 pub const VARIABLE_STATEMENTS: [&str; 2] = ["SET", "RESET"];
 /// The word that makes a `SET` or `RESET` act on a variable.
 pub const VARIABLE_WORD: &str = "VARIABLE";
+/// The sole attachment source that does not name a file or remote database.
+pub const MEMORY_DATABASE: &str = ":memory:";
 /// The statements that name the kind of object they act on, which must be one of `OBJECT_KINDS`.
 pub const OBJECT_STATEMENTS: [&str; 3] = ["CREATE", "ALTER", "DROP"];
 /// The words that may stand between such a statement's keyword and the kind of object it acts on.
 pub const OBJECT_MODIFIERS: [&str; 6] = ["OR", "REPLACE", "TEMP", "TEMPORARY", "UNIQUE", "SECURE"];
 /// The kinds of object an effect case may create, alter or drop: those of the in-memory database it runs in.
-pub const OBJECT_KINDS: [&str; 6] = ["TABLE", "VIEW", "SCHEMA", "SEQUENCE", "INDEX", "TYPE"];
+pub const OBJECT_KINDS: [&str; 8] = [
+    "TABLE", "VIEW", "SCHEMA", "SEQUENCE", "INDEX", "TYPE", "MACRO", "TRIGGER",
+];
 /// Words that reach a file, another database, an extension, a secret, the environment or a setting, refused wherever they appear.
 pub const OUTSIDE_WORDS: [&str; 14] = [
     "attach",

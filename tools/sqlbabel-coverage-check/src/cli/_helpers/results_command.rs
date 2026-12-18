@@ -400,11 +400,13 @@ pub(crate) fn results(
         .map(load_tolerance)
         .transpose()
         .map_err(|problems| fail(&problems))?;
+    let mut suite = cases.parent().unwrap_or(cases).to_path_buf();
     if tolerance
         .as_ref()
         .is_some_and(|policy| policy.databricks_target)
     {
         directory.push(DATABRICKS_TARGET);
+        suite.push(DATABRICKS_TARGET);
     }
     let mut files =
         load_results_files((&directory, cases), &coverage).map_err(|problems| fail(&problems))?;
@@ -426,9 +428,8 @@ pub(crate) fn results(
     files.estimates = policy.estimates;
     files.policy_sha256 = policy.digest;
     let recorded: StatementsFile = read_json(statements).map_err(|problem| fail(&[problem]))?;
-    let suite: &Path = cases.parent().unwrap_or(cases);
-    let mut unbound = microsecond_receipt_problems(&recorded.statements, suite);
-    unbound.extend(effect_receipt_problems(&recorded.statements, suite));
+    let mut unbound = microsecond_receipt_problems(&recorded.statements, &suite);
+    unbound.extend(effect_receipt_problems(&recorded.statements, &suite));
     if !unbound.is_empty() {
         return Err(fail(&unbound));
     }

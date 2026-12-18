@@ -8,7 +8,6 @@ use crate::constants::EVIDENCE_FORMAT;
 use crate::errors::EvidenceError;
 use crate::pending::main::remove_stale::remove_stale;
 use crate::pending::models::{PendingCase, PendingSummary};
-use crate::reverse::main::reverse_result_key::reverse_result_key;
 use crate::reverse::types::ReverseTarget;
 use crate::verify::models::Conversion;
 use crate::verify::types::CaseConverter;
@@ -64,7 +63,7 @@ fn query_pending(
     let sql = target.script(&setup, sql)?;
     Some(PendingCase {
         format: EVIDENCE_FORMAT,
-        case_hash: reverse_result_key(target.key_format(), &case.reference, &sql),
+        case_hash: target.result_key(&case.reference, &sql),
         case_reference: case.reference.clone(),
         source_dialect: target.dialect().name().to_owned(),
         session_parameters: case.session_parameters.clone(),

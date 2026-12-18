@@ -988,6 +988,10 @@ reason = "A subquery is part of the expression, FROM and quantified-comparison g
 
 # Query clauses.
 [[link]]
+constructs = ["clause:sample"]
+forms = ["dd.query.sample"]
+
+[[link]]
 constructs = ["clause:where"]
 forms = ["dd.query.where"]
 
@@ -1341,3 +1345,50 @@ forms = ["dd.expressions.bitstring.op-shift-right"]
 [[link]]
 constructs = ["spelling:bit_bitwise_not"]
 forms = ["dd.expressions.bitstring.op-tilde"]
+
+[[cited_forms]]
+forms = ["dd.query.attach.qualified-table", "dd.query.friendly-sql.replacement-scan"]
+reason = "Qualified names and file paths both read as node:table. Each case must use its own spelling."
+constructs = ["node:table"]
+
+[[link]]
+forms = ["dd.query.with.using-key-aggregates"]
+constructs = ["node:using_key_aggregate"]
+
+[[link]]
+constructs = ["fn:WRITE_LOG"]
+forms = ["dd.functions.overview.write-log"]
+
+[[cited_forms]]
+forms = ["dd.utility.list-tables.show-all-tables", "dd.utility.list-tables.show-tables", "dd.utility.list-tables.show-tables-from", "dd.utility.show.show", "dd.utility.show.show-databases", "dd.utility.show.show-schemas"]
+reason = "These commands share node:show. Only a case that writes the command tests its result columns."
+constructs = ["node:show"]
+
+[[cited_forms]]
+forms = ["dd.utility.describe", "dd.utility.summarize", "dd.utility.profiling.explain", "dd.utility.profiling.explain-analyze", "dd.utility.profiling.explain-sql"]
+reason = "These commands share node:describe. Only a case that writes the command tests its result columns."
+constructs = ["node:describe"]
+
+[[cited_forms]]
+forms = ["dd.utility.pragmas.pragma", "dd.utility.pragmas.pragma-call"]
+reason = "A bare PRAGMA and a PRAGMA with arguments return different metadata. Each needs its own case."
+constructs = ["node:pragma"]
+
+[[cited_forms]]
+forms = ["dd.utility.call"]
+reason = "Only a standalone table function call exercises the result of CALL."
+constructs = ["node:call"]
+
+[[cited_forms]]
+forms = ["dd.utility.prepare.prepare-as"]
+reason = "Preparing an insert and running it tests the statement separately from the choice of parameter spelling."
+constructs = ["node:prepare"]
+
+[[cited_forms]]
+forms = ["dd.utility.prepare.execute"]
+reason = "Repeated executions of the same prepared insert must each bind their own arguments."
+constructs = ["node:execute"]
+
+[[no_form]]
+constructs = ["node:describe", "node:show", "node:pragma", "node:call", "node:property"]
+reason = "The command and option nodes count only through their cited cases. A property alone does not identify EXPLAIN (SQL)."

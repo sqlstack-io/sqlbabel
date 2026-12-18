@@ -1,3 +1,9 @@
+pub(crate) struct UtilityQueryTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_sql: Option<&'static str>,
+}
+
 pub(crate) struct HashTestCase {
     pub(crate) description: &'static str,
     pub(crate) replace: &'static str,

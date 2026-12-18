@@ -263,5 +263,5 @@ pub(crate) fn script(conversion: &FixedConversion) -> String {
         .iter()
         .map(|sql| (*sql).to_owned())
         .collect();
-    crate::bigquery::reverse::_helpers::target::recorded_script(&setup, conversion.sql)
+    crate::bigquery::reverse::main::_recorded_script::recorded_script(&setup, conversion.sql)
 }

@@ -1,0 +1,153 @@
+//! Project explicitly typed fields from one Unity Catalog volume file.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::databricks::expressions::name;
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::support::tree::{identifier, list, outside, understood};
+use crate::duckdb::conversion::models::DuckdbType;
+
+fn volume(path: &str) -> bool {
+    let Some(tail) = path.strip_prefix("/Volumes/") else {
+        return false;
+    };
+    let mut parts = tail.split('/');
+    let valid = |part: &str| {
+        !part.is_empty()
+            && !part.starts_with('.')
+            && part
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+    };
+    (0..4).all(|_| parts.next().is_some_and(valid)) && parts.all(valid)
+}
+
+pub(super) fn file_query(
+    select: &Value,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, Columns)>, Refusal> {
+    let relation = &select["from"]["expressions"][0];
+    let call = &relation["function"];
+    let table = &relation["table"];
+    let reader = if let Some(reader) = call["name"].as_str() {
+        reader
+    } else if table["name"]["name"]
+        .as_str()
+        .is_some_and(|path| path.ends_with(".parquet"))
+    {
+        understood(table, "table", &["name"])?;
+        "read_parquet"
+    } else {
+        return Ok(None);
+    };
+    let format = match reader.to_ascii_lowercase().as_str() {
+        "read_csv" | "read_csv_auto" => "csv",
+        "read_json" | "read_ndjson" | "read_json_auto" | "read_ndjson_auto" => "json",
+        "read_parquet" | "parquet_scan" => "parquet",
+        "read_blob" | "read_text" => "binaryFile",
+        _ => return Ok(None),
+    };
+    let invalid = || {
+        outside(
+            "file",
+            format!("{reader} requires one volume file and an explicit supported projection"),
+        )
+    };
+    let file;
+    let (path, options) = if call.is_null() {
+        file = identifier(&table["name"])?;
+        (file.as_str(), &[][..])
+    } else {
+        let (_, [arg, options @ ..]) = scalar(call)? else {
+            return Err(invalid());
+        };
+        (literal(arg)?, options)
+    };
+    if !volume(path) {
+        return Err(outside(
+            "file",
+            format!(
+                "{reader}: Databricks cannot read local files on the machine running the conversion; use a single /Volumes/catalog/schema/volume/file path"
+            ),
+        ));
+    }
+    let fields = understood(select, "select", &["expressions", "from", "with"])?;
+    let from = understood(&select["from"], "from", &["expressions"])?;
+    let ([item], [_]) = (list(fields, "expressions"), list(from, "expressions")) else {
+        return Err(invalid());
+    };
+    understood(&item["alias"], "alias", &["this", "alias"])?;
+    let alias = name(&item["alias"]["alias"])?;
+    let value = &item["alias"]["this"];
+    let prefix = if select["with"].is_null() {
+        String::new()
+    } else {
+        let (key, sql, _) = fixture_rows(&select["with"], log)?;
+        format!("WITH `{key}` AS ({sql}) ")
+    };
+    let extra = match (format, options) {
+        ("csv", [opt]) if option(opt, "header")?["boolean"]["value"].as_bool() == Some(true) => {
+            ", header => true, mode => 'FAILFAST'"
+        }
+        ("json", [opt]) if matches!(literal(option(opt, "format")?)?, "newline_delimited") => {
+            ", multiLine => false, mode => 'FAILFAST'"
+        }
+        ("json", []) if path.ends_with(".jsonl") => ", multiLine => false, mode => 'FAILFAST'",
+        ("parquet", [opt])
+            if option(opt, "binary_as_string")?["boolean"]["value"].as_bool() == Some(false) =>
+        {
+            ""
+        }
+        ("parquet" | "binaryFile", []) => "",
+        _ => return Err(invalid()),
+    };
+    let (expr, ty) = if matches!(format, "binaryFile") {
+        understood(&value["column"], "column", &["name"])?;
+        if !name(&value["column"]["name"])?.eq_ignore_ascii_case("content") {
+            return Err(invalid());
+        }
+        if reader.eq_ignore_ascii_case("read_text") {
+            (
+                "VALIDATE_UTF8(CAST(`content` AS STRING))".to_owned(),
+                DuckdbType::Varchar,
+            )
+        } else {
+            ("`content`".to_owned(), DuckdbType::Blob)
+        }
+    } else {
+        let cast = &value["cast"];
+        understood(cast, "cast", &["this", "to"])?;
+        let col = &cast["this"]["column"];
+        understood(col, "column", &["name"])?;
+        let key = name(&col["name"])?;
+        if !matches!(cast["to"]["data_type"].as_str(), Some("big_int")) || key.starts_with('_') {
+            return Err(invalid());
+        }
+        (format!("CAST(`{key}` AS BIGINT)"), DuckdbType::BIGINT)
+    };
+    Ok(Some((
+        format!(
+            "{prefix}SELECT {expr} AS `{alias}` FROM read_files('{path}', format => '{format}'{extra})"
+        ),
+        vec![(alias, ty)],
+    )))
+}
+
+fn option<'a>(node: &'a Value, wanted: &str) -> Result<&'a Value, Refusal> {
+    let eq = &node["eq"];
+    understood(eq, "eq", &["left", "right"])?;
+    let key = &eq["left"]["column"];
+    understood(key, "column", &["name"])?;
+    if !name(&key["name"])?.eq_ignore_ascii_case(wanted) {
+        return Err(outside(
+            "file",
+            format!("expected the {wanted} reader option"),
+        ));
+    }
+    Ok(&eq["right"])
+}
