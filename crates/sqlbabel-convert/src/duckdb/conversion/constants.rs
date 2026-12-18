@@ -819,8 +819,8 @@ if (higher) {
 }
 const divisor = op.endsWith('_samp') ? n - 1 : n;
 if (!divisor) return null;
+if (n === 1 && op !== 'sem') return 0;
 const variance = m2 / divisor;
-if (!Number.isFinite(variance)) throw new Error('Variance is out of range!');
 if (op === 'sem') return Math.sqrt(variance) / Math.sqrt(n);
 return op.startsWith('var_') ? variance : Math.sqrt(variance);
 """"#
