@@ -13,6 +13,7 @@ use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::math::math_call;
+use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{
     calendar_operator, extract, interval, interval_sql,
@@ -31,8 +32,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
-    DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, MEDIAN_BIGINT_DIGITS,
-    TEMPORAL_RULE, TEXT_RULE,
+    DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, MAX_DECIMAL_PRECISION,
+    MEDIAN_BIGINT_DIGITS, TEMPORAL_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
@@ -500,6 +501,40 @@ fn cast(
         failure
     })?;
     let value = field(cast, "this");
+    if target == DuckdbType::Varchar
+        && let Some(call) = value.get("function")
+        && matches!(call["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("get_type") || s.eq_ignore_ascii_case("make_type"))
+    {
+        let (name, args) = scalar(call)?;
+        let ty = match (name.as_str(), args) {
+            ("get_type", [arg]) => Some(column(&arg["column"], &columns.columns)?.1),
+            ("make_type", [kind, p, s])
+                if matches!(kind["literal"]["literal_type"].as_str(), Some("string"))
+                    && matches!(kind["literal"]["value"].as_str(), Some("DECIMAL"))
+                    && let (Some(precision), Some(scale)) = (integer(p), integer(s))
+                    && (1..=i64::from(MAX_DECIMAL_PRECISION)).contains(&precision)
+                    && (0..=precision).contains(&scale) =>
+            {
+                Some(DuckdbType::Decimal {
+                    precision: precision as u8,
+                    scale: scale as u8,
+                })
+            }
+            _ => None,
+        };
+        if let Some(
+            ty @ (DuckdbType::Signed { .. }
+            | DuckdbType::Decimal { .. }
+            | DuckdbType::Double
+            | DuckdbType::Varchar
+            | DuckdbType::Boolean
+            | DuckdbType::Date
+            | DuckdbType::Blob),
+        ) = ty
+        {
+            return Ok((format!("'{}'", ty.name()), target));
+        }
+    }
     if target == DuckdbType::BIGINT
         && let Some(call) = value.get("function")
         && matches!(call["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("json_array_length"))

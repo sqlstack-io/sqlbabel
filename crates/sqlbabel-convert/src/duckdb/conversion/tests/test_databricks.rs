@@ -830,6 +830,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT CAST((CAST(CAST('1' AS INT) AS DECIMAL(18,3)) * CAST(CAST('2' AS INT) AS DECIMAL(18,3))) AS DECIMAL(18,6)) AS `n`",
         },
         ConvertTestCase {
+            description: "type names use the source column even when its only value is null",
+            query: "WITH t AS (SELECT NULL::INTEGER AS x) SELECT get_type(x)::VARCHAR AS a, make_type('DECIMAL', 12, 4)::VARCHAR AS b FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(NULL AS INT) AS `x`) SELECT 'INTEGER' AS `a`, 'DECIMAL(12,4)' AS `b` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a named subtraction keeps operand order",
             query: "SELECT subtract(5, 2) AS n",
             expected_sql: "SELECT (CAST('5' AS INT) - CAST('2' AS INT)) AS `n`",
@@ -888,6 +893,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "quoted queries must not silently drop a second statement",
+            query: "SELECT x FROM query('SELECT 1 AS x; SELECT 2 AS x')",
+            expected_reason: "expected an inline table name or a single literal SELECT",
+        },
+        RefuseTestCase {
+            description: "a sample cannot discard one of two candidate rows deterministically",
+            query: "WITH t AS (SELECT 1 AS x UNION ALL SELECT 2 AS x) SELECT x FROM t USING SAMPLE (1 ROWS)",
+            expected_reason: "the sample must include the entire single-row input",
+        },
         RefuseTestCase {
             description: "one wide unscaled numerator prevents a decimal division proof",
             query: "WITH t AS (SELECT 1::DECIMAL(18,3) AS x UNION ALL SELECT 9007199254740.993::DECIMAL(18,3) AS x) SELECT x / 2 AS r FROM t",
