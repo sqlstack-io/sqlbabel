@@ -625,6 +625,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT '0.125' AS `x`) SELECT CAST(`x` AS FLOAT) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "the last single precision width works for both casts",
+            query: "WITH t AS (SELECT '1.125' AS x) SELECT CAST(x AS FLOAT(24)) AS a, TRY_CAST(x AS FLOAT(24)) AS b FROM t",
+            expected_sql: "WITH `t` AS (SELECT '1.125' AS `x`) SELECT CAST(`x` AS FLOAT) AS `a`, CAST(`x` AS FLOAT) AS `b` FROM `t`",
+        },
+        ConvertTestCase {
             description: "an impossible calendar day remains null under try cast",
             query: "WITH t AS (SELECT '2024-02-30' AS x) SELECT TRY_CAST(x AS DATE) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT '2024-02-30' AS `x`) SELECT TRY_CAST(`x` AS DATE) AS `r` FROM `t`",
@@ -1497,6 +1502,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "single precision would round the adjacent integer",
             query: "WITH t AS (SELECT '16777217' AS x) SELECT CAST(x AS FLOAT) AS r FROM t",
             expected_reason: "no Databricks conversion for this DuckDB float cast",
+        },
+        RefuseTestCase {
+            description: "25 bits require a double even for an exact binary fraction",
+            query: "WITH t AS (SELECT '1.125' AS x) SELECT CAST(x AS FLOAT(25)) AS r FROM t",
+            expected_reason: "no Databricks conversion for this DuckDB float cast",
+        },
+        RefuseTestCase {
+            description: "a tolerant cast also widens at 25 bits",
+            query: "WITH t AS (SELECT '1.125' AS x) SELECT TRY_CAST(x AS FLOAT(25)) AS r FROM t",
+            expected_reason: "no Databricks rule for try_cast",
         },
         RefuseTestCase {
             description: "the decimal limit belongs to the conversion rule",

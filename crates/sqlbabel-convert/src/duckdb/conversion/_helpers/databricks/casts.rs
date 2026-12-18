@@ -88,7 +88,12 @@ pub(super) fn text_projection(
         Ok(target) => target,
         Err(_)
             if matches!(cast["to"]["data_type"].as_str(), Some("float"))
-                && cast["to"]["length"].is_null() =>
+                && cast["to"]["length"].is_null()
+                && cast["to"]["scale"].is_null()
+                && (cast["to"]["precision"].is_null()
+                    || cast["to"]["precision"].as_u64().is_some_and(|bits| {
+                        (1..=u64::from(f32::MANTISSA_DIGITS)).contains(&bits)
+                    })) =>
         {
             DuckdbType::Float
         }
