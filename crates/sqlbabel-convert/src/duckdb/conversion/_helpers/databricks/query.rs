@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::aggregates::{
     direct_aggregate, distinct_keys, grouping, projection, qualify,
 };
 use crate::duckdb::conversion::_helpers::databricks::casts::{signed_result, text_values};
+use crate::duckdb::conversion::_helpers::databricks::collections::bounded_collection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name, string_literal,
 };
@@ -189,38 +190,42 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
     } else {
         items
     };
-    let (projected, columns) =
-        if let [item] = items
-            && let Some(alias) = item.get("alias")
-            && let Some((value, ty)) = signed_result(&alias["this"], &input, log)?
-                .or(direct_aggregate(&alias["this"], &input, log)?)
+    let (projected, columns) = if let [item] = items
+        && let Some(alias) = item.get("alias")
+        && let Some((value, ty)) = signed_result(&alias["this"], &input, log)?
+            .or(direct_aggregate(&alias["this"], &input, log)?)
+            .or(bounded_collection(
+                &alias["this"],
+                field(select, "with"),
+                &input,
+                log,
+            )?) {
+        understood(alias, "alias", &["alias", "this"])?;
+        let key = name(&alias["alias"])?;
+        (format!("{value} AS `{key}`"), vec![(key, ty)])
+    } else if let [item] = items
+        && let Some(alias) = item.get("alias")
+        && let Some(time) = time_result(&alias["this"], &input, log)
+    {
+        let _rule = log.rule(TEMPORAL_RULE);
+        let fields = understood(alias, "alias", &["alias", "this"])?;
+        let key = name(field(fields, "alias"))?;
+        (format!("{time} AS `{key}`"), vec![(key, DuckdbType::Time)])
+    } else {
+        let (projected, output) = project(items, Some(&input), log)?;
+        if !output.infinite.is_empty()
+            || output
+                .columns
+                .iter()
+                .any(|(_, ty)| matches!(ty, DuckdbType::Time | DuckdbType::Interval))
         {
-            understood(alias, "alias", &["alias", "this"])?;
-            let key = name(&alias["alias"])?;
-            (format!("{value} AS `{key}`"), vec![(key, ty)])
-        } else if let [item] = items
-            && let Some(alias) = item.get("alias")
-            && let Some(time) = time_result(&alias["this"], &input, log)
-        {
-            let _rule = log.rule(TEMPORAL_RULE);
-            let fields = understood(alias, "alias", &["alias", "this"])?;
-            let key = name(field(fields, "alias"))?;
-            (format!("{time} AS `{key}`"), vec![(key, DuckdbType::Time)])
-        } else {
-            let (projected, output) = project(items, Some(&input), log)?;
-            if !output.infinite.is_empty()
-                || output
-                    .columns
-                    .iter()
-                    .any(|(_, ty)| matches!(ty, DuckdbType::Time | DuckdbType::Interval))
-            {
-                return Err(outside(
-                    "select",
-                    "no native Databricks result for this projected value".to_owned(),
-                ));
-            }
-            (projected, output.columns)
-        };
+            return Err(outside(
+                "select",
+                "no native Databricks result for this projected value".to_owned(),
+            ));
+        }
+        (projected, output.columns)
+    };
     let order = field(select, "order_by");
     if log.divergence_mark() > 0 {
         let invalid = || {

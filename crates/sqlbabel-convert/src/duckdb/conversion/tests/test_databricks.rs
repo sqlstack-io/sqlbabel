@@ -913,6 +913,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `n` UNION ALL SELECT CAST(NULL AS INT) AS `n`) SELECT (`n` > (SELECT MAX(`n`) FROM `t` AS `t`) AND (SELECT IF(COUNT(*) = COUNT(`n`), TRUE, NULL) FROM `t` AS `t`)) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "a fixed width includes missing elements and permits a missing list",
+            query: "WITH t AS (SELECT [1,NULL] AS a UNION ALL SELECT NULL::INTEGER[] AS a) SELECT CAST(a AS INTEGER[2]) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY(CAST('1' AS INT), NULL) AS ARRAY<INT>) AS `a` UNION ALL SELECT CAST(NULL AS ARRAY<INT>) AS `a`) SELECT `a` AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a singleton intersection has only one possible order",
+            query: "WITH t AS (SELECT [2,1] AS a, [1,3] AS b) SELECT list_intersect(a,b) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY(CAST('2' AS INT), CAST('1' AS INT)) AS ARRAY<INT>) AS `a`, CAST(ARRAY(CAST('1' AS INT), CAST('3' AS INT)) AS ARRAY<INT>) AS `b`) SELECT ARRAY_INTERSECT(ARRAY_COMPACT(`a`), COALESCE(ARRAY_COMPACT(`b`), ARRAY())) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a sorted double set retains the sign of the first zero",
             query: "WITH t AS (SELECT [-0.0::DOUBLE, 0.0::DOUBLE] AS a) SELECT list_sort(list_distinct(a)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(ARRAY((-CAST(CAST('0.0' AS DECIMAL(2,1)) AS DOUBLE)), CAST(CAST('0.0' AS DECIMAL(2,1)) AS DOUBLE)) AS ARRAY<DOUBLE>) AS `a`) SELECT ARRAY_SORT(AGGREGATE(ARRAY_COMPACT(`a`), CAST(ARRAY() AS ARRAY<DOUBLE>), (seen, v) -> IF(ARRAY_CONTAINS(seen, v), seen, ARRAY_APPEND(seen, v)))) AS `r` FROM `t`",
@@ -1597,6 +1607,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "two generators must not replace a zip with a cross product",
             query: "SELECT unnest([1]) AS a, unnest([2,3]) AS b",
             expected_reason: "expected one list generator alongside plain columns",
+        },
+        RefuseTestCase {
+            description: "a later row may violate the fixed array length",
+            query: "WITH t AS (SELECT [1,2] AS a UNION ALL SELECT [3] AS a) SELECT CAST(a AS INTEGER[2]) AS r FROM t",
+            expected_reason: "no Databricks cast from List",
+        },
+        RefuseTestCase {
+            description: "a later row exposes intersection order",
+            query: "WITH t AS (SELECT [1] AS a, [1] AS b UNION ALL SELECT [1,2] AS a, [2,1] AS b) SELECT list_intersect(a,b) AS r FROM t",
+            expected_reason: "no Databricks list rule for these arguments to list_intersect",
         },
         RefuseTestCase {
             description: "an unsorted projection exposes distinct element order",
