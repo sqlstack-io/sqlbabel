@@ -1100,13 +1100,9 @@ fn given_mode_or_a_zone_spelling_without_a_recorded_answer_when_running_then_it_
 
 #[test]
 fn given_recorded_shapes_when_converting_then_they_convert_or_refuse_as_recorded() {
-    assert_eq!(
-        converted_first_value(
-            "SELECT CAST(RATIO_TO_REPORT(x) OVER (PARTITION BY g ORDER BY x DESC) AS VARCHAR) AS r \
-             FROM (VALUES (1, 1), (1, 3), (2, 8)) AS t(g, x) ORDER BY g, x DESC"
-        ),
-        "0.750000"
-    );
+    let ratio = "SELECT CAST(RATIO_TO_REPORT(x) OVER (PARTITION BY g ORDER BY x DESC) AS VARCHAR) AS r \
+                 FROM (VALUES (1, 1), (1, 3), (2, 8)) AS t(g, x) ORDER BY g, x DESC";
+    assert_eq!(converted_first_value(ratio), "0.750000");
     let test_cases = [
         PythonRefusalTestCase {
             description: "a derived column and alias cannot supply a generator sequence",
