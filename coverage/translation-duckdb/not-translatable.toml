@@ -4,7 +4,7 @@
 
 [[group]]
 id = "triggers-macros-sequences-indexes"
-reason = "Macros, sequences, indexes, comments and table-altering DDL beyond BigQuery's ALTER TABLE create or change objects BigQuery does not have, so no BigQuery statement leaves the same state."
+reason = "Macros, indexes, comments and table-altering DDL beyond BigQuery's ALTER TABLE create or change objects BigQuery does not have, so no BigQuery statement leaves the same state."
 forms = [
   "dd.ddl.alter-database",
   "dd.ddl.comment-on",
@@ -12,8 +12,6 @@ forms = [
   "dd.ddl.create-index.create-index-on",
   "dd.ddl.create-index.drop-index",
   "dd.ddl.create-macro",
-  "dd.ddl.create-sequence.if-not-exists",
-  "dd.ddl.create-sequence.sequence",
   "dd.ddl.create-trigger.create-trigger-before-after",
   "dd.ddl.create-trigger.drop-trigger-on",
   "dd.ddl.create-trigger.instead-of",
@@ -262,7 +260,6 @@ forms = [
   "dd.functions.utility.in-search-path",
   "dd.functions.utility.is-histogram-other-bin",
   "dd.functions.utility.make-type",
-  "dd.functions.utility.nextval",
   "dd.functions.utility.pg-typeof",
   "dd.functions.utility.query",
   "dd.functions.utility.query-table",

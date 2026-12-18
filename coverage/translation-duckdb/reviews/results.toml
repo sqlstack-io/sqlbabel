@@ -16,9 +16,9 @@ reviewed_utc = "2026-12-08T22:33:00Z"
 
 [[signoff]]
 subject = "not-translatable:triggers-macros-sequences-indexes"
-sha256 = "80d16f1ec341cb5c153e3b9acf6fdecb42dd34594218789e94e560d27a16fb0e"
+sha256 = "219bae9e429b133bc92ef39c02ecf3e5ab7090c42c78636a0d8ad1da9bbbfde0"
 scope = "full"
-reviewed_utc = "2026-12-08T22:33:00Z"
+reviewed_utc = "2026-12-18T07:07:55Z"
 
 [[signoff]]
 subject = "not-translatable:engine-catalog-and-meta"
@@ -34,15 +34,15 @@ reviewed_utc = "2026-12-08T22:33:00Z"
 
 [[signoff]]
 subject = "not-translatable:engine-functions"
-sha256 = "04a8164e89e8169c5959fb1f8b3d0cb9b4710257ea40ee09d60d437355fa47b0"
+sha256 = "b5996e8f372b83cf44efd6b1740c22a7db2ece9f13cc480d173c841743615daa"
 scope = "full"
-reviewed_utc = "2026-12-13T09:40:00Z"
+reviewed_utc = "2026-12-18T07:07:55Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "55362106862cb73acf63b72caec3a9c78d2c01d7af39735cb5cd93d51af96b0c"
+sha256 = "ae4683f6c650e11dbfc554fba359a3605103a76c8f18b7fc38d3e7160eb2b459"
 scope = "full"
-reviewed_utc = "2026-12-17T22:25:32Z"
+reviewed_utc = "2026-12-18T07:00:37Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"

@@ -36,11 +36,6 @@ reason = "dd.ddl.alter-table.drop-constraint: SBL0001 statement: the SQL does no
 hash = "fff49cb07cb708a5683193a4305fd0f86fcaa5d6d3c966184215cc993ee106cc"
 reason = "translation/ddl/alter-table.table-options.toml#e001: missing rule: unsupported Delta column alteration"
 
-[limits."dd.ddl.comment-on.o001"]
-syntax_case = "dd.ddl.comment-on.kd2c3fbd5bc3c"
-hash = "d2c3fbd5bc3c70aaac39f4c4f4bf33a1b80f430bb7e064d7ccadd1d23b54624e"
-reason = "dd.ddl.comment-on: SBL0002 node:comment: COMMENT is outside self-contained query conversion"
-
 [limits."dd.ddl.comment-on.schema-or-database.o002"]
 syntax_case = "dd.ddl.comment-on.schema-or-database.k5a53cf247d5d"
 hash = "5a53cf247d5d508a0bf83c2504e95be533954bd27111bf8cc1f2cd7cc6e5e453"
@@ -72,24 +67,6 @@ reason = "translation/ddl/create-schema.toml#e001: missing rule: create_schema i
 hash = "23a90044968669bbb397cb4a162595f95e45e4bb8d383994af9fe7da893e01a4"
 reason = "translation/ddl/create-schema.toml#e002: missing rule: create_schema is outside single-table row mutations"
 
-[limits."dd.ddl.create-sequence.if-not-exists.o001"]
-syntax_case = "dd.ddl.create-sequence.if-not-exists.k1b45420e0498"
-hash = "1b45420e0498dd20f3c1f99c6db0d5ff43331c2d59f9babc87d4a6da703a6d80"
-reason = "dd.ddl.create-sequence.if-not-exists: SBL0002 node:create_sequence: CREATE SEQUENCE is outside self-contained query conversion"
-
-[limits."dd.ddl.create-sequence.sequence.o001"]
-syntax_case = "dd.ddl.create-sequence.sequence.ke6ac98a88276"
-hash = "e6ac98a882763ccf72238e97e239c774b238c9246cf939669e5142c57e5647e6"
-reason = "dd.ddl.create-sequence.sequence: SBL0002 node:create_sequence: CREATE SEQUENCE is outside self-contained query conversion"
-
-[limits."dd.ddl.create-table.as.t001"]
-hash = "dfe99b0937e5a00541c78203c59991c1d4571fe5e4d07aa0829ef5d7fd3c9618"
-reason = "translation/ddl/create-table.as.toml#e001: missing rule: create_table is outside single-table row mutations"
-
-[limits."dd.ddl.create-table.as.t002"]
-hash = "fb0e08b591566222576a4d3e0e70e884f963c2700fc5630d739d90f30fe966d6"
-reason = "translation/ddl/create-table.as.toml#e002: missing rule: create_table is outside single-table row mutations"
-
 [limits."dd.ddl.create-table.foreign-key-on-delete-cascade.t001"]
 hash = "9cada7d28f5203b8b24e8fc7612ec85414b5902635c1a4b700b5f45eca8a0d90"
 reason = "translation/ddl/create-table.foreign-key-on-delete-cascade.toml#e001: parse fidelity: the SQL does not parse: FOREIGN KEY constraints cannot use CASCADE, SET NULL or SET DEFAULT"
@@ -118,11 +95,6 @@ syntax_case = "dd.ddl.create-trigger.temporary.kaafc7bd1bd01"
 hash = "aafc7bd1bd010a388d30c9c1422790f514ae87c3d9de74942faeb9ad2e15136f"
 reason = "dd.ddl.create-trigger.temporary: SBL0001 statement: the SQL does not parse: Temporary triggers are not supported"
 
-[limits."dd.ddl.create-type.or-replace.o001"]
-syntax_case = "dd.ddl.create-type.or-replace.kb19874a67e55"
-hash = "b19874a67e55acde31dcee54ea1d97983e9ab1a79d66bb7c91ec985eb1c01634"
-reason = "dd.ddl.create-type.or-replace: SBL0002 node:create_type: CREATE TYPE is outside self-contained query conversion"
-
 [limits."dd.ddl.create-view.secure.t001"]
 hash = "2d159bf55ed8dd796c2f793132df861326b3a3a72c672e8c0df476a94aeb8ac1"
 reason = "translation/ddl/create-view.secure.toml#e001: missing rule: no rule handles `secure` set on create_view"
@@ -134,11 +106,6 @@ reason = "translation/ddl/drop.toml#e001: missing rule: create_table is outside 
 [limits."dd.ddl.drop.t002"]
 hash = "8aafc4fc113eca7beaa73529f88a5824b6e36b0c37a81e433c9468de2b69f558"
 reason = "translation/ddl/drop.toml#e002: missing rule: drop_table is outside single-table row mutations"
-
-[limits."dd.ddl.enum.enum-from-select.o001"]
-syntax_case = "dd.ddl.enum.enum-from-select.kce1cc18ca820"
-hash = "ce1cc18ca8205f538d66cfa4fde6497723940b1dd515d1dba50896cba626737c"
-reason = "dd.ddl.enum.enum-from-select: SBL0002 node:create_type: CREATE TYPE is outside self-contained query conversion"
 
 [limits."dd.ddl.text.column-compression.t001"]
 hash = "8350a7ead46cb27a043e1b05d42425347ae4e516d47ddb60a94470c0b7ad34cb"
@@ -199,10 +166,6 @@ syntax_case = "dd.security_admin.create-secret.drop-secret.kc95aaa9fff0f"
 hash = "c95aaa9fff0fa80277d48c34364228d2be29ef730bbe279be2c899f3ac3bc9b7"
 reason = "dd.security_admin.create-secret.drop-secret: SBL0002 node:drop_secret: DROP SECRET is outside self-contained query conversion"
 
-[limits."dd.transaction_session.indexes.begin.t001"]
-hash = "d0b029bbbfee51ed03ac896c761d5ceb9d406abfa84e08229fe2fb8b10fe0788"
-reason = "translation/transaction_session/indexes.begin.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
-
 [limits."dd.transaction_session.set.reset.o013"]
 syntax_case = "dd.transaction_session.set.reset.k57b1dfd6657a"
 hash = "57b1dfd6657ae974bc6573c0b89375f8cdeb18cb17276cbf41c2a9450e0b21a9"
@@ -212,22 +175,6 @@ reason = "dd.transaction_session.set.reset: SBL0001 statement: the SQL does not 
 syntax_case = "dd.transaction_session.set.set-to.k84fa693ed721"
 hash = "84fa693ed721652e33a83105f6f71aa7a49c6c5baf5b197ac47bd3cdb181393d"
 reason = "dd.transaction_session.set.set-to: SBL0002 node:set_statement: SET STATEMENT changes the source session"
-
-[limits."dd.transaction_session.transactions.abort.t001"]
-hash = "94da9191ab0a7350b5eba19b8f0a87c4bb75a9df5e378f46d489f433f552a2e6"
-reason = "translation/transaction_session/transactions.abort.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
-
-[limits."dd.transaction_session.transactions.begin.t001"]
-hash = "a38a4d5a886d0894ec85890bb083663df55ae86811a467d3d49eb36960154392"
-reason = "translation/transaction_session/transactions.begin.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
-
-[limits."dd.transaction_session.transactions.commit.t001"]
-hash = "b0c87efb7e6f76aeb5530385fea45756cce4d049c317e4f762aa4f6853ad06c5"
-reason = "translation/transaction_session/transactions.commit.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
-
-[limits."dd.transaction_session.transactions.rollback.t001"]
-hash = "aa6b389ac0755fea4fdc469365f8d2059461269d4bc6c86dfd2e23b31611f588"
-reason = "translation/transaction_session/transactions.rollback.hand.toml#h001: missing rule: transaction is outside single-table row mutations"
 
 [limits."dd.transaction_session.use.o001"]
 syntax_case = "dd.transaction_session.use.k05edd822955c"

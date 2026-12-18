@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::prepared::prepared_inserts;
 use crate::duckdb::conversion::_helpers::databricks::typed_updates::typed_update;
 use crate::duckdb::conversion::_helpers::databricks::variables::variable_insert;
 use crate::duckdb::conversion::_helpers::databricks::views::{table_as, view_mutations};
+use crate::duckdb::conversion::_helpers::effects::sequences::sequence_writes;
 use crate::duckdb::conversion::models::{ConvertedEffect, DatabricksInput};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -47,6 +48,17 @@ pub(in crate::duckdb) fn convert_databricks_effect(
     }
     let log = ProvenanceLog::default();
     let mut setup = vec![sql];
+    if let [rows, previous @ ..] = seed
+        && matches!(statements[0], Expression::CreateSequence(_))
+    {
+        setup.push(insert(&tree(rows)?["insert"], &table, &input, &log)?);
+        return sequence_writes(
+            (previous, statements),
+            (&table, &input.columns),
+            (setup, log),
+            ("", checked),
+        );
+    }
     if let [initial, second, rows] = seed
         && tree(second)?.get("create_table").is_some()
     {

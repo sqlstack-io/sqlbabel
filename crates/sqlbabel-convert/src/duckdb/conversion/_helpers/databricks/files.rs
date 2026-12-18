@@ -27,6 +27,17 @@ fn volume(path: &str) -> bool {
     (0..4).all(|_| parts.next().is_some_and(valid)) && parts.all(valid)
 }
 
+/// Validate each document without reserialising numbers, whitespace or key order.
+fn json_lines(value: &Value, path: &str, options: &[Value]) -> Result<bool, Refusal> {
+    understood(&value["column"], "column", &["name"])?;
+    let lines = match options {
+        [] => path.ends_with(".jsonl"),
+        [opt] => matches!(literal(option(opt, "format")?)?, "newline_delimited"),
+        _ => false,
+    };
+    Ok(lines && name(&value["column"]["name"])?.eq_ignore_ascii_case("json"))
+}
+
 pub(super) fn file_query(
     select: &Value,
     log: &ProvenanceLog,
@@ -34,25 +45,8 @@ pub(super) fn file_query(
     let relation = &select["from"]["expressions"][0];
     let call = &relation["function"];
     let table = &relation["table"];
-    let reader = if let Some(reader) = call["name"].as_str() {
-        reader
-    } else if table["name"]["name"]
-        .as_str()
-        .is_some_and(|path| path.ends_with(".parquet"))
-    {
-        understood(table, "table", &["name"])?;
-        "read_parquet"
-    } else {
+    let Some((reader, format)) = file_reader(relation)? else {
         return Ok(None);
-    };
-    let format = match reader.to_ascii_lowercase().as_str() {
-        "read_csv" | "read_csv_auto" => "csv",
-        "read_json" | "read_ndjson" | "read_json_auto" | "read_ndjson_auto" => "json",
-        "read_parquet" | "parquet_scan" | "parquet_file_metadata" | "parquet_full_metadata" => {
-            "parquet"
-        }
-        "read_blob" | "read_text" => "binaryFile",
-        _ => return Ok(None),
     };
     let invalid = || {
         outside(
@@ -92,6 +86,18 @@ pub(super) fn file_query(
         let (key, sql, _) = fixture_rows(&select["with"], log)?;
         format!("WITH `{key}` AS ({sql}) ")
     };
+    if matches!(format, "text") {
+        if !json_lines(value, path, options)? {
+            return Err(invalid());
+        }
+        let line = "TRIM(BOTH ' \\t\\r\\n' FROM `value`)";
+        return Ok(Some((
+            format!(
+                "{prefix}SELECT CASE WHEN PARSE_JSON({line}) IS NOT NULL THEN {line} END AS `{alias}` FROM read_files('{path}', format => 'text') WHERE {line} <> ''"
+            ),
+            vec![(alias, DuckdbType::Json)],
+        )));
+    }
     let extra = match (format, options) {
         ("csv", [opt]) if option(opt, "header")?["boolean"]["value"].as_bool() == Some(true) => {
             ", header => true, mode => 'FAILFAST'"
@@ -181,4 +187,30 @@ fn option<'a>(node: &'a Value, wanted: &str) -> Result<&'a Value, Refusal> {
         ));
     }
     Ok(&eq["right"])
+}
+fn file_reader(relation: &Value) -> Result<Option<(&str, &str)>, Refusal> {
+    let call = &relation["function"];
+    let table = &relation["table"];
+    let reader = if let Some(reader) = call["name"].as_str() {
+        reader
+    } else if table["name"]["name"]
+        .as_str()
+        .is_some_and(|path| path.ends_with(".parquet"))
+    {
+        understood(table, "table", &["name"])?;
+        "read_parquet"
+    } else {
+        return Ok(None);
+    };
+    let format = match reader.to_ascii_lowercase().as_str() {
+        "read_csv" | "read_csv_auto" => "csv",
+        "read_json_objects" => "text",
+        "read_json" | "read_ndjson" | "read_json_auto" | "read_ndjson_auto" => "json",
+        "read_parquet" | "parquet_scan" | "parquet_file_metadata" | "parquet_full_metadata" => {
+            "parquet"
+        }
+        "read_blob" | "read_text" => "binaryFile",
+        _ => return Ok(None),
+    };
+    Ok(Some((reader, format)))
 }

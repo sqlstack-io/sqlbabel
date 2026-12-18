@@ -6,6 +6,9 @@ use sqlbabel_parse::bigquery::parse_strict;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::duckdb::conversion::_helpers::effects::catalog::{Catalog, object_name, path};
+use crate::duckdb::conversion::_helpers::effects::sequences::{
+    checked_sequence, sequence_destination, sequence_parts, sequence_writes,
+};
 use crate::duckdb::conversion::_helpers::effects::statements::effect_statement;
 use crate::duckdb::conversion::_helpers::support::javascript::{called_helpers, ported};
 use crate::duckdb::conversion::_helpers::support::tree::{refused, refused_function};
@@ -22,6 +25,23 @@ pub(crate) fn convert_effect(
     options: DuckdbOptions,
 ) -> Result<ConvertedEffect, Refusal> {
     let log = ProvenanceLog::default();
+    if (!setup.is_empty() || probes.is_empty())
+        && let Some((seed, previous, writes)) = sequence_parts(setup, statements)
+    {
+        let (initial, catalog) = converted(seed, Catalog::default(), (&log, options))?;
+        let table = sequence_destination(&catalog, probes)?;
+        let mut sequence = sequence_writes(
+            (previous, writes),
+            (&table.name, &table.columns),
+            (initial, log),
+            ("main.", checked_sequence),
+        )?;
+        sequence.probes.truncate(probes.len());
+        if setup.is_empty() {
+            sequence.statements.splice(..0, sequence.setup.drain(..));
+        }
+        return Ok(sequence);
+    }
     let (setup, prepared) = converted(setup, Catalog::default(), (&log, options))?;
     let script = Catalog {
         scripted: true,

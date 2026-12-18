@@ -1,6 +1,7 @@
 //! DuckDB query semantics that need explicit Databricks spellings.
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
+use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase,
@@ -8,8 +9,60 @@ use crate::duckdb::conversion::tests::test_types::{
 };
 
 #[test]
+fn given_column_comments_when_observing_then_require_the_declared_column() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "same column on another table",
+            query: "COMMENT ON COLUMN other.label IS 'Blue'",
+            expected_reason: "local column",
+        },
+        RefuseTestCase {
+            description: "a comment cannot introduce string substitution",
+            query: "COMMENT ON COLUMN items.label IS '$name'",
+            expected_reason: "literal comment",
+        },
+    ];
+    for test_case in test_cases {
+        let setup = ["CREATE TABLE items (label VARCHAR)".to_owned()];
+        let result = analyze_databricks_comments((&setup, &[test_case.query.to_owned()]), "items");
+        assert!(
+            matches!(result, Err(error) if error.reason.contains(test_case.expected_reason)),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_closed_scripts_when_observing_writes_then_bind_the_destination_and_domain() {
     let test_cases = [
+        ObservedWriteTestCase {
+            description: "the last sequence value exceeds the column range",
+            setup: &[
+                "CREATE TABLE items (id INTEGER, label VARCHAR)",
+                "INSERT INTO items VALUES (1, NULL)",
+            ],
+            statements: &[
+                "CREATE SEQUENCE s START 2147483647",
+                "INSERT INTO items VALUES (nextval('s'), 'a')",
+                "INSERT INTO items VALUES (nextval('s'), 'b')",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "nextval must reference the private sequence",
+            setup: &[
+                "CREATE TABLE items (id INTEGER, label VARCHAR)",
+                "INSERT INTO items VALUES (1, NULL)",
+            ],
+            statements: &[
+                "CREATE SEQUENCE s START 7",
+                "INSERT INTO items VALUES (nextval('other'), 'a')",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
         ObservedWriteTestCase {
             description: "commit terminates a catalog-managed transaction",
             setup: &["CREATE TABLE items (id INTEGER)"],
@@ -1618,6 +1671,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a tolerant cast also widens at 25 bits",
             query: "WITH t AS (SELECT '1.125' AS x) SELECT TRY_CAST(x AS FLOAT(25)) AS r FROM t",
             expected_reason: "no Databricks rule for try_cast",
+        },
+        RefuseTestCase {
+            description: "a multiline JSON array is not a stream of JSON Lines",
+            query: "SELECT json AS r FROM read_json_objects('/Volumes/data/docs/files/items.json', format = 'array')",
+            expected_reason: "explicit supported projection",
         },
         RefuseTestCase {
             description: "the decimal limit belongs to the conversion rule",
