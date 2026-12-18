@@ -725,6 +725,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT CAST(BROUND(CAST('1.25' AS DECIMAL(3,2)), 1) AS DECIMAL(3,1)) AS `n`",
         },
         ConvertTestCase {
+            description: "date subtraction counts signed days and chr preserves a zero byte",
+            query: "SELECT DATE '2024-02-28' - DATE '2024-03-01' AS d, chr(0) AS z",
+            expected_sql: "SELECT (CAST(UNIX_DATE(DATE '2024-02-28') AS BIGINT) - UNIX_DATE(DATE '2024-03-01')) AS `d`, DECODE(UNHEX('00'), 'UTF-8') AS `z`",
+        },
+        ConvertTestCase {
             description: "a vector pair must supply both coordinates and keep double precision",
             query: "SELECT list_distance([1]::DOUBLE[], [2]::DOUBLE[]) AS d",
             expected_sql: "SELECT SQRT(AGGREGATE(ZIP_WITH(CAST(ARRAY(CAST(CAST('1' AS INT) AS DOUBLE)) AS ARRAY<DOUBLE>), CAST(ARRAY(CAST(CAST('2' AS INT) AS DOUBLE)) AS ARRAY<DOUBLE>), (x, y) -> ARRAY_COMPACT(ARRAY(x, y))), 0D, (s, p) -> s + (p[0] - p[1]) * (p[0] - p[1]))) AS `d`",
@@ -873,6 +878,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "subtracting a day from year one loses the era in the result transport",
+            query: "WITH t AS (SELECT DATE '0001-01-01' AS d, '1 day'::INTERVAL AS i) SELECT d - i AS r FROM t",
+            expected_reason: "no exact Databricks arithmetic",
+        },
         RefuseTestCase {
             description: "a physical window needs a unique ordering key",
             query: "WITH t AS (SELECT 1 AS n, 7 AS v UNION ALL SELECT 1 AS n, 9 AS v) SELECT sum(v) OVER (ORDER BY n ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t",

@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     binary_literal, column, typed_text,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::{ATANH_SMALL_INPUT, MATH_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
@@ -228,6 +229,16 @@ pub(super) fn integer_call(
     args: &[Value],
     input: &DatabricksInput,
 ) -> Option<(String, DuckdbType)> {
+    let character = |n| {
+        let bytes = binary_literal(char::from_u32(n)?.to_string().as_bytes());
+        Some(format!("DECODE({bytes}, 'UTF-8')"))
+    };
+    if matches!(name, "chr")
+        && let Some(n) = integer(&args[0])
+        && let Ok(code) = u32::try_from(n)
+    {
+        return Some((character(code)?, DuckdbType::Varchar));
+    }
     let lookup = |arg: &Value| {
         let Ok((key, _)) = column(arg.get("column")?, &input.columns) else {
             return None;
@@ -260,8 +271,7 @@ pub(super) fn integer_call(
         };
         let n = integer(*x)?;
         let text = if matches!(name, "chr") {
-            let bytes = binary_literal(char::from_u32(n)?.to_string().as_bytes());
-            format!("DECODE({bytes}, 'UTF-8')")
+            character(n)?
         } else {
             let result = if let Some(y) = y {
                 let k = integer(y)?;

@@ -221,6 +221,10 @@ pub(super) fn arithmetic(
     };
     let sql = format!("({left} {symbol} {right})");
     match (*a, *b) {
+        (DuckdbType::Date, DuckdbType::Date) if matches!(op, Arithmetic::Subtract) => Ok((
+            format!("(CAST(UNIX_DATE({left}) AS BIGINT) - UNIX_DATE({right}))"),
+            DuckdbType::BIGINT,
+        )),
         (DuckdbType::INTEGER | DuckdbType::BIGINT | Double, _) if a == b => Ok((sql, *a)),
         (DuckdbType::INTEGER, DuckdbType::BIGINT) | (DuckdbType::BIGINT, DuckdbType::INTEGER) => {
             Ok((sql, DuckdbType::BIGINT))

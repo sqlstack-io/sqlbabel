@@ -14,7 +14,9 @@ use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
-use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
+use crate::duckdb::conversion::_helpers::databricks::temporal::{
+    calendar_operator, extract, interval, interval_sql,
+};
 use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type, uuid_text};
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
@@ -95,6 +97,55 @@ fn input_column(payload: &Value, columns: &Input) -> Result<(String, DuckdbType)
         ));
     }
     Ok((format!("{prefix}`{item}`"), ty))
+}
+
+fn binary(
+    kind: &str,
+    payload: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let emit = |item: &Value| expression(item, columns, log);
+    let pair = understood(payload, kind, &["left", "right"])?;
+    let left = emit(field(pair, "left"))?;
+    let right = emit(field(pair, "right"))?;
+    if matches!(kind, "add" | "sub")
+        && let Some(result) = calendar_operator(kind, &left, &right, columns)
+    {
+        let _rule = log.rule(TEMPORAL_RULE);
+        return Ok(result);
+    }
+    if !matches!(kind, "bitwise_and" | "bitwise_or" | "concat") {
+        return arithmetic(kind, &left, &right, log);
+    }
+    let ((a, ty), (b, other)) = (left, right);
+    if matches!(kind, "concat")
+        && matches!(
+            (ty, other),
+            (DuckdbType::Varchar, DuckdbType::Signed { .. })
+                | (DuckdbType::Signed { .. }, DuckdbType::Varchar)
+        )
+    {
+        let _rule = log.rule(TEXT_RULE);
+        return Ok((
+            format!("CONCAT(CAST({a} AS STRING), CAST({b} AS STRING))"),
+            DuckdbType::Varchar,
+        ));
+    }
+    let (symbol, rule) = match (kind, ty) {
+        ("concat", DuckdbType::List(_)) if ty == other => ("||", LIST_RULE),
+        ("concat", DuckdbType::Blob | DuckdbType::Varchar) if ty == other => ("||", TEXT_RULE),
+        ("bitwise_and", DuckdbType::Signed { .. }) if ty == other => ("&", BITWISE_RULE),
+        ("bitwise_or", DuckdbType::Signed { .. }) if ty == other => ("|", BITWISE_RULE),
+        _ => {
+            return Err(outside(
+                kind,
+                format!("unsupported operands {ty:?} and {other:?}"),
+            ));
+        }
+    };
+    let _rule = log.rule(rule);
+    Ok((format!("({a} {symbol} {b})"), ty))
 }
 
 pub(super) fn expression(
@@ -229,44 +280,7 @@ pub(super) fn expression(
         | "bitwise_right_shift"
         | "bitwise_and"
         | "bitwise_or"
-        | "concat" => {
-            let pair = understood(payload, kind, &["left", "right"])?;
-            let left = emit(field(pair, "left"))?;
-            let right = emit(field(pair, "right"))?;
-            if !matches!(kind, "bitwise_and" | "bitwise_or" | "concat") {
-                return arithmetic(kind, &left, &right, log);
-            }
-            let ((a, ty), (b, other)) = (left, right);
-            if matches!(kind, "concat")
-                && matches!(
-                    (ty, other),
-                    (DuckdbType::Varchar, DuckdbType::Signed { .. })
-                        | (DuckdbType::Signed { .. }, DuckdbType::Varchar)
-                )
-            {
-                let _rule = log.rule(TEXT_RULE);
-                return Ok((
-                    format!("CONCAT(CAST({a} AS STRING), CAST({b} AS STRING))"),
-                    DuckdbType::Varchar,
-                ));
-            }
-            let (symbol, rule) = match (kind, ty) {
-                ("concat", DuckdbType::List(_)) if ty == other => ("||", LIST_RULE),
-                ("concat", DuckdbType::Blob | DuckdbType::Varchar) if ty == other => {
-                    ("||", TEXT_RULE)
-                }
-                ("bitwise_and", DuckdbType::Signed { .. }) if ty == other => ("&", BITWISE_RULE),
-                ("bitwise_or", DuckdbType::Signed { .. }) if ty == other => ("|", BITWISE_RULE),
-                _ => {
-                    return Err(outside(
-                        kind,
-                        format!("unsupported operands {ty:?} and {other:?}"),
-                    ));
-                }
-            };
-            let _rule = log.rule(rule);
-            Ok((format!("({a} {symbol} {b})"), ty))
-        }
+        | "concat" => binary(kind, payload, columns, log),
         "literal" | "neg" | "boolean" | "null" => {
             let _rule = log.rule(LITERAL_RULE);
             literal(kind, payload)

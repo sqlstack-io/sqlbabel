@@ -205,9 +205,20 @@ pub(super) fn list_call(
     if let [(right, other)] = args
         && element == Double
         && ty == *other
-        && let Some(value) = vector(name, sql, right, ty)
     {
-        return Ok((value, Double));
+        if matches!(name, "array_cross_product") && matches!(ty, DuckdbType::Array { size: 3, .. })
+        {
+            let pairs = format!("ZIP_WITH({sql}, {right}, (x, y) -> ARRAY_COMPACT(ARRAY(x, y)))");
+            return Ok((
+                format!(
+                    "GET(TRANSFORM(ARRAY({pairs}), v -> TRANSFORM(v, (p, i) -> v[(i + 1) % 3][0] * v[(i + 2) % 3][1] - v[(i + 2) % 3][0] * v[(i + 1) % 3][1])), 0)"
+                ),
+                ty,
+            ));
+        }
+        if let Some(value) = vector(name, sql, right, ty) {
+            return Ok((value, Double));
+        }
     }
     let size = |items: &str| {
         (
