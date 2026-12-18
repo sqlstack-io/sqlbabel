@@ -1,5 +1,13 @@
 //! The steps of a VARIANT path, the keys OBJECT_PICK keeps, and recursive FLATTEN modes.
 
+/// A path checked during conversion or read from a text expression per row.
+pub enum JsonPath<'a> {
+    /// Parsed literal path.
+    Steps(&'a [PathStep]),
+    /// SQL for a path to check at execution.
+    Computed(&'a str),
+}
+
 /// One step of a path: an object key or an array index.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PathStep {

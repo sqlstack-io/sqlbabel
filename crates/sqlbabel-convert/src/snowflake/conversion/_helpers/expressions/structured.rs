@@ -97,7 +97,7 @@ pub(crate) fn read(
     }))
 }
 
-pub(super) fn plain_cast(node: &Value) -> Option<(&Value, &Value)> {
+pub(crate) fn plain_cast(node: &Value) -> Option<(&Value, &Value)> {
     let cast = node.get("cast")?.as_object()?;
     if !unexpected_fields(cast, &["this", "to"]).is_empty() {
         return None;

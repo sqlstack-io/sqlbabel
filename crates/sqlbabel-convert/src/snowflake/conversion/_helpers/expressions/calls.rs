@@ -275,6 +275,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             let _rule = site.context.log.rule(TEXT_SCALAR);
             text_scalar(&name, parts, &construct, site)
         }
+        ("GROUPING" | "GROUPING_ID", parts) if site.scope.grouped && site.placement.aggregates => {
+            grouping_id(parts, &construct, site)
+        }
         ("EDITDISTANCE", parts) => edit_distance(parts, &construct, site),
         ("JAROWINKLER_SIMILARITY", parts) => jaro_winkler(parts, &construct, site),
         ("CHARINDEX" | "POSITION", parts) => charindex_call(&name, parts, &construct, site),
@@ -503,6 +506,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "ARRAY_CONSTRUCT_COMPACT"
             | "ARRAY_TO_STRING"
             | "SPLIT"
+            | "PARSE_IP"
             | "PARSE_URL"
             | "TO_VARIANT"
             | "AS_ARRAY"
@@ -571,6 +575,10 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             construct,
             "Snowflake reports ST_NPOINTS as NUMBER(0,0), which has no matching DuckDB decimal precision".to_owned(),
         )),
+        ("ENCRYPT_RAW" | "DECRYPT_RAW" | "TRY_DECRYPT_RAW", _) => Err(missing(
+            construct,
+            format!("{name} needs compatible encryption and authentication tags, which DuckDB does not provide as scalar functions"),
+        )),
         ("TO_DECFLOAT" | "TRY_TO_DECFLOAT", _) => Err(missing(
             construct,
             format!("{name} needs a decimal floating-point type; DuckDB DOUBLE loses significant digits"),
@@ -585,6 +593,19 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         )),
         _ => Err(missing(construct, format!("no rule converts fn:{name}"))),
     }
+}
+
+/// Both spellings yield the same subtotal mask, including repeated arguments.
+fn grouping_id(parts: &[Value], construct: &Construct, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let log = site.context.log;
+    let _rule = log.rule(crate::snowflake::conversion::constants::GROUP_BY);
+    let columns = crate::snowflake::conversion::_helpers::queries::clauses::grouping_columns(
+        parts, construct, site,
+    )?;
+    let data_type = count(log);
+    let sql = cast(&format!("grouping_id({columns})"), data_type, log)
+        .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+    Ok(Emitted::new(sql, data_type))
 }
 
 /// LEAST or GREATEST, NULL when any argument is NULL; the _IGNORE_NULLS forms skip NULLs.

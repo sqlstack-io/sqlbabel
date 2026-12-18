@@ -66,10 +66,9 @@ use crate::snowflake::conversion::constants::{
     VALUE_AT_EXTREME_KEY, VALUES_ROWS, VARIANCE_FLOAT_RULE, VARIANCE_RULE, VARIANT_CAST,
     VARIANT_COMPUTED_GET, VARIANT_EQUALITY, VARIANT_EQUALITY_BY_TEXT, VARIANT_INSPECT,
     VARIANT_KIND_CAST, VARIANT_KIND_RULE, VARIANT_MAX, VARIANT_ORDER_KEY, VARIANT_PARTITION,
-    VARIANT_PATH, VARIANT_TEXT_BRANCHES, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME,
-    VARIANT_TYPED_CHECK, VECTOR_METRIC, WEEKDAY_RULE, WHERE, WINDOW_AGGREGATE, WINDOW_FIRST_LAST,
-    WINDOW_OFFSET, WINDOW_RANKING, WINDOW_VALUE_FRAME, ZERO_IF_NULL_RULE, ZONE_COLUMNS,
-    ZONED_PARTS,
+    VARIANT_TEXT_BRANCHES, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
+    VECTOR_METRIC, WEEKDAY_RULE, WHERE, WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_OFFSET,
+    WINDOW_RANKING, WINDOW_VALUE_FRAME, ZERO_IF_NULL_RULE, ZONE_COLUMNS, ZONED_PARTS,
 };
 use crate::snowflake::conversion::models::RuleSpec;
 
@@ -173,8 +172,14 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: GROUP_BY,
-        constructs: &["clause:group_by"],
-        conditions: "Positions or expressions over FROM columns; no GROUP BY ALL, ROLLUP, CUBE or GROUPING SETS.",
+        constructs: &[
+            "clause:group_by",
+            "fn:ROLLUP",
+            "fn:CUBE",
+            "fn:GROUPING",
+            "fn:GROUPING_ID",
+        ],
+        conditions: "Positions or expressions over FROM columns. ROLLUP and CUBE take scalar columns. GROUPING and GROUPING_ID return NUMBER(18,0), with the last column in the lowest bit. No GROUPING SETS.",
         failures: &[],
     },
     RuleSpec {
@@ -620,7 +625,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TIMEDIFF",
             "fn:TIMESTAMPDIFF",
         ],
-        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; explicit offset literals, directly or through one simple CTE including VALUES, count DAY, MONTH and YEAR boundaries on their respective local clocks, MINUTE and NANOSECOND boundaries between instants, and HOUR boundaries in the starting offset. DATEADD shifts explicit local clocks and preserves their original offsets. Other units of unknown-offset values refuse.",
+        conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. Adding hours to a DATE starts at midnight and returns TIMESTAMP_NTZ(9). TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; explicit offset literals, directly or through one simple CTE including VALUES, count DAY, MONTH and YEAR boundaries on their respective local clocks, MINUTE and NANOSECOND boundaries between instants, and HOUR boundaries in the starting offset. DATEADD shifts explicit local clocks and preserves their original offsets. Other units of unknown-offset values refuse.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -642,18 +647,7 @@ pub const RULES: &[RuleSpec] = &[
             snowflake: &[JSON_NOT_PARSED],
         }],
     },
-    RuleSpec {
-        id: VARIANT_PATH,
-        constructs: &[
-            "node:j_s_o_n_extract",
-            "node:subscript",
-            "fn:GET",
-            "fn:GET_PATH",
-            "fn:GET_IGNORE_CASE",
-        ],
-        conditions: "A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. GET_IGNORE_CASE prefers the exact key, else the one ASCII-case match; several matches or non-ASCII keys raise, relying on json_fidelity.",
-        failures: &[],
-    },
+    crate::snowflake::conversion::constants::VARIANT_PATH_SPEC,
     RuleSpec {
         id: SYSTEM_TYPE_NAME,
         constructs: &["fn:SYSTEM$TYPEOF"],
@@ -752,6 +746,7 @@ pub const RULES: &[RuleSpec] = &[
             },
         ],
     },
+    crate::snowflake::conversion::constants::PARSE_IP_SPEC,
     RuleSpec {
         id: PARSE_URL_RULE,
         constructs: &["fn:PARSE_URL"],
@@ -779,7 +774,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TO_VARIANT_RULE,
         constructs: &["fn:TO_VARIANT", "fn:AS_TIMESTAMP_TZ", "node:cast"],
-        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,s) with scale below 38, stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. An explicit offset projected once from literal text or VALUES can pass directly through TO_VARIANT to AS_TIMESTAMP_TZ, TYPEOF or a TIMESTAMP_TZ(9) cast without storing JSON. Binary point readers can pass directly to TYPEOF through VARIANT. A BINARY column wrapped in VARIANT reads back as bytes, uppercase hex text or a JSON string of that text. Other types are refused.",
+        conditions: "TO_VARIANT or a cast to VARIANT of text, a boolean or NUMBER(p,s) with scale below 38, stored as the JSON string, boolean or number, NUMBER relying on json_fidelity; of a DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ, stored as the JSON string Snowflake writes for it (YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF, and ' Z' for LTZ), relying on variant_typed_values; values with sub-millisecond digits, or an LTZ outside UTC, raise. Allowing variant_timestamp_millis drops sub-millisecond digits for NTZ. An explicit offset projected once from literal text or VALUES can pass directly through TO_VARIANT to AS_TIMESTAMP_TZ, TYPEOF or a TIMESTAMP_TZ(9) cast without storing JSON. A single reader can inspect a CTE of literal BINARY or TIME(9) values wrapped with TO_VARIANT, including UNION ALL branches with the same type. Binary point readers can pass directly to TYPEOF through VARIANT. A BINARY column wrapped in VARIANT reads back as bytes, uppercase hex text or a JSON string of that text. Other types are refused.",
         failures: &[],
     },
     RuleSpec {
@@ -1366,7 +1361,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:PERCENTILE_CONT",
             "fn:PERCENTILE_DISC",
         ],
-        conditions: "One NUMBER key and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; NUMBER(38,s) at scale 0 or 10 returns NUMBER(38,s+3) at exact ranks or ties, raising on overflow. At quartiles NUMBER(38,0) also interpolates quarter steps between integers of magnitude below 10^12; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
+        conditions: "One NUMBER key (also FLOAT for PERCENTILE_DISC) and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; NUMBER(38,s) at scale 0 or 10 returns NUMBER(38,s+3) at exact ranks or ties, raising on overflow. At quartiles NUMBER(38,0) also interpolates quarter steps between integers of magnitude below 10^12; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1516,7 +1511,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEMPORAL_TEXT_FORMAT,
         constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
-        conditions: "Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME, a TIME cast of a projected explicit clock or a TIME(9) read back from a direct VARIANT wrapper or matching object key), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
+        conditions: "Standalone T and F in TIMESTAMP_NTZ masks write the letter itself. Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for a direct text read by TO_TIME, TIME or TRY_TO_TIME, a TIME cast of a projected explicit clock or a TIME(9) read back from a direct VARIANT wrapper or matching object key), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
         failures: &[],
     },
     RuleSpec {
@@ -1635,8 +1630,8 @@ pub const RULES: &[RuleSpec] = &[
             "fn:CUME_DIST",
             "node:window_function",
         ],
-        conditions: "An ORDER BY and no frame. PERCENT_RANK and CUME_DIST return FLOAT; the other rankings return NUMBER(18,0). NTILE takes one positive integer literal.",
-        failures: &[],
+        conditions: "An ORDER BY and no frame. PERCENT_RANK and CUME_DIST return FLOAT; the other rankings return NUMBER(18,0). NTILE takes one positive integer literal and raises 100050 for zero.",
+        failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {
         id: WINDOW_OFFSET,
@@ -1670,7 +1665,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:RATIO_TO_REPORT",
             "node:window_function",
         ],
-        conditions: "The aggregate's own conditions, AVG as SUM divided by COUNT over the same rows, NULL without values: over an ordered window without a frame typed and rounded as the aggregate, over an explicit ROWS or RANGE frame or a whole unordered partition with 3 more decimal places and 12 more leading digits, truncated toward zero, as recorded; without a frame, a running RANGE frame when ordered. In a query with GROUP BY its argument may be an aggregate, as recorded. BOOLOR_AGG and BOOLAND_AGG only over an unordered window, as Snowflake accepts them. A RANGE frame whose offsets are literal intervals of whole days over one ascending DATE key, peers and NULL keys framed together, as recorded. RATIO_TO_REPORT(x) over an unordered window is x divided by its partition's SUM, typed and rounded as that division, NULL where the sum is zero, as recorded.",
+        conditions: "The aggregate's own conditions, AVG as SUM divided by COUNT over the same rows, NULL without values: over an ordered window without a frame typed and rounded as the aggregate, over an explicit ROWS or RANGE frame or a whole unordered partition with 3 more decimal places and 12 more leading digits, truncated toward zero, as recorded; without a frame, a running RANGE frame when ordered. In a query with GROUP BY its argument may be an aggregate, as recorded. BOOLOR_AGG and BOOLAND_AGG only over an unordered window, as Snowflake accepts them. A RANGE frame whose offsets are literal intervals of whole days over one ascending DATE key, peers and NULL keys framed together, as recorded. RATIO_TO_REPORT(x) with or without ORDER BY uses the whole partition. It is x divided by its partition's SUM, typed and rounded as that division, NULL where the sum is zero, as recorded.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1843,8 +1838,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: TEXT_TO_TIME_RULE,
-        constructs: &["fn:TO_TIME", "fn:TRY_TO_TIME"],
-        conditions: "VARCHAR text as TIME(9): without a format as a cast to TIME reads it; with HH24:MI, H:MM with surrounding spaces; with HH24MI, HMM or HHMM. An hour past 23, a minute past 59, empty text, text without digits and the recorded non-times of each format fail, with error 100108 or NULL when trying; other spellings raise date_text_spelling.",
+        constructs: &["fn:TO_TIME", "fn:TIME", "fn:TRY_TO_TIME"],
+        conditions: "VARCHAR text as TIME(9): without a format as a cast to TIME reads it; with HH24:MI, H:MM with surrounding spaces; with HH24MI, HMM or HHMM; with HH12:MI AM, a two-digit hour from 01 to 12 and minutes followed by AM or PM. Text columns also accept unsigned epoch strings up to 18 digits by magnitude. An immediate HH24:MI:SS.FF9 display preserves all nine digits. A NULL format column returns NULL, and unsupported masks raise date_text_spelling. An hour past 23, a minute past 59, empty text, text without digits and the recorded non-times of each format fail, with error 100108 or NULL when trying; other spellings raise date_text_spelling.",
         failures: TIME_TEXT_FAILURES,
     },
     RuleSpec {

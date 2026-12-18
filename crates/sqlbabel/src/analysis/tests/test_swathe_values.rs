@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "a single reader sees the original bytes through the projection",
+            sql: "WITH t AS (SELECT TO_VARIANT('00ff'::BINARY) AS v) SELECT TO_VARCHAR(v) AS r FROM t",
+            expected_outcome: Ok("00FF"),
+        },
+        FirstValueTestCase {
+            description: "mixed variant kinds cannot share a projected scalar type",
+            sql: "WITH t AS (SELECT TO_VARIANT('41'::BINARY) AS v UNION ALL SELECT TO_VARIANT('12:00:00'::TIME) AS v) SELECT TYPEOF(v) AS r FROM t",
+            expected_outcome: Err("a BINARY value in a VARIANT"),
+        },
+        FirstValueTestCase {
+            description: "ordering by the wrapped value requires the original variant",
+            sql: "WITH t AS (SELECT TO_VARIANT('41'::BINARY) AS v) SELECT TYPEOF(v) AS r FROM t ORDER BY v",
+            expected_outcome: Err("a BINARY value in a VARIANT"),
+        },
+        FirstValueTestCase {
             description: "NULL flags take precedence over a start beyond the text",
             sql: "SELECT REGEXP_SUBSTR_ALL('x','x',5,1,f) IS NULL AS v FROM (SELECT NULL::VARCHAR AS f) t",
             expected_outcome: Ok("true"),

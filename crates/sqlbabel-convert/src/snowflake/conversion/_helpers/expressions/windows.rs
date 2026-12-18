@@ -6,9 +6,12 @@ use sqlbabel_blocks::arrays::main::json_order_key::json_order_key;
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::explicit_null_order::explicit_null_order;
 use sqlbabel_blocks::blocks::main::window_frame::window_frame;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::failures::constants::INVALID_PARAMETER_VALUE;
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -366,7 +369,7 @@ fn ntile_window(payload: &Value, over: &Over<'_>, site: Site<'_>) -> Result<Emit
     let call = payload_object(payload, &construct)?;
     require_understood(call, &["name", "args"], &construct)?;
     let buckets = match list(call, "args") {
-        [count] => integer_literal(count).filter(|count| *count >= 1),
+        [count] => integer_literal(count),
         _ => None,
     }
     .ok_or_else(|| refuse("NTILE of other than one positive integer literal".to_owned()))?;
@@ -375,6 +378,13 @@ fn ntile_window(payload: &Value, over: &Over<'_>, site: Site<'_>) -> Result<Emit
     }
     let log = site.context.log;
     let data_type = ranking(log);
+    let buckets = match buckets {
+        0 => raised(&tagged_message(
+            INVALID_PARAMETER_VALUE,
+            "NTILE argument must be at least 1",
+        )),
+        count => count.to_string(),
+    };
     let sql = cast(
         &format!("ntile({buckets}) OVER ({})", over.clause(None, site)),
         data_type,
@@ -393,16 +403,15 @@ fn ratio_to_report(call: &Value, window: &Payload, site: Site<'_>) -> Result<Emi
     let [value] = list(call, "args") else {
         return Err(refuse("RATIO_TO_REPORT of other than one argument"));
     };
-    let over = field(window, "over", &construct)?;
+    let mut over = field(window, "over", &construct)?.clone();
     if over.get("frame").is_some_and(|frame| !frame.is_null()) {
         return Err(refuse(
             "SQLBabel cannot convert RATIO_TO_REPORT with an explicit frame",
         ));
     }
-    if !list(payload_object(over, &construct)?, "order_by").is_empty() {
-        return Err(refuse(
-            "SQLBabel cannot convert RATIO_TO_REPORT with ORDER BY",
-        ));
+    if !list(payload_object(&over, &construct)?, "order_by").is_empty() {
+        over["frame"] =
+            json!({"kind": ROWS, "start": UNBOUNDED_PRECEDING, "end": UNBOUNDED_FOLLOWING});
     }
     let _rule = site.context.log.rule(WINDOW_AGGREGATE);
     let total =

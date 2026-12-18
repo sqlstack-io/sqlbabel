@@ -33,6 +33,9 @@ pub(in crate::snowflake) fn strftime_pattern(
 ) -> Result<String, String> {
     let unknown = || format!("the format '{format}', which no recording shows");
     let with_time = precision.is_some();
+    if with_time && matches!(format, "T" | "F") {
+        return Ok(format.to_owned());
+    }
     let upper = format.to_ascii_uppercase();
     let mut rest = upper.as_str();
     let mut pattern = String::new();

@@ -198,6 +198,21 @@ pub const INVALID_IP: SnowflakeCode = SnowflakeCode {
     errno: 260_026,
     sqlstate: "22018",
 };
+/// A literal GET index outside the nonnegative signed 32-bit range.
+pub const INVALID_EXTRACTION_PATH: SnowflakeCode = SnowflakeCode {
+    errno: 1_852,
+    sqlstate: "22023",
+};
+/// GET_PATH cannot start a compound field path with a decimal digit.
+pub const INVALID_FIELD_PATH: SnowflakeCode = SnowflakeCode {
+    errno: 100_073,
+    sqlstate: "22000",
+};
+/// PARSE_IP rejected address text in strict mode.
+pub const IP_PARSE_ERROR: SnowflakeCode = SnowflakeCode {
+    errno: 100_188,
+    sqlstate: "22000",
+};
 /// A network prefix wider than its address family.
 pub const INVALID_PREFIX: SnowflakeCode = SnowflakeCode {
     errno: 937,
@@ -332,6 +347,9 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_PERIOD, ErrorKind::InvalidArgument),
     (INVALID_WKT, ErrorKind::InvalidArgument),
     (INVALID_IP, ErrorKind::InvalidArgument),
+    (INVALID_EXTRACTION_PATH, ErrorKind::InvalidArgument),
+    (INVALID_FIELD_PATH, ErrorKind::InvalidArgument),
+    (IP_PARSE_ERROR, ErrorKind::InvalidArgument),
     (INVALID_PREFIX, ErrorKind::InvalidArgument),
     (INVALID_WKB, ErrorKind::InvalidArgument),
     (INVALID_GEOMETRY, ErrorKind::InvalidArgument),

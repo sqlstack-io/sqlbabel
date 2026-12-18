@@ -311,6 +311,10 @@ pub const INTERVAL_REFUSAL: &str =
 pub const INTERVAL_FIELDS: &[&str] = &["this", "unit"];
 /// The parser's kind of an interval unit written as one word, such as `DAY`.
 pub const INTERVAL_SIMPLE_UNIT: &str = "simple";
+/// The parser's kind of a range of interval fields, such as `DAY TO SECOND`.
+pub const INTERVAL_SPAN: &str = "span";
+/// The first month count requiring another year in a normalized interval.
+pub const MONTHS_PER_YEAR: u32 = 12;
 /// The most digits an interval literal's amount may have, so it fits a BIGINT unit count.
 pub const INTERVAL_MAX_DIGITS: usize = 9;
 /// The precision of a naive timestamp plus or minus an interval, whatever the timestamp's own.
@@ -504,8 +508,30 @@ pub const TRY_PARSE_JSON_NAME: &str = "TRY_PARSE_JSON";
 pub const VARIANT_NAME: &str = "VARIANT";
 /// PARSE_JSON and TRY_PARSE_JSON.
 pub const PARSE_JSON_RULE: &str = "rule.parse_json";
+/// GET_PATH with a text path.
+pub const GET_PATH_NAME: &str = "GET_PATH";
 /// Paths into a VARIANT: `v:a.b[0]`, `v[0]`, GET, GET_PATH and GET_IGNORE_CASE.
 pub const VARIANT_PATH: &str = "rule.variant_path";
+/// Literal and computed reads from a VARIANT.
+pub const VARIANT_PATH_SPEC: crate::snowflake::conversion::models::RuleSpec =
+    crate::snowflake::conversion::models::RuleSpec {
+        id: VARIANT_PATH,
+        constructs: &[
+            "node:j_s_o_n_extract",
+            "node:subscript",
+            "fn:GET",
+            "fn:GET_PATH",
+            "fn:GET_IGNORE_CASE",
+        ],
+        conditions: "GET accepts literal keys including empty and escaped keys. A literal integer index outside 0 through 2147483647 raises 1852. A nonnegative integer literal passed as the entire GET_PATH path raises 100073. A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. Computed GET_PATH accepts plain names, double-quoted bracket keys of ASCII letters, digits, spaces or underscores, and nonnegative indexes of up to nine digits without leading zeros. GET_IGNORE_CASE reads an unsigned integer literal as a decimal object key and preserves FLOAT fields. It prefers the exact key, else the one ASCII-case match. Unsupported computed paths, ambiguous matches and non-ASCII lookups raise under json_fidelity.",
+        failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
+            kind: sqlbabel_diagnostics::failures::models::ErrorKind::InvalidArgument,
+            snowflake: &[
+                sqlbabel_diagnostics::failures::constants::INVALID_FIELD_PATH,
+                sqlbabel_diagnostics::failures::constants::INVALID_EXTRACTION_PATH,
+            ],
+        }],
+    };
 /// TYPEOF of a VARIANT.
 pub const VARIANT_TYPE_NAME: &str = "rule.variant_typeof";
 /// ROUND's rounding mode to the nearest even digit.
@@ -623,6 +649,19 @@ pub const ARRAY_CONSTRUCT_COMPACT_RULE: &str = "rule.array_construct_compact";
 pub const ARRAY_TO_STRING_RULE: &str = "rule.array_to_string";
 /// SPLIT.
 pub const SPLIT_RULE: &str = "rule.split";
+/// PARSE_IP with a literal address family mode.
+pub const PARSE_IP_RULE: &str = "rule.parse_ip";
+/// Address parsing and its distinct source error.
+pub const PARSE_IP_SPEC: crate::snowflake::conversion::models::RuleSpec =
+    crate::snowflake::conversion::models::RuleSpec {
+        id: PARSE_IP_RULE,
+        constructs: &["fn:PARSE_IP"],
+        conditions: "PARSE_IP of dotted IPv4 with an optional prefix, network-aligned IPv4 CIDR or canonical hexadecimal IPv6 without a prefix. Strict mode raises for invalid octets, permissive 1 returns an error object, and NULL mode returns NULL. Other spellings may raise json_fidelity.",
+        failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
+            kind: sqlbabel_diagnostics::failures::models::ErrorKind::InvalidArgument,
+            snowflake: &[sqlbabel_diagnostics::failures::constants::IP_PARSE_ERROR],
+        }],
+    };
 /// PARSE_URL in permissive mode.
 pub const PARSE_URL_RULE: &str = "rule.parse_url";
 /// ARRAY_EXCEPT.

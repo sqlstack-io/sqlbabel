@@ -325,10 +325,25 @@ impl Ordered<'_> {
         };
         let ordered = payload_object(item, &node_construct("ordered"))?;
         let key = convert_expression(field(ordered, "this", &construct)?, self.site)?;
+        let descending = flag(ordered, "desc");
+        if !continuous && key.data_type == SnowflakeType::Float {
+            let direction = if descending { "DESC" } else { "ASC" };
+            return Ok(Emitted::new(
+                format!(
+                    "quantile_disc({}, {}.{:0width$} ORDER BY {} {direction}){}",
+                    key.sql,
+                    fraction / PERCENTILE_DECIMALS,
+                    fraction % PERCENTILE_DECIMALS,
+                    key.sql,
+                    self.over,
+                    width = PERCENTILE_FRACTION_DIGITS
+                ),
+                key.data_type,
+            ));
+        }
         let SnowflakeType::Number { precision, scale } = key.data_type else {
             return Err(refuse(format!("{name} of a {} key", key.data_type)));
         };
-        let descending = flag(ordered, "desc");
         let wide = precision == PERCENTILE_MAX_PRECISION && matches!(scale, 0 | 10);
         let (operand, data_type) = match continuous {
             true if wide => {
