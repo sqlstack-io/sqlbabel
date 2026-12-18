@@ -956,6 +956,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT '[1,2]' AS `j`) SELECT CAST(CASE `j` WHEN '[1,2]' THEN 2 ELSE CAST(NULL AS DECIMAL(20,0)) END AS BIGINT) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "a negative JSON exponent can round to a decimal under TRY_CAST",
+            query: r#"WITH t AS (SELECT '{"a":1.005e-7}'::JSON AS x) SELECT TRY_CAST(x ->> '$.a' AS DECIMAL(30,9)) AS r FROM t"#,
+            expected_sql: r#"WITH `t` AS (SELECT '{"a":1.005e-7}' AS `x`) SELECT TRY_CAST(CASE `x` WHEN '{"a":1.005e-7}' THEN '1.005e-7' ELSE CAST(NULL AS STRING) END AS DECIMAL(30,9)) AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
             description: "a shifted bucket floors a negative instant to the previous boundary",
             query: "WITH t AS (SELECT '1969-12-31 23:59:59.5'::TIMESTAMP AS x) SELECT time_bucket(INTERVAL 15 MINUTE,x,INTERVAL 5 MINUTE) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMP_MICROS(-500000) AS TIMESTAMP_NTZ) AS `x`) SELECT CAST(TIMESTAMP_MICROS(UNIX_MICROS(CAST(`x` AS TIMESTAMP)) - PMOD(UNIX_MICROS(CAST(`x` AS TIMESTAMP)) - 300000000L, 900000000L)) AS TIMESTAMP_NTZ) AS `r` FROM `t`",
@@ -1109,6 +1114,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "a date computed in a CTE can cross into the first century BCE",
             query: "WITH t AS (SELECT date_add(DATE '0001-01-01', INTERVAL '-1 day') AS d) SELECT era(d) AS e, century(d) AS c, millennium(d) AS m, yearweek(d) AS w FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMPADD(MICROSECOND, ARRAY(0L, -1L, 0L)[2], TIMESTAMPADD(DAY, ARRAY(0L, -1L, 0L)[1], TIMESTAMPADD(MONTH, ARRAY(0L, -1L, 0L)[0], DATE '0001-01-01'))) AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(YEAR(`d`) > 0 AS BIGINT) AS `e`, CAST(IF(YEAR(`d`) > 0, ((YEAR(`d`) - 1) DIV 100) + 1, (YEAR(`d`) DIV 100) - 1) AS BIGINT) AS `c`, CAST(IF(YEAR(`d`) > 0, ((YEAR(`d`) - 1) DIV 1000) + 1, (YEAR(`d`) DIV 1000) - 1) AS BIGINT) AS `m`, CAST(EXTRACT(YEAROFWEEK FROM `d`) * 100 + IF(EXTRACT(YEAROFWEEK FROM `d`) > 0, 1, -1) * WEEKOFYEAR(`d`) AS BIGINT) AS `w` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an interval wraps the end of day before projecting a native clock",
+            query: "WITH t AS (SELECT '24:00:00'::TIME AS x, INTERVAL '1 second' AS i) SELECT x - i AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 86400000000L AS `x`, ARRAY(0L, 0L, 1000000L) AS `i`) SELECT CAST(TIMESTAMP_MICROS(PMOD(`x` - (`i`[2] % 86400000000L), 86400000000L)) AS TIME(6)) AS `r` FROM `t`",
         },
         ConvertTestCase {
             description: "the end of the day is distinct from midnight",
@@ -1763,6 +1773,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "duplicate merge keys require a separate ordering rule",
             query: r#"WITH t AS (SELECT '{"v":1,"v":2}'::JSON AS j, '{}'::JSON AS p) SELECT json_merge_patch(j, p) AS r FROM t"#,
             expected_reason: "supported constant path",
+        },
+        RefuseTestCase {
+            description: "a Tuesday origin can floor the first Monday into BCE",
+            query: "WITH t AS (SELECT '0001-01-01'::DATE AS d) SELECT time_bucket(INTERVAL 7 DAY, d, DATE '2000-01-04') AS r FROM t",
+            expected_reason: "expected a positive supported interval",
         },
         RefuseTestCase {
             description: "a bucket must not turn infinity into a NULL",

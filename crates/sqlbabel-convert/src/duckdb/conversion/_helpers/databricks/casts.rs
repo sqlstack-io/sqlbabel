@@ -323,7 +323,7 @@ pub(super) fn text_projection(
     {
         understood(cast, "cast", &["this", "to"])?;
         let target = target_type(&cast["to"])?;
-        if !numeric_path(op, input, target) {
+        if !numeric_path(op, input, target, tolerant) {
             return Ok(None);
         }
         let _rule = log.rule(CAST_RULE);

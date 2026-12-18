@@ -142,7 +142,6 @@ pub(super) fn time_result(node: &Value, input: &Input, log: &ProvenanceLog) -> O
         else {
             return None;
         };
-        times(&clock)?;
         format!("PMOD(`{clock}` {op} (`{span}`[2] % {MICROS_PER_DAY}L), {MICROS_PER_DAY}L)")
     };
     Some(format!("CAST(TIMESTAMP_MICROS({micros}) AS TIME(6))"))
@@ -360,15 +359,14 @@ fn construct(name: &str, args: &[Value], input: &Input) -> Result<Scalar, Refusa
     }
     for (row, _) in columns[0].iter().enumerate() {
         let field = |i: usize| columns[i][row].unwrap_or(1.0);
-        if !matches!(name, "make_time")
-            && !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&field(0))
-        {
+        if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&field(0)) {
             if columns.iter().any(|values| values[row].is_none()) {
                 return Err(invalid());
             }
             continue;
         }
         if !matches!(zone, "UTC")
+            && columns.iter().all(|values| values[row].is_some())
             && (!MODERN_YEARS.contains(&field(0))
                 || matches!(zone, "America/New_York") && (1.0..3.0).contains(&field(3)))
         {
