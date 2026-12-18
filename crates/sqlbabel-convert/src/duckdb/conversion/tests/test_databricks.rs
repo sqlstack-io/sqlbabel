@@ -5,80 +5,8 @@ use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databric
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase,
-    ObservedWriteTestCase, RefuseTestCase, SignedResultTestCase,
+    ObservedWriteTestCase, RefuseTestCase,
 };
-
-#[test]
-fn given_integer_text_when_projecting_a_signed_result_then_refuse_outside_either_range() {
-    let largest = 99_999_999_999_999_999_999_999_999_999_999_999_999_i128;
-    let test_cases = [
-        SignedResultTestCase {
-            description: "UTINYINT",
-            expected_min: 0,
-            expected_max: 255,
-        },
-        SignedResultTestCase {
-            description: "USMALLINT",
-            expected_min: 0,
-            expected_max: 65535,
-        },
-        SignedResultTestCase {
-            description: "UINTEGER",
-            expected_min: 0,
-            expected_max: 4294967295,
-        },
-        SignedResultTestCase {
-            description: "UBIGINT",
-            expected_min: 0,
-            expected_max: 18446744073709551615,
-        },
-        SignedResultTestCase {
-            description: "UHUGEINT",
-            expected_min: 0,
-            expected_max: largest,
-        },
-        SignedResultTestCase {
-            description: "BIGNUM",
-            expected_min: -largest,
-            expected_max: largest,
-        },
-    ];
-    for test_case in test_cases {
-        let query = |n: i128| {
-            format!(
-                "WITH t AS (SELECT '{n}' AS x) SELECT CAST(x AS {}) AS r FROM t",
-                test_case.description
-            )
-        };
-        for n in [test_case.expected_min, test_case.expected_max] {
-            let result = analyze_databricks(&query(n)).expect(test_case.description);
-            assert!(
-                result
-                    .provenance
-                    .divergences
-                    .contains_key("signed_integer_result"),
-                "{}: {n}",
-                test_case.description
-            );
-            assert!(
-                result.sql.contains("CAST(`x` AS DECIMAL(38,0))"),
-                "{}: {n}",
-                test_case.description
-            );
-        }
-        for n in [test_case.expected_min - 1, test_case.expected_max + 1] {
-            let refusal = analyze_databricks(&query(n)).expect_err(test_case.description);
-            assert!(
-                refusal.reason.contains(&format!(
-                    "signed_integer_result requires decimal integers in {}..={}",
-                    test_case.expected_min, test_case.expected_max
-                )),
-                "{}: {n}",
-                test_case.description
-            );
-        }
-    }
-}
 
 #[test]
 fn given_column_comments_when_observing_then_require_the_declared_column() {
@@ -603,6 +531,51 @@ fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "any_value skips NULLs",
+            query: "WITH t AS (SELECT 2 AS x1) SELECT any_value(x1) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `x1`) SELECT FIRST(`x1`, true) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an estimated percentile keeps the fractional argument",
+            query: "WITH t AS (SELECT 2 AS i) SELECT approx_quantile(i,0.25) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `i`) SELECT PERCENTILE_APPROX(`i`, CAST('0.25' AS DOUBLE)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an open RE2 quote matches the entire remaining text literally",
+            query: "WITH t AS (SELECT 'a' AS x, '\\Qa' AS p) SELECT regexp_full_match(x, p) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'a' AS `x`, DECODE(UNHEX('5C5161'), 'UTF-8') AS `p`) SELECT (`x` = SUBSTRING(`p`, 3)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an unsigned tolerant cast rejects negative fractions before rounding",
+            query: "WITH t AS (SELECT '-0.2' AS s) SELECT TRY_CAST(s AS UTINYINT) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '-0.2' AS `s`) SELECT CASE WHEN `s` NOT LIKE '-0.%' AND CAST(`s` AS DECIMAL(38,0)) BETWEEN 0 AND 255 THEN CAST(`s` AS DECIMAL(38,0)) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a missing list still pads to the other list's length",
+            query: "WITH t AS (SELECT [2] AS a, NULL::INT[] AS b) SELECT list_zip(a,b) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY(CAST('2' AS INT)) AS ARRAY<INT>) AS `a`, CAST(NULL AS ARRAY<INT>) AS `b`) SELECT ZIP_WITH(COALESCE(`a`, ARRAY()), COALESCE(`b`, ARRAY()), (x, y) -> NAMED_STRUCT('element1', x, 'element2', y)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a capture pair retains its field names and order",
+            query: "SELECT regexp_extract_all('ab', '(a)(b)', ['z','a']) AS r",
+            expected_sql: "SELECT ZIP_WITH(REGEXP_EXTRACT_ALL('ab', '(a)(b)', 1), REGEXP_EXTRACT_ALL('ab', '(a)(b)', 2), (x, y) -> NAMED_STRUCT('z', x, 'a', y)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "binary units use powers of 1024",
+            query: "WITH t AS (SELECT '3 KiB' AS s) SELECT parse_formatted_bytes(s) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '3 KiB' AS `s`) SELECT CAST(CASE `s` WHEN '3 KiB' THEN 3072L END AS BIGINT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the lower hash half reads the last eight bytes in little-endian order",
+            query: "WITH t AS (SELECT 'apple' AS s) SELECT md5_number_lower(s) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'apple' AS `s`) SELECT CAST(CONV(ARRAY_JOIN(REVERSE(REGEXP_EXTRACT_ALL(SUBSTRING(MD5(`s`), 17, 16), '..', 0)), ''), 16, 10) AS DECIMAL(38,0)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "last includes NULL rows",
+            query: "WITH t AS (SELECT 2 AS x1) SELECT last(x1) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `x1`) SELECT LAST(`x1`, false) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "exclude current row leaves an empty frame at the last row",
             query: "WITH t AS (SELECT 1 AS n, 7 AS v) SELECT min(v) OVER (ORDER BY n ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n`, CAST('7' AS INT) AS `v`) SELECT MIN(`v`) OVER (ORDER BY `n` ASC NULLS LAST ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS `r` FROM `t`",
@@ -726,6 +699,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "a missing IN member leaves a nonmatch unknown",
             query: "SELECT DISTINCT 7 IN (1, NULL) AS r",
             expected_sql: "SELECT DISTINCT (CAST('7' AS INT) IN (CAST('1' AS INT), NULL)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "leading spaces are allowed before a radix prefix but trailing spaces invalidate the integer",
+            query: "WITH t AS (SELECT ' 0x1F' AS x UNION ALL SELECT '0b11 ' AS x) SELECT TRY_CAST(x AS INT) AS i FROM t",
+            expected_sql: "WITH `t` AS (SELECT ' 0x1F' AS `x` UNION ALL SELECT '0b11 ' AS `x`) SELECT CASE `x` WHEN ' 0x1F' THEN 31 WHEN '0b11 ' THEN CAST(NULL AS INT) END AS `i` FROM `t`",
         },
         ConvertTestCase {
             description: "an invalid integer becomes null only for a tolerant cast",
@@ -853,6 +831,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `n` UNION ALL SELECT CAST(NULL AS INT) AS `n`) SELECT (`n` > (SELECT MAX(`n`) FROM `t` AS `t`) AND (SELECT IF(COUNT(*) = COUNT(`n`), TRUE, NULL) FROM `t` AS `t`)) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "a fixed width includes missing elements and permits a missing list",
+            query: "WITH t AS (SELECT [1,NULL] AS a UNION ALL SELECT NULL::INTEGER[] AS a) SELECT CAST(a AS INTEGER[2]) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY(CAST('1' AS INT), NULL) AS ARRAY<INT>) AS `a` UNION ALL SELECT CAST(NULL AS ARRAY<INT>) AS `a`) SELECT `a` AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a singleton intersection has only one possible order",
+            query: "WITH t AS (SELECT [2,1] AS a, [1,3] AS b) SELECT list_intersect(a,b) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY(CAST('2' AS INT), CAST('1' AS INT)) AS ARRAY<INT>) AS `a`, CAST(ARRAY(CAST('1' AS INT), CAST('3' AS INT)) AS ARRAY<INT>) AS `b`) SELECT ARRAY_INTERSECT(ARRAY_COMPACT(`a`), COALESCE(ARRAY_COMPACT(`b`), ARRAY())) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a sorted double set retains the sign of the first zero",
             query: "WITH t AS (SELECT [-0.0::DOUBLE, 0.0::DOUBLE] AS a) SELECT list_sort(list_distinct(a)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(ARRAY((-CAST(CAST('0.0' AS DECIMAL(2,1)) AS DOUBLE)), CAST(CAST('0.0' AS DECIMAL(2,1)) AS DOUBLE)) AS ARRAY<DOUBLE>) AS `a`) SELECT ARRAY_SORT(AGGREGATE(ARRAY_COMPACT(`a`), CAST(ARRAY() AS ARRAY<DOUBLE>), (seen, v) -> IF(ARRAY_CONTAINS(seen, v), seen, ARRAY_APPEND(seen, v)))) AS `r` FROM `t`",
@@ -921,6 +909,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "a positional read uses the declared field order even on a null record",
             query: "WITH t AS (SELECT CAST(NULL AS STRUCT(z INTEGER, a VARCHAR)) AS s) SELECT struct_extract_at(s, 2) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(NULL AS STRUCT<`z`: INT, `a`: STRING>) AS `s`) SELECT `s`.`a` AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "JSON rows keep duplicate members and distinguish a JSON null from an empty object",
+            query: r#"WITH t AS (SELECT '{"k":null,"k":7}'::JSON AS j UNION ALL SELECT '{}'::JSON AS j) SELECT e.key, e.value FROM t, json_each(j) AS e"#,
+            expected_sql: r#"WITH `t` AS (SELECT '{"k":null,"k":7}' AS `j` UNION ALL SELECT '{}' AS `j`) SELECT `e`.`key` AS `key`, `e`.`value` AS `value` FROM `t` CROSS JOIN LATERAL INLINE(CASE `j` WHEN '{"k":null,"k":7}' THEN ARRAY(NAMED_STRUCT('key', 'k', 'value', 'null'), NAMED_STRUCT('key', 'k', 'value', '7')) END) AS `e`"#,
         },
         ConvertTestCase {
             description: "a JSON null on the first duplicate key differs from a missing key and SQL null",
@@ -1242,8 +1235,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "Databricks has no UBIGINT",
         },
         RefuseTestCase {
-            description: "a bare enum code has no matching signed output type",
-            query: "SELECT enum_code(CAST('a' AS ENUM('a', 'b'))) AS r",
+            description: "a signed enum code requires a sole projection",
+            query: "SELECT enum_code(CAST('a' AS ENUM('a', 'b'))) AS r, 2 AS n",
             expected_reason: "Databricks has no UTINYINT",
         },
         RefuseTestCase {
@@ -1292,8 +1285,23 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "unique input key",
         },
         RefuseTestCase {
-            description: "a column pattern cannot quote past the full match anchor",
-            query: "WITH t AS (SELECT 'a' AS x, '\\Qa' AS p) SELECT regexp_full_match(x, p) AS r FROM t",
+            description: "a byte count beyond exact DOUBLE integers needs a separate rounding proof",
+            query: "WITH t AS (SELECT '9007199254740993 bytes' AS s) SELECT parse_formatted_bytes(s) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments",
+        },
+        RefuseTestCase {
+            description: "capture fields must remain distinct under case folding",
+            query: "SELECT regexp_extract_all('ab', '(a)(b)', ['a','A']) AS r",
+            expected_reason: "shared nonempty literal pattern",
+        },
+        RefuseTestCase {
+            description: "ordering by the zipped output would compare nested NULLs",
+            query: "SELECT list_zip([1],[2]) AS r ORDER BY r",
+            expected_reason: "cannot order intervals or infinite temporal values or collections",
+        },
+        RefuseTestCase {
+            description: "a quoted prefix followed by regex syntax is not literal equality",
+            query: "WITH t AS (SELECT 'a' AS x, '\\Qa\\E.*' AS p) SELECT regexp_full_match(x, p) AS r FROM t",
             expected_reason: "shared nonempty literal pattern",
         },
         RefuseTestCase {
@@ -1342,8 +1350,13 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "expected version 7 UUIDs",
         },
         RefuseTestCase {
-            description: "a hexadecimal input cannot rely on decimal TRY_CAST semantics",
-            query: "WITH t AS (SELECT '0x1F' AS x) SELECT TRY_CAST(x AS INT) AS i FROM t",
+            description: "a hexadecimal separator cannot rely on decimal TRY_CAST semantics",
+            query: "WITH t AS (SELECT '0x1_F' AS x) SELECT TRY_CAST(x AS INT) AS i FROM t",
+            expected_reason: "no Databricks rule for try_cast",
+        },
+        RefuseTestCase {
+            description: "an exponent outside decimal precision has no proven target rounding",
+            query: "WITH t AS (SELECT '{\"a\":8.08174890787967e24}'::JSON AS x) SELECT TRY_CAST(x ->> '$.a' AS DECIMAL(30,9)) AS r FROM t",
             expected_reason: "no Databricks rule for try_cast",
         },
         RefuseTestCase {
@@ -1367,9 +1380,14 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "ordered reduction",
         },
         RefuseTestCase {
-            description: "regression counts return unsigned integers rather than BIGINT",
-            query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) AS r FROM t",
+            description: "a signed regression count cannot change the type of downstream arithmetic",
+            query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) + 1 AS r FROM t",
             expected_reason: "no Databricks rule for these arguments to regr_count",
+        },
+        RefuseTestCase {
+            description: "the frequency sketch needs a positive size",
+            query: "WITH t AS (SELECT 1 AS x) SELECT approx_top_k(x,0) AS r FROM t",
+            expected_reason: "expected a top-k size",
         },
         RefuseTestCase {
             description: "a reservoir smaller than the group can sample different rows",
@@ -1412,8 +1430,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "nonzero fixed step",
         },
         RefuseTestCase {
-            description: "sorting on an arbitrary key would reorder first",
-            query: "WITH t AS (SELECT 2 AS i UNION ALL SELECT 1 AS i) SELECT first(i) AS r FROM t",
+            description: "an unordered pick must not determine group order",
+            query: "WITH t AS (SELECT 2 AS i, 1 AS g) SELECT g, first(i) AS i FROM t GROUP BY g ORDER BY i",
             expected_reason: "no Databricks rule for these arguments to first",
         },
         RefuseTestCase {
@@ -1472,6 +1490,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "expected one list generator alongside plain columns",
         },
         RefuseTestCase {
+            description: "a later row may violate the fixed array length",
+            query: "WITH t AS (SELECT [1,2] AS a UNION ALL SELECT [3] AS a) SELECT CAST(a AS INTEGER[2]) AS r FROM t",
+            expected_reason: "no Databricks cast from List",
+        },
+        RefuseTestCase {
+            description: "a later row exposes intersection order",
+            query: "WITH t AS (SELECT [1] AS a, [1] AS b UNION ALL SELECT [1,2] AS a, [2,1] AS b) SELECT list_intersect(a,b) AS r FROM t",
+            expected_reason: "no Databricks list rule for these arguments to list_intersect",
+        },
+        RefuseTestCase {
             description: "an unsorted projection exposes distinct element order",
             query: "SELECT list_distinct([2,1,2]) AS r",
             expected_reason: "no Databricks list rule for these arguments to list_distinct",
@@ -1510,6 +1538,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "rounding a fractional string can overflow the target integer",
             query: "WITH t AS (SELECT '2' AS x UNION ALL SELECT '2147483647.5' AS x) SELECT x::INT AS r FROM t",
             expected_reason: "no Databricks cast from Varchar to Signed",
+        },
+        RefuseTestCase {
+            description: "fixed arrays retain nested null ordering under ORDER BY ALL",
+            query: "WITH t AS (SELECT [1,NULL] AS a UNION ALL SELECT [1,2] AS a) SELECT CAST(a AS INTEGER[2]) AS r FROM t ORDER BY ALL",
+            expected_reason: "cannot order collections",
         },
         RefuseTestCase {
             description: "ORDER BY ALL cannot use Spark's ordering of lists with null elements",
@@ -1597,6 +1630,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks conversion for this DuckDB custom cast",
         },
         RefuseTestCase {
+            description: "calendar shifts cannot turn negative infinity into a missing date",
+            query: "WITH t AS (SELECT '-infinity'::DATE AS d) SELECT date_add(d, INTERVAL 1 MONTH) AS r FROM t",
+            expected_reason: "cannot represent an infinite date",
+        },
+        RefuseTestCase {
+            description: "a mixed interval cannot collapse a calendar month into thirty days",
+            query: "SELECT INTERVAL '1 month -30 days 01:00:00' AS span",
+            expected_reason: "no native Databricks result",
+        },
+        RefuseTestCase {
             description: "a star must not expose an internal interval array",
             query: "WITH t AS (SELECT INTERVAL 1 MONTH AS x) SELECT * FROM t",
             expected_reason: "no native Databricks result",
@@ -1660,6 +1703,21 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "invalid JSON cannot silently become a text column",
             query: "SELECT 'bad'::JSON AS j",
             expected_reason: "expected a validated JSON literal",
+        },
+        RefuseTestCase {
+            description: "numeric object keys need quotes in parent paths",
+            query: r#"WITH t AS (SELECT '{"0":[1]}'::JSON AS j) SELECT e.path FROM t, json_tree(j) AS e"#,
+            expected_reason: "expected unquoted JSON tree keys beginning with a letter",
+        },
+        RefuseTestCase {
+            description: "leading underscores need quotes in parent paths",
+            query: r#"WITH t AS (SELECT '{"a":{"_item":[1]}}'::JSON AS j) SELECT e.path FROM t, json_tree(j) AS e"#,
+            expected_reason: "expected unquoted JSON tree keys beginning with a letter",
+        },
+        RefuseTestCase {
+            description: "a path containing a literal dot needs quoted JSON tree segments",
+            query: r#"WITH t AS (SELECT '{"a.b":[1]}'::JSON AS j) SELECT e.path FROM t, json_tree(j) AS e"#,
+            expected_reason: "expected unquoted JSON tree keys beginning with a letter",
         },
         RefuseTestCase {
             description: "a wildcard can return multiple values",

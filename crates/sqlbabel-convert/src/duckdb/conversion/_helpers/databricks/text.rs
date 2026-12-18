@@ -169,7 +169,11 @@ pub(super) fn text_operator(
         }
         "i_like" => {
             let fields = understood(payload, kind, &["left", "right", "negated"])?;
-            let value = ascii(field(fields, "left"))?;
+            let left = field(fields, "left");
+            let folded = match ascii(left) {
+                Ok(value) => format!("LOWER({value})"),
+                Err(reason) => map_text("ilike", &text(left)?, left, input).ok_or(reason)?,
+            };
             let pattern = literal(field(fields, "right"))?;
             if !pattern.is_ascii() || pattern.contains(['\\', '\0']) {
                 return Err(outside(
@@ -179,7 +183,7 @@ pub(super) fn text_operator(
             }
             let not = if flag(fields, "negated") { "NOT " } else { "" };
             format!(
-                "(LOWER({value}) {not}LIKE {})",
+                "({folded} {not}LIKE {})",
                 string_literal(&pattern.to_ascii_lowercase())
             )
         }

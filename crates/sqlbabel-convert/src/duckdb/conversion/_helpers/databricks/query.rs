@@ -6,14 +6,16 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::ExpressionWalk;
 
 use crate::duckdb::conversion::_helpers::databricks::aggregates::{
-    distinct_keys, grouping, projection, qualify,
+    direct_aggregate, distinct_keys, grouping, projection, qualify,
 };
 use crate::duckdb::conversion::_helpers::databricks::casts::{signed_result, text_values};
+use crate::duckdb::conversion::_helpers::databricks::collections::bounded_collection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::json::json_rows;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
@@ -107,6 +109,9 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if let Some(result) = file_query(&node["select"], log)? {
         return Ok(result);
     }
+    if let Some(result) = json_rows(&node["select"], log)? {
+        return Ok(result);
+    }
     select_body(select, log)
 }
 
@@ -188,7 +193,13 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
     let (projected, columns) = if let [item] = items
         && let Some(alias) = item.get("alias")
         && let Some((value, ty)) = signed_result(&alias["this"], &input, log)?
-    {
+            .or(direct_aggregate(&alias["this"], &input, log)?)
+            .or(bounded_collection(
+                &alias["this"],
+                field(select, "with"),
+                &input,
+                log,
+            )?) {
         understood(alias, "alias", &["alias", "this"])?;
         let key = name(&alias["alias"])?;
         (format!("{value} AS `{key}`"), vec![(key, ty)])
@@ -704,7 +715,10 @@ fn order_and_limit(
         if !field(order, "all").is_null() {
             let all = understood(field(order, "all"), "order_by", &["desc", "nulls_first"])?;
             for (alias, ty) in columns {
-                if matches!(ty, DuckdbType::List(_)) {
+                if matches!(
+                    ty,
+                    DuckdbType::List(_) | DuckdbType::Array { .. } | DuckdbType::Pairs(..)
+                ) {
                     return Err(outside("order_by", "cannot order collections".to_owned()));
                 }
                 terms.push(order_term(
@@ -743,7 +757,10 @@ fn order_and_limit(
             };
             if matches!(
                 ty,
-                DuckdbType::Interval | DuckdbType::List(_) | DuckdbType::Array { .. }
+                DuckdbType::Interval
+                    | DuckdbType::List(_)
+                    | DuckdbType::Array { .. }
+                    | DuckdbType::Pairs(..)
             ) {
                 return Err(outside(
                     "order_by",

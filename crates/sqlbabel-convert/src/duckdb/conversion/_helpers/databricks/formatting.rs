@@ -7,7 +7,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::formatting::{
-    BAR_MAX_WIDTH, BAR_WIDTH, Kind, bar_text, fmt_fields, printf_fields,
+    BAR_MAX_WIDTH, BAR_WIDTH, BYTE_UNITS, Kind, bar_text, fmt_fields, printf_fields,
 };
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_double;
 use crate::duckdb::conversion::constants::{
@@ -41,6 +41,30 @@ pub(super) fn doubles(
         "CASE `{key}` {} ELSE IF(`{key}` IS NULL, NULL, RAISE_ERROR('Unexpected numeric value')) END",
         arms.join(" ")
     ))
+}
+
+/// DuckDB multiplies in DOUBLE. Require both the integer and its product to be exact.
+pub(super) fn parsed_size(key: &str, values: &[String]) -> Option<String> {
+    if values.is_empty() {
+        return Some("NULL".to_owned());
+    }
+    let mut sql = format!("CASE `{key}`");
+    for text in values {
+        let (digits, suffix) = text.split_at(text.find(|c: char| !c.is_ascii_digit())?);
+        let unit = suffix.trim_start_matches(' ').to_ascii_lowercase();
+        let (_, factor) = BYTE_UNITS
+            .iter()
+            .find(|(names, _)| names.contains(&unit.as_str()))?;
+        let Ok(amount) = digits.parse::<u64>() else {
+            return None;
+        };
+        let bytes = amount.checked_mul(*factor)?;
+        if bytes > 1 << f64::MANTISSA_DIGITS {
+            return None;
+        }
+        sql.push_str(&format!(" WHEN {} THEN {bytes}L", string_literal(text)));
+    }
+    Some(format!("{sql} END"))
 }
 
 fn size(sql: &str, decimal: bool) -> String {

@@ -6,7 +6,7 @@ use arrow::array::{
     Array, ArrayRef, AsArray, BinaryArray, BooleanArray, ListArray, NullArray, StringArray,
     StructArray, TimestampMicrosecondArray, TimestampMillisecondArray,
 };
-use arrow::buffer::OffsetBuffer;
+use arrow::buffer::{NullBuffer, OffsetBuffer};
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
 use arrow::datatypes::{
     DataType, Field, Schema, TimeUnit, TimestampMicrosecondType, TimestampMillisecondType,
@@ -26,11 +26,78 @@ use crate::databricks::profile::constants::{
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
 
+fn records(
+    texts: &StringArray,
+    fields: &arrow::datatypes::Fields,
+    kinds: &[Cells],
+    item: Option<&Arc<Field>>,
+) -> Result<ArrayRef, String> {
+    let mut rows: Vec<Option<std::collections::BTreeMap<String, Option<String>>>> = Vec::new();
+    let mut offsets = vec![0];
+    for text in texts.iter() {
+        if item.is_some() {
+            if let Some(text) = text {
+                let entries: Vec<_> =
+                    serde_json::from_str(text).map_err(|error| error.to_string())?;
+                rows.extend(entries);
+            }
+            offsets.push(i32::try_from(rows.len()).map_err(|error| error.to_string())?);
+        } else {
+            rows.push(
+                text.map(serde_json::from_str)
+                    .transpose()
+                    .map_err(|error| error.to_string())?,
+            );
+        }
+    }
+    let validity = NullBuffer::from_iter(rows.iter().map(Option::is_some));
+    let mut values = vec![Vec::new(); fields.len()];
+    for mut row in rows {
+        for (field, items) in fields.iter().zip(&mut values) {
+            items.push(match &mut row {
+                Some(row) => row
+                    .remove(field.name())
+                    .ok_or_else(|| format!("missing field {}", field.name()))?,
+                None => None,
+            });
+        }
+        if row.is_some_and(|r| !r.is_empty()) {
+            return Err("unexpected struct fields".to_owned());
+        }
+    }
+    let children = values
+        .into_iter()
+        .zip(kinds)
+        .map(|(items, kind)| decoded(&StringArray::from_iter(items), kind))
+        .collect::<Result<Vec<_>, _>>()?;
+    let records: ArrayRef = Arc::new(
+        StructArray::try_new(fields.clone(), children, Some(validity))
+            .map_err(|e| e.to_string())?,
+    );
+    Ok(if let Some(item) = item {
+        Arc::new(
+            ListArray::try_new(
+                item.clone(),
+                OffsetBuffer::new(offsets.into()),
+                records,
+                texts.nulls().cloned(),
+            )
+            .map_err(|e| e.to_string())?,
+        )
+    } else {
+        records
+    })
+}
+
 /// DuckDB returns native lists and records. Forward comparisons still use rendered text.
 pub(crate) fn decode_nested(mut result: RecordedResult) -> Result<RecordedResult, String> {
     for (index, column) in result.columns.iter_mut().enumerate() {
-        if let Some(members) = column
+        let element = column
             .snowflake_type
+            .strip_prefix("ARRAY<")
+            .and_then(|s| s.strip_suffix('>'));
+        if let Some(members) = element
+            .unwrap_or(&column.snowflake_type)
             .strip_prefix("STRUCT<")
             .and_then(|s| s.strip_suffix('>'))
         {
@@ -56,46 +123,24 @@ pub(crate) fn decode_nested(mut result: RecordedResult) -> Result<RecordedResult
             }
             let fields: arrow::datatypes::Fields = fields.into();
             let mut schema = result.rows.schema.fields().to_vec();
-            schema[index] = Arc::new(Field::new(
-                &column.name,
-                DataType::Struct(fields.clone()),
-                true,
-            ));
+            let record = DataType::Struct(fields.clone());
+            let item = element.map(|_| Arc::new(Field::new("item", record.clone(), true)));
+            let ty = item.clone().map_or(record, DataType::List);
+            schema[index] = Arc::new(Field::new(&column.name, ty, true));
             let schema = Arc::new(Schema::new(schema));
             for batch in &mut result.rows.batches {
                 let mut arrays = batch.columns().to_vec();
                 let texts = arrays[index].as_string::<i32>();
-                let mut values = vec![Vec::new(); fields.len()];
-                for text in texts.iter() {
-                    let mut row: Option<std::collections::BTreeMap<String, Option<String>>> = text
-                        .map(serde_json::from_str)
-                        .transpose()
-                        .map_err(|error| error.to_string())?;
-                    for (field, items) in fields.iter().zip(&mut values) {
-                        items.push(match &mut row {
-                            Some(row) => row
-                                .remove(field.name())
-                                .ok_or_else(|| format!("missing field {}", field.name()))?,
-                            None => None,
-                        });
-                    }
-                    if row.is_some_and(|r| !r.is_empty()) {
-                        return Err("unexpected struct fields".to_owned());
-                    }
-                }
-                let children = values
-                    .into_iter()
-                    .zip(&kinds)
-                    .map(|(items, kind)| decoded(&StringArray::from_iter(items), kind))
-                    .collect::<Result<Vec<_>, _>>()?;
-                arrays[index] = Arc::new(
-                    StructArray::try_new(fields.clone(), children, texts.nulls().cloned())
-                        .map_err(|e| e.to_string())?,
-                );
+                arrays[index] = records(texts, &fields, &kinds, item.as_ref())?;
                 *batch = RecordBatch::try_new(schema.clone(), arrays).map_err(|e| e.to_string())?;
             }
             result.rows.schema = schema;
-            column.snowflake_type = format!("STRUCT<{}>", names.join(", "));
+            let name = format!("STRUCT<{}>", names.join(", "));
+            column.snowflake_type = if item.is_some() {
+                format!("ARRAY<{name}>")
+            } else {
+                name
+            };
             continue;
         }
         let kind = match column.snowflake_type.as_str() {

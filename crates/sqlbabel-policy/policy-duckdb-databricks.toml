@@ -102,12 +102,26 @@ required = ["type-combination"]
 description = "Keep effects visible even when the target refuses them."
 required = ["effect"]
 
-[divergences.signed_integer_result]
-constructs = ["node:cast", "fn:cardinality", "fn:map_extract_value", "fn:variant_array_length", "fn:json_array_length"]
+[divergences.approximate_result]
+constructs = ["fn:approx_count_distinct", "fn:list_approx_count_distinct", "fn:approx_quantile", "fn:approx_top_k"]
 replay = "warn"
 default = "refuse"
 failure = "value"
-reason = "A direct unsigned or BIGNUM result returns as a signed BIGINT or DECIMAL(38,0). Conversion requires a proof that the exact integer fits."
+reason = "Databricks uses different sketches for cardinalities, quantiles and frequent items. Top-k ties can change order. The list conversion counts distinct non-NULL elements exactly."
+
+[divergences.unordered_pick]
+constructs = ["fn:first", "fn:last", "fn:arbitrary", "fn:any_value"]
+replay = "warn"
+default = "refuse"
+failure = "member"
+reason = "Without ORDER BY, Databricks can pick a different row of the group. Only ANY_VALUE skips NULLs."
+
+[divergences.signed_integer_result]
+constructs = ["node:cast", "node:try_cast", "fn:parse_formatted_bytes", "fn:cardinality", "fn:map_extract_value", "fn:variant_array_length", "fn:json_array_length", "fn:md5_number_upper", "fn:md5_number_lower", "fn:list_unique", "fn:array_unique", "fn:enum_code", "fn:uuid_extract_version", "fn:regr_count"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "A direct unsigned or BIGNUM result returns as SMALLINT, BIGINT or DECIMAL(38,0). Conversion requires a proof that the exact integer fits."
 
 [divergences.math_last_place]
 constructs = ["fn:CBRT", "fn:LOG2", "fn:SIN"]

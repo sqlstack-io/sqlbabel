@@ -5,16 +5,22 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    column, expression, string_literal,
+    column, expression, name, string_literal,
 };
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::json_pairs::pair;
+use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::expressions::casts::decimal_text_value;
 use crate::duckdb::conversion::_helpers::expressions::json::{Spelling, spelling};
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{
     Node, document, located, quoted, written,
 };
-use crate::duckdb::conversion::_helpers::support::tree::refused_function;
+use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, list, refused_function, understood,
+};
 use crate::duckdb::conversion::constants::{JSON_NEGATIVE_ZERO, JSON_NULL, JSON_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
@@ -299,6 +305,36 @@ fn simple_path(arg: &Value) -> Option<String> {
     Some(path.to_owned())
 }
 
+pub(super) fn numeric_path(op: &Value, input: &DatabricksInput, target: DuckdbType) -> bool {
+    let Ok((key, DuckdbType::Json)) = column(&op["this"]["column"], &input.columns) else {
+        return false;
+    };
+    let Some(path) = simple_path(&op["expression"]) else {
+        return false;
+    };
+    let Some((_, values)) = input.text_values.iter().find(|(name, _)| *name == key) else {
+        return false;
+    };
+    matches!(target, DuckdbType::Double | DuckdbType::Decimal { .. })
+        && values.iter().all(|text| {
+            let Some(root) = document(text) else {
+                return false;
+            };
+            let Some(Some(value)) = located(&root, &path) else {
+                return false;
+            };
+            let Some(number) = written(value) else {
+                return false;
+            };
+            match target {
+                DuckdbType::Double => number.parse::<f64>().is_ok_and(f64::is_finite),
+                DuckdbType::Decimal { precision, scale } => decimal_text_value(&number, scale)
+                    .is_some_and(|n| n.unsigned_abs() < 10_u128.pow(u32::from(precision))),
+                _ => false,
+            }
+        })
+}
+
 fn evaluate(name: &str, mut root: Node, path: &str, replacement: Option<&str>) -> Option<String> {
     use Node::{Array, Object, Scalar};
     if matches!(
@@ -429,6 +465,155 @@ fn kind(value: &Node) -> &'static str {
             _ => "DOUBLE",
         },
     }
+}
+
+fn entries(node: &Node, (parent, path): (&str, &str), tree: bool) -> Option<Vec<String>> {
+    let mut output: Vec<String> = Vec::new();
+    if tree {
+        output.push(format!(
+            "NAMED_STRUCT('path', {}, 'type', '{}')",
+            string_literal(parent),
+            kind(node)
+        ));
+    }
+    let mut member = |key: &str, value: &Node, child: String| {
+        if tree {
+            output.extend(entries(value, (path, &child), true)?);
+        } else {
+            output.push(format!(
+                "NAMED_STRUCT('key', {}, 'value', {})",
+                string_literal(key),
+                string_literal(&written(value)?)
+            ));
+        }
+        Some(())
+    };
+    match node {
+        Node::Array(items) => {
+            for (i, item) in items.iter().enumerate() {
+                member(&i.to_string(), item, format!("{path}[{i}]"))?;
+            }
+        }
+        Node::Object(items) => {
+            for (key, item) in items {
+                if key.is_empty()
+                    || (tree && !key.as_bytes()[0].is_ascii_alphabetic())
+                    || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                {
+                    return None;
+                }
+                member(key, item, format!("{path}.{key}"))?;
+            }
+        }
+        Node::Scalar(_) if !tree => {
+            output.push(format!(
+                "NAMED_STRUCT('key', CAST(NULL AS STRING), 'value', {})",
+                string_literal(&written(node)?)
+            ));
+        }
+        Node::Scalar(_) => {}
+    }
+    Some(output)
+}
+
+pub(super) fn json_rows(
+    node: &Value,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, Columns)>, Refusal> {
+    let Some(call) = node["from"]["expressions"][1]["alias"]["this"].get("function") else {
+        return Ok(None);
+    };
+    let Ok((op, [arg, rest @ ..])) = scalar(call) else {
+        return Ok(None);
+    };
+    if !matches!(op.as_str(), "json_each" | "json_tree") {
+        return Ok(None);
+    }
+    let _rule = log.rule(JSON_RULE);
+    let invalid = || {
+        refused_function(
+            &op,
+            "expected qualified JSON fields from closed documents".to_owned(),
+        )
+    };
+    let select = understood(node, "select", &["expressions", "with", "from"])?;
+    let from = understood(field(select, "from"), "from", &["expressions"])?;
+    let [left, right] = list(from, "expressions") else {
+        return Err(invalid());
+    };
+    let table = understood(&left["table"], "table", &["name"])?;
+    let binding = understood(&right["alias"], "alias", &["this", "alias"])?;
+    let alias = name(field(binding, "alias"))?;
+    let (cte, body, input) = fixture_rows(field(select, "with"), log)?;
+    if !name(field(table, "name"))?.eq_ignore_ascii_case(&cte) || alias.eq_ignore_ascii_case(&cte) {
+        return Err(invalid());
+    }
+    let (key, DuckdbType::Json) = column(&arg["column"], &input.columns)? else {
+        return Err(invalid());
+    };
+    let (_, values) = input
+        .text_values
+        .iter()
+        .find(|(k, _)| *k == key)
+        .ok_or_else(invalid)?;
+    let tree = matches!(op.as_str(), "json_tree");
+    let path = match rest {
+        [] => "$".to_owned(),
+        [p] if !tree => simple_path(p).ok_or_else(invalid)?,
+        _ => return Err(invalid()),
+    };
+    let mut items: Vec<String> = Vec::new();
+    let mut columns = Columns::new();
+    for item in list(select, "expressions") {
+        let fields = understood(&item["column"], "column", &["name", "table"])?;
+        let col = name(field(fields, "name"))?.to_ascii_lowercase();
+        if !alias.eq_ignore_ascii_case(&name(field(fields, "table"))?)
+            || columns.iter().any(|(k, _)| k == &col)
+        {
+            return Err(invalid());
+        }
+        let ty = match (tree, col.as_str()) {
+            (true, "path" | "type") | (false, "key") => DuckdbType::Varchar,
+            (false, "value") => DuckdbType::Json,
+            _ => return Err(invalid()),
+        };
+        items.push(format!("`{alias}`.`{col}` AS `{col}`"));
+        columns.push((col, ty));
+    }
+    let mut rows = String::new();
+    for text in values {
+        let root = document(text).ok_or_else(invalid)?;
+        let Some(value) = located(&root, &path).ok_or_else(invalid)? else {
+            continue;
+        };
+        let entries_sql = entries(value, (&path, &path), tree).ok_or_else(|| {
+            if tree {
+                refused_function(
+                    &op,
+                    "expected unquoted JSON tree keys beginning with a letter".to_owned(),
+                )
+            } else {
+                invalid()
+            }
+        })?;
+        if !entries_sql.is_empty() {
+            rows.push_str(&format!(
+                " WHEN {} THEN ARRAY({})",
+                string_literal(text),
+                entries_sql.join(", ")
+            ));
+        }
+    }
+    if rows.is_empty() {
+        return Err(invalid());
+    }
+    Ok(Some((
+        format!(
+            "WITH `{cte}` AS ({body}) SELECT {} FROM `{cte}` CROSS JOIN LATERAL INLINE(CASE `{key}`{rows} END) AS `{alias}`",
+            items.join(", ")
+        ),
+        columns,
+    )))
 }
 
 fn normalize(node: &mut Node, strip: bool) -> Option<()> {

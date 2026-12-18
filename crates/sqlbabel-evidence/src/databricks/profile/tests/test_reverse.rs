@@ -232,6 +232,31 @@ tags = ["type-combination"]
         let verdict = verify(&cases, &array_query).verdict;
         assert_eq!(json!(verdict)["verdict"], expected, "{source}: {verdict:?}");
     }
+    let pairs = TargetQuery(
+        "SELECT ARRAY(NAMED_STRUCT('k', 7, 'v', CAST(NULL AS STRING)), NULL) AS r UNION ALL SELECT ARRAY() UNION ALL SELECT NULL",
+    );
+    write_reverse_pending(&cases, (target, &pairs), (&results, &pending), "v2.0.0")
+        .expect("pairs pending");
+    let mut pair_line = array_line.clone();
+    pair_line["sql_sha256"] = json!(content_sha256(pairs.0.as_bytes()));
+    pair_line["columns"][0]["type_text"] = json!("ARRAY<STRUCT<k: INT NOT NULL, v: STRING>>");
+    pair_line["rows"] = json!([[r#"[{"k":"7","v":null},null]"#], ["[]"], [null]]);
+    pair_line["row_count"] = json!(3);
+    let journal = root.join("pairs.jsonl");
+    std::fs::write(&journal, pair_line.to_string()).expect("pairs journal");
+    import_databricks_journal(&[journal], (&pending, &results), "2026.48").expect("pairs import");
+    for (key, second, middle, expected) in [
+        ("k", "NULL", "[]", "passed"),
+        ("other", "NULL", "[]", "failed"),
+        ("k", "{'k': NULL, 'v': NULL}", "[]", "failed"),
+        ("k", "NULL", "NULL", "failed"),
+    ] {
+        cases[0].source_sql = format!(
+            "SELECT [{{'{key}': 7, 'v': NULL::VARCHAR}}, {second}] AS r UNION ALL SELECT {middle} UNION ALL SELECT NULL"
+        );
+        let verdict = verify(&cases, &pairs).verdict;
+        assert_eq!(json!(verdict)["verdict"], expected, "{verdict:?}");
+    }
     let record = TargetQuery(
         "SELECT NAMED_STRUCT('z', CAST(4.2 AS DECIMAL(2,1)), 'a', CAST(NULL AS STRING)) AS r",
     );
