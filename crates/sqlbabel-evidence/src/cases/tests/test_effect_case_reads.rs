@@ -386,6 +386,20 @@ fn given_snowflake_copy_effects_when_loading_then_only_local_tables_are_allowed(
 }
 
 #[test]
+fn given_a_snowflake_sequence_when_pending_then_the_increment_column_is_quoted() {
+    let effects = pending_effects_in(
+        "snowflake",
+        (
+            "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE SEQUENCE s INCREMENT = 3\"]\nstate = [{ catalogue = \"sequences\", names = [\"s\"] }]",
+        ),
+        None,
+    )
+    .expect("the sequence case loads");
+    assert!(effects[0].probes[0].contains(", \"INCREMENT\", "));
+}
+
+#[test]
 fn given_snowflake_effects_when_loading_then_metadata_is_local_and_transactions_balance() {
     let test_cases = [
         LoadTestCase {
