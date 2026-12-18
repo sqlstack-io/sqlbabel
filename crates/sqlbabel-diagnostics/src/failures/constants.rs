@@ -329,6 +329,16 @@ pub const ORDERED_DISTINCT_SUM: SnowflakeCode = SnowflakeCode {
     errno: 2336,
     sqlstate: "42601",
 };
+/// A structured constructor cannot infer an element or field type.
+pub const UNTYPED_ARGUMENT: SnowflakeCode = SnowflakeCode {
+    errno: 2016,
+    sqlstate: "22000",
+};
+/// TIME_SLICE with a zero slice length.
+pub const INVALID_SLICE_LENGTH: SnowflakeCode = SnowflakeCode {
+    errno: 1008,
+    sqlstate: "22023",
+};
 /// A requested truncation larger than the source vector.
 pub const VECTOR_TOO_LONG: SnowflakeCode = SnowflakeCode {
     errno: 1884,
@@ -392,6 +402,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (NTH_POSITION_LIMIT, ErrorKind::Compilation),
     (INTERPOLATION_FRAME, ErrorKind::Compilation),
     (ORDERED_DISTINCT_SUM, ErrorKind::Compilation),
+    (UNTYPED_ARGUMENT, ErrorKind::Compilation),
+    (INVALID_SLICE_LENGTH, ErrorKind::Compilation),
     (VECTOR_TOO_LONG, ErrorKind::Compilation),
     (
         SnowflakeCode {
@@ -584,8 +596,24 @@ pub const ZONE_FAILURES: &[FailureMode] = &[FailureMode {
     snowflake: &[UNKNOWN_TIME_ZONE],
 }];
 
+/// DATEADD can overflow and TIME_SLICE rejects a zero length.
+pub const DATE_ARITHMETIC_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::NumericOverflow,
+        snowflake: &[NUMBER_OUT_OF_RANGE],
+    },
+    FailureMode {
+        kind: ErrorKind::Compilation,
+        snowflake: &[INVALID_SLICE_LENGTH],
+    },
+];
+
 /// Structured casts check every value and enforce element nullability.
 pub const STRUCTURED_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::Compilation,
+        snowflake: &[UNTYPED_ARGUMENT],
+    },
     FailureMode {
         kind: ErrorKind::VariantCast,
         snowflake: &[NULL_ELEMENT, STRUCTURED_MISMATCH],

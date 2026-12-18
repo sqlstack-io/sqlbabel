@@ -62,7 +62,7 @@ use crate::snowflake::conversion::_helpers::support::scope::Context;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    field, function_construct, list, node_construct, payload_object, require_understood,
+    column, field, function_construct, list, node_construct, payload_object, require_understood,
     unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{
@@ -415,7 +415,7 @@ pub(crate) fn time_slice(
     };
     let value = convert_expression(value, site)?;
     let length = convert_expression(length, site)?;
-    if matches!(&length.literal, Some(Literal::Number(text)) if !text.parse::<i32>().is_ok_and(|n| n > 0))
+    if matches!(&length.literal, Some(Literal::Number(text)) if !text.parse::<i32>().is_ok_and(|n| n >= 0))
     {
         return Err(refuse(
             "TIME_SLICE requires a positive slice length".to_owned(),
@@ -450,7 +450,12 @@ pub(crate) fn time_slice(
     };
     let interval = format!("INTERVAL (CAST({} AS INTEGER)) {unit}", length.sql);
     let start = format!("time_bucket({interval}, {base}, DATE '{origin}')");
-    let sql = if end {
+    let sql = if matches!(&length.literal, Some(Literal::Number(text)) if text == "0") {
+        raised(&tagged_message(
+            sqlbabel_diagnostics::failures::constants::INVALID_SLICE_LENGTH,
+            "Invalid slice length",
+        ))
+    } else if end {
         format!("{start} + {interval}")
     } else {
         start
@@ -527,7 +532,9 @@ pub(crate) fn last_day(
         [value] => (value, MONTH_UNIT.to_owned()),
         [value, unit] => (
             value,
-            unit_name(unit).ok_or_else(|| refuse("an unreadable LAST_DAY unit".to_owned()))?,
+            unit_name(unit)
+                .or_else(|| column(unit))
+                .ok_or_else(|| refuse("an unreadable LAST_DAY unit".to_owned()))?,
         ),
         _ => return Err(refuse("LAST_DAY needs a date and optional unit".to_owned())),
     };

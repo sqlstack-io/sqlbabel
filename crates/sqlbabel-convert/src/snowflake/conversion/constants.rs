@@ -569,6 +569,8 @@ pub const VARIANT_CAST: &str = "rule.variant_cast";
 pub const STRUCTURED_READ: &str = "rule.structured_read";
 /// Structured cast and read sites.
 pub(crate) const STRUCTURED_CONSTRUCTS: &[&str] = &[
+    "fn:ARRAY_CONSTRUCT_STRUCTURED",
+    "fn:OBJECT_CONSTRUCT_KEEP_NULL_STRUCTURED",
     "node:cast",
     "node:subscript",
     "node:j_s_o_n_extract",

@@ -627,10 +627,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TIMESTAMPDIFF",
         ],
         conditions: "DATE or TIMESTAMP_NTZ values. DATE_TRUNC to YEAR, QUARTER, MONTH, WEEK (Monday) or DAY, for timestamps HOUR, MINUTE, SECOND or MILLISECOND, and for TIME HOUR or MINUTE, keeping the type. Adding hours to a DATE starts at midnight and returns TIMESTAMP_NTZ(9). TIME_SLICE uses positive whole lengths aligned to 1970-01-01 (weeks to the Monday before) and returns the start or exclusive end. DATEADD of a NUMBER(p,0) amount (to text read as TIMESTAMP_NTZ(9) as CAST reads it, as recorded), which fails beyond 2^53 as Snowflake's error 100046, of YEAR, QUARTER, MONTH (clamped to the month's end), WEEK or DAY, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND, keeping the type and its nanoseconds; a result beyond DuckDB's range (for precision 7-9 its nanosecond range) raises timestamp_range. DATEDIFF between two DATEs or two timestamps counts YEAR, QUARTER, MONTH and DAY boundaries of the dates, and for timestamps HOUR, MINUTE, SECOND, MILLISECOND or MICROSECOND boundaries toward the past, a DATE beside a timestamp or another DATE read as its midnight for those units. Between two TIMESTAMP_TZ values at any offsets, MINUTE and SECOND boundaries are counted between their UTC instants, which every whole-minute offset shares, as recorded; explicit offset literals, directly or through one simple CTE including VALUES, count DAY, MONTH and YEAR boundaries on their respective local clocks, MINUTE and NANOSECOND boundaries between instants, and HOUR boundaries in the starting offset. DATEADD shifts explicit local clocks and preserves their original offsets. Other units of unknown-offset values refuse.",
-        failures: &[FailureMode {
-            kind: ErrorKind::NumericOverflow,
-            snowflake: &[NUMBER_OUT_OF_RANGE],
-        }],
+        failures: sqlbabel_diagnostics::failures::constants::DATE_ARITHMETIC_FAILURES,
     },
     RuleSpec {
         id: TIME_ZONE_CONVERSION,
@@ -859,7 +856,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: STRUCTURED_READ,
         constructs: crate::snowflake::conversion::constants::STRUCTURED_CONSTRUCTS,
-        conditions: "Direct reads of PARSE_JSON cast to structured ARRAY, MAP or OBJECT with VARCHAR or NUMBER(38,0) leaves. ARRAY_CONSTRUCT of string literals cast to ARRAY(VARCHAR) also supports an in-range literal index. A literal key or index returns a typed scalar, JSON null becomes SQL NULL and size counts null elements. All values must fit the cast, including unselected fields. ARRAY(VARCHAR) through ARRAY to VARCHAR writes undefined for SQL NULL. Unverified number spellings raise json_fidelity. Structured results cannot cross a projection.",
+        conditions: "Direct ARRAY_SIZE of numeric ARRAY_CONSTRUCT_STRUCTURED counts typed NULLs. A direct VARIANT cast accepts numeric arrays (undefined elements raise json_fidelity) and OBJECT_CONSTRUCT_KEEP_NULL_STRUCTURED with distinct literal keys and numeric or text values. Direct reads of PARSE_JSON cast to structured ARRAY, MAP or OBJECT with VARCHAR or NUMBER(38,0) leaves. ARRAY_CONSTRUCT of string literals cast to ARRAY(VARCHAR) also supports an in-range literal index. A literal key or index returns a typed scalar, JSON null becomes SQL NULL and size counts null elements. All values must fit the cast, including unselected fields. ARRAY(VARCHAR) through ARRAY to VARCHAR writes undefined for SQL NULL. Unverified number spellings raise json_fidelity. Structured results cannot cross a projection.",
         failures: STRUCTURED_FAILURES,
     },
     RuleSpec {
@@ -1366,7 +1363,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LIKE,
         constructs: &["node:like", "node:i_like", "fn:LIKE", "fn:ILIKE"],
-        conditions: "VARCHAR operands, case-sensitive for LIKE, with no default escape character. ESCAPE only as one literal character other than a wildcard, over literal patterns or, for ASCII punctuation, VARCHAR patterns checked at execution, where it precedes only a wildcard or itself; Snowflake rejects other escapes and escaped characters. ILIKE with a literal or column pattern; it folds the long s onto s and matches the Kelvin sign as k, as recorded, and text holding a letter whose Unicode case folding differs from its lower case, or whose lower case DuckDB writes otherwise, raises case_folding (such a pattern is refused); an ILIKE ESCAPE with a literal pattern is refused where that literal holds the long s, or where the literal is outside ASCII and lower-casing changes the escape, since folding could make or unmake it. LIKE ANY or ILIKE ANY of a list of patterns as the OR of each match; LIKE ALL uses AND. Infix negations of lists refuse.",
+        conditions: "VARCHAR operands, case-sensitive for LIKE, with no default escape character. ESCAPE only as one literal character other than a wildcard, over literal patterns or, for ASCII punctuation, VARCHAR patterns checked at execution, where it precedes only a wildcard or itself; Snowflake rejects other escapes and escaped characters. ILIKE with a literal or column pattern (a bare NULL pattern yields a text NULL for ILIKE and a boolean NULL for LIKE); it folds the long s onto s and matches the Kelvin sign as k, as recorded, and text holding a letter whose Unicode case folding differs from its lower case, or whose lower case DuckDB writes otherwise, raises case_folding (such a pattern is refused); an ILIKE ESCAPE with a literal pattern is refused where that literal holds the long s, or where the literal is outside ASCII and lower-casing changes the escape, since folding could make or unmake it. LIKE ANY or ILIKE ANY of a list of patterns as the OR of each match; LIKE ALL uses AND. Infix negations of lists refuse.",
         failures: &[],
     },
     RuleSpec {

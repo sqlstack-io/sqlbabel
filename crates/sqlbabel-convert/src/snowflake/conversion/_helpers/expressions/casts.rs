@@ -108,6 +108,12 @@ pub(crate) fn convert_cast(
     let target = cast_target(&type_name, &ProvenanceLog::default()).map_err(refuse)?;
     log.facet(TARGET_FACET, type_family(target.data_type));
     let operand_node = field(payload, "this", &construct)?;
+    if matches!(kind, "cast")
+        && type_name == VARIANT_NAME
+        && let Some(result) = super::structured::constructor(operand_node, false, site)
+    {
+        return result;
+    }
     if matches!((kind, type_name.as_str()), ("cast", "ARRAY"))
         && let Some(array) = super::numeric_functions::vector_array(operand_node, site)?
     {
