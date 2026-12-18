@@ -7,10 +7,11 @@ pub const TABLES_PROBE: &str = "SELECT LOWER(table_name) AS name, LOWER(table_ty
 pub const LOCAL_STATEMENTS: &str = r"(?ix-u)\A\s*(?:
     CREATE\s+TABLE\s+[a-z][a-z0-9_]*\s*(?:
         \(\s*[a-z][a-z0-9_]*\s+INT(?:\s+(?:NOT\s+NULL|PRIMARY\s+KEY|UNIQUE))?(?:\s*,\s*[a-z][a-z0-9_]*\s+INT)*\s*\)
-        |\s+LIKE\s+[a-z][a-z0-9_]*
+        |\s+(?:LIKE|CLONE)\s+[a-z][a-z0-9_]*
     )
     |CREATE\s+(?:TABLE|VIEW)\s+[a-z][a-z0-9_]*\s+AS\s+SELECT\s+\*\s+FROM\s+[a-z][a-z0-9_]*
     |ALTER\s+(?:TABLE|VIEW)\s+[a-z][a-z0-9_]*\s+RENAME\s+TO\s+[a-z][a-z0-9_]*
+    |ALTER\s+TABLE\s+[a-z][a-z0-9_]*\s+SWAP\s+WITH\s+[a-z][a-z0-9_]*
     |ALTER\s+TABLE\s+[a-z][a-z0-9_]*\s+(?:ADD\s+COLUMN\s+[a-z][a-z0-9_]*\s+INT|DROP\s+COLUMN\s+[a-z][a-z0-9_]*)
     |DROP\s+(?:TABLE|VIEW)\s+[a-z][a-z0-9_]*
     |INSERT\s+INTO\s+[a-z][a-z0-9_]*\s+VALUES\s*\(\s*-?[0-9]+(?:\s*,\s*(?:-?[0-9]+|NULL))*\s*\)
@@ -18,3 +19,20 @@ pub const LOCAL_STATEMENTS: &str = r"(?ix-u)\A\s*(?:
     |DELETE\s+FROM\s+[a-z][a-z0-9_]*\s+WHERE\s+[a-z][a-z0-9_]*\s*=\s*-?[0-9]+
     |TRUNCATE\s+TABLE\s+[a-z][a-z0-9_]*
 )\s*\z";
+
+/// Additional source fixtures. Recording these does not admit them to local script conversion.
+pub const SOURCE_STATEMENTS: &str = r"(?i-u)\A(?:
+    CREATE (?:OR ALTER )?SEQUENCE @ (?:START = -?[0-9]+ )?INCREMENT = -?[0-9]+(?: ORDER)?
+    |ALTER SEQUENCE @ (?:RENAME TO @|SET INCREMENT = -?[0-9]+|SET COMMENT = '[a-z0-9_ ]+'|UNSET COMMENT)
+    |DROP SEQUENCE @
+    |ALTER (?:TABLE|VIEW) @ (?:SET COMMENT = '[a-z0-9_ ]+'|UNSET COMMENT)
+    |COMMENT ON (?:TABLE @|COLUMN @\.@) IS '[a-z0-9_ ]+'
+    |CREATE OR ALTER VIEW @ AS SELECT \* FROM @
+    |CREATE OR ALTER TABLE @ \(@ INT(?:, @ INT)*\)
+    |CREATE TABLE @ \(@ INT(?: CONSTRAINT @ PRIMARY KEY)?, @ INT(?: DEFAULT -?[0-9]+|, CONSTRAINT @ PRIMARY KEY \(@\))?\)
+    |ALTER TABLE @ (?:ADD COLUMN @ INT CONSTRAINT @ UNIQUE|ADD CONSTRAINT @ PRIMARY KEY \(@\)|DROP CONSTRAINT @|ALTER COLUMN @ DROP DEFAULT)
+    |INSERT INTO @ (?:SELECT \* FROM @|\(@\) VALUES \(-?[0-9]+\))
+    |INSERT ALL INTO @ VALUES \(@, @\) INTO @ VALUES \(@, @\) SELECT @, @ FROM @
+    |INSERT FIRST WHEN @ = -?[0-9]+ THEN INTO @ VALUES \(@, @\) WHEN @ > -?[0-9]+ THEN INTO @ VALUES \(@, @\) SELECT @, @ FROM @
+    |MERGE INTO @ USING @ ON @\.@ = @\.@ WHEN MATCHED THEN UPDATE SET @ = @\.@ WHEN NOT MATCHED THEN INSERT \(@, @\) VALUES \(@\.@, @\.@\)
+)\z";

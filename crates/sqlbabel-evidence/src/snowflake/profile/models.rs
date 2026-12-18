@@ -8,7 +8,7 @@ use crate::cases::models::{CaseDefinition, CatalogueKind, StateProbe};
 use crate::constants::ERROR_TAG;
 use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
-use crate::snowflake::profile::constants::{LOCAL_STATEMENTS, TABLES_PROBE};
+use crate::snowflake::profile::constants::{LOCAL_STATEMENTS, SOURCE_STATEMENTS, TABLES_PROBE};
 
 /// Typed Arrow results, including both readings of each local state probe.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -56,12 +56,45 @@ impl EvidenceProfile for SnowflakeEvidence {
                 "{label}: Snowflake effects require successful row probes"
             ));
         }
-        for sql in case.setup.iter().chain(&effect.statements) {
-            if !Self::local_statement(sql) {
+        static SOURCE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            let pattern = SOURCE_STATEMENTS.lines().map(str::trim).collect::<String>();
+            Regex::new(&pattern.replace('@', "[a-z][a-z0-9_]*"))
+        });
+        let mut transaction = false;
+        for (index, sql) in case.setup.iter().chain(&effect.statements).enumerate() {
+            if index >= case.setup.len() {
+                match sql.trim().to_ascii_uppercase().as_str() {
+                    "BEGIN" | "BEGIN TRANSACTION" | "START TRANSACTION" if !transaction => {
+                        transaction = true;
+                        continue;
+                    }
+                    "COMMIT" | "ROLLBACK" if transaction => {
+                        transaction = false;
+                        continue;
+                    }
+                    _ => {}
+                }
+            }
+            if !transaction && SOURCE.as_ref().is_ok_and(|source| source.is_match(sql)) {
+                continue;
+            }
+            let command = sql
+                .split_ascii_whitespace()
+                .next()
+                .unwrap_or_default()
+                .to_ascii_uppercase();
+            if !Self::local_statement(sql)
+                || transaction && !matches!(command.as_str(), "INSERT" | "UPDATE" | "DELETE")
+            {
                 problems.push(format!(
                     "{label}: `{sql}` is outside the local table and view grammar"
                 ));
             }
+        }
+        if transaction {
+            problems.push(format!(
+                "{label}: close the transaction before reading state"
+            ));
         }
         for probe in &effect.state {
             if let Err(reason) = self.probe_sql(probe) {
@@ -72,13 +105,38 @@ impl EvidenceProfile for SnowflakeEvidence {
     }
 
     fn probe_sql(&self, probe: &StateProbe) -> Result<String, String> {
+        let names = || {
+            probe
+                .names
+                .iter()
+                .map(|name| format!("'{name}'"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
         match (probe.catalogue, probe.table.as_deref()) {
             (None, Some(table)) if !table.contains('.') => {
                 Ok(format!("SELECT * FROM {table} ORDER BY 1"))
             }
             (Some(CatalogueKind::Tables), None) => Ok(TABLES_PROBE.to_owned()),
+            (Some(CatalogueKind::Comments), Some(table)) if !table.contains('.') => Ok(format!(
+                "SELECT '' AS name, comment AS description FROM information_schema.tables \
+                 WHERE table_schema = CURRENT_SCHEMA() AND LOWER(table_name) = '{table}' AND comment IS NOT NULL \
+                 UNION ALL SELECT LOWER(column_name), comment FROM information_schema.columns \
+                 WHERE table_schema = CURRENT_SCHEMA() AND LOWER(table_name) = '{table}' AND comment IS NOT NULL ORDER BY 1, 2"
+            )),
+            (Some(CatalogueKind::Constraints), Some(table)) if !table.contains('.') => Ok(format!(
+                "SELECT LOWER(constraint_name) AS name, constraint_type, enforced FROM information_schema.table_constraints \
+                 WHERE table_schema = CURRENT_SCHEMA() AND LOWER(table_name) = '{table}' AND LOWER(constraint_name) IN ({}) ORDER BY 1",
+                names()
+            )),
+            (Some(CatalogueKind::Sequences), None) => Ok(format!(
+                "SELECT LOWER(sequence_name) AS name, \"START_VALUE\", \"INCREMENT\", \"NEXT_VALUE\", \"ORDERED\", \"COMMENT\" FROM information_schema.sequences \
+                 WHERE sequence_schema = CURRENT_SCHEMA() AND LOWER(sequence_name) IN ({}) ORDER BY 1",
+                names()
+            )),
             _ => Err(
-                "Snowflake reads only local table rows or the schema's tables and views".to_owned(),
+                "Snowflake reads only local table rows and metadata in the current schema"
+                    .to_owned(),
             ),
         }
     }
