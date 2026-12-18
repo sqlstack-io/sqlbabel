@@ -123,6 +123,20 @@ default = "refuse"
 failure = "value"
 reason = "A direct unsigned or BIGNUM result returns as SMALLINT, BIGINT or DECIMAL(38,0). Conversion requires a proof that the exact integer fits."
 
+[divergences.clock_precision]
+constructs = ["node:cast"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "A direct TIMESTAMP_S or TIMESTAMP_MS result keeps its rounded value in a microsecond timestamp."
+
+[divergences.nanosecond_truncation]
+constructs = ["node:cast"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "A direct nanosecond time or timestamp loses the digits after the sixth decimal place."
+
 [divergences.interval_result]
 constructs = ["node:interval", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds"]
 replay = "warn"

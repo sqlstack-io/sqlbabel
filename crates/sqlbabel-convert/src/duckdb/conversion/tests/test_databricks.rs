@@ -1670,9 +1670,14 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks conversion for this DuckDB time cast",
         },
         RefuseTestCase {
-            description: "a nanosecond clock cannot use the microsecond result type",
-            query: "SELECT CAST('12:34:56' AS TIME_NS) AS r",
-            expected_reason: "no Databricks conversion for this DuckDB custom cast",
+            description: "a nanosecond clock cannot carry into the following day",
+            query: "SELECT CAST('24:00:00' AS TIME_NS) AS r",
+            expected_reason: "finite literal clock readings in range",
+        },
+        RefuseTestCase {
+            description: "the source timestamp must fit in signed nanoseconds",
+            query: "SELECT TIMESTAMP_NS '2400-01-01 00:00:00' AS r",
+            expected_reason: "finite literal clock readings in range",
         },
         RefuseTestCase {
             description: "calendar shifts cannot turn negative infinity into a missing date",

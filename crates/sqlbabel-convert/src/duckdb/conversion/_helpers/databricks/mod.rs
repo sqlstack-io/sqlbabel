@@ -4,6 +4,7 @@ pub(crate) mod arithmetic;
 pub(crate) mod bits;
 pub(crate) mod buckets;
 pub(crate) mod casts;
+pub(crate) mod clock_precision;
 pub(crate) mod clocks;
 pub(crate) mod collections;
 pub(crate) mod effects;

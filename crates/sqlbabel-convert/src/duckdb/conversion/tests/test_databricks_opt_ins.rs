@@ -89,6 +89,24 @@ fn given_integer_text_when_projecting_a_signed_result_then_refuse_outside_either
 fn given_direct_results_when_projected_then_require_the_named_opt_in() {
     let test_cases = [
         ReliedTestCase {
+            description: "whole seconds in a nanosecond clock still change declared precision",
+            query: "SELECT CAST('12:34:56' AS TIME_NS) AS r",
+            expected_sql: "CAST(TIMESTAMP_MICROS(45296000000L) AS TIME(6))",
+            expected_divergences: &["nanosecond_truncation"],
+        },
+        ReliedTestCase {
+            description: "drop fractional digits toward the past before the epoch",
+            query: "SELECT TIMESTAMP_NS '1969-12-31 23:59:59.999999999' AS r",
+            expected_sql: "CAST(TIMESTAMP_MICROS(-1L) AS TIMESTAMP_NTZ)",
+            expected_divergences: &["nanosecond_truncation"],
+        },
+        ReliedTestCase {
+            description: "round negative millisecond ties away from zero",
+            query: "SELECT TIMESTAMP_MS '1969-12-31 23:59:59.999500' AS r",
+            expected_sql: "CAST(TIMESTAMP_MICROS(-1000L) AS TIMESTAMP_NTZ)",
+            expected_divergences: &["clock_precision"],
+        },
+        ReliedTestCase {
             description: "months retain their calendar unit",
             query: "WITH t AS (SELECT -3 AS x) SELECT to_quarters(x) AS r FROM t",
             expected_sql: "MAKE_YM_INTERVAL(0, CAST(`x` * 3L AS INT))",

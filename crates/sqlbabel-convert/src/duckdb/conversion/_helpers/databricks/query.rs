@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::aggregates::{
     direct_aggregate, distinct_keys, grouping, projection, qualify,
 };
 use crate::duckdb::conversion::_helpers::databricks::casts::{signed_result, text_values};
+use crate::duckdb::conversion::_helpers::databricks::clock_precision::clock_precision;
 use crate::duckdb::conversion::_helpers::databricks::collections::bounded_collection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name, string_literal,
@@ -194,6 +195,7 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
     let (projected, columns) = if let [item] = items
         && let Some(alias) = item.get("alias")
         && let Some((value, ty)) = signed_result(&alias["this"], &input, log)?
+            .or(clock_precision(&alias["this"], &input, log)?)
             .or(interval_result(&alias["this"], &input, log)?)
             .or(direct_aggregate(&alias["this"], &input, log)?)
             .or(bounded_collection(

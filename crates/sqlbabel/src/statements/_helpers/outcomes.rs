@@ -17,7 +17,8 @@ use sqlbabel_evidence::verify::models::{
 };
 use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::constants::{
-    APPROXIMATE_RESULT, HASH_DIVERGENCE, INTERVAL_RESULT, SIGNED_INTEGER_RESULT, UNORDERED_PICK,
+    APPROXIMATE_RESULT, CLOCK_PRECISION, HASH_DIVERGENCE, INTERVAL_RESULT, NANOSECOND_TRUNCATION,
+    SIGNED_INTEGER_RESULT, UNORDERED_PICK,
 };
 use sqlbabel_policy::policy::models::EvidenceDialect;
 
@@ -228,6 +229,8 @@ fn passed(case: &LoadedCase, verdict: &CaseVerdict) -> Judged {
             [
                 SIGNED_INTEGER_RESULT,
                 INTERVAL_RESULT,
+                CLOCK_PRECISION,
+                NANOSECOND_TRUNCATION,
                 UNORDERED_PICK,
                 APPROXIMATE_RESULT,
             ]
