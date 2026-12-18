@@ -31,6 +31,11 @@ pub const SOURCE_STATEMENTS: &str = r"(?i-u)\A(?:
     |CREATE (?:OR ALTER )?STAGE @(?: DIRECTORY = \(ENABLE = TRUE\)| CLONE @| COMMENT = '[a-z0-9_ ]+')?
     |ALTER STAGE @ (?:RENAME TO @|SET COMMENT = '[a-z0-9_ ]+'|SET DIRECTORY = \(ENABLE = TRUE\)|REFRESH)
     |DROP STAGE @
+    |CREATE (?:OR ALTER )?STAGE lake URL = 's3://example\.invalid/fixture/' STORAGE_INTEGRATION = fixture_read DIRECTORY = \(ENABLE = FALSE\) FILE_FORMAT = \(TYPE = PARQUET\)
+    |CREATE EXTERNAL TABLE orders \(id INT AS \(VALUE:id::INT\), units INT AS \(VALUE:units::INT\)\) LOCATION = \x40lake REFRESH_ON_CREATE = FALSE AUTO_REFRESH = FALSE FILE_FORMAT = \(TYPE = PARQUET\)
+    |ALTER EXTERNAL TABLE orders (?:(?:ADD|REMOVE) FILES \('one/orders\.parquet'\)|REFRESH|SET AUTO_REFRESH = FALSE)
+    |DROP EXTERNAL TABLE orders
+    |COPY INTO orders FROM \(SELECT \$1:ID::INT, \$1:UNITS::INT FROM \x40lake\)
     |ALTER (?:TABLE|VIEW) @ (?:SET COMMENT = '[a-z0-9_ ]+'|UNSET COMMENT)
     |COMMENT ON (?:TABLE @|COLUMN @\.@) IS '[a-z0-9_ ]+'
     |CREATE OR ALTER VIEW @ AS SELECT \* FROM @
