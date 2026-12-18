@@ -610,6 +610,26 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY(CAST('3' AS INT), CAST('7' AS INT)) AS ARRAY<INT>), (x, i) -> x - (i + 1L)) AS `r`",
         },
         ConvertTestCase {
+            description: "a binary fraction projects as single precision",
+            query: "WITH t AS (SELECT '0.125' AS x) SELECT CAST(x AS REAL) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '0.125' AS `x`) SELECT CAST(`x` AS FLOAT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an impossible calendar day remains null under try cast",
+            query: "WITH t AS (SELECT '2024-02-30' AS x) SELECT TRY_CAST(x AS DATE) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '2024-02-30' AS `x`) SELECT TRY_CAST(`x` AS DATE) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an empty list raises on strict seed access",
+            query: "WITH t AS (SELECT []::INTEGER[] AS xs) SELECT list_reduce(xs, lambda a,b: a+b) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY() AS ARRAY<INT>) AS `xs`) SELECT AGGREGATE(SLICE(`xs`, 2, ARRAY_SIZE(`xs`)), `xs`[0], (a, b) -> a + b) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a seeded empty fold returns the supplied seed",
+            query: "WITH t AS (SELECT []::INTEGER[] AS xs) SELECT list_reduce(xs, lambda a,b: a+b, 42) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY() AS ARRAY<INT>) AS `xs`) SELECT AGGREGATE(`xs`, CAST(CAST('42' AS INT) AS INT), (a, b) -> a + b) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "an unseeded fold starts with the first element and consumes only the tail",
             query: "WITH t AS (SELECT NULL::INTEGER[] AS xs) SELECT list_reduce(xs, lambda total, v: total - v) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(NULL AS ARRAY<INT>) AS `xs`) SELECT AGGREGATE(SLICE(`xs`, 2, ARRAY_SIZE(`xs`)), `xs`[0], (a, b) -> a - b) AS `r` FROM `t`",
@@ -1174,11 +1194,6 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks list rule for these arguments to list_distinct",
         },
         RefuseTestCase {
-            description: "one empty row leaves an unseeded fold without a first element",
-            query: "WITH t AS (SELECT [3] AS xs UNION ALL SELECT []::INTEGER[] AS xs) SELECT list_reduce(xs, lambda a,b: a+b) AS r FROM t",
-            expected_reason: "an unseeded reduction needs a nonempty list",
-        },
-        RefuseTestCase {
             description: "a lambda must not capture an unrelated outer column as its position",
             query: "WITH t AS (SELECT 7 AS i) SELECT list_transform([1], lambda v, pos: v + i) AS r FROM t",
             expected_reason: "expected a numeric list and a binary expression over its parameters",
@@ -1449,8 +1464,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks cast from Varchar to Date",
         },
         RefuseTestCase {
-            description: "the conversion does not implement single precision",
-            query: "SELECT CAST(NULL AS FLOAT) AS r",
+            description: "single precision would round the adjacent integer",
+            query: "WITH t AS (SELECT '16777217' AS x) SELECT CAST(x AS FLOAT) AS r FROM t",
             expected_reason: "no Databricks conversion for this DuckDB float cast",
         },
         RefuseTestCase {

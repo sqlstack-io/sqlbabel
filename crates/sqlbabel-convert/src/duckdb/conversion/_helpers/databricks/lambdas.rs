@@ -4,9 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    cast_type, column, expression, name,
-};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, expression, name};
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, node_kind, outside, understood,
@@ -15,18 +13,6 @@ use crate::duckdb::conversion::constants::LAMBDA_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 type Scalar = (String, DuckdbType);
-
-pub(super) fn nonempty(node: &Value, index: usize) -> bool {
-    if let Some(union) = node.get("union") {
-        return nonempty(&union["left"], index) && nonempty(&union["right"], index);
-    }
-    let cell = &node["select"]["expressions"][index]["alias"]["this"];
-    let value = cell.get("cast").map_or(cell, |cast| &cast["this"]);
-    value.get("null").is_some()
-        || value["array"]["expressions"]
-            .as_array()
-            .is_some_and(|items| !items.is_empty())
-}
 
 fn invalid() -> Refusal {
     outside(
@@ -100,14 +86,8 @@ pub(super) fn lambda_call(
             mapped(items, &params, (body, true), log)
         }
         ("list_reduce" | "array_reduce" | "reduce", [] | [_]) => {
-            if rest.is_empty() {
-                let (key, _) = column(args[0].get("column").ok_or_else(invalid)?, &input.columns)?;
-                if !input.nonempty_lists.contains(&key) {
-                    return Err(outside(
-                        "list_reduce",
-                        "an unseeded reduction needs a nonempty list".to_owned(),
-                    ));
-                }
+            if rest.is_empty() && args[0].get("column").is_none() {
+                return Err(invalid());
             }
             let seed = rest
                 .first()

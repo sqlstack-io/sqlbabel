@@ -14,7 +14,6 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
-use crate::duckdb::conversion::_helpers::databricks::lambdas::nonempty;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
@@ -1014,9 +1013,6 @@ pub(super) fn fixture_rows(
                 .all(|x| x.abs() < 10_f64.powi(i32::from(DOUBLE_DECIMAL_DIGITS - scale)))
         {
             columns.small_decimals.push(name.clone());
-        }
-        if matches!(ty, DuckdbType::List(_)) && nonempty(field(cte, "this"), index) {
-            columns.nonempty_lists.push(name.clone());
         }
         if matches!(ty, DuckdbType::List(_)) && stable_column(field(cte, "this"), index) {
             columns.stable_grades.push(name.clone());

@@ -38,6 +38,11 @@ duckdb = "DECIMAL(p,s)"
 reason = "Precision and scale must agree."
 
 [[comparator.type_equality]]
+snowflake = "FLOAT"
+duckdb = "FLOAT"
+reason = "Both are 32-bit IEEE 754 floats."
+
+[[comparator.type_equality]]
 snowflake = "DOUBLE"
 duckdb = "DOUBLE"
 reason = "Both are IEEE 754 doubles."

@@ -13,7 +13,7 @@ use crate::databricks::profile::tests::test_types::{ReverseTestCase, TargetQuery
 use crate::results::main::content_sha256::content_sha256;
 use crate::reverse::main::verify_reverse_cases::verify_reverse_cases;
 use crate::reverse::main::write_reverse_pending::write_reverse_pending;
-use crate::verify::models::VerifyInputs;
+use crate::verify::models::{ErrorCheck, VerifyInputs};
 
 #[test]
 fn given_a_recording_when_replayed_then_rows_target_and_sql_must_match() {
@@ -72,16 +72,11 @@ tags = ["type-combination"]
 "#,
     )
     .expect("case file");
-    let mut policy = load_policy(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-duckdb.toml"),
+    let policy = load_policy(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../sqlbabel-policy/policy-duckdb-databricks.toml"),
     )
-    .expect("source policy");
-    policy.comparator.type_equality = load_policy(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-databricks.toml"),
-    )
-    .expect("target policy")
-    .comparator
-    .type_equality;
+    .expect("reverse policy");
     let mut cases = load_cases(&cases, &policy).expect("source case");
     let target = databricks_evidence();
     let (pending, results) = (root.join("pending"), root.join("results"));
@@ -146,6 +141,51 @@ tags = ["type-combination"]
             test_case.description
         );
     }
+    for (ty, other, sql) in [
+        (
+            "FLOAT",
+            "DOUBLE",
+            "SELECT 1F AS r UNION ALL SELECT -0F UNION ALL SELECT NULL",
+        ),
+        (
+            "DOUBLE",
+            "FLOAT",
+            "SELECT 1D AS r UNION ALL SELECT -0D UNION ALL SELECT NULL",
+        ),
+    ] {
+        let floats = TargetQuery(sql);
+        write_reverse_pending(&cases, (target, &floats), (&results, &pending), "v2.0.0")
+            .expect("float pending");
+        let mut float_line = line.clone();
+        float_line["sql_sha256"] = json!(content_sha256(sql.as_bytes()));
+        float_line["columns"][0] = json!({"name":"r", "type_name":ty, "type_text":ty});
+        float_line["rows"] = json!([["1.0"], ["-0.0"], [null]]);
+        float_line["row_count"] = json!(3);
+        let journal = root.join(format!("{ty}.jsonl"));
+        std::fs::write(&journal, float_line.to_string()).expect("float journal");
+        import_databricks_journal(&[journal], (&pending, &results), "2026.48")
+            .expect("float import");
+        for (source, first, zero, equal) in [
+            (ty, "1", "-0.0", true),
+            (ty, "1.00000011920928955078125", "-0.0", false),
+            (ty, "1", "0.0", false),
+            (other, "1", "-0.0", false),
+        ] {
+            cases[0].source_sql = format!(
+                "SELECT '{first}'::{source} AS r UNION ALL SELECT '{zero}'::{source} UNION ALL SELECT NULL::{source}"
+            );
+            let verdict = json!(verify(&cases, &floats).verdict);
+            assert_eq!(verdict["verdict"] == "passed", equal, "{verdict}");
+            assert_eq!(
+                verdict["reason"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .contains("no declared type equality"),
+                source != ty,
+                "{verdict}"
+            );
+        }
+    }
     let array_query = TargetQuery("SELECT ARRAY(42L, NULL, 7L) AS r");
     write_reverse_pending(
         &cases,
@@ -194,5 +234,59 @@ tags = ["type-combination"]
         cases[0].source_sql = source.to_owned();
         let verdict = verify(&cases, &record).verdict;
         assert_eq!(json!(verdict)["verdict"], expected, "{source}: {verdict:?}");
+    }
+    let doubles =
+        TargetQuery("SELECT NAMED_STRUCT('x', 1D, 'y', -0D, 'z', CAST(NULL AS DOUBLE)) AS r");
+    write_reverse_pending(&cases, (target, &doubles), (&results, &pending), "v2.0.0")
+        .expect("double pending");
+    record_line["sql_sha256"] = json!(content_sha256(doubles.0.as_bytes()));
+    record_line["columns"][0]["type_text"] = json!("STRUCT<x: DOUBLE, y: DOUBLE, z: DOUBLE>");
+    record_line["rows"] = json!([[r#"{"x":"1.0","y":"-0.0","z":null}"#]]);
+    let journal = root.join("double.jsonl");
+    std::fs::write(&journal, record_line.to_string()).expect("double journal");
+    import_databricks_journal(&[journal], (&pending, &results), "2026.48").expect("double import");
+    for (source, expected) in [
+        ("SELECT {'x':1e0,'y':-0e0,'z':NULL::DOUBLE} AS r", "passed"),
+        (
+            "SELECT {'x':1.0000000000000002e0,'y':-0e0,'z':NULL::DOUBLE} AS r",
+            "failed",
+        ),
+        ("SELECT {'x':2e0,'y':-0e0,'z':NULL::DOUBLE} AS r", "failed"),
+        ("SELECT {'x':1e0,'y':NULL::DOUBLE,'z':-0e0} AS r", "failed"),
+        ("SELECT {'x':1e0,'z':-0e0,'y':NULL::DOUBLE} AS r", "failed"),
+    ] {
+        cases[0].source_sql = source.to_owned();
+        let verdict = verify(&cases, &doubles).verdict;
+        assert_eq!(json!(verdict)["verdict"], expected, "{source}: {verdict:?}");
+    }
+    let empty = TargetQuery("SELECT CAST(ARRAY() AS ARRAY<INT>)[0] AS r");
+    write_reverse_pending(&cases, (target, &empty), (&results, &pending), "v2.0.0")
+        .expect("empty pending");
+    let message = "[INVALID_ARRAY_INDEX] The index 0 is out of bounds. The array has 0 elements. SQLSTATE: 22003";
+    let failure = json!({
+        "key": cases[0].reference, "construct": "dd.test.one", "kind": "translation",
+        "case_hash": "recording-tool-hash", "sql_sha256": content_sha256(empty.0.as_bytes()),
+        "statement_id_sha256": "ab", "recorded_at": "2026-12-16T12:00:00Z",
+        "state": "FAILED", "error": {"error_code":"BAD_REQUEST", "message":message}
+    });
+    let journal = root.join("empty.jsonl");
+    std::fs::write(&journal, failure.to_string()).expect("empty journal");
+    import_databricks_journal(&[journal], (&pending, &results), "2026.48").expect("empty import");
+    cases[0].source_sql = "SELECT list_reduce([]::INT[], lambda a,b: a+b) AS r".to_owned();
+    let check = verify(&cases, &empty).error_check;
+    assert!(
+        matches!(check, Some(ErrorCheck::Agrees { .. })),
+        "{check:?}"
+    );
+    for source in [
+        "SELECT error('Cannot perform list_reduce on an empty input list') AS r",
+        "SELECT CAST('bad' AS INTEGER) AS r",
+    ] {
+        cases[0].source_sql = source.to_owned();
+        let check = verify(&cases, &empty).error_check;
+        assert!(
+            matches!(check, Some(ErrorCheck::KindMismatch { .. })),
+            "{check:?}"
+        );
     }
 }

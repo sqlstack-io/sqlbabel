@@ -48,6 +48,31 @@ fn exponent_overflow(text: &str) -> bool {
     text.trim_ascii() == text && n != 0 && exponent > i32::MAX.ilog10()
 }
 
+fn exact_float(s: &str) -> bool {
+    s.len() <= f64::DIGITS as usize
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'-' | b'+'))
+        && s.parse::<f32>()
+            .is_ok_and(|x| s.parse::<f64>() == Ok(f64::from(x)))
+}
+
+fn date_or_invalid_word(s: &str) -> bool {
+    if s.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return !matches!(
+            s.to_ascii_lowercase().as_str(),
+            "epoch" | "infinity" | "today" | "tomorrow" | "yesterday" | "now"
+        );
+    }
+    s.len() == "YYYY-MM-DD".len()
+        && !s.starts_with("0000")
+        && s.bytes()
+            .zip(b"YYYY-MM-DD")
+            .all(|(c, pattern)| match pattern {
+                b'-' => c == b'-',
+                _ => c.is_ascii_digit(),
+            })
+}
+
 pub(super) fn text_projection(
     cast: &Value,
     tolerant: bool,
@@ -59,8 +84,15 @@ pub(super) fn text_projection(
     };
     let (name, source) = column(key, &input.columns)?;
     let fields = understood(cast, "cast", &["this", "to"])?;
-    let Ok(target) = target_type(field(fields, "to")) else {
-        return Ok(None);
+    let target = match target_type(field(fields, "to")) {
+        Ok(target) => target,
+        Err(_)
+            if matches!(cast["to"]["data_type"].as_str(), Some("float"))
+                && cast["to"]["length"].is_null() =>
+        {
+            DuckdbType::Float
+        }
+        Err(_) => return Ok(None),
     };
     if !tolerant && source == DuckdbType::Double && target == DuckdbType::Varchar {
         let _rule = log.rule(CAST_RULE);
@@ -86,9 +118,14 @@ pub(super) fn text_projection(
     let Some((_, values)) = input.text_values.iter().find(|(alias, _)| *alias == name) else {
         return Ok(None);
     };
+    if target == DuckdbType::Float && values.iter().all(|s| exact_float(s)) {
+        let _rule = log.rule(CAST_RULE);
+        return Ok(Some((format!("CAST(`{name}` AS FLOAT)"), target)));
+    }
     if tolerant {
         let invalid_word = |s: &str| s.bytes().all(|b| b.is_ascii_alphabetic());
         let spelling = match target {
+            DuckdbType::Date if values.iter().all(|s| date_or_invalid_word(s)) => "DATE".to_owned(),
             DuckdbType::INTEGER
                 if values.iter().all(|s| {
                     invalid_word(s) || integer_text(s).is_some() || exponent_overflow(s)
