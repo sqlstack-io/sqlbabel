@@ -86,8 +86,20 @@ fn given_integer_text_when_projecting_a_signed_result_then_refuse_outside_either
 }
 
 #[test]
-fn given_direct_aggregates_when_projected_then_require_the_named_opt_in() {
+fn given_direct_results_when_projected_then_require_the_named_opt_in() {
     let test_cases = [
+        ReliedTestCase {
+            description: "months retain their calendar unit",
+            query: "WITH t AS (SELECT -3 AS x) SELECT to_quarters(x) AS r FROM t",
+            expected_sql: "MAKE_YM_INTERVAL(0, CAST(`x` * 3L AS INT))",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
+            description: "a duration shorter than one day preserves the clock field",
+            query: "WITH t AS (SELECT 23 AS x) SELECT to_hours(x) AS r FROM t",
+            expected_sql: "MAKE_DT_INTERVAL(0, 0, 0, CAST(`x` * 3600000000L AS DECIMAL(11,0)) / 1000000)",
+            expected_divergences: &["interval_result"],
+        },
         ReliedTestCase {
             description: "a signed regression count skips rows missing either member",
             query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) AS r FROM t",

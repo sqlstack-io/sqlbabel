@@ -17,7 +17,7 @@ use sqlbabel_evidence::verify::models::{
 };
 use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::constants::{
-    APPROXIMATE_RESULT, HASH_DIVERGENCE, SIGNED_INTEGER_RESULT, UNORDERED_PICK,
+    APPROXIMATE_RESULT, HASH_DIVERGENCE, INTERVAL_RESULT, SIGNED_INTEGER_RESULT, UNORDERED_PICK,
 };
 use sqlbabel_policy::policy::models::EvidenceDialect;
 
@@ -225,9 +225,14 @@ fn passed(case: &LoadedCase, verdict: &CaseVerdict) -> Judged {
     }
     let outcome = match &verdict.error_check {
         None if verdict.provenance.as_ref().is_some_and(|p| {
-            [SIGNED_INTEGER_RESULT, UNORDERED_PICK, APPROXIMATE_RESULT]
-                .iter()
-                .any(|key| p.divergences.contains_key(*key))
+            [
+                SIGNED_INTEGER_RESULT,
+                INTERVAL_RESULT,
+                UNORDERED_PICK,
+                APPROXIMATE_RESULT,
+            ]
+            .iter()
+            .any(|key| p.divergences.contains_key(*key))
         }) =>
         {
             Outcome::MatchingWithOptIn

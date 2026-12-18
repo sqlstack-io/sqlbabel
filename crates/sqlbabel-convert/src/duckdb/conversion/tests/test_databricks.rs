@@ -1680,6 +1680,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "cannot represent an infinite date",
         },
         RefuseTestCase {
+            description: "twenty-four clock hours must not normalize to a calendar day",
+            query: "WITH t AS (SELECT 24 AS x) SELECT to_hours(x) AS r FROM t",
+            expected_reason: "without carrying hours into days",
+        },
+        RefuseTestCase {
+            description: "a signed month field cannot hold every number of years",
+            query: "WITH t AS (SELECT 178956971 AS x) SELECT to_years(x) AS r FROM t",
+            expected_reason: "single interval family in range",
+        },
+        RefuseTestCase {
             description: "a mixed interval cannot collapse a calendar month into thirty days",
             query: "SELECT INTERVAL '1 month -30 days 01:00:00' AS span",
             expected_reason: "no native Databricks result",

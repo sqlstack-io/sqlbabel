@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use sqlbabel_diagnostics::provenance::models::Provenance;
-use sqlbabel_policy::policy::constants::SIGNED_INTEGER_RESULT;
+use sqlbabel_policy::policy::constants::{INTERVAL_RESULT, SIGNED_INTEGER_RESULT};
 use sqlbabel_policy::policy::models::{ComparatorPolicy, DuckdbTarget, Policy, TypeEquality};
 
 use crate::cases::models::LoadedCase;
@@ -16,6 +16,20 @@ pub(crate) fn case_comparator<'policy>(
     case: &LoadedCase,
 ) -> Cow<'policy, ComparatorPolicy> {
     let mut comparator = relied_comparator(policy, provenance, case.family.as_deref());
+    if policy.duckdb_target == DuckdbTarget::Databricks
+        && policy.divergences.contains_key(INTERVAL_RESULT)
+        && provenance.divergences.contains_key(INTERVAL_RESULT)
+    {
+        for target in ["INTERVAL YEAR TO MONTH", "INTERVAL DAY TO SECOND"] {
+            comparator.to_mut().type_equality.push(TypeEquality {
+                snowflake: target.to_owned(),
+                duckdb: "INTERVAL".to_owned(),
+                reason: "Compare months, days and microseconds separately.".to_owned(),
+                wider: Vec::new(),
+                free: Default::default(),
+            });
+        }
+    }
     if policy.duckdb_target == DuckdbTarget::Databricks
         && policy.divergences.contains_key(SIGNED_INTEGER_RESULT)
         && let Some(constructs) = provenance.divergences.get(SIGNED_INTEGER_RESULT)
