@@ -39,15 +39,17 @@ arguments = [{ families = ["text"] }]
 template = "INITCAP({0})"
 category = "string"
 
+alone = ["0.text.dollar_prefix", "0.text.slash_prefix", "0.text.dots_brackets", "0.text.quotes_backslashes", "0.text.whitespace", "0.text.number_text"]
 # The delimiters convert first, so they are the first argument shapes record.
-divergences = { "text.dollar_prefix" = "initcap_text", "text.slash_prefix" = "initcap_text", "text.dots_brackets" = "initcap_text", "text.quotes_backslashes" = "initcap_text", "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text", "text.whitespace" = "initcap_text", "text.number_text" = "initcap_text" }
+divergences = { "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text" }
 [[rule.form]]
 construct = "fn:INITCAP"
 arguments = [{ families = ["text"], kinds = ["literal"], grammar = true }, { families = ["text"] }]
 template = "INITCAP({1}, {0})"
 benign = { 0 = "'-'" }
 category = "string"
-divergences = { "text.dollar_prefix" = "initcap_text", "text.slash_prefix" = "initcap_text", "text.dots_brackets" = "initcap_text", "text.quotes_backslashes" = "initcap_text", "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text", "text.whitespace" = "initcap_text", "text.number_text" = "initcap_text" }
+alone = ["1.text.dollar_prefix", "1.text.slash_prefix", "1.text.dots_brackets", "1.text.quotes_backslashes", "1.text.whitespace", "1.text.number_text"]
+divergences = { "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text" }
 
 [[rule]]
 id = "rule.ilike_folding"
@@ -179,10 +181,9 @@ arguments = [
 template = "REGEXP_LIKE({0}, {1})"
 category = "string"
 benign = { "1" = "'a.*'" }
-divergences = { "1.text.quotes_backslashes" = "regexp_pattern_syntax", "1.text.dollar_prefix" = "regexp_pattern_syntax" }
 # Snowflake rejects '*' and '+7' as patterns (100048), failing the whole query: each keeps its own
 # case, without a divergence, since Snowflake fails too.
-alone = ["1.text.dots_brackets", "1.text.number_text"]
+alone = ["1.text.dots_brackets", "1.text.number_text", "1.text.quotes_backslashes", "1.text.dollar_prefix"]
 
 [[rule.form]]
 construct = "fn:REGEXP_SUBSTR"

@@ -8,3 +8,87 @@ catches = "dropping existing values, changing the column order or filling a non-
 reading = "Compare ordered rows before and after the statement with signed, boundary and NULL inputs."
 cases = ["cases/translation/ddl/alter-table.tablecolumnaction.toml#e001", "cases/translation/ddl/alter-table.tablecolumnaction.toml#e002", "cases/translation/ddl/alter-table.tablecolumnaction.toml#e003"]
 required = true
+
+[[obligation]]
+id = "sf.ddl.alter-table.rename-to.t001"
+form = "sf.ddl.alter-table.rename-to"
+kind = "effect"
+target = "ALTER TABLE orders RENAME TO archived"
+note = "The renamed table keeps both rows and accepts a targeted update."
+catches = "losing rows on rename or updating the old name"
+reading = "Compare ordered rows, object names and kinds before and after the script with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/alter-table.rename-to.toml#rows001", "cases/translation/ddl/alter-table.rename-to.toml#rows002", "cases/translation/ddl/alter-table.rename-to.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-view.rename-to.t001"
+form = "sf.ddl.alter-view.rename-to"
+kind = "effect"
+target = "ALTER VIEW quantities RENAME TO renamed"
+note = "A renamed view stays live, and the original name is reusable."
+catches = "freezing the view or reserving its old name"
+reading = "Compare ordered rows, object names and kinds before and after the script with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/alter-view.rename-to.toml#rows001", "cases/translation/ddl/alter-view.rename-to.toml#rows002", "cases/translation/ddl/alter-view.rename-to.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table.create-table.t001"
+form = "sf.ddl.create-table.create-table"
+kind = "effect"
+target = "CREATE TABLE orders (id INT, cost INT)"
+note = "The new table accepts a row with the new column name and starts empty."
+catches = "reusing the old schema or retaining old rows"
+reading = "Compare ordered rows, object names and kinds before and after the script with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/create-table.create-table.toml#rows001", "cases/translation/ddl/create-table.create-table.toml#rows002", "cases/translation/ddl/create-table.create-table.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table.create-table-like.t001"
+form = "sf.ddl.create-table.create-table-like"
+kind = "effect"
+target = "CREATE TABLE orders LIKE archived"
+note = "LIKE copies the column names and types but none of the source rows."
+catches = "copying the data along with the column definitions"
+reading = "Compare ordered rows, object names and kinds before and after the script with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/create-table.create-table-like.toml#rows001", "cases/translation/ddl/create-table.create-table-like.toml#rows002", "cases/translation/ddl/create-table.create-table-like.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-view.create-view-as.t001"
+form = "sf.ddl.create-view.create-view-as"
+kind = "effect"
+target = "CREATE VIEW quantities AS SELECT * FROM orders"
+note = "A view reads the changed value, not a snapshot taken at creation."
+catches = "materializing the result before the base row changes"
+reading = "Compare ordered rows, object names and kinds before and after the script with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/create-view.create-view-as.toml#rows001", "cases/translation/ddl/create-view.create-view-as.toml#rows002", "cases/translation/ddl/create-view.create-view-as.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-table.t001"
+form = "sf.ddl.drop-table"
+kind = "effect"
+target = "DROP TABLE orders"
+note = "Dropping a table releases its name for a fresh table without old rows."
+catches = "leaving the old table or its contents behind"
+reading = "Compare ordered rows, object names and kinds before and after the script with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/drop-table.toml#rows001", "cases/translation/ddl/drop-table.toml#rows002", "cases/translation/ddl/drop-table.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-view.t001"
+form = "sf.ddl.drop-view"
+kind = "effect"
+target = "DROP VIEW quantities"
+note = "Dropping a view releases its name for a table and leaves its base rows intact."
+catches = "removing the base table or keeping the view name in use"
+reading = "Compare ordered rows, object names and kinds before and after the script with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/drop-view.toml#rows001", "cases/translation/ddl/drop-view.toml#rows002", "cases/translation/ddl/drop-view.toml#rows003"]
+required = true
+expects = "rows"

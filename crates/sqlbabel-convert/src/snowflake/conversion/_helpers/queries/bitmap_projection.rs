@@ -18,8 +18,8 @@ use crate::snowflake::conversion::constants::{
     BITMAP_ARRAY, BITMAP_BUCKET, BITMAP_BUILD, BITMAP_COUNT,
 };
 
-/// A trailing NULL row contributes no positions to either bitmap aggregate.
-fn without_null(select: &Payload, bitmap: &str) -> Option<Payload> {
+/// A trailing NULL state contributes no observations to a combined aggregate.
+pub(super) fn without_null(select: &Payload, state: &str) -> Option<Payload> {
     let [source] = list(select.get("from")?.as_object()?, "expressions") else {
         return None;
     };
@@ -43,7 +43,7 @@ fn without_null(select: &Payload, bitmap: &str) -> Option<Payload> {
         || flag(op, "distinct")
         || !unexpected_fields(left, &["expressions", "from", "where_clause"]).is_empty()
         || !unexpected_fields(right, &["expressions"]).is_empty()
-        || column(projected)? != bitmap
+        || column(projected)? != state
         || null.get("null").is_none()
     {
         return None;

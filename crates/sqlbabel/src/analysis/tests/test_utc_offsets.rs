@@ -5,6 +5,16 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_utc_offset_values_when_carried_through_queries_then_their_wall_times_convert() {
     let test_cases = [
         FirstValueTestCase {
+            description: "an hour across the spring gap retains the original offset",
+            sql: "SELECT HOUR(DATEADD(hour, 1, CONVERT_TIMEZONE('America/New_York', '2024-03-10 06:30:00'::TIMESTAMP_NTZ))::TIMESTAMP_NTZ) AS v",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "a negative half hour cannot silently take the wrong minute sign",
+            sql: "SELECT DATE_PART(timezone_minute, '2024-10-01 12:00:00 -0330'::TIMESTAMP_TZ) AS v",
+            expected_outcome: Err("Unproven minute sign"),
+        },
+        FirstValueTestCase {
             description: "epoch seconds retain the numeric scale even with an NTZ(0) target",
             sql: "SELECT DATE_PART(EPOCH_MILLISECOND, CAST(-1.25 AS TIMESTAMP_NTZ(0))) AS v",
             expected_outcome: Ok("-1250"),

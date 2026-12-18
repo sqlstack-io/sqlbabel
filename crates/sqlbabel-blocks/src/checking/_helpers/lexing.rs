@@ -4,6 +4,8 @@ use std::collections::BTreeSet;
 
 /// What a lexical pass over printed SQL finds.
 pub(crate) struct Lexed {
+    /// A bare H3 call, never a string, comment or quoted column.
+    pub(crate) h3: bool,
     /// Statements separated by semicolons outside strings, quoted names and comments.
     pub(crate) statements: usize,
     /// Every quoted identifier, bare word and dotted chain of them, any of which may name a relation.
@@ -15,6 +17,7 @@ pub(crate) fn lexed(sql: &str) -> Lexed {
     let characters: Vec<char> = sql.chars().collect();
     let mut names: BTreeSet<String> = BTreeSet::new();
     let (mut statements, mut pending) = (0_usize, false);
+    let mut h3 = false;
     let (mut chain, mut continuing) = (String::new(), false);
     let mut index = 0;
     while let Some(&character) = characters.get(index) {
@@ -63,6 +66,7 @@ pub(crate) fn lexed(sql: &str) -> Lexed {
                     index += 1;
                 }
                 let name: String = characters[start..index].iter().collect();
+                h3 |= name.starts_with("h3_") && characters.get(index) == Some(&'(');
                 chain = extended(&chain, std::mem::take(&mut continuing), &name);
                 names.extend([chain.clone(), name]);
                 pending = true;
@@ -81,6 +85,7 @@ pub(crate) fn lexed(sql: &str) -> Lexed {
         }
     }
     Lexed {
+        h3,
         statements: statements + usize::from(pending),
         names,
     }

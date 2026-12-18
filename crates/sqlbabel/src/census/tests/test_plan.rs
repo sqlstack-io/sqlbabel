@@ -12,15 +12,15 @@ fn given_assumed_constructs_when_planning_then_upper_bounds_follow_the_model_gra
                 convertible: [1, 1],
                 upper_bounds: [1, 1],
                 next: vec![
-                    ("fn:COLLATION".to_owned(), 1, 1),
                     ("fn:COMPRESS".to_owned(), 1, 1),
+                    ("fn:COLLATION".to_owned(), 1, 1),
                     (
                         "relation:__SQLBABEL_RELATION__SHOP__RETURNS".to_owned(),
                         1,
                         1,
                     ),
                 ],
-                steps: vec![(owned(&["fn:COLLATION", "fn:COMPRESS"]), [6, 6])],
+                steps: vec![(owned(&["fn:COMPRESS", "fn:COLLATION"]), [6, 6])],
             },
         },
         PlanTestCase {

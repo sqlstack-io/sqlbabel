@@ -29,7 +29,7 @@ fn given_chained_models_when_tracing_refusals_then_each_root_counts_the_files_it
                 ],
                 possibly_incomplete_files: 0,
                 pairs: vec![
-                    (owned(&["fn:COLLATION", "fn:COMPRESS"]), 5),
+                    (owned(&["fn:COMPRESS", "fn:COLLATION"]), 5),
                     (
                         owned(&["fn:COMPRESS", "relation:__SQLBABEL_RELATION__SHOP__RETURNS"]),
                         4,
@@ -65,7 +65,7 @@ fn given_chained_models_when_tracing_refusals_then_each_root_counts_the_files_it
                 ],
                 possibly_incomplete_files: 0,
                 pairs: vec![
-                    (owned(&["fn:COLLATION", "fn:COMPRESS"]), 5),
+                    (owned(&["fn:COMPRESS", "fn:COLLATION"]), 5),
                     (owned(&["fn:COMPRESS", "unknown relation"]), 4),
                     (owned(&["fn:COLLATION", "unknown relation"]), 2),
                 ],
@@ -166,9 +166,9 @@ fn given_refused_files_when_reporting_then_each_refusal_has_its_line_and_column(
             expected_placed: (
                 vec![(
                     "a".to_owned(),
-                    vec!["2:42 missing rule: fn:COLLATION".to_owned()],
+                    vec!["2:42 outside a rule's type conditions: fn:COLLATION".to_owned()],
                 )],
-                vec!["  a  2:42  missing rule: fn:COLLATION".to_owned()],
+                vec!["  a  2:42  outside a rule's type conditions: fn:COLLATION".to_owned()],
             ),
         },
         PlacedTestCase {
@@ -178,9 +178,9 @@ fn given_refused_files_when_reporting_then_each_refusal_has_its_line_and_column(
             expected_placed: (
                 vec![(
                     "#1".to_owned(),
-                    vec!["2:42 missing rule: fn:COLLATION".to_owned()],
+                    vec!["2:42 outside a rule's type conditions: fn:COLLATION".to_owned()],
                 )],
-                vec!["  #1  2:42  missing rule: fn:COLLATION".to_owned()],
+                vec!["  #1  2:42  outside a rule's type conditions: fn:COLLATION".to_owned()],
             ),
         },
         PlacedTestCase {
@@ -191,21 +191,21 @@ fn given_refused_files_when_reporting_then_each_refusal_has_its_line_and_column(
                 vec![(
                     "a".to_owned(),
                     vec![
-                        "1:8 missing rule: fn:COLLATION".to_owned(),
-                        "2:8 missing rule: fn:COLLATION".to_owned(),
-                        "3:8 missing rule: fn:COLLATION".to_owned(),
-                        "4:8 missing rule: fn:COLLATION".to_owned(),
-                        "5:8 missing rule: fn:COLLATION".to_owned(),
-                        "6:8 missing rule: fn:COLLATION".to_owned(),
-                        "7:8 missing rule: fn:COLLATION".to_owned(),
+                        "1:8 outside a rule's type conditions: fn:COLLATION".to_owned(),
+                        "2:8 outside a rule's type conditions: fn:COLLATION".to_owned(),
+                        "3:8 outside a rule's type conditions: fn:COLLATION".to_owned(),
+                        "4:8 outside a rule's type conditions: fn:COLLATION".to_owned(),
+                        "5:8 outside a rule's type conditions: fn:COLLATION".to_owned(),
+                        "6:8 outside a rule's type conditions: fn:COLLATION".to_owned(),
+                        "7:8 outside a rule's type conditions: fn:COLLATION".to_owned(),
                     ],
                 )],
                 vec![
-                    "  a  1:8  missing rule: fn:COLLATION".to_owned(),
-                    "  a  2:8  missing rule: fn:COLLATION".to_owned(),
-                    "  a  3:8  missing rule: fn:COLLATION".to_owned(),
-                    "  a  4:8  missing rule: fn:COLLATION".to_owned(),
-                    "  a  5:8  missing rule: fn:COLLATION".to_owned(),
+                    "  a  1:8  outside a rule's type conditions: fn:COLLATION".to_owned(),
+                    "  a  2:8  outside a rule's type conditions: fn:COLLATION".to_owned(),
+                    "  a  3:8  outside a rule's type conditions: fn:COLLATION".to_owned(),
+                    "  a  4:8  outside a rule's type conditions: fn:COLLATION".to_owned(),
+                    "  a  5:8  outside a rule's type conditions: fn:COLLATION".to_owned(),
                     "  a  +2 more".to_owned(),
                 ],
             ),

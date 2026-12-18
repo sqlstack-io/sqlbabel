@@ -48,9 +48,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::constants::{
     BASE64_BINARY, BASE64_DECODER, CASE_MAPPING, CONCAT, CONCAT_WS, EDIT_DISTANCE,
-    HEX_DECODE_MESSAGE, JARO_WINKLER, LITERAL_KIND, SHA2_DEFAULT_BITS, TEXT_AFFIX, TEXT_CHR,
-    TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_POSITION_LIMIT,
-    TEXT_REPEAT, TEXT_SHA2, TRIM, TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
+    HEX_DECODE_MESSAGE, JARO_WINKLER, LITERAL_KIND, NULL_KIND, SHA2_DEFAULT_BITS, TEXT_AFFIX,
+    TEXT_CHR, TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5,
+    TEXT_POSITION_LIMIT, TEXT_REPEAT, TEXT_SHA2, TRIM, TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
 };
 
 /// What TRIM removes without a character list: spaces only, as in Snowflake.
@@ -290,12 +290,145 @@ pub(crate) fn case_mapping(
     let _rule = log.rule(CASE_MAPPING);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["this"], &construct)?;
-    let inner = text_operand(field(payload, "this", &construct)?, &construct, site)?;
+    let input = field(payload, "this", &construct)?;
+    let inner = if matches!(kind, "upper")
+        && let Some(collated) = input.get("collation").and_then(Value::as_object)
+        && matches!(
+            collated.get("collation").and_then(Value::as_str),
+            Some("tr")
+        )
+        && matches!(collated.get("quoted"), Some(Value::Bool(true)))
+    {
+        require_understood(
+            collated,
+            &["this", "collation", "quoted", "double_quoted"],
+            &construct,
+        )?;
+        let text = text_operand(field(collated, "this", &construct)?, &construct, site)?;
+        format!("replace({text}, 'i', 'İ')")
+    } else {
+        text_operand(input, &construct, site)?
+    };
     let sql = match kind {
         "upper" => full_case_upper(&inner, log),
         _ => full_case_lower(&inner, log),
     };
     Ok(Emitted::new(sql, SnowflakeType::Varchar))
+}
+
+/// A direct COLLATION read observes the declared locale even on a NULL value.
+pub(super) fn collation(
+    input: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(CASE_MAPPING);
+    if let Some([text, spec]) = super::temporal_functions::builtin(input, "COLLATE", site)
+        && let Some(Literal::Text(locale)) = convert_expression(spec, site)?.literal
+        && matches!(locale.as_str(), "de" | "de-ci" | "en")
+        && text.get("column").is_some()
+        && convert_expression(text, site)?.data_type == SnowflakeType::Varchar
+    {
+        return Ok(Emitted::new(
+            string_literal(&locale, site.context.log),
+            SnowflakeType::Varchar,
+        ));
+    }
+    Err(outside_conditions(
+        construct.clone(),
+        "COLLATION needs a text column with a recorded literal locale".to_owned(),
+    ))
+}
+
+fn english<'a>(input: &'a Value, site: Site<'_>) -> Option<(&'a Value, &'a str)> {
+    let node = input.pointer("/paren/this").unwrap_or(input);
+    let (text, locale) =
+        if let Some([text, spec]) = super::temporal_functions::builtin(node, "COLLATE", site) {
+            (text, spec.pointer("/literal/value")?.as_str()?)
+        } else {
+            let fields = node.get("collation")?.as_object()?;
+            if !super::super::support::tree::unexpected_fields(
+                fields,
+                &["this", "collation", "quoted", "double_quoted"],
+            )
+            .is_empty()
+            {
+                return None;
+            }
+            (fields.get("this")?, fields.get("collation")?.as_str()?)
+        };
+    matches!(locale, "en" | "en-ci" | "en-ci-rtrim").then_some((text, locale))
+}
+
+/// A returned string retains its spelling. Do not erase a collation another clause could use.
+pub(crate) fn returned_collation(
+    input: &Value,
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    use crate::snowflake::conversion::_helpers::support::tree::{
+        column, identifier_name, unexpected_fields,
+    };
+    let (text, _) = english(input, site)?;
+    let select = site.context.locator.tree().get("select")?.as_object()?;
+    let [item] = list(select, "expressions") else {
+        return None;
+    };
+    if !std::ptr::eq(input, item.pointer("/alias/this")?)
+        || !unexpected_fields(select, &["expressions", "from", "order_by", "with"]).is_empty()
+    {
+        return None;
+    }
+    if let Some(order) = select.get("order_by").and_then(Value::as_object) {
+        let alias = identifier_name(item.pointer("/alias/alias")?)?;
+        for key in list(order, "expressions") {
+            if column(key.get("this")?)? == alias {
+                return None;
+            }
+        }
+    }
+    let _rule = site.context.log.rule(CASE_MAPPING);
+    Some(english_text(text, site))
+}
+
+fn english_text(input: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let value = convert_expression(input, site)?;
+    if value.data_type != SnowflakeType::Varchar {
+        return Err(outside_conditions(
+            function_construct("COLLATE"),
+            "expected VARCHAR operands".to_owned(),
+        ));
+    }
+    Ok(value)
+}
+
+/// Compare whole words before breaking ties by case, with lowercase first.
+pub(super) fn english_keys(
+    left: &Value,
+    right: &Value,
+    site: Site<'_>,
+) -> Option<Result<(Emitted, Emitted), Refusal>> {
+    let (text, locale) = english(left, site)?;
+    let _rule = site.context.log.rule(CASE_MAPPING);
+    let key = |value| {
+        let operand = english_text(value, site)?;
+        let (pattern, sql) = match locale {
+            "en" => (
+                "[a-zA-Z]*",
+                "lower(x) || '!' || regexp_replace(x, '[A-Z]', '~', 'g')",
+            ),
+            "en-ci-rtrim" => ("[a-zA-Z ]*", "lower(rtrim(x, ' '))"),
+            _ => ("[a-zA-Z ]*", "lower(x)"),
+        };
+        let error = raised("English comparison requires simple ASCII text");
+        Ok(Emitted::new(
+            format!(
+                "list_transform([{}], lambda x: CASE WHEN x IS NULL THEN NULL WHEN regexp_full_match(x, '{pattern}') THEN {sql} ELSE {error} END)[1]",
+                operand.sql
+            ),
+            SnowflakeType::Varchar,
+        ))
+    };
+    Some(key(text).and_then(|a| key(right).map(|b| (a, b))))
 }
 
 /// TRIM, with an optional side and character list.
@@ -494,11 +627,18 @@ pub(crate) fn initcap(
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
     let (text, delimiters) = match arguments {
         [text] => (text, INITCAP_DEFAULT_DELIMITERS.to_owned()),
+        [text, delimiters] if node_kind(delimiters).is_some_and(|(kind, _)| kind == NULL_KIND) => {
+            let text = text_operand(text, construct, site)?;
+            return Ok(Emitted::new(
+                format!("({text} || CAST(NULL AS VARCHAR))"),
+                SnowflakeType::Varchar,
+            ));
+        }
         [text, delimiters] => match convert_expression(delimiters, site)?.literal {
             Some(Literal::Text(delimiters))
                 if delimiters
                     .chars()
-                    .all(|character| INITCAP_DEFAULT_DELIMITERS.contains(character)) =>
+                    .all(|character| " _-".contains(character)) =>
             {
                 (text, delimiters)
             }

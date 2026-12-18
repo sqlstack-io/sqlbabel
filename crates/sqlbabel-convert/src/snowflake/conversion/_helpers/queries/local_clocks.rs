@@ -34,19 +34,48 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
     }
     let query = cte.get("this")?;
     let union = query.get("union").is_some();
-    let differences = union
-        && list(select, "expressions").iter().all(|item| {
+    let expressions = list(select, "expressions");
+    let local_readers = union
+        && expressions.iter().any(|item| item.get("alias").is_some())
+        && expressions.iter().all(|item| {
+            if item.get("column").is_some() {
+                return true;
+            }
+            if let Some(target) = item.pointer("/alias/this/cast/to").and_then(data_type_name) {
+                return matches!(
+                    target.as_str(),
+                    "DATE" | "TIMESTAMP_NTZ" | "TIMESTAMP_NTZ(9)"
+                );
+            }
             item.pointer("/alias/this/function").is_some_and(|call| {
-                matches!(
-                    call_name(call).as_str(),
-                    "DATEDIFF" | "TIMEDIFF" | "TIMESTAMPDIFF"
-                ) && matches!(
-                    call.pointer("/args/0").and_then(unit_name).as_deref(),
-                    Some("YEAR" | "MONTH" | "DAY" | "HOUR")
-                )
+                let unit = call.pointer("/args/0").and_then(unit_name);
+                match call_name(call).as_str() {
+                    "TO_TIMESTAMP_NTZ" => true,
+                    "DATE_PART" => {
+                        matches!(
+                            unit.as_deref(),
+                            Some(
+                                "YEAR"
+                                    | "MONTH"
+                                    | "DAY"
+                                    | "HOUR"
+                                    | "MINUTE"
+                                    | "SECOND"
+                                    | "DAYOFWEEK"
+                                    | "TIMEZONE_HOUR"
+                                    | "TIMEZONE_MINUTE"
+                            )
+                        ) || (expressions.len() > 1
+                            && matches!(unit.as_deref(), Some("EPOCH_SECOND")))
+                    }
+                    "DATEDIFF" | "TIMEDIFF" | "TIMESTAMPDIFF" => {
+                        matches!(unit.as_deref(), Some("YEAR" | "MONTH" | "DAY" | "HOUR"))
+                    }
+                    _ => false,
+                }
             })
         });
-    let (rewritten, clocks) = project(query.clone(), false, differences)?;
+    let (rewritten, clocks) = project(query.clone(), false, local_readers)?;
     if clocks.is_empty() {
         return None;
     }
@@ -85,15 +114,19 @@ pub(crate) fn delayed_clocks(select: &Payload) -> Option<(Value, Vec<(String, Pr
 type IndexedClock = (usize, String, ProjectedClock);
 
 /// A UNION ALL can carry offset text only if every branch supplies it at the same positions.
-fn project(mut node: Value, union: bool, differences: bool) -> Option<(Value, Vec<IndexedClock>)> {
+fn project(
+    mut node: Value,
+    union: bool,
+    local_readers: bool,
+) -> Option<(Value, Vec<IndexedClock>)> {
     if let Some(operation) = node.get_mut("union") {
         let fields = operation.as_object()?;
         if !flag(fields, "all") || !unexpected_fields(fields, &["left", "right", "all"]).is_empty()
         {
             return None;
         }
-        let (left, clocks) = project(operation.get_mut("left")?.take(), true, differences)?;
-        let (right, other) = project(operation.get_mut("right")?.take(), true, differences)?;
+        let (left, clocks) = project(operation.get_mut("left")?.take(), true, local_readers)?;
+        let (right, other) = project(operation.get_mut("right")?.take(), true, local_readers)?;
         if !clocks.iter().map(|c| c.0).eq(other.iter().map(|c| c.0)) {
             return None;
         }
@@ -130,8 +163,8 @@ fn project(mut node: Value, union: bool, differences: bool) -> Option<(Value, Ve
         let clock = if union {
             match explicit(source) {
                 Some(false) => (),
-                Some(true) if differences => (),
-                None if differences && source.get("null").is_some() => (),
+                Some(true) if local_readers => (),
+                None if local_readers && source.get("null").is_some() => (),
                 _ => return None,
             }
             ProjectedClock::Values { utc: false }
@@ -171,7 +204,7 @@ fn project(mut node: Value, union: bool, differences: bool) -> Option<(Value, Ve
     }
     for (index, _, _) in &clocks {
         let expr = &mut node["select"]["expressions"][*index]["alias"]["this"];
-        if integers && !differences && explicit(&expr["cast"]["this"]) == Some(true) {
+        if integers && !local_readers && explicit(&expr["cast"]["this"]) == Some(true) {
             return None;
         }
         *expr = expr["cast"]["this"].take();

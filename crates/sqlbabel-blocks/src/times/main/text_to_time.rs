@@ -31,15 +31,23 @@ pub fn text_to_time(
         TimeFormat::CompactHourMinute => {
             (COMPACT_HOUR_MINUTE_PATTERN, COMPACT_HOUR_MINUTE_REJECTED)
         }
+        TimeFormat::HourMinutePeriod => ("^(0[1-9]|1[0-2]):([0-5][0-9]) (AM|PM)$", &[][..]),
     };
     let pattern = string_literal(pattern, log);
     let names = match format {
         TimeFormat::Auto | TimeFormat::AutoClockPart => "['h', 'm', 'r', 's', 'q', 'f']",
         TimeFormat::HourMinute | TimeFormat::CompactHourMinute => "['h', 'm']",
+        TimeFormat::HourMinutePeriod => "['h', 'm', 'period']",
     };
     let number =
         |name: &str| format!("CAST(coalesce(nullif({TIME_GROUPS}['{name}'], ''), '0') AS BIGINT)");
     let (hour, minute) = (number("h"), number("m"));
+    let hour = match format {
+        TimeFormat::HourMinutePeriod => {
+            format!("({hour} % 12 + IF({TIME_GROUPS}['period'] = 'PM', 12, 0))")
+        }
+        _ => hour,
+    };
     let (second, fraction) = match format {
         TimeFormat::Auto | TimeFormat::AutoClockPart => (
             number("s"),
@@ -55,7 +63,7 @@ pub fn text_to_time(
         failure,
         matches!(
             format,
-            TimeFormat::HourMinute | TimeFormat::CompactHourMinute
+            TimeFormat::HourMinute | TimeFormat::CompactHourMinute | TimeFormat::HourMinutePeriod
         ),
     );
     let unproven = raised(&format!(

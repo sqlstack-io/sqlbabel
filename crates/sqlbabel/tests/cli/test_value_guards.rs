@@ -232,8 +232,44 @@ fn given_a_bitmap_when_a_position_is_outside_the_bucket_then_raise() {
 }
 
 #[test]
+fn given_english_collation_when_comparing_then_break_ties_only_after_the_whole_word() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "the second letter matters more than the first letter's case",
+            sql: "SELECT IFF(('Aa' COLLATE 'en') < 'ab', 'yes', 'no') AS r",
+            expected_value: "yes",
+        },
+        ChainValueTestCase {
+            description: "lowercase comes first even at the end of the alphabet",
+            sql: "SELECT IFF(COLLATE('z', 'en') < 'Z', 'yes', 'no') AS r",
+            expected_value: "yes",
+        },
+        ChainValueTestCase {
+            description: "the trim modifier does not change the returned string",
+            sql: "SELECT COLLATE('Ab  ', 'en-ci-rtrim') AS r",
+            expected_value: "Ab  ",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            converted_first_value(test_case.sql),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_percentile_when_outside_small_exact_midpoints_then_raise() {
     let test_cases = [
+        RunErrorTestCase {
+            description: "combining two small groups still checks the pooled observation count",
+            sql: "SELECT APPROX_PERCENTILE_ESTIMATE(APPROX_PERCENTILE_COMBINE(st), 0.5) AS r \
+                  FROM (SELECT column1, APPROX_PERCENTILE_ACCUMULATE(column2) AS st \
+                  FROM VALUES (1,1),(1,2),(1,3),(2,4),(2,5),(2,6),(2,7) GROUP BY column1)",
+            expected_mention: "six uncompressed observations",
+        },
         RunErrorTestCase {
             description: "repeats still contribute to the sample size",
             sql: "SELECT APPROX_PERCENTILE(column1,0.5) AS r FROM VALUES (1),(2),(3),(4),(5),(6),(6)",

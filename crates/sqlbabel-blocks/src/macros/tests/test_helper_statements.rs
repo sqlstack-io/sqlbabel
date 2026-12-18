@@ -15,6 +15,16 @@ fn given_sql_when_listing_helpers_then_only_called_ones_come_dependencies_first(
             expected_heads: vec![],
         },
         HelperListTestCase {
+            description: "H3 calls share an explicit load without automatic installation",
+            sql: "SELECT h3_cell_to_lat(c), h3_cell_to_lng(c) FROM cells",
+            expected_heads: vec!["SET autoinstall_known_extensions = false; LOAD h3"],
+        },
+        HelperListTestCase {
+            description: "H3 spellings in data, identifiers and comments never load code",
+            sql: r#"SELECT 'h3_grid_distance(', "h3_cell_to_lat(" /* h3_cell_to_lng( */"#,
+            expected_heads: vec![],
+        },
+        HelperListTestCase {
             description: "variant_text_v1 calls json_escaped_v1, so its definition comes first",
             sql: r#"SELECT sqlbabel.variant_text_v1('#1', "P")"#,
             expected_heads: vec![
@@ -145,6 +155,11 @@ fn given_every_helper_when_defined_then_each_raise_takes_the_call_site() {
 fn given_a_released_helper_when_defined_then_its_definition_is_unchanged() {
     let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
     let test_cases = [
+        PinnedDefinitionTestCase {
+            description: "json_exponent_v1's released definition is unchanged; a change takes a new version",
+            name: "json_exponent_v1",
+            expected_md5: Some("b42394f515e312f46739f53b8dde2127"),
+        },
         PinnedDefinitionTestCase {
             description: "json_read_v1's released definition is unchanged; a change takes a new version",
             name: "json_read_v1",

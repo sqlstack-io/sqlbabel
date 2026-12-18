@@ -212,6 +212,11 @@ pub(crate) fn spatial_relation(
     construct: &Construct,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    if matches!(name, "ST_CONTAINS")
+        && let Some(result) = super::spatial_readers::cell_contains(left, right, site)?
+    {
+        return Ok(result);
+    }
     let unsupported = || {
         missing(
             construct.clone(),
@@ -219,6 +224,20 @@ pub(crate) fn spatial_relation(
         )
     };
     let spherical = direct_geography(left) && direct_geography(right);
+    if matches!(name, "ST_HAUSDORFFDISTANCE") {
+        let _rule = site.context.log.rule(GEOMETRY_READER);
+        let text = |node| {
+            let Some([arg]) = super::temporal_functions::builtin(node, "TO_GEOGRAPHY", site) else {
+                return Err(unsupported());
+            };
+            let value = convert_expression(arg, site)?;
+            if !matches!(value.data_type, SnowflakeType::Varchar) {
+                return Err(unsupported());
+            }
+            Ok(value.sql)
+        };
+        return Ok(super::geography::hausdorff(&text(left)?, &text(right)?));
+    }
     let left = geometry(left, site, spherical)?.ok_or_else(unsupported)?;
     let right = geometry(right, site, spherical)?.ok_or_else(unsupported)?;
     let (left, right) = match name {
