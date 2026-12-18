@@ -3069,8 +3069,8 @@ snowflake = "compiles"
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id AS FROM orders'''
-expect = "parse SBL0001 at 24..30"
-expect_repository = "parse SBL0001 at 24..30"
+expect = "parse SBL0001 at 19..23"
+expect_repository = "parse SBL0001 at 19..23"
 
 [[query]]
 category = "invalid_syntax"
@@ -3118,8 +3118,8 @@ expect_repository = "refused SBL0004 statement at 7..20"
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT order_id FROM order'''
-expect = "refused SBL0004 statement at 21..26"
-expect_repository = "refused SBL0004 statement at 21..26"
+expect = "parse SBL0001 at 21..26"
+expect_repository = "parse SBL0001 at 21..26"
 
 [[query]]
 category = "invalid_semantics"

@@ -203,7 +203,7 @@ impl Parser {
             if self.check(TokenType::RParen) {
                 break;
             }
-            if self.check(TokenType::Like) {
+            if self.check(TokenType::Like) && !self.is_snowflake() {
                 constraints.push(self.parse_like_clause()?);
             } else if self.check(TokenType::Constraint)
                 || self.check(TokenType::PrimaryKey)
@@ -297,6 +297,7 @@ impl Parser {
 
     /// Parse a single column definition
     pub(crate) fn parse_column_def(&mut self) -> Result<ColumnDef> {
+        self.refuse_snowflake_reserved_part()?;
         let name = { self.expect_identifier_or_safe_keyword_with_quoted()? };
 
         if self.is_snowflake() && self.check(TokenType::As) {

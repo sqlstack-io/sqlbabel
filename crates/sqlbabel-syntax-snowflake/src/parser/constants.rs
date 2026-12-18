@@ -370,9 +370,6 @@ pub(crate) const SNOWFLAKE_PRIOR_ENDS: &[sqlbabel_syntax::tokens::models::TokenT
     sqlbabel_syntax::tokens::models::TokenType::Order,
 ];
 
-/// Reserved words Snowflake is recorded refusing as an unquoted later part of a dotted name.
-pub(crate) const SNOWFLAKE_REFUSED_NAME_PARTS: &[&str] = &["SELECT"];
-
 /// Longer than any Snowflake reserved keyword, so a longer word is none.
 pub(crate) const SNOWFLAKE_RESERVED_LONGEST: usize = 32;
 
