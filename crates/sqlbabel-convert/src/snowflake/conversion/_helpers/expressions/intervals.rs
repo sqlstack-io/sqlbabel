@@ -15,10 +15,94 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     field, is_inert, node_construct, node_kind, payload_object,
 };
 use crate::snowflake::conversion::constants::{
-    INTERVAL_ARITHMETIC, INTERVAL_DATE_UNITS, INTERVAL_FIELDS, INTERVAL_KIND, INTERVAL_MAX_DIGITS,
-    INTERVAL_REFUSAL, INTERVAL_SIMPLE_UNIT, INTERVAL_TIMESTAMP_PRECISION, INTERVAL_UNITS,
+    HOURS_PER_DAY, INTERVAL_ARITHMETIC, INTERVAL_DATE_UNITS, INTERVAL_FIELDS, INTERVAL_KIND,
+    INTERVAL_MAX_DIGITS, INTERVAL_REFUSAL, INTERVAL_SIMPLE_UNIT, INTERVAL_SPAN,
+    INTERVAL_TIMESTAMP_PRECISION, INTERVAL_UNITS, MINUTES_PER_HOUR, MONTHS_PER_YEAR,
 };
 use sqlbabel_policy::policy::constants::TIMESTAMP_RANGE;
+/// Calendar months keep the DATE type even with a trailing unit.
+const INTERVAL_MONTH: &str = "MONTH";
+
+/// Extract a whole field before DuckDB can round fractional seconds to microseconds.
+pub(super) fn span_part(
+    node: &Value,
+    unit: &str,
+    site: Site<'_>,
+) -> Result<Option<Emitted>, Refusal> {
+    let Some(interval) = node.get(INTERVAL_KIND) else {
+        return Ok(None);
+    };
+    let spec = &interval["unit"];
+    if spec["type"] != INTERVAL_SPAN || interval["this"].get("literal").is_none() {
+        return Ok(None);
+    }
+    let Some(Literal::Text(text)) = convert_expression(&interval["this"], site)?.literal else {
+        return Ok(None);
+    };
+    let Some(part) = span_field(
+        &text,
+        spec["this"].as_str(),
+        spec["expression"].as_str(),
+        unit,
+    ) else {
+        return Ok(None);
+    };
+    let data_type = SnowflakeType::Number {
+        precision: 9,
+        scale: 0,
+    };
+    let sql = cast(&part.to_string(), data_type, site.context.log)
+        .map_err(|reason| outside_conditions(node_construct(INTERVAL_KIND), reason))?;
+    Ok(Some(Emitted::new(sql, data_type)))
+}
+
+fn span_field(text: &str, start: Option<&str>, end: Option<&str>, unit: &str) -> Option<u32> {
+    let number = |digits: &str, width: usize| {
+        if digits.is_empty() || digits.len() > width {
+            return None;
+        }
+        digits.bytes().try_fold(0_u32, |n, b| match b {
+            b'0'..=b'9' => Some(n * 10 + u32::from(b - b'0')),
+            _ => None,
+        })
+    };
+    match (start?, end?) {
+        ("Year", "Month") => {
+            let (years, months) = text.split_once('-')?;
+            let years = number(years, INTERVAL_MAX_DIGITS)?;
+            let months = number(months, 2).filter(|m| *m < MONTHS_PER_YEAR)?;
+            match unit {
+                "YEAR" => Some(years),
+                "MONTH" => Some(months),
+                _ => None,
+            }
+        }
+        ("Day", "Second") => {
+            let (days, clock) = text.split_once(' ')?;
+            let days = number(days, INTERVAL_MAX_DIGITS)?;
+            let (hours, rest) = clock.split_once(':')?;
+            let (minutes, seconds) = rest.split_once(':')?;
+            let hours = number(hours, 2).filter(|h| *h < u32::from(HOURS_PER_DAY))?;
+            let minutes = number(minutes, 2).filter(|m| *m < u32::from(MINUTES_PER_HOUR))?;
+            let whole = match seconds.split_once('.') {
+                Some((whole, fraction)) => {
+                    number(fraction, 9)?;
+                    whole
+                }
+                None => seconds,
+            };
+            let seconds = number(whole, 2).filter(|s| *s < u32::from(MINUTES_PER_HOUR))?;
+            match unit {
+                "DAY" => Some(days),
+                "HOUR" => Some(hours),
+                "MINUTE" => Some(minutes),
+                "SECOND" => Some(seconds),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
 
 /// Whether `payload`, a `+` or `-`, adds an interval to its left operand.
 pub(crate) fn adds_interval(payload: &Value) -> bool {
@@ -75,7 +159,9 @@ pub(crate) fn interval_arithmetic(
         .and_then(|(_, payload)| payload.get("unit"))
         .is_some_and(|unit| !is_inert(unit));
     let result_type = match value.data_type {
-        SnowflakeType::Date if !unit_outside_quotes => SnowflakeType::Date,
+        SnowflakeType::Date if unit == INTERVAL_MONTH || !unit_outside_quotes => {
+            SnowflakeType::Date
+        }
         SnowflakeType::Date | SnowflakeType::TimestampNtz { .. } => {
             diverge(site.context, TIMESTAMP_RANGE, &construct)?;
             SnowflakeType::TimestampNtz {

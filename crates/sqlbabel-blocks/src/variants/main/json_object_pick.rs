@@ -14,6 +14,16 @@ pub fn json_object_pick(sql: &str, keys: &PickedKeys, log: &ProvenanceLog) -> St
     log.building_block(JSON_OBJECT_PICK);
     let (array, keys_sql, keys_check) = match keys {
         PickedKeys::Text(keys) => (key_list(keys), "p['k']".to_owned(), String::new()),
+        PickedKeys::Variant(key) => (
+            format!("CAST({key} AS JSON)"),
+            "[]::VARCHAR[]".to_owned(),
+            format!(
+                " WHEN p['k'] IS NULL OR json_type(p['k']) <> 'ARRAY' OR \
+                 list_bool_or(list_transform(json_keys(p['o']), lambda k: starts_with(k, '['))) \
+                 THEN CAST({} AS JSON)",
+                fidelity_error("OBJECT_PICK with a possible VARIANT key match")
+            ),
+        ),
         PickedKeys::Array(array) => (
             format!("CAST({array} AS JSON)"),
             "CAST(p['k'] AS VARCHAR[])".to_owned(),

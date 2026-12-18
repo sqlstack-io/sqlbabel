@@ -4204,7 +4204,10 @@ target = "VARCHAR"
 note = "Numeric text and text that cannot be cast. The page says such text is treated as NULL, but Snowflake raises an error for the uncastable text (100038)."
 catches = "the uncastable text treated as NULL or read as 0 where Snowflake raises an error"
 reading = "the page: returns NUMBER(38,0); DECIMAL and FLOAT values are rounded to the nearest integer first; VARCHAR is cast to FLOAT and rounded, and text that cannot be cast is treated as NULL; NULL values are ignored; no ORDER BY or frame as a window function; DISTINCT has no effect"
-cases = ["cases/translation/functions/bitand-agg.bitand-agg.toml#t005_varchar"]
+cases = [
+  "cases/translation/functions/bitand-agg.bitand-agg.toml#t005_varchar",
+  "cases/translation/functions/bitand-agg.bitand-agg.toml#t008_numeric_text",
+]
 required = true
 
 [[obligation]]
@@ -4754,7 +4757,10 @@ target = "VARCHAR"
 note = "Numeric text, and text that cannot be cast, alone in group q. The page says such text is treated as NULL, while its example raises an error; the recording decides."
 catches = "uncastable text treated the opposite way to Snowflake (NULL against an error), or read as 0 (q giving 0 instead of NULL)"
 reading = "the page: returns NUMBER(38,0); DECIMAL and FLOAT values are rounded to the nearest integer first; VARCHAR is cast to FLOAT and rounded, and text that cannot be cast is treated as NULL; NULL values are ignored; no ORDER BY or frame as a window function; DISTINCT has no effect"
-cases = ["cases/translation/functions/bitor-agg.bitor-agg.toml#t005_varchar"]
+cases = [
+  "cases/translation/functions/bitor-agg.bitor-agg.toml#t005_varchar",
+  "cases/translation/functions/bitor-agg.bitor-agg.toml#t008_numeric_text",
+]
 required = true
 
 [[obligation]]
@@ -5007,7 +5013,10 @@ target = "VARCHAR"
 note = "Numeric text, and text that cannot be cast, alone in group q. The page says such text is treated as NULL, while its example raises an error; the recording decides."
 catches = "uncastable text treated the opposite way to Snowflake (NULL against an error), or read as 0 (q giving 0 instead of NULL)"
 reading = "the page: returns NUMBER(38,0); DECIMAL and FLOAT values are rounded to the nearest integer first; VARCHAR is cast to FLOAT and rounded, and text that cannot be cast is treated as NULL; NULL values are ignored; no ORDER BY or frame as a window function; DISTINCT has no effect"
-cases = ["cases/translation/functions/bitxor-agg.bitxor-agg.toml#t005_varchar"]
+cases = [
+  "cases/translation/functions/bitxor-agg.bitxor-agg.toml#t005_varchar",
+  "cases/translation/functions/bitxor-agg.bitxor-agg.toml#t009_numeric_text",
+]
 required = true
 
 [[obligation]]
@@ -10707,9 +10716,8 @@ target = "GROUPING SETS"
 note = "GROUPING SETS ((a), (b), ()), so a-only rows give 1 and b-only rows give 2."
 catches = "the bits reversed (the last expression most significant)"
 reading = "the page: 0 for a row grouped on the expression and 1 for a row that is not; with several expressions the bits form an integer with the first expression as the most significant bit"
-cases = []
+cases = ["cases/translation/functions/grouping.toml#t001_sets"]
 required = true
-held = "waits on a construct key for GROUPING SETS without a space, which form-links can name (B's post-launch classifier item)"
 
 [[obligation]]
 id = "sf.functions.grouping.t002"
@@ -10752,9 +10760,8 @@ target = "GROUPING SETS"
 note = "GROUPING SETS ((a), (b), ()), so a-only rows give 1 and b-only rows give 2."
 catches = "the bits reversed (the last expression most significant)"
 reading = "the page: 0 for a row grouped on the expression and 1 for a row that is not; with several expressions the bits form an integer with the first expression as the most significant bit"
-cases = []
+cases = ["cases/translation/functions/grouping-id.toml#t001_sets"]
 required = true
-held = "waits on a construct key for GROUPING SETS without a space, which form-links can name (B's post-launch classifier item)"
 
 [[obligation]]
 id = "sf.functions.grouping-id.t002"
@@ -34870,6 +34877,24 @@ required = true
 expects = "rows"
 
 [[obligation]]
+id = "sf.functions.dmf-invalid-figi-count.t001"
+form = "sf.functions.dmf-invalid-figi-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_FIGI_COUNT on accepted and malformed identifiers, duplicates and SQL NULL."
+catches = "counting distinct strings instead of rows, or checking only the length of the identifier"
+reading = "SNOWFLAKE.CORE.INVALID_FIGI_COUNT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-figi-count.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-figi-count.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-figi-count.toml#t003_null",
+  "cases/translation/functions/dmf-invalid-figi-count-formats.toml#s001_accepted",
+  "cases/translation/functions/dmf-invalid-figi-count-formats.toml#s002_rejected",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
 id = "sf.functions.dmf-invalid-latitude-count.t001"
 form = "sf.functions.dmf-invalid-latitude-count"
 kind = "type_combination"
@@ -35301,6 +35326,24 @@ cases = [
   "cases/translation/functions/dmf-false-percent.toml#t001_type",
   "cases/translation/functions/dmf-false-percent.toml#t002_boundary",
   "cases/translation/functions/dmf-false-percent.toml#t003_null",
+]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.dmf-invalid-figi-percent.t001"
+form = "sf.functions.dmf-invalid-figi-percent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "Compare INVALID_FIGI_PERCENT on accepted and malformed identifiers, duplicates and SQL NULL."
+catches = "returning the invalid count instead of its percentage, or omitting NULL rows from the denominator"
+reading = "SNOWFLAKE.CORE.INVALID_FIGI_PERCENT takes a query projecting one VARCHAR column from a table."
+cases = [
+  "cases/translation/functions/dmf-invalid-figi-percent.toml#t001_type",
+  "cases/translation/functions/dmf-invalid-figi-percent.toml#t002_boundary",
+  "cases/translation/functions/dmf-invalid-figi-percent.toml#t003_null",
+  "cases/translation/functions/dmf-invalid-figi-percent-formats.toml#s001_accepted",
+  "cases/translation/functions/dmf-invalid-figi-percent-formats.toml#s002_rejected",
 ]
 required = true
 expects = "rows"

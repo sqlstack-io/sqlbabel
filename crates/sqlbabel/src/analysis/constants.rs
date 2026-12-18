@@ -1,5 +1,8 @@
 //! Pipeline constants.
 
+/// The normalized object kind of a view in a local script.
+pub(crate) const VIEW: &str = "VIEW";
+
 /// The key recorded for a refusal that names no construct.
 pub const STATEMENT_REFUSAL: &str = "statement";
 

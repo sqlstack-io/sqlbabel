@@ -1,5 +1,6 @@
 //! One building block per module.
 
+pub mod array_for_reader;
 pub mod json_array_distinct;
 pub mod json_array_extreme;
 pub mod json_array_flatten;

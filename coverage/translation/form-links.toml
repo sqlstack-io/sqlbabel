@@ -211,7 +211,7 @@ forms = ["sf.query.join.join"]
 
 [[link]]
 constructs = ["join:cross"]
-forms = ["sf.query.join.join"]
+forms = ["sf.query.join.join", "sf.query.join.join-2"]
 
 [[link]]
 constructs = ["clause:join_using"]
@@ -391,7 +391,7 @@ constructs = ["node:in"]
 forms = ["sf.functions.in.in"]
 
 [[link]]
-constructs = ["node:in", "node:subquery"]
+constructs = ["node:in", "spelling:in_subquery"]
 forms = ["sf.functions.in.in-2", "sf.expressions.operators-subquery.in"]
 
 [[link]]
@@ -407,7 +407,11 @@ constructs = ["node:like"]
 forms = ["sf.functions.like.like.syntax"]
 
 [[link]]
-constructs = ["node:like", "node:tuple"]
+constructs = ["node:like", "spelling:like_all"]
+forms = ["sf.functions.like-all"]
+
+[[link]]
+constructs = ["node:like", "spelling:like_any"]
 forms = ["sf.functions.like-any"]
 
 [[link]]
@@ -621,6 +625,22 @@ forms = ["sf.expressions.data-types-semistructured.colon-subscript-dot"]
 constructs = ["node:interval"]
 forms = ["sf.expressions.data-types-datetime.interval.interval-constants"]
 
+[[link]]
+constructs = ["node:interval", "spelling:interval_year_month"]
+forms = ["sf.expressions.data-types-datetime.interval"]
+
+[[link]]
+constructs = ["node:interval", "spelling:interval_day_time"]
+forms = ["sf.expressions.data-types-datetime.interval"]
+
+[[link]]
+constructs = ["cast:IPADDRESS", "spelling:ipaddress_literal"]
+forms = ["sf.expressions.data-types-ipaddress.typed-literal"]
+
+[[link]]
+constructs = ["fn:TABLE", "spelling:table_literal"]
+forms = ["sf.expressions.literals-table"]
+
 # Literal constants: numbers, typed date and time literals, and the two string quotings.
 [[link]]
 constructs = ["node:literal", "spelling:number"]
@@ -667,6 +687,47 @@ forms = ["sf.expressions.bind-variables"]
 constructs = ["node:parameter", "spelling:positional_column"]
 forms = ["sf.query.select.select.selecting-specific-columns"]
 
+[[link]]
+constructs = ["spelling:select_columns"]
+forms = ["sf.query.select.select.selecting-specific-columns"]
+
+[[link]]
+constructs = ["spelling:plain_identifier"]
+forms = ["sf.expressions.identifiers-syntax.unquoted-identifier"]
+
+[[link]]
+constructs = ["spelling:quoted_identifier"]
+forms = ["sf.expressions.identifiers-syntax.double-quoted-identifier"]
+
+[[link]]
+constructs = ["spelling:structured_array"]
+forms = ["sf.expressions.data-types-structured.array"]
+
+[[link]]
+constructs = ["spelling:structured_object"]
+forms = ["sf.expressions.data-types-structured.object"]
+
+[[link]]
+constructs = ["spelling:date_subtraction"]
+forms = ["sf.functions.datediff.syntax"]
+
+[[link]]
+constructs = ["spelling:date_part_from"]
+forms = ["sf.functions.date-part.date-part-from"]
+
+[[link]]
+constructs = ["fn:GROUPING_SETS"]
+forms = ["sf.query.group-by-grouping-sets"]
+
+# Both grammars make OVER optional.
+[[link]]
+constructs = ["fn:MIN", "call:MIN"]
+forms = ["sf.functions.min.min.syntax"]
+
+[[link]]
+constructs = ["fn:MAX", "call:MAX"]
+forms = ["sf.functions.max.max.syntax"]
+
 # Casts to DECFLOAT, IPADDRESS, PERIOD and VECTOR, ROLLUP and CUBE in GROUP BY, the COLLATE operator,
 # NTH_VALUE with its FROM and NULLS clauses, and unary plus.
 [[link]]
@@ -704,6 +765,10 @@ forms = ["sf.functions.nth-value"]
 [[link]]
 constructs = ["node:pos"]
 forms = ["sf.expressions.operators-arithmetic.unary-plus"]
+
+[[no_form]]
+constructs = ["node:subquery"]
+reason = "A subquery alone does not identify a predicate. IN, EXISTS and quantified comparisons carry their own keys."
 
 [[no_form]]
 constructs = ["node:column", "node:alias", "node:null", "node:boolean", "node:paren", "node:annotated"]
@@ -753,6 +818,41 @@ reason = "Only the isolated TRUNCATE cases with before and after row probes esta
 forms = ["sf.dml.update"]
 constructs = ["node:update"]
 reason = "Only the isolated UPDATE cases with before and after row probes establish this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.rename-to"]
+constructs = ["node:alter_table"]
+reason = "The renamed table keeps both rows and accepts a targeted update. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-view.rename-to"]
+constructs = ["node:alter_object"]
+reason = "A renamed view stays live, and the original name is reusable. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table"]
+constructs = ["node:create_table"]
+reason = "The new table accepts a row with the new column name and starts empty. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table-like"]
+constructs = ["node:create_table"]
+reason = "LIKE copies the column names and types but none of the source rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-view.create-view-as"]
+constructs = ["node:create_view"]
+reason = "A view reads the changed value, not a snapshot taken at creation. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-table"]
+constructs = ["node:drop_table"]
+reason = "Dropping a table releases its name for a fresh table without old rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-view"]
+constructs = ["node:drop_view"]
+reason = "Dropping a view releases its name for a table and leaves its base rows intact. Only the cited scripts check this effect."
 
 [[no_form]]
 constructs = ["node:alter_object", "node:create_table", "node:create_view", "node:drop_table", "node:drop_view"]

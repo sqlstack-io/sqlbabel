@@ -202,6 +202,29 @@ pub(super) fn as_variant(node: &Value, site: Site<'_>) -> Result<Option<Emitted>
     Ok(Some(semi_structured(format!("to_json({map})"))))
 }
 
+/// MAP_CONSTRUCT uses the common precision, not the widened storage type.
+fn map_precision(pairs: &[Value], construct: &Construct) -> Result<u8, Refusal> {
+    let mut precision = 0;
+    for value in pairs.iter().skip(1).step_by(2) {
+        let Some(digits) = super::casts::number_literal_text(value) else {
+            return Err(refused(
+                construct,
+                "GET needs literal unsigned integer map values",
+            ));
+        };
+        if !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(refused(construct, "GET needs unsigned integer map values"));
+        }
+        let width = u8::try_from(digits.trim_start_matches('0').len().max(1))
+            .map_err(|_| refused(construct, "map value exceeds NUMBER precision"))?;
+        precision = precision.max(width);
+    }
+    if precision == 0 {
+        return Err(refused(construct, "an empty map"));
+    }
+    Ok(precision)
+}
+
 pub(super) fn read(
     name: &str,
     args: &[Value],
@@ -210,6 +233,21 @@ pub(super) fn read(
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(MAP_RULE);
     match (name, args) {
+        ("GET", [source, lookup]) => {
+            let Some(pairs) = builtin(source, "MAP_CONSTRUCT", site) else {
+                return Err(refused(construct, "expected a constructed map"));
+            };
+            let keys = key(lookup, construct, site)?;
+            let map = map_sql(source, site)?;
+            let precision = map_precision(pairs, construct)?;
+            Ok(Emitted::new(
+                format!("CAST(map_extract_value({map}, {keys}) AS DECIMAL({precision},0))"),
+                SnowflakeType::Number {
+                    precision,
+                    scale: 0,
+                },
+            ))
+        }
         ("MAP_SIZE", [source]) => {
             let map = map_sql(source, site)?;
             Ok(Emitted::new(

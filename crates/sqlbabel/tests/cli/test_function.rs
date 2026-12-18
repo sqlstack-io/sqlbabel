@@ -1,7 +1,27 @@
-use crate::helpers::{function_from_stdin, run_function_macro};
+use crate::helpers::{converted_run_error, function_from_stdin, run_function_macro};
 use crate::test_types::{
     FunctionMacroOutcome, FunctionMacroTestCase, FunctionStdinOutcome, FunctionStdinTestCase,
+    RunErrorTestCase,
 };
+
+#[test]
+fn given_invalid_text_in_a_logical_expression_when_running_then_duckdb_raises() {
+    let test_cases = [RunErrorTestCase {
+        description: "AND accepts text but rejects an invalid boolean at execution",
+        sql: "SELECT quantity > 1 AND 'x' AS result FROM (SELECT 2 AS quantity)",
+        expected_mention: "Expected true or false in a logical expression",
+    }];
+    for test_case in test_cases {
+        let error = converted_run_error(test_case.sql);
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|message| message.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_project_declared_sql_function_when_converting_then_its_macro_runs_in_duckdb() {
@@ -51,9 +71,9 @@ fn given_a_project_declared_sql_function_when_converting_then_its_macro_runs_in_
             },
         },
         FunctionMacroTestCase {
-            description: "a body of another type than declared is refused",
+            description: "a DATE operand in a logical condition is refused",
             returns: "BOOLEAN",
-            body: "price > 1 AND 'x'",
+            body: "price > 1 AND DATE '2025-01-01'",
             call: "",
             flags: &[],
             expected_outcome: FunctionMacroOutcome {
@@ -104,7 +124,7 @@ fn given_a_body_on_standard_input_when_converting_then_refusals_print_as_json_an
         FunctionStdinTestCase {
             description: "a refused body prints a JSON refusal report and an underlined diagnostic",
             name: "DOUBLED",
-            body: "price > 1 AND\n  'x'",
+            body: "price > 1 AND\n  DATE '2025-01-01'",
             expected_outcome: FunctionStdinOutcome {
                 exit_code: Some(1),
                 converted: Some(false),

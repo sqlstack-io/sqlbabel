@@ -17,6 +17,12 @@ fn given_texts_when_splitting_to_rows_then_every_part_is_numbered_from_one() {
             expected_rows: &[(1, "")],
         },
         SplitRowsTestCase {
+            description: "an empty delimiter leaves the entire value at index one",
+            text: Some("a,b"),
+            delimiter: "",
+            expected_rows: &[(1, "a,b")],
+        },
+        SplitRowsTestCase {
             description: "NULL text gives no rows",
             text: None,
             delimiter: ",",

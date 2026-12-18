@@ -1,5 +1,6 @@
 //! ABS, SIGN, ROUND, CEIL, FLOOR, TRUNC and the bitwise functions of NUMBER and FLOAT values.
 
+use crate::snowflake::conversion::constants::{VECTOR_CAST, VECTOR_INTEGER};
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::floats::main::exponential::exponential;
@@ -20,22 +21,161 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, number_literal_text};
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
-use crate::snowflake::conversion::_helpers::expressions::temporal_functions::date_trunc;
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
+    builtin, date_trunc,
+};
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    field, identifier_name, node_kind, payload_object, require_understood,
+    field, function_construct, identifier_name, integer_literal, node_kind, payload_object,
+    require_understood,
 };
 
 use crate::snowflake::conversion::constants::{
     BITMAP_WIDTH, BITOR_NAME, BITSHIFTLEFT_NAME, BITWISE, BOOL_SCALAR, BUCKET_RULE,
     FACTORIAL_PRECISION, FACTORIAL_RULE, FLOAT_MATH, HALF_AWAY_FROM_ZERO, HALF_TO_EVEN, LN_NAME,
-    LOGARITHM, NULL_BUCKET_PRECISION, NUMERIC_FUNCTION, PAD_LEFT, POSITION_PRECISION, POWER_RULE,
-    ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING, SIGN_RULE, SQRT_NAME,
-    VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
+    LOGARITHM, NULL_BUCKET_PRECISION, NUMBER_TEXT_FORMAT, NUMERIC_FUNCTION, PAD_LEFT,
+    POSITION_PRECISION, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING, SIGN_RULE,
+    SQRT_NAME, VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
 };
-use sqlbabel_policy::policy::constants::{CBRT_ROUNDING, NUMERIC_RANGE};
+use sqlbabel_policy::policy::constants::CBRT_ROUNDING;
+
+fn vector_input(
+    node: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<(String, &'static str, u64), Refusal> {
+    let invalid = || {
+        outside_conditions(
+            construct.clone(),
+            "expected matching VECTOR casts from arrays".to_owned(),
+        )
+    };
+    let Some(("cast", payload)) = node_kind(node) else {
+        return Err(invalid());
+    };
+    let payload = payload_object(payload, construct)?;
+    require_understood(payload, &["this", "to"], construct)?;
+    let target = field(payload, "to", construct)?;
+    let Some(dimension @ 1..=VECTOR_DIMENSION_LIMIT) =
+        target.get("dimension").and_then(Value::as_u64)
+    else {
+        return Err(invalid());
+    };
+    if !matches!(
+        target.get("data_type").and_then(Value::as_str),
+        Some("vector")
+    ) {
+        return Err(invalid());
+    }
+    let (width, guard) = match target
+        .pointer("/element_type/data_type")
+        .and_then(Value::as_str)
+    {
+        Some("int") => (
+            "INTEGER",
+            "json_type(x) IN ('BIGINT','UBIGINT') AND try_cast(x AS INTEGER) IS NOT NULL",
+        ),
+        Some("float") => (
+            "FLOAT",
+            "json_type(x) IN ('BIGINT','UBIGINT','DOUBLE') AND isfinite(try_cast(x AS FLOAT))",
+        ),
+        _ => return Err(invalid()),
+    };
+    let operand = convert_expression(field(payload, "this", construct)?, site)?;
+    if operand.data_type != SnowflakeType::SemiStructured || operand.is_variant_held() {
+        return Err(invalid());
+    }
+    let length = if construct.family
+        == sqlbabel_diagnostics::classification::models::ConstructFamily::Node
+    {
+        let mismatch = raised(&tagged_message(
+            sqlbabel_diagnostics::failures::constants::STRUCTURED_MISMATCH,
+            "VECTOR dimension mismatch",
+        ));
+        format!(
+            "WHEN json_type(a) = 'ARRAY' AND json_array_length(a) <> {dimension} THEN {mismatch} "
+        )
+    } else {
+        String::new()
+    };
+    let error = raised("VECTOR requires the declared number of finite numeric elements in range");
+    let sql = format!(
+        "list_transform([{}], lambda a: CASE WHEN a IS NULL THEN NULL \
+        {length}WHEN json_type(a) = 'ARRAY' AND json_array_length(a) = {dimension} \
+        AND list_count(list_filter(CAST(a AS JSON[]), lambda x: {guard})) = {dimension} \
+        THEN CAST(CAST(a AS {width}[]) AS DOUBLE[]) ELSE {error} END)[1]",
+        operand.sql
+    );
+    Ok((sql, width, dimension))
+}
+
+/// Only an ARRAY cast or a null test can consume these vectors.
+pub(crate) fn vector_array(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    use sqlbabel_blocks::held::constants::HELD_DOUBLE_FORMAT;
+    use sqlbabel_diagnostics::failures::constants::VECTOR_TOO_LONG;
+
+    let (name, input, size) = if let Some([input, size]) = builtin(node, "VECTOR_TRUNCATE", site) {
+        ("VECTOR_TRUNCATE", input, Some(size))
+    } else if let Some([input]) = builtin(node, "VECTOR_NORMALIZE", site) {
+        ("VECTOR_NORMALIZE", input, None)
+    } else if node.pointer("/cast/to/data_type").and_then(Value::as_str) == Some("vector") {
+        (VECTOR_CAST, node, None)
+    } else {
+        return Ok(None);
+    };
+    let _rule = site.context.log.rule(VECTOR_METRIC);
+    let construct = if name == VECTOR_CAST {
+        super::super::support::tree::node_construct("cast")
+    } else {
+        function_construct(name)
+    };
+    let (vector, width, dimension) = vector_input(input, &construct, site)?;
+    let values = if name == VECTOR_CAST {
+        if width == VECTOR_INTEGER {
+            return Ok(Some(Emitted::new(
+                format!("to_json(CAST({vector} AS INTEGER[]))"),
+                SnowflakeType::SemiStructured,
+            )));
+        }
+        "v".to_owned()
+    } else if let Some(size) = size {
+        let n = integer_literal(size).filter(|n| *n > 0).ok_or_else(|| {
+            outside_conditions(
+                construct.clone(),
+                "expected a positive dimension".to_owned(),
+            )
+        })?;
+        if n > dimension {
+            return Ok(Some(Emitted::new(
+                raised(&tagged_message(
+                    VECTOR_TOO_LONG,
+                    "VECTOR_TRUNCATE exceeds input dimension",
+                )),
+                SnowflakeType::SemiStructured,
+            )));
+        } else if width == VECTOR_INTEGER {
+            return Err(outside_conditions(
+                construct,
+                "VECTOR_TRUNCATE requires FLOAT elements here".to_owned(),
+            ));
+        } else {
+            format!("v[:{n}]")
+        }
+    } else {
+        let zero = raised("VECTOR_NORMALIZE requires a nonzero norm");
+        format!(
+            "list_transform([sqrt(list_inner_product(v, v))], lambda norm: CASE WHEN norm = 0 THEN {zero} ELSE list_transform(v, lambda x: CAST(x / norm AS FLOAT)) END)[1]"
+        )
+    };
+    Ok(Some(Emitted::new(
+        format!(
+            "list_transform([{vector}], lambda v: CASE WHEN v IS NULL THEN NULL ELSE CAST('[' || array_to_string(list_transform({values}, lambda x: printf('{HELD_DOUBLE_FORMAT}', x)), ',') || ']' AS JSON) END)[1]"
+        ),
+        SnowflakeType::SemiStructured,
+    )))
+}
 
 /// Narrow to the source element width before accumulating the metric in DOUBLE.
 pub(crate) fn vector_metric(
@@ -45,63 +185,13 @@ pub(crate) fn vector_metric(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(VECTOR_METRIC);
-    let invalid = || {
-        outside_conditions(
+    let (a, width, dimension) = vector_input(left, construct, site)?;
+    let (b, other, size) = vector_input(right, construct, site)?;
+    if width != other || dimension != size {
+        return Err(outside_conditions(
             construct.clone(),
             "expected matching VECTOR casts from arrays".to_owned(),
-        )
-    };
-    let vector = |node: &Value| {
-        let Some(("cast", payload)) = node_kind(node) else {
-            return Err(invalid());
-        };
-        let payload = payload_object(payload, construct)?;
-        require_understood(payload, &["this", "to"], construct)?;
-        let target = field(payload, "to", construct)?;
-        let Some(dimension @ 1..=VECTOR_DIMENSION_LIMIT) =
-            target.get("dimension").and_then(Value::as_u64)
-        else {
-            return Err(invalid());
-        };
-        if !matches!(
-            target.get("data_type").and_then(Value::as_str),
-            Some("vector")
-        ) {
-            return Err(invalid());
-        }
-        let (width, guard) = match target
-            .pointer("/element_type/data_type")
-            .and_then(Value::as_str)
-        {
-            Some("int") => (
-                "INTEGER",
-                "json_type(x) IN ('BIGINT','UBIGINT') AND try_cast(x AS INTEGER) IS NOT NULL",
-            ),
-            Some("float") => (
-                "FLOAT",
-                "json_type(x) IN ('BIGINT','UBIGINT','DOUBLE') AND isfinite(try_cast(x AS FLOAT))",
-            ),
-            _ => return Err(invalid()),
-        };
-        let operand = convert_expression(field(payload, "this", construct)?, site)?;
-        if operand.data_type != SnowflakeType::SemiStructured || operand.is_variant_held() {
-            return Err(invalid());
-        }
-        let error =
-            raised("VECTOR requires the declared number of finite numeric elements in range");
-        let sql = format!(
-            "list_transform([{}], lambda a: CASE WHEN a IS NULL THEN NULL \
-            WHEN json_type(a) = 'ARRAY' AND json_array_length(a) = {dimension} \
-            AND list_count(list_filter(CAST(a AS JSON[]), lambda x: {guard})) = {dimension} \
-            THEN CAST(CAST(a AS {width}[]) AS DOUBLE[]) ELSE {error} END)[1]",
-            operand.sql
-        );
-        Ok((sql, width, dimension))
-    };
-    let (a, width, dimension) = vector(left)?;
-    let (b, other, size) = vector(right)?;
-    if width != other || dimension != size {
-        return Err(invalid());
+        ));
     }
     let sql = match name {
         "VECTOR_INNER_PRODUCT" => format!("list_inner_product({a}, {b})"),
@@ -170,10 +260,7 @@ pub(crate) fn logarithm(
     let sql = match name {
         LN_NAME => natural_logarithm(&operand.sql, site.context.log),
         SQRT_NAME => square_root(&operand.sql, site.context.log),
-        _ => {
-            diverge(site.context, NUMERIC_RANGE, construct)?;
-            exponential(&operand.sql, site.context.log)
-        }
+        _ => exponential(&operand.sql, site.context.log),
     };
     Ok(Emitted::new(sql, SnowflakeType::Float))
 }
@@ -670,7 +757,7 @@ pub(crate) fn bitwise(
 }
 
 /// Normalize ROUND's named arguments without treating names as positional hints.
-fn named_round(arguments: &[Value]) -> Option<Vec<&Value>> {
+pub(crate) fn named_round(arguments: &[Value]) -> Option<Vec<&Value>> {
     let mut expr = None;
     let mut scale = None;
     let mut mode = None;
@@ -752,21 +839,47 @@ pub(crate) fn rounding(
         ("TRUNC" | "TRUNCATE", [value, unit]) if text_literal(unit, site)? => {
             return date_trunc(unit, value, construct, site);
         }
-        (_, [value, places]) if matches!(node_kind(places), Some(("column", _))) => {
+        (_, [value, places])
+            if places.get("column").is_some()
+                || super::structured::plain_cast(places)
+                    .is_some_and(|(source, _)| number_literal_text(source).is_some())
+                || number_literal_text(places).is_some_and(|n| n.contains('.')) =>
+        {
             let operand = convert_expression(value, site)?;
-            let places = convert_expression(places, site)?;
-            let (SnowflakeType::Number { scale, .. }, SnowflakeType::Number { scale: 0, .. }) =
-                (operand.data_type, places.data_type)
+            let digits = convert_expression(places, site)?;
+            let (
+                SnowflakeType::Number { precision, scale },
+                SnowflakeType::Number {
+                    scale: places_scale,
+                    ..
+                },
+            ) = (operand.data_type, digits.data_type)
             else {
                 return Err(refuse(format!(
                     "{name} with a computed scale requires a NUMBER and a whole scale"
                 )));
             };
-            let result = SnowflakeType::Number {
-                precision: MAX_PRECISION,
-                scale,
+            let (precision, places) = if places.get("column").is_some() {
+                if places_scale != 0 {
+                    return Err(refuse(format!("{name} requires a whole scale column")));
+                }
+                (MAX_PRECISION, digits.sql)
+            } else {
+                const LITERAL_PRECISION: u8 = 18;
+                let width = if number_literal_text(value).is_some() && precision < LITERAL_PRECISION
+                {
+                    LITERAL_PRECISION
+                } else if precision == MAX_PRECISION && scale == 0 {
+                    MAX_PRECISION
+                } else {
+                    return Err(refuse(format!(
+                        "{name} with an unproven computed result width"
+                    )));
+                };
+                (width, format!("CAST({} AS DECIMAL(38,0))", digits.sql))
             };
-            let sql = scaled_number(name, &operand.sql, scale, &places.sql);
+            let result = SnowflakeType::Number { precision, scale };
+            let sql = scaled_number(name, &operand.sql, scale, &places);
             return Ok(Emitted::new(
                 cast(&sql, result, site.context.log).map_err(refuse)?,
                 result,
@@ -910,4 +1023,106 @@ fn literal_places(node: &Value) -> Option<i32> {
         Ok(places) if places.unsigned_abs() <= u32::from(MAX_PRECISION) => Some(places),
         Ok(_) | Err(_) => None,
     }
+}
+
+/// Fixed-point FM pictures keep the input sign even when the magnitude rounds to zero or overflows.
+pub(super) fn number_text(
+    operand: &Emitted,
+    written: &str,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(NUMBER_TEXT_FORMAT);
+    let refuse = |reason: String| outside_conditions(construct.clone(), reason);
+    if matches!(written, "9,999.99")
+        && matches!(operand.data_type, SnowflakeType::Number { scale: 3, .. })
+    {
+        let guard = raised("Unproven grouped number format outside four whole digits");
+        let sql = format!(
+            "list_transform([round({}, 2)], lambda n: CASE WHEN n IS NULL THEN NULL WHEN abs(n) BETWEEN 1 AND 9999.99 THEN printf('%,9.2f', n::DOUBLE) ELSE {guard} END)[1]",
+            operand.sql
+        );
+        return Ok(Emitted::new(sql, SnowflakeType::Varchar));
+    }
+    let (whole, fraction) = fixed_number_format(written).ok_or_else(|| {
+        refuse(format!(
+            "the number format '{written}', which no recording shows"
+        ))
+    })?;
+    if fraction >= MAX_PRECISION {
+        return Err(refuse(format!(
+            "the number format '{written}', whose {fraction} fraction digits DuckDB writes without the leading zero; there is no wider DECIMAL"
+        )));
+    }
+    let sql = &operand.sql;
+    let SnowflakeType::Number { precision, scale } = operand.data_type else {
+        if !matches!(
+            written.to_ascii_uppercase().as_str(),
+            "FM9990.0" | "FM990.00" | "FM9999990.0" | "FM9999990.0000"
+        ) {
+            return Err(refuse(format!("the unrecorded FLOAT format '{written}'")));
+        }
+        return Ok(fixed_picture(sql, whole, fraction, true));
+    };
+    let carry = u8::from(scale > fraction);
+    let needed = (precision - scale).saturating_add(carry);
+    if needed > whole {
+        if whole <= MAX_PRECISION - fraction {
+            return Ok(fixed_picture(sql, whole, fraction, false));
+        }
+        return Err(refuse(format!(
+            "the number format '{written}' for NUMBER({precision},{scale}), whose values may need more than {whole} whole digits"
+        )));
+    }
+    let wide = scale.max(fraction);
+    Ok(Emitted::new(
+        format!(
+            "list_transform([CAST({sql} AS DECIMAL(38,{wide}))], lambda number_value: \
+             CASE WHEN number_value IS NULL THEN NULL \
+             ELSE (CASE WHEN number_value < 0 THEN '-' ELSE '' END) || \
+             CAST(CAST(abs(round(number_value, {fraction})) AS DECIMAL(38,{fraction})) AS VARCHAR) END)[1]"
+        ),
+        SnowflakeType::Varchar,
+    ))
+}
+
+/// Snowflake rounds FLOAT's 16-significant-digit spelling, not its binary approximation.
+fn fixed_picture(sql: &str, whole: u8, fraction: u8, float: bool) -> Emitted {
+    let (negative, magnitude) = match float {
+        true => ("signbit(n) AND NOT isnan(n)", "printf('%.16g', abs(n))"),
+        false => ("n < 0", "abs(n)"),
+    };
+    let width = whole + fraction;
+    let overflow = format!(
+        "{}.{}",
+        "#".repeat(whole.into()),
+        "#".repeat(fraction.into())
+    );
+    Emitted::new(
+        format!(
+            "list_transform([{sql}], lambda n: CASE WHEN n IS NULL THEN NULL ELSE \
+             (CASE WHEN {negative} THEN '-' ELSE '' END) || \
+             coalesce(CAST(TRY_CAST({magnitude} AS DECIMAL({width},{fraction})) AS VARCHAR), '{overflow}') END)[1]"
+        ),
+        SnowflakeType::Varchar,
+    )
+}
+
+/// The whole digits and fraction digits of a format `FM`, nines, one zero, a point and zeros.
+fn fixed_number_format(written: &str) -> Option<(u8, u8)> {
+    let upper = written.to_ascii_uppercase();
+    let body = upper.strip_prefix("FM")?;
+    let (whole, fraction) = body.split_once('.')?;
+    let nines = whole.strip_suffix('0')?;
+    if !nines.bytes().all(|byte| byte == b'9')
+        || fraction.is_empty()
+        || !fraction.bytes().all(|byte| byte == b'0')
+    {
+        return None;
+    }
+    let (Ok(whole), Ok(fraction)) = (u8::try_from(whole.len()), u8::try_from(fraction.len()))
+    else {
+        return None;
+    };
+    Some((whole, fraction))
 }

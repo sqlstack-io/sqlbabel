@@ -10,7 +10,6 @@ pub(crate) const AS_TIMESTAMP_TZ: &str = "AS_TIMESTAMP_TZ";
 pub(crate) const CLOCK_NANOS_FORMAT: &str = "HH24:MI:SS.FF9";
 /// Recorded local timestamp with an explicit offset.
 pub(crate) const CLOCK_OFFSET_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM";
-
 /// HASH.
 pub const HASH_RULE: &str = "rule.hash";
 /// The digits of HASH's result, NUMBER(19,0), a signed 64-bit integer.
@@ -41,6 +40,8 @@ pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
     DIGEST_ESTIMATE,
     TOP_K_ESTIMATE,
     ANY_VALUE_NAME,
+    "ARRAY_UNIQUE_AGG",
+    "ARRAY_UNION_AGG",
     "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
@@ -99,12 +100,15 @@ pub const SUBQUERY_READS_LAMBDA: &str = "a subquery that reads a lambda's parame
 pub const VOLATILE_SUBQUERY_IN_LAMBDA: &str = "a subquery calling a function whose result can \
     change between calls, inside a lambda DuckDB cannot bind it in; computing it once outside \
     could change how often it runs compared with Snowflake";
-/// The window aggregate that converts with DISTINCT, over whole partitions.
-pub const DISTINCT_WINDOW_AGGREGATE: &str = "count";
 /// The named aggregates that convert over a window.
 pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
     DIGEST,
     TOP_K,
+    ANY_VALUE_NAME,
+    "ARRAY_UNIQUE_AGG",
+    "ARRAY_UNION_AGG",
+    "OBJECT_AGG",
+    "MODE",
     "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
@@ -119,6 +123,11 @@ pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
 pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
     DIGEST,
     TOP_K,
+    ANY_VALUE_NAME,
+    "ARRAY_UNIQUE_AGG",
+    "ARRAY_UNION_AGG",
+    "OBJECT_AGG",
+    "MODE",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
     "BOOLXOR_AGG",
@@ -130,7 +139,6 @@ pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
 ];
 /// Fractional digits in Snowflake VARIANT timestamp text.
 pub const MILLISECOND_DIGITS: u8 = 3;
-
 /// Fractional digits DuckDB's TIMESTAMP and TIMESTAMPTZ hold.
 pub const MICROSECOND_DIGITS: u8 = 6;
 /// The first date every DuckDB nanosecond timestamp on it can hold (DuckDB's range starts 1677-09-21).
@@ -274,7 +282,18 @@ pub(crate) const BASE64_DECODER: &str = "TRY_BASE64_DECODE_BINARY";
 pub const TO_BOOLEAN_RULE: &str = "rule.to_boolean";
 /// MOD and % of NUMBERs.
 pub const DECIMAL_MODULO: &str = "rule.decimal_modulo";
-/// CURRENT_DATE, CURRENT_TIMESTAMP and SYSDATE.
+/// Statement clock functions, including UTC SYSDATE.
+pub const STATEMENT_CLOCKS: &[&str] = &[
+    "fn:CURRENT_DATE",
+    "fn:CURRENT_TIMESTAMP",
+    "fn:CURRENT_TIME",
+    "fn:LOCALTIME",
+    "fn:LOCALTIMESTAMP",
+    "fn:GETDATE",
+    "fn:SYSTIMESTAMP",
+    "fn:SYSDATE",
+];
+/// Statement clock conversion.
 pub const CURRENT_TIME_RULE: &str = "rule.current_time";
 /// Casting text to TIME.
 pub const CAST_TEXT_TIME: &str = "rule.cast_text_time";
@@ -305,12 +324,15 @@ pub const GROUP_BY_ALL_REFUSED_KINDS: &[&str] = &["window_function", "subquery",
 /// The node kind of a star.
 pub const STAR_KIND: &str = "star";
 /// Why an interval is refused.
-pub const INTERVAL_REFUSAL: &str =
-    "an INTERVAL other than a literal of one whole number of days, hours, minutes or seconds";
+pub const INTERVAL_REFUSAL: &str = "an INTERVAL other than a literal of one whole number of months, days, hours, minutes or seconds";
 /// The fields an interval literal the conversion reads may set.
 pub const INTERVAL_FIELDS: &[&str] = &["this", "unit"];
 /// The parser's kind of an interval unit written as one word, such as `DAY`.
 pub const INTERVAL_SIMPLE_UNIT: &str = "simple";
+/// The parser's kind of a range of interval fields, such as `DAY TO SECOND`.
+pub const INTERVAL_SPAN: &str = "span";
+/// The first month count requiring another year in a normalized interval.
+pub const MONTHS_PER_YEAR: u32 = 12;
 /// The most digits an interval literal's amount may have, so it fits a BIGINT unit count.
 pub const INTERVAL_MAX_DIGITS: usize = 9;
 /// The precision of a naive timestamp plus or minus an interval, whatever the timestamp's own.
@@ -319,13 +341,14 @@ pub const INTERVAL_TIMESTAMP_PRECISION: u8 = 9;
 pub const INTERVAL_KIND: &str = "interval";
 /// Interval units as written, singular and plural in upper case, and the DATEADD unit each is.
 pub const INTERVAL_UNITS: &[(&[&str], &str)] = &[
+    (&["MONTH", "MONTHS"], "MONTH"),
     (&["DAY", "DAYS"], "DAY"),
     (&["HOUR", "HOURS"], "HOUR"),
     (&["MINUTE", "MINUTES"], "MINUTE"),
     (&["SECOND", "SECONDS"], "SECOND"),
 ];
 /// The interval units added to a DATE that keep it a DATE.
-pub const INTERVAL_DATE_UNITS: &[&str] = &["DAY"];
+pub const INTERVAL_DATE_UNITS: &[&str] = &["DAY", "MONTH"];
 /// TO_TIME and TIME of a naive timestamp.
 pub const TIMESTAMP_TIME_RULE: &str = "rule.timestamp_time";
 /// TO_TIME and TRY_TO_TIME of text.
@@ -504,8 +527,31 @@ pub const TRY_PARSE_JSON_NAME: &str = "TRY_PARSE_JSON";
 pub const VARIANT_NAME: &str = "VARIANT";
 /// PARSE_JSON and TRY_PARSE_JSON.
 pub const PARSE_JSON_RULE: &str = "rule.parse_json";
+/// GET_PATH with a text path.
+pub const GET_PATH_NAME: &str = "GET_PATH";
 /// Paths into a VARIANT: `v:a.b[0]`, `v[0]`, GET, GET_PATH and GET_IGNORE_CASE.
 pub const VARIANT_PATH: &str = "rule.variant_path";
+/// Literal and computed reads from a VARIANT.
+pub const VARIANT_PATH_SPEC: crate::snowflake::conversion::models::RuleSpec =
+    crate::snowflake::conversion::models::RuleSpec {
+        id: VARIANT_PATH,
+        constructs: &[
+            "node:j_s_o_n_extract",
+            "node:subscript",
+            "fn:GET",
+            "fn:GET_PATH",
+            "fn:JSON_EXTRACT_PATH_TEXT",
+            "fn:GET_IGNORE_CASE",
+        ],
+        conditions: "JSON_EXTRACT_PATH_TEXT parses a JSON document, follows a computed path and returns the selected value as text. GET accepts literal keys including empty and escaped keys. A literal integer index outside 0 through 2147483647 raises 1852. A nonnegative integer literal passed as the entire GET_PATH path raises 100073. A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. Computed GET_PATH accepts plain names, double-quoted bracket keys of ASCII letters, digits, spaces or underscores, and nonnegative indexes of up to nine digits without leading zeros. GET_IGNORE_CASE reads an unsigned integer literal as a decimal object key and preserves FLOAT fields. It prefers the exact key, else the one ASCII-case match. Unsupported computed paths, ambiguous matches and non-ASCII lookups raise under json_fidelity.",
+        failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
+            kind: sqlbabel_diagnostics::failures::models::ErrorKind::InvalidArgument,
+            snowflake: &[
+                sqlbabel_diagnostics::failures::constants::INVALID_FIELD_PATH,
+                sqlbabel_diagnostics::failures::constants::INVALID_EXTRACTION_PATH,
+            ],
+        }],
+    };
 /// TYPEOF of a VARIANT.
 pub const VARIANT_TYPE_NAME: &str = "rule.variant_typeof";
 /// ROUND's rounding mode to the nearest even digit.
@@ -532,6 +578,8 @@ pub const VARIANT_CAST: &str = "rule.variant_cast";
 pub const STRUCTURED_READ: &str = "rule.structured_read";
 /// Structured cast and read sites.
 pub(crate) const STRUCTURED_CONSTRUCTS: &[&str] = &[
+    "fn:ARRAY_CONSTRUCT_STRUCTURED",
+    "fn:OBJECT_CONSTRUCT_KEEP_NULL_STRUCTURED",
     "node:cast",
     "node:subscript",
     "node:j_s_o_n_extract",
@@ -568,6 +616,19 @@ pub const OBJECT_CONSTANT_KIND: &str = "map_func";
 pub const ARRAY_LITERAL_KIND: &str = "array_func";
 /// A call to a scalar project function.
 pub const PROJECT_FUNCTION_CALL: &str = "rule.project_function_call";
+/// Pure message construction and placeholder removal, without delivery.
+pub const NOTIFICATION: &str = "rule.notification";
+pub const NOTIFICATION_SPEC: crate::snowflake::conversion::models::RuleSpec =
+    crate::snowflake::conversion::models::RuleSpec {
+        id: NOTIFICATION,
+        constructs: &[
+            "fn:SNOWFLAKE.NOTIFICATION.TEXT_PLAIN",
+            "fn:SNOWFLAKE.NOTIFICATION.TEXT_HTML",
+            "fn:SNOWFLAKE.NOTIFICATION.SANITIZE_WEBHOOK_CONTENT",
+        ],
+        conditions: "Read a literal notification as JSON, or check the envelope for NULL. SANITIZE_WEBHOOK_CONTENT redacts the recorded webhook secret placeholder and raises for unknown webhook placeholders.",
+        failures: &[],
+    };
 /// Python runtime XML functions, returning text in DuckDB.
 pub const XML_RULE: &str = "rule.xml";
 /// XML parsing is the only XML operation that raises for malformed documents.
@@ -623,6 +684,19 @@ pub const ARRAY_CONSTRUCT_COMPACT_RULE: &str = "rule.array_construct_compact";
 pub const ARRAY_TO_STRING_RULE: &str = "rule.array_to_string";
 /// SPLIT.
 pub const SPLIT_RULE: &str = "rule.split";
+/// PARSE_IP with a literal address family mode.
+pub const PARSE_IP_RULE: &str = "rule.parse_ip";
+/// Address parsing and its distinct source error.
+pub const PARSE_IP_SPEC: crate::snowflake::conversion::models::RuleSpec =
+    crate::snowflake::conversion::models::RuleSpec {
+        id: PARSE_IP_RULE,
+        constructs: &["fn:PARSE_IP"],
+        conditions: "PARSE_IP of dotted IPv4 with an optional prefix, network-aligned IPv4 CIDR or canonical hexadecimal IPv6 without a prefix. Strict mode raises for invalid octets, permissive 1 returns an error object, and NULL mode returns NULL. Other spellings may raise json_fidelity.",
+        failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
+            kind: sqlbabel_diagnostics::failures::models::ErrorKind::InvalidArgument,
+            snowflake: &[sqlbabel_diagnostics::failures::constants::IP_PARSE_ERROR],
+        }],
+    };
 /// PARSE_URL in permissive mode.
 pub const PARSE_URL_RULE: &str = "rule.parse_url";
 /// ARRAY_EXCEPT.
@@ -677,7 +751,6 @@ pub const OBJECT_INSERT_RULE: &str = "rule.object_insert";
 pub const OBJECT_CONSTRUCT_RULE: &str = "rule.object_construct";
 /// The two-argument form reads an instant rather than its local fields.
 pub(crate) const CONVERT_TIMEZONE: &str = "CONVERT_TIMEZONE";
-
 /// The zone from which CONVERT_TIMEZONE's three-argument form is covered.
 pub const UTC_ZONE: &str = "UTC";
 /// The recorded zone names always at offset zero, which read no region's rules.
@@ -750,7 +823,6 @@ pub const CAST_TEMPORAL: &str = "rule.cast_temporal";
 pub const CAST_TEXT_TIMESTAMP: &str = "rule.cast_text_timestamp";
 /// Casts of TIMESTAMP_TZ values known to be at +00:00 to TIMESTAMP_NTZ or DATE.
 pub const CAST_UTC_ZONED: &str = "rule.cast_utc_zoned";
-
 /// SUM of FLOAT.
 pub const SUM_FLOAT: &str = "rule.sum_float";
 /// Accept the target's order for unspecified or tied array elements.
@@ -761,7 +833,6 @@ pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
 pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
 /// Accept losing timestamp digits beyond milliseconds in a VARIANT.
 pub const VARIANT_TIMESTAMP_MILLIS: &str = "variant_timestamp_millis";
-
 /// SELECT with its FROM, WHERE and projection.
 pub const SELECT: &str = "rule.select";
 /// SELECT DISTINCT.
@@ -856,6 +927,18 @@ pub const COALESCE: &str = "rule.coalesce";
 pub const IFF: &str = "rule.iff";
 /// VARIANCE, VAR_POP and STDDEV of a NUMBER, exact and rounded half up to the recorded scale.
 pub const VARIANCE_RULE: &str = "rule.variance";
+/// The constructs whose DATE beside TIMESTAMP_NTZ comparisons are recorded.
+pub(crate) const COMPARISON_CONSTRUCTS: &[&str] = &[
+    "node:eq",
+    "node:neq",
+    "node:lt",
+    "node:lte",
+    "node:gt",
+    "node:gte",
+    "node:between",
+];
+/// Corrected third and fourth central moments on bounded half units.
+pub const HIGHER_MOMENT: &str = "rule.higher_moment";
 /// VARIANCE, VAR_POP and STDDEV of a FLOAT or text, with exact sums.
 pub const VARIANCE_FLOAT_RULE: &str = "rule.variance_float";
 /// COVAR_SAMP and COVAR_POP of NUMBER or FLOAT pairs, with exact sums.
@@ -934,7 +1017,6 @@ pub const WINDOW_OFFSET: &str = "rule.window_offset";
 pub const WINDOW_FIRST_LAST: &str = "rule.window_first_last";
 /// COUNT, SUM, MIN and MAX over a window.
 pub const WINDOW_AGGREGATE: &str = "rule.window_aggregate";
-
 /// The AVG spelling, which may rely on `numeric_range`.
 pub const AVG_NAME: &str = "AVG";
 /// The node kind of a plain call.
@@ -961,7 +1043,6 @@ pub const AGGREGATE_NODE_KINDS: &[&str] = &[
     "within_group",
     AGGREGATE_CALL_KIND,
 ];
-
 /// Every call spelling a rule converts; each is exercised by recorded cases.
 pub const CALL_SPELLINGS: &[SpellingRule] = &[
     SpellingRule {
@@ -1216,7 +1297,6 @@ pub const RLIKE_PAIR: &str = "rlike_to_regexp_like";
 pub const SUBSCRIPT_PAIR: &str = "subscript_to_get";
 /// POSITION spelled as CHARINDEX.
 pub const POSITION_PAIR: &str = "position_to_charindex";
-
 /// The pair behind converting `DATE '...'`, `TIMESTAMP '...'` and `TIME '...'` as casts of their text.
 pub const TYPED_LITERAL_PAIR: &str = "typed_literal_to_cast";
 /// The parser's literal types for typed literals, each also the type its text is cast to.
@@ -1580,17 +1660,40 @@ pub const LOGARITHM: &str = "rule.logarithm";
 pub const FLOAT_MATH: &str = "rule.float_math";
 /// Scalar metrics over explicitly cast vectors.
 pub const VECTOR_METRIC: &str = "rule.vector_metric";
-/// Read H3 cell bits without resolving locations or neighbours.
+/// Read H3 indexes directly and use signed native H3 for bounded spatial operations.
 pub const H3_INDEX: &str = "rule.h3_index";
 pub(crate) const H3_CONSTRUCTS: &[&str] = &[
-    "fn:H3_IS_VALID_CELL",
-    "fn:H3_IS_PENTAGON",
-    "fn:H3_GET_RESOLUTION",
-    "fn:H3_INT_TO_STRING",
-    "fn:H3_STRING_TO_INT",
-    "fn:H3_CELL_TO_PARENT",
+    "fn:H3_CELL_TO_BOUNDARY",
     "fn:H3_CELL_TO_CHILDREN",
     "fn:H3_CELL_TO_CHILDREN_STRING",
+    "fn:H3_CELL_TO_PARENT",
+    "fn:H3_CELL_TO_POINT",
+    "fn:H3_COMPACT_CELLS",
+    "fn:H3_COMPACT_CELLS_STRINGS",
+    "fn:H3_COVERAGE",
+    "fn:H3_COVERAGE_STRINGS",
+    "fn:H3_GET_RESOLUTION",
+    "fn:H3_GRID_DISK",
+    "fn:H3_GRID_DISTANCE",
+    "fn:H3_GRID_PATH",
+    "fn:H3_INT_TO_STRING",
+    "fn:H3_IS_PENTAGON",
+    "fn:H3_IS_VALID_CELL",
+    "fn:H3_LATLNG_TO_CELL",
+    "fn:H3_LATLNG_TO_CELL_STRING",
+    "fn:H3_POINT_TO_CELL",
+    "fn:H3_POINT_TO_CELL_STRING",
+    "fn:H3_POLYGON_TO_CELLS",
+    "fn:H3_POLYGON_TO_CELLS_STRINGS",
+    "fn:H3_STRING_TO_INT",
+    "fn:H3_TRY_COVERAGE",
+    "fn:H3_TRY_COVERAGE_STRINGS",
+    "fn:H3_TRY_GRID_DISTANCE",
+    "fn:H3_TRY_GRID_PATH",
+    "fn:H3_TRY_POLYGON_TO_CELLS",
+    "fn:H3_TRY_POLYGON_TO_CELLS_STRINGS",
+    "fn:H3_UNCOMPACT_CELLS",
+    "fn:H3_UNCOMPACT_CELLS_STRINGS",
 ];
 /// Scalar readers of constructed geometries and geographies.
 pub const GEOMETRY_READER: &str = "rule.geometry_reader";
@@ -1613,6 +1716,8 @@ pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
     "fn:ST_POINTN",
     "fn:ST_ASWKT",
     "fn:ST_ASGEOJSON",
+    "fn:ST_GEOHASH",
+    "fn:ST_GEOGFROMGEOHASH",
     "fn:ST_GEOGPOINTFROMGEOHASH",
     "fn:ST_GEOMPOINTFROMGEOHASH",
     "fn:ST_GEOMFROMGEOHASH",
@@ -1623,6 +1728,8 @@ pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
     "fn:ST_ENVELOPE",
     "fn:ST_TRANSFORM",
     "fn:ST_UNION",
+    "fn:ST_UNION_AGG",
+    "fn:ST_INTERSECTION_AGG",
     "fn:ST_DIFFERENCE",
     "fn:ST_SYMDIFFERENCE",
     "fn:ST_INTERSECTION",
@@ -1652,6 +1759,7 @@ pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
     "fn:ST_DISJOINT",
     "fn:ST_INTERSECTS",
     "fn:ST_DISTANCE",
+    "fn:ST_HAUSDORFFDISTANCE",
     "fn:ST_DWITHIN",
     "fn:ST_AZIMUTH",
     "fn:ST_SRID",
@@ -1696,12 +1804,23 @@ pub(crate) const AS_VARIANT_CONSTRUCTS: &[&str] = &[
     "fn:AS_DATE",
     "fn:AS_TIME",
     "fn:AS_TIMESTAMP_NTZ",
+    "fn:AS_TIMESTAMP_LTZ",
+    "fn:AS_TIMESTAMP_TZ",
     "fn:AS_BINARY",
 ];
 /// ARRAY_REMOVE_AT.
 pub const ARRAY_REMOVE_AT_RULE: &str = "rule.array_remove_at";
 /// ARRAYS_ZIP.
 pub const ARRAYS_ZIP_RULE: &str = "rule.arrays_zip";
+/// ARRAYS_TO_OBJECT.
+pub const ARRAY_PAIR_RULE: &str = "rule.arrays_to_object";
+pub const ARRAY_PAIR_SPEC: crate::snowflake::conversion::models::RuleSpec =
+    crate::snowflake::conversion::models::RuleSpec {
+        id: ARRAY_PAIR_RULE,
+        constructs: &["fn:ARRAYS_TO_OBJECT"],
+        conditions: "Equally long arrays of unique string keys and JSON values. Skip missing keys, retain missing values as JSON null. Unequal lengths and non-string keys raise.",
+        failures: sqlbabel_diagnostics::failures::constants::ARRAY_PAIR_FAILURES,
+    };
 /// ARRAY_REVERSE.
 pub const ARRAY_REVERSE_RULE: &str = "rule.array_reverse";
 /// ARRAY_MAX and ARRAY_MIN.
@@ -1810,6 +1929,8 @@ pub(crate) const UNALIASED_QUOTED_KINDS: &[&str] = &["j_s_o_n_extract", "literal
 pub const WHOLE_JSON_DIGITS: u8 = 18;
 pub(crate) const NAMED_AGGREGATES_CONSTRUCTS: &[&str] = &[
     "fn:ANY_VALUE",
+    "fn:ARRAY_UNIQUE_AGG",
+    "fn:ARRAY_UNION_AGG",
     "fn:COUNT_IF",
     "fn:BOOLOR_AGG",
     "fn:BOOLAND_AGG",
@@ -1822,11 +1943,13 @@ pub(crate) const NAMED_AGGREGATES_CONSTRUCTS: &[&str] = &[
 pub(crate) const DIGEST_CONSTRUCTS: &[&str] = &[
     "fn:APPROX_PERCENTILE",
     "fn:APPROX_PERCENTILE_ACCUMULATE",
+    "fn:APPROX_PERCENTILE_COMBINE",
     "fn:APPROX_PERCENTILE_ESTIMATE",
 ];
 pub(crate) const TOP_K_CONSTRUCTS: &[&str] = &[
     "fn:APPROX_TOP_K",
     "fn:APPROX_TOP_K_ACCUMULATE",
+    "fn:APPROX_TOP_K_COMBINE",
     "fn:APPROX_TOP_K_ESTIMATE",
 ];
 /// A TIMESTAMP_NTZ compared with a TIMESTAMP_LTZ or TIMESTAMP_TZ in the UTC session.
@@ -1844,3 +1967,33 @@ pub const BITWISE_CONSTRUCTS: &[&str] = &[
     "fn:BITMAP_BUCKET_NUMBER",
     "fn:BITMAP_ABSOLUTE_POSITION",
 ];
+pub(crate) const FLOAT_MATH_CONSTRUCTS: &[&str] = &[
+    "fn:PI",
+    "fn:HAVERSINE",
+    "fn:ACOS",
+    "fn:ACOSH",
+    "fn:ASIN",
+    "fn:ASINH",
+    "fn:ATAN",
+    "fn:ATANH",
+    "fn:ATAN2",
+    "fn:COS",
+    "fn:COSH",
+    "fn:COT",
+    "fn:SIN",
+    "fn:SINH",
+    "fn:TAN",
+    "fn:TANH",
+    "fn:DEGREES",
+    "fn:RADIANS",
+    "fn:CBRT",
+    "fn:SQUARE",
+    "fn:LOG",
+];
+pub(crate) const NTH_VALUE_KIND: &str = "nth_value";
+pub(crate) const VECTOR_CAST: &str = "VECTOR";
+pub(crate) const VECTOR_INTEGER: &str = "INTEGER";
+pub(crate) const CHECK_JSON_NAME: &str = "CHECK_JSON";
+pub(crate) const GET_NAME: &str = "GET";
+pub(crate) const JSON_PATH_TEXT_NAME: &str = "JSON_EXTRACT_PATH_TEXT";
+pub(crate) const OBJECT_AGG_NAME: &str = "OBJECT_AGG";

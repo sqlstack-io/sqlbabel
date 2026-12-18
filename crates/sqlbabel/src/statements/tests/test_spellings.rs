@@ -37,6 +37,14 @@ fn given_calls_when_reading_spellings_then_each_call_keys_its_full_name_and_shap
             ],
         },
         SpellingsTestCase {
+            description: "a notification function keys its schema with a scalar argument",
+            sql: "SELECT snowflake.notification.text_plain('message')",
+            expected_keys: &[
+                "call:SNOWFLAKE.NOTIFICATION.TEXT_PLAIN",
+                "fn:SNOWFLAKE.NOTIFICATION.TEXT_PLAIN",
+            ],
+        },
+        SpellingsTestCase {
             description: "a call that leaves out its schema keys the empty part, not a two-part name",
             sql: "SELECT SNOWFLAKE..NULL_COUNT(SELECT c FROM t)",
             expected_keys: &["call:SNOWFLAKE..NULL_COUNT"],

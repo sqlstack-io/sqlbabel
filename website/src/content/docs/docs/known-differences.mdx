@@ -220,9 +220,9 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 **JAROWINKLER_SIMILARITY raises an error for some text.** Allowed by default.
 
-- **What differs:** Snowflake's JAROWINKLER_SIMILARITY ignores case and counts characters. How it folds letters outside ASCII has not been checked against Snowflake.
-- **Fine when:** Text whose cased letters are all ASCII.
-- **Wrong when:** Text holding a cased letter outside ASCII, such as É.
+- **What differs:** JAROWINKLER_SIMILARITY ignores case and compares characters rather than bytes.
+- **Fine when:** Cased letters are ASCII or one of ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß.
+- **Wrong when:** For other cased letters or more than 127 distinct folded characters, DuckDB raises an error where Snowflake returns a value, never a different value.
 
 #### `case_folding`
 
@@ -244,9 +244,9 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 **INITCAP raises an error for text with unusual characters.** Allowed by default.
 
-- **What differs:** Snowflake's INITCAP capitalises after whitespace and many punctuation characters. Only letters, digits, spaces, underscores, hyphens and apostrophes have been checked against Snowflake.
-- **Fine when:** Text holds only letters, digits, spaces, underscores, hyphens and apostrophes.
-- **Wrong when:** Text with any other character.
+- **What differs:** INITCAP recognises spaces, tabs, line feeds and a subset of punctuation as word boundaries.
+- **Fine when:** Words contain ordinary letters, digits and apostrophes, separated by spaces, underscores, hyphens, dots or at signs.
+- **Wrong when:** For unsupported characters, title-case digraphs or Georgian letters, DuckDB raises an error where Snowflake returns a value, never a different value.
 
 ### Dates and times
 

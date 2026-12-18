@@ -105,6 +105,25 @@ TABLES_PROBE: str = (
     "SELECT LOWER(table_name) AS name, LOWER(table_type) AS kind "
     "FROM information_schema.tables WHERE table_schema = CURRENT_SCHEMA() ORDER BY 1, 2"
 )
+COMMENTS_PROBE: str = (
+    "SELECT '' AS name, comment AS description FROM information_schema.tables "
+    "WHERE table_schema = CURRENT_SCHEMA() AND LOWER(table_name) = '{table}' "
+    "AND comment IS NOT NULL "
+    "UNION ALL SELECT LOWER(column_name), comment FROM information_schema.columns "
+    "WHERE table_schema = CURRENT_SCHEMA() AND LOWER(table_name) = '{table}' "
+    "AND comment IS NOT NULL ORDER BY 1, 2"
+)
+CONSTRAINTS_PROBE: str = (
+    "SELECT LOWER(constraint_name) AS name, constraint_type, enforced "
+    "FROM information_schema.table_constraints WHERE table_schema = CURRENT_SCHEMA() "
+    "AND LOWER(table_name) = '{table}' AND LOWER(constraint_name) IN ({names}) ORDER BY 1"
+)
+SEQUENCES_PROBE: str = (
+    'SELECT LOWER(sequence_name) AS name, "START_VALUE", "INCREMENT", '
+    '"NEXT_VALUE", "ORDERED", "COMMENT" '
+    "FROM information_schema.sequences "
+    "WHERE sequence_schema = CURRENT_SCHEMA() AND LOWER(sequence_name) IN ({names}) ORDER BY 1"
+)
 OPTIONAL_PENDING_KEYS: frozenset[str] = frozenset(
     {
         VALUES_KEY,

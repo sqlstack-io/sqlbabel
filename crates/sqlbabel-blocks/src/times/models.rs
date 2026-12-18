@@ -11,4 +11,6 @@ pub enum TimeFormat {
     HourMinute,
     /// `HH24MI`.
     CompactHourMinute,
+    /// `HH12:MI AM`.
+    HourMinutePeriod,
 }

@@ -43,6 +43,21 @@ fn given_structured_casts_when_reading_scalars_then_the_declared_types_survive()
 fn given_invalid_siblings_when_reading_a_scalar_then_the_whole_cast_is_checked() {
     let test_cases = [
         FirstValueTestCase {
+            description: "the size keeps a typed NULL position",
+            sql: "SELECT ARRAY_SIZE(ARRAY_CONSTRUCT_STRUCTURED(3, NULL::NUMBER, 7)) AS n",
+            expected_outcome: Ok("3"),
+        },
+        FirstValueTestCase {
+            description: "a typed NULL field survives the VARIANT cast",
+            sql: "SELECT ARRAY_SIZE(OBJECT_KEYS(OBJECT_CONSTRUCT_KEEP_NULL_STRUCTURED('id', 3, 'note', NULL::VARCHAR)::VARIANT)) AS n",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "JSON cannot represent an undefined element",
+            sql: "SELECT ARRAY_CONSTRUCT_STRUCTURED(3, NULL::NUMBER)::VARIANT AS a",
+            expected_outcome: Err("json_fidelity"),
+        },
+        FirstValueTestCase {
             description: "invalid unselected array element",
             sql: r#"SELECT PARSE_JSON('[1,"abc"]')::ARRAY(NUMBER)[0] AS n"#,
             expected_outcome: Err("sqlbabel:220000"),

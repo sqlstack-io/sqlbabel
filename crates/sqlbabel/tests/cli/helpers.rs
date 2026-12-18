@@ -1456,7 +1456,7 @@ pub(crate) fn environment_fault_statement(reason: &str) -> serde_json::Value {
     find(translation_statements_in(directory.path()))
 }
 
-/// A folder holding the evidence pin, the fidelity cases, two aggregate case files, the alias-resolution cases and every result.
+/// A folder holding the evidence pin, the fidelity cases, the aggregate fixtures, the alias-resolution cases and every result.
 fn aggregate_evidence() -> tempfile::TempDir {
     let directory = tempfile::tempdir().expect("temporary directory");
     copy_evidence(directory.path());
@@ -1466,6 +1466,7 @@ fn aggregate_evidence() -> tempfile::TempDir {
     );
     for (folder, file) in [
         ("aggregate", "aggregates_batch2.toml"),
+        ("aggregate", "array_agg_order_free.toml"),
         ("aggregate", "signed_zero_ties.toml"),
         ("relational", "alias_resolution.toml"),
     ] {

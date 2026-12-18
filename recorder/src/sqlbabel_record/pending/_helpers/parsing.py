@@ -9,7 +9,9 @@ from pathlib import Path
 
 from sqlbabel_record.recording.constants import (
     CASE_SETUP_KEY,
+    COMMENTS_PROBE,
     COMPILE_ERROR_KEY,
+    CONSTRAINTS_PROBE,
     EFFECT_FIELDS,
     EFFECT_KEY,
     EVIDENCE_FORMAT,
@@ -19,6 +21,7 @@ from sqlbabel_record.recording.constants import (
     OPTIONAL_PENDING_KEYS,
     PENDING_KEYS,
     PINNED_KEY,
+    SEQUENCES_PROBE,
     SETUP_KEY,
     SNOWFLAKE_DIALECT,
     TABLES_PROBE,
@@ -86,7 +89,12 @@ def parse_pending(path: Path) -> PendingCase:
             "state_sha256": [_probe_state(sql) for sql in effect.probes],
         }
         for key, part in parts.items():
-            data: str = json.dumps(part, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            data: str = json.dumps(
+                part,
+                sort_keys=isinstance(part, dict),
+                separators=(",", ":"),
+                ensure_ascii=False,
+            )
             if hashlib.sha256(data.encode()).hexdigest() != effect.parts[key]:
                 raise RecorderError(f"{path.name}: stale effect {key}")
     return PendingCase(
@@ -110,7 +118,8 @@ def parse_pending(path: Path) -> PendingCase:
     )
 
 
-def _probe_state(sql: str) -> dict[str, str]:
+def _probe_state(sql: str) -> dict[str, object]:
+    """Keep StateProbe's serialized field order: catalogue, table, names."""
     table: re.Match[str] | None = re.fullmatch(
         r"SELECT \* FROM ([A-Za-z][A-Za-z0-9_]*) ORDER BY 1", sql
     )
@@ -118,6 +127,17 @@ def _probe_state(sql: str) -> dict[str, str]:
         return {"table": table[1]}
     if sql == TABLES_PROBE:
         return {"catalogue": "tables"}
+    names: list[str] = re.findall(r"'([a-z][a-z0-9_]*)'", sql)
+    if names:
+        if sql == COMMENTS_PROBE.format(table=names[0]):
+            return {"catalogue": "comments", "table": names[0]}
+        quoted: list[str] = [f"'{name}'" for name in names]
+        if len(names) > 1 and sql == CONSTRAINTS_PROBE.format(
+            table=names[0], names=", ".join(quoted[1:])
+        ):
+            return {"catalogue": "constraints", "table": names[0], "names": names[1:]}
+        if sql == SEQUENCES_PROBE.format(names=", ".join(quoted)):
+            return {"catalogue": "sequences", "names": names}
     raise RecorderError("unsupported Snowflake effect probe")
 
 

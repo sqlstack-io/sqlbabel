@@ -98,8 +98,8 @@ pub const INVALID_UTF8_MESSAGE: &str = "Invalid UTF8 detected while decoding byt
 /// The divergence for REGEXP patterns from a column in a syntax no recording shows read alike.
 pub const REGEXP_PATTERN_SYNTAX: &str = "regexp_pattern_syntax";
 
-/// Regular expression syntax RE2 and Snowflake were recorded reading alike, anchors only at the ends.
-pub const RECORDED_PATTERN_SYNTAX: &str = r"\^?(?:(?:[^\\.\[\](){}*+?|^$]|\.|\)|\[\^?[^\]\[\\:][^\]\[\\:]*\])[*+?]?|\[0-9\]\{[1-9][0-9]?\}|\(|\|)*\$?";
+/// Shared syntax, including a word ending at a boundary and an end anchor before a required suffix.
+pub const RECORDED_PATTERN_SYNTAX: &str = r"\w+\\b|\$\.\w+|\^?(?:(?:[^\\.\[\](){}*+?|^$]|\.|\)|\[\^?[^\]\[\\:][^\]\[\\:]*\])[*+?]?|\[0-9\]\{[1-9][0-9]?\}|\(|\|)*\$?";
 
 /// A REGEXP pattern from a column checked against the recorded syntax: `duckdb.guarded_pattern`.
 pub const GUARDED_PATTERN: &str = "duckdb.guarded_pattern";
@@ -123,7 +123,7 @@ pub const HEX_PAIRS_PATTERN: &str = "(?:[0-9A-Fa-f]{2})*";
 pub const INITCAP_TEXT: &str = "initcap_text";
 
 /// The regular expression class of characters INITCAP is recorded reading.
-pub const TITLE_CASE_KNOWN: &str = "\\p{L}\\p{N} _'-";
+pub const TITLE_CASE_KNOWN: &str = r#"\p{L}\p{N} _'@.$/+*\[\]"\\\t\n-"#;
 
 /// Letters whose title case differs from their upper case, which INITCAP raises for.
 pub const TITLE_CASE_DIGRAPHS: &str = "\u{1C4}\u{1C5}\u{1C6}\u{1C7}\u{1C8}\u{1C9}\u{1CA}\u{1CB}\u{1CC}\u{1F1}\u{1F2}\u{1F3}\u{10D0}-\u{10FA}\u{10FD}-\u{10FF}";
@@ -138,7 +138,7 @@ pub const SURROGATE_CODE_POINTS: (u32, u32) = (0xD800, 0xDFFF);
 pub const CHARACTER_CODE_MESSAGE: &str = "Invalid character code in the CHR input";
 
 /// What INITCAP capitalises after without a delimiter argument, as recorded.
-pub const INITCAP_DEFAULT_DELIMITERS: &str = " _-";
+pub const INITCAP_DEFAULT_DELIMITERS: &str = " _-@.$/+*[]\"\\\t\n";
 /// HEX_ENCODE's case argument for lower-case digits.
 pub const HEX_LOWER_CASE: &str = "0";
 /// HEX_ENCODE's case argument for upper-case digits.
@@ -147,7 +147,7 @@ pub const HEX_UPPER_CASE: &str = "1";
 /// PARSE_URL in permissive mode: `duckdb.json_parse_url`.
 pub const JSON_PARSE_URL: &str = "duckdb.json_parse_url";
 /// A URL PARSE_URL was recorded reading, each part captured with its leading mark.
-pub const PARSED_URL_PATTERN: &str = r#"^([A-Za-z][A-Za-z0-9+.-]*)://([A-Za-z0-9.-]+)(:[0-9]+)?(/[!-"$->@-~]*)?(\?[!-"$-~]*)?(#[!-~]*)?$"#;
+pub const PARSED_URL_PATTERN: &str = r#"^([A-Za-z][A-Za-z0-9+.-]*|)://((?:[A-Za-z0-9.-]+@)?[A-Za-z0-9.-]+)(:[0-9]+)?(/[!-"$->@-~]*)?(\?[!-"$-~]*)?(#[!-~]*)?$"#;
 /// A query pair PARSE_URL was recorded reading: a key, and a value after one `=`.
 pub const PARSED_URL_PAIR_PATTERN: &str = "[^=&]+(=[^=&]*)?";
 /// PARSE_URL's object for empty text, as recorded.
