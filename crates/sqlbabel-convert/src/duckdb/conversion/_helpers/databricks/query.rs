@@ -25,7 +25,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, outside, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, QUERY_RULE,
+    DOUBLE_DECIMAL_DIGITS, FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, QUERY_RULE,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
@@ -968,6 +968,17 @@ pub(super) fn fixture_rows(
             && let Some(values) = numeric_values(field(cte, "this"), index)
         {
             columns.numeric_values.push((name.clone(), values));
+        }
+        if let DuckdbType::Decimal { precision, scale } = *ty
+            && precision > DOUBLE_DECIMAL_DIGITS
+            && scale <= DOUBLE_DECIMAL_DIGITS
+            && let Some(values) = numeric_values(field(cte, "this"), index)
+            && values
+                .iter()
+                .flatten()
+                .all(|x| x.abs() < 10_f64.powi(i32::from(DOUBLE_DECIMAL_DIGITS - scale)))
+        {
+            columns.small_decimals.push(name.clone());
         }
         if matches!(ty, DuckdbType::List(_)) && nonempty(field(cte, "this"), index) {
             columns.nonempty_lists.push(name.clone());

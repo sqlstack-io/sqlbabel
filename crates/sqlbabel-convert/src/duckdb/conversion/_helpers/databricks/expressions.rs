@@ -109,6 +109,18 @@ fn binary(
     let pair = understood(payload, kind, &["left", "right"])?;
     let left = emit(field(pair, "left"))?;
     let right = emit(field(pair, "right"))?;
+    if matches!(kind, "div") && !columns.small_decimals.is_empty() {
+        let operand = |side, (sql, ty): (String, DuckdbType)| {
+            if let Ok((key, DuckdbType::Decimal { .. })) =
+                column(&field(pair, side)["column"], &columns.columns)
+                && columns.small_decimals.contains(&key)
+            {
+                return (sql, DuckdbType::Double);
+            }
+            (sql, ty)
+        };
+        return arithmetic(kind, &operand("left", left), &operand("right", right), log);
+    }
     if matches!(kind, "add" | "sub")
         && let Some(result) = calendar_operator(kind, &left, &right, columns)
     {

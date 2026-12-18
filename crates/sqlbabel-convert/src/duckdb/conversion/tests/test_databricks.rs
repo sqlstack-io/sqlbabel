@@ -889,6 +889,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
         RefuseTestCase {
+            description: "one wide unscaled numerator prevents a decimal division proof",
+            query: "WITH t AS (SELECT 1::DECIMAL(18,3) AS x UNION ALL SELECT 9007199254740.993::DECIMAL(18,3) AS x) SELECT x / 2 AS r FROM t",
+            expected_reason: "no Databricks cast from Decimal",
+        },
+        RefuseTestCase {
             description: "subtracting a day from year one loses the era in the result transport",
             query: "WITH t AS (SELECT DATE '0001-01-01' AS d, '1 day'::INTERVAL AS i) SELECT d - i AS r FROM t",
             expected_reason: "no exact Databricks arithmetic",
