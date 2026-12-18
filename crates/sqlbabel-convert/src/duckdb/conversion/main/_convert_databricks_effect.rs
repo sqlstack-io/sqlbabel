@@ -123,7 +123,10 @@ fn single_table(
         typed_update((seed, statements), (&table, &input), &log)?
     } else if first.get("create_view").is_some() {
         view_mutations(statements, &table, &input, &log)?
-    } else if let Some(create) = first.get("create_table") {
+    } else if let Some(create) = first.get("create_table")
+        && !create["as_select"].is_null()
+        && matches!(statements, [_] | [_, Expression::Insert(_)])
+    {
         table_as(create, &statements[1..], (&table, &input), &log)?
     } else if first.get("set_statement").is_some() {
         variable_insert(statements, &table, &input, &log)?
