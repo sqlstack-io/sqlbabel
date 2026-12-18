@@ -184,9 +184,11 @@ fn bound_subqueries(
         })
 }
 
-/// Whether `node` passes an unordered value up as it is: a column read or a branch choice.
+/// Whether an order-free reader can consume the node without imposing array order.
 fn keeps_order(node: &Value) -> bool {
-    matches!(node_kind(node), Some(("column" | "window_function", _))) || passes_order(node)
+    matches!(node_kind(node), Some(("column" | "window_function", _)))
+        || passes_order(node)
+        || matches!(node_kind(node), Some((CALL_KIND, payload)) if super::h3_native::cell_set(&call_name(payload)))
 }
 
 /// Whether `node` passes SYSTEM$TYPEOF text up whole: a column read or parentheses.

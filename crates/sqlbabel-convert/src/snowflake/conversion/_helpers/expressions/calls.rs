@@ -98,9 +98,9 @@ use crate::snowflake::conversion::constants::{
     AS_TIMESTAMP_TZ, AVERAGE, AVG_NAME, COUNT, ENCODING_RULE, GENERATOR_RULE,
     GENERATOR_SEQUENCE_COLUMN, LATERAL_INPUT_ID, LEAST_GREATEST, LOCAL_ZONE_SUFFIX, MIN_MAX,
     MIN_MAX_FLOAT, NOT_SNOWFLAKE_FUNCTIONS, NULLIF, PART_FUNCTIONS_PAIR, PERIOD_BEGIN,
-    PERIOD_CONTAINS, REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND, SUM,
-    SUM_FLOAT, TEXT_SCALAR, TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM,
-    TRY_PREFIX, VARIANT_MAX,
+    PERIOD_CONTAINS, REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND,
+    STATEMENT_CLOCKS, SUM, SUM_FLOAT, TEXT_SCALAR, TIMESTAMPDIFF_PAIR, TO_DATE_NAME,
+    TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX, VARIANT_MAX,
 };
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 
@@ -195,7 +195,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ));
     }
     let understood: &[&str] = match name.as_str() {
-        "CURRENT_DATE" | "CURRENT_TIMESTAMP" => &["name", "args", "no_parens"],
+        "CURRENT_DATE" | "CURRENT_TIMESTAMP" | "CURRENT_TIME" | "LOCALTIME" | "LOCALTIMESTAMP" => {
+            &["name", "args", "no_parens"]
+        }
         "DATE_PART" => &["name", "args", "from_separator"],
         _ => &["name", "args"],
     };
@@ -458,7 +460,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "TIMESTAMP_TZ_FROM_PARTS",
             parts,
         ) => timestamp_from_parts_call(&name, parts, &construct, site),
-        ("CURRENT_DATE" | "CURRENT_TIMESTAMP" | "SYSDATE", parts) => {
+        (_, parts) if STATEMENT_CLOCKS.iter().any(|id| id.strip_prefix("fn:") == Some(name.as_str())) => {
             current_time(&name, parts, &construct, site)
         }
         ("DATE_TRUNC", [unit, value]) => date_trunc(unit, value, &construct, site),
@@ -1053,6 +1055,23 @@ fn zoned_text_call(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let operand = convert_expression(value, site)?;
+    if matches!(name, "TO_TIMESTAMP_TZ")
+        && matches!(operand.data_type, SnowflakeType::Number { scale: 0, .. })
+    {
+        let wall = to_timestamp(
+            TO_TIMESTAMP_NTZ_NAME,
+            std::slice::from_ref(value),
+            construct,
+            site,
+        )?;
+        let to = SnowflakeType::TimestampTz { precision: 0 };
+        let sql = temporal_cast(&wall.sql, (wall.data_type, to), (site.context, construct))
+            .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+        return Ok(Emitted {
+            utc_offset: true,
+            ..Emitted::new(sql, to)
+        });
+    }
     if operand.data_type != SnowflakeType::Varchar {
         return Err(outside_conditions(
             construct.clone(),

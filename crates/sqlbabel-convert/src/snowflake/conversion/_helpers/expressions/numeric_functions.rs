@@ -35,9 +35,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::constants::{
     BITMAP_WIDTH, BITOR_NAME, BITSHIFTLEFT_NAME, BITWISE, BOOL_SCALAR, BUCKET_RULE,
     FACTORIAL_PRECISION, FACTORIAL_RULE, FLOAT_MATH, HALF_AWAY_FROM_ZERO, HALF_TO_EVEN, LN_NAME,
-    LOGARITHM, NULL_BUCKET_PRECISION, NUMERIC_FUNCTION, PAD_LEFT, POSITION_PRECISION, POWER_RULE,
-    ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING, SIGN_RULE, SQRT_NAME,
-    VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
+    LOGARITHM, NULL_BUCKET_PRECISION, NUMBER_TEXT_FORMAT, NUMERIC_FUNCTION, PAD_LEFT,
+    POSITION_PRECISION, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING, SIGN_RULE,
+    SQRT_NAME, VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
 };
 use sqlbabel_policy::policy::constants::{CBRT_ROUNDING, NUMERIC_RANGE};
 
@@ -973,4 +973,106 @@ fn literal_places(node: &Value) -> Option<i32> {
         Ok(places) if places.unsigned_abs() <= u32::from(MAX_PRECISION) => Some(places),
         Ok(_) | Err(_) => None,
     }
+}
+
+/// Fixed-point FM pictures keep the input sign even when the magnitude rounds to zero or overflows.
+pub(super) fn number_text(
+    operand: &Emitted,
+    written: &str,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(NUMBER_TEXT_FORMAT);
+    let refuse = |reason: String| outside_conditions(construct.clone(), reason);
+    if matches!(written, "9,999.99")
+        && matches!(operand.data_type, SnowflakeType::Number { scale: 3, .. })
+    {
+        let guard = raised("Unproven grouped number format outside four whole digits");
+        let sql = format!(
+            "list_transform([round({}, 2)], lambda n: CASE WHEN n IS NULL THEN NULL WHEN abs(n) BETWEEN 1 AND 9999.99 THEN printf('%,9.2f', n::DOUBLE) ELSE {guard} END)[1]",
+            operand.sql
+        );
+        return Ok(Emitted::new(sql, SnowflakeType::Varchar));
+    }
+    let (whole, fraction) = fixed_number_format(written).ok_or_else(|| {
+        refuse(format!(
+            "the number format '{written}', which no recording shows"
+        ))
+    })?;
+    if fraction >= MAX_PRECISION {
+        return Err(refuse(format!(
+            "the number format '{written}', whose {fraction} fraction digits DuckDB writes without the leading zero; there is no wider DECIMAL"
+        )));
+    }
+    let sql = &operand.sql;
+    let SnowflakeType::Number { precision, scale } = operand.data_type else {
+        if !matches!(
+            written.to_ascii_uppercase().as_str(),
+            "FM9990.0" | "FM990.00" | "FM9999990.0" | "FM9999990.0000"
+        ) {
+            return Err(refuse(format!("the unrecorded FLOAT format '{written}'")));
+        }
+        return Ok(fixed_picture(sql, whole, fraction, true));
+    };
+    let carry = u8::from(scale > fraction);
+    let needed = (precision - scale).saturating_add(carry);
+    if needed > whole {
+        if whole <= MAX_PRECISION - fraction {
+            return Ok(fixed_picture(sql, whole, fraction, false));
+        }
+        return Err(refuse(format!(
+            "the number format '{written}' for NUMBER({precision},{scale}), whose values may need more than {whole} whole digits"
+        )));
+    }
+    let wide = scale.max(fraction);
+    Ok(Emitted::new(
+        format!(
+            "list_transform([CAST({sql} AS DECIMAL(38,{wide}))], lambda number_value: \
+             CASE WHEN number_value IS NULL THEN NULL \
+             ELSE (CASE WHEN number_value < 0 THEN '-' ELSE '' END) || \
+             CAST(CAST(abs(round(number_value, {fraction})) AS DECIMAL(38,{fraction})) AS VARCHAR) END)[1]"
+        ),
+        SnowflakeType::Varchar,
+    ))
+}
+
+/// Snowflake rounds FLOAT's 16-significant-digit spelling, not its binary approximation.
+fn fixed_picture(sql: &str, whole: u8, fraction: u8, float: bool) -> Emitted {
+    let (negative, magnitude) = match float {
+        true => ("signbit(n) AND NOT isnan(n)", "printf('%.16g', abs(n))"),
+        false => ("n < 0", "abs(n)"),
+    };
+    let width = whole + fraction;
+    let overflow = format!(
+        "{}.{}",
+        "#".repeat(whole.into()),
+        "#".repeat(fraction.into())
+    );
+    Emitted::new(
+        format!(
+            "list_transform([{sql}], lambda n: CASE WHEN n IS NULL THEN NULL ELSE \
+             (CASE WHEN {negative} THEN '-' ELSE '' END) || \
+             coalesce(CAST(TRY_CAST({magnitude} AS DECIMAL({width},{fraction})) AS VARCHAR), '{overflow}') END)[1]"
+        ),
+        SnowflakeType::Varchar,
+    )
+}
+
+/// The whole digits and fraction digits of a format `FM`, nines, one zero, a point and zeros.
+fn fixed_number_format(written: &str) -> Option<(u8, u8)> {
+    let upper = written.to_ascii_uppercase();
+    let body = upper.strip_prefix("FM")?;
+    let (whole, fraction) = body.split_once('.')?;
+    let nines = whole.strip_suffix('0')?;
+    if !nines.bytes().all(|byte| byte == b'9')
+        || fraction.is_empty()
+        || !fraction.bytes().all(|byte| byte == b'0')
+    {
+        return None;
+    }
+    let (Ok(whole), Ok(fraction)) = (u8::try_from(whole.len()), u8::try_from(fraction.len()))
+    else {
+        return None;
+    };
+    Some((whole, fraction))
 }

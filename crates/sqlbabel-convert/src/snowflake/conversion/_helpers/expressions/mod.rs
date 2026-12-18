@@ -9,6 +9,8 @@ pub(crate) mod encodings;
 pub(crate) mod geography;
 pub(crate) mod geometry;
 pub(crate) mod h3;
+pub(crate) mod h3_native;
+pub(crate) mod h3_regions;
 pub(crate) mod hashing;
 pub(crate) mod held;
 pub(crate) mod intervals;

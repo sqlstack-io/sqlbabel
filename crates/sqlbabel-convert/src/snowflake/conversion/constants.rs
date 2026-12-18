@@ -284,7 +284,18 @@ pub(crate) const BASE64_DECODER: &str = "TRY_BASE64_DECODE_BINARY";
 pub const TO_BOOLEAN_RULE: &str = "rule.to_boolean";
 /// MOD and % of NUMBERs.
 pub const DECIMAL_MODULO: &str = "rule.decimal_modulo";
-/// CURRENT_DATE, CURRENT_TIMESTAMP and SYSDATE.
+/// Statement clock functions, including UTC SYSDATE.
+pub const STATEMENT_CLOCKS: &[&str] = &[
+    "fn:CURRENT_DATE",
+    "fn:CURRENT_TIMESTAMP",
+    "fn:CURRENT_TIME",
+    "fn:LOCALTIME",
+    "fn:LOCALTIMESTAMP",
+    "fn:GETDATE",
+    "fn:SYSTIMESTAMP",
+    "fn:SYSDATE",
+];
+/// Statement clock conversion.
 pub const CURRENT_TIME_RULE: &str = "rule.current_time";
 /// Casting text to TIME.
 pub const CAST_TEXT_TIME: &str = "rule.cast_text_time";
@@ -1632,17 +1643,40 @@ pub const LOGARITHM: &str = "rule.logarithm";
 pub const FLOAT_MATH: &str = "rule.float_math";
 /// Scalar metrics over explicitly cast vectors.
 pub const VECTOR_METRIC: &str = "rule.vector_metric";
-/// Read H3 cell bits without resolving locations or neighbours.
+/// Read H3 indexes directly and use signed native H3 for bounded spatial operations.
 pub const H3_INDEX: &str = "rule.h3_index";
 pub(crate) const H3_CONSTRUCTS: &[&str] = &[
-    "fn:H3_IS_VALID_CELL",
-    "fn:H3_IS_PENTAGON",
-    "fn:H3_GET_RESOLUTION",
-    "fn:H3_INT_TO_STRING",
-    "fn:H3_STRING_TO_INT",
-    "fn:H3_CELL_TO_PARENT",
+    "fn:H3_CELL_TO_BOUNDARY",
     "fn:H3_CELL_TO_CHILDREN",
     "fn:H3_CELL_TO_CHILDREN_STRING",
+    "fn:H3_CELL_TO_PARENT",
+    "fn:H3_CELL_TO_POINT",
+    "fn:H3_COMPACT_CELLS",
+    "fn:H3_COMPACT_CELLS_STRINGS",
+    "fn:H3_COVERAGE",
+    "fn:H3_COVERAGE_STRINGS",
+    "fn:H3_GET_RESOLUTION",
+    "fn:H3_GRID_DISK",
+    "fn:H3_GRID_DISTANCE",
+    "fn:H3_GRID_PATH",
+    "fn:H3_INT_TO_STRING",
+    "fn:H3_IS_PENTAGON",
+    "fn:H3_IS_VALID_CELL",
+    "fn:H3_LATLNG_TO_CELL",
+    "fn:H3_LATLNG_TO_CELL_STRING",
+    "fn:H3_POINT_TO_CELL",
+    "fn:H3_POINT_TO_CELL_STRING",
+    "fn:H3_POLYGON_TO_CELLS",
+    "fn:H3_POLYGON_TO_CELLS_STRINGS",
+    "fn:H3_STRING_TO_INT",
+    "fn:H3_TRY_COVERAGE",
+    "fn:H3_TRY_COVERAGE_STRINGS",
+    "fn:H3_TRY_GRID_DISTANCE",
+    "fn:H3_TRY_GRID_PATH",
+    "fn:H3_TRY_POLYGON_TO_CELLS",
+    "fn:H3_TRY_POLYGON_TO_CELLS_STRINGS",
+    "fn:H3_UNCOMPACT_CELLS",
+    "fn:H3_UNCOMPACT_CELLS_STRINGS",
 ];
 /// Scalar readers of constructed geometries and geographies.
 pub const GEOMETRY_READER: &str = "rule.geometry_reader";

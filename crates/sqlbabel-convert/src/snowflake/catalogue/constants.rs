@@ -56,20 +56,21 @@ use crate::snowflake::conversion::constants::{
     PIVOT_RULE, POSITIONAL_COLUMN, POWER_RULE, PROJECT_FUNCTION_CALL, PROJECT_TABLE_FUNCTION,
     QUALIFY, REDUCE_RULE, REGEXP, REGEXP_COLUMN_PATTERN, REGEXP_COUNTING, REGEXP_PARAMETERS,
     REGEXP_POSIX_SPACE, REGRESSION_CONSTRUCTS, REGRESSION_PAIR, ROUNDING, SCALAR_SUBQUERY, SELECT,
-    SET_OPERATION, SIGN_RULE, SPLIT_RULE, SPLIT_TO_TABLE_RULE, STAR, STRUCTURED_READ, SUM,
-    SUM_FLOAT, SYSTEM_TYPE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_AFFIX, TEXT_BRANCHES, TEXT_CHR,
-    TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_NUMBER_COMPARISON,
-    TEXT_PAD, TEXT_POSITION, TEXT_REPEAT, TEXT_REPLACE, TEXT_SCALAR, TEXT_SEARCH_POSITION,
-    TEXT_SHA2, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TEXT_TRANSLATE, TIME_ARITHMETIC,
-    TIME_CAST, TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_TIME_RULE, TO_ARRAY_RULE,
-    TO_BOOLEAN_RULE, TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, TO_VARIANT_RULE, TOP_K_CONSTRUCTS,
-    TOP_K_RULE, TRIM, UNARY_PLUS, UNION_BY_NAME, USER_OVERRIDE_RULE, UTC_OFFSET_ARITHMETIC,
-    VALUE_AT_EXTREME_KEY, VALUES_ROWS, VARIANCE_FLOAT_RULE, VARIANCE_RULE, VARIANT_CAST,
-    VARIANT_COMPUTED_GET, VARIANT_EQUALITY, VARIANT_EQUALITY_BY_TEXT, VARIANT_INSPECT,
-    VARIANT_KIND_CAST, VARIANT_KIND_RULE, VARIANT_MAX, VARIANT_ORDER_KEY, VARIANT_PARTITION,
-    VARIANT_TEXT_BRANCHES, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
-    VECTOR_METRIC, WEEKDAY_RULE, WHERE, WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_OFFSET,
-    WINDOW_RANKING, WINDOW_VALUE_FRAME, ZERO_IF_NULL_RULE, ZONE_COLUMNS, ZONED_PARTS,
+    SET_OPERATION, SIGN_RULE, SPLIT_RULE, SPLIT_TO_TABLE_RULE, STAR, STATEMENT_CLOCKS,
+    STRUCTURED_READ, SUM, SUM_FLOAT, SYSTEM_TYPE_NAME, TEMPORAL_TEXT_FORMAT, TEXT_AFFIX,
+    TEXT_BRANCHES, TEXT_CHR, TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5,
+    TEXT_NUMBER_COMPARISON, TEXT_PAD, TEXT_POSITION, TEXT_REPEAT, TEXT_REPLACE, TEXT_SCALAR,
+    TEXT_SEARCH_POSITION, TEXT_SHA2, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TEXT_TRANSLATE,
+    TIME_ARITHMETIC, TIME_CAST, TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_TIME_RULE,
+    TO_ARRAY_RULE, TO_BOOLEAN_RULE, TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, TO_VARIANT_RULE,
+    TOP_K_CONSTRUCTS, TOP_K_RULE, TRIM, UNARY_PLUS, UNION_BY_NAME, USER_OVERRIDE_RULE,
+    UTC_OFFSET_ARITHMETIC, VALUE_AT_EXTREME_KEY, VALUES_ROWS, VARIANCE_FLOAT_RULE, VARIANCE_RULE,
+    VARIANT_CAST, VARIANT_COMPUTED_GET, VARIANT_EQUALITY, VARIANT_EQUALITY_BY_TEXT,
+    VARIANT_INSPECT, VARIANT_KIND_CAST, VARIANT_KIND_RULE, VARIANT_MAX, VARIANT_ORDER_KEY,
+    VARIANT_PARTITION, VARIANT_TEXT_BRANCHES, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME,
+    VARIANT_TYPED_CHECK, VECTOR_METRIC, WEEKDAY_RULE, WHERE, WINDOW_AGGREGATE, WINDOW_FIRST_LAST,
+    WINDOW_OFFSET, WINDOW_RANKING, WINDOW_VALUE_FRAME, ZERO_IF_NULL_RULE, ZONE_COLUMNS,
+    ZONED_PARTS,
 };
 use crate::snowflake::conversion::models::RuleSpec;
 
@@ -655,7 +656,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_TYPE_NAME,
         constructs: &["fn:TYPEOF"],
-        conditions: "A VARIANT: INTEGER, DECIMAL, VARCHAR, BOOLEAN, OBJECT, ARRAY or NULL_VALUE. A proven uniform string leaf kind yields DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ instead of VARCHAR. An immediate VARIANT read of point WKB or EWKB returns BINARY. An immediate TO_VARIANT read of a projected explicit clock returns TIMESTAMP_TZ, or SQL NULL for SQL NULL.",
+        conditions: "A VARIANT: INTEGER, DECIMAL, VARCHAR, BOOLEAN, OBJECT, ARRAY or NULL_VALUE. A proven uniform string leaf kind yields DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ instead of VARCHAR. An immediate VARIANT read of a statement clock retains its temporal type. An immediate VARIANT read of point WKB or EWKB returns BINARY. An immediate TO_VARIANT read of a projected explicit clock returns TIMESTAMP_TZ, or SQL NULL for SQL NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -843,8 +844,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: VARIANT_TO_VARCHAR,
-        constructs: &["fn:TO_VARCHAR"],
-        conditions: "A directly boxed TIMESTAMP_NTZ renders to milliseconds. A VARIANT and no format: the text ::VARCHAR writes, strings unquoted, JSON null and SQL NULL as NULL, other values as JSON with object keys in byte order at every depth; an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. TO_CHAR of a VARIANT is refused.",
+        constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
+        conditions: "TO_CHAR also reads PARSE_JSON directly. A directly boxed TIMESTAMP_NTZ renders to milliseconds. A VARIANT and no format: the text ::VARCHAR writes, strings unquoted, JSON null and SQL NULL as NULL, other values as JSON with object keys in byte order at every depth; an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. TO_CHAR of a VARIANT is refused.",
         failures: &[],
     },
     RuleSpec {
@@ -901,7 +902,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DECODE_RULE,
         constructs: &["fn:DECODE"],
-        conditions: "An expression compared with each search as rule.comparison compares them, NULL matching NULL, not FLOAT against NUMBER, which no recording proves near a double's precision; the first matching result, else the default or NULL; results and default unify, NUMBER beside FLOAT included.",
+        conditions: "An expression compared with each search as rule.comparison compares them, NULL matching NULL. Against FLOAT, NUMBER must have zero scale and its magnitude must not exceed 2^53. The first matching result, else the default or NULL; results and default unify, NUMBER beside FLOAT included.",
         failures: &[],
     },
     RuleSpec {
@@ -962,7 +963,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:DECOMPRESS_BINARY",
             "fn:DECOMPRESS_STRING",
         ],
-        conditions: "Text digests and unsigned MD5 halves. SHA2 only at 256 bits. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8. DECOMPRESS_STRING and DECOMPRESS_BINARY read a direct COMPRESS of text with matching literal ZLIB, ZSTD or BZ2 methods, including ZLIB(1) read with ZLIB. Compressed bytes alone are not converted.",
+        conditions: "TRY_TO_BINARY with the invalid OCTAL format returns NULL. Text digests and unsigned MD5 halves. SHA2 only at 256 bits. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8. DECOMPRESS_STRING and DECOMPRESS_BINARY read a direct COMPRESS of text with matching literal ZLIB, ZSTD or BZ2 methods, including ZLIB(1) read with ZLIB. Compressed bytes alone are not converted.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[
@@ -990,7 +991,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NUMBER_TEXT_FORMAT,
         constructs: &["fn:TO_CHAR", "fn:TO_VARCHAR"],
-        conditions: "TO_CHAR or TO_VARCHAR of a NUMBER with a literal format FM, nines, one zero, a point and one or more zeros. Formats that may overflow need at most 38 digits. FLOAT uses its 16-significant-digit spelling for FM9990.0, FM990.00, FM9999990.0 and FM9999990.0000. Round half away from zero, keep the sign even for negative zero, and replace digits with # on overflow, infinity or NaN.",
+        conditions: "9,999.99 rounds scale-three decimals to cents before grouping and padding to nine characters; magnitudes outside 1 through 9999.99 after rounding raise. TO_CHAR or TO_VARCHAR of a NUMBER with a literal format FM, nines, one zero, a point and one or more zeros. Formats that may overflow need at most 38 digits. FLOAT uses its 16-significant-digit spelling for FM9990.0, FM990.00, FM9999990.0 and FM9999990.0000. Round half away from zero, keep the sign even for negative zero, and replace digits with # on overflow, infinity or NaN.",
         failures: &[],
     },
     RuleSpec {
@@ -1034,7 +1035,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DATE_FORMAT_RULE,
         constructs: &["fn:TO_DATE", "fn:TRY_TO_DATE"],
-        conditions: "TRY_TO_DATE with DD MON YYYY or MMMM DD YYYY, written so: an English month name or three-letter abbreviation in ASCII letters of any case under either (text holding any other character raises), a one- or two-digit day, a four-digit year or a two-digit one read as written (24 is 0024), and under DD MON YYYY one or three digits too; DD MON YYYY with up to three spaces, none included, between its fields and around the text, MMMM DD YYYY with one to three spaces between its fields and up to three after the text but none before it, as recorded; longer runs raise. The other recorded spellings, in the recorded shapes only (another word, a comma, hyphens or slashes, mixed or alike, doubled or leading spaces, a day or year of other lengths, or a trailing time), are NULL, impossible dates NULL, and any other text raises, relying on date_text_spelling. TO_DATE or TRY_TO_DATE of text with a literal format YYYYMMDD, YYYY-MM-DD, YYYY/MM/DD, DD.MM.YYYY, DD.MM.YY, DD/MM/YYYY, MM/DD/YYYY, YY-MM-DD or DD-MM-YY, in any case: text spelled exactly in the format's digits and separators is its date; an impossible date is NULL under TRY_TO_DATE and raises 100097 under TO_DATE, as recorded; two-digit years read from 1970 (00-69 as 20xx); NULL is NULL, and empty text and text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded) NULL under TRY_TO_DATE. Under DD.MM.YYYY, YYYY-MM-DD, YY-MM-DD and DD-MM-YYYY, as recorded, day and month take one or two digits, a four-digit year one to four (read as written) and a two-digit one one or two; DD.MM.YYYY allows spaces around the text, YYYY-MM-DD after it (TRY_TO_DATE returns NULL for one space on each side of a full-width date) and DD-MM-YYYY before it; under TRY_TO_DATE text that does not match but holds an ASCII letter other than T or Z (unrecorded ISO separators), or is only digits and . : / - separators with at most a trailing time, is NULL. With YYYY/MM/DD, month and day may each have one or two digits and TRY_TO_DATE returns NULL for a four-digit year with hyphens instead of slashes or a full-width date with dots. With YYYY-MM-DD, TO_DATE raises 100097 for a four-digit year and two-digit month and day separated by slashes. Any other text raises, relying on date_text_spelling.",
+        conditions: "TO_DATE accepts a format column containing YYYY-MM-DD or NULL; other values raise. TRY_TO_DATE with DD MON YYYY or MMMM DD YYYY, written so: an English month name or three-letter abbreviation in ASCII letters of any case under either (text holding any other character raises), a one- or two-digit day, a four-digit year or a two-digit one read as written (24 is 0024), and under DD MON YYYY one or three digits too; DD MON YYYY with up to three spaces, none included, between its fields and around the text, MMMM DD YYYY with one to three spaces between its fields and up to three after the text but none before it, as recorded; longer runs raise. The other recorded spellings, in the recorded shapes only (another word, a comma, hyphens or slashes, mixed or alike, doubled or leading spaces, a day or year of other lengths, or a trailing time), are NULL, impossible dates NULL, and any other text raises, relying on date_text_spelling. TO_DATE or TRY_TO_DATE of text with a literal format YYYYMMDD, YYYY-MM-DD, YYYY/MM/DD, DD.MM.YYYY, DD.MM.YY, DD/MM/YYYY, MM/DD/YYYY, YY-MM-DD or DD-MM-YY, in any case: text spelled exactly in the format's digits and separators is its date; an impossible date is NULL under TRY_TO_DATE and raises 100097 under TO_DATE, as recorded; two-digit years read from 1970 (00-69 as 20xx); NULL is NULL, and empty text and text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded) NULL under TRY_TO_DATE. Under DD.MM.YYYY, YYYY-MM-DD, YY-MM-DD and DD-MM-YYYY, as recorded, day and month take one or two digits, a four-digit year one to four (read as written) and a two-digit one one or two; DD.MM.YYYY allows spaces around the text, YYYY-MM-DD after it (TRY_TO_DATE returns NULL for one space on each side of a full-width date) and DD-MM-YYYY before it; under TRY_TO_DATE text that does not match but holds an ASCII letter other than T or Z (unrecorded ISO separators), or is only digits and . : / - separators with at most a trailing time, is NULL. With YYYY/MM/DD, month and day may each have one or two digits and TRY_TO_DATE returns NULL for a four-digit year with hyphens instead of slashes or a full-width date with dots. With YYYY-MM-DD, TO_DATE raises 100097 for a four-digit year and two-digit month and day separated by slashes. Any other text raises, relying on date_text_spelling.",
         failures: &[FailureMode {
             kind: ErrorKind::DateText,
             snowflake: &[DATE_FORMAT_MISMATCH],
@@ -1059,6 +1060,7 @@ pub const RULES: &[RuleSpec] = &[
         constructs: &[
             "fn:DATE",
             "fn:TO_TIMESTAMP",
+            "fn:TO_TIMESTAMP_TZ",
             "fn:TO_TIMESTAMP_NTZ",
             "fn:TRY_TO_TIMESTAMP",
             "fn:TRY_TO_TIMESTAMP_NTZ",
@@ -1066,7 +1068,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TO_DATE",
             "fn:TRY_TO_DATE",
         ],
-        conditions: "Text, without a format, in the recorded spellings, around which spaces, tabs and line feeds are ignored: YYYY-MM-DD with an optional ' ' or 'T' and HH:MI:SS[.f(1-9)], and an optional Z, ±HH:MM or, after a space, ±HHMM, ignored except by TRY_TO_TIMESTAMP_TZ; or, for timestamps, non-negative integer text read as seconds, milliseconds, microseconds or nanoseconds by magnitude. Dates also read MM/DD/YYYY, DD-Mon-YY(YY) in title or upper case (two-digit years as written), unpadded fields, RFC 2822 at +0000 and epoch integer text. Other text raises. The TRY_ forms are NULL for empty text, text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded), impossible values and the spellings recorded returning NULL (for timestamps, ISO text with T and a ±HHMM offset right after the time, with a lower-case t or z, or with a five-digit year), and raise for other spellings, relying on date_text_spelling. Timestamps are TIMESTAMP_NTZ(9) and rely on timestamp_range. TRY_TO_TIMESTAMP_TZ of text is the instant its wall time names less its offset, of at most 25 hours and 59 minutes, or at UTC without one, as TIMESTAMP_TZ(9) relying on timestamp_tz_submicro. TO_TIMESTAMP of a NUMBER(p,0) counts seconds, or units of a literal scale, typed TIMESTAMP_NTZ(scale); counts outside the years 1 to 9999 or DuckDB's range at that precision raise timestamp_range.",
+        conditions: "TO_TIMESTAMP_TZ reads integer epoch seconds in the UTC session. Text, without a format, in the recorded spellings, around which spaces, tabs and line feeds are ignored: YYYY-MM-DD with an optional ' ' or 'T' and HH:MI:SS[.f(1-9)], and an optional Z, ±HH:MM or, after a space, ±HHMM, ignored except by TRY_TO_TIMESTAMP_TZ; or, for timestamps, non-negative integer text read as seconds, milliseconds, microseconds or nanoseconds by magnitude. Dates also read MM/DD/YYYY, DD-Mon-YY(YY) in title or upper case (two-digit years as written), unpadded fields, RFC 2822 at +0000 and epoch integer text. Other text raises. The TRY_ forms are NULL for empty text, text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded), impossible values and the spellings recorded returning NULL (for timestamps, ISO text with T and a ±HHMM offset right after the time, with a lower-case t or z, or with a five-digit year), and raise for other spellings, relying on date_text_spelling. Timestamps are TIMESTAMP_NTZ(9) and rely on timestamp_range. TRY_TO_TIMESTAMP_TZ of text is the instant its wall time names less its offset, of at most 25 hours and 59 minutes, or at UTC without one, as TIMESTAMP_TZ(9) relying on timestamp_tz_submicro. TO_TIMESTAMP of a NUMBER(p,0) counts seconds, or units of a literal scale, typed TIMESTAMP_NTZ(scale); counts outside the years 1 to 9999 or DuckDB's range at that precision raise timestamp_range.",
         failures: &[
             FailureMode {
                 kind: ErrorKind::DateText,
@@ -1122,7 +1124,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: H3_INDEX,
         constructs: H3_CONSTRUCTS,
-        conditions: "Read valid H3 cells as integers or 15 hexadecimal digits. Guard noncanonical spellings. Validation also tests malformed cells. Parent and child levels require nonnegative integer literals. Read child counts, NULL tests and literal membership up to two levels below the cell, without exposing child order.",
+        conditions: "Read valid H3 cells as integers or 15 hexadecimal digits. Guard noncanonical spellings. Validation also tests malformed cells. Parent and child levels require nonnegative integer literals. Read child counts, NULL tests and literal membership up to two levels below the cell, without exposing child order. Spatial and grid reads require the signed DuckDB h3 extension installed from community. Load it explicitly with automatic installation disabled. Read cell centres, boundary equality, grid paths, distances and disks up to two steps. Accept numeric coordinates and WKT points, small single-ring triangles and rectangles through resolution 9, and JSON lists of up to 64 cell IDs with expansion by at most two levels. Unsupported shapes raise.",
         failures: H3_FAILURES,
     },
     RuleSpec {
@@ -1427,8 +1429,13 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: REGEXP_PARAMETERS,
-        constructs: &["fn:REGEXP_LIKE", "fn:REGEXP_SUBSTR", "fn:REGEXP_SUBSTR_ALL"],
-        conditions: "REGEXP_LIKE, REGEXP_SUBSTR or REGEXP_SUBSTR_ALL with a computed or literal parameter string of c, i and s (and e and m for REGEXP_SUBSTR and REGEXP_SUBSTR_ALL), as RE2 inline flags: i matches case-insensitively, c case-sensitively (the last wins), s lets . match a line feed, m lets ^ and $ match at line feeds.",
+        constructs: &[
+            "fn:REGEXP_LIKE",
+            "fn:REGEXP_COUNT",
+            "fn:REGEXP_SUBSTR",
+            "fn:REGEXP_SUBSTR_ALL",
+        ],
+        conditions: "REGEXP_LIKE, REGEXP_COUNT, REGEXP_SUBSTR or REGEXP_SUBSTR_ALL with a computed or literal parameter string of c, i and s (and e and m for REGEXP_SUBSTR and REGEXP_SUBSTR_ALL), as RE2 inline flags: i matches case-insensitively, c case-sensitively (the last wins), s lets . match a line feed, m lets ^ and $ match at line feeds.",
         failures: &[],
     },
     RuleSpec {
@@ -1492,7 +1499,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEMPORAL_TEXT_FORMAT,
         constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
-        conditions: "Standalone T and F in TIMESTAMP_NTZ masks write the letter itself. Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. AS_TIMESTAMP_LTZ read in UTC formats with a Z suffix for YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for a direct text read by TO_TIME, TIME or TRY_TO_TIME, a TIME cast of a projected explicit clock or a TIME(9) read back from a direct VARIANT wrapper or matching object key), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
+        conditions: "BINARY with HEX or BASE64 produces uppercase hex or standard base64. Standalone T and F in TIMESTAMP_NTZ masks write the letter itself. Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end a strftime mask because DuckDB overwrites nanoseconds with any suffix. AS_TIMESTAMP_LTZ read in UTC formats with a Z suffix for YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for a direct text read by TO_TIME, TIME or TRY_TO_TIME, a TIME cast of a projected explicit clock or a TIME(9) read back from a direct VARIANT wrapper or matching object key), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . comma and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (except the standalone MONMM mask, which writes the full name), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
         failures: &[],
     },
     RuleSpec {
@@ -1778,8 +1785,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: CURRENT_TIME_RULE,
-        constructs: &["fn:CURRENT_DATE", "fn:CURRENT_TIMESTAMP"],
-        conditions: "No arguments; CURRENT_DATE is a DATE and CURRENT_TIMESTAMP a TIMESTAMP_LTZ(9) in the session's time zone, both fixed for the statement. Their values differ between engines and runs, so they convert under the current_time divergence.",
+        constructs: STATEMENT_CLOCKS,
+        conditions: "No arguments; CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). Their values differ between engines and runs, so they convert under the current_time divergence.",
         failures: &[],
     },
     RuleSpec {
@@ -1908,7 +1915,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LAMBDA_RULE,
         constructs: &["fn:FILTER", "fn:TRANSFORM"],
-        conditions: "A VARIANT array and a lambda of one parameter, untyped or, over strings, typed VARCHAR, bound to each element as a VARIANT, JSON nulls included, or over SPLIT, or FILTER of SPLIT, as the VARCHAR it holds; an object counts as an array of itself. FILTER keeps the elements whose BOOLEAN predicate is TRUE; TRANSFORM maps each to its value as a VARIANT, raising json_fidelity where a value is NULL, which Snowflake keeps as undefined. NULL arrays are NULL.",
+        conditions: "A VARIANT array and a lambda of one parameter, untyped or, over strings or parsed strings and integers in TRANSFORM, typed VARCHAR, bound to each element as a VARIANT, JSON nulls included, or over SPLIT, or FILTER of SPLIT, as the VARCHAR it holds; an object counts as an array of itself. FILTER keeps the elements whose BOOLEAN predicate is TRUE, including JSON null in a parsed integer array compared with a smaller integer using >; TRANSFORM maps each to its value as a VARIANT, raising json_fidelity where a value is NULL, which Snowflake keeps as undefined. NULL arrays are NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -1937,7 +1944,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: REDUCE_RULE,
         constructs: &["fn:REDUCE"],
-        conditions: "REDUCE(array, initial, (acc, x) -> body) with a FLOAT initial value and a FLOAT body over untyped parameters, the element a VARIANT: the elements folded left in array order, as recorded; the initial value for an empty array, NULL for NULL, NULL for a value other than an array when the initial value is NULL, as recorded, and otherwise a raise for a value other than an array, relying on json_fidelity.",
+        conditions: "REDUCE(array, initial, (acc, x) -> body) with a FLOAT initial value and a FLOAT body over untyped parameters, or a whole initial value for a FLOAT fold adding integer elements to the optionally scaled accumulator, the element a VARIANT: the elements folded left in array order, as recorded; the initial value for an empty array, NULL for NULL, NULL for a value other than an array when the initial value is NULL, as recorded, and otherwise a raise for a value other than an array, relying on json_fidelity.",
         failures: &[],
     },
     RuleSpec {
@@ -1956,13 +1963,13 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TIMEDIFF",
             "fn:TIMESTAMPDIFF",
         ],
-        conditions: "DATE_TRUNC and DATEADD of a TIMESTAMP_TZ known to hold the UTC offset, +00:00 (from CONVERT_TIMEZONE('UTC', x), a cast of a DATE or naive timestamp in the UTC session, or values chosen from such), computed on its UTC wall time and read back at +00:00, keeping its type; DATEADD of a TIMESTAMP_LTZ the same way, which relies on session_timezone_utc; DATEDIFF of two such values from their UTC wall times, and of a TIMESTAMP_LTZ beside a DATE, naive timestamp or another TIMESTAMP_LTZ from its UTC wall time, which relies on session_timezone_utc, as recorded. A UTC-offset value against a naive one, and zoned values of unknown offset, refuse.",
+        conditions: "Hour shifts of a two-argument CONVERT_TIMEZONE advance both the instant and the original local clock, retaining its original offset through daylight changes. DATE_TRUNC and DATEADD of a TIMESTAMP_TZ known to hold the UTC offset, +00:00 (from CONVERT_TIMEZONE('UTC', x), a cast of a DATE or naive timestamp in the UTC session, or values chosen from such), computed on its UTC wall time and read back at +00:00, keeping its type; DATEADD of a TIMESTAMP_LTZ the same way, which relies on session_timezone_utc; DATEDIFF of two such values from their UTC wall times, and of a TIMESTAMP_LTZ beside a DATE, naive timestamp or another TIMESTAMP_LTZ from its UTC wall time, which relies on session_timezone_utc, as recorded. A UTC-offset value against a naive one, and zoned values of unknown offset, refuse.",
         failures: &[],
     },
     RuleSpec {
         id: ZONED_PARTS,
         constructs: &["fn:DATE_PART", "fn:EXTRACT", "fn:HOUR", "fn:YEAR"],
-        conditions: "TIMESTAMP_TZ and TIMESTAMP_LTZ operands: EPOCH_SECOND and EPOCH_MILLISECOND of the instant, floored; other parts of a TIMESTAMP_LTZ, or of a TIMESTAMP_TZ known to hold the UTC offset, from its UTC wall time in the UTC session. TIMESTAMP_TZ literals with explicit offsets, directly or through one simple CTE including VALUES, supply local clock fields. Other parts of a TIMESTAMP_TZ, whose own offset DuckDB does not keep, refuse.",
+        conditions: "TIMESTAMP_TZ and TIMESTAMP_LTZ operands: EPOCH_SECOND and EPOCH_MILLISECOND of the instant, floored; other parts of a TIMESTAMP_LTZ, or of a TIMESTAMP_TZ known to hold the UTC offset, from its UTC wall time in the UTC session. TIMESTAMP_TZ literals with explicit offsets, directly or through one simple CTE including VALUES, supply local clock fields and offset hours and minutes. Reading the minute of a negative fractional offset raises because its sign is unrecorded. Other parts of a TIMESTAMP_TZ, whose own offset DuckDB does not keep, refuse.",
         failures: &[],
     },
     RuleSpec {
@@ -1974,7 +1981,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TO_TIMESTAMP_TEMPORAL,
         constructs: &["fn:TO_TIMESTAMP", "fn:TO_TIMESTAMP_NTZ"],
-        conditions: "A DATE or TIMESTAMP_NTZ(p) operand without a scale, or for TO_TIMESTAMP_NTZ a TIMESTAMP_TZ known to hold the UTC offset, cast to TIMESTAMP_NTZ(9) as CAST does, as recorded: a DATE is its midnight, a timestamp keeps its value, a TIMESTAMP_TZ keeps its wall-clock time, and the result is TIMESTAMP_NTZ(9) whatever p is; values outside DuckDB's nanosecond range rely on timestamp_range. TRY_ forms of these operands are not converted, as Snowflake rejects them (error 1065).",
+        conditions: "A DATE or TIMESTAMP_NTZ(p) operand without a scale, or for TO_TIMESTAMP_NTZ a TIMESTAMP_TZ with a retained local clock or a known UTC offset, cast to TIMESTAMP_NTZ(9) as CAST does, as recorded: a DATE is its midnight, a timestamp keeps its value, a TIMESTAMP_TZ keeps its wall-clock time, and the result is TIMESTAMP_NTZ(9) whatever p is; values outside DuckDB's nanosecond range rely on timestamp_range. TRY_ forms of these operands are not converted, as Snowflake rejects them (error 1065).",
         failures: &[],
     },
     RuleSpec {
