@@ -4,7 +4,81 @@ use sqlbabel_evidence::replay::main::replay_effect::replay_effect;
 use sqlbabel_evidence::replay::models::{ReplaySettings, ReplayedStatement};
 
 use crate::analysis::_helpers::snowflake_conversion::local_sql;
-use crate::analysis::tests::test_types::{ReplaceReplayTestCase, SnowflakeReplayTestCase};
+use crate::analysis::main::local_script::local_script;
+use crate::analysis::tests::test_types::{
+    LocalScriptTestCase, ReplaceReplayTestCase, SnowflakeReplayTestCase,
+};
+
+#[test]
+fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_writable() {
+    let test_cases = [
+        LocalScriptTestCase {
+            description: "the new name accepts the original shape",
+            steps: "ALTER TABLE t RENAME TO u; INSERT INTO u VALUES (2)",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "the old name no longer exists",
+            steps: "ALTER TABLE t RENAME TO u; INSERT INTO t VALUES (2)",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "LIKE cannot drop a NOT NULL constraint after rename",
+            steps: "ALTER TABLE t RENAME TO u; CREATE TABLE t LIKE u",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "reusing a name does not reuse the old column count",
+            steps: "DROP TABLE t; CREATE TABLE t (a INT, b INT); INSERT INTO t VALUES (2)",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a snapshot survives dropping the source",
+            steps: "CREATE TABLE u AS SELECT * FROM t; DROP TABLE t; INSERT INTO u VALUES (2)",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "a live view depends on its base table",
+            steps: "CREATE VIEW v AS SELECT * FROM t; DROP TABLE t",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "dropping the renamed view releases the base table",
+            steps: "CREATE VIEW v AS SELECT * FROM t; ALTER VIEW v RENAME TO u; DROP VIEW u; DROP TABLE t",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "writes cannot target views",
+            steps: "CREATE VIEW v AS SELECT * FROM t; DELETE FROM v WHERE id = 1",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "the script cannot read undeclared tables",
+            steps: "CREATE TABLE u AS SELECT * FROM existing",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a rename cannot overwrite a table",
+            steps: "CREATE TABLE u (x INT); ALTER TABLE t RENAME TO u",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "the object kind must match",
+            steps: "DROP VIEW t",
+            expected_converted: false,
+        },
+    ];
+    let setup = "CREATE TABLE t (id INT NOT NULL); INSERT INTO t VALUES (1)";
+    for test_case in test_cases {
+        let sql = format!("{setup}; {}", test_case.steps);
+        assert_eq!(
+            local_script(&sql, sql.split(';').count()).is_some(),
+            test_case.expected_converted,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_snowflake_integers_when_replaying_an_update_then_only_the_matching_row_changes() {

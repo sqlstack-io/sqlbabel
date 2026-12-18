@@ -61,6 +61,14 @@ use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::with_helpers::with_helpers;
 
+/// A relation created in a local integer script. A view depends on its immediate source.
+#[derive(Debug)]
+pub(crate) struct LocalRelation<'a> {
+    pub(crate) columns: BTreeSet<&'a str>,
+    pub(crate) view_source: Option<&'a str>,
+    pub(crate) not_null: bool,
+}
+
 /// The production converter: the SQLBabel pipeline with the built-in rule catalogue.
 #[derive(Clone, Debug, Default)]
 pub struct PipelineConverter {

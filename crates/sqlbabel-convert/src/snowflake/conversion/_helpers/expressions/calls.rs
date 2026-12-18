@@ -595,9 +595,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             construct,
             "MINHASH requires a supported similarity reader and non-null inputs; nullable tuples need Snowflake's hash functions".to_owned(),
         )),
-        ("ST_NPOINTS", _) => Err(missing(
+        ("ST_NPOINTS" | "ST_DIMENSION", _) => Err(missing(
             construct,
-            "Snowflake reports ST_NPOINTS as NUMBER(0,0), which has no matching DuckDB decimal precision".to_owned(),
+            format!("Snowflake reports {name} as NUMBER(0,0), which has no matching DuckDB decimal precision"),
         )),
         ("ENCRYPT_RAW" | "DECRYPT_RAW" | "TRY_DECRYPT_RAW", _) => Err(missing(
             construct,

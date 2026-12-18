@@ -757,7 +757,7 @@ pub(crate) fn bitwise(
 }
 
 /// Normalize ROUND's named arguments without treating names as positional hints.
-fn named_round(arguments: &[Value]) -> Option<Vec<&Value>> {
+pub(crate) fn named_round(arguments: &[Value]) -> Option<Vec<&Value>> {
     let mut expr = None;
     let mut scale = None;
     let mut mode = None;

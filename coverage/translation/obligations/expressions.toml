@@ -3,6 +3,31 @@
 # cases under cases/translation. Hand-written; see coverage/translation/README.md.
 
 [[obligation]]
+id = "sf.expressions.data-types-datetime.date.t001"
+form = "sf.expressions.data-types-datetime.date"
+kind = "boundary"
+subkind = "leap_day"
+target = "DATE"
+note = "Read the leap day and the first day of the following month without shifting either date."
+catches = "using a fixed February length"
+reading = "DATE holds a calendar day with no time of day."
+cases = ["cases/translation/expressions/data-types-datetime.date.toml#t001_calendar"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.data-types-datetime.date.t002"
+form = "sf.expressions.data-types-datetime.date"
+kind = "null_argument"
+target = "DATE"
+note = "Preserve a missing date alongside a date before the epoch."
+catches = "defaulting NULL to the epoch"
+reading = "DATE holds a calendar day with no time of day."
+cases = ["cases/translation/expressions/data-types-datetime.date.toml#t002_null"]
+required = true
+expects = "rows"
+
+[[obligation]]
 id = "sf.expressions.data-types-datetime.datetime.t001"
 form = "sf.expressions.data-types-datetime.datetime"
 kind = "type_combination"
@@ -34,6 +59,31 @@ catches = "NULL replaced by a value, or the cast raising for NULL"
 reading = "the date and time page: DATETIME is synonymous with TIMESTAMP_NTZ"
 cases = ["cases/translation/expressions/data-types-datetime.datetime.toml#t003_null"]
 required = true
+
+[[obligation]]
+id = "sf.expressions.data-types-datetime.interval.interval-constants.t001"
+form = "sf.expressions.data-types-datetime.interval.interval-constants"
+kind = "boundary"
+subkind = "leap_day"
+target = "month"
+note = "Clip the end of January to the leap day and preserve a missing date."
+catches = "adding thirty days instead of one month"
+reading = "A quoted interval adds or subtracts the named number of calendar units."
+cases = ["cases/translation/expressions/data-types-datetime.interval.interval-constants.toml#t001_month"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.data-types-datetime.interval.interval-constants.t002"
+form = "sf.expressions.data-types-datetime.interval.interval-constants"
+kind = "type_combination"
+target = "day"
+note = "Subtract two days across the year boundary."
+catches = "adding instead of subtracting days"
+reading = "A quoted interval adds or subtracts the named number of calendar units."
+cases = ["cases/translation/expressions/data-types-datetime.interval.interval-constants.toml#t002_day"]
+required = true
+expects = "rows"
 
 [[obligation]]
 id = "sf.expressions.data-types-datetime.interval.t001"
@@ -145,6 +195,42 @@ catches = "NULL replaced by a value, or the cast raising for NULL"
 reading = "the date and time page: TIME holds wall-clock HH:MI:SS with an optional precision of 0 to 9 fractional digits, 9 by default, between 00:00:00 and 23:59:59.999999999, with no time zone; TIMESTAMP is an alias of the TIMESTAMP_* type that TIMESTAMP_TYPE_MAPPING names, TIMESTAMP_NTZ by default, and takes the same optional precision"
 cases = ["cases/translation/expressions/data-types-datetime.time.toml#t003_null"]
 required = true
+
+[[obligation]]
+id = "sf.expressions.data-types-datetime.timestamp-variations.t001"
+form = "sf.expressions.data-types-datetime.timestamp-variations"
+kind = "type_combination"
+target = "TIMESTAMP_NTZ(9)"
+note = "Keep wall time and subsecond digits without an offset."
+catches = "discarding nanosecond digits"
+reading = "NTZ preserves wall time, LTZ uses the session time zone and TZ stores the offset."
+cases = ["cases/translation/expressions/data-types-datetime.timestamp-variations.toml#t001_ntz"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.data-types-datetime.timestamp-variations.t002"
+form = "sf.expressions.data-types-datetime.timestamp-variations"
+kind = "type_combination"
+target = "TIMESTAMP_LTZ(9)"
+note = "Convert a positive offset to the previous UTC day."
+catches = "treating an offset as local time"
+reading = "NTZ preserves wall time, LTZ uses the session time zone and TZ stores the offset."
+cases = ["cases/translation/expressions/data-types-datetime.timestamp-variations.toml#t002_ltz"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.data-types-datetime.timestamp-variations.t003"
+form = "sf.expressions.data-types-datetime.timestamp-variations"
+kind = "type_combination"
+target = "TIMESTAMP_TZ(9)"
+note = "A negative half-hour offset must survive alongside the timestamp."
+catches = "returning only the UTC instant and discarding the wall time"
+reading = "TIMESTAMP_TZ preserves the offset supplied with the instant."
+cases = []
+required = true
+held = "DuckDB instants do not retain the supplied offset. The timestamp_tz_offset guard raises for -03:30."
 
 [[obligation]]
 id = "sf.expressions.data-types-datetime.timestamp.t001"
@@ -433,6 +519,43 @@ catches = "NULL replaced by a value, or the cast raising for NULL"
 reading = "the numeric data types page: DECFLOAT stores up to 38 significant digits exactly with a base-10 exponent from -16383 to 16384; results beyond 38 digits round half up; string literals or DECFLOAT literals keep exactness; NaN and inf are not supported; mixing DECFLOAT with other numerics gives DECFLOAT"
 cases = ["cases/translation/expressions/data-types-numeric.decfloat.toml#t005_null"]
 required = true
+
+[[obligation]]
+id = "sf.expressions.data-types-numeric.decimal.t001"
+form = "sf.expressions.data-types-numeric.decimal"
+kind = "type_combination"
+target = "DECIMAL(10,2)"
+note = "Round positive and negative ties away from zero at scale two."
+catches = "rounding ties toward zero"
+reading = "DECIMAL is a synonym for NUMBER with a precision and scale."
+cases = ["cases/translation/expressions/data-types-numeric.decimal.toml#t001_scaled"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.data-types-numeric.decimal.t002"
+form = "sf.expressions.data-types-numeric.decimal"
+kind = "boundary"
+subkind = "magnitude"
+target = "DECIMAL(38,0)"
+note = "Keep the last digit above the exact integer range of a double."
+catches = "routing an exact integer through floating point"
+reading = "DECIMAL is a synonym for NUMBER with a precision and scale."
+cases = ["cases/translation/expressions/data-types-numeric.decimal.toml#t002_wide"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.data-types-numeric.decimal.t003"
+form = "sf.expressions.data-types-numeric.decimal"
+kind = "null_argument"
+target = "DECIMAL(9,3)"
+note = "Preserve a missing decimal and a signed fraction."
+catches = "turning a missing value into zero"
+reading = "DECIMAL is a synonym for NUMBER with a precision and scale."
+cases = ["cases/translation/expressions/data-types-numeric.decimal.toml#t003_null"]
+required = true
+expects = "rows"
 
 [[obligation]]
 id = "sf.expressions.data-types-numeric.double.t001"

@@ -24,6 +24,7 @@ use sqlbabel_semantics::snowflake::typing::main::unify::unify;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::calls::convert_aggregate;
+use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
 use crate::snowflake::conversion::_helpers::expressions::conditionals::ordering_case;
 use crate::snowflake::conversion::_helpers::expressions::intervals::interval_literal;
 use crate::snowflake::conversion::_helpers::expressions::named_aggregates::named_aggregate;
@@ -144,7 +145,7 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
         || (matches!(function, "function" | "aggregate_function")
             && matches!(
                 call_name(function_payload).as_str(),
-                "NTH_VALUE" | "INTERPOLATE_FFILL" | "INTERPOLATE_BFILL"
+                "NTH_VALUE" | "INTERPOLATE_FFILL" | "INTERPOLATE_BFILL" | "INTERPOLATE_LINEAR"
             ));
     let rule = match function {
         _ if event => WINDOW_AGGREGATE,
@@ -206,6 +207,9 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
     let site = site.placed(Placement::GROUPED);
     let converted = match function {
         _ if event => conditional_event(function_payload, &over, site),
+        _ if positional && matches!(call_name(function_payload).as_str(), "INTERPOLATE_LINEAR") => {
+            linear_window(function_payload, over_payload, &over, site)
+        }
         _ if positional => positional_window(function, function_payload, &over, site),
         _ if distribution => {
             let name = call_name(function_payload);
@@ -776,6 +780,75 @@ fn positional_window(
         )
     };
     Ok(Emitted::new(sql, value.data_type))
+}
+
+/// Interpolate between the closest non-NULL points in units of the input's last decimal place.
+fn linear_window(
+    payload: &Value,
+    keys: &Payload,
+    over: &Over<'_>,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let construct = function_construct("INTERPOLATE_LINEAR");
+    let refuse = || {
+        outside_conditions(construct.clone(), "expected a numeric or text column and one whole-number or date ordering column without a frame".to_owned())
+    };
+    let call = payload_object(payload, &construct)?;
+    require_understood(call, &["name", "args"], &construct)?;
+    let ([arg], [order], None) = (list(call, "args"), list(keys, "order_by"), over.frame) else {
+        return Err(refuse());
+    };
+    if arg.get("column").is_none() || order.pointer("/this/column").is_none() {
+        return Err(refuse());
+    }
+    let value = convert_expression(arg, site)?;
+    let (key, kind) = typed_order_key(order, site, true)?;
+    let key = match kind {
+        SnowflakeType::Number { scale: 0, .. } => format!("CAST({key} AS HUGEINT)"),
+        SnowflakeType::Date => {
+            format!("CAST(date_diff('day', DATE '1970-01-01', {key}) AS HUGEINT)")
+        }
+        _ => return Err(refuse()),
+    };
+    let clause = over.clause(None, site);
+    let guard = raised(
+        "INTERPOLATE_LINEAR requires unique non-null keys and an exactly representable result",
+    );
+    let (x, ordinate, result, kind) = match value.data_type {
+        SnowflakeType::Number { precision, scale } => {
+            let x = value.sql;
+            let ordinate = format!("CAST(replace(CAST({x} AS VARCHAR), '.', '') AS HUGEINT)");
+            let unit = if scale == 0 {
+                "1".to_owned()
+            } else {
+                format!("0.{}1", "0".repeat(usize::from(scale) - 1))
+            };
+            let result = format!(
+                "list_transform([row((v[1]-v[3][1])*(v[4][2]-v[3][2]),v[4][1]-v[3][1])], lambda delta: \
+                 CASE WHEN delta[1] % delta[2] <> 0 THEN {guard} ELSE CAST(CAST(v[3][2] + delta[1] // delta[2] AS DECIMAL(38,0)) * {unit} AS DECIMAL({precision},{scale})) END)[1]"
+            );
+            (x, ordinate, result, value.data_type)
+        }
+        SnowflakeType::Varchar | SnowflakeType::Float => {
+            let x = cast_to(&value, "FLOAT", false, (site.context, &construct))
+                .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+            let result = format!(
+                "list_transform([v[3][2] * ((v[4][1]-v[1]) / (v[4][1]-v[3][1])) + \
+                 v[4][2] * ((v[1]-v[3][1]) / (v[4][1]-v[3][1]))], lambda y: \
+                 CASE WHEN isfinite(y) THEN y ELSE {guard} END)[1]"
+            );
+            (x.clone(), x, result, SnowflakeType::Float)
+        }
+        _ => return Err(refuse()),
+    };
+    let point = format!("CASE WHEN {x} IS NOT NULL THEN row({key}, {ordinate}) END");
+    let sql = format!(
+        "list_transform([row({key}, {x}, lag({point} IGNORE NULLS) OVER ({clause}), lead({point} IGNORE NULLS) OVER ({clause}), \
+          count(*) OVER ({clause} RANGE BETWEEN CURRENT ROW AND CURRENT ROW))], lambda v: CASE \
+          WHEN v[1] IS NULL OR v[5] <> 1 THEN {guard} WHEN v[2] IS NOT NULL THEN v[2] \
+          WHEN v[3] IS NULL OR v[4] IS NULL THEN NULL ELSE {result} END)[1]"
+    );
+    Ok(Emitted::new(sql, kind))
 }
 
 fn first_last_window(

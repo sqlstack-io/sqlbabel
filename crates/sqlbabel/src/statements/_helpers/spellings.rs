@@ -26,7 +26,7 @@ use crate::statements::constants::{
 };
 
 /// The spelling keys of the tokens in `sql`: operator spellings and string quoting.
-pub(crate) fn token_spellings(sql: &str) -> BTreeSet<String> {
+pub(crate) fn token_spellings(sql: &str, dialect: EvidenceDialect) -> BTreeSet<String> {
     let mut keys: BTreeSet<String> = BTreeSet::new();
     let Ok(tokens) = tokenize(sql, Dialect::Snowflake) else {
         return keys;
@@ -39,6 +39,26 @@ pub(crate) fn token_spellings(sql: &str) -> BTreeSet<String> {
         })
         .collect();
     for (position, (kind, text)) in significant.iter().enumerate() {
+        if dialect == EvidenceDialect::Snowflake {
+            let rest = &significant[position + 1..];
+            match (text.as_str(), rest) {
+                ("IPADDRESS", [(TokenType::String, _), ..]) => {
+                    keys.insert(format!("{SPELLING}ipaddress_literal"));
+                }
+                (
+                    "TABLE",
+                    [
+                        (TokenType::LParen, _),
+                        (TokenType::String, _),
+                        (TokenType::RParen, _),
+                        ..,
+                    ],
+                ) => {
+                    keys.insert(format!("{SPELLING}table_literal"));
+                }
+                _ => {}
+            }
+        }
         let opens_call = significant
             .get(position + 1)
             .is_some_and(|(next, _)| *next == TokenType::LParen);
@@ -252,7 +272,9 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
             _ => None,
         };
         let keyword = match dialect {
-            EvidenceDialect::Snowflake => None,
+            EvidenceDialect::Snowflake => {
+                snowflake_spelling(node).map(|key| format!("{SPELLING}{key}"))
+            }
             EvidenceDialect::Databricks => keyword_spelling(node),
             EvidenceDialect::Postgres
             | EvidenceDialect::Sqlite
@@ -280,6 +302,13 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
                 ));
             }
             keys.insert(key);
+        }
+        if dialect == EvidenceDialect::Snowflake
+            && let Expression::Function(call) = node
+            && call.from_separator
+            && call.name.eq_ignore_ascii_case("DATE_PART")
+        {
+            keys.insert(format!("{SPELLING}date_part_from"));
         }
         if let Some(key) = clause_call_key(node, windowed) {
             keys.insert(key);
@@ -589,6 +618,35 @@ fn node_key(node: &Expression, windowed: bool) -> Option<String> {
         _ => return None,
     };
     Some(format!("{SPELLING}{spelling}"))
+}
+
+/// Distinguish shapes at the expression that owns them, even in a mixed query.
+fn snowflake_spelling(node: &Expression) -> Option<&'static str> {
+    match node {
+        Expression::Interval(interval) => interval_qualifier(interval),
+        Expression::In(test) if test.query.is_some() => Some("in_subquery"),
+        Expression::Like(like) => match like.quantifier.as_deref() {
+            Some("ALL") => Some("like_all"),
+            Some("ANY") => Some("like_any"),
+            _ => None,
+        },
+        Expression::Cast(cast) => match &cast.to {
+            DataType::Array { .. } => Some("structured_array"),
+            DataType::Object { fields, .. } if !fields.is_empty() => Some("structured_object"),
+            _ => None,
+        },
+        Expression::Column(column) if column.name.quoted => Some("quoted_identifier"),
+        Expression::Column(_) => Some("plain_identifier"),
+        Expression::Select(select)
+            if select
+                .expressions
+                .iter()
+                .any(|item| matches!(item, Expression::Column(_))) =>
+        {
+            Some("select_columns")
+        }
+        _ => None,
+    }
 }
 
 /// The shape key of a call its clause sets apart: an aggregate before `WITHIN GROUP` outside a window, or one with `ORDER BY` among its arguments.

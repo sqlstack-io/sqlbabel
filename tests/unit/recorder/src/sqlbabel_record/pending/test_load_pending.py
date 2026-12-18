@@ -9,6 +9,7 @@ import pytest
 from tests.unit.recorder.src.sqlbabel_record.pending._test_types import LoadPendingTestCase
 from tests.unit.recorder.src.sqlbabel_record.pending.helpers import (
     CASE_HASH,
+    CONSTRAINT_EFFECT,
     PENDING_FILE,
     references,
 )
@@ -23,6 +24,20 @@ from tests.unit.recorder.src.sqlbabel_record.pending.helpers import (
             replace="",
             with_text="",
             expected_references=("numeric/addition.toml#mixed_scales",),
+        ),
+        LoadPendingTestCase(
+            description="the recorder hashes catalogue, table and names in the builder's order",
+            file_name=f"{CASE_HASH}.json",
+            replace='"source_sql": "SELECT 1 AS ordinal"',
+            with_text=CONSTRAINT_EFFECT,
+            expected_references=("numeric/addition.toml#mixed_scales",),
+        ),
+        LoadPendingTestCase(
+            description="a different key invalidates the state hash",
+            file_name=f"{CASE_HASH}.json",
+            replace='"source_sql": "SELECT 1 AS ordinal"',
+            with_text=CONSTRAINT_EFFECT.replace("'orders_key'", "'other_key'"),
+            expected_references=None,
         ),
         LoadPendingTestCase(
             description="files not named by a case hash are ignored",

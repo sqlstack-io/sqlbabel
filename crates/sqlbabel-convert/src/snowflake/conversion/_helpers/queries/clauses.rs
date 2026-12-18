@@ -32,6 +32,8 @@ use crate::snowflake::conversion::constants::{
 
 /// The clauses that keep a query's first rows, by field.
 const ROW_LIMIT_CLAUSES: [&str; 3] = ["limit", "top", "fetch"];
+/// Parenthesized grouping alternatives.
+const GROUPING_SETS: &str = "GROUPING SETS";
 
 /// A clause's condition node, such as WHERE's.
 pub(crate) fn clause_condition<'a>(select: &'a Payload, clause: &str) -> Option<&'a Value> {
@@ -146,7 +148,7 @@ fn multidimensional_key(key: &Value) -> Option<(&Value, String)> {
         return None;
     };
     let name = call_name(call);
-    matches!(name.as_str(), "ROLLUP" | "CUBE").then_some((call, name))
+    matches!(name.as_str(), "ROLLUP" | "CUBE" | GROUPING_SETS).then_some((call, name))
 }
 
 /// Keep subtotal keys and grouping bits on the same unmodified FROM columns.
@@ -199,7 +201,27 @@ pub(crate) fn group_by(select: &Payload, site: Site<'_>, held: &[bool]) -> Resul
             let function = function_construct(&name);
             let payload = payload_object(call, &function)?;
             require_understood(payload, &["name", "args"], &function)?;
-            let columns = grouping_columns(list(payload, "args"), &function, site)?;
+            let args = list(payload, "args");
+            let columns = if name == GROUPING_SETS {
+                let mut sets: Vec<String> = Vec::new();
+                for arg in args {
+                    let Some(("tuple", tuple)) = node_kind(arg) else {
+                        return Err(outside_conditions(
+                            function,
+                            "expected parenthesized grouping sets".to_owned(),
+                        ));
+                    };
+                    let members = list(payload_object(tuple, &function)?, "expressions");
+                    if members.is_empty() {
+                        sets.push("()".to_owned());
+                    } else {
+                        sets.push(format!("({})", grouping_columns(members, &function, site)?));
+                    }
+                }
+                sets.join(", ")
+            } else {
+                grouping_columns(args, &function, site)?
+            };
             keys.push(format!("{name}({columns})"));
             continue;
         }
@@ -341,10 +363,32 @@ pub(crate) fn order_and_limit(
         let _rule = site.context.log.rule(ORDER_BY);
         let construct = node_construct("order_by");
         let order = payload_object(order, &construct)?;
-        require_understood(order, &["expressions"], &construct)?;
+        require_understood(order, &["expressions", "all"], &construct)?;
         let suffixed = matches!(outputs, [(_, output)] if output.suffixed);
         let grouped_names = bare_group_names(query);
         let mut items: Vec<String> = Vec::new();
+        if let Some(all) = order.get("all").and_then(Value::as_object) {
+            if outputs.is_empty()
+                || site.scope.grouped
+                || outputs
+                    .iter()
+                    .any(|(_, value)| value.suffixed || value.is_variant_held())
+            {
+                return Err(outside_conditions(
+                    construct,
+                    "ORDER BY ALL requires ungrouped scalar outputs".to_owned(),
+                ));
+            }
+            for ((_, value), position) in outputs.iter().zip(1_u64..) {
+                grouping_key(value.clone(), &construct)?;
+                items.push(explicit_null_order(
+                    &position.to_string(),
+                    flag(all, "desc"),
+                    all.get("nulls_first").and_then(Value::as_bool),
+                    site.context.log,
+                ));
+            }
+        }
         for item in list(order, "expressions") {
             items.push(order_key(
                 item,

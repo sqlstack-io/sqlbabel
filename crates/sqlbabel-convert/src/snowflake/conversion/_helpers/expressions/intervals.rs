@@ -20,6 +20,8 @@ use crate::snowflake::conversion::constants::{
     INTERVAL_TIMESTAMP_PRECISION, INTERVAL_UNITS, MINUTES_PER_HOUR, MONTHS_PER_YEAR,
 };
 use sqlbabel_policy::policy::constants::TIMESTAMP_RANGE;
+/// Calendar months keep the DATE type even with a trailing unit.
+const INTERVAL_MONTH: &str = "MONTH";
 
 /// Extract a whole field before DuckDB can round fractional seconds to microseconds.
 pub(super) fn span_part(
@@ -157,7 +159,9 @@ pub(crate) fn interval_arithmetic(
         .and_then(|(_, payload)| payload.get("unit"))
         .is_some_and(|unit| !is_inert(unit));
     let result_type = match value.data_type {
-        SnowflakeType::Date if !unit_outside_quotes => SnowflakeType::Date,
+        SnowflakeType::Date if unit == INTERVAL_MONTH || !unit_outside_quotes => {
+            SnowflakeType::Date
+        }
         SnowflakeType::Date | SnowflakeType::TimestampNtz { .. } => {
             diverge(site.context, TIMESTAMP_RANGE, &construct)?;
             SnowflakeType::TimestampNtz {

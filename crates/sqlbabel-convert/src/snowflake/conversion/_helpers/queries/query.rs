@@ -370,14 +370,29 @@ fn union_all(left: Value, right: Value) -> Value {
 
 pub(super) fn convert_select(
     select: &Payload,
+    request: QueryRequest<'_>,
+    indexed: bool,
+) -> Result<ConvertedQuery, Refusal> {
+    let _rule = request.context.log.rule(SELECT);
+    let projected = super::decimal_readers::project(select, request.context);
+    select_body(
+        projected.as_ref().unwrap_or(select),
+        request,
+        indexed,
+        projected.is_some(),
+    )
+}
+
+fn select_body(
+    select: &Payload,
     QueryRequest {
         outer,
         context,
         output,
     }: QueryRequest<'_>,
     indexed: bool,
+    decimal_text: bool,
 ) -> Result<ConvertedQuery, Refusal> {
-    let _rule = context.log.rule(SELECT);
     let (with_sql, mut context) = convert_with(select, outer, context)?;
     if let Some((sql, columns)) = super::minhash::read(select, &context) {
         return Ok((format!("{with_sql}{sql}"), columns));
@@ -422,7 +437,7 @@ pub(super) fn convert_select(
         for (name, emitted) in convert_projection(
             item,
             site,
-            output.named,
+            (output.named, decimal_text),
             output.order_only && index + 1 == list(select, "expressions").len(),
         )? {
             if emitted.suffixed {
@@ -987,7 +1002,7 @@ fn sourced_columns(columns: Vec<ColumnSpec>) -> Vec<ColumnSpec> {
 fn convert_projection(
     item: &Value,
     site: Site<'_>,
-    named: bool,
+    (named, decimal_text): (bool, bool),
     order_only: bool,
 ) -> Result<Vec<Projected>, Refusal> {
     if paired_not_in(item) {
@@ -1011,7 +1026,7 @@ fn convert_projection(
             convert_projection(
                 field(annotated, "this", &construct)?,
                 site,
-                named,
+                (named, decimal_text),
                 order_only,
             )
             .map_err(|refusal| site.context.locator.placed(refusal, item))
@@ -1030,12 +1045,18 @@ fn convert_projection(
                     .locator
                     .placed(outside_conditions(construct, GLUED_ALIAS.to_owned()), item));
             }
-            let emitted = if order_only {
+            let mut emitted = if order_only {
                 ordering_case(this, site)
             } else {
                 super::super::expressions::strings::returned_collation(this, site)
             }
             .unwrap_or_else(|| convert_held(this, site))?;
+            if decimal_text {
+                emitted.sql = format!(
+                    "regexp_replace(regexp_replace({}, '(\\.[0-9]*?)0+$', '\\1'), '\\.$', '')",
+                    emitted.sql
+                );
+            }
             Ok(vec![(Some(name), emitted)])
         }
         Some(("column", payload)) => {
