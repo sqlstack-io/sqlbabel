@@ -44,7 +44,7 @@ pub(crate) fn decode_nested(mut result: RecordedResult) -> Result<RecordedResult
                 let ty = ty.strip_suffix(" NOT NULL").unwrap_or(ty);
                 if name.is_empty()
                     || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-                    || !(matches!(ty, "STRING" | "INT" | "BIGINT" | "BOOLEAN")
+                    || !(matches!(ty, "STRING" | "INT" | "BIGINT" | "BOOLEAN" | "DOUBLE")
                         || ty.starts_with(DECIMAL_START))
                 {
                     return Err(format!("unsupported struct member {member}"));

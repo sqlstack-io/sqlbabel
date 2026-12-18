@@ -4,6 +4,8 @@ pub mod analyze;
 #[cfg(feature = "databricks")]
 pub mod analyze_databricks;
 #[cfg(feature = "databricks")]
+pub mod analyze_databricks_comments;
+#[cfg(feature = "databricks")]
 pub mod analyze_databricks_effect;
 pub mod analyze_effect;
 pub mod typed_calls;

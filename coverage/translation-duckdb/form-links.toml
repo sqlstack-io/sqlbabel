@@ -1095,8 +1095,22 @@ forms = ["dd.ddl.create-macro"]
 constructs = ["node:create_function"]
 
 [[link]]
+forms = ["dd.ddl.comment-on"]
+constructs = ["node:comment"]
+
+[[cited_forms]]
+forms = ["dd.ddl.create-sequence.if-not-exists", "dd.ddl.create-sequence.sequence"]
+constructs = ["node:create_sequence"]
+reason = "Guarded and unguarded sequence declarations share one node. Each script exercises only its own form."
+
+[[link]]
 forms = ["dd.ddl.create-type"]
 constructs = ["node:create_type"]
+
+[[cited_forms]]
+forms = ["dd.ddl.create-type.or-replace", "dd.ddl.enum.enum-from-select"]
+constructs = ["node:create_type"]
+reason = "The declaration node alone does not distinguish a replacement or a query-derived enum. Only each form's own script exercises it."
 
 # The statement forms of the effect cases: each statement kind's tree node (node:alter_table,
 # node:insert and so on) is shared by several documented forms, so each form counts only for the
@@ -1184,7 +1198,7 @@ forms = ["dd.ddl.constraints"]
 
 # The statement nodes of effect cases, and the parts of them no construct key tells apart.
 [[no_form]]
-constructs = ["node:alter_table", "node:alter_view", "node:create_schema", "node:create_table", "node:create_view", "node:drop_table", "node:drop_view", "node:delete", "node:truncate", "node:insert", "node:on_conflict", "node:merge", "node:update"]
+constructs = ["node:alter_table", "node:alter_view", "node:create_schema", "node:create_sequence", "node:create_table", "node:create_view", "node:drop_table", "node:drop_view", "node:delete", "node:truncate", "node:insert", "node:on_conflict", "node:merge", "node:update"]
 reason = "Each names a statement whose documented forms are listed under the effect cases' [[cited_forms]], which count only through their own cited cases."
 
 [[no_form]]

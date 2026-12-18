@@ -159,6 +159,17 @@ cases = ["cases/translation/ddl/alter-view.toml#e001"]
 required = true
 
 [[obligation]]
+id = "dd.ddl.comment-on.t001"
+form = "dd.ddl.comment-on"
+kind = "effect"
+target = "no input"
+note = "Record a column comment on a nullable label."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/comment-on.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.ddl.constraints.t001"
 form = "dd.ddl.constraints"
 kind = "effect"
@@ -214,6 +225,28 @@ cases = ["cases/translation/ddl/create-schema.nested.toml#e001"]
 required = true
 
 [[obligation]]
+id = "dd.ddl.create-sequence.if-not-exists.t001"
+form = "dd.ddl.create-sequence.if-not-exists"
+kind = "effect"
+target = "no input"
+note = "A guarded create preserves the existing starting value."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-sequence.if-not-exists.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-sequence.sequence.t001"
+form = "dd.ddl.create-sequence.sequence"
+kind = "effect"
+target = "no input"
+note = "Read two successive shelf numbers with a stride of three."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-sequence.sequence.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.ddl.create-table.as.t001"
 form = "dd.ddl.create-table.as"
 kind = "effect"
@@ -266,6 +299,17 @@ note = "Use the declared label order rather than lexical order."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/create-type.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-type.or-replace.t001"
+form = "dd.ddl.create-type.or-replace"
+kind = "effect"
+target = "no input"
+note = "Replace the enum to admit a new label."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-type.or-replace.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -332,6 +376,17 @@ note = "CREATE VIEW v AS SELECT a, b FROM t WHERE a = 1; DROP VIEW v; CREATE VIE
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/drop.toml#e003"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.enum.enum-from-select.t001"
+form = "dd.ddl.enum.enum-from-select"
+kind = "effect"
+target = "no input"
+note = "Derive an enum from non-null labels and write back its range."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/enum.enum-from-select.hand.toml#h001"]
 required = true
 
 [[obligation]]

@@ -30,8 +30,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE, QUERY_RULE,
-    VOLATILE_FUNCTIONS, WINDOW_RULE,
+    ENTROPY_KEY_LIMIT, FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE,
+    QUERY_RULE, VOLATILE_FUNCTIONS, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
@@ -1147,6 +1147,7 @@ pub(crate) fn constant_relation(
     let mut columns: Columns = Vec::new();
     let mut never_null: Vec<String> = Vec::new();
     let mut sequence_bounds: Vec<(String, i128)> = Vec::new();
+    let mut uniform_keys: Vec<(String, u32)> = Vec::new();
     let mut distinct: Vec<String> = Vec::new();
     let mut structs: Vec<(String, Vec<Field>)> = Vec::new();
     for (index, column) in names.iter().enumerate() {
@@ -1172,6 +1173,9 @@ pub(crate) fn constant_relation(
         }
         if all_distinct(rows, index) {
             distinct.push(column.clone());
+        }
+        if let Some(limit) = uniform_keys_in_column(rows, index, data_type) {
+            uniform_keys.push((quoted(column), limit));
         }
         let bound = rows
             .iter()
@@ -1202,11 +1206,50 @@ pub(crate) fn constant_relation(
         columns,
         never_null,
         sequence_bounds,
+        uniform_keys,
         distinct,
         structs,
         ..Scope::default()
     };
     Ok((sql, scope))
+}
+
+/// A filter or grouping can take any subset of a column, whereas a list stays intact.
+fn uniform_keys_in_column(rows: &[Vec<Emitted>], index: usize, ty: DuckdbType) -> Option<u32> {
+    fn keys<'a>(values: impl Iterator<Item = Option<&'a Constant>>) -> Option<u32> {
+        let mut seen: Vec<&Constant> = Vec::new();
+        let mut count = 0;
+        let mut repeated = false;
+        for value in values {
+            let value = value?;
+            match value {
+                Constant::Null => continue,
+                Constant::Int(_) | Constant::Text(_) => {}
+                Constant::Double(x) if x.is_finite() => {}
+                _ => return None,
+            }
+            if seen.contains(&value) {
+                repeated = true;
+            } else {
+                seen.push(value);
+                count += 1;
+                if count > ENTROPY_KEY_LIMIT {
+                    return None;
+                }
+            }
+        }
+        (!repeated || count == 1).then_some(count)
+    }
+    let mut values = rows.iter().map(|row| row[index].constant.as_ref());
+    if matches!(ty, DuckdbType::List(_)) {
+        values.try_fold(0, |limit, value| match value? {
+            Constant::Null => Some(limit),
+            Constant::List(items) => Some(limit.max(keys(items.iter().map(Some))?)),
+            _ => None,
+        })
+    } else {
+        keys(values)
+    }
 }
 
 /// The subquery in a `SELECT * FROM (...) AS t(c1, ...)` fixture, before checking its rows.

@@ -7,6 +7,12 @@ pub(crate) struct LocalScriptTestCase {
     pub(crate) expected_converted: bool,
 }
 
+pub(crate) struct JsonReaderTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) document: &'static str,
+    pub(crate) expected_automatic_rows: &'static [&'static str],
+}
+
 pub(crate) struct AnalyzeTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,

@@ -275,7 +275,9 @@ fn error_kinds(target: &dyn ReverseTarget, stored: &StoredResult, error: &str) -
             sqlstate: recorded.sqlstate.clone(),
         };
     };
-    let duckdb = engine_failure(error).map(|failure| failure.kind);
+    let duckdb = engine_failure(error)
+        .map(|failure| failure.kind)
+        .or_else(|| target.source_failure(error, recorded));
     match duckdb == Some(kind) {
         true => ErrorCheck::Agrees { kind },
         false => ErrorCheck::KindMismatch {
