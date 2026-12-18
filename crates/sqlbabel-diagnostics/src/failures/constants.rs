@@ -246,6 +246,11 @@ pub const INVALID_GEOHASH_PRECISION: SnowflakeCode = SnowflakeCode {
     errno: 100_319,
     sqlstate: "P0000",
 };
+/// ST_TRANSFORM cannot resolve a coordinate reference system.
+pub const UNSUPPORTED_SRID: SnowflakeCode = SnowflakeCode {
+    errno: 100_404,
+    sqlstate: "P0000",
+};
 /// ST_X needs a point.
 pub const INVALID_X_ARGUMENT: SnowflakeCode = SnowflakeCode {
     errno: 100_281,
@@ -352,8 +357,8 @@ pub const INVALID_PARAMETER_VALUE: SnowflakeCode = SnowflakeCode {
     sqlstate: "22023",
 };
 
-/// NTH_VALUE with a position beyond Snowflake's limit.
-pub const NTH_POSITION_LIMIT: SnowflakeCode = SnowflakeCode {
+/// An out-of-range NTH_VALUE position or negative GENERATOR row count.
+pub const PARAMETER_OUT_OF_RANGE: SnowflakeCode = SnowflakeCode {
     errno: 1046,
     sqlstate: "22023",
 };
@@ -449,6 +454,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (NOT_A_LINE, ErrorKind::InvalidArgument),
     (INVALID_AZIMUTH_ARGUMENT, ErrorKind::InvalidArgument),
     (INVALID_GEOHASH_PRECISION, ErrorKind::InvalidArgument),
+    (UNSUPPORTED_SRID, ErrorKind::InvalidArgument),
     (INVALID_X_ARGUMENT, ErrorKind::InvalidArgument),
     (INVALID_Y_ARGUMENT, ErrorKind::InvalidArgument),
     (POINT_INDEX_OUT_OF_RANGE, ErrorKind::InvalidArgument),
@@ -460,7 +466,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (SQUARE_ROOT_OF_NEGATIVE, ErrorKind::InvalidArgument),
     (UNKNOWN_TIME_ZONE, ErrorKind::InvalidArgument),
     (INVALID_PARAMETER_VALUE, ErrorKind::InvalidArgument),
-    (NTH_POSITION_LIMIT, ErrorKind::Compilation),
+    (PARAMETER_OUT_OF_RANGE, ErrorKind::Compilation),
     (INTERPOLATION_FRAME, ErrorKind::Compilation),
     (ORDERED_DISTINCT_SUM, ErrorKind::Compilation),
     (INVALID_TRY_CAST, ErrorKind::Compilation),
@@ -624,6 +630,18 @@ pub const HEX_DECODE_FAILURES: &[FailureMode] = &[FailureMode {
     snowflake: &[HEX_DECODE_FAILED],
 }];
 
+/// A negative GENERATOR row count or an invalid sequence sign.
+pub const GENERATOR_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::InvalidArgument,
+        snowflake: &[INVALID_PARAMETER_VALUE],
+    },
+    FailureMode {
+        kind: ErrorKind::Compilation,
+        snowflake: &[PARAMETER_OUT_OF_RANGE],
+    },
+];
+
 /// How REGEXP_SUBSTR fails for a position, occurrence or capture group out of range.
 pub const REGEXP_PARAMETER_FAILURES: &[FailureMode] = &[FailureMode {
     kind: ErrorKind::InvalidArgument,
@@ -753,6 +771,7 @@ pub const GEOMETRY_FAILURES: &[FailureMode] = &[FailureMode {
         NOT_A_LINE,
         INVALID_AZIMUTH_ARGUMENT,
         INVALID_GEOHASH_PRECISION,
+        UNSUPPORTED_SRID,
         INVALID_X_ARGUMENT,
         INVALID_Y_ARGUMENT,
         POINT_INDEX_OUT_OF_RANGE,

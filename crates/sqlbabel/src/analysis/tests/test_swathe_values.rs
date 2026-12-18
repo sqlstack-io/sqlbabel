@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "the southern centroid follows the curved edges even when the ring is reversed",
+            sql: "SELECT ST_Y(ST_CENTROID(TO_GEOGRAPHY('POLYGON((-2 -10,8 -10,8 -20,-2 -20,-2 -10))'))) < -15 AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "geohash containment guards a point on the western edge",
+            sql: "SELECT ST_CONTAINS(ST_GEOGFROMGEOHASH('s'), ST_MAKEPOINT(0,1)) AS v",
+            expected_outcome: Err("Geohash point near a cell edge or pole"),
+        },
+        FirstValueTestCase {
+            description: "two changed diamond tips need more than the axial distance rule",
+            sql: "SELECT ST_HAUSDORFFDISTANCE(TO_GEOGRAPHY('POLYGON((-2 0,0 1,1 0,0 -1,-2 0))'), TO_GEOGRAPHY('POLYGON((-1 0,0 2,1 0,0 -1,-1 0))')) AS v",
+            expected_outcome: Err("Expected two points or axial diamonds"),
+        },
+        FirstValueTestCase {
             description: "an explicit INITCAP delimiter replaces the default punctuation",
             sql: "SELECT INITCAP('ONE.two-THREE', '-') AS v",
             expected_outcome: Ok("One.two-Three"),

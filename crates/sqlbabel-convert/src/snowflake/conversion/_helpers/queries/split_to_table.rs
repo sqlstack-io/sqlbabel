@@ -13,7 +13,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::text_scalars::split_tokens;
 use crate::snowflake::conversion::_helpers::queries::flatten::Flattened;
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Literal, Scope};
+use crate::snowflake::conversion::_helpers::support::scope::{Context, Scope};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, function_construct, integer_literal, list,
@@ -126,18 +126,17 @@ pub(crate) fn lateral_split(
     })
 }
 
-/// A non-empty string literal, or CHR of a literal code point.
+/// A text delimiter, including CHR of a literal code point.
 fn delimiter_sql(node: &Value, function: &Construct, site: Site<'_>) -> Result<String, Refusal> {
     if let Some(character) = character_literal(node) {
         return Ok(string_literal(&character.to_string(), site.context.log));
     }
-    match convert_expression(node, site)?.literal {
-        Some(Literal::Text(text)) if !text.is_empty() => {
-            Ok(string_literal(&text, site.context.log))
-        }
+    let delimiter = convert_expression(node, site)?;
+    match delimiter.data_type {
+        SnowflakeType::Varchar | SnowflakeType::Null => Ok(delimiter.sql),
         _ => Err(outside_conditions(
             function.clone(),
-            "a delimiter other than a non-empty string literal".to_owned(),
+            "expected a VARCHAR delimiter".to_owned(),
         )),
     }
 }

@@ -139,6 +139,11 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
         if let Some(keys) = super::h3_native::geometry_keys(left, right, site)? {
             return Ok(keys);
         }
+        if let Some(a) = super::spatial_readers::cell_key(left, site)?
+            && let Some(b) = super::spatial_readers::cell_key(right, site)?
+        {
+            return Ok((a, b));
+        }
         for (wrapped, scalar) in [(left, right), (right, left)] {
             if scalar.get("column").is_some()
                 && super::variants::wrapped_column(wrapped, site).is_some()

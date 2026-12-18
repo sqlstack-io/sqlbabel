@@ -4,14 +4,14 @@ use crate::snowflake::catalogue::models::NotExpressibleDeclaration;
 use sqlbabel_diagnostics::failures::constants::{
     ARGUMENT_OUT_OF_RANGE, BASE64_DECODE_FAILED, BOOLEAN_NOT_RECOGNIZED, CHARACTER_CODE_FAILURES,
     CLOCK_ARGUMENT_FAILURES, DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO,
-    DIVISION_FAILURES, FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED,
-    HEX_DECODE_FAILURES, INTERPOLATION_FRAME, INVALID_BUCKET, INVALID_IP, INVALID_PARAMETER_VALUE,
-    INVALID_PERIOD, INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY,
-    JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT,
-    NOT_AN_ARRAY_FAILURES, NTH_POSITION_LIMIT, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE,
-    NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
-    REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES,
-    TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
+    DIVISION_FAILURES, FLATTEN_FAILURES, GENERATOR_FAILURES, GEOMETRY_FAILURES, H3_FAILURES,
+    HEX_DECODE_FAILED, HEX_DECODE_FAILURES, INTERPOLATION_FRAME, INVALID_BUCKET, INVALID_IP,
+    INVALID_PARAMETER_VALUE, INVALID_PERIOD, INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES,
+    INVALID_WEEKDAY, JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES,
+    NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE,
+    NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, PARAMETER_OUT_OF_RANGE,
+    RANGE_STEP_FAILURES, REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG,
+    STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
     UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
@@ -1130,7 +1130,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: GEOMETRY_READER,
         constructs: GEOMETRY_CONSTRUCTS,
-        conditions: "Encode WKT points with up to nine decimal places in geographic coordinates or SRID 4326 at geohash precision 1 to 20. Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Two-vertex line longitude may range from -179 to 179. Geography uses a sphere of radius 6371010 metres for point distances, lengths, areas and perimeters. Bounds accept points and single arcs with equal endpoint latitudes. Predicates accept a rectangle and a point. ST_DWITHIN needs a nonnegative integer literal in metres. Guard ambiguous coordinates, negative zero and uncertain boundaries. WKB and EWKB output require points. Converting between planar and spherical points requires SRID 4326. Line vertex indices must be nonzero integer literals. Read GeoJSON fields, lowercase geohash cell bounds and centres, and planar envelopes. Planar centroids require points, segments or rectangles. Buffer areas accept positive integer radii on points or segments and noncollapsing rectangle insets. Transform points from 4326 to 3857 within 85 degrees of the equator. Read rectangular polygon loops, with clockwise oriented geography selecting the complement. Spherical overlay areas require overlapping, equal-width rectangles with a common equatorial base and equal northern latitude. Unsupported shapes raise.",
+        conditions: "Encode WKT points with up to nine decimal places in geographic coordinates or SRID 4326 at geohash precision 1 to 20. Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Two-vertex line longitude may range from -179 to 179. Geography uses a sphere of radius 6371010 metres for point distances, lengths, areas and perimeters. Bounds accept points and single arcs with equal endpoint latitudes. Predicates accept a rectangle and a point. ST_DWITHIN needs a nonnegative integer literal in metres. Guard ambiguous coordinates, negative zero and uncertain boundaries. WKB and EWKB output require points. Converting between planar and spherical points requires SRID 4326. Line vertex indices must be nonzero integer literals. Read GeoJSON fields, lowercase geohash cell bounds and centres, geography cell WKT equality and literal point containment through ten characters away from poles and edge uncertainty, and planar envelopes. Planar centroids require points, segments or rectangles. Spherical centroid coordinates accept equatorial segments and rectangles, including a rectangle followed by a segment and point in a collection. Hausdorff distance in degrees accepts point pairs or nested axial diamonds differing at one tip. Buffer areas accept positive integer radii on points or segments and noncollapsing rectangle insets. Transform points from 4326 to 3857 within 85 degrees of the equator. Read rectangular polygon loops, with clockwise oriented geography selecting the complement. Aggregate areas accept up to eight equatorial rectangles with northern latitudes 1 to 9 and nonnegative longitudes below 80 at tenths precision. Spherical overlay areas require overlapping, equal-width rectangles with a common equatorial base and equal northern latitude. Unsupported shapes raise.",
         failures: GEOMETRY_FAILURES,
     },
     RuleSpec {
@@ -1319,8 +1319,8 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: GENERATOR_RULE,
         constructs: &["fn:GENERATOR", "fn:SEQ1", "fn:SEQ2", "fn:SEQ4", "fn:SEQ8"],
-        conditions: "TABLE(GENERATOR(ROWCOUNT => n)) for n a whole number from 0 to 100000, the recorded range, written with integer literals, signs, parentheses, +, - and *, as the only source of its query level: n rows. SEQ1, SEQ2, SEQ4 and SEQ8 number them from 0 as integers of precision 3, 5, 10 and 19. After the signed maximum they wrap to zero by default or with sign 0, or to the signed minimum with sign 1. A literal NULL sign raises 100050. No arguments to GENERATOR, or a NULL ROWCOUNT and TIMELIMIT, give 0 rows; ROWCOUNT beside a literal TIMELIMIT of 1 second or more gives n rows, as recorded. Sequences elsewhere, TIMELIMIT alone or under 1 second, a negative ROWCOUNT and any other ROWCOUNT are not converted.",
-        failures: INVALID_PARAMETER_FAILURES,
+        conditions: "TABLE(GENERATOR(ROWCOUNT => n)) for n a whole number from 0 to 100000, the recorded range, written with integer literals, signs, parentheses, +, - and *, as the only source of its query level: n rows. SEQ1, SEQ2, SEQ4 and SEQ8 number them from 0 as integers of precision 3, 5, 10 and 19. After the signed maximum they wrap to zero by default or with sign 0, or to the signed minimum with sign 1. A literal NULL sign raises 100050. No arguments to GENERATOR, or a NULL ROWCOUNT and TIMELIMIT, give 0 rows; ROWCOUNT beside a literal TIMELIMIT of 1 second or more gives n rows, as recorded. Negative row counts raise 1046. Sequences elsewhere, TIMELIMIT alone or under 1 second and any other ROWCOUNT are not converted.",
+        failures: GENERATOR_FAILURES,
     },
     RuleSpec {
         id: SPLIT_TO_TABLE_RULE,
@@ -1329,7 +1329,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:SPLIT_TO_TABLE",
             "fn:STRTOK_SPLIT_TO_TABLE",
         ],
-        conditions: "STRTOK_SPLIT_TO_TABLE splits on any delimiter character (default space), skipping empty parts. LATERAL SPLIT_TO_TABLE of a VARCHAR on a non-empty string literal or CHR of a literal code point other than 0, wherever LATERAL FLATTEN converts: INDEX from 1 and VALUE for every part, empty parts included, as recorded; empty text gives one empty part and NULL text no rows. A single lateral expansion of a table supports qualified SEQ in null tests and counts only.",
+        conditions: "STRTOK_SPLIT_TO_TABLE splits on any delimiter character (default space), skipping empty parts. SPLIT_TO_TABLE in TABLE or LATERAL form with a VARCHAR and a text delimiter, wherever LATERAL FLATTEN converts: INDEX from 1 and VALUE for every part, empty parts included, as recorded; empty text gives one empty part, an empty delimiter keeps the text whole and either NULL argument gives no rows. A single lateral expansion of a table supports qualified SEQ in null tests and counts only.",
         failures: &[],
     },
     RuleSpec {
@@ -1645,7 +1645,7 @@ pub const RULES: &[RuleSpec] = &[
         conditions: "An ORDER BY; no frame or the whole partition, which is Snowflake's default for these functions. NTH_VALUE counts from either end with optional IGNORE NULLS, up to position 1000. INTERPOLATE_BFILL and INTERPOLATE_FFILL use the next or preceding non-NULL value, including the current row, and reject explicit frames.",
         failures: &[FailureMode {
             kind: ErrorKind::Compilation,
-            snowflake: &[NTH_POSITION_LIMIT, INTERPOLATION_FRAME],
+            snowflake: &[PARAMETER_OUT_OF_RANGE, INTERPOLATION_FRAME],
         }],
     },
     RuleSpec {

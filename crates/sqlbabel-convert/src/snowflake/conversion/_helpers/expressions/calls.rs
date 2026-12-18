@@ -367,7 +367,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ) => geometry_reader(&name, value, &construct, site),
         (
             "ST_CONTAINS" | "ST_WITHIN" | "ST_COVERS" | "ST_COVEREDBY" | "ST_DISJOINT"
-            | "ST_INTERSECTS" | "ST_DISTANCE" | "ST_AZIMUTH",
+            | "ST_INTERSECTS" | "ST_DISTANCE" | "ST_AZIMUTH" | "ST_HAUSDORFFDISTANCE",
             [left, right],
         ) => spatial_relation(&name, (left, right), &construct, site),
         ("ST_GEOHASH", parts) => super::spatial_readers::encode_geohash(parts, site)?.ok_or_else(|| {
