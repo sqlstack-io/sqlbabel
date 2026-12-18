@@ -294,86 +294,6 @@ reason = "translation/dml/update.toml#e003: statement unsupported: the reverse a
 hash = "d81bf1f3c6de7c8a0e43bec773255e211f6e00b842128c726726a597a141b84f"
 reason = "translation/dml/update.toml#e004: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
 
-[limits."dd.expressions.bitstring.op-amp.o001"]
-syntax_case = "dd.expressions.bitstring.op-amp.k06b5f2e38c34"
-hash = "06b5f2e38c3412eb82a2f451830d8eec4a5bb4cf46b38e0c9d9b81f11f5f6de8"
-reason = "dd.expressions.bitstring.op-amp: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.bitstring.op-pipe.o006"]
-syntax_case = "dd.expressions.bitstring.op-pipe.k4b4f6a5cbea4"
-hash = "4b4f6a5cbea4b8fc69d2c7ac9f0e92e0086337f7c76b86c2130779ca2e3f5f32"
-reason = "dd.expressions.bitstring.op-pipe: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.bitstring.op-shift-left.o001"]
-syntax_case = "dd.expressions.bitstring.op-shift-left.k4244d6e26c10"
-hash = "4244d6e26c10d2e0bc84524feae8b2ca73dc14b77f013eb3c693f9d3a603a58d"
-reason = "dd.expressions.bitstring.op-shift-left: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.bitstring.op-shift-right.o001"]
-syntax_case = "dd.expressions.bitstring.op-shift-right.k91d6773d8012"
-hash = "91d6773d801293a11f946337075621b24f3377ab7245b7929c0fe3bd01d6c400"
-reason = "dd.expressions.bitstring.op-shift-right: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.bitstring.op-tilde.o001"]
-syntax_case = "dd.expressions.bitstring.op-tilde.k2d8614c30f9c"
-hash = "2d8614c30f9ce10c1f6fed05d5b7f9a2de0d998aae4556af2c4281d05cc127d9"
-reason = "dd.expressions.bitstring.op-tilde: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.data-types.bit.o001"]
-syntax_case = "dd.expressions.data-types.bit.ka6974e37b79f"
-hash = "a6974e37b79f183692d84212edc0c1514585051aca4a7ef053f214a1e37ce002"
-reason = "dd.expressions.data-types.bit: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.data-types.geometry.o001"]
-syntax_case = "dd.expressions.data-types.geometry.k3d743952707e"
-hash = "3d743952707e08b1fd9e7b161003018e2bc1f08892936b66f127d62674628307"
-reason = "dd.expressions.data-types.geometry: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.data-types.map.o001"]
-syntax_case = "dd.expressions.map.map-type.k34b7101f525d"
-hash = "34b7101f525d1c1430d20774c42be0f202bae1802362fa46e931f3a15647605e"
-reason = "dd.expressions.data-types.map: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.data-types.union.o001"]
-syntax_case = "dd.expressions.data-types.union.kdcb1de41c0f2"
-hash = "dcb1de41c0f23145a4c180c0c933fcf577855c5f61dffbb98966e0b5300c1175"
-reason = "dd.expressions.data-types.union: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.data-types.variant.o001"]
-syntax_case = "dd.expressions.data-types.variant.kd99ebf8b25f7"
-hash = "d99ebf8b25f784d3ba7f9ac5116f43f5f19cbdc1adb3197c9cac4e70bbe0d186"
-reason = "dd.expressions.data-types.variant: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.enum.enum-type.o001"]
-syntax_case = "dd.expressions.enum.enum-type.kec18e0a59081"
-hash = "ec18e0a59081327641fd87814aab2634135684805830a66b1f2d9344e212e5ef"
-reason = "dd.expressions.enum.enum-type: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.geometry.geometry-crs-type.o001"]
-syntax_case = "dd.expressions.geometry.geometry-crs-type.k488cf0d706c1"
-hash = "488cf0d706c13b94c568b64fe6ae77597fedf8cc65b55d1ddb9a900711546599"
-reason = "dd.expressions.geometry.geometry-crs-type: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.geometry.op-and-and.o001"]
-syntax_case = "dd.expressions.geometry.op-and-and.kd13b931664e2"
-hash = "d13b931664e2061f3ec84bfc7d9f354bdddc5ba1f747ccec40f524cca50b4ca4"
-reason = "dd.expressions.geometry.op-and-and: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.map.map-literal.o001"]
-syntax_case = "dd.expressions.map.map-literal.k9832e908bac3"
-hash = "9832e908bac3b64c95f0f5967c54826ca8994b20708aabc0b37aed1e55c5ca0b"
-reason = "dd.expressions.map.map-literal: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.map.map-type.o001"]
-syntax_case = "dd.expressions.map.map-type.k34b7101f525d"
-hash = "34b7101f525d1c1430d20774c42be0f202bae1802362fa46e931f3a15647605e"
-reason = "dd.expressions.map.map-type: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.map.op-subscript.o001"]
-syntax_case = "dd.expressions.map.op-subscript.kfc9fb847d7bc"
-hash = "fc9fb847d7bcb26eb1d1e17bdf3daf7e06e2f22b4f51861d2977df8083cddf0d"
-reason = "dd.expressions.map.op-subscript: SBL0002 node:alias: give each computed result an alias"
-
 [limits."dd.expressions.prepared-statements.auto-parameter.t001"]
 hash = "618826d9b066c6fc380cf61e40afb752885192deeff245366b126e4eecaacc56"
 reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
@@ -390,123 +310,15 @@ reason = "translation/expressions/prepared-statements.positional-parameter.hand.
 hash = "271400ef89e1c1e46e96c58d6ae8a6aab1a9df6a7a79a587d08524588c013066"
 reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role"
 
-[limits."dd.expressions.union.op-dot.o001"]
-syntax_case = "dd.expressions.union.op-dot.k5c806a9ab184"
-hash = "5c806a9ab184f6ce0dd24852578d88679a9e11c4e99e146e9e6e5865f9fe3c0d"
-reason = "dd.expressions.union.op-dot: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.union.union-type.o001"]
-syntax_case = "dd.expressions.data-types.union.kdcb1de41c0f2"
-hash = "dcb1de41c0f23145a4c180c0c933fcf577855c5f61dffbb98966e0b5300c1175"
-reason = "dd.expressions.union.union-type: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.expressions.window-functions.fill.t001"]
-hash = "21081152770bb12854e3e9f61c4e1e776431e3d014c98b3e19d225f86e027288"
-reason = "translation/expressions/window-functions.fill.toml#t001_types: missing rule: no Databricks window rule for FILL"
-
-[limits."dd.expressions.window-functions.fill.t002"]
-hash = "08bd2eca0f0d5ca0d47c6ba3909bb8c8a8ea50e5f90f600531cb3699bc41e1b1"
-reason = "translation/expressions/window-functions.fill.toml#t002_types: missing rule: no Databricks window rule for FILL"
-
-[limits."dd.functions.aggregates.approx-count-distinct.o001"]
-syntax_case = "dd.functions.aggregates.approx-count-distinct.k9f95191cfeb8"
-hash = "9f95191cfeb85ec16f8f3a9aee7654dd754978d7b9b23ac0c24f3f824430017e"
-reason = "dd.functions.aggregates.approx-count-distinct: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.aggregates.approx-quantile.o001"]
-syntax_case = "dd.functions.aggregates.approx-quantile.k0e7000c45d94"
-hash = "0e7000c45d94fb6c8ab645ea07ea9bcdc338219f022e6fb7b6121d56c053b6d9"
-reason = "dd.functions.aggregates.approx-quantile: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.aggregates.approx-top-k.o001"]
-syntax_case = "dd.functions.aggregates.approx-top-k.kb5dd02cdb4b0"
-hash = "b5dd02cdb4b02f1c4d0dbff13ea6c73b8bae6a41e8a1c8e3038c8635ad15d01c"
-reason = "dd.functions.aggregates.approx-top-k: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.aggregates.bitstring-agg.o001"]
-syntax_case = "dd.functions.aggregates.bitstring-agg.k291456341d2d"
-hash = "291456341d2dc13c0e9130b84f148cb9384e7f5eb4a8cbb4c5d18f0c84dc6fd4"
-reason = "dd.functions.aggregates.bitstring-agg: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.aggregates.histogram-exact.o001"]
-syntax_case = "dd.functions.aggregates.histogram-exact.k7b6b1592c569"
-hash = "7b6b1592c569b3d6ae185456c0b76b3014d2c0d58b06e37f88f71d700da916c8"
-reason = "dd.functions.aggregates.histogram-exact: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.aggregates.histogram.o001"]
-syntax_case = "dd.functions.aggregates.histogram.kf5f532d229e7"
-hash = "f5f532d229e7d718dbd9a1237e4bf87097d9a52f1ba722f1fc6c4ebbea881aa0"
-reason = "dd.functions.aggregates.histogram: SBL0002 node:alias: give each computed result an alias"
-
 [limits."dd.functions.auto-detection.sniff-csv.o001"]
 syntax_case = "dd.functions.auto-detection.sniff-csv.k7e9ac3c9a324"
 hash = "7e9ac3c9a324a472f55d9719214f825c7a5c517bbffd30c341eaf11a1a1c3642"
 reason = "dd.functions.auto-detection.sniff-csv: SBL0002 node:subquery: the subquery node has no fields"
 
-[limits."dd.functions.bitstring.bit-and.o001"]
-syntax_case = "dd.functions.aggregates.bit-and.k550b3aa15ad0"
-hash = "550b3aa15ad08e27e6a95acc5525c460dac6f53574b5d5dc8e494e9bb4fa54e9"
-reason = "dd.functions.bitstring.bit-and: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.bitstring.bit-length.o001"]
-syntax_case = "dd.functions.bitstring.bit-length.k24466201d5a4"
-hash = "24466201d5a41e97f2bebce524cff3c45d06bd0655f582d4e886e523bb82b446"
-reason = "dd.functions.bitstring.bit-length: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.bitstring.bit-or.o001"]
-syntax_case = "dd.functions.aggregates.bit-or.k248e9604c35e"
-hash = "248e9604c35e7d74c291cd1419729cdd2b71979bf3fdaa06f60ac7b4e1a9eefc"
-reason = "dd.functions.bitstring.bit-or: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.bitstring.bit-position.o001"]
-syntax_case = "dd.functions.bitstring.bit-position.k6de77828d896"
-hash = "6de77828d8969e7b50ad3b0d22aadc13cdaca1e4a41fb6795c94f748524bd4ea"
-reason = "dd.functions.bitstring.bit-position: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.bitstring.bit-xor.o001"]
-syntax_case = "dd.functions.aggregates.bit-xor.k9b6b994ec18f"
-hash = "9b6b994ec18f04b9f583915951e59c7d2f04b2775fa71830d1890777ec69ede5"
-reason = "dd.functions.bitstring.bit-xor: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.bitstring.bitstring-agg.o001"]
-syntax_case = "dd.functions.aggregates.bitstring-agg.k291456341d2d"
-hash = "291456341d2dc13c0e9130b84f148cb9384e7f5eb4a8cbb4c5d18f0c84dc6fd4"
-reason = "dd.functions.bitstring.bitstring-agg: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.bitstring.bitstring.o001"]
-syntax_case = "dd.functions.bitstring.bitstring.k639f00dd9fa7"
-hash = "639f00dd9fa75d0cecab0fe6526383104c0656eee51f03d2f5b3c38509ac92ab"
-reason = "dd.functions.bitstring.bitstring: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.bitstring.get-bit.o001"]
-syntax_case = "dd.functions.bitstring.get-bit.k6896bbc98476"
-hash = "6896bbc9847611885a8bc8ffc1fcf1a3be773b474eb2e76e97eb3c19978f30de"
-reason = "dd.functions.bitstring.get-bit: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.bitstring.length.o001"]
-syntax_case = "dd.functions.bitstring.length.kb54840830a00"
-hash = "b54840830a0097759a65fb25f82b88b00eca2fa27aafef316a5acea6ccae5928"
-reason = "dd.functions.bitstring.length: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.bitstring.octet-length.o001"]
-syntax_case = "dd.functions.bitstring.octet-length.kce0bea638c15"
-hash = "ce0bea638c15ec34b8250f216a2933f397a6cf939138c9f6a075cd4dd68e8601"
-reason = "dd.functions.bitstring.octet-length: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.bitstring.set-bit.o001"]
-syntax_case = "dd.functions.bitstring.set-bit.kd3a71c4dd59a"
-hash = "d3a71c4dd59a35c60e670bf0295c0aa3fe03ccff9a3c5696f902d8f6640f36de"
-reason = "dd.functions.bitstring.set-bit: SBL0002 node:alias: give each computed result an alias"
-
 [limits."dd.functions.blob.read-blob.o001"]
 syntax_case = "dd.functions.blob.read-blob.k16825536f8ae"
 hash = "16825536f8aee191f0a98f81907f9c8701e9568942eb6ddd4167018ddbe97383"
 reason = "dd.functions.blob.read-blob: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.collations.pragma-collations.o001"]
-syntax_case = "dd.functions.collations.pragma-collations.k9cf43a1eda78"
-hash = "9cf43a1eda78d479538fad342224a8fdf406ebb9ca1e9e8116dbf43b0937832f"
-reason = "dd.functions.collations.pragma-collations: SBL0002 node:subquery: the subquery node has no fields"
 
 [limits."dd.functions.create-sequence.setval.o001"]
 syntax_case = "dd.functions.create-sequence.setval.kf50fbc655895"
@@ -517,231 +329,6 @@ reason = "dd.functions.create-sequence.setval: SBL0002 node:alias: give each com
 syntax_case = "dd.functions.csv-overview.read-csv.k9ab4fb852968"
 hash = "9ab4fb852968d91f7d79380c78f022692afaf3a92005d8223dbf7879a3047e26"
 reason = "dd.functions.csv-overview.read-csv: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-available-metrics.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-available-metrics.k21d768d66865"
-hash = "21d768d6686596ff9b0481ddab8b9d9072c89c347105b0ea765e807876db9a2f"
-reason = "dd.functions.duckdb-table-functions.duckdb-available-metrics: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-columns.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-columns.k7cb3002a0eba"
-hash = "7cb3002a0ebafede1cbb1a9a01510360b68cee3c3bee1d89affbd3392562407f"
-reason = "dd.functions.duckdb-table-functions.duckdb-columns: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-connection-count.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-connection-count.k5d867517e3f4"
-hash = "5d867517e3f44b8d8bc44c6b7a175e334004e0af4aedfe5a348fd6001ac2ebc8"
-reason = "dd.functions.duckdb-table-functions.duckdb-connection-count: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-constraints.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-constraints.k3ee3d3697977"
-hash = "3ee3d369797711f5643b6855a07e75f07da890cbd9a1f6fd009acce2023b67c9"
-reason = "dd.functions.duckdb-table-functions.duckdb-constraints: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-coordinate-systems.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-coordinate-systems.k0de109dc2719"
-hash = "0de109dc27196dbc4d1904fc6e3cfe0ee26b28e4d9320dd9ba113fa161264472"
-reason = "dd.functions.duckdb-table-functions.duckdb-coordinate-systems: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-databases.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-databases.kd9e4c82670fb"
-hash = "d9e4c82670fb756777c5d39769c6dae3656d3116bf4b50b7a477687e3d5f9533"
-reason = "dd.functions.duckdb-table-functions.duckdb-databases: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-dependencies.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-dependencies.k93461f9c8f79"
-hash = "93461f9c8f7934fef6c31212e997e220e809cce859d7d9a64284889f2e49d8ce"
-reason = "dd.functions.duckdb-table-functions.duckdb-dependencies: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-extension-repositories.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-extension-repositories.keeaea219841b"
-hash = "eeaea219841bacf6db4445c3151da9239e94d344b36dd11c81c4a5ae9780d58a"
-reason = "dd.functions.duckdb-table-functions.duckdb-extension-repositories: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-extensions.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-extensions.k96df1867e218"
-hash = "96df1867e2185c73344a596ab3bbce0b64078533d79780e407f4db410059b91a"
-reason = "dd.functions.duckdb-table-functions.duckdb-extensions: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-functions.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-functions.k43a66d4b6dca"
-hash = "43a66d4b6dca06181d5f5b68b9c921c750ab4c42056ee01c099f4bb0ea1bd269"
-reason = "dd.functions.duckdb-table-functions.duckdb-functions: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-grammar-extensions.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-grammar-extensions.ke447ef3c94f0"
-hash = "e447ef3c94f0c7cad0f7fe423e650ae1ef839e4946e29a5ec1ffd840966c3ffe"
-reason = "dd.functions.duckdb-table-functions.duckdb-grammar-extensions: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-indexes.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-indexes.k1615e68ad3d3"
-hash = "1615e68ad3d3787d6043f086aaef56934e636baa6f745c98e1f93ddd41699906"
-reason = "dd.functions.duckdb-table-functions.duckdb-indexes: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-keywords.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-keywords.kdd4954a41878"
-hash = "dd4954a418782a251ed2e46ae4d014b2f42790cba44fb3a238511438d258b001"
-reason = "dd.functions.duckdb-table-functions.duckdb-keywords: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-log-contexts.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-log-contexts.k680f95241b24"
-hash = "680f95241b241cc8bc91643c7036af057ecf49d0647ce8c259992590124ea3ee"
-reason = "dd.functions.duckdb-table-functions.duckdb-log-contexts: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-logs.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-logs.k6c3778d41c1e"
-hash = "6c3778d41c1e1b95c73ac9372881a5192cb20fbc8b5b9ad3b99bbdd89e214ac5"
-reason = "dd.functions.duckdb-table-functions.duckdb-logs: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-memory.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-memory.k90f5ca0c87d1"
-hash = "90f5ca0c87d1592a12087f23778aa652696b0719268d5b70740413b4d29e213b"
-reason = "dd.functions.duckdb-table-functions.duckdb-memory: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-optimizers.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-optimizers.k05f3c498fe59"
-hash = "05f3c498fe59a6239a97fc0ef1af90f1b667df0bca4077e923d5588591d03403"
-reason = "dd.functions.duckdb-table-functions.duckdb-optimizers: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-prepared-statements.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-prepared-statements.k7c917d8fdb0f"
-hash = "7c917d8fdb0f3d504fa25a29cbf2fa8e5afe496e70a1b2cb14dab110070fbf61"
-reason = "dd.functions.duckdb-table-functions.duckdb-prepared-statements: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-profiling-settings.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-profiling-settings.k9e6fbf0b9035"
-hash = "9e6fbf0b9035f491adc044f9e1cf8ddbe51a90f50a8f08a49a6ac63c1ac90853"
-reason = "dd.functions.duckdb-table-functions.duckdb-profiling-settings: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-schemas.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-schemas.kfdd7e9d698af"
-hash = "fdd7e9d698afdbd84eaf764e32f545847f6ec5835a04e3c395331aa267f22b8b"
-reason = "dd.functions.duckdb-table-functions.duckdb-schemas: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-secret-type-parameters.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-secret-type-parameters.kacb541a5c0d8"
-hash = "acb541a5c0d846b2afae2b91cdb635e10e55ebea5f83f125d74da348cb44335e"
-reason = "dd.functions.duckdb-table-functions.duckdb-secret-type-parameters: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-secret-types.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-secret-types.k0cda330829e5"
-hash = "0cda330829e536afabd4f32399b9cc79600ff3ced66d535465e1381d0799508d"
-reason = "dd.functions.duckdb-table-functions.duckdb-secret-types: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-secrets.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-secrets.k4603df76a08a"
-hash = "4603df76a08a32fdc6ca88459b890219ef8d2339d816c86697442b0aa24316cc"
-reason = "dd.functions.duckdb-table-functions.duckdb-secrets: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-sequences.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-sequences.kb6e79d77f65e"
-hash = "b6e79d77f65e5af8a680562ad7a9df67cd9f652272e6eae0708312703bce15c5"
-reason = "dd.functions.duckdb-table-functions.duckdb-sequences: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-settings.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-settings.kaa48ae4b6707"
-hash = "aa48ae4b6707b4250b314ad88d2d07441d3934848b32e8600d2801a6e4b55716"
-reason = "dd.functions.duckdb-table-functions.duckdb-settings: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-tables.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-tables.k202dab426af1"
-hash = "202dab426af101bfd0ee806d017ca1e10d5ede4ec2e14fcb64475c8987c5abd6"
-reason = "dd.functions.duckdb-table-functions.duckdb-tables: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-temporary-files.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-temporary-files.kd2dc4964663a"
-hash = "d2dc4964663a478689197a2067659ff11aa99c71b348bc7881b557ed87aac6b9"
-reason = "dd.functions.duckdb-table-functions.duckdb-temporary-files: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-triggers.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-triggers.kf72a36dee84d"
-hash = "f72a36dee84d2a1412c7b0f28b43024ec0b0556d09c8741d79f23438eb8d9814"
-reason = "dd.functions.duckdb-table-functions.duckdb-triggers: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-types.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-types.kb2f956314775"
-hash = "b2f956314775ed8b7e9e0f5477f4bf154de87f83f8002f3e80ee55b236d2023d"
-reason = "dd.functions.duckdb-table-functions.duckdb-types: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-variables.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-variables.k2329abdcc2d9"
-hash = "2329abdcc2d9e72c56c529cfa8d349c526c9a33f5d0ad32c5a05ad59ec028d9b"
-reason = "dd.functions.duckdb-table-functions.duckdb-variables: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.duckdb-table-functions.duckdb-views.o001"]
-syntax_case = "dd.functions.duckdb-table-functions.duckdb-views.kb32bff533a71"
-hash = "b32bff533a713db18764de3078283bb70337aae82e9ff4337d7a768c27c4a160"
-reason = "dd.functions.duckdb-table-functions.duckdb-views: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.enum.enum-code.o001"]
-syntax_case = "dd.functions.enum.enum-code.kae7b23502aa5"
-hash = "ae7b23502aa5ed8296ff36db6368a9be5b9f39aba0431dcd4ba49ea0ab53ff9c"
-reason = "dd.functions.enum.enum-code: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.enum.enum-first.o001"]
-syntax_case = "dd.functions.enum.enum-first.kacfa119f0b84"
-hash = "acfa119f0b84cf3ea16430a5ee32351b82e075bfe1b87f2660046fc3017473f7"
-reason = "dd.functions.enum.enum-first: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.enum.enum-last.o001"]
-syntax_case = "dd.functions.enum.enum-last.k308683f1381b"
-hash = "308683f1381b70075b5ea8cb80dcfc7c48bc58d611d82c63456de7b464f9307c"
-reason = "dd.functions.enum.enum-last: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.enum.enum-range-boundary.o001"]
-syntax_case = "dd.functions.enum.enum-range-boundary.k71b2fcd948c9"
-hash = "71b2fcd948c97457e15bd83ffdf99d04527f0c2a158f9b8d5d529b6d1b10be78"
-reason = "dd.functions.enum.enum-range-boundary: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.enum.enum-range.o001"]
-syntax_case = "dd.functions.enum.enum-range.k0fc7819a9814"
-hash = "0fc7819a9814e55e71e902471a6e159afec0c31a99524faa55446703d8af4eec"
-reason = "dd.functions.enum.enum-range: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.geometry.st-aswkb.o001"]
-syntax_case = "dd.functions.geometry.st-aswkb.ke89f6074a89c"
-hash = "e89f6074a89c4f466d7d9aeb790a0b24dd4a1c7803bdc7af3737bf772d8d131e"
-reason = "dd.functions.geometry.st-aswkb: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.geometry.st-aswkt.o001"]
-syntax_case = "dd.functions.geometry.st-aswkt.k8c365730d94a"
-hash = "8c365730d94a1843f350df58d80c36ca8782eeb85e45778a8fd9bfc4354ff936"
-reason = "dd.functions.geometry.st-aswkt: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.geometry.st-crs.o001"]
-syntax_case = "dd.functions.geometry.st-crs.k22c216fbbaff"
-hash = "22c216fbbaff6c9f4c18d512ac9de38afd87d729d485ae6005e5398f50ac0ab1"
-reason = "dd.functions.geometry.st-crs: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.geometry.st-geomfromwkb.o001"]
-syntax_case = "dd.functions.geometry.st-geomfromwkb.k3f6f8e3a280c"
-hash = "3f6f8e3a280ccb453b14188111446826baff97c7014ff7f58589409afc070032"
-reason = "dd.functions.geometry.st-geomfromwkb: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.geometry.st-intersects-extent.o001"]
-syntax_case = "dd.functions.geometry.st-intersects-extent.k75e47dae39a8"
-hash = "75e47dae39a8bc8339f7095b5b5ba7341308750852786d950cea8bad254468ca"
-reason = "dd.functions.geometry.st-intersects-extent: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.geometry.st-setcrs.o001"]
-syntax_case = "dd.functions.geometry.st-setcrs.k4f1961fbb401"
-hash = "4f1961fbb4014fa402eb0f17e643de323b12f994a43e215bfd253b61e26a135c"
-reason = "dd.functions.geometry.st-setcrs: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.how-to-tune-workloads.duckdb-external-file-cache.o001"]
-syntax_case = "dd.functions.how-to-tune-workloads.duckdb-external-file-cache.kbc4a9aa44e1c"
-hash = "bc4a9aa44e1c99af70555e5817c60b0c13564d3af33b1cae0f14be55b09d5931"
-reason = "dd.functions.how-to-tune-workloads.duckdb-external-file-cache: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.list.list-approx-count-distinct.o001"]
-syntax_case = "dd.functions.list.list-approx-count-distinct.kb3dd172bc5f9"
-hash = "b3dd172bc5f9fc3dc264a203bae942162ff5faf5ffc5feea4bc178c3cf358e07"
-reason = "dd.functions.list.list-approx-count-distinct: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.list.list-histogram.o001"]
-syntax_case = "dd.functions.list.list-histogram.k56626bfaf899"
-hash = "56626bfaf8995087b6c5dd9f4133b5823c18650b0b0e5bf05085de42041f4cfa"
-reason = "dd.functions.list.list-histogram: SBL0002 node:alias: give each computed result an alias"
 
 [limits."dd.functions.loading-json.read-json-objects-parameters.o001"]
 syntax_case = "dd.functions.loading-json.read-json-objects.k29c69a4a02b1"
@@ -763,16 +350,6 @@ syntax_case = "dd.functions.loading-json.read-json.k4935a47f7861"
 hash = "4935a47f7861a7dc9e6562abe250cbe3aa14186ab86a8656d64c57fecb579470"
 reason = "dd.functions.loading-json.read-json: SBL0002 node:subquery: the subquery node has no fields"
 
-[limits."dd.functions.loading-json.st-asgeojson.o001"]
-syntax_case = "dd.functions.loading-json.st-asgeojson.kadcbc3a8f7c9"
-hash = "adcbc3a8f7c9cfdcc67ba8a8ce3b8f742662fe01a8b43c149fffac8808259eea"
-reason = "dd.functions.loading-json.st-asgeojson: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.loading-json.st-geomfromgeojson.o001"]
-syntax_case = "dd.functions.loading-json.st-geomfromgeojson.k4aaebdc77194"
-hash = "4aaebdc771945a2eaa1b51fcbe5ac89adb56e94a82c278ca5722114761ef16d6"
-reason = "dd.functions.loading-json.st-geomfromgeojson: SBL0002 node:alias: give each computed result an alias"
-
 [limits."dd.functions.logging-overview.disable-logging.o001"]
 syntax_case = "dd.functions.logging-overview.disable-logging.k96534f08437d"
 hash = "96534f08437dd4ae172a1b90d6e950e2ff85b05f82cacf2e7ad99363dc83dae4"
@@ -792,76 +369,6 @@ reason = "dd.functions.logging-overview.enable-logging: SBL0002 node:select: the
 syntax_case = "dd.functions.logging-overview.truncate-duckdb-logs.k58228427d583"
 hash = "58228427d583b0671bf925505e47d50758d879d9b30437a02489d3dbd7866311"
 reason = "dd.functions.logging-overview.truncate-duckdb-logs: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.map.cardinality.o001"]
-syntax_case = "dd.functions.map.cardinality.k7b5515ad09a0"
-hash = "7b5515ad09a0902ca7f4daa1cd1d5abc4289ef9502a77f47506fa1912e11dd7b"
-reason = "dd.functions.map.cardinality: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.element-at.o001"]
-syntax_case = "dd.functions.map.element-at.kd526d8ae8494"
-hash = "d526d8ae849489b81d61c3df877e6cd43de7b052ce65469ce2162edd7536c67c"
-reason = "dd.functions.map.element-at: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.map-concat.o001"]
-syntax_case = "dd.functions.map.map-concat.k1c5c7887bbfd"
-hash = "1c5c7887bbfddc09ef4614d7a4f261c02331512e131059aaaaae9f02c2b000cf"
-reason = "dd.functions.map.map-concat: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.map-contains-entry.o001"]
-syntax_case = "dd.functions.map.map-contains-entry.k28c066a1c6ff"
-hash = "28c066a1c6ff7f99a82ab13e7f1f29eed76dadc652e89d4e25fa625d9bf89242"
-reason = "dd.functions.map.map-contains-entry: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.map-contains-value.o001"]
-syntax_case = "dd.functions.map.map-contains-value.kaa477dcec3d1"
-hash = "aa477dcec3d1bef28cae9d08a54214fc4c86f60828ed07c61d1c8ffe7eb7301d"
-reason = "dd.functions.map.map-contains-value: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.map-contains.o001"]
-syntax_case = "dd.functions.map.map-contains.k91af5bce3850"
-hash = "91af5bce38506fc5825ad05b24643c712fee85cc771dfc5e00b95792475e0866"
-reason = "dd.functions.map.map-contains: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.map-entries.o001"]
-syntax_case = "dd.functions.map.map-entries.k8192da8404f0"
-hash = "8192da8404f0a30265e0915551ca0470438ba06de4eb5f05dce0822358050aec"
-reason = "dd.functions.map.map-entries: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.map-extract-value.o001"]
-syntax_case = "dd.functions.map.map-extract-value.k66e060b5c24d"
-hash = "66e060b5c24d915c65abdda44368cd496e4eb38399c9fa9c610505de6309230e"
-reason = "dd.functions.map.map-extract-value: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.map-extract.o001"]
-syntax_case = "dd.functions.map.element-at.k65f7d569120f"
-hash = "65f7d569120fcf30e60bf1f2c26ec795618fe17aaff9704d4f56caaed54fc8b6"
-reason = "dd.functions.map.map-extract: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.map-from-entries.o001"]
-syntax_case = "dd.functions.map.map-from-entries.kfbfe45f29bc4"
-hash = "fbfe45f29bc4aa7296d81022890d5dd40bee920a055d58c948d17a079b07a594"
-reason = "dd.functions.map.map-from-entries: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.map-keys.o001"]
-syntax_case = "dd.functions.map.map-keys.k4f8f55913623"
-hash = "4f8f5591362300e0619a40dc646bf158d7cea9c2727322b243a15202766b60c3"
-reason = "dd.functions.map.map-keys: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.map-values.o001"]
-syntax_case = "dd.functions.map.map-values.k01b5a56a3d0e"
-hash = "01b5a56a3d0e4bc1a65f411598ecd1d1803776f42f3fb685fc23c5ce7fab3728"
-reason = "dd.functions.map.map-values: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.map.o001"]
-syntax_case = "dd.functions.map.map.k3588b947e209"
-hash = "3588b947e2090a2843f3e48369c40bf0acaf84558041e0d3a53aa4b4f52c7ec5"
-reason = "dd.functions.map.map: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.map.switch.o001"]
-syntax_case = "dd.functions.map.switch.kcf07020b336e"
-hash = "cf07020b336e1b53b3a10b78f892f36f8dc434644abac4cf7e423a56aa4d813a"
-reason = "dd.functions.map.switch: SBL0002 node:alias: give each computed result an alias"
 
 [limits."dd.functions.metadata.parquet-bloom-probe.o001"]
 syntax_case = "dd.functions.metadata.parquet-bloom-probe.k7dd117d2e2ef"
@@ -918,31 +425,6 @@ syntax_case = "dd.functions.peg-parser.check-peg-parser.k797d49db96f0"
 hash = "797d49db96f0771f408e829b82b7184c1547c1c2a10f9af079a4e72aa5e58e56"
 reason = "dd.functions.peg-parser.check-peg-parser: SBL0002 node:subquery: the subquery node has no fields"
 
-[limits."dd.functions.pragmas.pragma-database-size.o001"]
-syntax_case = "dd.functions.pragmas.pragma-database-size.k004ddc89633c"
-hash = "004ddc89633ceb7336e7ba59d8a4aebd73005db86de44cc376277b7ed8ea64c5"
-reason = "dd.functions.pragmas.pragma-database-size: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.pragmas.pragma-platform.o001"]
-syntax_case = "dd.functions.pragmas.pragma-platform.k67c36008a244"
-hash = "67c36008a2447cdb1e307d778d8e90f0951447d77028b43b7652d0ddb71dab56"
-reason = "dd.functions.pragmas.pragma-platform: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.pragmas.pragma-storage-info.o001"]
-syntax_case = "dd.functions.pragmas.pragma-storage-info.kac5c33602306"
-hash = "ac5c33602306a77be8caf80d4c3be00c29e1bb02dad08356f177b665d5b70c21"
-reason = "dd.functions.pragmas.pragma-storage-info: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.pragmas.pragma-table-info.o001"]
-syntax_case = "dd.functions.pragmas.pragma-table-info.k2ffb42f0e0d2"
-hash = "2ffb42f0e0d24f6c3eb016806cfce50af106aef9d8cbe1d00e57a753f07130b8"
-reason = "dd.functions.pragmas.pragma-table-info: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.pragmas.pragma-version.o001"]
-syntax_case = "dd.functions.pragmas.pragma-version.k9757c1b05b71"
-hash = "9757c1b05b71e306641a57ef19d6c2682afd2bcfcc428006e77d372aa8873f8e"
-reason = "dd.functions.pragmas.pragma-version: SBL0002 node:subquery: the subquery node has no fields"
-
 [limits."dd.functions.read-duckdb.read-duckdb.o001"]
 syntax_case = "dd.functions.read-duckdb.read-duckdb.k95a5afef7808"
 hash = "95a5afef78088b6776537f43144028a9c10fc497d8a03dd56e770cb60fd970dd"
@@ -957,30 +439,6 @@ reason = "dd.functions.secrets-manager.which-secret: SBL0002 node:subquery: the 
 hash = "1ec909c8bf955ed855d0d87be4fa3b3ed4512d0d864ca2ae8605d56dc01964f7"
 reason = "translation/functions/sql-to-and-from-json.json-deserialize-sql.toml#t001_literal: missing rule: no Databricks rule for these arguments to json_serialize_sql"
 
-[limits."dd.functions.struct.struct-contains.t001"]
-hash = "beb2d5d542d248a6b96ad575a365dec1d4faa4d5570eaa1fbab60839532593ec"
-reason = "translation/functions/struct.struct-contains.toml#t001_types: missing rule: no Databricks rule for these arguments to row"
-
-[limits."dd.functions.struct.struct-contains.t002"]
-hash = "116fd9ef887b4a6e22f082dcaf6c4988db9cd1898dcf97a4f1b81edfe11c1f5d"
-reason = "translation/functions/struct.struct-contains.toml#t002_null: missing rule: no Databricks rule for these arguments to row"
-
-[limits."dd.functions.struct.struct-contains.t003"]
-hash = "f4636c9dd4b0d34f4b29d16559657d56ac3fa0423a67552683769fbd63ae6631"
-reason = "translation/functions/struct.struct-contains.toml#t003_null: missing rule: no Databricks rule for these arguments to row"
-
-[limits."dd.functions.struct.struct-position.t001"]
-hash = "6131f6310ff0471d23ec54ffce0fe952d21807f29ec63bb174242fef74970db6"
-reason = "translation/functions/struct.struct-position.toml#t001_types: missing rule: no Databricks rule for these arguments to row"
-
-[limits."dd.functions.struct.struct-position.t002"]
-hash = "edbc6d0812a2a1b814e6ef1360eec4b4e25a4cb5b81ccaf896e659a74db1d87d"
-reason = "translation/functions/struct.struct-position.toml#t002_null: missing rule: no Databricks rule for these arguments to row"
-
-[limits."dd.functions.struct.struct-position.t003"]
-hash = "a997b507a34e096096892064b189cf7194fe05d0775aec9495d68776c341b893"
-reason = "translation/functions/struct.struct-position.toml#t003_null: missing rule: no Databricks rule for these arguments to row"
-
 [limits."dd.functions.text.hash.o001"]
 syntax_case = "dd.functions.text.hash.k05c6a29d4d3c"
 hash = "05c6a29d4d3c21f6f82f3addf93df1fa3641ffc940338148ddf46d0988b1bc10"
@@ -991,35 +449,10 @@ syntax_case = "dd.functions.text.read-text.ke69c7c9e6dc5"
 hash = "e69c7c9e6dc577d1a09374a15fdccc090f8bcbce21750cde1a2c153e9b61dfe8"
 reason = "dd.functions.text.read-text: SBL0002 node:subquery: the subquery node has no fields"
 
-[limits."dd.functions.timestamp.icu-calendar-names.o001"]
-syntax_case = "dd.functions.timestamp.icu-calendar-names.k137972202dbd"
-hash = "137972202dbdebfda46e8a26c7979ad9f865213f58eb060b798a853d45bd7baf"
-reason = "dd.functions.timestamp.icu-calendar-names: SBL0002 node:subquery: the subquery node has no fields"
-
 [limits."dd.functions.timestamptz.timetz-byte-comparable.o001"]
 syntax_case = "dd.functions.timestamptz.timetz-byte-comparable.k03c5c3907c98"
 hash = "03c5c3907c980584295c7f3cfc161e74012aa2193bec474e56df32afed050116"
 reason = "dd.functions.timestamptz.timetz-byte-comparable: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.timezones.pg-timezone-names.o001"]
-syntax_case = "dd.functions.timezones.pg-timezone-names.k1be97eb74df2"
-hash = "1be97eb74df2269d4a9d70b286b70b4696bc3d69bb738a0f2ac82213d25615f7"
-reason = "dd.functions.timezones.pg-timezone-names: SBL0002 node:subquery: the subquery node has no fields"
-
-[limits."dd.functions.union.union-extract.o001"]
-syntax_case = "dd.functions.union.union-extract.k31bc2e8a999e"
-hash = "31bc2e8a999ee39ba6d2bc24cf8481e17729f958ba348a62978a44583ad47b32"
-reason = "dd.functions.union.union-extract: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.union.union-tag.o001"]
-syntax_case = "dd.functions.union.union-tag.kabb4755c2831"
-hash = "abb4755c2831533da29dc83c95655562ea968a71a2ba0fae6898bf094a5e040c"
-reason = "dd.functions.union.union-tag: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.union.union-value.o001"]
-syntax_case = "dd.functions.union.union-value.k288c59ebd956"
-hash = "288c59ebd956595c5acdd2f577b999beb3a82e7f45c3d05a617004d307d39bc1"
-reason = "dd.functions.union.union-value: SBL0002 node:alias: give each computed result an alias"
 
 [limits."dd.functions.utility.alias.o001"]
 syntax_case = "dd.functions.utility.alias.k78d1e03348df"
@@ -1205,66 +638,6 @@ reason = "dd.functions.utility.uuidv7: SBL0002 node:alias: give each computed re
 syntax_case = "dd.functions.utility.version.k5e2f33bcfc90"
 hash = "5e2f33bcfc9089b9370eae5f924dd33dd2a334391fb05b5dceea957355ade1a7"
 reason = "dd.functions.utility.version: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-array-length.o001"]
-syntax_case = "dd.functions.variant.variant-array-length.k69226fd0cc54"
-hash = "69226fd0cc54929d3bd36ec49cfb1f25ea6a24dce72e9909edb13fd85fa782ba"
-reason = "dd.functions.variant.variant-array-length: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-comparator.o001"]
-syntax_case = "dd.functions.variant.variant-comparator.ka986329409e1"
-hash = "a986329409e1b017652bffcf21201a133a2f3c84e4b437d297e61ee204394fbe"
-reason = "dd.functions.variant.variant-comparator: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-contains.o001"]
-syntax_case = "dd.functions.variant.variant-contains.k61f21e368169"
-hash = "61f21e36816945a6efdbe3f9b79c313225eccbd0e6f34ca4f2dafa2c893c26a8"
-reason = "dd.functions.variant.variant-contains: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-exists.o001"]
-syntax_case = "dd.functions.variant.variant-exists.k5488c2777c79"
-hash = "5488c2777c795f1d133e46ebcec3b604568ba6b73ce0c9cde56da3bdaef41674"
-reason = "dd.functions.variant.variant-exists: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-extract-string.o001"]
-syntax_case = "dd.functions.variant.variant-extract-string.k570434d2608d"
-hash = "570434d2608ded24db429c6308a3012f1425416f3c14c61f2718b642cfa42879"
-reason = "dd.functions.variant.variant-extract-string: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-extract.o001"]
-syntax_case = "dd.functions.variant.variant-extract.k6d77528f1405"
-hash = "6d77528f14056431270a1ce4053db1c15d05c9066a952376d339b0af01a671e7"
-reason = "dd.functions.variant.variant-extract: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-group-array.o001"]
-syntax_case = "dd.functions.variant.variant-group-array.kc651777e7e1e"
-hash = "c651777e7e1e26457e00bd59edee11f45bf4f67693fe0256d957e9c5cdbb1a57"
-reason = "dd.functions.variant.variant-group-array: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-group-object.o001"]
-syntax_case = "dd.functions.variant.variant-group-object.k44f1da5ac645"
-hash = "44f1da5ac6458407a93081cf2b4447ac9b8765b1ead8931b8d18bb7e58f201cd"
-reason = "dd.functions.variant.variant-group-object: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-keys.o001"]
-syntax_case = "dd.functions.variant.variant-keys.k7ac3c019538d"
-hash = "7ac3c019538d3cfd74acec8421dd524db7e41a5a809c95b41076d2259759583a"
-reason = "dd.functions.variant.variant-keys: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-normalize.o001"]
-syntax_case = "dd.functions.variant.variant-normalize.kc03c12bf8daf"
-hash = "c03c12bf8daf46ac2f191ee148e15fbc3aa25ae93cdf79f4274102a5e8efaa08"
-reason = "dd.functions.variant.variant-normalize: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-type.o001"]
-syntax_case = "dd.functions.variant.variant-type.k299702020687"
-hash = "2997020206873f465bb458fdc422b4e28407a017e2b56ad5149353a063f1f8d1"
-reason = "dd.functions.variant.variant-type: SBL0002 node:alias: give each computed result an alias"
-
-[limits."dd.functions.variant.variant-typeof.o001"]
-syntax_case = "dd.functions.variant.variant-typeof.k32f5f539e8cf"
-hash = "32f5f539e8cf7773ae318b19478d9f5654a5a904ac12bdec1bc0a68e56855053"
-reason = "dd.functions.variant.variant-typeof: SBL0002 node:alias: give each computed result an alias"
 
 [limits."dd.query.attach.qualified-table.o014"]
 syntax_case = "dd.query.attach.qualified-table.k84bb51708bb6"

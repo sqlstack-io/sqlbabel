@@ -6,15 +6,21 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::bits::bit_projection;
 use crate::duckdb::conversion::_helpers::databricks::casts::text_projection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name as identifier,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::geometry::point_projection;
 use crate::duckdb::conversion::_helpers::databricks::grouped::{
     exact_integer_sum, filtered_sum, ordered_list, reduction, within_group,
 };
+use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
+use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
+use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
+use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
 };
@@ -158,6 +164,37 @@ pub(super) fn projection(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{Boolean, Double, Interval, Signed};
+    if let Some(result) = bit_projection(node, input, log)? {
+        return Ok(result);
+    }
+    if let Some(result) = enum_projection(node, input, log)? {
+        return Ok(result);
+    }
+    let signed = matches!(node["cast"]["to"]["data_type"].as_str(), Some("big_int"));
+    let inner = if signed { &node["cast"]["this"] } else { node };
+    for project in [map_projection, variant_projection] {
+        if let Some((sql, ty)) = project(inner, input, log)? {
+            if matches!(ty, DuckdbType::Unsigned { bits: 64 }) {
+                if !signed {
+                    return Err(outside(
+                        "cast",
+                        "Databricks has no UBIGINT; project the count as BIGINT".to_owned(),
+                    ));
+                }
+                understood(&node["cast"], "cast", &["this", "to"])?;
+                return Ok((sql, DuckdbType::BIGINT));
+            }
+            if !signed {
+                return Ok((sql, ty));
+            }
+        }
+    }
+    if let Some(result) = union_projection(node, input, log)? {
+        return Ok(result);
+    }
+    if let Some(result) = point_projection(node, input, log)? {
+        return Ok(result);
+    }
     if let Some(cast) = node.get("cast").or_else(|| node.get("try_cast"))
         && let Some(result) = text_projection(cast, node.get("try_cast").is_some(), input, log)?
     {
@@ -211,6 +248,19 @@ pub(super) fn projection(
         .as_str()
         .unwrap_or_default()
         .to_ascii_uppercase();
+    let reason = match name.as_str() {
+        "APPROX_COUNT_DISTINCT" | "LIST_APPROX_COUNT_DISTINCT" => {
+            Some("HyperLogLog register precision and hashing differ between engines")
+        }
+        "APPROX_QUANTILE" => {
+            Some("Databricks percentile sketches do not preserve DuckDB t-digest estimates")
+        }
+        "APPROX_TOP_K" => Some("frequency sketch eviction and tie order are engine-specific"),
+        _ => None,
+    };
+    if let Some(reason) = reason {
+        return Err(outside("aggregate", format!("{name}: {reason}")));
+    }
     if let Some(result) = reduction(&name, call, input, log)? {
         return Ok(result);
     }
@@ -280,6 +330,60 @@ pub(super) fn qualify(node: &Value, input: &Input, log: &ProvenanceLog) -> Resul
     Err(invalid())
 }
 
+/// Extrapolate a single endpoint using two equally spaced neighbours.
+fn fill(
+    arg: &Value,
+    term: &Value,
+    input: &Input,
+    suffix: &str,
+) -> Result<(String, DuckdbType), Refusal> {
+    const MAX_MAGNITUDE: f64 = 1e9;
+    const SCALE: f64 = 1024.0;
+    const ZERO: f64 = 0.0;
+    let invalid = || {
+        outside(
+            "fill",
+            "exact extrapolation requires one trailing gap and evenly spaced integer keys"
+                .to_owned(),
+        )
+    };
+    let (order, kind) = column(&term["this"]["column"], &input.columns)?;
+    let (value, ty) = column(&arg["column"], &input.columns)?;
+    let rows = |key: &str| {
+        input
+            .numeric_values
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v)
+            .ok_or_else(invalid)
+    };
+    let keys = rows(&order)?;
+    let values = rows(&value)?;
+    if kind != DuckdbType::INTEGER
+        || !matches!(ty, DuckdbType::BIGINT | DuckdbType::Double)
+        || !matches!(keys.as_slice(), [_, _, _, ..])
+        || !keys
+            .windows(2)
+            .all(|pair| matches!(pair,[Some(a),Some(b)] if b-a==1.0))
+        || !values.last().is_some_and(Option::is_none)
+        || !values[..values.len() - 1]
+            .iter()
+            .all(|v| v.is_some_and(|x| x.abs() <= MAX_MAGNITUDE && (x * SCALE).fract() == ZERO))
+    {
+        return Err(invalid());
+    }
+    let offset = if term["desc"].as_bool().unwrap_or(false) {
+        "LEAD"
+    } else {
+        "LAG"
+    };
+    Ok((
+        format!(
+            "COALESCE(`{value}`, 2 * {offset}(`{value}`, 1) {suffix} - {offset}(`{value}`, 2) {suffix})"
+        ),
+        ty,
+    ))
+}
 fn analytic(
     window: &Value,
     input: &Input,
@@ -320,6 +424,7 @@ fn analytic(
             | "FIRST_VALUE"
             | "LAST_VALUE"
             | "NTH_VALUE"
+            | "FILL"
             | "LAG"
             | "LEAD"
     ) {
@@ -411,6 +516,14 @@ fn analytic(
     };
     let nulls = if ignore { " IGNORE NULLS" } else { "" };
     match (name.as_str(), args) {
+        ("FILL", [arg])
+            if !ignore && !input.filtered && !input.grouped && partitions.is_empty() =>
+        {
+            let [term] = list(over, "order_by") else {
+                return Err(invalid());
+            };
+            fill(arg, term, input, &suffix)
+        }
         ("ROW_NUMBER", []) if !ignore => Ok((
             format!("CAST(ROW_NUMBER() {suffix} AS BIGINT)"),
             DuckdbType::BIGINT,

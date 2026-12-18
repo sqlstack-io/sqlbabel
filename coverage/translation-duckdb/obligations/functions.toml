@@ -49,6 +49,39 @@ cases = ["cases/translation/functions/aggregates.any-value.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.aggregates.approx-count-distinct.t001"
+form = "dd.functions.aggregates.approx-count-distinct"
+kind = "type_combination"
+target = "INTEGER"
+note = "approx_count_distinct(x1) over INTEGER input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.approx-count-distinct.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.approx-quantile.t001"
+form = "dd.functions.aggregates.approx-quantile"
+kind = "type_combination"
+target = "INTEGER"
+note = "approx_quantile(x1, 0.5) over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.approx-quantile.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.approx-top-k.t001"
+form = "dd.functions.aggregates.approx-top-k"
+kind = "type_combination"
+target = "INTEGER"
+note = "approx_top_k(x1, 2) over INTEGER input, returning INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.approx-top-k.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.aggregates.arg-max.t001"
 form = "dd.functions.aggregates.arg-max"
 kind = "type_combination"
@@ -640,6 +673,17 @@ note = "bit_xor(x1) over NULLs only."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregates.bit-xor.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bitstring-agg.t001"
+form = "dd.functions.aggregates.bitstring-agg"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(bitstring_agg(x1, 1, 6) AS VARCHAR) over INTEGER input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bitstring-agg.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -1245,6 +1289,50 @@ note = "SELECT g, grouping(g) AS r, sum(x1) AS s FROM input GROUP BY ROLLUP (g) 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregates.grouping.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.histogram.t001"
+form = "dd.functions.aggregates.histogram"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_extract_value(histogram(x1), 2) over INTEGER input, returning UBIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.histogram.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.histogram.t002"
+form = "dd.functions.aggregates.histogram"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(map_extract_value(histogram(x1), 2) AS BIGINT) over INTEGER input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.histogram.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.histogram-exact.t001"
+form = "dd.functions.aggregates.histogram-exact"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_extract_value(histogram_exact(x1, [2, 7]), 2) over INTEGER input, returning UBIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.histogram-exact.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.histogram-exact.t002"
+form = "dd.functions.aggregates.histogram-exact"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(map_extract_value(histogram_exact(x1, [2, 7]), 2) AS BIGINT) over INTEGER input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.histogram-exact.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -3415,6 +3503,127 @@ cases = ["cases/translation/functions/array.array-value.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.bitstring.bit-and.t001"
+form = "dd.functions.bitstring.bit-and"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(bit_and(CAST(x1 AS BIT)) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-and.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.bitstring.bit-length.t001"
+form = "dd.functions.bitstring.bit-length"
+kind = "type_combination"
+target = "VARCHAR"
+note = "bit_length(CAST(x1 AS BIT)) over VARCHAR input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-length.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.bitstring.bit-or.t001"
+form = "dd.functions.bitstring.bit-or"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(bit_or(CAST(x1 AS BIT)) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-or.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.bitstring.bit-position.t001"
+form = "dd.functions.bitstring.bit-position"
+kind = "type_combination"
+target = "VARCHAR"
+note = "bit_position(CAST('10' AS BIT), CAST(x1 AS BIT)) over VARCHAR input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-position.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.bitstring.bit-xor.t001"
+form = "dd.functions.bitstring.bit-xor"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(bit_xor(CAST(x1 AS BIT)) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-xor.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.bitstring.bitstring.t001"
+form = "dd.functions.bitstring.bitstring"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST((bitstring(x1, 7)) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bitstring.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.bitstring.bitstring-agg.t001"
+form = "dd.functions.bitstring.bitstring-agg"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(bitstring_agg(x1, 0, 7) AS VARCHAR) over INTEGER input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bitstring-agg.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.bitstring.get-bit.t001"
+form = "dd.functions.bitstring.get-bit"
+kind = "type_combination"
+target = "VARCHAR"
+note = "get_bit(CAST(x1 AS BIT), 1) over VARCHAR input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.get-bit.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.bitstring.length.t001"
+form = "dd.functions.bitstring.length"
+kind = "type_combination"
+target = "VARCHAR"
+note = "length(CAST(x1 AS BIT)) over VARCHAR input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.length.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.bitstring.octet-length.t001"
+form = "dd.functions.bitstring.octet-length"
+kind = "type_combination"
+target = "VARCHAR"
+note = "octet_length(CAST(x1 AS BIT)) over VARCHAR input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.octet-length.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.bitstring.set-bit.t001"
+form = "dd.functions.bitstring.set-bit"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST((set_bit(CAST(x1 AS BIT), 2, 1)) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.set-bit.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.blob.decode.t001"
 form = "dd.functions.blob.decode"
 kind = "type_combination"
@@ -3841,6 +4050,17 @@ note = "cast_to_type(x1, 1.5::DOUBLE) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/cast.cast-to-type.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.collations.pragma-collations.t001"
+form = "dd.functions.collations.pragma-collations"
+kind = "type_combination"
+target = "no input"
+note = "Read collname (VARCHAR) from pragma_collations. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/collations.pragma-collations.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -5868,6 +6088,479 @@ cases = ["cases/translation/functions/datepart.yearweek.toml#t003_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-available-metrics.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-available-metrics"
+kind = "type_combination"
+target = "no input"
+note = "Read metric_name (VARCHAR) from duckdb_available_metrics. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-available-metrics.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-columns.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-columns"
+kind = "type_combination"
+target = "no input"
+note = "Read column_name (VARCHAR) from duckdb_columns. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-columns.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-connection-count.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-connection-count"
+kind = "type_combination"
+target = "no input"
+note = "Read count (UBIGINT) from duckdb_connection_count. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-connection-count.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-constraints.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-constraints"
+kind = "type_combination"
+target = "no input"
+note = "Read constraint_type (VARCHAR) from duckdb_constraints. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-constraints.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-coordinate-systems.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-coordinate-systems"
+kind = "type_combination"
+target = "no input"
+note = "Read database_name (VARCHAR) from duckdb_coordinate_systems. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-coordinate-systems.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-databases.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-databases"
+kind = "type_combination"
+target = "no input"
+note = "Read database_name (VARCHAR) from duckdb_databases. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-databases.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-dependencies.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-dependencies"
+kind = "type_combination"
+target = "no input"
+note = "Read classid (BIGINT) from duckdb_dependencies. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-dependencies.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-extension-repositories.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-extension-repositories"
+kind = "type_combination"
+target = "no input"
+note = "Read repository_name (VARCHAR) from duckdb_extension_repositories. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-extension-repositories.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-extensions.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-extensions"
+kind = "type_combination"
+target = "no input"
+note = "Read extension_name (VARCHAR) from duckdb_extensions. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-extensions.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-functions.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-functions"
+kind = "type_combination"
+target = "no input"
+note = "Read function_name (VARCHAR) from duckdb_functions. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-functions.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-grammar-extensions.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-grammar-extensions"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_grammar_extensions. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-grammar-extensions.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-indexes.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-indexes"
+kind = "type_combination"
+target = "no input"
+note = "Read index_name (VARCHAR) from duckdb_indexes. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-indexes.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-keywords.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-keywords"
+kind = "type_combination"
+target = "no input"
+note = "Read keyword_name (VARCHAR) from duckdb_keywords. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-keywords.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-log-contexts.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-log-contexts"
+kind = "type_combination"
+target = "no input"
+note = "Read scope (VARCHAR) from duckdb_log_contexts. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-log-contexts.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-logs.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-logs"
+kind = "type_combination"
+target = "no input"
+note = "Read type (VARCHAR) from duckdb_logs. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-logs.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-memory.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-memory"
+kind = "type_combination"
+target = "no input"
+note = "Read tag (VARCHAR) from duckdb_memory. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-memory.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-optimizers.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-optimizers"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_optimizers. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-optimizers.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-prepared-statements.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-prepared-statements"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_prepared_statements. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-prepared-statements.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-profiling-settings.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-profiling-settings"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_profiling_settings. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-profiling-settings.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-schemas.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-schemas"
+kind = "type_combination"
+target = "no input"
+note = "Read schema_name (VARCHAR) from duckdb_schemas. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-schemas.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-secret-type-parameters.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-secret-type-parameters"
+kind = "type_combination"
+target = "no input"
+note = "Read type (VARCHAR) from duckdb_secret_type_parameters. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-secret-type-parameters.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-secret-types.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-secret-types"
+kind = "type_combination"
+target = "no input"
+note = "Read type (VARCHAR) from duckdb_secret_types. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-secret-types.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-secrets.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-secrets"
+kind = "type_combination"
+target = "no input"
+note = "Read type (VARCHAR) from duckdb_secrets. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-secrets.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-sequences.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-sequences"
+kind = "type_combination"
+target = "no input"
+note = "Read sequence_name (VARCHAR) from duckdb_sequences. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-sequences.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-settings.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-settings"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_settings. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-settings.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-tables.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-tables"
+kind = "type_combination"
+target = "no input"
+note = "Read table_name (VARCHAR) from duckdb_tables. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-tables.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-temporary-files.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-temporary-files"
+kind = "type_combination"
+target = "no input"
+note = "Read size (BIGINT) from duckdb_temporary_files. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-temporary-files.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-triggers.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-triggers"
+kind = "type_combination"
+target = "no input"
+note = "Read database_name (VARCHAR) from duckdb_triggers. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-triggers.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-types.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-types"
+kind = "type_combination"
+target = "no input"
+note = "Read type_name (VARCHAR) from duckdb_types. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-types.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-variables.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-variables"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from duckdb_variables. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-variables.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.duckdb-table-functions.duckdb-views.t001"
+form = "dd.functions.duckdb-table-functions.duckdb-views"
+kind = "type_combination"
+target = "no input"
+note = "Read view_name (VARCHAR) from duckdb_views. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/duckdb-table-functions.duckdb-views.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.enum.enum-code.t001"
+form = "dd.functions.enum.enum-code"
+kind = "type_combination"
+target = "VARCHAR"
+note = "enum_code(CAST(x1 AS ENUM('red', 'green', 'blue'))) over VARCHAR input, returning UTINYINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/enum.enum-code.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.enum.enum-code.t002"
+form = "dd.functions.enum.enum-code"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(enum_code(CAST(x1 AS ENUM('red', 'green', 'blue'))) AS SMALLINT) over VARCHAR input, returning SMALLINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/enum.enum-code.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.enum.enum-first.t001"
+form = "dd.functions.enum.enum-first"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(enum_first(CAST(x1 AS ENUM('red', 'green', 'blue'))) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/enum.enum-first.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.enum.enum-last.t001"
+form = "dd.functions.enum.enum-last"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(enum_last(CAST(x1 AS ENUM('red', 'green', 'blue'))) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/enum.enum-last.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.enum.enum-range.t001"
+form = "dd.functions.enum.enum-range"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(enum_range(CAST(x1 AS ENUM('red', 'green', 'blue'))) AS VARCHAR[]) over VARCHAR input, returning VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/enum.enum-range.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.enum.enum-range-boundary.t001"
+form = "dd.functions.enum.enum-range-boundary"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(enum_range_boundary(NULL, CAST(x1 AS ENUM('red', 'green', 'blue'))) AS VARCHAR[]) over VARCHAR input, returning VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/enum.enum-range-boundary.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.geometry.st-aswkb.t001"
+form = "dd.functions.geometry.st-aswkb"
+kind = "type_combination"
+target = "VARCHAR"
+note = "st_aswkb(CAST(x1 AS GEOMETRY)) over VARCHAR input, returning BLOB."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/geometry.st-aswkb.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.geometry.st-aswkt.t001"
+form = "dd.functions.geometry.st-aswkt"
+kind = "type_combination"
+target = "VARCHAR"
+note = "st_aswkt(CAST(x1 AS GEOMETRY)) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/geometry.st-aswkt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.geometry.st-crs.t001"
+form = "dd.functions.geometry.st-crs"
+kind = "type_combination"
+target = "VARCHAR"
+note = "st_crs(st_setcrs(CAST(x1 AS GEOMETRY), 'OGC:CRS84')) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/geometry.st-crs.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.geometry.st-geomfromwkb.t001"
+form = "dd.functions.geometry.st-geomfromwkb"
+kind = "type_combination"
+target = "VARCHAR"
+note = "st_astext(st_geomfromwkb(st_aswkb(CAST(x1 AS GEOMETRY)))) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/geometry.st-geomfromwkb.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.geometry.st-intersects-extent.t001"
+form = "dd.functions.geometry.st-intersects-extent"
+kind = "type_combination"
+target = "VARCHAR"
+note = "st_intersects_extent(CAST(x1 AS GEOMETRY), CAST('POINT (1 2)' AS GEOMETRY)) over VARCHAR input, returning BOOLEAN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/geometry.st-intersects-extent.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.geometry.st-setcrs.t001"
+form = "dd.functions.geometry.st-setcrs"
+kind = "type_combination"
+target = "VARCHAR"
+note = "st_astext(st_setcrs(CAST(x1 AS GEOMETRY), 'OGC:CRS84')) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/geometry.st-setcrs.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.grouping-sets.grouping-id.t001"
 form = "dd.functions.grouping-sets.grouping-id"
 kind = "type_combination"
@@ -5876,6 +6569,17 @@ note = "SELECT g, GROUPING_ID(g) AS r, count(*) AS c FROM input GROUP BY CUBE (g
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/grouping-sets.grouping-id.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.how-to-tune-workloads.duckdb-external-file-cache.t001"
+form = "dd.functions.how-to-tune-workloads.duckdb-external-file-cache"
+kind = "type_combination"
+target = "no input"
+note = "Read nr_bytes (BIGINT) from duckdb_external_file_cache. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/how-to-tune-workloads.duckdb-external-file-cache.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -8288,6 +8992,17 @@ cases = ["cases/translation/functions/list.list-append.toml#t012_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.list.list-approx-count-distinct.t001"
+form = "dd.functions.list.list-approx-count-distinct"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_approx_count_distinct(x1) over INTEGER[] input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-approx-count-distinct.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.list-avg.t001"
 form = "dd.functions.list.list-avg"
 kind = "type_combination"
@@ -9451,6 +10166,28 @@ note = "list_has_any(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/list.list-has-any.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-histogram.t001"
+form = "dd.functions.list.list-histogram"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "map_extract_value(list_histogram(x1), 2) over INTEGER[] input, returning UBIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-histogram.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-histogram.t002"
+form = "dd.functions.list.list-histogram"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "CAST(map_extract_value(list_histogram(x1), 2) AS BIGINT) over INTEGER[] input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-histogram.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -11541,6 +12278,204 @@ note = "unpivot_list(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/list.unpivot-list.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.loading-json.st-asgeojson.t001"
+form = "dd.functions.loading-json.st-asgeojson"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(st_asgeojson(CAST(x1 AS GEOMETRY)) AS VARCHAR) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/loading-json.st-asgeojson.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.loading-json.st-geomfromgeojson.t001"
+form = "dd.functions.loading-json.st-geomfromgeojson"
+kind = "type_combination"
+target = "VARCHAR"
+note = "st_astext(st_geomfromgeojson(st_asgeojson(CAST(x1 AS GEOMETRY)))) over VARCHAR input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/loading-json.st-geomfromgeojson.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.cardinality.t001"
+form = "dd.functions.map.cardinality"
+kind = "type_combination"
+target = "INTEGER"
+note = "cardinality(MAP {'b': x1, 'a': 4}) over INTEGER input, returning UBIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.cardinality.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.cardinality.t002"
+form = "dd.functions.map.cardinality"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(cardinality(MAP {'b': x1, 'a': 4}) AS BIGINT) over INTEGER input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.cardinality.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.element-at.t001"
+form = "dd.functions.map.element-at"
+kind = "type_combination"
+target = "INTEGER"
+note = "element_at(MAP {'b': x1, 'a': 4}, 'b') over INTEGER input, returning INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.element-at.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map.t001"
+form = "dd.functions.map.map"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_extract_value(map(['b','a'],[x1,4]),'b') over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map-concat.t001"
+form = "dd.functions.map.map-concat"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_extract_value(map_concat(MAP {'b': x1, 'a': 4}, MAP {'a': x1}), 'a') over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map-concat.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map-contains.t001"
+form = "dd.functions.map.map-contains"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_contains(MAP {'b': x1, 'a': 4}, 'b') over INTEGER input, returning BOOLEAN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map-contains.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map-contains-entry.t001"
+form = "dd.functions.map.map-contains-entry"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_contains_entry(MAP {'b': x1, 'a': 4}, 'b', 3) over INTEGER input, returning BOOLEAN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map-contains-entry.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map-contains-value.t001"
+form = "dd.functions.map.map-contains-value"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_contains_value(MAP {'b': x1, 'a': 4}, 3) over INTEGER input, returning BOOLEAN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map-contains-value.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map-entries.t001"
+form = "dd.functions.map.map-entries"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_entries(MAP {'b': x1, 'a': 4}) over INTEGER input, returning STRUCT(\"key\" VARCHAR, \"value\" INTEGER)[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map-entries.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map-entries.t002"
+form = "dd.functions.map.map-entries"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_entries(MAP {'b': x1, 'a': 4})[1].value over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map-entries.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map-extract.t001"
+form = "dd.functions.map.map-extract"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_extract(MAP {'b': x1, 'a': 4}, 'b') over INTEGER input, returning INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map-extract.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map-extract-value.t001"
+form = "dd.functions.map.map-extract-value"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_extract_value(MAP {'b': x1, 'a': 4}, 'b') over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map-extract-value.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map-from-entries.t001"
+form = "dd.functions.map.map-from-entries"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_extract_value(map_from_entries([('a', 4), ('b', x1)]), 'b') over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map-from-entries.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map-keys.t001"
+form = "dd.functions.map.map-keys"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_keys(MAP {'b': x1, 'a': 4}) over INTEGER input, returning VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map-keys.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.map-values.t001"
+form = "dd.functions.map.map-values"
+kind = "type_combination"
+target = "INTEGER"
+note = "map_values(MAP {'b': x1, 'a': 4}) over INTEGER input, returning INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.map-values.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.map.switch.t001"
+form = "dd.functions.map.switch"
+kind = "type_combination"
+target = "INTEGER"
+note = "switch(x1, MAP {3: 9, 4: 2}, 8) over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map.switch.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -13895,6 +14830,61 @@ note = "path_join with a NULL part. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/partitioned-writes.path-join.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.pragmas.pragma-database-size.t001"
+form = "dd.functions.pragmas.pragma-database-size"
+kind = "type_combination"
+target = "no input"
+note = "Read database_name (VARCHAR) from pragma_database_size. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/pragmas.pragma-database-size.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.pragmas.pragma-platform.t001"
+form = "dd.functions.pragmas.pragma-platform"
+kind = "type_combination"
+target = "no input"
+note = "Read platform (VARCHAR) from pragma_platform. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/pragmas.pragma-platform.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.pragmas.pragma-storage-info.t001"
+form = "dd.functions.pragmas.pragma-storage-info"
+kind = "type_combination"
+target = "no input"
+note = "Read row_group_id (BIGINT) from pragma_storage_info. Storage segments describe the physical DuckDB table."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/pragmas.pragma-storage-info.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.pragmas.pragma-table-info.t001"
+form = "dd.functions.pragmas.pragma-table-info"
+kind = "type_combination"
+target = "no input"
+note = "Read cid (INTEGER) from pragma_table_info. The column layout belongs to the DuckDB catalog view."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/pragmas.pragma-table-info.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.pragmas.pragma-version.t001"
+form = "dd.functions.pragmas.pragma-version"
+kind = "type_combination"
+target = "no input"
+note = "Read library_version (VARCHAR) from pragma_version. DuckDB engine metadata is local to the source connection."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/pragmas.pragma-version.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -19662,6 +20652,17 @@ cases = ["cases/translation/functions/timestamp.greatest.toml#t003_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.timestamp.icu-calendar-names.t001"
+form = "dd.functions.timestamp.icu-calendar-names"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from icu_calendar_names. The calendar inventory depends on the source ICU build."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.icu-calendar-names.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.timestamp.isfinite.t001"
 form = "dd.functions.timestamp.isfinite"
 kind = "type_combination"
@@ -21180,6 +22181,50 @@ cases = ["cases/translation/functions/timestamptz.transaction-timestamp.toml#t00
 required = true
 
 [[obligation]]
+id = "dd.functions.timezones.pg-timezone-names.t001"
+form = "dd.functions.timezones.pg-timezone-names"
+kind = "type_combination"
+target = "no input"
+note = "Read name (VARCHAR) from pg_timezone_names. The time zone inventory depends on the source time zone database."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timezones.pg-timezone-names.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.union.union-extract.t001"
+form = "dd.functions.union.union-extract"
+kind = "type_combination"
+target = "INTEGER"
+note = "union_extract(union_value(i := x1), 'i') over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/union.union-extract.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.union.union-tag.t001"
+form = "dd.functions.union.union-tag"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(union_tag(CAST(union_value(i := x1) AS UNION(i INTEGER, s VARCHAR))) AS VARCHAR) over INTEGER input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/union.union-tag.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.union.union-value.t001"
+form = "dd.functions.union.union-value"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(union_value(i := x1) AS VARCHAR) over INTEGER input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/union.union-value.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.unnest.unnest-options.t001"
 form = "dd.functions.unnest.unnest-options"
 kind = "type_combination"
@@ -21958,6 +23003,160 @@ note = "SELECT CAST(uuidv4() AS VARCHAR) LIKE '________-____-4___-____-_________
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/utility.uuidv4.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-array-length.t001"
+form = "dd.functions.variant.variant-array-length"
+kind = "type_combination"
+target = "INTEGER"
+note = "variant_array_length(CAST([x1, 5] AS VARIANT)) over INTEGER input, returning UBIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-array-length.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-array-length.t002"
+form = "dd.functions.variant.variant-array-length"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(variant_array_length(CAST([x1, 5] AS VARIANT)) AS BIGINT) over INTEGER input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-array-length.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-comparator.t001"
+form = "dd.functions.variant.variant-comparator"
+kind = "type_combination"
+target = "INTEGER"
+note = "variant_comparator(CAST(x1 AS VARIANT)) over INTEGER input, returning BLOB."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-comparator.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-contains.t001"
+form = "dd.functions.variant.variant-contains"
+kind = "type_combination"
+target = "INTEGER"
+note = "variant_contains(CAST([x1, 5] AS VARIANT), CAST(3 AS VARIANT)) over INTEGER input, returning BOOLEAN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-contains.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-exists.t001"
+form = "dd.functions.variant.variant-exists"
+kind = "type_combination"
+target = "INTEGER"
+note = "variant_exists(CAST({'n': x1} AS VARIANT), 'n') over INTEGER input, returning BOOLEAN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-exists.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-extract.t001"
+form = "dd.functions.variant.variant-extract"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(variant_extract(CAST({'n': x1} AS VARIANT), 'n') AS INTEGER) over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-extract.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-extract-string.t001"
+form = "dd.functions.variant.variant-extract-string"
+kind = "type_combination"
+target = "INTEGER"
+note = "variant_extract_string(CAST({'n': x1} AS VARIANT), 'n') over INTEGER input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-extract-string.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-group-array.t001"
+form = "dd.functions.variant.variant-group-array"
+kind = "type_combination"
+target = "INTEGER"
+note = "variant_array_length(variant_group_array(x1)) over INTEGER input, returning UBIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-group-array.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-group-array.t002"
+form = "dd.functions.variant.variant-group-array"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(variant_array_length(variant_group_array(x1)) AS BIGINT) over INTEGER input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-group-array.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-group-object.t001"
+form = "dd.functions.variant.variant-group-object"
+kind = "type_combination"
+target = "INTEGER"
+note = "variant_extract_string(variant_group_object(CAST(ordinal AS VARCHAR), CAST(x1 AS VARIANT)), '1') over INTEGER input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-group-object.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-keys.t001"
+form = "dd.functions.variant.variant-keys"
+kind = "type_combination"
+target = "INTEGER"
+note = "variant_keys(CAST({'n': x1} AS VARIANT)) over INTEGER input, returning VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-keys.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-normalize.t001"
+form = "dd.functions.variant.variant-normalize"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(variant_normalize(CAST(x1 AS VARIANT)) AS INTEGER) over INTEGER input, returning INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-normalize.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-type.t001"
+form = "dd.functions.variant.variant-type"
+kind = "type_combination"
+target = "INTEGER"
+note = "variant_type(CAST({'n': x1} AS VARIANT)) over INTEGER input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-type.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.variant.variant-typeof.t001"
+form = "dd.functions.variant.variant-typeof"
+kind = "type_combination"
+target = "INTEGER"
+note = "variant_typeof(CAST(x1 AS VARIANT)) over INTEGER input, returning VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant.variant-typeof.hand.toml#h001"]
 required = true
 
 [[obligation]]

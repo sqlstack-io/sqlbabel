@@ -22,6 +22,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) distinct: Vec<String>,
     /// Grouped decimal averages divide the scaled sum before rounding to DOUBLE.
     pub(crate) grouped: bool,
+    /// A predicate may remove the neighbours used for interpolation.
+    pub(crate) filtered: bool,
     /// A unique grouping key makes even an unordered collection deterministic.
     pub(crate) singleton_groups: bool,
     /// Complete sets of non-null text literals for columns with no computed inputs.
