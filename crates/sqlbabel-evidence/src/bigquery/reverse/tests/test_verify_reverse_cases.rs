@@ -59,11 +59,28 @@ const GUARDED: FixedConversion = FixedConversion {
     divergences: &["int64_raise"],
     setup: &[],
 };
+const GUARDED_SETUP: FixedConversion = FixedConversion {
+    sql: "SELECT f(42) AS r",
+    divergences: &["int64_raise"],
+    setup: &["CREATE TEMP FUNCTION f(x INT64) AS (IF(x > 0, ERROR('Integer Overflow in f'), x))"],
+};
 
 #[test]
 fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_then_only_equal_outcomes_pass()
  {
     let test_cases = [
+        ReverseTestCase {
+            description: "a guard in the converted setup fails even when its error matches a relied divergence",
+            query: ADD,
+            expected_divergence: None,
+            recorded: GUARDED_SETUP,
+            verified: GUARDED_SETUP,
+            answer: Some(raised("Integer Overflow in f")),
+            expected_verdict: "failed",
+            expected_errors_agree: false,
+            expected_divergence_raise: false,
+            expected_unreferenced: 0,
+        },
         ReverseTestCase {
             description: "BigQuery's rows equal DuckDB's",
             query: ADD,
