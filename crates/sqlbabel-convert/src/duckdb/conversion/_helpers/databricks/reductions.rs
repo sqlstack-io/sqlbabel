@@ -50,9 +50,6 @@ pub(super) fn bivariate(name: &str, values: &str) -> String {
         "REGR_SLOPE" => {
             "COALESCE(TRY_DIVIDE(s.xy / s.n, s.xx / s.n), CAST('NaN' AS DOUBLE))".to_owned()
         }
-        "REGR_INTERCEPT" => format!(
-            "AGGREGATE({values}, NAMED_STRUCT('x', 0D, 'y', 0D), (a, p) -> NAMED_STRUCT('x', a.x + p.x, 'y', a.y + p.y), a -> a.y / s.n - TRY_DIVIDE(s.xy / s.n, s.xx / s.n) * (a.x / s.n))"
-        ),
         "REGR_R2" => format!("IF(s.xx = 0D, NULL, IF(s.yy = 0D, 1D, POWER({corr}, 2)))"),
         _ => corr.to_owned(),
     };
@@ -84,12 +81,6 @@ pub(super) fn moments(name: &str, values: &str) -> String {
     };
     format!(
         "AGGREGATE({values}, NAMED_STRUCT('n', 0D, 'm', 0D, 'm2', 0D, 'm3', 0D, 'm4', 0D), (s, x) -> NAMED_STRUCT('n', {n}, 'm', s.m + {step}, 'm2', s.m2 + {term}, 'm3', s.m3 + ({term} * {step} * ({n} - 2) - 3 * {step} * s.m2), 'm4', s.m4 + ({term} * {square} * ({n} * {n} - 3 * {n} + 3) + 6 * {square} * s.m2 - 4 * {step} * s.m3)), s -> IF(s.n < {min} OR s.m2 <= 0D, NULL, {finish}))"
-    )
-}
-
-pub(super) fn entropy(rows: &str) -> String {
-    format!(
-        "GET(TRANSFORM(ARRAY(ARRAY_COMPACT({rows})), v -> AGGREGATE(ARRAY_DISTINCT(v), 0D, (s, x) -> s + GET(TRANSFORM(ARRAY(ARRAY_SIZE(FILTER(v, z -> z = x)) / ARRAY_SIZE(v)), p -> -p * LOG2(p)), 0))), 0)"
     )
 }
 

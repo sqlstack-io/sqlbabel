@@ -345,6 +345,11 @@ fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "asymmetric binomial coefficients preserve argument order and integer precision",
+            query: "WITH t AS (SELECT 67 AS n, 33 AS k) SELECT binom(n,k) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('67' AS INT) AS `n`, CAST('33' AS INT) AS `k`) SELECT CASE WHEN `n` = 67 AND `k` = 33 THEN CAST('14226520737620288370' AS DECIMAL(38,0)) ELSE CAST(NULL AS DECIMAL(38,0)) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "alias reads the output label rather than the input name",
             query: "WITH t AS (SELECT 1 AS n) SELECT alias(n) AS a FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n`) SELECT 'a' AS `a` FROM `t`",
@@ -957,6 +962,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "negative inputs require an invalid argument error rather than unsigned digits",
             query: "WITH t AS (SELECT -1 AS x) SELECT to_base(x,16) AS r FROM t",
             expected_reason: "no Databricks rule for these arguments to to_base",
+        },
+        RefuseTestCase {
+            description: "factorial overflow cannot become a rounded decimal",
+            query: "WITH t AS (SELECT 34 AS x) SELECT factorial(x) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments to factorial",
+        },
+        RefuseTestCase {
+            description: "a surrogate is not a Unicode scalar",
+            query: "WITH t AS (SELECT 55296 AS x) SELECT chr(x) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments to chr",
         },
         RefuseTestCase {
             description: "a non-v7 UUID does not encode an epoch millisecond timestamp",

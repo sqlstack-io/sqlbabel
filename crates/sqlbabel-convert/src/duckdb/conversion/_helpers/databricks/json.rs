@@ -150,7 +150,9 @@ pub(super) fn json_call(
         ));
     }
     let (key, ty) = column(doc.get("column").ok_or_else(invalid)?, &input.columns)?;
-    if ty != Json && !(ty == Varchar && matches!(name, "json_valid" | "json_type" | "json_quote")) {
+    if ty != Json
+        && !(ty == Varchar && matches!(name, "json" | "json_valid" | "json_type" | "json_quote"))
+    {
         return Err(invalid());
     }
     let (_, values) = input

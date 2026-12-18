@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, column, expression};
-use crate::duckdb::conversion::_helpers::databricks::reductions::{entropy, statistic, vector};
+use crate::duckdb::conversion::_helpers::databricks::reductions::{statistic, vector};
 use crate::duckdb::conversion::_helpers::support::tree::{
     list, outside, refused_function, understood,
 };
@@ -204,7 +204,6 @@ pub(super) fn list_call(
             || matches!((element, other), (Signed { .. }, Signed { .. }))
     };
     let result = match (name, args) {
-        ("list_entropy", []) => (entropy(sql), Double),
         ("list_grade_up", [] | [(_, Varchar)]) => {
             let (before, after) = match args.first().map(|(sql, _)| sql.as_str()) {
                 None | Some("'ASC'") => ("<", ">"),
