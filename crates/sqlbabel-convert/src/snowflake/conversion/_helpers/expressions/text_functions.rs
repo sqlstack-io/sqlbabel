@@ -1794,6 +1794,9 @@ pub(crate) fn type_name(
                 .any(|child| node_kind(child).is_some_and(|(kind, _)| kind == NULL_KIND))
         });
     let mut name = match data_type {
+        SnowflakeType::Varchar | SnowflakeType::Boolean if null_pattern(operand) => {
+            SnowflakeType::Null.to_string()
+        }
         SnowflakeType::Varchar => varchar_name.ok_or_else(|| {
             refuse("SYSTEM$TYPEOF of VARCHAR, whose length or kind is not tracked".to_owned())
         })?,
@@ -1808,7 +1811,6 @@ pub(crate) fn type_name(
                  to nanoseconds"
             )));
         }
-        SnowflakeType::Boolean if null_pattern(operand) => SnowflakeType::Null.to_string(),
         SnowflakeType::Boolean if null_operand => {
             return Err(refuse(
                 "SYSTEM$TYPEOF of a predicate other than ILIKE with a NULL operand, which \

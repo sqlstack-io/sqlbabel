@@ -62,7 +62,7 @@ use crate::snowflake::conversion::_helpers::support::scope::Context;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    column, field, function_construct, list, node_construct, payload_object, require_understood,
+    field, function_construct, keyword, list, node_construct, payload_object, require_understood,
     unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{
@@ -415,12 +415,13 @@ pub(crate) fn time_slice(
     };
     let value = convert_expression(value, site)?;
     let length = convert_expression(length, site)?;
-    if matches!(&length.literal, Some(Literal::Number(text)) if !text.parse::<i32>().is_ok_and(|n| n >= 0))
-    {
-        return Err(refuse(
-            "TIME_SLICE requires a positive slice length".to_owned(),
-        ));
-    }
+    let zero = match &length.literal {
+        Some(Literal::Number(text)) => match text.parse::<i32>() {
+            Ok(n) if n >= 0 => n == 0,
+            _ => return Err(refuse("TIME_SLICE needs a positive length".to_owned())),
+        },
+        _ => false,
+    };
     if !matches!(length.data_type, SnowflakeType::Number { scale: 0, .. }) {
         return Err(refuse("TIME_SLICE needs a whole slice length".to_owned()));
     }
@@ -450,7 +451,7 @@ pub(crate) fn time_slice(
     };
     let interval = format!("INTERVAL (CAST({} AS INTEGER)) {unit}", length.sql);
     let start = format!("time_bucket({interval}, {base}, DATE '{origin}')");
-    let sql = if matches!(&length.literal, Some(Literal::Number(text)) if text == "0") {
+    let sql = if zero {
         raised(&tagged_message(
             sqlbabel_diagnostics::failures::constants::INVALID_SLICE_LENGTH,
             "Invalid slice length",
@@ -530,11 +531,12 @@ pub(crate) fn last_day(
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let (value, unit) = match arguments {
         [value] => (value, MONTH_UNIT.to_owned()),
+        [value, unit] if keyword(unit).as_deref() == Some(MONTH_UNIT) => {
+            (value, MONTH_UNIT.to_owned())
+        }
         [value, unit] => (
             value,
-            unit_name(unit)
-                .or_else(|| column(unit))
-                .ok_or_else(|| refuse("an unreadable LAST_DAY unit".to_owned()))?,
+            unit_name(unit).ok_or_else(|| refuse("an unreadable LAST_DAY unit".to_owned()))?,
         ),
         _ => return Err(refuse("LAST_DAY needs a date and optional unit".to_owned())),
     };

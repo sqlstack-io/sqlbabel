@@ -12,7 +12,7 @@ use crate::text::constants::{
 /// PARSE_URL's object for a recorded URL shape, raising for any other shape.
 pub fn json_parse_url(text: &str, permissive: bool, log: &ProvenanceLog) -> String {
     log.building_block(JSON_PARSE_URL);
-    let part = |group: u8| format!("regexp_extract(u, '{PARSED_URL_PATTERN}', {group})");
+    let part = |group: u8| format!("parts['g{group}']");
     let marked = |group: u8| format!("nullif(substr({}, 2), '')", part(group));
     let json = |value: &str| format!("coalesce(CAST(to_json({value}) AS VARCHAR), 'null')");
     let query = format!("substr({}, 2)", part(5));
@@ -60,5 +60,8 @@ pub fn json_parse_url(text: &str, permissive: bool, log: &ProvenanceLog) -> Stri
         query_json = json(&query_value),
         scheme = json(&part(1)),
     );
-    format!("CAST(list_transform([{text}], lambda u: {body})[1] AS JSON)")
+    format!(
+        "CAST(list_transform([{text}], lambda u: list_transform([regexp_extract(u, \
+         '{PARSED_URL_PATTERN}', ['g1','g2','g3','g4','g5','g6'])], lambda parts: {body})[1])[1] AS JSON)"
+    )
 }
