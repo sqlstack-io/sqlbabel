@@ -391,6 +391,16 @@ fn predicate(
     }
     match (a, b) {
         (DuckdbType::INTEGER, DuckdbType::Double) | (DuckdbType::Double, DuckdbType::INTEGER) => {}
+        (DuckdbType::BIGINT, DuckdbType::Double) | (DuckdbType::Double, DuckdbType::BIGINT) => {
+            let side = if a == DuckdbType::Double {
+                "left"
+            } else {
+                "right"
+            };
+            if !small_double_column(field(fields, side), columns) {
+                comparable(a, b)?;
+            }
+        }
         (int @ DuckdbType::Signed { .. }, target @ DuckdbType::Decimal { .. })
         | (target @ DuckdbType::Decimal { .. }, int @ DuckdbType::Signed { .. }) => {
             cast_type(int, target)?;
@@ -526,6 +536,20 @@ fn cast(
     }
     let spelling = cast_type(source, target)?;
     Ok((format!("CAST({sql} AS {spelling})"), target))
+}
+
+/// Rounding a large BIGINT cannot cross a DOUBLE strictly inside the exact integer range.
+fn small_double_column(node: &Value, input: &Input) -> bool {
+    let Ok((key, DuckdbType::Double)) = column(&node["column"], &input.columns) else {
+        return false;
+    };
+    let Some((_, values)) = input.numeric_values.iter().find(|(k, _)| *k == key) else {
+        return false;
+    };
+    values
+        .iter()
+        .flatten()
+        .all(|v| v.abs() < (1_u64 << f64::MANTISSA_DIGITS) as f64)
 }
 
 fn comparable(a: DuckdbType, b: DuckdbType) -> Result<(), Refusal> {

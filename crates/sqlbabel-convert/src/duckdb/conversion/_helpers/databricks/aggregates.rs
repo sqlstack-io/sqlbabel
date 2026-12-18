@@ -401,6 +401,112 @@ fn fill(
         ty,
     ))
 }
+
+struct WindowSpec<'a> {
+    frame: &'a Value,
+    order: &'a [Value],
+    parts: Vec<String>,
+    total: bool,
+}
+
+fn aggregate_window(
+    name: &str,
+    args: &[Value],
+    input: &Input,
+    spec: WindowSpec<'_>,
+) -> Result<(String, DuckdbType), Refusal> {
+    let WindowSpec {
+        frame,
+        order,
+        mut parts,
+        total,
+    } = spec;
+    let invalid = || outside("window", "unsupported aggregate window or frame".to_owned());
+    let [arg] = args else { return Err(invalid()) };
+    if matches!(name, "COUNT")
+        && frame.is_null()
+        && let Some(star) = arg.get("star")
+    {
+        understood(star, "star", &[])?;
+        return Ok((
+            format!("COUNT(*) OVER ({})", parts.join(" ")),
+            DuckdbType::BIGINT,
+        ));
+    }
+    let (item, ty @ DuckdbType::Signed { .. }) = column(&arg["column"], &input.columns)? else {
+        return Err(invalid());
+    };
+    if !frame.is_null() {
+        let fields = understood(
+            frame,
+            "frame",
+            &["kind", "kind_text", "start", "end", "exclude"],
+        )?;
+        let start = field(fields, "start");
+        let end = field(fields, "end");
+        let offset = |node: &Value| {
+            let Ok(value) = node["literal"]["value"].as_str()?.parse::<u16>() else {
+                return None;
+            };
+            Some(value)
+        };
+        let bounds = match (
+            field(fields, "kind").as_str(),
+            field(fields, "exclude").as_str(),
+        ) {
+            (Some("Rows"), Some("CurrentRow"))
+                if total
+                    && matches!(start.as_str(), Some("CurrentRow"))
+                    && matches!(end.as_str(), Some("UnboundedFollowing")) =>
+            {
+                "ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING".to_owned()
+            }
+            (Some("Rows"), None) if total && matches!(end.as_str(), Some("CurrentRow")) => {
+                let n = offset(&start["Preceding"]).ok_or_else(invalid)?;
+                format!("ROWS BETWEEN {n} PRECEDING AND CURRENT ROW")
+            }
+            (Some("Range"), None)
+                if let [term] = order
+                    && let (key, DuckdbType::BIGINT) =
+                        column(&term["this"]["column"], &input.columns)?
+                    && exact_integer_sum(input, &key) =>
+            {
+                let before = offset(&start["Preceding"]).ok_or_else(invalid)?;
+                let after = offset(&end["Following"]).ok_or_else(invalid)?;
+                format!("RANGE BETWEEN {before} PRECEDING AND {after} FOLLOWING")
+            }
+            _ => return Err(invalid()),
+        };
+        parts.push(bounds);
+    }
+    let suffix = format!("OVER ({})", parts.join(" "));
+    match name {
+        "SUM" if exact_integer_sum(input, &item) => Ok((
+            format!("CAST(SUM(`{item}`) {suffix} AS DECIMAL(38,0))"),
+            DuckdbType::Hugeint,
+        )),
+        "MIN" | "MAX" => Ok((format!("{name}(`{item}`) {suffix}"), ty)),
+        _ => Err(invalid()),
+    }
+}
+
+fn window_order(order: &[Value], input: &Input) -> Result<(Vec<String>, bool), Refusal> {
+    let mut ordered: Vec<String> = Vec::new();
+    let mut total = false;
+    for item in order {
+        let term = understood(item, "order_by", &["this", "desc", "nulls_first"])?;
+        let sql = key(field(term, "this"), input)?;
+        let alias = sql.trim_matches('`');
+        total |= input.distinct.iter().any(|name| name == alias);
+        ordered.push(order_term(
+            &sql,
+            flag(term, "desc"),
+            flag(term, "nulls_first"),
+        ));
+    }
+    Ok((ordered, total))
+}
+
 fn analytic(
     window: &Value,
     input: &Input,
@@ -444,6 +550,10 @@ fn analytic(
             | "FILL"
             | "LAG"
             | "LEAD"
+            | "COUNT"
+            | "SUM"
+            | "MIN"
+            | "MAX"
     ) {
         return Err(refused(
             "window_function",
@@ -471,24 +581,26 @@ fn analytic(
     if !partitions.is_empty() {
         parts.push(format!("PARTITION BY {}", partitions.join(", ")));
     }
-    let mut ordered: Vec<String> = Vec::new();
-    let mut total = false;
-    for item in list(over, "order_by") {
-        let term = understood(item, "order_by", &["this", "desc", "nulls_first"])?;
-        let sql = key(field(term, "this"), input)?;
-        let alias = sql.trim_matches('`');
-        total |= input.distinct.iter().any(|name| name == alias);
-        ordered.push(order_term(
-            &sql,
-            flag(term, "desc"),
-            flag(term, "nulls_first"),
-        ));
-    }
-    if ordered.is_empty() {
+    let (ordered, total) = window_order(list(over, "order_by"), input)?;
+    let aggregate = matches!(name.as_str(), "COUNT" | "SUM" | "MIN" | "MAX");
+    if !ordered.is_empty() {
+        parts.push(format!("ORDER BY {}", ordered.join(", ")));
+    } else if !aggregate {
         return Err(invalid());
     }
-    parts.push(format!("ORDER BY {}", ordered.join(", ")));
     let frame = field(over, "frame");
+    if aggregate {
+        if flag(call, "ignore_nulls") {
+            return Err(invalid());
+        }
+        let spec = WindowSpec {
+            frame,
+            order: list(over, "order_by"),
+            parts,
+            total,
+        };
+        return aggregate_window(&name, args, input, spec);
+    }
     if !frame.is_null() {
         let frame = understood(frame, "frame", &["kind", "kind_text", "start", "end"])?;
         if !matches!(name.as_str(), "FIRST_VALUE" | "LAST_VALUE" | "NTH_VALUE")

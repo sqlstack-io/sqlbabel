@@ -345,6 +345,11 @@ fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "exclude current row leaves an empty frame at the last row",
+            query: "WITH t AS (SELECT 1 AS n, 7 AS v) SELECT min(v) OVER (ORDER BY n ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n`, CAST('7' AS INT) AS `v`) SELECT MIN(`v`) OVER (ORDER BY `n` ASC NULLS LAST ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "grouped JSON normalizes nested integer negative zero only",
             query: r#"WITH t AS (SELECT '{"x":[-0],"y":-1,"z":-0.0}'::JSON AS x) SELECT json_group_structure(x) AS r FROM t"#,
             expected_sql: r#"WITH `t` AS (SELECT '{"x":[-0],"y":-1,"z":-0.0}' AS `x`) SELECT IF(COUNT(*) = 0, NULL, '{"x":["UBIGINT"],"y":"BIGINT","z":"DOUBLE"}') AS `r` FROM `t`"#,
@@ -868,6 +873,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a physical window needs a unique ordering key",
+            query: "WITH t AS (SELECT 1 AS n, 7 AS v UNION ALL SELECT 1 AS n, 9 AS v) SELECT sum(v) OVER (ORDER BY n ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t",
+            expected_reason: "unsupported aggregate window or frame",
+        },
+        RefuseTestCase {
+            description: "strict JSON conversion cannot substitute null for a missing key",
+            query: r#"WITH t AS (SELECT '{}'::JSON AS x) SELECT from_json_strict(x, '{"a":"INTEGER"}') AS r FROM t"#,
+            expected_reason: "expected a flat record",
+        },
         RefuseTestCase {
             description: "a local file is not visible to the remote warehouse",
             query: "SELECT CAST(id AS BIGINT) AS r FROM read_csv('items.csv', header = true)",

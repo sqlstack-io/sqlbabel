@@ -161,7 +161,20 @@ pub(super) fn formatted(
                 (base, DuckdbType::INTEGER),
                 rest @ ..,
             ],
-        ) if matches!(rest, [] | [(_, DuckdbType::INTEGER)]) && valid_base_args(raw, input) => {
+        ) if matches!(rest, [] | [(_, DuckdbType::INTEGER)]) => {
+            if !valid_base_args(raw, input) {
+                for arg in raw {
+                    let Ok((key, _)) = column(&arg["column"], &input.columns) else {
+                        continue;
+                    };
+                    if let Some((_, rows)) = input.numeric_values.iter().find(|(k, _)| *k == key)
+                        && rows.iter().all(Option::is_none)
+                    {
+                        return Some("CAST(NULL AS STRING)".to_owned());
+                    }
+                }
+                return None;
+            }
             let width = rest.first().map_or("0", |arg| arg.0.as_str());
             let digits = format!("CONV(CAST({number} AS STRING), 10, {base})");
             Some(format!(
