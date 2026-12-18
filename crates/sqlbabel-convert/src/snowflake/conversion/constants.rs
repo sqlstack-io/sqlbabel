@@ -1939,11 +1939,13 @@ pub(crate) const NAMED_AGGREGATES_CONSTRUCTS: &[&str] = &[
 pub(crate) const DIGEST_CONSTRUCTS: &[&str] = &[
     "fn:APPROX_PERCENTILE",
     "fn:APPROX_PERCENTILE_ACCUMULATE",
+    "fn:APPROX_PERCENTILE_COMBINE",
     "fn:APPROX_PERCENTILE_ESTIMATE",
 ];
 pub(crate) const TOP_K_CONSTRUCTS: &[&str] = &[
     "fn:APPROX_TOP_K",
     "fn:APPROX_TOP_K_ACCUMULATE",
+    "fn:APPROX_TOP_K_COMBINE",
     "fn:APPROX_TOP_K_ESTIMATE",
 ];
 /// A TIMESTAMP_NTZ compared with a TIMESTAMP_LTZ or TIMESTAMP_TZ in the UTC session.
@@ -1985,6 +1987,7 @@ pub(crate) const FLOAT_MATH_CONSTRUCTS: &[&str] = &[
     "fn:LOG",
 ];
 pub(crate) const NTH_VALUE_KIND: &str = "nth_value";
+pub(crate) const VECTOR_CAST: &str = "VECTOR";
 pub(crate) const VECTOR_INTEGER: &str = "INTEGER";
 pub(crate) const CHECK_JSON_NAME: &str = "CHECK_JSON";
 pub(crate) const GET_NAME: &str = "GET";

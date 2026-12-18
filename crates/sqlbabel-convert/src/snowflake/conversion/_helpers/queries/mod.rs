@@ -13,6 +13,7 @@ pub(crate) mod pivot;
 pub(crate) mod python_table;
 pub(crate) mod query;
 pub(crate) mod set_operations;
+pub(crate) mod sketch_projection;
 pub(crate) mod sources;
 pub(crate) mod sparse;
 pub(crate) mod split_to_table;

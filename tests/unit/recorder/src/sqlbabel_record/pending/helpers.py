@@ -25,6 +25,26 @@ PENDING_FILE: str = """{
 }
 """
 
+CONSTRAINT_EFFECT: str = """
+  "setup": ["CREATE TABLE orders (id INT, units INT)",
+            "INSERT INTO orders VALUES (1, 4)", "INSERT INTO orders VALUES (2, -2)"],
+  "source_sql": "ALTER TABLE orders ADD CONSTRAINT orders_key PRIMARY KEY (id)",
+  "effect": {
+    "statements": ["ALTER TABLE orders ADD CONSTRAINT orders_key PRIMARY KEY (id)"],
+    "probes": [
+      "SELECT LOWER(constraint_name) AS name, constraint_type, enforced \
+FROM information_schema.table_constraints WHERE table_schema = CURRENT_SCHEMA() \
+AND LOWER(table_name) = 'orders' AND LOWER(constraint_name) IN ('orders_key') ORDER BY 1",
+      "SELECT * FROM orders ORDER BY 1"
+    ],
+    "parts": {
+      "statements_sha256": "361f2fd8d156639cc9516f2dc111f9507c4a41ba25c2c7b7088d85aae480d27e",
+      "setup_sha256": "f70a9100489779205da0a1bc113e92974b5f0c4da2ebc2a969d40adea9206b87",
+      "state_sha256": "b2a4d6ebdf55bac0b9e9f474ff8b18ebe7eb7dc6061b347f8f6d1f88d4976ac9",
+      "parameters_sha256": "36fc486c60c75074e924b789b2169463612777f76bdb79b3f4ee5d4e4a6ada86"
+    }
+  }"""
+
 
 def references(*, directory: Path, file_name: str, text: str) -> tuple[str, ...] | None:
     """The case references loaded from one pending file, or `None` when it is rejected."""
