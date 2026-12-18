@@ -584,7 +584,7 @@ impl Parser {
         &mut self,
         explicit_as: bool,
     ) -> Result<Identifier> {
-        if explicit_as {
+        if explicit_as && !self.check(TokenType::Window) {
             self.refuse_snowflake_reserved_part()?;
         }
         if self.check(TokenType::String) && self.supports_string_aliases(explicit_as) {
