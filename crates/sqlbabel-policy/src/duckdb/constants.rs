@@ -49,7 +49,7 @@ pub const DATABRICKS_DIFFERENCES: &[KnownDifference] = &[
         title: "Intervals return in a narrower type",
         differs: "Databricks returns a year-month or day-time interval instead of DuckDB's combined INTERVAL.",
         details: Some(
-            "Conversion refuses mixed calendar and clock fields, overflow and any carry from hours into days.",
+            "Literals require one integer and unit. Conversion refuses mixed fields and any carry from hours into days. Constructors can still raise on overflow.",
         ),
         fine_when: "You read the interval fields without relying on the column type.",
         wrong_when: "You need one column that can hold both months and days.",

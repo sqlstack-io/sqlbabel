@@ -1695,6 +1695,21 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "single interval family in range",
         },
         RefuseTestCase {
+            description: "DuckDB rejects an explicit plus in interval text",
+            query: "SELECT INTERVAL '+2 days' AS r",
+            expected_reason: "one in-range integer and unit",
+        },
+        RefuseTestCase {
+            description: "two clocks cannot be folded into one interval",
+            query: "SELECT INTERVAL '1:02 0:03' AS r",
+            expected_reason: "one in-range integer and unit",
+        },
+        RefuseTestCase {
+            description: "cancellation cannot rescue an overflowing month field",
+            query: "SELECT INTERVAL '2147483648 months -1 month' AS r",
+            expected_reason: "one in-range integer and unit",
+        },
+        RefuseTestCase {
             description: "a mixed interval cannot collapse a calendar month into thirty days",
             query: "SELECT INTERVAL '1 month -30 days 01:00:00' AS span",
             expected_reason: "no native Databricks result",

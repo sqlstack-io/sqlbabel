@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::column;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::temporal::interval_span;
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
-use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+use crate::duckdb::conversion::_helpers::support::tree::{outside, outside_function};
 use crate::duckdb::conversion::constants::{
     DOUBLE_ZERO, MICROS_PER_DAY, MICROS_PER_MINUTE, TEMPORAL_RULE,
 };
@@ -61,6 +61,27 @@ pub(super) fn interval_result(
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
     let (sql, construct) = if let Some(payload) = node.get("interval") {
+        let invalid = || {
+            outside(
+                "interval",
+                "no native Databricks result without one in-range integer and unit".to_owned(),
+            )
+        };
+        let text = payload["this"]["literal"]["value"]
+            .as_str()
+            .ok_or_else(invalid)?;
+        let amount = if payload["unit"].is_null() {
+            let (amount, unit) = text.split_once(' ').ok_or_else(invalid)?;
+            if !unit.bytes().all(|b| b.is_ascii_alphabetic()) {
+                return Err(invalid());
+            }
+            amount
+        } else {
+            text
+        };
+        if amount.starts_with('+') || amount.parse::<i32>().is_err() {
+            return Err(invalid());
+        }
         let Ok(span) = interval_span(payload) else {
             return Ok(None);
         };
