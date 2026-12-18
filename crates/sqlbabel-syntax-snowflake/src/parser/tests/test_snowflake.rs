@@ -11,8 +11,87 @@ use sqlbabel_syntax::tokens::models::DialectType;
 use sqlbabel_syntax::tokens::models::TokenType;
 
 #[test]
+fn given_snowflake_reserved_words_when_reading_columns_then_names_require_quotes() {
+    let dialect = Some(DialectType::Snowflake);
+    let rejected = Decision::Rejected {
+        by_depth_guard: false,
+    };
+    let test_cases = [
+        DecisionTestCase {
+            description: "unqualified column",
+            dialect,
+            sql: "SELECT 1 + @ FROM t",
+            expected_decision: rejected,
+        },
+        DecisionTestCase {
+            description: "qualified column",
+            dialect,
+            sql: "SELECT t.@ FROM t",
+            expected_decision: rejected,
+        },
+        DecisionTestCase {
+            description: "column alias",
+            dialect,
+            sql: "SELECT 1 AS @",
+            expected_decision: rejected,
+        },
+        DecisionTestCase {
+            description: "table alias",
+            dialect,
+            sql: "SELECT 1 FROM t AS @",
+            expected_decision: rejected,
+        },
+        DecisionTestCase {
+            description: "table name",
+            dialect,
+            sql: "SELECT 1 FROM @",
+            expected_decision: rejected,
+        },
+        DecisionTestCase {
+            description: "qualified table name",
+            dialect,
+            sql: "SELECT 1 FROM t.@",
+            expected_decision: rejected,
+        },
+        DecisionTestCase {
+            description: "column definition",
+            dialect,
+            sql: "CREATE TABLE t (@ INT)",
+            expected_decision: rejected,
+        },
+        DecisionTestCase {
+            description: "quoted identifiers",
+            dialect,
+            sql: "SELECT \"@\", t.\"@\" AS \"@\" FROM t AS \"@\"",
+            expected_decision: Decision::Parsed,
+        },
+    ];
+    for test_case in test_cases {
+        crate::parser::constants::SNOWFLAKE_RESERVED_KEYWORDS
+            .iter()
+            .filter(|word| **word != "NULL" || !test_case.sql.contains("+ @"))
+            .map(|word| test_case.sql.replace('@', word))
+            .for_each(|sql| {
+                assert_eq!(
+                    decision(test_case.dialect, &sql),
+                    test_case.expected_decision,
+                    "{}: {sql}",
+                    test_case.description
+                )
+            });
+    }
+}
+
+#[test]
 fn given_connector_generated_snowflake_sql_when_parsing_then_each_is_one_statement() {
     let test_cases = [
+        ParseKindTestCase {
+            description: "the quoted sequence increment is a metadata column",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT LOWER(sequence_name) AS name, start_value, \"INCREMENT\", next_value, ordered, comment FROM information_schema.sequences WHERE sequence_schema = CURRENT_SCHEMA() AND LOWER(sequence_name) IN ('numbers', 'renamed') ORDER BY 1",
+            pointer: "/0",
+            expected_kind: Ok("select"),
+        },
         ParseKindTestCase {
             description: "TIMESTAMP_TZ takes a precision in a cast",
             dialect: Some(DialectType::Snowflake),
@@ -592,9 +671,21 @@ fn given_unsupported_snowflake_sql_when_parsing_then_parsing_fails() {
             expected_error: "Snowflake frame bounds need a value or UNBOUNDED before PRECEDING",
         },
         ParseErrorTestCase {
-            description: "a frame end needs PRECEDING or FOLLOWING after its value",
+            description: "the bare sequence increment is reserved (Snowflake 1003)",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT LOWER(sequence_name) AS name, start_value, increment, next_value, ordered, comment FROM information_schema.sequences WHERE sequence_schema = CURRENT_SCHEMA() AND LOWER(sequence_name) IN ('numbers', 'renamed') ORDER BY 1",
+            expected_error: "Reserved word INCREMENT",
+        },
+        ParseErrorTestCase {
+            description: "ROW alone is no frame bound value",
             dialect: Some(DialectType::Snowflake),
             sql: "SELECT PERCENT_RANK() OVER (ORDER BY c1 RANGE BETWEEN UNBOUNDED PRECEDING AND ROW) FROM t1",
+            expected_error: "Reserved word ROW cannot be an unquoted name part",
+        },
+        ParseErrorTestCase {
+            description: "a frame end needs PRECEDING or FOLLOWING after its value",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT PERCENT_RANK() OVER (ORDER BY c1 RANGE BETWEEN UNBOUNDED PRECEDING AND 2) FROM t1",
             expected_error: "Expected PRECEDING or FOLLOWING after a frame bound value",
         },
         ParseErrorTestCase {

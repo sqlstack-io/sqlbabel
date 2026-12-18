@@ -666,6 +666,7 @@ impl Parser {
         alias_keyword: Option<String>,
         mut expr: Expression,
     ) -> Result<Expression> {
+        self.refuse_snowflake_reserved_part()?;
         let alias_ident_parsed = self.expect_identifier_or_alias_keyword_with_quoted()?;
         let alias_span = alias_ident_parsed.span;
         let alias = alias_ident_parsed.name;
@@ -1461,10 +1462,12 @@ impl Parser {
         })))
     }
 
-    /// Parses a BigQuery table part, merging hyphens (project-id) and quoting numeric parts.
+    /// Checks table names separately from table function calls.
     pub(crate) fn parse_bigquery_table_part(&mut self) -> Result<Identifier> {
         let ident = self.expect_identifier_or_keyword_with_quoted()?;
-
+        if !self.check(TokenType::LParen) {
+            self.reject_reserved_name_part(&ident)?;
+        }
         Ok(ident)
     }
 

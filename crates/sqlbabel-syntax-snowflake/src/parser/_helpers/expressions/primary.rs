@@ -277,6 +277,14 @@ impl Parser {
             return self.parse_primary_star();
         }
 
+        let order_all = self.check(TokenType::All)
+            && self.previous_token_type() == Some(TokenType::By)
+            && self.current >= SECOND_PREVIOUS_OFFSET
+            && self.tokens[self.current - SECOND_PREVIOUS_OFFSET].token_type == TokenType::Order;
+        let qualifier = self.check(TokenType::Window) && self.check_next(TokenType::Dot);
+        if !order_all && !qualifier && !self.check_next(TokenType::LParen) {
+            self.refuse_snowflake_reserved_part()?;
+        }
         if self.is_identifier_token() || self.is_safe_keyword_as_identifier() {
             if let Some(found) = self.try_parse_primary_identifier_start()? {
                 return Ok(found);
