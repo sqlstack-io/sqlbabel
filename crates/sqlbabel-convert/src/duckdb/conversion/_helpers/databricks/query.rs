@@ -14,6 +14,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::json::json_rows;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
@@ -105,6 +106,9 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         return select_body(select, log);
     }
     if let Some(result) = file_query(&node["select"], log)? {
+        return Ok(result);
+    }
+    if let Some(result) = json_rows(&node["select"], log)? {
         return Ok(result);
     }
     select_body(select, log)
