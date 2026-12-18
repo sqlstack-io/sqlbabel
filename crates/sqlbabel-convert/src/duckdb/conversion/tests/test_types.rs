@@ -1,3 +1,10 @@
+/// A setup table that collides with a generated enum lookup view.
+pub(crate) struct EnumCollisionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) table: &'static str,
+    pub(crate) expected_reason: &'static str,
+}
+
 /// A joined mutation with literal source rows and its SQL or refusal.
 pub(crate) struct JoinedMutationTestCase {
     pub(crate) description: &'static str,

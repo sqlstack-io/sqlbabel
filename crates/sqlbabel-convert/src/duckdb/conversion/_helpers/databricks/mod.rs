@@ -31,6 +31,7 @@ pub(crate) mod series;
 pub(crate) mod subqueries;
 pub(crate) mod temporal;
 pub(crate) mod text;
+pub(crate) mod typed_updates;
 pub(crate) mod unions;
 pub(crate) mod variables;
 pub(crate) mod variants;
