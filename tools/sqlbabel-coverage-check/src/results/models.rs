@@ -137,6 +137,8 @@ pub enum StatementOutcome {
     Matching,
     /// DuckDB returned the recorded rows, with floats within a declared last-place tolerance.
     MatchingWithinUlps,
+    /// The result requires a named opt-in outside the floating-point tolerance.
+    MatchingWithOptIn,
     /// DuckDB returned the exact value where the source recorded an estimate within its documented bound of it. Never counted as matching.
     MatchingWithinEstimate,
     /// DuckDB raised the same kind of error Snowflake recorded.
@@ -770,6 +772,8 @@ pub enum ResultState {
     Matching,
     /// As `Matching`, but some statement returns the rows only within a declared float tolerance.
     MatchingWithinUlps,
+    /// The result requires a named opt-in outside the floating-point tolerance.
+    MatchingWithOptIn,
     /// As `Matching`, but the source estimates its value, and some statement shows a recorded estimate differing within the documented bound. Wins over within ULPs; never counted as matching.
     MatchingWithinEstimate,
     /// As `Matching` once the statements of signed-off declared-refusal groups are set aside: DuckDB raises on those where the source returned rows. A form matching only within ULPs stays `MatchingWithinUlps`. Never counted as matching.
@@ -818,6 +822,7 @@ pub struct FormTally {
     pub translatable: usize,
     pub matching: usize,
     pub matching_within_ulps: usize,
+    pub matching_with_opt_in: usize,
     pub matching_within_estimate: usize,
     pub matching_with_declared_refusals: usize,
     pub syntax_only: usize,
@@ -838,6 +843,7 @@ pub struct StatementTally {
     pub matching_rows: usize,
     /// DuckDB returned the recorded rows within a declared number of units in the last place.
     pub matching_within_ulps: usize,
+    pub matching_with_opt_in: usize,
     /// DuckDB returned the exact value where the recorded estimate differs within its bound; not in `matching`.
     pub matching_within_estimate: usize,
     /// Both sides raised the same kind of error.

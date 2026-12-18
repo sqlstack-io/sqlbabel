@@ -1,5 +1,8 @@
 //! Policy file identity.
 
+/// A direct DuckDB integer result with the same value in a signed Databricks type.
+pub const SIGNED_INTEGER_RESULT: &str = "signed_integer_result";
+
 /// The evidence policy, compiled in as the built-in defaults.
 pub const EVIDENCE_TEXT: &str = include_str!("../../policy.toml");
 

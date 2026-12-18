@@ -514,6 +514,13 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
 #[test]
 fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_session_hold_as_for_snowflake()
  {
+    let allow_databricks = &[
+        "--dialect",
+        "duckdb",
+        "--target",
+        "databricks",
+        "--allow-differences",
+    ];
     let test_cases = [
         ConvertTestCase {
             description: "--strict refuses a Databricks known difference the defaults allow",
@@ -946,6 +953,27 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(0, true),
         },
         ConvertTestCase {
+            description: "a map count needs explicit permission to change type",
+            sql: "WITH t AS (SELECT 3 AS n) SELECT cardinality(MAP {'a': n}) AS r FROM t",
+            flags: &["--dialect", "duckdb", "--target", "databricks"],
+            mention: "`signed_integer_result`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a short JSON array still has an unsigned length",
+            sql: "WITH t AS (SELECT '[1]'::JSON AS j) SELECT json_array_length(j) AS r FROM t",
+            flags: &["--dialect", "duckdb", "--target", "databricks"],
+            mention: "`signed_integer_result`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a value above signed BIGINT uses decimal with a type notice",
+            sql: "WITH t AS (SELECT '18446744073709551615' AS x) SELECT x::UBIGINT AS r FROM t",
+            flags: allow_databricks,
+            mention: "signed_integer_result",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
             description: "a one-bit sine difference needs explicit permission",
             sql: "WITH t AS (SELECT CAST(-2.5 AS DOUBLE) AS x) SELECT sin(x) AS r FROM t",
             flags: &["--dialect", "duckdb", "--target", "databricks"],
@@ -955,26 +983,14 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
         ConvertTestCase {
             description: "the one-bit allowance applies to a direct result",
             sql: "WITH t AS (SELECT 12 AS x) SELECT log2(x) AS r FROM t",
-            flags: &[
-                "--dialect",
-                "duckdb",
-                "--target",
-                "databricks",
-                "--allow-differences",
-            ],
+            flags: allow_databricks,
             mention: "math_last_place",
             expected_outcome: convert_outcome(0, true),
         },
         ConvertTestCase {
             description: "an allowed rounding difference cannot reorder rows",
             sql: "WITH t AS (SELECT 8 AS x) SELECT cbrt(x) AS r FROM t ORDER BY r",
-            flags: &[
-                "--dialect",
-                "duckdb",
-                "--target",
-                "databricks",
-                "--allow-differences",
-            ],
+            flags: allow_databricks,
             mention: "rounded results require ungrouped rows",
             expected_outcome: convert_outcome(1, false),
         },
