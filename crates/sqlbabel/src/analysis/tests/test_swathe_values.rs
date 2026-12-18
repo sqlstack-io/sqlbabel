@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "IS_DECIMAL accepts a whole scaled number after JSON drops its zeros",
+            sql: "SELECT IS_DECIMAL(OBJECT_CONSTRUCT('k', 1.00::NUMBER(5,2)):k) AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "IS_INTEGER still requires the original kind",
+            sql: "SELECT IS_INTEGER(OBJECT_CONSTRUCT('k', 1.00::NUMBER(5,2)):k) AS v",
+            expected_outcome: Err("whole NUMBER with a scale"),
+        },
+        FirstValueTestCase {
+            description: "a fractional scale rounds to whole places without dropping the final zero",
+            sql: "SELECT CEIL(1.231, 1.5) AS n",
+            expected_outcome: Ok("1.240"),
+        },
+        FirstValueTestCase {
             description: "DATE subtraction counts leap day and preserves direction",
             sql: "SELECT '2024-02-28'::DATE - '2024-03-01'::DATE AS days",
             expected_outcome: Ok("-2"),

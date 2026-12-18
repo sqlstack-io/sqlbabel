@@ -454,12 +454,14 @@ pub(crate) fn variant_inspect(
                     format!("{name} of a value DuckDB holds apart from JSON, such as a FLOAT"),
                 ));
             }
-            site.context
-                .typed
-                .inspect((base.data_type, base.untainted), construct);
-            let types = match name == IS_INTEGER_NAME {
-                true => "('INTEGER')",
-                false => "('INTEGER', 'DECIMAL')",
+            let types = if name == IS_INTEGER_NAME {
+                site.context
+                    .typed
+                    .inspect((base.data_type, base.untainted), construct);
+                "('INTEGER')"
+            } else {
+                // IS_DECIMAL accepts both kinds even when JSON drops the trailing zeros.
+                "('INTEGER', 'DECIMAL')"
             };
             Ok(Emitted::new(
                 format!("({} IN {types})", json_type_name(&base.sql, false, log)),
