@@ -13,6 +13,26 @@ use crate::analysis::tests::test_types::{
 fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_writable() {
     let test_cases = [
         LocalScriptTestCase {
+            description: "a committed write can follow a rollback",
+            steps: "START TRANSACTION; DELETE FROM t WHERE id = 1; ROLLBACK; BEGIN; INSERT INTO t VALUES (2); COMMIT",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "a transaction may not commit the caller's writes",
+            steps: "COMMIT",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "an incomplete transaction cannot leak past the script",
+            steps: "BEGIN TRANSACTION; INSERT INTO t VALUES (2)",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "table definition would implicitly commit on Snowflake",
+            steps: "BEGIN; DROP TABLE t; ROLLBACK",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
             description: "a clone cannot lose the source's NOT NULL constraint",
             steps: "CREATE TABLE u CLONE t",
             expected_converted: false,

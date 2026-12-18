@@ -17,6 +17,7 @@ pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
         let words = sql.split_ascii_whitespace().collect::<Vec<_>>();
         let referenced = |name: &str| objects.values().any(|item| item.view_source == Some(name));
         match words.as_slice() {
+            ["BEGIN", "TRANSACTION"] | ["COMMIT"] | ["ROLLBACK"] => {}
             ["ALTER", "TABLE", name, "SWAP", "WITH", other] => {
                 if referenced(name) || referenced(other) {
                     return None;

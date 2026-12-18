@@ -169,13 +169,37 @@ pub(crate) fn swap_tables<'a>(
 
 /// Require the closed grammar to find the same statement boundaries as the parser.
 pub(crate) fn local_statements(sql: &str, count: usize) -> Option<Vec<String>> {
-    let statements: Vec<String> = sql
-        .trim_end()
-        .trim_end_matches(';')
-        .split(';')
-        .map(local_sql)
-        .collect::<Option<_>>()?;
-    (count > 1 && statements.len() == count).then_some(statements)
+    let mut statements = Vec::with_capacity(count);
+    let mut transaction = false;
+    for statement in sql.trim_end().trim_end_matches(';').split(';') {
+        let command = statement.trim().to_ascii_uppercase();
+        let converted = match command.as_str() {
+            "BEGIN" | "BEGIN TRANSACTION" | "START TRANSACTION"
+                if !transaction && !statements.is_empty() =>
+            {
+                transaction = true;
+                "BEGIN TRANSACTION".to_owned()
+            }
+            "COMMIT" | "ROLLBACK" if transaction => {
+                transaction = false;
+                command
+            }
+            _ => {
+                let sql = local_sql(statement)?;
+                if transaction
+                    && !matches!(
+                        sql.split_ascii_whitespace().next()?,
+                        "INSERT" | "DELETE" | "UPDATE"
+                    )
+                {
+                    return None;
+                }
+                sql
+            }
+        };
+        statements.push(converted);
+    }
+    (!transaction && count > 1 && statements.len() == count).then_some(statements)
 }
 
 /// INT is NUMBER(38,0). LIKE copies the empty shape; the fixture grammar has no defaults.
