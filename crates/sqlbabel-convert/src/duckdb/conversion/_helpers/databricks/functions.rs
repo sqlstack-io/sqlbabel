@@ -13,7 +13,9 @@ use crate::duckdb::conversion::_helpers::databricks::formatting::formatted;
 use crate::duckdb::conversion::_helpers::databricks::json::{create_json, json_call};
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::{list_call, stable_grade};
-use crate::duckdb::conversion::_helpers::databricks::math::{exact_result, math_call};
+use crate::duckdb::conversion::_helpers::databricks::math::{
+    exact_result, integer_call, math_call,
+};
 use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
 use crate::duckdb::conversion::_helpers::databricks::text::text_call;
@@ -275,6 +277,22 @@ pub(super) fn call(
         let _rule = log.rule(TEXT_RULE);
         return Ok((sql, DuckdbType::Varchar));
     }
+    if matches!(
+        (name.as_str(), args.as_slice()),
+        ("chr" | "factorial", [(_, DuckdbType::INTEGER)])
+            | (
+                "binom",
+                [(_, DuckdbType::INTEGER), (_, DuckdbType::INTEGER)]
+            )
+    ) && let Some(value) = integer_call(&name, raw, columns)
+    {
+        let _rule = log.rule(if matches!(name.as_str(), "chr") {
+            TEXT_RULE
+        } else {
+            MATH_RULE
+        });
+        return Ok(value);
+    }
     if let Some(result) = type_call(&name, raw, &args) {
         let _rule = log.rule(MATH_RULE);
         return Ok(result);
@@ -472,6 +490,31 @@ fn typed_call(
         ("add" | "subtract" | "multiply" | "divide" | "mod" | "fdiv" | "fmod", [left, right]) => {
             arithmetic(&name, left, right, log)?
         }
+        (
+            "decimal_division",
+            [
+                (
+                    x,
+                    Decimal {
+                        precision: 9,
+                        scale: 2,
+                    },
+                ),
+                (
+                    y,
+                    Decimal {
+                        precision: 9,
+                        scale: 2,
+                    },
+                ),
+            ],
+        ) => (
+            format!("CAST(BROUND(CAST({x} AS DECIMAL(21,14)) / {y}, 12) AS DECIMAL(21,12))"),
+            Decimal {
+                precision: 21,
+                scale: 12,
+            },
+        ),
         (
             "gcd" | "greatest_common_divisor" | "lcm" | "least_common_multiple",
             [(x, Signed { .. }), (y, Signed { .. })],

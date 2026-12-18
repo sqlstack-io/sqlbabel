@@ -508,6 +508,16 @@ fn cast(
         }
     }
     let (sql, source) = expression(value, columns, log)?;
+    if let DuckdbType::Decimal { precision, scale } = target
+        && matches!(source, DuckdbType::Signed { .. })
+        && let Some(digits) = value["literal"]["value"].as_str()
+        && digits.len() <= usize::from(precision - scale)
+    {
+        return Ok((
+            format!("CAST({sql} AS DECIMAL({precision},{scale}))"),
+            target,
+        ));
+    }
     if let DuckdbType::Decimal { precision, .. } = source
         && precision <= MEDIAN_BIGINT_DIGITS
         && target == DuckdbType::BIGINT

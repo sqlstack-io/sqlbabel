@@ -66,10 +66,16 @@ pub(super) fn moments(name: &str, values: &str) -> String {
     let term = format!("((x - s.m) * {step} * s.n)");
     let ratio = "(s.n * (s.m4 / s.m2) / s.m2)";
     let (min, finish) = match name {
-        "SKEWNESS" => (
+        "SKEWNESS" | "list_skewness" => (
             3,
             "SQRT(s.n * (s.n - 1)) / (s.n - 2) * (SQRT(s.n) * (s.m3 / s.m2) / SQRT(s.m2))"
                 .to_owned(),
+        ),
+        "KURTOSIS" | "list_kurtosis" => (
+            4,
+            format!(
+                "(s.n - 1) * ((s.n + 1) * ({ratio} - 2D) + (5D - s.n)) / ((s.n - 2) * (s.n - 3))"
+            ),
         ),
         _ => (2, format!("{ratio} - 3")),
     };
@@ -118,6 +124,12 @@ pub(super) fn statistic(name: &str, values: &str, element: DuckdbType) -> Option
             }
         }
         "list_avg" => format!("TRY_DIVIDE(AGGREGATE({values}, 0L, (a, x) -> a + x), {count})"),
+        "list_skewness" | "list_kurtosis" | "list_kurtosis_pop" => {
+            let sql = moments(name, values);
+            format!(
+                "IF(EXISTS({values}, x -> ABS(CAST(x AS DOUBLE)) > 1E60), RAISE_ERROR('Moment input out of range'), {sql})"
+            )
+        }
         "list_median" => median(values),
         "list_mad" => median(&format!(
             "TRANSFORM({values}, x -> ABS(x - {}))",
