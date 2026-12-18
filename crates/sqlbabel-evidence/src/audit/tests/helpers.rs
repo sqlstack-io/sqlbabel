@@ -1,3 +1,5 @@
+use sqlbabel_policy::policy::models::EvidenceDialect;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -58,9 +60,13 @@ fn recordings(stored: fn(&Path), fresh: fn(&Path)) -> (tempfile::TempDir, PathBu
 }
 
 /// The audit's one entry, rendered, for a stored and a fresh recording `stored` and `fresh` write.
-pub(crate) fn audited(stored: fn(&Path), fresh: fn(&Path)) -> Vec<String> {
+pub(crate) fn audited(
+    stored: fn(&Path),
+    fresh: fn(&Path),
+    unordered: &BTreeMap<String, EvidenceDialect>,
+) -> Vec<String> {
     let (_directory, stored_dir, fresh_dir) = recordings(stored, fresh);
-    compare_audit(&[], &stored_dir, &fresh_dir)
+    compare_audit(&[], &stored_dir, &fresh_dir, unordered)
         .expect("the audit runs")
         .iter()
         .map(|entry| rendered(&entry.outcome))
@@ -72,7 +78,8 @@ pub(crate) fn exempted(stored: fn(&Path), fresh: fn(&Path), list: &str) -> Resul
     let (directory, stored_dir, fresh_dir) = recordings(stored, fresh);
     let path = directory.path().join("nondeterministic.toml");
     std::fs::write(&path, list).expect("list written");
-    let mut entries = compare_audit(&[], &stored_dir, &fresh_dir).expect("the audit runs");
+    let mut entries =
+        compare_audit(&[], &stored_dir, &fresh_dir, &BTreeMap::new()).expect("the audit runs");
     entries[0].reference = Some(REFERENCE.to_owned());
     exempt_nondeterministic(entries, &[], (&stored_dir, &fresh_dir), &path)
         .map(|entries| rendered(&entries[0].outcome))

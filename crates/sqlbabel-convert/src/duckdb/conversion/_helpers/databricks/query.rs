@@ -1,4 +1,4 @@
-//! A SELECT reads only its own typed rows, never an external relation.
+//! Render a SELECT over known columns or an explicit volume file projection.
 
 use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::aggregates::{
 };
 use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
+use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::nonempty;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
@@ -37,6 +38,11 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if let Some((kind @ ("union" | "except" | "intersect"), payload)) = node_kind(node) {
         return set_operation(kind, payload, log);
     }
+    if let Some((kind, payload)) = node_kind(node)
+        && !matches!(kind, "select")
+    {
+        return Err(statement_refusal(kind, payload));
+    }
     if node["select"]["joins"]
         .as_array()
         .is_some_and(|joins| !joins.is_empty())
@@ -63,7 +69,33 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             "fetch",
         ],
     )?;
+    if let Some(result) = file_query(&node["select"], log)? {
+        return Ok(result);
+    }
     select_body(select, log)
+}
+
+fn statement_refusal(kind: &str, payload: &Value) -> Refusal {
+    let command = match kind {
+        "utility_statement" => payload["kind"].as_str(),
+        "describe" => payload["style"].as_str(),
+        _ => None,
+    };
+    let command = command
+        .unwrap_or(kind)
+        .replace('_', " ")
+        .to_ascii_uppercase();
+    let reason = match kind {
+        "describe" => "requires DuckDB-specific result columns",
+        "show" | "pragma" => "requires DuckDB session or catalog metadata",
+        "attach" | "detach" | "use" | "connect_database" | "set_statement" => {
+            "changes the source session"
+        }
+        "install" | "load_extension" | "update_extensions" => "manages DuckDB extensions",
+        "copy" | "export" => "requires a source file or catalog operation",
+        _ => "is outside self-contained query conversion",
+    };
+    refused(kind, format!("{command} {reason}"))
 }
 
 fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
@@ -806,12 +838,22 @@ fn counter_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, In
     ))
 }
 
-fn fixture_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
+pub(super) fn fixture_rows(
+    node: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, String, Input), Refusal> {
     let _rule = log.rule(FIXTURE_RULE);
     let with = understood(node, "with", &["ctes", "recursive"])?;
     let [cte, rest @ ..] = list(with, "ctes") else {
         return Err(refused("with", "expected a literal relation".to_owned()));
     };
+    for item in list(with, "ctes") {
+        if let Some((kind @ ("insert" | "update" | "delete" | "merge"), payload)) =
+            node_kind(&item["this"])
+        {
+            return Err(statement_refusal(kind, payload));
+        }
+    }
     if flag(with, "recursive") {
         let counter = match rest {
             [] => cte,
@@ -1101,6 +1143,27 @@ fn relation(
 fn metadata_refusal(call: &Value) -> Option<Refusal> {
     let op = call["name"].as_str()?.to_ascii_lowercase();
     let reason = match op.as_str() {
+        "read_json_objects" | "read_ndjson_objects" => {
+            "read_files parses fields rather than preserving each raw JSON object"
+        }
+        "sniff_csv"
+        | "glob"
+        | "read_duckdb"
+        | "parquet_bloom_probe"
+        | "parquet_file_metadata"
+        | "parquet_full_metadata"
+        | "parquet_kv_metadata"
+        | "parquet_metadata"
+        | "parquet_schema" => {
+            "Databricks cannot inspect local files on the machine running the conversion"
+        }
+        "enable_logging" | "disable_logging" | "truncate_duckdb_logs" | "duckdb_logs_parsed" => {
+            "the logging configuration and log entries belong to the DuckDB session"
+        }
+        "checkpoint" | "force_checkpoint" => "only DuckDB can checkpoint its database files",
+        "check_peg_parser" | "sql_tokenize" => "these results require the DuckDB parser",
+        "which_secret" => "secret selection depends on the local DuckDB configuration",
+        "query" | "query_table" => "dynamic SQL requires DuckDB name resolution at execution time",
         "icu_calendar_names" => "Databricks cannot enumerate DuckDB's ICU calendars",
         "pg_timezone_names" => {
             "Databricks cannot enumerate DuckDB's time zones and current offsets"
@@ -1353,7 +1416,7 @@ fn modified_star(node: &Value, input: &Input) -> Result<Vec<Value>, Refusal> {
     Ok(result)
 }
 
-fn project(
+pub(super) fn project(
     items: &[Value],
     source: Option<&Input>,
     log: &ProvenanceLog,
@@ -1387,6 +1450,12 @@ fn project(
             && let Some(result) = generator(value, items, input, log)?
         {
             result
+        } else if items.len() == 1
+            && let Ok((op, [arg])) = scalar(&value["function"])
+            && matches!(op.as_str(), "alias")
+        {
+            column(&arg["column"], &input.columns)?;
+            (format!("'{alias}'"), DuckdbType::Varchar)
         } else if let Some(record) = record_projection(value, input, log)? {
             if !record.fields.is_empty() {
                 output.records.push((alias.clone(), record.fields));
@@ -1459,6 +1528,9 @@ fn rows(node: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
 
 fn values(node: &Value, log: &ProvenanceLog) -> Result<(String, Input), Refusal> {
     let subquery = understood(node, "subquery", &["this", "alias", "column_aliases"])?;
+    if let Some((kind @ ("describe" | "show"), payload)) = node_kind(field(subquery, "this")) {
+        return Err(statement_refusal(kind, payload));
+    }
     let values = understood(
         &field(subquery, "this")["values"],
         "values",

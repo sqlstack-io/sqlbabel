@@ -280,15 +280,10 @@ impl CaseConverter for PipelineConverter {
             EvidenceDialect::Postgres => postgres_effect_conversion(case),
             EvidenceDialect::Databricks => databricks_effect_conversion(case),
             EvidenceDialect::Sqlite => sqlite_effect_conversion(case),
-            EvidenceDialect::Duckdb
-                if self.duckdb_target
-                    == sqlbabel_policy::policy::models::DuckdbTarget::Bigquery =>
-            {
-                duckdb_effect_conversion(case)
-            }
+            EvidenceDialect::Duckdb => duckdb_effect_conversion(case, self.duckdb_target),
             EvidenceDialect::Bigquery => bigquery_effect_conversion(case),
             EvidenceDialect::Snowflake => snowflake_effect_conversion(case),
-            EvidenceDialect::ClickHouse | EvidenceDialect::Duckdb => EffectConversion::Refused {
+            EvidenceDialect::ClickHouse => EffectConversion::Refused {
                 reasons: vec![NO_EFFECT_RULE.to_owned()],
                 constructs: vec![STATEMENT_REFUSAL.to_owned()],
             },

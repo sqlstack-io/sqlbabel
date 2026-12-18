@@ -268,6 +268,13 @@ fn sql_constructs(
         };
         let mut replaced_keys: Vec<String> = match case.source_dialect {
             EvidenceDialect::Duckdb => {
+                if statement.contains(|node| {
+                    matches!(node, Expression::Select(select)
+                    if select.with.as_ref().is_some_and(|with| with.ctes.iter().any(|cte|
+                        cte.key_items.iter().any(|item| matches!(item, Expression::Function(_))))))
+                }) {
+                    keys.insert("node:using_key_aggregate".to_owned());
+                }
                 let ops = duckdb_bit_keys(statement);
                 keys.extend(ops.iter().map(|op| format!("{SPELLING}bit_{op}")));
                 ops.into_iter().map(|op| format!("node:{op}")).collect()

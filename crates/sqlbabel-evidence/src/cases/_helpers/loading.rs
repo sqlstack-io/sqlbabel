@@ -75,11 +75,13 @@ pub(crate) fn load_file(
             ));
         }
     }
-    problems.extend(
-        file.cases
-            .iter()
-            .flat_map(|case| case_problems(relative, case, &one_statement)),
-    );
+    problems.extend(file.cases.iter().flat_map(|case| {
+        case_problems(relative, case, &one_statement, &|query| {
+            warehouse
+                .as_ref()
+                .is_ok_and(|profile| profile.standalone_query(query))
+        })
+    }));
     problems.extend(
         file.cases
             .iter()
@@ -176,6 +178,15 @@ fn expand(
         Some(effect) => {
             let statements = effect.statements.join(";\n");
             (statements.clone(), statements)
+        }
+        None if matches!(spelling, Spelling::Source)
+            && case
+                .query
+                .as_deref()
+                .is_some_and(|sql| warehouse.standalone_query(sql)) =>
+        {
+            let sql = case_query(case, spelling);
+            (sql.clone(), sql)
         }
         None => (
             warehouse
@@ -350,6 +361,7 @@ fn case_problems(
     relative: &str,
     case: &CaseDefinition,
     one_statement: &dyn Fn(&str) -> bool,
+    standalone: &dyn Fn(&str) -> bool,
 ) -> Vec<String> {
     let label = format!("{relative}#{}", case.id);
     let mut problems: Vec<String> = Vec::new();
@@ -396,7 +408,7 @@ fn case_problems(
         (Some(_), None, None) => {}
         (None, Some(query), Some(_)) => {
             let upper = query.trim_start().to_ascii_uppercase();
-            if !upper.starts_with("SELECT") && !upper.starts_with("WITH ") {
+            if !upper.starts_with("SELECT") && !upper.starts_with("WITH ") && !standalone(query) {
                 problems.push(format!("{label}: a query must start with SELECT or WITH"));
             }
         }

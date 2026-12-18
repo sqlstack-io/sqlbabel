@@ -1,8 +1,8 @@
 //! DuckDB cases verified against BigQuery's recording of their conversion: only equal rows, agreeing errors or a relied divergence's own error pass or diverge.
 
-use crate::bigquery::reverse::_helpers::target::recorded_script;
+use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
 use crate::bigquery::reverse::constants::RECORDED_DIALECT;
-use crate::bigquery::reverse::constants::REVERSE_KEY_FORMAT;
+use crate::bigquery::reverse::main::_recorded_script::recorded_script;
 use crate::bigquery::reverse::tests::helpers::{
     picked, raised, reverse_verdict, rows, script, tag,
 };
@@ -10,7 +10,7 @@ use crate::bigquery::reverse::tests::test_types::FixedConversion;
 use crate::bigquery::reverse::tests::test_types::{
     PickTestCase, ReverseTestCase, RoundingTestCase, ScriptTestCase,
 };
-use crate::reverse::main::reverse_result_key::reverse_result_key;
+use crate::reverse::types::ReverseTarget;
 use crate::verify::models::ErrorCheck;
 
 const ADD: &str = "SELECT x1 + 1 AS r FROM input ORDER BY ordinal";
@@ -59,11 +59,28 @@ const GUARDED: FixedConversion = FixedConversion {
     divergences: &["int64_raise"],
     setup: &[],
 };
+const GUARDED_SETUP: FixedConversion = FixedConversion {
+    sql: "SELECT f(42) AS r",
+    divergences: &["int64_raise"],
+    setup: &["CREATE TEMP FUNCTION f(x INT64) AS (IF(x > 0, ERROR('Integer Overflow in f'), x))"],
+};
 
 #[test]
 fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_then_only_equal_outcomes_pass()
  {
     let test_cases = [
+        ReverseTestCase {
+            description: "a guard in the converted setup fails even when its error matches a relied divergence",
+            query: ADD,
+            expected_divergence: None,
+            recorded: GUARDED_SETUP,
+            verified: GUARDED_SETUP,
+            answer: Some(raised("Integer Overflow in f")),
+            expected_verdict: "failed",
+            expected_errors_agree: false,
+            expected_divergence_raise: false,
+            expected_unreferenced: 0,
+        },
         ReverseTestCase {
             description: "BigQuery's rows equal DuckDB's",
             query: ADD,
@@ -381,11 +398,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         );
         assert_eq!(
             verdict.hash,
-            reverse_result_key(
-                REVERSE_KEY_FORMAT,
-                &verdict.reference,
-                &script(&test_case.verified)
-            ),
+            bigquery_evidence().result_key(&verdict.reference, &script(&test_case.verified)),
             "{}",
             test_case.description
         );
@@ -462,11 +475,8 @@ fn given_a_conversion_with_no_setup_when_keyed_then_its_key_is_the_one_its_query
         expected_script: CONVERTED,
     }];
     for test_case in test_cases {
-        let key = reverse_result_key(
-            REVERSE_KEY_FORMAT,
-            "form.toml#t001",
-            &recorded_script(&[], test_case.query),
-        );
+        let key = bigquery_evidence()
+            .result_key("form.toml#t001", &recorded_script(&[], test_case.query));
         assert_eq!(
             key,
             crate::results::main::content_sha256::content_sha256(

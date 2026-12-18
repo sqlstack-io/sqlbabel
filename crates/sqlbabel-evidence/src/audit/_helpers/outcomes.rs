@@ -17,9 +17,9 @@ use crate::results::models::{
 
 pub(crate) fn audit_entry(
     cases: &[LoadedCase],
-    stored: &Path,
-    fresh: &Path,
+    (stored, fresh): (&Path, &Path),
     hash: String,
+    unordered_target: Option<EvidenceDialect>,
 ) -> AuditEntry {
     let case: Option<&LoadedCase> = cases.iter().find(|case| case.hash == hash);
     let order = case.map_or(RowOrder::Ordered, |case| case.order);
@@ -29,7 +29,12 @@ pub(crate) fn audit_entry(
         reference: case.map(|case| case.reference.clone()),
         stored_warehouse_version: warehouse_version(&stored_result),
         fresh_warehouse_version: warehouse_version(&fresh_result),
-        outcome: outcome((stored, stored_result), (fresh, fresh_result), order),
+        outcome: outcome(
+            (stored, stored_result),
+            (fresh, fresh_result),
+            order,
+            unordered_target,
+        ),
         hash,
     }
 }
@@ -45,6 +50,7 @@ fn outcome(
     (stored_directory, stored): (&Path, Result<Option<StoredResult>, EvidenceError>),
     (fresh_directory, fresh): (&Path, Result<Option<StoredResult>, EvidenceError>),
     order: RowOrder,
+    unordered_target: Option<EvidenceDialect>,
 ) -> AuditOutcome {
     let (stored, fresh) = match (stored, fresh) {
         (Ok(Some(stored)), Ok(Some(fresh))) => (stored, fresh),
@@ -80,6 +86,7 @@ fn outcome(
         return effect_outcome(
             (stored_directory, &stored.metadata),
             (fresh_directory, &fresh.metadata),
+            unordered_target,
         );
     }
     match (&stored.rows, &fresh.rows) {
@@ -122,13 +129,17 @@ fn error_key(result: &StoredResult) -> Option<(Option<i64>, Option<String>)> {
     Some((error.errno, error.sqlstate.clone()))
 }
 
-/// An effect case's fresh receipt against its stored one: the same statements, setup, probes and parameters, each statement ending alike with the same rows, and each probe's rows the same before and after; BigQuery's probes read a table in no order, so their rows compare as a multiset, as its effect judge compares them.
+/// BigQuery and DuckDB-to-Databricks table probes read rows without ordering them. Statement results stay ordered.
 fn effect_outcome(
     stored: (&Path, &ResultMetadata),
     fresh: (&Path, &ResultMetadata),
+    unordered_target: Option<EvidenceDialect>,
 ) -> AuditOutcome {
     let probe_order = match stored.1.source_dialect {
         EvidenceDialect::Bigquery => RowOrder::Bag,
+        dialect if unordered_target == Some(dialect) && fresh.1.source_dialect == dialect => {
+            RowOrder::Bag
+        }
         _ => RowOrder::Ordered,
     };
     match (

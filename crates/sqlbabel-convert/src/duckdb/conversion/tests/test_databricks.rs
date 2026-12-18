@@ -1,11 +1,272 @@
 //! DuckDB query semantics that need explicit Databricks spellings.
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, EffectTestCase, JoinedMutationTestCase, RefuseTestCase,
+};
+
+#[test]
+fn given_joined_mutations_when_converting_then_require_distinct_source_keys() {
+    let test_cases = [
+        JoinedMutationTestCase {
+            description: "the source key is the second column",
+            rows: "('blue', 7), ('blue', 8)",
+            statement: "UPDATE items SET label = changes.color FROM changes WHERE items.id = changes.item_id",
+            expected_sql: Ok(
+                "MERGE INTO `items` USING `changes` ON `items`.`id` = `changes`.`item_id` WHEN MATCHED THEN UPDATE SET `label` = `changes`.`color`",
+            ),
+        },
+        JoinedMutationTestCase {
+            description: "duplicate keys cannot silently pick a new value",
+            rows: "('blue', 7), ('green', 7)",
+            statement: "UPDATE items SET label = changes.color FROM changes WHERE items.id = changes.item_id",
+            expected_sql: Err("the source key must contain distinct integers"),
+        },
+        JoinedMutationTestCase {
+            description: "an external DELETE source is not the declared fixture",
+            rows: "('blue', 7)",
+            statement: "DELETE FROM items USING other WHERE items.id = other.item_id",
+            expected_sql: Err("expected two distinct fixture tables in the join"),
+        },
+    ];
+    for test_case in test_cases {
+        let setup = [
+            "CREATE TABLE items (id INTEGER, label VARCHAR)".to_owned(),
+            "INSERT INTO items VALUES (7, 'red')".to_owned(),
+            "CREATE TABLE changes (color VARCHAR, item_id INTEGER)".to_owned(),
+            format!("INSERT INTO changes VALUES {}", test_case.rows),
+        ];
+        let result = analyze_databricks_effect(
+            (&setup, &[test_case.statement.to_owned()]),
+            &["items".to_owned()],
+        )
+        .map(|converted| converted.statements.join("; "))
+        .map_err(|refusal| refusal.reason);
+        assert_eq!(
+            result.as_deref().map_err(String::as_str),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_local_table_when_mutating_then_bind_names_and_read_back_the_same_table() {
+    let test_cases = [
+        EffectTestCase {
+            description: "reordered aliases, conditional update and counted truncate",
+            statements: &[
+                "INSERT INTO items BY NAME SELECT 'blue' AS label, 7 AS qty",
+                "UPDATE items SET label = 'green' WHERE qty = 7",
+                "TRUNCATE TABLE items",
+            ],
+            probes: &["items"],
+            expected_statements: &[
+                "INSERT INTO `items` (`label`, `qty`) VALUES ('blue', CAST('7' AS INT))",
+                "UPDATE `items` SET `label` = 'green' WHERE (`qty` = CAST('7' AS INT))",
+                "DELETE FROM `items`",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "renaming a view preserves its projected column types",
+            statements: &[
+                "CREATE VIEW stock AS SELECT qty, label FROM items",
+                "ALTER VIEW stock RENAME TO available",
+                "INSERT INTO items SELECT qty, label FROM available",
+            ],
+            probes: &["items"],
+            expected_statements: &[
+                "CREATE VIEW `stock` AS SELECT `qty` AS `qty`, `label` AS `label` FROM `items`",
+                "ALTER VIEW `stock` RENAME TO `available`",
+                "INSERT INTO `items` (`qty`, `label`) SELECT `qty`, `label` FROM `available`",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "prepared executions bind by number and insert only their own row",
+            statements: &[
+                "PREPARE add_item AS INSERT INTO items VALUES ($2, $1)",
+                "EXECUTE add_item('blue', 7)",
+                "EXECUTE add_item(NULL, 9)",
+            ],
+            probes: &["items"],
+            expected_statements: &[
+                "CREATE VIEW `items_prepared` AS SELECT 0 AS `call_id`, CAST('7' AS INT) AS `c0`, 'blue' AS `c1` UNION ALL SELECT 1 AS `call_id`, CAST('9' AS INT) AS `c0`, CAST(NULL AS STRING) AS `c1`",
+                "INSERT INTO `items` SELECT `c0`, `c1` FROM `items_prepared` WHERE `call_id` = 0",
+                "INSERT INTO `items` SELECT `c0`, `c1` FROM `items_prepared` WHERE `call_id` = 1",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "a reset variable contributes one null, not an empty result",
+            statements: &[
+                "SET VARIABLE amount = 7",
+                "RESET VARIABLE amount",
+                "INSERT INTO items VALUES (getvariable('amount'), 'blue')",
+            ],
+            probes: &["items"],
+            expected_statements: &[
+                "CREATE VIEW `items_variable` AS SELECT CAST('7' AS INT) AS `value`",
+                "ALTER VIEW `items_variable` AS SELECT CAST(NULL AS INT) AS `value`",
+                "INSERT INTO `items` SELECT `value`, 'blue' FROM `items_variable`",
+            ],
+            expected_divergences: &[],
+        },
+    ];
+    let setup = ["CREATE TABLE items (qty INTEGER, label VARCHAR)".to_owned()];
+    for test_case in test_cases {
+        let statements: Vec<String> = test_case.statements.iter().map(|s| s.to_string()).collect();
+        let probes: Vec<String> = test_case.probes.iter().map(|s| s.to_string()).collect();
+        let converted =
+            analyze_databricks_effect((&setup, &statements), &probes).expect(test_case.description);
+        assert_eq!(
+            converted.setup,
+            ["CREATE TABLE `items` (`qty` INT, `label` STRING) USING DELTA"],
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            converted.statements, test_case.expected_statements,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            converted.probes,
+            ["SELECT * FROM `items`"],
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_widened_column_when_inserting_then_use_the_new_width() {
+    let test_cases = [EffectTestCase {
+        description: "the inserted value exceeds the original integer width",
+        statements: &[
+            "ALTER TABLE items ALTER COLUMN qty TYPE BIGINT",
+            "INSERT INTO items VALUES (3000000000)",
+        ],
+        probes: &["items"],
+        expected_statements: &[
+            "ALTER TABLE `items` ALTER COLUMN `qty` TYPE BIGINT",
+            "INSERT INTO `items` (`qty`) VALUES (CAST('3000000000' AS BIGINT))",
+        ],
+        expected_divergences: &[],
+    }];
+    let setup = ["CREATE TABLE items (qty INTEGER)".to_owned()];
+    for test_case in test_cases {
+        let statements: Vec<String> = test_case.statements.iter().map(|s| s.to_string()).collect();
+        let probes: Vec<String> = test_case.probes.iter().map(|s| s.to_string()).collect();
+        let converted =
+            analyze_databricks_effect((&setup, &statements), &probes).expect(test_case.description);
+        assert_eq!(
+            converted.setup,
+            [
+                "CREATE TABLE `items` (`qty` INT) USING DELTA TBLPROPERTIES ('delta.enableTypeWidening' = 'true')"
+            ],
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            converted.statements, test_case.expected_statements,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire_case() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "a rename must not collide with another column",
+            query: "ALTER TABLE items RENAME COLUMN label TO QTY",
+            expected_reason: "column already exists",
+        },
+        RefuseTestCase {
+            description: "a view cannot read an external table",
+            query: "CREATE VIEW stock AS SELECT qty FROM other",
+            expected_reason: "read the setup table",
+        },
+        RefuseTestCase {
+            description: "qualified destination",
+            query: "DELETE FROM other.items",
+            expected_reason: "schema",
+        },
+        RefuseTestCase {
+            description: "different table",
+            query: "DELETE FROM other",
+            expected_reason: "setup table",
+        },
+        RefuseTestCase {
+            description: "returned rows",
+            query: "DELETE FROM items RETURNING qty",
+            expected_reason: "returning",
+        },
+        RefuseTestCase {
+            description: "implicit assignment cast",
+            query: "UPDATE items SET qty = '7'",
+            expected_reason: "implicit type conversion",
+        },
+        RefuseTestCase {
+            description: "external read",
+            query: "INSERT INTO items SELECT qty, label FROM other",
+            expected_reason: "setup table",
+        },
+        RefuseTestCase {
+            description: "duplicate alias",
+            query: "INSERT INTO items BY NAME SELECT 1 AS qty, 2 AS qty",
+            expected_reason: "duplicate BY NAME",
+        },
+        RefuseTestCase {
+            description: "conflict action",
+            query: "INSERT INTO items VALUES (1, 'blue') ON CONFLICT DO NOTHING",
+            expected_reason: "on_conflict",
+        },
+        RefuseTestCase {
+            description: "second statement",
+            query: "DELETE FROM items; DROP TABLE items",
+            expected_reason: "one statement",
+        },
+    ];
+    let setup = ["CREATE TABLE items (qty INTEGER, label VARCHAR)".to_owned()];
+    for test_case in test_cases {
+        let refusal = analyze_databricks_effect(
+            (&setup, &[test_case.query.to_owned()]),
+            &["items".to_owned()],
+        )
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
 
 #[test]
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
+        ConvertTestCase {
+            description: "alias reads the output label rather than the input name",
+            query: "WITH t AS (SELECT 1 AS n) SELECT alias(n) AS a FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n`) SELECT 'a' AS `a` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "typed column metadata survives null values and narrowing casts",
+            query: "WITH t AS (SELECT NULL::BIGINT AS n, 1 AS i) SELECT typeof(n) AS b, pg_typeof(i) AS c, can_cast_implicitly(n, i) AS d FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(NULL AS BIGINT) AS `n`, CAST('1' AS INT) AS `i`) SELECT 'BIGINT' AS `b`, 'integer' AS `c`, false AS `d` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "one volume file preserves whole text including line endings",
+            query: "SELECT content AS r FROM read_text('/Volumes/sample/public/items/lines.txt')",
+            expected_sql: "SELECT VALIDATE_UTF8(CAST(`content` AS STRING)) AS `r` FROM read_files('/Volumes/sample/public/items/lines.txt', format => 'binaryFile')",
+        },
         ConvertTestCase {
             description: "explicit signed histogram counts preserve missing bins as null",
             query: "WITH t AS (SELECT 7 AS n) SELECT CAST(map_extract_value(histogram(n), 2) AS BIGINT) AS r FROM t",
@@ -505,6 +766,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a local file is not visible to the remote warehouse",
+            query: "SELECT CAST(id AS BIGINT) AS r FROM read_csv('items.csv', header = true)",
+            expected_reason: "Databricks cannot read local files",
+        },
+        RefuseTestCase {
+            description: "an additional predicate cannot be dropped when reading a file",
+            query: "SELECT content AS r FROM read_blob('/Volumes/sample/public/items/b.bin') WHERE false",
+            expected_reason: "where",
+        },
         RefuseTestCase {
             description: "a signed count needs an explicit cast in the source",
             query: "WITH t AS (SELECT 3 AS n) SELECT cardinality(MAP {'a': n}) AS r FROM t",

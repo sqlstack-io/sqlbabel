@@ -9,9 +9,9 @@ use sqlbabel_diagnostics::diagnostics::constants::{
 };
 use sqlbabel_diagnostics::provenance::models::Shape;
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
-use sqlbabel_evidence::bigquery::reverse::main::reverse_effect_parts::reverse_effect_parts;
 use sqlbabel_evidence::cases::main::effect_parts::effect_parts;
 use sqlbabel_evidence::cases::models::{CaseRole, LoadedCase};
+use sqlbabel_evidence::reverse::main::reverse_effect_parts::reverse_effect_parts;
 use sqlbabel_evidence::verify::models::{
     CaseVerdict, Conversion, EffectConversion, ErrorCheck, Verdict,
 };
@@ -143,7 +143,7 @@ fn call(shape: &Shape, prefix: &str) -> Option<Call> {
     })
 }
 
-/// The parts and counts an effect case's receipt must name: for a DuckDB case, BigQuery's receipt of its conversion, which a refused conversion has none of; `None` for a query case.
+/// The parts and counts an effect case's receipt must name: for a DuckDB case, the target's receipt of its conversion, which a refused conversion has none of; `None` for a query case.
 pub(crate) fn effect_citation(
     case: &LoadedCase,
     converter: &dyn CaseConverter,

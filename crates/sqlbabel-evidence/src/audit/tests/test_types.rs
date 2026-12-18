@@ -3,6 +3,7 @@ use std::path::Path;
 /// What the stored and the fresh recording hold, and how the audit reads them.
 pub(crate) struct AuditTestCase {
     pub(crate) description: &'static str,
+    pub(crate) reverse_target: Option<&'static str>,
     pub(crate) stored: fn(&Path),
     pub(crate) fresh: fn(&Path),
     pub(crate) expected_outcome: &'static str,
