@@ -270,3 +270,10 @@ class CompareTestCase:
     second_phase: str
     expected_exit: int
     expected_line: str
+
+
+@dataclass(frozen=True)
+class ReleaseTestCase:
+    description: str
+    release: str
+    expected_version: str
