@@ -603,6 +603,16 @@ fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "any_value skips NULLs within each group and sorts only the group key",
+            query: "WITH t AS (SELECT 2 AS x1, 'a' AS g) SELECT g, any_value(x1) AS r FROM t GROUP BY g ORDER BY g",
+            expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `x1`, 'a' AS `g`) SELECT `g`, FIRST(`x1`, true) AS `r` FROM `t` GROUP BY `g` ORDER BY `g` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "last includes NULL rows",
+            query: "WITH t AS (SELECT 2 AS x1) SELECT last(x1) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `x1`) SELECT LAST(`x1`, false) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "exclude current row leaves an empty frame at the last row",
             query: "WITH t AS (SELECT 1 AS n, 7 AS v) SELECT min(v) OVER (ORDER BY n ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n`, CAST('7' AS INT) AS `v`) SELECT MIN(`v`) OVER (ORDER BY `n` ASC NULLS LAST ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS `r` FROM `t`",
@@ -1412,9 +1422,9 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "nonzero fixed step",
         },
         RefuseTestCase {
-            description: "sorting on an arbitrary key would reorder first",
-            query: "WITH t AS (SELECT 2 AS i UNION ALL SELECT 1 AS i) SELECT first(i) AS r FROM t",
-            expected_reason: "no Databricks rule for these arguments to first",
+            description: "an unordered pick must not determine group order",
+            query: "WITH t AS (SELECT 2 AS i, 1 AS g) SELECT g, first(i) AS i FROM t GROUP BY g ORDER BY i",
+            expected_reason: "unordered_pick requires one direct result",
         },
         RefuseTestCase {
             description: "a map cannot preserve duplicate JSON object keys",

@@ -3,10 +3,11 @@
 use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::UNORDERED_PICK;
 use sqlbabel_syntax::ExpressionWalk;
 
 use crate::duckdb::conversion::_helpers::databricks::aggregates::{
-    distinct_keys, grouping, projection, qualify,
+    distinct_keys, estimate, grouping, projection, qualify,
 };
 use crate::duckdb::conversion::_helpers::databricks::casts::{signed_result, text_values};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
@@ -28,8 +29,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, outside, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    DOUBLE_DECIMAL_DIGITS, FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, MAX_TREE_DEPTH,
-    QUERY_RULE, TEMPORAL_RULE,
+    AGGREGATE_RULE, DOUBLE_DECIMAL_DIGITS, FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE,
+    MAX_TREE_DEPTH, QUERY_RULE, TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
@@ -185,9 +186,14 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
     } else {
         items
     };
-    let (projected, columns) = if let [item] = items
+    let pick = unordered_pick(items, select, &input, log)?;
+    let is_pick = pick.is_some();
+    let (projected, columns) = if let Some(result) = pick {
+        result
+    } else if let [item] = items
         && let Some(alias) = item.get("alias")
-        && let Some((value, ty)) = signed_result(&alias["this"], &input, log)?
+        && let Some((value, ty)) =
+            signed_result(&alias["this"], &input, log)?.or(estimate(&alias["this"], &input, log)?)
     {
         understood(alias, "alias", &["alias", "this"])?;
         let key = name(&alias["alias"])?;
@@ -216,7 +222,7 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
         (projected, output.columns)
     };
     let order = field(select, "order_by");
-    if log.divergence_mark() > 0 {
+    if !is_pick && log.divergence_mark() > 0 {
         let invalid = || {
             outside(
                 "select",
@@ -282,6 +288,83 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
     }
     sql.push_str(&tail);
     Ok((sql, columns))
+}
+
+/// Only the final value may vary. A grouped result also exposes its exact group key.
+fn unordered_pick(
+    items: &[Value],
+    select: &Payload,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, Columns)>, Refusal> {
+    let Some((last, keys)) = items.split_last() else {
+        return Ok(None);
+    };
+    let alias = &last["alias"];
+    let Ok((op, [arg])) = scalar(&alias["this"]["function"]) else {
+        return Ok(None);
+    };
+    let function = match op.as_str() {
+        "first" | "arbitrary" | "any_value" => "FIRST",
+        "last" => "LAST",
+        _ => return Ok(None),
+    };
+    let invalid = || {
+        outside(
+            "aggregate",
+            "unordered_pick requires one direct result and its grouping key only".to_owned(),
+        )
+    };
+    if !list(select, "distinct_on").is_empty() || !field(select, "having").is_null() {
+        return Err(invalid());
+    }
+    understood(alias, "alias", &["this", "alias"])?;
+    let result = name(&alias["alias"])?;
+    let (value, ty) = column(&arg["column"], &input.columns)?;
+    if !matches!(
+        ty,
+        DuckdbType::Signed { .. } | DuckdbType::Varchar | DuckdbType::Boolean
+    ) {
+        return Err(invalid());
+    }
+    let mut columns: Columns = Vec::new();
+    let mut sql = String::new();
+    match keys {
+        [] if !input.grouped => (),
+        [key] if input.grouped => {
+            let Some([group]) = field(select, "group_by")["expressions"]
+                .as_array()
+                .map(Vec::as_slice)
+            else {
+                return Err(invalid());
+            };
+            let (key, kind) = column(&key["column"], &input.columns)?;
+            if key.eq_ignore_ascii_case(&result)
+                || column(&group["column"], &input.columns)?.0 != key
+            {
+                return Err(invalid());
+            }
+            sql = format!("`{key}`, ");
+            columns.push((key, kind));
+        }
+        _ => return Err(invalid()),
+    }
+    let order = field(select, "order_by");
+    if !order.is_null() {
+        let Some([term]) = order["expressions"].as_array().map(Vec::as_slice) else {
+            return Err(invalid());
+        };
+        let ordered = column(&term["this"]["column"], &input.columns)?;
+        if columns.first() != Some(&ordered) {
+            return Err(invalid());
+        }
+    }
+    let _rule = log.rule(AGGREGATE_RULE);
+    log.divergence(UNORDERED_PICK, &format!("fn:{op}"));
+    let skip_null = matches!(op.as_str(), "any_value");
+    sql.push_str(&format!("{function}(`{value}`, {skip_null}) AS `{result}`"));
+    columns.push((result, ty));
+    Ok(Some((sql, columns)))
 }
 
 fn having_sum(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {

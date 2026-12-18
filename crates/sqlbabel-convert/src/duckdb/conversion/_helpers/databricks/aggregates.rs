@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::APPROXIMATE_RESULT;
 
 use crate::duckdb::conversion::_helpers::databricks::bits::bit_projection;
 use crate::duckdb::conversion::_helpers::databricks::casts::text_projection;
@@ -17,6 +18,7 @@ use crate::duckdb::conversion::_helpers::databricks::grouped::{
     exact_integer_sum, filtered_sum, group_median, ordered_list, reduction, within_group,
 };
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
+use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
@@ -26,6 +28,61 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{AGGREGATE_RULE, WINDOW_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+
+/// Estimates are allowed only as the sole final result. Replay still compares their values.
+pub(super) fn estimate(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Ok((op, [arg, rest @ ..])) = scalar(&node["function"]) else {
+        return Ok(None);
+    };
+    if !matches!(
+        op.as_str(),
+        "approx_count_distinct" | "list_approx_count_distinct" | "approx_quantile"
+    ) {
+        return Ok(None);
+    }
+    let (key, ty) = column(&arg["column"], &input.columns)?;
+    let invalid = || {
+        outside(
+            "aggregate",
+            format!("{op} requires integer inputs and a constant percentile for quantiles"),
+        )
+    };
+    let result = match (op.as_str(), rest) {
+        ("approx_count_distinct", []) if matches!(ty, DuckdbType::Signed { .. }) => (
+            format!("APPROX_COUNT_DISTINCT(`{key}`)"),
+            DuckdbType::BIGINT,
+        ),
+        ("list_approx_count_distinct", [])
+            if matches!(element_type(ty)?, DuckdbType::Signed { .. }) =>
+        {
+            (
+                format!("CAST(ARRAY_SIZE(ARRAY_DISTINCT(ARRAY_COMPACT(`{key}`))) AS BIGINT)"),
+                DuckdbType::BIGINT,
+            )
+        }
+        ("approx_quantile", [q]) if ty == DuckdbType::INTEGER => {
+            let literal = understood(&q["literal"], "literal", &["literal_type", "value"])?;
+            let raw = field(literal, "value").as_str().ok_or_else(invalid)?;
+            if !matches!(field(literal, "literal_type").as_str(), Some("number"))
+                || !raw.parse::<f64>().is_ok_and(|q| (0.0..=1.0).contains(&q))
+            {
+                return Err(invalid());
+            }
+            (
+                format!("PERCENTILE_APPROX(`{key}`, CAST('{raw}' AS DOUBLE))"),
+                ty,
+            )
+        }
+        _ => return Err(invalid()),
+    };
+    let _rule = log.rule(AGGREGATE_RULE);
+    log.divergence(APPROXIMATE_RESULT, &format!("fn:{op}"));
+    Ok(Some(result))
+}
 
 fn distinct(node: &Value, index: usize) -> bool {
     let mut seen: BTreeSet<i64> = BTreeSet::new();

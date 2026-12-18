@@ -18,7 +18,7 @@ use crate::duckdb::conversion::_helpers::expressions::casts::{
 };
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_double;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
-use crate::duckdb::conversion::constants::CAST_RULE;
+use crate::duckdb::conversion::constants::{CAST_RULE, TEXT_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 /// Only a final result can change representation. Never feed the new type to another operation.
@@ -79,6 +79,28 @@ pub(super) fn signed_result(
         return Ok(None);
     };
     let result = match (op.as_str(), args) {
+        ("md5_number_upper" | "md5_number_lower", [arg]) if arg.get("column").is_some() => {
+            let (key, ty) = column(&arg["column"], &input.columns)?;
+            if ty != DuckdbType::Varchar {
+                return Ok(None);
+            }
+            let _rule = log.rule(TEXT_RULE);
+            let start = if matches!(op.as_str(), "md5_number_upper") {
+                1
+            } else {
+                17
+            };
+            let bytes =
+                format!("REGEXP_EXTRACT_ALL(SUBSTRING(MD5(`{key}`), {start}, 16), '..', 0)");
+            log.divergence(SIGNED_INTEGER_RESULT, &format!("fn:{op}"));
+            return Ok(Some((
+                format!("CAST(CONV(ARRAY_JOIN(REVERSE({bytes}), ''), 16, 10) AS DECIMAL(38,0))"),
+                DuckdbType::Decimal {
+                    precision: 38,
+                    scale: 0,
+                },
+            )));
+        }
         ("cardinality" | "map_extract_value", _) => map_projection(node, input, log)?,
         ("variant_array_length", _) => variant_projection(node, input, log)?,
         ("json_array_length", [doc, rest @ ..]) => Some(json_call(&op, (doc, rest), input, log)?),

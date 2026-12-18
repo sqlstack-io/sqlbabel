@@ -3,6 +3,12 @@
 /// A direct DuckDB integer result with the same value in a signed Databricks type.
 pub const SIGNED_INTEGER_RESULT: &str = "signed_integer_result";
 
+/// A Databricks aggregate can read its group's rows in a different order.
+pub const UNORDERED_PICK: &str = "unordered_pick";
+
+/// Direct estimates computed with different aggregate algorithms.
+pub const APPROXIMATE_RESULT: &str = "approximate_result";
+
 /// The evidence policy, compiled in as the built-in defaults.
 pub const EVIDENCE_TEXT: &str = include_str!("../../policy.toml");
 

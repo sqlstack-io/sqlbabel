@@ -32,6 +32,10 @@ pub(crate) fn case_comparator<'policy>(
                     "BIGNUM",
                 ],
             )
+        } else if constructs.contains("fn:md5_number_upper")
+            || constructs.contains("fn:md5_number_lower")
+        {
+            ("DECIMAL(38,0)", &["UBIGINT"])
         } else {
             ("BIGINT", &["UBIGINT"])
         };

@@ -102,8 +102,22 @@ required = ["type-combination"]
 description = "Keep effects visible even when the target refuses them."
 required = ["effect"]
 
+[divergences.approximate_result]
+constructs = ["fn:approx_count_distinct", "fn:list_approx_count_distinct", "fn:approx_quantile"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "Databricks uses different sketches for cardinalities and quantiles. The list conversion counts distinct non-NULL elements exactly."
+
+[divergences.unordered_pick]
+constructs = ["fn:first", "fn:last", "fn:arbitrary", "fn:any_value"]
+replay = "warn"
+default = "refuse"
+failure = "member"
+reason = "Without ORDER BY, Databricks can pick a different row of the group. Only ANY_VALUE skips NULLs."
+
 [divergences.signed_integer_result]
-constructs = ["node:cast", "fn:cardinality", "fn:map_extract_value", "fn:variant_array_length", "fn:json_array_length"]
+constructs = ["node:cast", "fn:cardinality", "fn:map_extract_value", "fn:variant_array_length", "fn:json_array_length", "fn:md5_number_upper", "fn:md5_number_lower"]
 replay = "warn"
 default = "refuse"
 failure = "value"
