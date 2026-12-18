@@ -1311,6 +1311,7 @@
     "translation/functions/aggregates.decimal-average.toml#t001_types": "matching",
     "translation/functions/aggregates.decimal-average.toml#t002_types": "matching",
     "translation/functions/aggregates.decimal-average.toml#t003_null": "matching",
+    "translation/functions/aggregates.entropy.hand.toml#h001": "matching",
     "translation/functions/aggregates.entropy.toml#t001_types": "matching",
     "translation/functions/aggregates.entropy.toml#t002_types": "matching",
     "translation/functions/aggregates.entropy.toml#t003_types": "matching",

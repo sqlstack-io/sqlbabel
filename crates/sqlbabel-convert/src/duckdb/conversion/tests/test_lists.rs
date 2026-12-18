@@ -549,6 +549,11 @@ fn given_sequence_lengths_when_the_child_vector_could_overflow_then_keep_the_siz
 fn given_duckdb_list_aggregates_when_converted_then_each_aggregates_the_unnested_elements() {
     let test_cases = [
         ConvertTestCase {
+            description: "list entropy counts non-NULL keys only",
+            query: "SELECT list_entropy(l) AS r FROM input",
+            expected_sql: "SELECT (SELECT [0.0, 0.0, 1.0][OFFSET(COUNT(DISTINCT e1))] FROM UNNEST(l) AS e1) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "list_sum adds the non-NULL elements, NULL for an empty or NULL list",
             query: "SELECT list_sum(n) AS r FROM input",
             expected_sql: "SELECT (SELECT SUM(e1) FROM UNNEST(n) AS e1) AS r FROM input",
@@ -647,6 +652,11 @@ fn given_duckdb_list_aggregates_when_converted_then_each_aggregates_the_unnested
 #[test]
 fn given_duckdb_list_aggregates_no_rule_proves_when_converted_then_they_are_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a computed list can have unequal frequencies",
+            query: "SELECT list_entropy(list_append(l, 1)) AS r FROM input",
+            expected_reason: "uniform frequencies",
+        },
         RefuseTestCase {
             description: "list_aggregate of an aggregate no rule converts",
             query: "SELECT list_aggregate(l, 'histogram') AS r FROM input",

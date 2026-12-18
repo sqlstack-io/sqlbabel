@@ -27,9 +27,9 @@ fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contr
             expected_divergences: &["float_sum_any_order"],
         },
         ReliedTestCase {
-            description: "entropy keeps distinct large integer keys and filters before collecting them",
-            query: "SELECT entropy(x) FILTER (WHERE ordinal > 1) AS r FROM input",
-            expected_sql: "SELECT sqlbabel_entropy(ARRAY_AGG(CAST(IF(ordinal > 1, x, NULL) AS STRING) IGNORE NULLS)) AS r FROM input",
+            description: "entropy with repeated keys filters before collecting them",
+            query: "SELECT entropy(g) FILTER (WHERE ordinal > 1) AS r FROM input",
+            expected_sql: "SELECT sqlbabel_entropy(ARRAY_AGG(CAST(IF(ordinal > 1, g, NULL) AS STRING) IGNORE NULLS)) AS r FROM input",
             expected_divergences: &["statistic_rounding"],
         },
         ReliedTestCase {
@@ -86,6 +86,11 @@ fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contr
 #[test]
 fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_keep_duckdbs_rows() {
     let test_cases = [
+        ConvertTestCase {
+            description: "distinct keys stay uniform in each group after filtering",
+            query: "SELECT g, entropy(ordinal) FILTER (WHERE x IS NOT NULL) AS r FROM input GROUP BY g",
+            expected_sql: "SELECT g, [0.0, 0.0, 1.0, 1.584962500721156][OFFSET(COUNT(DISTINCT IF(x IS NOT NULL, ordinal, NULL)))] AS r FROM input GROUP BY g",
+        },
         ConvertTestCase {
             description: "ordered mode ranks non-NULL frequencies before breaking ties by descending value",
             query: "SELECT mode() WITHIN GROUP (ORDER BY x DESC) AS r FROM input",

@@ -2,7 +2,9 @@
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::expressions::aggregates::{median, statistic};
+use crate::duckdb::conversion::_helpers::expressions::aggregates::{
+    entropy_scores, median, statistic,
+};
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::expressions::list_texts::aggregated_text;
 use crate::duckdb::conversion::_helpers::expressions::lists::{Rows, list_element, unless_null};
@@ -49,6 +51,7 @@ const AGGREGATES: &[&str] = &[
     "median",
     "mode",
     "mad",
+    "entropy",
     "product",
     "var_pop",
     "var_samp",
@@ -154,6 +157,25 @@ fn aggregated(
             return Ok(computed(sql, value.data_type, true));
         }
         "mad" => return deviation(name, list, element, site),
+        "entropy" => {
+            let _rule = site.log.rule(LIST_RULE);
+            let scores = entropy_scores(list, site, true).ok_or_else(|| {
+                refused_function(
+                    name,
+                    "entropy requires bounded uniform frequencies".to_owned(),
+                )
+            })?;
+            let e = Rows::at(site).element;
+            let sql = format!(
+                "(SELECT {scores}[OFFSET(COUNT(DISTINCT {e}))] FROM UNNEST({}) AS {e})",
+                list.sql
+            );
+            return Ok(unless_null(
+                &[list],
+                computed(sql, DuckdbType::Double, true),
+                site,
+            ));
+        }
         "product" | "var_pop" | "var_samp" | "stddev_pop" | "stddev_samp" | "sem" | "kurtosis"
         | "kurtosis_pop" | "skewness" => {
             if !matches!(element, DuckdbType::Signed { .. } | DuckdbType::Double) {
