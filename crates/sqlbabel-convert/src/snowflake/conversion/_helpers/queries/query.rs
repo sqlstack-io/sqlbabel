@@ -783,6 +783,95 @@ fn window_reads(select: &Payload, key: &str) -> bool {
     seen
 }
 
+/// Widen recursive integer seeds because DuckDB fixes column types from the anchor.
+fn recursive_integers(
+    cte: &Payload,
+    name: &str,
+    context: &Context<'_>,
+) -> Result<ConvertedQuery, Refusal> {
+    let construct = node_construct("with");
+    let refuse = || {
+        outside_conditions(
+            construct.clone(),
+            "expected a recursive UNION ALL with named whole-number columns".to_owned(),
+        )
+    };
+    let union = cte
+        .get("this")
+        .and_then(|q| q.get("union"))
+        .and_then(Value::as_object)
+        .ok_or_else(refuse)?;
+    require_understood(union, &["left", "right", "all"], &construct)?;
+    if !flag(union, "all") || context.ctes.iter().any(|(existing, _)| existing == name) {
+        return Err(refuse());
+    }
+    let names = list(cte, "columns");
+    let branch = |side: &str, scope: &Context<'_>| {
+        let query = field(union, side, &construct)?;
+        let select = query
+            .get("select")
+            .and_then(Value::as_object)
+            .ok_or_else(refuse)?;
+        require_understood(
+            select,
+            &["expressions", "from", "joins", "where_clause"],
+            &construct,
+        )?;
+        let mut references = 0;
+        let mut pending: Vec<_> = select.values().collect();
+        while let Some(node) = pending.pop() {
+            if let Some(fields) = node.as_object() {
+                if ["select", "window", "aggregate_function", "subquery"]
+                    .iter()
+                    .any(|key| fields.contains_key(*key) && !fields[*key].is_null())
+                {
+                    return Err(refuse());
+                }
+                if let Some(table) = fields.get("table")
+                    && table.get("name").and_then(identifier_name).as_deref() == Some(name)
+                    && table["schema"].is_null()
+                    && table["catalog"].is_null()
+                {
+                    references += 1;
+                }
+                pending.extend(fields.values());
+            } else if let Some(items) = node.as_array() {
+                pending.extend(items);
+            }
+        }
+        if references != usize::from(matches!(side, "right")) {
+            return Err(refuse());
+        }
+        let (sql, columns) = convert_query(query, None, scope, false)?;
+        if names.is_empty()
+            || names.len() != columns.len()
+            || !columns
+                .iter()
+                .all(|c| matches!(c.data_type, SnowflakeType::Number { scale: 0, .. }))
+        {
+            return Err(refuse());
+        }
+        Ok((sql, columns))
+    };
+    let (anchor, mut columns) = branch("left", context)?;
+    for (column, alias) in columns.iter_mut().zip(names) {
+        *column = ColumnSpec::new(
+            identifier_name(alias).ok_or_else(refuse)?,
+            SnowflakeType::Number {
+                precision: sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION,
+                scale: 0,
+            },
+        );
+    }
+    let mut step = context.clone();
+    step.ctes.push((name.to_owned(), columns.clone()));
+    let (recursive, _) = branch("right", &step)?;
+    Ok((
+        format!("SELECT COLUMNS(*)::DECIMAL(38,0) FROM ({anchor}) UNION ALL ({recursive})"),
+        columns,
+    ))
+}
+
 /// WITH: each CTE converted in turn, each visible to the ones after it.
 pub(crate) fn convert_with<'a>(
     select: &Payload,
@@ -795,7 +884,14 @@ pub(crate) fn convert_with<'a>(
     };
     let construct = node_construct("with");
     let with = payload_object(with, &construct)?;
-    require_understood(with, &["ctes"], &construct)?;
+    require_understood(with, &["ctes", "recursive"], &construct)?;
+    let recursive = flag(with, "recursive");
+    if recursive && list(with, "ctes").len() != 1 {
+        return Err(outside_conditions(
+            construct,
+            "expected a single recursive CTE".to_owned(),
+        ));
+    }
     let fixture = |name: &str| {
         outer.is_none()
             && context
@@ -818,21 +914,25 @@ pub(crate) fn convert_with<'a>(
             .ok_or_else(|| missing(construct.clone(), "a CTE has no name".to_owned()))?;
         let _muted = fixture(&name).then(|| context.log.muted());
         let (delayed, clocks) = delayed_clocks(select).unzip();
-        let (sql, mut columns) = convert_output(
-            delayed.as_ref().unwrap_or(field(cte, "this", &construct)?),
-            outer,
-            &Context {
-                fixture_body: extended.fixture_body || fixture(&name),
-                ..extended.projecting(true)
-            },
-            Output {
-                named: true,
-                written: true,
-                bare: 0,
-                order_only: index + 1 == names.len() && window_key_only(select, cte, &name),
-                key_only: false,
-            },
-        )?;
+        let (sql, mut columns) = if recursive {
+            recursive_integers(cte, &name, &extended)?
+        } else {
+            convert_output(
+                delayed.as_ref().unwrap_or(field(cte, "this", &construct)?),
+                outer,
+                &Context {
+                    fixture_body: extended.fixture_body || fixture(&name),
+                    ..extended.projecting(true)
+                },
+                Output {
+                    named: true,
+                    written: true,
+                    bare: 0,
+                    order_only: index + 1 == names.len() && window_key_only(select, cte, &name),
+                    key_only: false,
+                },
+            )?
+        };
         extended.clock_columns = clocks.unwrap_or_default();
         let renamed = list(cte, "columns");
         let mut column_list = String::new();
@@ -867,7 +967,8 @@ pub(crate) fn convert_with<'a>(
         }
         extended.ctes.push((name, columns));
     }
-    Ok((format!("WITH {} ", parts.join(", ")), extended))
+    let keyword = if recursive { "WITH RECURSIVE" } else { "WITH" };
+    Ok((format!("{keyword} {} ", parts.join(", ")), extended))
 }
 
 /// A case's input fixture stands in for a source table: its VARIANTs are trusted to hold JSON.
@@ -1094,7 +1195,11 @@ pub(crate) fn star(
     let merged = |relation: &ScopeRelation, name: &String| {
         qualifier.is_none() && relation.merged.contains(name)
     };
-    if qualifier.is_none() {
+    let first_key = match relations.as_slice() {
+        [_, joined] if qualifier.is_none() && joined.merged.len() == 1 => joined.merged.first(),
+        _ => None,
+    };
+    if qualifier.is_none() && first_key.is_none() {
         require_leading_keys(&relations, &construct)?;
     }
     let mut read: Vec<&String> = Vec::new();
@@ -1182,12 +1287,16 @@ pub(crate) fn star(
         }
     }
     let mut expanded: Vec<Projected> = Vec::new();
-    for relation in relations {
-        for column in relation
+    for relation in &relations {
+        let mut columns: Vec<_> = relation
             .columns
             .iter()
             .filter(|column| !merged(relation, &column.name) && selected(&column.name))
-        {
+            .collect();
+        if let Some(key) = first_key {
+            columns.sort_by_key(|column| column.name != *key);
+        }
+        for column in columns {
             let name = renames
                 .remove(&column.name)
                 .unwrap_or_else(|| column.name.clone());

@@ -334,7 +334,59 @@ fn held_construct(node: &Value) -> Construct {
     }
 }
 
+/// Expand plain array constructors before resolving argument types, without a JSON round trip.
+fn expanded(node: &Value, site: Site<'_>) -> Option<Value> {
+    let (kind, payload) = node_kind(node)?;
+    let key = match kind {
+        "in" => "expressions",
+        "function"
+            if matches!(
+                call_name(payload).as_str(),
+                "COALESCE" | "GREATEST" | "LEAST"
+            ) && super::temporal_functions::builtin(node, &call_name(payload), site)
+                .is_some() =>
+        {
+            "args"
+        }
+        _ => return None,
+    };
+    let args = payload.get(key)?.as_array()?;
+    if !args.iter().any(|arg| arg.get("variadic").is_some()) {
+        return None;
+    }
+    let mut result: Vec<Value> = Vec::new();
+    for arg in args {
+        if let Some(spread) = arg.get("variadic") {
+            let source = spread.get("this")?;
+            let items = if let Some(array) = source.get("array_func") {
+                array.get("bracket_notation")?.as_bool()?.then_some(())?;
+                array.get("expressions")?.as_array()?.as_slice()
+            } else {
+                super::temporal_functions::builtin(source, "ARRAY_CONSTRUCT", site)?
+            };
+            if items.is_empty()
+                || items.iter().any(|item| {
+                    !matches!(
+                        node_kind(item),
+                        Some(("column" | "literal" | "null" | "boolean", _))
+                    )
+                })
+            {
+                return None;
+            }
+            result.extend_from_slice(items);
+        } else {
+            result.push(arg.clone());
+        }
+    }
+    let mut expanded = node.clone();
+    expanded[kind][key] = Value::Array(result);
+    Some(expanded)
+}
+
 fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let expanded = expanded(node, site);
+    let node = expanded.as_ref().unwrap_or(node);
     let Some((kind, payload)) = node_kind(node) else {
         return Err(missing(
             node_construct("unknown"),
@@ -342,6 +394,7 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         ));
     };
     match kind {
+        "all" | "any" => super::predicates::quantified(kind, payload, site),
         "column" => column(payload, site),
         "parameter" => positional_column(payload, site),
         "literal" => literal(payload, site),

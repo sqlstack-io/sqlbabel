@@ -296,6 +296,32 @@ fn convert_join(
         false => convert_source(source, (earlier, outer), context),
     };
     let (source_sql, relation) = recovered(converted, source, (before, earlier.len()))?;
+    if let [left] = earlier
+        && matches!(kind, "Natural" | "NaturalLeft")
+        && using.is_empty()
+        && on.is_none()
+        && matching.is_none()
+    {
+        let keys: Vec<_> = left
+            .columns
+            .iter()
+            .filter(|column| readable(&relation, &column.name))
+            .map(|column| json!({"name":column.name,"quoted":true}))
+            .collect();
+        if keys.len() == 1 {
+            let kind = if matches!(kind, "Natural") {
+                "Inner"
+            } else {
+                "Left"
+            };
+            return using_join(
+                (kind, false, &keys),
+                (source_sql, relation),
+                (earlier, merging),
+                context,
+            );
+        }
+    }
     if !using.is_empty() {
         return using_join(
             (kind, on.is_some(), using),
@@ -720,6 +746,7 @@ fn convert_source_kind(
 ) -> Result<(String, ScopeRelation), Refusal> {
     match node_kind(source) {
         Some(("table", payload)) => table_source(payload, context),
+        Some(("unpivot", payload)) => unpivot_source(payload, earlier, context),
         Some(("subquery", payload)) => subquery_source(payload, earlier, context),
         Some(("values", payload)) => {
             let mut rows = payload.as_object().cloned().unwrap_or_default();
@@ -732,6 +759,22 @@ fn convert_source_kind(
             wrapped.insert("this".to_owned(), json!({ "values": rows }));
             let wrapped = Value::Object(wrapped);
             subquery_source(&wrapped, earlier, context)
+        }
+        Some(("function", call))
+            if call["name"]
+                .as_str()
+                .is_some_and(|n| n.eq_ignore_ascii_case("IDENTIFIER"))
+                && !context.schema.functions.contains_key("IDENTIFIER")
+                && !context.options.overrides.contains_key("IDENTIFIER") =>
+        {
+            let construct = function_construct("IDENTIFIER");
+            let fields = payload_object(call, &construct)?;
+            require_understood(fields, &["name", "args"], &construct)?;
+            let table = super::super::support::tree::literal_identifier(list(fields, "args"))
+                .ok_or_else(|| {
+                    outside_conditions(construct, "expected one unquoted relation name".to_owned())
+                })?;
+            table_source(&table, context)
         }
         Some(("function", _)) => table_function_source(source, None, context),
         Some(("alias", payload)) => aliased_source(payload, context),
@@ -790,7 +833,11 @@ fn table_source(
     let log = context.log;
     let _rule = log.rule(FROM_RELATION);
     let table = payload_object(payload, &construct)?;
-    require_understood(table, &["name", "alias", "catalog", "schema"], &construct)?;
+    require_understood(
+        table,
+        &["name", "alias", "catalog", "schema", "table_sample"],
+        &construct,
+    )?;
     let name = identifier_name(field(table, "name", &construct)?)
         .ok_or_else(|| missing(construct.clone(), "a table has no name".to_owned()))?;
     let mut parts: Vec<String> = ["catalog", "schema"]
@@ -851,6 +898,34 @@ fn table_source(
             "(SELECT * REPLACE ({}) FROM {relation_name})",
             guarded.join(", ")
         ),
+    };
+    let relation = if let Some(sample) = table.get("table_sample").filter(|v| !v.is_null()) {
+        let fields = payload_object(sample, &construct)?;
+        require_understood(
+            fields,
+            &[
+                "method",
+                "size",
+                "use_sample_keyword",
+                "explicit_method",
+                "method_before_size",
+            ],
+            &construct,
+        )?;
+        match (sample["method"].as_str(), integer_literal(&sample["size"])) {
+            (Some("Bernoulli" | "Row"), Some(100)) => relation,
+            (Some("Bernoulli" | "Row"), Some(0)) => {
+                format!("(SELECT * FROM {relation} WHERE FALSE)")
+            }
+            _ => {
+                return Err(outside_conditions(
+                    construct,
+                    "expected a deterministic 0 or 100 percent row sample".to_owned(),
+                ));
+            }
+        }
+    } else {
+        relation
     };
     let columns = match is_cte {
         true => columns,
@@ -1081,6 +1156,80 @@ fn pivot_source(
             .columns
     };
     subquery_source(&pivot_subquery(pivot, &columns)?, earlier, context)
+}
+
+fn unpivot_source(
+    payload: &Value,
+    earlier: Earlier<'_, '_>,
+    context: &Context<'_>,
+) -> Result<(String, ScopeRelation), Refusal> {
+    let construct = node_construct("unpivot");
+    let _rule = context.log.rule(PIVOT_RULE);
+    let fields = payload_object(payload, &construct)?;
+    require_understood(
+        fields,
+        &[
+            "this",
+            "columns",
+            "value_column",
+            "name_column",
+            "include_nulls",
+        ],
+        &construct,
+    )?;
+    let refuse = || {
+        outside_conditions(
+            construct.clone(),
+            "expected distinct simple columns of one fixed-point type".to_owned(),
+        )
+    };
+    let source = payload["this"].get("subquery").ok_or_else(refuse)?;
+    let (sql, mut relation) = subquery_source(source, earlier, context)?;
+    let name = identifier_name(&payload["name_column"]).ok_or_else(refuse)?;
+    let value = identifier_name(&payload["value_column"]).ok_or_else(refuse)?;
+    let quote = |name: &str| quoted_identifier(name, context.log);
+    let mut inputs: Vec<String> = Vec::new();
+    let mut data_type = None;
+    for input in list(fields, "columns") {
+        let key = super::super::support::tree::column(input).ok_or_else(refuse)?;
+        let index = relation
+            .columns
+            .iter()
+            .position(|c| c.name == key)
+            .ok_or_else(refuse)?;
+        let column = relation.columns.remove(index);
+        if !matches!(column.data_type, SnowflakeType::Number { .. })
+            || data_type.is_some_and(|ty| ty != column.data_type)
+            || column.unordered
+            || column.widened
+        {
+            return Err(refuse());
+        }
+        data_type = Some(column.data_type);
+        inputs.push(quote(&key));
+    }
+    if name == value || readable(&relation, &name) || readable(&relation, &value) {
+        return Err(refuse());
+    }
+    let nulls = if payload["include_nulls"] == true {
+        " INCLUDE NULLS"
+    } else {
+        ""
+    };
+    let sql = format!(
+        "(SELECT * FROM {sql} UNPIVOT{nulls} ({} FOR {} IN ({}))) AS {}",
+        quote(&value),
+        quote(&name),
+        inputs.join(", "),
+        quote(&relation.alias)
+    );
+    relation
+        .columns
+        .push(ColumnSpec::new(name, SnowflakeType::Varchar));
+    relation
+        .columns
+        .push(ColumnSpec::new(value, data_type.ok_or_else(refuse)?));
+    Ok((sql, relation))
 }
 
 fn subquery_source(

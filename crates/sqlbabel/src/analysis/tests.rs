@@ -52,6 +52,8 @@ mod test_minhash;
 mod test_object_values;
 #[path = "tests/test_raises.rs"]
 mod test_raises;
+#[path = "tests/test_relation_readers.rs"]
+mod test_relation_readers;
 #[path = "tests/test_session_timezone.rs"]
 mod test_session_timezone;
 #[path = "tests/test_set_operations.rs"]

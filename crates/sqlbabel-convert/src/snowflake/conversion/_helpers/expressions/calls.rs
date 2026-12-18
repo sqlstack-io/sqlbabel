@@ -171,6 +171,17 @@ fn generator_sequence(
     ))
 }
 
+fn identifier_column(
+    args: &[Value],
+    construct: Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let column = super::super::support::tree::literal_identifier(args).ok_or_else(|| {
+        outside_conditions(construct, "expected one unquoted column name".to_owned())
+    })?;
+    super::atoms::column(&column, site)
+}
+
 /// NULLIF, LTRIM, RTRIM and CONCAT, which the parser keeps as generic calls.
 pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let payload = payload_object(payload, &node_construct("function"))?;
@@ -254,6 +265,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         return Ok(result);
     }
     match (name.as_str(), arguments) {
+        ("IDENTIFIER", args) => identifier_column(args, construct, site),
         ("NULLIF", [left, right]) => nullif(left, right, site),
         ("LTRIM" | "RTRIM", [text, rest @ ..]) if rest.len() <= 1 => {
             let _rule = site.context.log.rule(TRIM);
@@ -276,7 +288,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         (
             "ASCII" | "UNICODE" | "BIT_LENGTH" | "OCTET_LENGTH" | "REVERSE" | "SPACE"
             | "RTRIMMED_LENGTH" | "INSERT" | "STRTOK" | "STRTOK_TO_ARRAY" | "SOUNDEX"
-            | "SOUNDEX_P123",
+            | "SOUNDEX_P123" | "SEARCH_IP" | "SEARCH",
             parts,
         ) => {
             let _rule = site.context.log.rule(TEXT_SCALAR);

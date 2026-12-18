@@ -1,0 +1,125 @@
+use crate::analysis::tests::helpers::shop_first_outcome;
+use crate::analysis::tests::test_types::{BuiltFirstValueTestCase, FirstValueTestCase};
+
+#[test]
+fn given_search_and_relation_readers_when_converting_then_boundaries_are_preserved() {
+    let test_cases = [
+        FirstValueTestCase {
+            description: "search ignores case but not token boundaries",
+            sql: "SELECT SEARCH('blueberry GREEN', 'blue green', SEARCH_MODE => 'AND') AS v",
+            expected_outcome: Ok("false"),
+        },
+        FirstValueTestCase {
+            description: "a partial octet mask rejects the next network",
+            sql: "SELECT SEARCH_IP('192.0.2.128', '192.0.2.0/25') AS v",
+            expected_outcome: Ok("false"),
+        },
+        FirstValueTestCase {
+            description: "recursive values can outgrow the seed precision",
+            sql: "WITH RECURSIVE seq(i) AS (SELECT 9 UNION ALL SELECT i + 1 FROM seq WHERE i < 11) SELECT MAX(i) AS v FROM seq",
+            expected_outcome: Ok("11"),
+        },
+        FirstValueTestCase {
+            description: "a natural join compares the shared customer key",
+            sql: "SELECT COUNT(*) AS v FROM orders NATURAL JOIN customers",
+            expected_outcome: Ok("3"),
+        },
+        FirstValueTestCase {
+            description: "a count of rows is not a percentage",
+            sql: "SELECT COUNT(*) AS v FROM orders SAMPLE (100 ROWS)",
+            expected_outcome: Err("unit_after_size"),
+        },
+        FirstValueTestCase {
+            description: "a literal identifier uses the declared column rather than its spelling",
+            sql: "SELECT MAX(IDENTIFIER('customer_id')) AS v FROM IDENTIFIER('orders')",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "a spread appends all values before choosing the largest",
+            sql: "SELECT GREATEST(1, ** [7, 2], 4) AS v",
+            expected_outcome: Ok("7"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_first_outcome(test_case.sql, test_case.expected_outcome),
+            test_case
+                .expected_outcome
+                .map(str::to_owned)
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_pivot_in_from_when_converting_then_each_listed_key_aggregates_its_group_rows() {
+    let source = "(SELECT customer_id, IFF(amount > 3, 'big', 'small') AS k, amount FROM orders)";
+    let pivoted = |aggregate: &str, keys: &str, alias: &str| {
+        format!("{source} PIVOT({aggregate}(amount) FOR k IN ({keys})) AS p{alias}")
+    };
+    let test_cases = [
+        BuiltFirstValueTestCase {
+            description: "SUM of a key sums only that key's rows in the group",
+            sql: format!(
+                "SELECT p.big || '/' || p.small AS v FROM {} WHERE p.customer_id = 2",
+                pivoted("SUM", "'big', 'small'", "(customer_id, big, small)")
+            ),
+            expected_outcome: Ok("7.50/2.50"),
+        },
+        BuiltFirstValueTestCase {
+            description: "a key alias names the column without changing the comparison text",
+            sql: format!(
+                "SELECT p.large AS v FROM {} WHERE p.customer_id = 2",
+                pivoted("MAX", "'big' AS large", "")
+            ),
+            expected_outcome: Ok("7.50"),
+        },
+        BuiltFirstValueTestCase {
+            description: "a listed key without rows in the group is NULL",
+            sql: format!(
+                "SELECT COALESCE(TO_VARCHAR(p.small), 'null') AS v FROM {} WHERE p.customer_id = 1",
+                pivoted("MAX", "'big', 'small'", "(customer_id, big, small)")
+            ),
+            expected_outcome: Ok("null"),
+        },
+        BuiltFirstValueTestCase {
+            description: "a key matches exactly, so a differently cased key is NULL",
+            sql: format!(
+                "SELECT COALESCE(TO_VARCHAR(p.big), 'null') AS v FROM {} WHERE p.customer_id = 1",
+                pivoted("SUM", "'BIG'", "(customer_id, big)")
+            ),
+            expected_outcome: Ok("null"),
+        },
+        BuiltFirstValueTestCase {
+            description: "an alias column list that misses a column stays refused",
+            sql: format!("SELECT * FROM {}", pivoted("SUM", "'big'", "(customer_id)")),
+            expected_outcome: Err("alias column list"),
+        },
+        BuiltFirstValueTestCase {
+            description: "without an alias column list a key holding a quote stays refused",
+            sql: format!("SELECT * FROM {}", pivoted("SUM", "'it''s'", "")),
+            expected_outcome: Err("quote or backslash"),
+        },
+        BuiltFirstValueTestCase {
+            description: "another aggregate stays refused",
+            sql: format!(
+                "SELECT * FROM {}",
+                pivoted("AVG", "'big'", "(customer_id, big)")
+            ),
+            expected_outcome: Err("other than SUM or MAX"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_first_outcome(&test_case.sql, test_case.expected_outcome),
+            test_case
+                .expected_outcome
+                .map(str::to_owned)
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
