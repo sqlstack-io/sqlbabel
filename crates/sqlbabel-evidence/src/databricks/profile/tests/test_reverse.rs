@@ -186,6 +186,26 @@ tags = ["type-combination"]
             );
         }
     }
+    let clock = TargetQuery(
+        "SELECT CAST('00:00:00' AS TIME(6)) AS r UNION ALL SELECT CAST('23:59:59.999999' AS TIME(6)) UNION ALL SELECT NULL",
+    );
+    write_reverse_pending(&cases, (target, &clock), (&results, &pending), "v2.0.0")
+        .expect("clock pending");
+    let mut clock_line = line.clone();
+    clock_line["sql_sha256"] = json!(content_sha256(clock.0.as_bytes()));
+    clock_line["columns"][0] = json!({"name":"r", "type_name":"TIME", "type_text":"TIME(6)"});
+    clock_line["rows"] = json!([["00:00:00"], ["23:59:59.999999"], [null]]);
+    clock_line["row_count"] = json!(3);
+    let journal = root.join("clock.jsonl");
+    std::fs::write(&journal, clock_line.to_string()).expect("clock journal");
+    import_databricks_journal(&[journal], (&pending, &results), "2026.48").expect("clock import");
+    for (first, expected) in [("00:00:00", "passed"), ("00:00:00.000001", "failed")] {
+        cases[0].source_sql = format!(
+            "SELECT TIME '{first}' AS r UNION ALL SELECT TIME '23:59:59.999999' UNION ALL SELECT NULL::TIME"
+        );
+        let verdict = verify(&cases, &clock).verdict;
+        assert_eq!(json!(verdict)["verdict"], expected, "{verdict:?}");
+    }
     let array_query = TargetQuery("SELECT ARRAY(42L, NULL, 7L) AS r");
     write_reverse_pending(
         &cases,

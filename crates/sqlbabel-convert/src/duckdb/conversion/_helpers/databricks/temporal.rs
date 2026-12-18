@@ -15,7 +15,7 @@ use crate::duckdb::conversion::_helpers::expressions::date_functions::{
 };
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
-    days_in_month, naive_instant, zoned_instant,
+    days_in_month, naive_instant, time_micros, zoned_instant,
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::{
@@ -82,6 +82,70 @@ fn nullable(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Scalar, 
 
 pub(super) fn interval_sql(span: Span) -> String {
     format!("ARRAY({}L, {}L, {}L)", span.months, span.days, span.micros)
+}
+
+/// Only the final projection uses native TIME. Intermediate expressions count microseconds.
+pub(super) fn time_result(node: &Value, input: &Input, log: &ProvenanceLog) -> Option<String> {
+    let valid = |text: &str| time_micros(text).is_some_and(|us| us < MICROS_PER_DAY);
+    let times = |key: &str| {
+        let (_, values) = input.text_values.iter().find(|(name, _)| name == key)?;
+        values.iter().all(|s| valid(s)).then_some(())
+    };
+    if let Some(cast) = node.get("cast") {
+        let Ok(fields) = understood(cast, "cast", &["this", "to"]) else {
+            return None;
+        };
+        if !matches!(target_type(field(fields, "to")), Ok(DuckdbType::Time)) {
+            return None;
+        }
+        let source = field(fields, "this");
+        let sql = if source.get("null").is_some() {
+            "NULL".to_owned()
+        } else if let Ok(text) = literal(source) {
+            valid(text).then(|| string_literal(text))?
+        } else {
+            let Ok((key, DuckdbType::Varchar)) = column(&source["column"], &input.columns) else {
+                return None;
+            };
+            times(&key)?;
+            format!("`{key}`")
+        };
+        return Some(format!("CAST({sql} AS TIME(6))"));
+    }
+    if matches!(node["literal"]["literal_type"].as_str(), Some("time")) {
+        let text = node["literal"]["value"].as_str()?;
+        return valid(text).then(|| format!("CAST('{text}' AS TIME(6))"));
+    }
+    let micros = if node["function"]["name"]
+        .as_str()
+        .is_some_and(|s| s.eq_ignore_ascii_case("make_time"))
+    {
+        let Ok((sql, DuckdbType::Time)) = expression(node, input, log) else {
+            return None;
+        };
+        sql
+    } else {
+        let (op, pair) = node
+            .get("add")
+            .map(|p| ("+", p))
+            .or_else(|| node.get("sub").map(|p| ("-", p)))?;
+        let Ok(fields) = understood(pair, "time shift", &["left", "right"]) else {
+            return None;
+        };
+        let Ok((clock, DuckdbType::Time)) =
+            column(&field(fields, "left")["column"], &input.columns)
+        else {
+            return None;
+        };
+        let Ok((span, DuckdbType::Interval)) =
+            column(&field(fields, "right")["column"], &input.columns)
+        else {
+            return None;
+        };
+        times(&clock)?;
+        format!("PMOD(`{clock}` {op} (`{span}`[2] % {MICROS_PER_DAY}L), {MICROS_PER_DAY}L)")
+    };
+    Some(format!("CAST(TIMESTAMP_MICROS({micros}) AS TIME(6))"))
 }
 
 /// The result transport drops the era. Bound every intermediate shift before emitting SQL.

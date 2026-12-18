@@ -19,7 +19,7 @@ use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, roun
 use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::source;
-use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
+use crate::duckdb::conversion::_helpers::databricks::temporal::{infinite_literal, time_result};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
@@ -28,7 +28,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, outside, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    DOUBLE_DECIMAL_DIGITS, FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, MAX_TREE_DEPTH, QUERY_RULE,
+    DOUBLE_DECIMAL_DIGITS, FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, MAX_TREE_DEPTH,
+    QUERY_RULE, TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
@@ -184,8 +185,29 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
     } else {
         items
     };
-    let (projected, output) = project(items, Some(&input), log)?;
-    let columns = output.columns;
+    let (projected, columns) = if let [item] = items
+        && let Some(alias) = item.get("alias")
+        && let Some(time) = time_result(&alias["this"], &input, log)
+    {
+        let _rule = log.rule(TEMPORAL_RULE);
+        let fields = understood(alias, "alias", &["alias", "this"])?;
+        let key = name(field(fields, "alias"))?;
+        (format!("{time} AS `{key}`"), vec![(key, DuckdbType::Time)])
+    } else {
+        let (projected, output) = project(items, Some(&input), log)?;
+        if !output.infinite.is_empty()
+            || output
+                .columns
+                .iter()
+                .any(|(_, ty)| matches!(ty, DuckdbType::Time | DuckdbType::Interval))
+        {
+            return Err(outside(
+                "select",
+                "no native Databricks result for this projected value".to_owned(),
+            ));
+        }
+        (projected, output.columns)
+    };
     let order = field(select, "order_by");
     if log.divergence_mark() > 0 {
         let invalid = || {
@@ -208,16 +230,6 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
                 }
             }
         }
-    }
-    if !output.infinite.is_empty()
-        || columns
-            .iter()
-            .any(|(_, ty)| matches!(ty, DuckdbType::Time | DuckdbType::Interval))
-    {
-        return Err(outside(
-            "select",
-            "no native Databricks result for this projected value".to_owned(),
-        ));
     }
     sql.push_str("SELECT ");
     let on = list(select, "distinct_on");
@@ -991,6 +1003,7 @@ pub(super) fn fixture_rows(
                 | DuckdbType::Json
                 | DuckdbType::Uuid
                 | DuckdbType::Interval
+                | DuckdbType::Time
                 | DuckdbType::Date
                 | DuckdbType::Timestamp
                 | DuckdbType::TimestampTz

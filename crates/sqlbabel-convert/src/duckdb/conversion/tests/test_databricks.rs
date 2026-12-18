@@ -610,6 +610,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY(CAST('3' AS INT), CAST('7' AS INT)) AS ARRAY<INT>), (x, i) -> x - (i + 1L)) AS `r`",
         },
         ConvertTestCase {
+            description: "the final microsecond remains native time",
+            query: "SELECT TIME '23:59:59.999999' AS r",
+            expected_sql: "SELECT CAST('23:59:59.999999' AS TIME(6)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "project a typed null clock",
+            query: "SELECT NULL::TIME AS r",
+            expected_sql: "SELECT CAST(NULL AS TIME(6)) AS `r`",
+        },
+        ConvertTestCase {
             description: "a binary fraction projects as single precision",
             query: "WITH t AS (SELECT '0.125' AS x) SELECT CAST(x AS REAL) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT '0.125' AS `x`) SELECT CAST(`x` AS FLOAT) AS `r` FROM `t`",
@@ -1292,6 +1302,26 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "floating-point extrema can depend on the sign of a tied zero",
             query: "SELECT min(CAST(0 AS DOUBLE)) AS r",
             expected_reason: "unsupported arguments to MIN",
+        },
+        RefuseTestCase {
+            description: "midnight after the end of day is not midnight at its start",
+            query: "SELECT TIME '24:00:00' AS r",
+            expected_reason: "no native Databricks result",
+        },
+        RefuseTestCase {
+            description: "do not truncate a submicrosecond time",
+            query: "SELECT TIME '00:00:00.0000001' AS r",
+            expected_reason: "unsupported time literal",
+        },
+        RefuseTestCase {
+            description: "a zoned clock must keep its offset",
+            query: "SELECT TIMETZ '12:34:56+02' AS r",
+            expected_reason: "no Databricks conversion for this DuckDB time cast",
+        },
+        RefuseTestCase {
+            description: "a nanosecond clock cannot use the microsecond result type",
+            query: "SELECT CAST('12:34:56' AS TIME_NS) AS r",
+            expected_reason: "no Databricks conversion for this DuckDB custom cast",
         },
         RefuseTestCase {
             description: "a star must not expose an internal interval array",

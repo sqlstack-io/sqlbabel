@@ -68,6 +68,11 @@ duckdb = "DATE"
 reason = "Both represent a calendar day."
 
 [[comparator.type_equality]]
+snowflake = "TIME(6)"
+duckdb = "TIME"
+reason = "Both are a time of day to the microsecond."
+
+[[comparator.type_equality]]
 snowflake = "TIMESTAMP_NTZ"
 duckdb = "TIMESTAMP"
 reason = "Both are wall-clock timestamps without a zone."
