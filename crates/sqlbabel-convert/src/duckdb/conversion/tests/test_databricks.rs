@@ -636,6 +636,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT '10001' AS `x`) SELECT TRANSLATE(`x`, '01', '10') AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "bit strings count set digits and return BIGINT rather than TINYINT",
+            query: "WITH t AS (SELECT '01001' AS x) SELECT bit_count(CAST(x AS BIT)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '01001' AS `x`) SELECT CAST(LENGTH(REPLACE(`x`, '0', '')) AS BIGINT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a tuple search skips integer fields but counts their positions",
             query: "WITH t AS (SELECT 3 AS n, '3' AS s) SELECT struct_position(row(n,s,s), '3') AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('3' AS INT) AS `n`, '3' AS `s`) SELECT CASE WHEN `s` = '3' THEN 2 WHEN `s` = '3' THEN 3 END AS `r` FROM `t`",

@@ -184,6 +184,12 @@ pub(super) fn bit_projection(
             }
             let (s, width) = bits(first)?;
             match (text, name.as_str(), &args[1..]) {
+                (false, "bit_count", []) => {
+                    return Ok(Some((
+                        format!("CAST(LENGTH(REPLACE({s}, '0', '')) AS BIGINT)"),
+                        DuckdbType::BIGINT,
+                    )));
+                }
                 (false, "length" | "bit_length", []) => {
                     return Ok(Some((
                         format!("CAST(LENGTH({s}) AS BIGINT)"),
