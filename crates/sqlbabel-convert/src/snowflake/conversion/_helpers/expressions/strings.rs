@@ -48,9 +48,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::constants::{
     BASE64_BINARY, BASE64_DECODER, CASE_MAPPING, CONCAT, CONCAT_WS, EDIT_DISTANCE,
-    HEX_DECODE_MESSAGE, JARO_WINKLER, LITERAL_KIND, SHA2_DEFAULT_BITS, TEXT_AFFIX, TEXT_CHR,
-    TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_POSITION_LIMIT,
-    TEXT_REPEAT, TEXT_SHA2, TRIM, TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
+    HEX_DECODE_MESSAGE, JARO_WINKLER, LITERAL_KIND, NULL_KIND, SHA2_DEFAULT_BITS, TEXT_AFFIX,
+    TEXT_CHR, TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5,
+    TEXT_POSITION_LIMIT, TEXT_REPEAT, TEXT_SHA2, TRIM, TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
 };
 
 /// What TRIM removes without a character list: spaces only, as in Snowflake.
@@ -494,11 +494,18 @@ pub(crate) fn initcap(
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
     let (text, delimiters) = match arguments {
         [text] => (text, INITCAP_DEFAULT_DELIMITERS.to_owned()),
+        [text, delimiters] if node_kind(delimiters).is_some_and(|(kind, _)| kind == NULL_KIND) => {
+            let text = text_operand(text, construct, site)?;
+            return Ok(Emitted::new(
+                format!("({text} || CAST(NULL AS VARCHAR))"),
+                SnowflakeType::Varchar,
+            ));
+        }
         [text, delimiters] => match convert_expression(delimiters, site)?.literal {
             Some(Literal::Text(delimiters))
                 if delimiters
                     .chars()
-                    .all(|character| INITCAP_DEFAULT_DELIMITERS.contains(character)) =>
+                    .all(|character| " _-".contains(character)) =>
             {
                 (text, delimiters)
             }

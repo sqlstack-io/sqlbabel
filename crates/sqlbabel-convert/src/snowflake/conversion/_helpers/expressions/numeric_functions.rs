@@ -39,7 +39,7 @@ use crate::snowflake::conversion::constants::{
     POSITION_PRECISION, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING, SIGN_RULE,
     SQRT_NAME, VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
 };
-use sqlbabel_policy::policy::constants::{CBRT_ROUNDING, NUMERIC_RANGE};
+use sqlbabel_policy::policy::constants::CBRT_ROUNDING;
 
 fn vector_input(
     node: &Value,
@@ -233,10 +233,7 @@ pub(crate) fn logarithm(
     let sql = match name {
         LN_NAME => natural_logarithm(&operand.sql, site.context.log),
         SQRT_NAME => square_root(&operand.sql, site.context.log),
-        _ => {
-            diverge(site.context, NUMERIC_RANGE, construct)?;
-            exponential(&operand.sql, site.context.log)
-        }
+        _ => exponential(&operand.sql, site.context.log),
     };
     Ok(Emitted::new(sql, SnowflakeType::Float))
 }

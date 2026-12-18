@@ -921,6 +921,27 @@ pub(crate) fn to_double_call(
         let _rule = site.context.log.rule(FLOAT_TO_DOUBLE);
         return Ok(operand);
     }
+    if matches!(name, "TO_DOUBLE")
+        && operand.data_type == SnowflakeType::SemiStructured
+        && builtin(value, "PARSE_JSON", site).is_some()
+    {
+        let log = site.context.log;
+        let _rule = log.rule(VARIANT_CAST);
+        let input = operand.sql;
+        let cast = sqlbabel_blocks::semi_structured::main::json_scalar::json_scalar(
+            "j",
+            SnowflakeType::Float,
+            log,
+        )
+        .map_err(refuse)?;
+        return Ok(Emitted::new(
+            format!(
+                "list_transform([{input}], lambda j: CASE WHEN json_type(j) = 'BOOLEAN' \
+                     THEN CAST(CAST(j AS BOOLEAN) AS DOUBLE) ELSE {cast} END)[1]"
+            ),
+            SnowflakeType::Float,
+        ));
+    }
     if !matches!(
         operand.data_type,
         SnowflakeType::Varchar | SnowflakeType::Null

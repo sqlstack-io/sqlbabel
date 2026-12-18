@@ -28,7 +28,7 @@ use crate::snowflake::conversion::_helpers::expressions::objects::{
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
 use crate::snowflake::conversion::_helpers::expressions::variants::{
-    array_construct, counted_array,
+    array_construct, counted_array, reader_array,
 };
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
@@ -57,7 +57,7 @@ pub(crate) fn array_function(
         }
         ("ARRAY_FLATTEN", [array]) => {
             let _rule = log.rule(ARRAY_FLATTEN_RULE);
-            variant(array, construct, site)
+            reader_array(array, name, construct, site)
                 .map(|array| semi_structured(json_array_flatten(&array, log)))
         }
         ("TO_ARRAY", [value]) => to_array(value, construct, site),
@@ -86,8 +86,8 @@ pub(crate) fn array_function(
         ("ARRAY_MAX" | "ARRAY_MIN", [array]) => {
             let _rule = log.rule(ARRAY_EXTREME_RULE);
             diverge(site.context, ARRAY_SORT_ORDER, construct)
-                .and_then(|()| free_variant(array, construct, site))
-                .map(|(array, _)| {
+                .and_then(|()| reader_array(array, name, construct, site))
+                .map(|array| {
                     semi_structured(json_array_extreme(&array, name == ARRAY_MAX_NAME, log))
                 })
         }

@@ -25,15 +25,13 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {
         name: "text_similarity",
         title: "JAROWINKLER_SIMILARITY raises an error for some text",
-        differs: "Snowflake's JAROWINKLER_SIMILARITY ignores case and counts characters. How it \
-                  folds letters outside ASCII has not been checked against Snowflake.",
+        differs: "JAROWINKLER_SIMILARITY ignores case and compares characters rather than bytes.",
         details: Some(
             "The converted SQL also raises an error for a pair of texts holding more \
                        than 127 distinct characters, which it cannot encode.",
         ),
-        fine_when: "Text whose cased letters are all ASCII.",
-        wrong_when: "Text holding a cased letter outside ASCII, such as É: DuckDB raises an error \
-                     where Snowflake returns a value, never a different value.",
+        fine_when: "Cased letters are ASCII or one of ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß.",
+        wrong_when: "Other cased letters or more than 127 distinct folded characters raise an error.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
@@ -552,17 +550,13 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {
         name: "initcap_text",
         title: "INITCAP raises an error for text with unusual characters",
-        differs: "Snowflake's INITCAP capitalises after whitespace and many punctuation \
-                  characters. Only letters, digits, spaces, underscores, hyphens and apostrophes \
-                  have been checked against Snowflake.",
+        differs: "INITCAP recognises spaces, tabs, line feeds and a subset of punctuation as word boundaries.",
         details: Some(
             "A word starting with a character whose upper case is several characters \
                        raises an error too.",
         ),
-        fine_when: "Text holds only letters, digits, spaces, underscores, hyphens and \
-                    apostrophes.",
-        wrong_when: "Text with any other character: DuckDB raises an error where Snowflake \
-                     returns a value, never a different value.",
+        fine_when: "Words contain ordinary letters, digits and apostrophes, separated by spaces, underscores, hyphens, dots or at signs.",
+        wrong_when: "Unrecorded characters, title-case digraphs and Georgian letters raise an error.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

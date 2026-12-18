@@ -862,8 +862,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: VARIANT_CAST,
-        constructs: &["node:cast"],
-        conditions: "A directly boxed TIMESTAMP_NTZ reads back at precision 9 or 0 from the original value and renders to milliseconds in VARCHAR. A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
+        constructs: &["node:cast", "fn:TO_DOUBLE"],
+        conditions: "TO_DOUBLE of parsed JSON reads booleans as 1 or 0, otherwise as a FLOAT cast. A directly boxed TIMESTAMP_NTZ reads back at precision 9 or 0 from the original value and renders to milliseconds in VARCHAR. A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
         failures: VARIANT_CAST_FAILURES,
     },
     RuleSpec {
@@ -1105,7 +1105,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LOGARITHM,
         constructs: &["fn:LN", "fn:EXP", "fn:SQRT"],
-        conditions: "LN, EXP and SQRT of a NUMBER or FLOAT, as a FLOAT computed in double precision. LN of zero or a negative number fails with error 100043 and SQRT of a negative number with error 100044, as recorded; EXP beyond the double range raises numeric_range, as no recording shows what Snowflake returns.",
+        conditions: "LN, EXP and SQRT of a NUMBER or FLOAT, as a FLOAT computed in double precision. LN of zero or a negative number fails with error 100043 and SQRT of a negative number with error 100044, as recorded; EXP overflows to positive infinity and underflows to zero.",
         failures: LOGARITHM_FAILURES,
     },
     RuleSpec {
@@ -1475,7 +1475,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: JARO_WINKLER,
         constructs: &["fn:JAROWINKLER_SIMILARITY"],
-        conditions: "Two VARCHAR operands: the Jaro-Winkler similarity of their characters (code points) ignoring case, prefix scale 0.1 over at most 4 characters, times 100 rounded down, as NUMBER(4,0); 0 when either is empty and NULL when either is NULL, as recorded. A text holding any cased letter outside ASCII, or a pair of more than 127 distinct characters, raises text_similarity.",
+        conditions: "Two VARCHAR operands: the Jaro-Winkler similarity of their characters (code points) ignoring case, prefix scale 0.1 over at most 4 characters, times 100 rounded down, as NUMBER(4,0); 0 when either is empty and NULL when either is NULL, as recorded. A text holding cased letters outside ASCII and the recorded Latin letters ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß, or a pair of more than 127 distinct folded characters, raises text_similarity.",
         failures: &[],
     },
     RuleSpec {
@@ -1687,7 +1687,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEXT_INITCAP,
         constructs: &["fn:INITCAP"],
-        conditions: "A VARCHAR operand; each character first or after a space, '_' or '-', or after the literal delimiters given from those, is upper-cased and every other one lower-cased with full case mapping. Text with any character other than a letter, digit, space, '_', '-' or apostrophe, or a word starting with a character whose upper case is several characters, raises initcap_text.",
+        conditions: "INITCAP of VARCHAR capitalises after recorded whitespace and punctuation. Literal delimiters from space, underscore and hyphen replace the defaults; NULL delimiters yield NULL. Unrecorded characters, title-case digraphs, Georgian letters and initials with multi-character uppercase mappings raise initcap_text.",
         failures: &[],
     },
     RuleSpec {
