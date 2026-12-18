@@ -116,16 +116,6 @@ syntax_case = "dd.dml.copy.from-database-to-schema.kebeda368caec"
 hash = "ebeda368caecfc93bf6edd4eb6517828200c2e6d2bba5688d28f598010ad784f"
 reason = "dd.dml.copy.from-database-to-schema: SBL0002 node:copy: COPY requires a source file or catalog operation"
 
-[limits."dd.dml.copy.from.o001"]
-syntax_case = "dd.dml.copy.from.k8d6d4b50eab3"
-hash = "8d6d4b50eab35e07a8ff2c343116930082ec614d0df63186d0b39448f532e62a"
-reason = "dd.dml.copy.from: SBL0002 node:copy: COPY requires a source file or catalog operation"
-
-[limits."dd.dml.copy.legacy-options.o001"]
-syntax_case = "dd.dml.copy.legacy-options.k18d07df7e64e"
-hash = "18d07df7e64e19fec7727969812249b8fe25c41bf9d1f4a2687419aa2d0c87fc"
-reason = "dd.dml.copy.legacy-options: SBL0002 node:copy: COPY requires a source file or catalog operation"
-
 [limits."dd.dml.copy.to.o001"]
 syntax_case = "dd.dml.copy.to.kb19067bfb6e1"
 hash = "b19067bfb6e1fb3987f5c01370f1041b757a1111ba38b1ad60d5334328480064"
