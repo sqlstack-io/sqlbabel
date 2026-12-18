@@ -338,6 +338,8 @@ pub const MICROS_PER_MILLISECOND: i64 = 1_000;
 pub const NANOSECOND_DIGITS: usize = 9;
 /// Microseconds in a day.
 pub const MICROS_PER_DAY: i64 = 86_400_000_000;
+/// The statement API saturates Databricks day-time intervals outside signed nanoseconds.
+pub const MAX_INTERVAL_MICROS: i64 = i64::MAX / 1_000;
 /// The days DuckDB counts in a month where it carries days into months.
 pub const DAYS_PER_MONTH: i64 = 30;
 /// The divergence of BigQuery raising beyond INT64 where a HUGEINT or UBIGINT holds the value.

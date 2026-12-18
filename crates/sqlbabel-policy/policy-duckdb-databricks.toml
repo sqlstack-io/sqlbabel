@@ -138,7 +138,7 @@ failure = "value"
 reason = "A direct nanosecond time or timestamp loses the digits after the sixth decimal place."
 
 [divergences.interval_result]
-constructs = ["node:interval", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds"]
+constructs = ["node:interval", "node:sub", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds"]
 replay = "warn"
 default = "refuse"
 failure = "value"

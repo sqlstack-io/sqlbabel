@@ -107,6 +107,18 @@ fn given_direct_results_when_projected_then_require_the_named_opt_in() {
             expected_divergences: &["clock_precision"],
         },
         ReliedTestCase {
+            description: "timestamp subtraction returns a signed day-time interval",
+            query: "WITH t AS (SELECT CAST('2000-01-01 00:00:00' AS TIMESTAMP) AS a, CAST('2000-01-02 04:00:00' AS TIMESTAMP) AS b) SELECT a - b AS r FROM t",
+            expected_sql: "(`a` - `b`)",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
+            description: "a parenthesized day column shares the calendar range checks",
+            query: "WITH t AS (SELECT 3 AS x) SELECT INTERVAL (x) DAY AS r FROM t",
+            expected_sql: "MAKE_DT_INTERVAL(CAST(`x` * 1L AS INT))",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
             description: "months retain their calendar unit",
             query: "WITH t AS (SELECT -3 AS x) SELECT to_quarters(x) AS r FROM t",
             expected_sql: "MAKE_YM_INTERVAL(0, CAST(`x` * 3L AS INT))",

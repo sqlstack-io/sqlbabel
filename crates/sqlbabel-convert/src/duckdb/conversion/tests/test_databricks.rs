@@ -1715,6 +1715,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "one in-range integer and unit",
         },
         RefuseTestCase {
+            description: "calendar days must fit the same signed nanosecond range as durations",
+            query: "WITH t AS (SELECT 106752 AS x) SELECT to_days(x) AS r FROM t",
+            expected_reason: "single interval family in range",
+        },
+        RefuseTestCase {
+            description: "a duration beyond signed nanoseconds would silently saturate",
+            query: "WITH t AS (SELECT CAST('0001-01-01 00:00:00+00' AS TIMESTAMPTZ) AS a, CAST('2016-07-01 00:00:00+00' AS TIMESTAMPTZ) AS b) SELECT a - b AS r FROM t",
+            expected_reason: "no exact Databricks arithmetic for TimestampTz and TimestampTz",
+        },
+        RefuseTestCase {
             description: "a mixed interval cannot collapse a calendar month into thirty days",
             query: "SELECT INTERVAL '1 month -30 days 01:00:00' AS span",
             expected_reason: "no native Databricks result",
