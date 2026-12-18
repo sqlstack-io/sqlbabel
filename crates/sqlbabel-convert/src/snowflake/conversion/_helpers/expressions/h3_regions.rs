@@ -67,7 +67,7 @@ pub(super) fn compact(name: &str, args: &[Value], site: Site<'_>) -> Result<Emit
     let Some([json]) = builtin(cast.get("this").ok_or_else(refuse)?, "PARSE_JSON", site) else {
         return Err(refuse());
     };
-    let value = convert_expression(json, site)?;
+    let value = convert_expression(json, site.order_free(false))?;
     if value.data_type != SnowflakeType::Varchar {
         return Err(refuse());
     }
@@ -83,8 +83,16 @@ pub(super) fn compact(name: &str, args: &[Value], site: Site<'_>) -> Result<Emit
             "WHEN {level}>15 OR {level}<list_max(rs) THEN {mixed} WHEN {level}-list_min(rs)>2 THEN {guard} ELSE h3_uncompact_cells(xs,{level})"
         )
     } else {
+        let native = if site.placement.order_free {
+            "h3_compact_cells(xs)".to_owned()
+        } else {
+            let order = raised("H3 cell order requires a size or membership reader");
+            format!(
+                "list_transform([h3_compact_cells(xs)],lambda cells: IF(len(cells)>1,{order},cells))[1]"
+            )
+        };
         format!(
-            "WHEN len(xs)=2 THEN xs WHEN list_min(rs)<>list_max(rs) OR len(xs)<>list_unique(xs) THEN {guard} ELSE h3_compact_cells(xs)"
+            "WHEN len(xs)=2 THEN xs WHEN list_min(rs)<>list_max(rs) OR len(xs)<>list_unique(xs) THEN {guard} ELSE {native}"
         )
     };
     Ok(Emitted::new(

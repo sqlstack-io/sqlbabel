@@ -231,6 +231,9 @@ pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<
     }
     let _rule = site.context.log.rule(H3_INDEX);
     let ordered = cell_set(name) && !site.placement.order_free;
+    if name.starts_with("H3_COMPACT_") {
+        return super::h3_regions::compact(name, args, site).map(Some);
+    }
     let site = site.order_free(false);
     let mut result = match name {
         "H3_LATLNG_TO_CELL"
@@ -249,14 +252,9 @@ pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<
         _ => return Ok(None),
     };
     if ordered {
-        let limit = if name.starts_with("H3_COMPACT_") {
-            2
-        } else {
-            1
-        };
         let guard = raised("H3 cell order requires a size or membership reader");
         result.sql = format!(
-            "list_transform([{}],lambda cells: IF(json_array_length(cells)>{limit},{guard},cells))[1]",
+            "list_transform([{}],lambda cells: IF(json_array_length(cells)>1,{guard},cells))[1]",
             result.sql
         );
     }
