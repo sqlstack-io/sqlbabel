@@ -3,12 +3,17 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::blocks::main::string_literal::string_literal;
+use crate::semi_structured::_helpers::paths::computed_path;
 use crate::semi_structured::constants::JSON_PATH;
-use crate::semi_structured::models::PathStep;
+use crate::semi_structured::models::{JsonPath, PathStep};
 
 /// `json_extract` along `steps`; keys holding `"` or `\` have no DuckDB path spelling.
-pub fn json_path(sql: &str, steps: &[PathStep], log: &ProvenanceLog) -> Result<String, String> {
+pub fn json_path(sql: &str, steps: JsonPath<'_>, log: &ProvenanceLog) -> Result<String, String> {
     log.building_block(JSON_PATH);
+    let steps = match steps {
+        JsonPath::Steps(steps) => steps,
+        JsonPath::Computed(path) => return Ok(computed_path(sql, path)),
+    };
     let mut path = String::from("$");
     for step in steps {
         match step {

@@ -265,6 +265,7 @@ pub(super) fn decode(
                 "HEX" => None,
                 "BASE64" => Some(STANDARD.to_owned()),
                 "UTF-8" => return Ok(format!("hex({text})")),
+                "OCTAL" if trying => return Ok("NULL::VARCHAR".to_owned()),
                 _ => return Err(invalid()),
             }
         }

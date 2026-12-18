@@ -24,6 +24,13 @@ const PLAIN_STRING: &str = r#""(?:[^"\\\x00-\x1f]|\\["/bfnrt]|\\u(?:[0-9a-cA-Cef
 /// An integer of up to 18 digits but -0, or a decimal of up to 9 + 5 digits not all zero after the point.
 const PLAIN_NUMBER: &str = r"-?[1-9][0-9]{0,17}|0|-?(?:0|[1-9][0-9]{0,8})\.(?:[0-9]{0,4}[1-9]|[0-9]{0,3}[1-9]0|[0-9]{0,2}[1-9]00|[0-9]?[1-9]000|[1-9]0000)";
 
+/// Identify a FLOAT token before JSON storage loses the exponent spelling.
+pub(crate) fn exponent_body() -> String {
+    format!(
+        "regexp_full_match({TEXT_PARAMETER}, '{JSON_EXPONENT_NUMBER_PATTERN}') AND abs(try_cast({TEXT_PARAMETER} AS DOUBLE)) BETWEEN {DOUBLE_LEAST_NORMAL} AND 1.7976931348623157e308"
+    )
+}
+
 /// `json_read_v1`'s body.
 pub(crate) fn read_body() -> String {
     full_read(BracketCount::FirstBracket, JsonReader::Snowflake)

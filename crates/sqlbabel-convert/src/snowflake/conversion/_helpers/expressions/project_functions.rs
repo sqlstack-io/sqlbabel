@@ -49,6 +49,26 @@ pub(crate) fn qualified_call(payload: &Value, site: Site<'_>) -> Result<Emitted,
     let construct = function_construct(&written);
     require_understood(call, &["this", "method", "args"], &construct)?;
     if key.is_err()
+        && matches!(
+            written.as_str(),
+            "SNOWFLAKE.NOTIFICATION.SANITIZE_WEBHOOK_CONTENT"
+        )
+        && let [argument] = list(call, "args")
+    {
+        let _rule = context
+            .log
+            .rule(crate::snowflake::conversion::constants::NOTIFICATION);
+        let text = super::strings::text_operand(argument, &construct, site)?;
+        let unknown =
+            sqlbabel_blocks::raises::main::raised::raised("Unsupported webhook placeholder");
+        return Ok(Emitted::new(
+            format!(
+                "list_transform([replace({text}, 'SNOWFLAKE_WEBHOOK_SECRET', 'REDACTED')], lambda s: CASE WHEN contains(upper(s), 'SNOWFLAKE_WEBHOOK_') THEN CAST({unknown} AS VARCHAR) ELSE s END)[1]"
+            ),
+            SnowflakeType::Varchar,
+        ));
+    }
+    if key.is_err()
         && written.starts_with("SNOWFLAKE.CORE.")
         && let [argument] = list(call, "args")
         && let Some(subquery) = argument.get("subquery")
@@ -61,6 +81,45 @@ pub(crate) fn qualified_call(payload: &Value, site: Site<'_>) -> Result<Emitted,
     })?;
     let spec = &context.schema.functions[&key];
     project_call((&key, spec), list(call, "args"), &construct, site)
+}
+
+/// Only JSON and NULL readers may consume message envelopes, not their unverified byte spelling.
+pub(super) fn message_object(
+    node: &Value,
+    null_test: bool,
+    site: Site<'_>,
+) -> Result<Option<String>, Refusal> {
+    let Some(call) = node.get(METHOD_CALL_KIND).and_then(Value::as_object) else {
+        return Ok(None);
+    };
+    let context = site.context;
+    let Some((name, Err(_))) = qualified_call_key(
+        call,
+        (context.schema, context.options.current_database.as_ref()),
+    ) else {
+        return Ok(None);
+    };
+    let mime = match name.as_str() {
+        "SNOWFLAKE.NOTIFICATION.TEXT_PLAIN" => "text/plain",
+        "SNOWFLAKE.NOTIFICATION.TEXT_HTML" => "text/html",
+        _ => return Ok(None),
+    };
+    let [arg] = list(call, "args") else {
+        return Ok(None);
+    };
+    let construct = function_construct(&name);
+    require_understood(call, &["this", "method", "args"], &construct)?;
+    let _rule = context
+        .log
+        .rule(crate::snowflake::conversion::constants::NOTIFICATION);
+    let message = convert_expression(arg, site)?;
+    if message.data_type != SnowflakeType::Varchar || (!null_test && message.literal.is_none()) {
+        return Err(outside_conditions(
+            construct,
+            "expected a non-null message literal under PARSE_JSON".to_owned(),
+        ));
+    }
+    Ok(Some(format!("json_object('{mime}', {})", message.sql)))
 }
 
 /// A scalar project function call: arguments coerced to the parameters, the result to its type.

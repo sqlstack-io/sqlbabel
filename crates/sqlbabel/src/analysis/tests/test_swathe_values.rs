@@ -5,6 +5,96 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "the southern centroid follows the curved edges even when the ring is reversed",
+            sql: "SELECT ST_Y(ST_CENTROID(TO_GEOGRAPHY('POLYGON((-2 -10,8 -10,8 -20,-2 -20,-2 -10))'))) < -15 AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "geohash containment guards a point on the western edge",
+            sql: "SELECT ST_CONTAINS(ST_GEOGFROMGEOHASH('s'), ST_MAKEPOINT(0,1)) AS v",
+            expected_outcome: Err("Geohash point near a cell edge or pole"),
+        },
+        FirstValueTestCase {
+            description: "two changed diamond tips need more than the axial distance rule",
+            sql: "SELECT ST_HAUSDORFFDISTANCE(TO_GEOGRAPHY('POLYGON((-2 0,0 1,1 0,0 -1,-2 0))'), TO_GEOGRAPHY('POLYGON((-1 0,0 2,1 0,0 -1,-1 0))')) AS v",
+            expected_outcome: Err("Expected two points or axial diamonds"),
+        },
+        FirstValueTestCase {
+            description: "an explicit INITCAP delimiter replaces the default punctuation",
+            sql: "SELECT INITCAP('ONE.two-THREE', '-') AS v",
+            expected_outcome: Ok("One.two-Three"),
+        },
+        FirstValueTestCase {
+            description: "a missing key does not shift the next array value",
+            sql: "SELECT GET(ARRAYS_TO_OBJECT(ARRAY_CONSTRUCT('a', NULL::VARCHAR, 'c'), ARRAY_CONSTRUCT(7, 11, 13)), 'c')::VARCHAR AS v",
+            expected_outcome: Ok("13"),
+        },
+        FirstValueTestCase {
+            description: "unrecorded webhook placeholders do not pass through as message text",
+            sql: "SELECT SNOWFLAKE.NOTIFICATION.SANITIZE_WEBHOOK_CONTENT('SNOWFLAKE_WEBHOOK_OTHER') AS v",
+            expected_outcome: Err("Unsupported webhook placeholder"),
+        },
+        FirstValueTestCase {
+            description: "a constant CASE alternative preserves whole values beyond DOUBLE precision",
+            sql: "SELECT CASE WHEN FALSE THEN 1::NUMBER(38,0) ELSE '-9007199254740993' END AS n",
+            expected_outcome: Ok("-9007199254740993"),
+        },
+        FirstValueTestCase {
+            description: "a whole dividend does not round a fractional divisor",
+            sql: "SELECT x % y AS r FROM (SELECT -7::NUMBER(38,0) AS x, 2.5::FLOAT AS y) AS t",
+            expected_outcome: Ok("-2.0"),
+        },
+        FirstValueTestCase {
+            description: "IS_DECIMAL accepts a whole scaled number after JSON drops its zeros",
+            sql: "SELECT IS_DECIMAL(OBJECT_CONSTRUCT('k', 1.00::NUMBER(5,2)):k) AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "IS_INTEGER still requires the original kind",
+            sql: "SELECT IS_INTEGER(OBJECT_CONSTRUCT('k', 1.00::NUMBER(5,2)):k) AS v",
+            expected_outcome: Err("whole NUMBER with a scale"),
+        },
+        FirstValueTestCase {
+            description: "a fractional scale rounds to whole places without dropping the final zero",
+            sql: "SELECT CEIL(1.231, 1.5) AS n",
+            expected_outcome: Ok("1.240"),
+        },
+        FirstValueTestCase {
+            description: "DATE subtraction counts leap day and preserves direction",
+            sql: "SELECT '2024-02-28'::DATE - '2024-03-01'::DATE AS days",
+            expected_outcome: Ok("-2"),
+        },
+        FirstValueTestCase {
+            description: "a clock has no day to truncate",
+            sql: "SELECT DATE_TRUNC(day, '02:03:04'::TIME) AS t",
+            expected_outcome: Err("DAY is not a valid date/time component"),
+        },
+        FirstValueTestCase {
+            description: "a running COUNT_IF includes later peers at the first key",
+            sql: "SELECT COUNT_IF(b) OVER (ORDER BY k RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS n FROM (SELECT 1 AS k, TRUE AS b UNION ALL SELECT 1, TRUE UNION ALL SELECT 2, TRUE) AS t ORDER BY k",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "GETDATE rejects precision even when only testing for NULL",
+            sql: "SELECT GETDATE(3) IS NULL AS n",
+            expected_outcome: Err("Too many arguments for statement clock"),
+        },
+        FirstValueTestCase {
+            description: "a single reader sees the original bytes through the projection",
+            sql: "WITH t AS (SELECT TO_VARIANT('00ff'::BINARY) AS v) SELECT TO_VARCHAR(v) AS r FROM t",
+            expected_outcome: Ok("00FF"),
+        },
+        FirstValueTestCase {
+            description: "mixed variant kinds cannot share a projected scalar type",
+            sql: "WITH t AS (SELECT TO_VARIANT('41'::BINARY) AS v UNION ALL SELECT TO_VARIANT('12:00:00'::TIME) AS v) SELECT TYPEOF(v) AS r FROM t",
+            expected_outcome: Err("a BINARY value in a VARIANT"),
+        },
+        FirstValueTestCase {
+            description: "ordering by the wrapped value requires the original variant",
+            sql: "WITH t AS (SELECT TO_VARIANT('41'::BINARY) AS v) SELECT TYPEOF(v) AS r FROM t ORDER BY v",
+            expected_outcome: Err("a BINARY value in a VARIANT"),
+        },
+        FirstValueTestCase {
             description: "NULL flags take precedence over a start beyond the text",
             sql: "SELECT REGEXP_SUBSTR_ALL('x','x',5,1,f) IS NULL AS v FROM (SELECT NULL::VARCHAR AS f) t",
             expected_outcome: Ok("true"),
@@ -195,6 +285,12 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("0.30000000000000004"),
         },
         FirstValueTestCase {
+            description: "all first pairs of three equal fractions give the same binary sum",
+            sql: "SELECT SUM(x) AS s FROM (SELECT 0.1::FLOAT AS x UNION ALL SELECT 0.1::FLOAT \
+                  UNION ALL SELECT 0.1::FLOAT) AS t",
+            expected_outcome: Ok("0.30000000000000004"),
+        },
+        FirstValueTestCase {
             description: "SUM of three FLOAT fractions depends on order, so it raises",
             sql: "SELECT SUM(x) AS s FROM (SELECT 0.1::FLOAT AS x UNION ALL SELECT 0.2::FLOAT \
                   UNION ALL SELECT 0.3::FLOAT) AS t",
@@ -253,6 +349,56 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             description: "REGEXP_LIKE with a pattern column outside the recorded syntax raises",
             sql: "SELECT REGEXP_LIKE(s, p) AS m FROM (SELECT 'aa' AS s, 'a{2}' AS p) AS t",
             expected_outcome: Err("regexp_pattern_syntax"),
+        },
+        FirstValueTestCase {
+            description: "a trailing word boundary is read from the pattern column",
+            sql: r"SELECT REGEXP_LIKE(s, p) AS m FROM (SELECT 'a9' AS s, 'a9\\b' AS p) AS t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a repeated letter counts the empty matches beside the run",
+            sql: "SELECT REGEXP_COUNT('baa', 'a*') AS n",
+            expected_outcome: Ok("3"),
+        },
+        FirstValueTestCase {
+            description: "an end anchor has no position in empty text",
+            sql: "SELECT REGEXP_INSTR('', '$') AS n",
+            expected_outcome: Ok("0"),
+        },
+        FirstValueTestCase {
+            description: "a nonzero start preserves the prefix before the selected match",
+            sql: "SELECT REGEXP_REPLACE('aabac', 'a', '-', 2, 2) AS r",
+            expected_outcome: Ok("aab-c"),
+        },
+        FirstValueTestCase {
+            description: "geohash interleaves longitude first at a non-default precision",
+            sql: "SELECT ST_GEOHASH(TO_GEOGRAPHY('POINT(-5.6 42.6)'), 5) AS r",
+            expected_outcome: Ok("ezs42"),
+        },
+        FirstValueTestCase {
+            description: "a FLOAT remainder keeps the sign of the dividend",
+            sql: "SELECT MOD(x, y) AS r FROM (SELECT -5.5::FLOAT AS x, 2::FLOAT AS y) AS t",
+            expected_outcome: Ok("-1.5"),
+        },
+        FirstValueTestCase {
+            description: "multiple COUNT arguments retain duplicates but skip incomplete rows",
+            sql: "SELECT COUNT(x, y) AS n FROM (SELECT 1 AS x, 'a' AS y UNION ALL SELECT 1, 'a' UNION ALL SELECT 2, NULL) AS t",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "a short UUID is not padded by the text reader",
+            sql: "SELECT TO_UUID('01234567-89AB-CDEF-0123-456789ABCDE')::VARCHAR AS u",
+            expected_outcome: Ok("01234567-89ab-cdef-0123-456789abcde"),
+        },
+        FirstValueTestCase {
+            description: "the same short group makes TRY_TO_UUID null",
+            sql: "SELECT TRY_TO_UUID('01234567-89AB-CDEF-0123-456789ABCDE') IS NULL AS n",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "MAX_BY refuses ties across the requested cutoff",
+            sql: "SELECT MAX_BY(x, k, 1) AS r FROM (SELECT 'a' AS x, 1 AS k UNION ALL SELECT 'b', 1) AS t",
+            expected_outcome: Err("extreme_key_ties"),
         },
         FirstValueTestCase {
             description: "MAX_BY skips NULL keys and keeps the top row's value",

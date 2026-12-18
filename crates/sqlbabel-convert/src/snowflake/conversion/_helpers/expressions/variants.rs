@@ -1,13 +1,14 @@
 //! OBJECT_PICK, OBJECT_KEYS, ARRAY_ functions, SPLIT, TO_VARIANT and IS_OBJECT-style checks.
 
 use serde_json::Value;
+use sqlbabel_blocks::arrays::main::array_for_reader::array_for_reader;
 use sqlbabel_blocks::arrays::main::json_array_written::json_array_written;
 use sqlbabel_blocks::blocks::constants::NUMBER_RANGE_MESSAGE;
 use sqlbabel_blocks::blocks::main::cast::cast;
+use sqlbabel_blocks::macros::constants::JSON_EXPONENT_V1;
+use sqlbabel_blocks::macros::main::helper_call::helper_call;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::semi_structured::constants::{
-    DOUBLE_LEAST_NORMAL, JSON_EXPONENT_NUMBER_PATTERN, JSON_FIDELITY, VARIANT_TYPED_VALUES,
-};
+use sqlbabel_blocks::semi_structured::constants::{JSON_FIDELITY, VARIANT_TYPED_VALUES};
 use sqlbabel_blocks::semi_structured::main::json_array_to_string::json_array_to_string;
 use sqlbabel_blocks::semi_structured::models::PickedKeys;
 use sqlbabel_blocks::text::main::json_parse_url::json_parse_url;
@@ -48,7 +49,9 @@ use crate::snowflake::conversion::_helpers::expressions::strings::text_operand;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, VariantRoot};
+use crate::snowflake::conversion::_helpers::support::scope::{
+    Context, Emitted, Literal, VariantRoot,
+};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_STRING, Payload, function_construct, is_distinct, list, node_kind, require_understood,
@@ -63,10 +66,11 @@ use crate::snowflake::conversion::constants::{
     ARRAY_CONSTRUCT_COMPACT_RULE, ARRAY_CONSTRUCT_NAME, ARRAY_CONSTRUCT_RULE, ARRAY_CONTAINS_RULE,
     ARRAY_EXCEPT_RULE, ARRAY_POSITION_RULE, ARRAY_POSITION_TYPE, ARRAY_SIZE_RULE,
     ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, DATE_NAME, FUNCTION_KIND,
-    OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_KEYS_RULE, OBJECT_PICK_RULE, PARSE_URL_RULE,
-    PICKED_ARRAY_FUNCTIONS, SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS,
-    VARCHAR_NAME, VARIANT_INSPECT, VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_PATH,
-    VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME, VARIANT_TYPED_CHECK,
+    NULL_KIND, OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_KEYS_RULE, OBJECT_PICK_RULE,
+    PARSE_IP_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS, SORTED_ARRAY_FUNCTION, SPLIT_RULE,
+    STATEMENT_CLOCKS, TO_VARIANT_RULE, TYPED_CHECKS, VARCHAR_NAME, VARIANT_INSPECT,
+    VARIANT_KIND_RULE, VARIANT_KINDS, VARIANT_PATH, VARIANT_TO_VARCHAR, VARIANT_TYPE_NAME,
+    VARIANT_TYPED_CHECK,
 };
 
 /// A singleton object read back with the same plain key also returns SQL NULL when the key was omitted.
@@ -160,7 +164,8 @@ pub(crate) fn direct_kind(
             return Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)));
         }
         "TYPEOF" => VARIANT_TYPE_NAME,
-        "AS_DATE" | "AS_BINARY" | "AS_TIME" | "AS_TIMESTAMP_NTZ" => AS_VARIANT_RULE,
+        "AS_DATE" | "AS_BINARY" | "AS_TIME" | "AS_TIMESTAMP_NTZ" | "AS_TIMESTAMP_LTZ"
+        | "AS_TIMESTAMP_TZ" => AS_VARIANT_RULE,
         _ if TYPED_CHECKS.contains(&name) => VARIANT_TYPED_CHECK,
         "IS_CHAR" | "IS_VARCHAR" | "IS_DOUBLE" | "IS_REAL" | "IS_DECIMAL" | "IS_INTEGER"
         | "IS_BOOLEAN" | "IS_OBJECT" | "IS_ARRAY" => VARIANT_KIND_RULE,
@@ -171,10 +176,37 @@ pub(crate) fn direct_kind(
         "AS_BINARY" => Some(SnowflakeType::Binary),
         "AS_TIME" => Some(SnowflakeType::Time { precision: 9 }),
         "AS_TIMESTAMP_NTZ" => Some(SnowflakeType::TimestampNtz { precision: 9 }),
+        "AS_TIMESTAMP_LTZ" => Some(SnowflakeType::TimestampLtz { precision: 9 }),
+        "AS_TIMESTAMP_TZ" => Some(SnowflakeType::TimestampTz { precision: 9 }),
         _ => None,
     };
     let log = site.context.log;
     let construct = function_construct(name);
+    if (TYPED_CHECKS.contains(&name)
+        || VARIANT_KINDS.iter().any(|(check, _)| *check == name)
+        || matches!(name, "IS_INTEGER" | "IS_DECIMAL"))
+        && let Some([text]) = builtin(value, "PARSE_JSON", site)
+        && text.get("column").is_some()
+        && let raw = convert_expression(text, site)?
+        && raw.data_type == SnowflakeType::Varchar
+    {
+        let arguments = std::slice::from_ref(value);
+        let mut test = match name {
+            "IS_INTEGER" | "IS_DECIMAL" => {
+                super::semi_structured::variant_inspect(name, arguments, &construct, site)?
+            }
+            _ if TYPED_CHECKS.contains(&name) => {
+                return parsed_scalar(name, arguments, &construct, site).map(Some);
+            }
+            _ => variant_function(name, arguments, &construct, site)?,
+        };
+        test.sql = format!("if({}, false, {})", exponent_number(&raw.sql), test.sql);
+        return Ok(Some(test));
+    }
+    let mismatch = |sql, data_type| Emitted {
+        utc_offset: matches!(data_type, SnowflakeType::TimestampTz { .. }),
+        ..Emitted::new(sql, data_type)
+    };
     if let Some(data_type) = target
         && builtin(value, "PARSE_JSON", site).is_some()
     {
@@ -187,16 +219,25 @@ pub(crate) fn direct_kind(
             log,
         )
         .map_err(|reason| refused(&construct, &reason))?;
-        return Ok(Some(Emitted::new(sql, data_type)));
+        return Ok(Some(mismatch(sql, data_type)));
     }
     let Some(column) = wrapped_column(value, site) else {
         return Ok(None);
     };
+    let clock = column.get("function").is_some_and(|call| {
+        let name = call_name(call);
+        STATEMENT_CLOCKS
+            .iter()
+            .any(|id| id.strip_prefix("fn:") == Some(name.as_str()))
+            && !site.context.schema.functions.contains_key(&name)
+            && !site.context.options.overrides.contains_key(&name)
+    });
     if column.get("column").is_none()
         && !(rule == VARIANT_TYPE_NAME
-            && ["ST_ASBINARY", "ST_ASWKB", "ST_ASEWKB"]
-                .iter()
-                .any(|reader| builtin(column, reader, site).is_some()))
+            && (clock
+                || ["ST_ASBINARY", "ST_ASWKB", "ST_ASEWKB"]
+                    .iter()
+                    .any(|reader| builtin(column, reader, site).is_some())))
     {
         return Ok(None);
     }
@@ -233,7 +274,7 @@ pub(crate) fn direct_kind(
             return Ok(Some(operand));
         }
         let sql = cast("NULL", data_type, log).map_err(|reason| refused(&construct, &reason))?;
-        return Ok(Some(Emitted::new(sql, data_type)));
+        return Ok(Some(mismatch(sql, data_type)));
     }
     let (result, data_type) = if rule == VARIANT_TYPE_NAME {
         (format!("'{kind}'"), SnowflakeType::Varchar)
@@ -453,9 +494,7 @@ fn as_variant(
     {
         let raw = source.sql;
         let direct = if data_type == SnowflakeType::Float {
-            format!(
-                "WHEN regexp_full_match({raw}, '{JSON_EXPONENT_NUMBER_PATTERN}') AND abs(try_cast({raw} AS DOUBLE)) BETWEEN {DOUBLE_LEAST_NORMAL} AND 1.7976931348623157e308 THEN CAST({raw} AS DOUBLE)"
-            )
+            format!("WHEN {} THEN CAST({raw} AS DOUBLE)", exponent_number(&raw))
         } else {
             format!(
                 "WHEN regexp_full_match({raw}, '-?(0|[1-9][0-9]{{0,36}})[.]0+') AND len(replace({raw}, '-', '')) <= 39 THEN CAST({raw} AS DECIMAL(38,0))"
@@ -467,6 +506,11 @@ fn as_variant(
         ));
     }
     Ok(Emitted::new(checked, data_type))
+}
+
+/// Snowflake stores a normal exponent number as DOUBLE, never as a fixed decimal.
+fn exponent_number(raw: &str) -> String {
+    helper_call(JSON_EXPONENT_V1, &[raw])
 }
 
 /// Inspect the token before JSON storage loses the distinction between fixed and exponent numbers.
@@ -492,9 +536,7 @@ fn parsed_scalar(
     }
     let raw = source.sql;
     let json = variant(value, construct, site)?;
-    let exponent = format!(
-        "regexp_full_match({raw}, '{JSON_EXPONENT_NUMBER_PATTERN}') AND abs(try_cast({raw} AS DOUBLE)) BETWEEN {DOUBLE_LEAST_NORMAL} AND 1.7976931348623157e308"
-    );
+    let exponent = exponent_number(&raw);
     let (rule, data_type, body) = match (name, rest) {
         ("IS_CHAR" | "IS_VARCHAR", []) => (
             VARIANT_KIND_RULE,
@@ -508,7 +550,7 @@ fn parsed_scalar(
                 "WHEN {exponent} THEN true ELSE json_type({json}) IN ('BIGINT','UBIGINT','DOUBLE')"
             ),
         ),
-        ("IS_DATE_VALUE", []) => (
+        (_, []) if TYPED_CHECKS.contains(&name) => (
             VARIANT_TYPED_CHECK,
             SnowflakeType::Boolean,
             format!("WHEN {exponent} THEN false WHEN {json} IS NOT NULL THEN false"),
@@ -583,6 +625,34 @@ fn held_number(value: &Value, construct: &Construct, site: Site<'_>) -> Result<E
     ))
 }
 
+fn parse_ip(
+    (text, kind, mode): (&Value, &Value, &[Value]),
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(PARSE_IP_RULE);
+    let Some(Literal::Text(kind)) = convert_expression(kind, site)?.literal else {
+        return Err(refused(construct, "PARSE_IP needs a literal mode"));
+    };
+    let kind = kind.to_ascii_lowercase();
+    if !matches!(kind.as_str(), "inet" | "cidr") {
+        return Err(refused(construct, "PARSE_IP requires INET or CIDR"));
+    }
+    let text = text_key(text, construct, site)?;
+    let permissive = match mode {
+        [] => false,
+        [flag] if node_kind(flag).is_some_and(|(kind, _)| kind == NULL_KIND) => {
+            return Ok(semi_structured("CAST(NULL AS JSON)".to_owned()));
+        }
+        [flag] if number_literal_text(flag).as_deref() == Some("1") => true,
+        _ => return Err(refused(construct, "unsupported PARSE_IP mode")),
+    };
+    diverge(site.context, JSON_FIDELITY, construct)?;
+    Ok(semi_structured(super::ip_addresses::parse_ip(
+        &text, &kind, permissive,
+    )))
+}
+
 /// One of the semi-structured functions this module converts, by its upper-case name.
 pub(crate) fn variant_function(
     name: &str,
@@ -650,7 +720,7 @@ pub(crate) fn variant_function(
         }
         ("ARRAY_COMPACT", [array]) => {
             let _rule = log.rule(ARRAY_COMPACT_RULE);
-            let array = variant(array, construct, site)?;
+            let array = reader_array(array, "ARRAY_COMPACT", construct, site)?;
             Ok(semi_structured(json_array_compact(&array, log)))
         }
         ("ARRAY_SIZE", [array])
@@ -707,17 +777,28 @@ pub(crate) fn variant_function(
             let separator = text_operand(separator, construct, site)?;
             Ok(semi_structured(json_split((&text, &separator), log)))
         }
+        ("PARSE_IP", [text, kind, mode @ ..]) if mode.len() <= 1 => {
+            parse_ip((text, kind, mode), construct, site)
+        }
         ("PARSE_URL", [text, mode @ ..]) if mode.len() <= 1 => {
             let _rule = log.rule(PARSE_URL_RULE);
-            if mode.first().and_then(number_literal_text).as_deref() != Some("1") {
-                return Err(refused(
-                    construct,
-                    "PARSE_URL other than in permissive mode 1, which no recording shows",
-                ));
-            }
+            let permissive = match mode {
+                [] => false,
+                [flag] if node_kind(flag).is_some_and(|(kind, _)| kind == NULL_KIND) => {
+                    return Ok(semi_structured("CAST(NULL AS JSON)".to_owned()));
+                }
+                [flag] if number_literal_text(flag).as_deref() == Some("0") => false,
+                [flag] if number_literal_text(flag).as_deref() == Some("1") => true,
+                _ => {
+                    return Err(refused(
+                        construct,
+                        "expected a literal PARSE_URL mode 0 or 1",
+                    ));
+                }
+            };
             diverge(site.context, JSON_FIDELITY, construct)?;
             let text = text_operand(text, construct, site)?;
-            Ok(semi_structured(json_parse_url(&text, log)))
+            Ok(semi_structured(json_parse_url(&text, permissive, log)))
         }
         ("TO_VARIANT", [value]) => {
             let _rule = log.rule(TO_VARIANT_RULE);
@@ -766,6 +847,10 @@ fn object_pick(
         [array] if built_array(array) => {
             diverge(site.context, JSON_FIDELITY, construct)?;
             PickedKeys::Array(variant(array, construct, site)?)
+        }
+        [key] if builtin(key, "PARSE_JSON", site).is_some() => {
+            diverge(site.context, JSON_FIDELITY, construct)?;
+            PickedKeys::Variant(variant(key, construct, site)?)
         }
         _ => PickedKeys::Text(
             keys.iter()
@@ -881,6 +966,28 @@ fn array_size(node: &Value, construct: &Construct, site: Site<'_>) -> Result<Str
         ));
     }
     Ok(json_array_size(&counted_array(node, construct, site)?, log))
+}
+
+/// Only a direct constructor can distinguish undefined elements from JSON nulls.
+pub(super) fn reader_array(
+    node: &Value,
+    reader: &str,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    if let Some(values) = builtin(node, ARRAY_CONSTRUCT_NAME, site) {
+        let _rule = site.context.log.rule(ARRAY_CONSTRUCT_RULE);
+        let values = counted_values(values, &function_construct(ARRAY_CONSTRUCT_NAME), site)?;
+        return Ok(array_for_reader(
+            &values,
+            matches!(reader, "ARRAY_FLATTEN"),
+            site.context.log,
+        ));
+    }
+    if matches!(reader, "ARRAY_MIN" | "ARRAY_MAX") {
+        return free_variant(node, construct, site).map(|(array, _)| array);
+    }
+    variant(node, construct, site)
 }
 
 /// Preserve undefined positions as JSON nulls where ARRAY_SIZE counts them or ARRAYS_ZIP writes them as null.

@@ -20,6 +20,7 @@ use crate::snowflake::conversion::constants::{
 const RECORDED_CAPACITY: u64 = 4;
 const MAX_COUNTERS: u64 = 100_000;
 const MAX_OUTPUT: u64 = 10;
+const MEDIAN_THOUSANDTHS: u32 = 500;
 
 fn frequencies(value: &str, over: &str, k: u64, capacity: u64) -> String {
     let overflow = raised("Top-k input exceeds the proven counter capacity");
@@ -67,17 +68,23 @@ pub(super) fn percentile(
     let refuse = || {
         outside_conditions(
             function_construct(name),
-            "expected a whole number or FLOAT and a literal median fraction of 0.5".to_owned(),
+            "expected a whole number or FLOAT and a literal percentile from 0 to 1".to_owned(),
         )
     };
     let [input, fraction] = args else {
         return Err(refuse());
     };
-    if !matches!(convert_expression(fraction, site)?.literal, Some(Literal::Number(digits)) if super::ordered_aggregates::thousandths(&digits) == Some(500))
-    {
+    let Some(Literal::Number(digits)) = convert_expression(fraction, site)?.literal else {
         return Err(refuse());
-    }
+    };
+    let fraction = super::ordered_aggregates::thousandths(&digits).ok_or_else(refuse)?;
     let input = if name == DIGEST_ESTIMATE {
+        if input.get("null").is_some() {
+            return Ok(Emitted::new(
+                "CAST(NULL AS DOUBLE)".to_owned(),
+                SnowflakeType::Float,
+            ));
+        }
         let [value] = accumulated(input, DIGEST_ACCUMULATE, site)? else {
             return Err(refuse());
         };
@@ -94,12 +101,22 @@ pub(super) fn percentile(
     }
     let overflow = raised("Percentile exceeds six uncompressed observations");
     let inexact = raised("Percentile requires exactly representable quarter steps within 2^50");
+    let quantile = if fraction == MEDIAN_THOUSANDTHS {
+        "list_median(xs)".to_owned()
+    } else {
+        format!(
+            "list_transform([list_sort(xs)], lambda sorted: \
+             list_transform([(len(sorted) - 1) * {fraction}], lambda pos: \
+             sorted[1 + pos // 1000] + (sorted[1 + (pos + 999) // 1000] - sorted[1 + pos // 1000]) \
+             * (pos % 1000) / 1000.0)[1])[1]"
+        )
+    };
     Ok(Emitted::new(
         format!(
             "list_transform([list_filter(list(CAST({} AS DOUBLE)){over}, lambda x: x IS NOT NULL)], \
          lambda xs: CASE WHEN len(xs) > 6 THEN {overflow} \
          WHEN list_bool_or(list_transform(xs, lambda x: abs(x) > 1125899906842624 OR x * 4 <> trunc(x * 4))) THEN {inexact} \
-         ELSE list_median(xs) END)[1]",
+         ELSE {quantile} END)[1]",
             value.sql
         ),
         SnowflakeType::Float,
@@ -127,6 +144,12 @@ pub(super) fn top_k(
         _ => return Err(refuse()),
     };
     let (input, counters) = if name == TOP_K_ESTIMATE {
+        if input.get("null").is_some() && (1..=MAX_OUTPUT).contains(&k) {
+            return Ok(Emitted::new(
+                "CAST(NULL AS JSON)".to_owned(),
+                SnowflakeType::SemiStructured,
+            ));
+        }
         match accumulated(input, TOP_K_ACCUMULATE, site)? {
             [value, n] => (value, Some(n)),
             _ => return Err(refuse()),

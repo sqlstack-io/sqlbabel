@@ -7,7 +7,7 @@ use crate::blocks::models::TextFailure;
 use crate::macros::_helpers::reading::{
     checked_body, checked_body_v2, checked_body_v3, checked_body_v4, checked_body_v5,
     databricks_array_checked_body, databricks_array_read_body, databricks_checked_body,
-    databricks_read_body, read_body, read_body_v2,
+    databricks_read_body, exponent_body, read_body, read_body_v2,
 };
 use crate::macros::_helpers::scalars::{number_body, quotient_body, scalar_body};
 use crate::macros::_helpers::temporal::{
@@ -20,20 +20,26 @@ use crate::macros::constants::{
     DATABRICKS_JSON_CHECKED_V1, DATABRICKS_JSON_CHECKED_V2, DATABRICKS_JSON_READ_V1,
     DATABRICKS_JSON_READ_V2, DATE_TEXT_V1, DECIMAL_QUOTIENT_V1, DIVIDEND_PARAMETER,
     DIVISOR_PARAMETER, HELPER_CALL_PREFIX, JSON_CHECKED_V1, JSON_CHECKED_V2, JSON_CHECKED_V3,
-    JSON_CHECKED_V4, JSON_CHECKED_V5, JSON_ESCAPED_V1, JSON_READ_V1, JSON_READ_V2, LIMIT_PARAMETER,
-    NUMBER_LARGEST_PARAMETER, NUMBER_TYPE_PARAMETER, OBJECTS_PARAMETER, POWER_PARAMETER,
-    ROUNDED_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER, TIME_ZONE_V1, TIMESTAMP_TEXT_V1,
-    TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1, TRY_UTC_ZONED_TEXT_V1, TRY_ZONED_TEXT_V1,
-    TRYING_PARAMETER, UTC_ZONED_TEXT_V1, VALUE_PARAMETER, VALUES_PARAMETER, VARIANT_BOOLEAN_V1,
-    VARIANT_DATE_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V1, VARIANT_JSON_TEXT_V2,
-    VARIANT_NUMBER_V1, VARIANT_TEXT_V1, VARIANT_TEXT_V2, VARIANT_TIMESTAMP_NTZ_V1,
-    VARIANT_WRITTEN_V1, ZONED_TEXT_V1,
+    JSON_CHECKED_V4, JSON_CHECKED_V5, JSON_ESCAPED_V1, JSON_EXPONENT_V1, JSON_READ_V1,
+    JSON_READ_V2, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER, NUMBER_TYPE_PARAMETER,
+    OBJECTS_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER,
+    TIME_ZONE_V1, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1,
+    TRY_UTC_ZONED_TEXT_V1, TRY_ZONED_TEXT_V1, TRYING_PARAMETER, UTC_ZONED_TEXT_V1, VALUE_PARAMETER,
+    VALUES_PARAMETER, VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V1,
+    VARIANT_JSON_TEXT_V2, VARIANT_NUMBER_V1, VARIANT_TEXT_V1, VARIANT_TEXT_V2,
+    VARIANT_TIMESTAMP_NTZ_V1, VARIANT_WRITTEN_V1, ZONED_TEXT_V1,
 };
 use crate::macros::models::HelperMacro;
 
 /// The helper macros, dependencies first.
-pub(crate) fn helper_macros() -> [HelperMacro; 32] {
+pub(crate) fn helper_macros() -> [HelperMacro; 33] {
     [
+        HelperMacro {
+            name: JSON_EXPONENT_V1,
+            parameters: &[TEXT_PARAMETER],
+            body: exponent_body,
+            explain: "Whether the entire JSON text is an exponent number in the normal DOUBLE range. Snowflake stores such a number as FLOAT rather than a fixed decimal.",
+        },
         HelperMacro {
             name: TIME_ZONE_V1,
             parameters: &[SITE_PARAMETER, TEXT_PARAMETER],

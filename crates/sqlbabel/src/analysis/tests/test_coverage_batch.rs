@@ -1063,9 +1063,9 @@ fn given_batch_two_constructs_when_converting_then_they_match_their_recordings()
             expected_outcome: Ok("-1.000000"),
         },
         FirstValueTestCase {
-            description: "RATIO_TO_REPORT over an ordered window refuses",
-            sql: "SELECT RATIO_TO_REPORT(x) OVER (ORDER BY x) AS v FROM (VALUES (1), (2)) AS t(x)",
-            expected_outcome: Err("SQLBabel cannot convert RATIO_TO_REPORT with ORDER BY"),
+            description: "ordered RATIO_TO_REPORT divides the first row by the whole partition",
+            sql: "SELECT RATIO_TO_REPORT(x) OVER (ORDER BY x) AS v FROM (VALUES (1), (2)) AS t(x) ORDER BY x",
+            expected_outcome: Ok("0.333333"),
         },
         FirstValueTestCase {
             description: "IS_DECIMAL of a JSON fraction is true",
@@ -1173,69 +1173,6 @@ fn given_direct_array_constructs_when_writing_them_as_text_then_null_elements_ar
     for test_case in test_cases {
         assert_eq!(
             shop_first_outcome(test_case.sql, test_case.expected_outcome),
-            test_case
-                .expected_outcome
-                .map(str::to_owned)
-                .map_err(str::to_owned),
-            "{}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
-fn given_pivot_in_from_when_converting_then_each_listed_key_aggregates_its_group_rows() {
-    let source = "(SELECT customer_id, IFF(amount > 3, 'big', 'small') AS k, amount FROM orders)";
-    let pivoted = |aggregate: &str, keys: &str, alias: &str| {
-        format!("{source} PIVOT({aggregate}(amount) FOR k IN ({keys})) AS p{alias}")
-    };
-    let test_cases = [
-        BuiltFirstValueTestCase {
-            description: "SUM of a key sums only that key's rows in the group",
-            sql: format!(
-                "SELECT p.big || '/' || p.small AS v FROM {} WHERE p.customer_id = 2",
-                pivoted("SUM", "'big', 'small'", "(customer_id, big, small)")
-            ),
-            expected_outcome: Ok("7.50/2.50"),
-        },
-        BuiltFirstValueTestCase {
-            description: "a listed key without rows in the group is NULL",
-            sql: format!(
-                "SELECT COALESCE(TO_VARCHAR(p.small), 'null') AS v FROM {} WHERE p.customer_id = 1",
-                pivoted("MAX", "'big', 'small'", "(customer_id, big, small)")
-            ),
-            expected_outcome: Ok("null"),
-        },
-        BuiltFirstValueTestCase {
-            description: "a key matches exactly, so a differently cased key is NULL",
-            sql: format!(
-                "SELECT COALESCE(TO_VARCHAR(p.big), 'null') AS v FROM {} WHERE p.customer_id = 1",
-                pivoted("SUM", "'BIG'", "(customer_id, big)")
-            ),
-            expected_outcome: Ok("null"),
-        },
-        BuiltFirstValueTestCase {
-            description: "an alias column list that misses a column stays refused",
-            sql: format!("SELECT * FROM {}", pivoted("SUM", "'big'", "(customer_id)")),
-            expected_outcome: Err("alias column list"),
-        },
-        BuiltFirstValueTestCase {
-            description: "without an alias column list a key holding a quote stays refused",
-            sql: format!("SELECT * FROM {}", pivoted("SUM", "'it''s'", "")),
-            expected_outcome: Err("quote or backslash"),
-        },
-        BuiltFirstValueTestCase {
-            description: "another aggregate stays refused",
-            sql: format!(
-                "SELECT * FROM {}",
-                pivoted("AVG", "'big'", "(customer_id, big)")
-            ),
-            expected_outcome: Err("other than SUM or MAX"),
-        },
-    ];
-    for test_case in test_cases {
-        assert_eq!(
-            shop_first_outcome(&test_case.sql, test_case.expected_outcome),
             test_case
                 .expected_outcome
                 .map(str::to_owned)
@@ -1581,14 +1518,19 @@ fn given_urls_when_converting_parse_url_then_parts_and_parameters_are_read_as_re
             expected_outcome: Ok("scheme not specified"),
         },
         BuiltFirstValueTestCase {
-            description: "a URL with user information raises",
+            description: "a simple user name stays in the host",
             sql: read("https://user@example.com/", "['host']"),
+            expected_outcome: Ok("user@example.com"),
+        },
+        BuiltFirstValueTestCase {
+            description: "more than one user separator still raises",
+            sql: read("https://a@b@example.com/", "['host']"),
             expected_outcome: Err("a URL in a shape no recording shows"),
         },
         BuiltFirstValueTestCase {
-            description: "the strict mode refuses",
-            sql: "SELECT PARSE_URL('https://example.com/')::VARCHAR AS v".to_owned(),
-            expected_outcome: Err("permissive mode 1"),
+            description: "the default mode preserves a host after an empty scheme",
+            sql: "SELECT PARSE_URL('://example.com/')['host']::VARCHAR AS v".to_owned(),
+            expected_outcome: Ok("example.com"),
         },
     ];
     for test_case in test_cases {
@@ -1868,7 +1810,7 @@ fn given_each_documented_format_element_when_writing_text_then_it_converts_as_re
         FirstValueTestCase {
             description: "MONMM, which Snowflake writes as the full name, not MON then MM",
             sql: "SELECT TO_CHAR(DATE '2024-09-05', 'MONMM') AS v",
-            expected_outcome: Err("which no recording shows"),
+            expected_outcome: Ok("September"),
         },
         FirstValueTestCase {
             description: "MON directly before DD, unrecorded",

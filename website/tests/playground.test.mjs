@@ -146,8 +146,8 @@ test('a refused known difference is worded from its entry, with the one fix that
 	const byName = Object.fromEntries(listed.map((entry) => [entry.name, entry.allowed_by_default]));
 	assert.deepEqual([byName.current_time, byName.hash], [true, false]);
 	// A refusal that needs no known difference names none.
-	const missing = JSON.parse(analyze("SELECT COLLATION('a') AS s", SOURCES)).translate.diagnostics[0];
-	assert.deepEqual([missing.code, missing.known_difference], ['SBL0002', undefined]);
+	const unsupported = JSON.parse(analyze("SELECT COLLATION('a') AS s", SOURCES)).translate.diagnostics[0];
+	assert.deepEqual([unsupported.code, unsupported.known_difference], ['SBL0003', undefined]);
 });
 
 test('date arithmetic against CURRENT_DATE runs in the in-browser DuckDB, on its first statement', async () => {

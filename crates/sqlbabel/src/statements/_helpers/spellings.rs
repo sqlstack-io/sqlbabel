@@ -269,11 +269,13 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
                 && !path.name.quoted
                 && !call.method.quoted
                 && database.name.eq_ignore_ascii_case("SNOWFLAKE")
-                && path.name.name.eq_ignore_ascii_case("CORE")
-                && matches!(call.args.as_slice(), [Expression::Subquery(_)])
+                && (path.name.name.eq_ignore_ascii_case("NOTIFICATION")
+                    || (path.name.name.eq_ignore_ascii_case("CORE")
+                        && matches!(call.args.as_slice(), [Expression::Subquery(_)])))
             {
                 keys.insert(format!(
-                    "fn:SNOWFLAKE.CORE.{}",
+                    "fn:SNOWFLAKE.{}.{}",
+                    path.name.name.to_ascii_uppercase(),
                     call.method.name.to_ascii_uppercase()
                 ));
             }

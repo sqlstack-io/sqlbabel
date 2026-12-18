@@ -21,7 +21,12 @@ pub(crate) fn split_rows(text: Option<&str>, delimiter: &str) -> Vec<(i64, Strin
     let sql = format!(
         "SELECT CAST(p.\"INDEX\" AS BIGINT), p.\"VALUE\" FROM (SELECT CAST(? AS VARCHAR) AS t) AS i \
          CROSS JOIN LATERAL ({}) AS p ORDER BY 1",
-        split_to_rows("i.t", &format!("'{delimiter}'"), &ProvenanceLog::default())
+        split_to_rows(
+            "i.t",
+            &format!("'{delimiter}'"),
+            !delimiter.is_empty(),
+            &ProvenanceLog::default()
+        )
     );
     let mut statement = connection.prepare(&sql).expect("the split prepares");
     statement
