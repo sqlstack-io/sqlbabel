@@ -13,6 +13,7 @@ from scripts.databricks_receipts.constants import (
     CAPTURE,
     ENGINE,
     ENGINE_VERSIONS,
+    EXPECTED_COLLATION,
     OUTCOME_ACCEPTED,
     OUTCOME_ERROR,
     PARSER_CHECK,
@@ -35,8 +36,10 @@ def digest(text: str) -> str:
 
 
 def version_of(reply: Row) -> Row:
-    """Read current_version(), refusing releases outside the current rollout."""
+    """Read the release and effective literal collation together. SET -v can omit COLLATION."""
     rows: list[list[str]] = data_array(reply)
+    if len(rows) != 1 or rows[0][1:] != [EXPECTED_COLLATION]:
+        raise RefereeError(f"expected literal collation {EXPECTED_COLLATION}; received {rows!r}")
     version: Row = json.loads(rows[0][0])
     if version.get("dbsql_version") not in ENGINE_VERSIONS:
         raise RefereeError(

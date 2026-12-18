@@ -212,7 +212,7 @@ class FakeClient(Client):
 
     def execute(self, *, sql: str, schema: str | None) -> Row:
         exact: dict[str, Route] = {
-            "SELECT current_version()": self._version,
+            "SELECT current_version(), collation('x')": self._version,
             "CREATE TABLE t1 ( c1 INT )": self._setup,
         }
         prefixes: tuple[tuple[str, Route], ...] = (
@@ -225,7 +225,7 @@ class FakeClient(Client):
         return route(sql=sql)
 
     def _version(self, *, sql: str) -> Row:
-        return succeeded([[json.dumps({"dbsql_version": "2026.48"})]])
+        return succeeded([[json.dumps({"dbsql_version": "2026.48"}), "SYSTEM.BUILTIN.UTF8_BINARY"]])
 
     def _setup(self, *, sql: str) -> Row:
         return succeeded()
