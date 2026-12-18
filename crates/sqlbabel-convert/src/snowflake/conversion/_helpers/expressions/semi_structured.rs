@@ -460,7 +460,6 @@ pub(crate) fn variant_inspect(
                     .inspect((base.data_type, base.untainted), construct);
                 "('INTEGER')"
             } else {
-                // IS_DECIMAL accepts both kinds even when JSON drops the trailing zeros.
                 "('INTEGER', 'DECIMAL')"
             };
             Ok(Emitted::new(

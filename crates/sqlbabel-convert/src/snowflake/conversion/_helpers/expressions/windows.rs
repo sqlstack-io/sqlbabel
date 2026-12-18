@@ -291,7 +291,6 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
                     format!("{name} over an ordered window, which Snowflake does not support"),
                 ));
             }
-            // The running RANGE includes all peers, DuckDB's default for an ordered window.
             let clause = if name == COUNT_IF_NAME
                 && over.frame.is_some_and(|frame| frame["kind"] == RANGE)
             {

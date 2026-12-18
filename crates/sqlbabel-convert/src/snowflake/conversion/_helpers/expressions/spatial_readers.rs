@@ -97,7 +97,7 @@ pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<
             return polygon((reader, &name), input, site, &guard);
         }
         ("ST_GEOMFROMGEOHASH" | "ST_GEOGFROMGEOHASH", [hash, n])
-            if reader == "ST_ASWKT"
+            if matches!(reader, "ST_ASWKT")
                 && integer_literal(n).is_some_and(|p| !(1..=20).contains(&p)) =>
         {
             let hash = convert_expression(hash, site)?;

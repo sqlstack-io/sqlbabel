@@ -386,8 +386,6 @@ pub(crate) fn case_expression(
         None => None,
     };
     branches.extend(otherwise.iter().cloned());
-    // A constant integer string beside NUMBER(38,0) does not go through the
-    // narrower conversion used for a VARCHAR column.
     if operand_node.is_none()
         && branches.iter().any(|b| b.data_type == NUMBER_38_0)
         && branches

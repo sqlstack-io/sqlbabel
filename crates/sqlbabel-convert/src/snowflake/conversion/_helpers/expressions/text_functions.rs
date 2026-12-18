@@ -611,6 +611,22 @@ pub(crate) fn regexp(
     regexp_literal(name, (&text, &pattern_text), rest, (construct, site))
 }
 
+fn needs_span(name: &str, emitted: &[Emitted], computed: bool) -> bool {
+    match (name, emitted) {
+        ("REGEXP_REPLACE", [_, position, options @ ..]) => {
+            computed
+                || matches!(&position.literal, Some(Literal::Number(n)) if n != "1")
+                || matches!(options.first().and_then(|o| o.literal.as_ref()), Some(Literal::Number(n)) if positive_integer(n) && n != "1")
+        }
+        ("REGEXP_INSTR", [_, occurrence, ..]) => {
+            computed
+                || matches!(&occurrence.literal, Some(Literal::Number(n)) if positive_integer(n) && n != "1")
+        }
+        ("REGEXP_INSTR", [_]) => computed,
+        _ => false,
+    }
+}
+
 fn regexp_literal(
     name: &str,
     (text, pattern_text): (&str, &str),
@@ -649,20 +665,7 @@ fn regexp_literal(
         return regexp_like_parameters(text, &pattern, flags, (construct, site));
     }
     let computed = emitted.iter().any(|value| value.literal.is_none());
-    let needs_span = match (name, emitted.as_slice()) {
-        ("REGEXP_REPLACE", [_, position, options @ ..]) => {
-            computed
-                || matches!(&position.literal, Some(Literal::Number(n)) if n != "1")
-                || matches!(options.first().and_then(|o| o.literal.as_ref()), Some(Literal::Number(n)) if positive_integer(n) && n != "1")
-        }
-        ("REGEXP_INSTR", [_, occurrence, ..]) => {
-            computed
-                || matches!(&occurrence.literal, Some(Literal::Number(n)) if positive_integer(n) && n != "1")
-        }
-        ("REGEXP_INSTR", [_]) => computed,
-        _ => false,
-    };
-    if needs_span {
+    if needs_span(name, &emitted, computed) {
         return regexp_span(name, (text, pattern_text), &emitted, (construct, site));
     }
     if computed && matches!(name, "REGEXP_SUBSTR" | "REGEXP_SUBSTR_ALL") {

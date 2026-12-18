@@ -841,8 +841,6 @@ pub(crate) fn rounding(
                 }
                 (MAX_PRECISION, digits.sql)
             } else {
-                // A fractional constant is rounded to whole places, but unlike an integer
-                // literal it leaves the input's fractional width in the result.
                 const LITERAL_PRECISION: u8 = 18;
                 let width = if number_literal_text(value).is_some() && precision < LITERAL_PRECISION
                 {

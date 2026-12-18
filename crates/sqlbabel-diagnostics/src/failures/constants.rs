@@ -687,6 +687,11 @@ pub const VARIANT_CAST_FAILURES: &[FailureMode] = &[
         snowflake: &[STRING_TOO_LONG],
     },
 ];
+/// Statement clocks reject extra precision arguments.
+pub const CLOCK_ARGUMENT_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::Compilation,
+    snowflake: &[TOO_MANY_ARGUMENTS],
+}];
 /// Invalid H3 target level or a cell outside signed integer range.
 pub const H3_FAILURES: &[FailureMode] = &[
     FailureMode {

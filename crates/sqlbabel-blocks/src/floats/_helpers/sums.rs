@@ -93,10 +93,7 @@ pub(crate) fn values_sum(values: &str, distinct: bool, raise: &str) -> String {
     )
 }
 
-/// Three values have only three possible first pairs. For large moments, up to four
-/// multiples of 512 of magnitude at most 2^60 sum within 2^53 such units. Otherwise
-/// the greatest magnitude must absorb every partial sum of the rest. Bind aggregates
-/// outside the lambda body to avoid duckdb/duckdb#27720.
+/// Three values admit three first pairs; four multiples of 512 bounded by 2^60 sum exactly in units of 512.
 fn stable_sum(top: &str, count: &str, triple: &str, aligned: &str) -> String {
     format!(
         "list_transform([{{'a': {top}, 'n': {count}, 'v': {triple}, 'g': {aligned}}}], lambda s: \

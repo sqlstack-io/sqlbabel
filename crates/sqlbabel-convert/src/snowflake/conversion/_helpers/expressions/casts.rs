@@ -56,7 +56,9 @@ use crate::snowflake::conversion::_helpers::expressions::temporal::{
     is_temporal, literal_date, proven_time_text, temporal_cast, time_submicro, timestamp_literal,
     zoned_literal_clock,
 };
-use crate::snowflake::conversion::_helpers::expressions::temporal_functions::variant_clock;
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
+    builtin, variant_clock,
+};
 use crate::snowflake::conversion::_helpers::expressions::variants::{to_variant, written_array};
 use crate::snowflake::conversion::_helpers::support::declared::rely_on_declared;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
@@ -164,24 +166,9 @@ pub(crate) fn convert_cast(
     if !trying
         && target.data_type == SnowflakeType::Varchar
         && target.max_length.is_none()
-        && let Some(result) =
-            super::structured::read(operand_node, super::structured::Read::ArrayText, site)
+        && let Some(result) = direct_text(operand_node, site)?
     {
-        return result;
-    }
-    if target.data_type == SnowflakeType::Varchar
-        && !trying
-        && target.max_length.is_none()
-        && let Some(sql) = uuid_text(operand_node, site)?
-    {
-        return Ok(Emitted::new(sql, SnowflakeType::Varchar));
-    }
-    if target.data_type == SnowflakeType::Varchar
-        && !trying
-        && target.max_length.is_none()
-        && let Some(sql) = ip_text(operand_node, site)?
-    {
-        return Ok(Emitted::new(sql, SnowflakeType::Varchar));
+        return Ok(result);
     }
     if target.data_type == SnowflakeType::Varchar
         && !trying
@@ -443,10 +430,21 @@ fn cast_rule<'a>(id: &str, log: &'a ProvenanceLog) -> RuleScope<'a> {
     scope
 }
 
-/// Only a text or null reader may consume this representation. TO_UUID preserved
-/// a short final group in the recording, while TRY_TO_UUID returned NULL.
+/// Read a constructor directly before its intermediate type is lost.
+fn direct_text(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    if let Some(result) = super::structured::read(node, super::structured::Read::ArrayText, site) {
+        return result.map(Some);
+    }
+    for read in [uuid_text, ip_text] {
+        if let Some(sql) = read(node, site)? {
+            return Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)));
+        }
+    }
+    Ok(None)
+}
+
+/// A short final group survives TO_UUID but becomes NULL under TRY_TO_UUID.
 pub(super) fn uuid_text(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
-    use super::temporal_functions::builtin;
     let (input, trying) = if let Some([input]) = builtin(node, "TRY_TO_UUID", site) {
         (input, true)
     } else if let Some([input]) = builtin(node, "TO_UUID", site) {

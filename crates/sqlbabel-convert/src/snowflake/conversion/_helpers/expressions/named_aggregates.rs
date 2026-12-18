@@ -233,71 +233,12 @@ pub(crate) fn named_aggregate(
                 result,
             ))
         }
-        (MULTI_COUNT, [_, _, ..]) => {
-            if !distinct
-                && arguments
-                    .iter()
-                    .any(|argument| argument.data_type == SnowflakeType::SemiStructured)
-            {
-                return Err(refuse(
-                    "COUNT of multiple values including a VARIANT".to_owned(),
-                ));
-            }
-            let present: Vec<String> = arguments
-                .iter()
-                .map(|argument| format!("{} IS NOT NULL", argument.sql))
-                .collect();
-            let present = present.join(" AND ");
-            let sql = if distinct {
-                let values = arguments
-                    .iter()
-                    .map(|argument| argument.sql.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                format!("count(DISTINCT CASE WHEN {present} THEN ({values}) END){over}")
-            } else {
-                format!("count(CASE WHEN {present} THEN 1 END){over}")
-            };
-            let data_type = count(log);
-            Ok(Emitted::new(
-                cast(&sql, data_type, log).map_err(refuse)?,
-                data_type,
-            ))
-        }
+        (MULTI_COUNT, [_, _, ..]) => count_tuples(&arguments, distinct, &over, log),
         ("MAX_BY" | "MIN_BY", [value, key, limit])
             if value.data_type == SnowflakeType::Varchar
                 && matches!(key.data_type, SnowflakeType::Number { .. }) =>
         {
-            let Some(Literal::Number(n)) = &limit.literal else {
-                return Err(refuse(format!("{name} needs a constant row count")));
-            };
-            let Ok(n @ 1..=1000) = n.parse::<u16>() else {
-                return Err(refuse(format!("{name} needs 1 to 1000 rows")));
-            };
-            let _rule = log.rule(VALUE_AT_EXTREME_KEY);
-            diverge(site.context, EXTREME_KEY_TIES, &construct)?;
-            diverge(site.context, JSON_FIDELITY, &construct)?;
-            let order = if name == MAX_BY_FUNCTION {
-                "DESC"
-            } else {
-                "ASC"
-            };
-            let tied = raised(&format!(
-                "{EXTREME_KEY_TIES}: rows tied in an ordered array"
-            ));
-            let undefined = raised(&format!(
-                "{JSON_FIDELITY}: undefined element in an ordered array"
-            ));
-            let sql = format!(
-                "list_transform([list({{'k': {k}, 'v': {v}}} ORDER BY {k} {order}) FILTER (WHERE {k} IS NOT NULL)], \
-                 lambda a: CASE WHEN a IS NULL THEN NULL \
-                 WHEN len(list_distinct(list_transform(a, lambda x: x['k']))) <> len(a) THEN CAST({tied} AS JSON) \
-                 WHEN list_count(list_transform(a[:{n}], lambda x: x['v'])) <> len(a[:{n}]) THEN CAST({undefined} AS JSON) \
-                 ELSE to_json(list_transform(a[:{n}], lambda x: x['v'])) END)[1]",
-                k = key.sql,
-                v = value.sql
-            );
-            Ok(Emitted::new(sql, SnowflakeType::SemiStructured))
+            ordered_extremes(name, (value, key, limit), site)
         }
         ("MAX_BY" | "MIN_BY", [value, key])
             if ordered_key(key.data_type)
@@ -372,6 +313,86 @@ pub(crate) fn named_aggregate(
                 .join(", ")
         ))),
     }
+}
+
+/// Drop rows with any NULL operand before counting complete tuples.
+fn count_tuples(
+    arguments: &[Emitted],
+    distinct: bool,
+    over: &str,
+    log: &ProvenanceLog,
+) -> Result<Emitted, Refusal> {
+    let refuse = |reason: String| outside_conditions(function_construct(MULTI_COUNT), reason);
+    if !distinct
+        && arguments
+            .iter()
+            .any(|argument| argument.data_type == SnowflakeType::SemiStructured)
+    {
+        return Err(refuse(
+            "COUNT of multiple values including a VARIANT".to_owned(),
+        ));
+    }
+    let present: Vec<String> = arguments
+        .iter()
+        .map(|argument| format!("{} IS NOT NULL", argument.sql))
+        .collect();
+    let present = present.join(" AND ");
+    let sql = if distinct {
+        let values = arguments
+            .iter()
+            .map(|argument| argument.sql.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!("count(DISTINCT CASE WHEN {present} THEN ({values}) END){over}")
+    } else {
+        format!("count(CASE WHEN {present} THEN 1 END){over}")
+    };
+    let data_type = count(log);
+    Ok(Emitted::new(
+        cast(&sql, data_type, log).map_err(refuse)?,
+        data_type,
+    ))
+}
+
+/// Return the ordered text values only when the keys uniquely determine their order.
+fn ordered_extremes(
+    name: &str,
+    (value, key, limit): (&Emitted, &Emitted, &Emitted),
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let construct = function_construct(name);
+    let refuse = |reason: String| outside_conditions(construct.clone(), reason);
+    let log = site.context.log;
+    let Some(Literal::Number(n)) = &limit.literal else {
+        return Err(refuse(format!("{name} needs a constant row count")));
+    };
+    let Ok(n @ 1..=1000) = n.parse::<u16>() else {
+        return Err(refuse(format!("{name} needs 1 to 1000 rows")));
+    };
+    let _rule = log.rule(VALUE_AT_EXTREME_KEY);
+    diverge(site.context, EXTREME_KEY_TIES, &construct)?;
+    diverge(site.context, JSON_FIDELITY, &construct)?;
+    let order = if name == MAX_BY_FUNCTION {
+        "DESC"
+    } else {
+        "ASC"
+    };
+    let tied = raised(&format!(
+        "{EXTREME_KEY_TIES}: rows tied in an ordered array"
+    ));
+    let undefined = raised(&format!(
+        "{JSON_FIDELITY}: undefined element in an ordered array"
+    ));
+    let sql = format!(
+        "list_transform([list({{'k': {k}, 'v': {v}}} ORDER BY {k} {order}) FILTER (WHERE {k} IS NOT NULL)], \
+                 lambda a: CASE WHEN a IS NULL THEN NULL \
+                 WHEN len(list_distinct(list_transform(a, lambda x: x['k']))) <> len(a) THEN CAST({tied} AS JSON) \
+                 WHEN list_count(list_transform(a[:{n}], lambda x: x['v'])) <> len(a[:{n}]) THEN CAST({undefined} AS JSON) \
+                 ELSE to_json(list_transform(a[:{n}], lambda x: x['v'])) END)[1]",
+        k = key.sql,
+        v = value.sql
+    );
+    Ok(Emitted::new(sql, SnowflakeType::SemiStructured))
 }
 
 /// MEDIAN of a NUMBER, exact where its middles are narrow enough, or of a FLOAT, as recorded; over a partition when `over` is an OVER clause.
