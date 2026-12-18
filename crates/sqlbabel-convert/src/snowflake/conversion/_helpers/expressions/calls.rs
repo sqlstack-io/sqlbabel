@@ -71,12 +71,12 @@ use crate::snowflake::conversion::_helpers::expressions::strings::{
     initcap, jaro_winkler, repeat, text_contains, text_md5, text_operand, text_sha2, trim_call,
     try_hex_decode,
 };
+use crate::snowflake::conversion::_helpers::expressions::temporal::current_time;
 use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
-    add_months, calendar_name, convert_timezone, current_time, date_add, date_diff_call,
-    date_from_parts_call, date_part, date_trunc, last_day, months_between, temporal_text,
-    time_from_parts, time_slice, timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz,
-    variant_clock, weekday,
+    add_months, calendar_name, convert_timezone, date_add, date_diff_call, date_from_parts_call,
+    date_part, date_trunc, last_day, months_between, temporal_text, time_from_parts, time_slice,
+    timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz, variant_clock, weekday,
 };
 use crate::snowflake::conversion::_helpers::expressions::text_functions::{
     left_right, like_call, pad, regexp, replace, split_part, stripped_type_name, suffixed_column,
@@ -286,6 +286,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             grouping_id(parts, &construct, site)
         }
         ("EDITDISTANCE", parts) => edit_distance(parts, &construct, site),
+        ("COLLATION", [input]) => super::strings::collation(input, &construct, site),
         ("JAROWINKLER_SIMILARITY", parts) => jaro_winkler(parts, &construct, site),
         ("CHARINDEX" | "POSITION", parts) => charindex_call(&name, parts, &construct, site),
         (
@@ -366,9 +367,12 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ) => geometry_reader(&name, value, &construct, site),
         (
             "ST_CONTAINS" | "ST_WITHIN" | "ST_COVERS" | "ST_COVEREDBY" | "ST_DISJOINT"
-            | "ST_INTERSECTS" | "ST_DISTANCE" | "ST_AZIMUTH",
+            | "ST_INTERSECTS" | "ST_DISTANCE" | "ST_AZIMUTH" | "ST_HAUSDORFFDISTANCE",
             [left, right],
         ) => spatial_relation(&name, (left, right), &construct, site),
+        ("ST_GEOHASH", parts) => super::spatial_readers::encode_geohash(parts, site)?.ok_or_else(|| {
+            outside_conditions(construct.clone(), "expected a point with a literal geohash precision".to_owned())
+        }),
         ("ST_DWITHIN", [left, right, radius]) => {
             super::geometry::within_distance((left, right), radius, &construct, site)
         }

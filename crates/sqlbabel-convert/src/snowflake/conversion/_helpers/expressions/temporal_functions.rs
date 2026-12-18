@@ -66,24 +66,22 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{
-    ADD_MONTHS_RULE, CLOCK_NANOS_FORMAT, CLOCK_OFFSET_FORMAT, COALESCE, CURRENT_TIME_RULE,
-    DATE_ARITHMETIC, DATE_FORMAT_RULE, DATE_NAME, DATE_PART_RULE, DATE_PARTS, DAY_NAME_RULE,
-    DAY_UNIT, DECIMAL_EPOCH_RULE, FRACTIONAL_DATE_AMOUNT, FROM_PARTS, LAST_DAY_RULE,
-    LEAST_GREATEST, MAX_FRACTION_DIGITS_U8, MICROSECOND_DIGITS, MONTH_UNIT,
-    MONTHS_BETWEEN_MONTH_NANOSECONDS, MONTHS_BETWEEN_RULE, MONTHS_BETWEEN_TYPE, NULL_BRANCHES,
-    OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES, SCALE_DIGITS, SYSDATE_NAME, TEMPORAL_TEXT_FORMAT,
-    TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC, TIME_ZONE_CONVERSION,
-    TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE, TO_DATE_TEMPORAL,
-    TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE, ZONE_COLUMNS,
-    ZONED_PARTS,
+    ADD_MONTHS_RULE, CLOCK_NANOS_FORMAT, CLOCK_OFFSET_FORMAT, COALESCE, DATE_ARITHMETIC,
+    DATE_FORMAT_RULE, DATE_NAME, DATE_PART_RULE, DATE_PARTS, DAY_NAME_RULE, DAY_UNIT,
+    DECIMAL_EPOCH_RULE, FRACTIONAL_DATE_AMOUNT, FROM_PARTS, LAST_DAY_RULE, LEAST_GREATEST,
+    MAX_FRACTION_DIGITS_U8, MICROSECOND_DIGITS, MONTH_UNIT, MONTHS_BETWEEN_MONTH_NANOSECONDS,
+    MONTHS_BETWEEN_RULE, MONTHS_BETWEEN_TYPE, NULL_BRANCHES, OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES,
+    SCALE_DIGITS, TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC,
+    TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE,
+    TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, WEEKDAY_RULE,
+    ZONE_COLUMNS, ZONED_PARTS,
 };
 use crate::snowflake::text_formats::main::_clock_format::clock_format;
 use crate::snowflake::text_formats::main::_strftime_pattern::strftime_pattern;
-use sqlbabel_blocks::temporal::constants::{DUCKDB_CURRENT_DATE, DUCKDB_CURRENT_TIMESTAMP};
 use sqlbabel_blocks::zones::constants::RECORDED_TIME_ZONES;
 use sqlbabel_blocks::zones::main::recorded_zone::recorded_zone;
 use sqlbabel_policy::policy::constants::{
-    CURRENT_TIME, DATE_TEXT_SPELLING, SESSION_TIMEZONE_UTC, TIME_ZONE_SPELLING, TIMESTAMP_RANGE,
+    DATE_TEXT_SPELLING, SESSION_TIMEZONE_UTC, TIME_ZONE_SPELLING, TIMESTAMP_RANGE,
     TIMESTAMP_TZ_SUBMICRO, ZONE_RULES,
 };
 
@@ -354,6 +352,14 @@ pub(crate) fn extract(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emi
     date_part(&unit, value, &construct, site)
 }
 
+fn invalid_time_day(data_type: SnowflakeType) -> Emitted {
+    let error = raised(&tagged_message(
+        sqlbabel_diagnostics::failures::constants::INVALID_TIME_COMPONENT,
+        "DAY is not a valid date/time component for TIME",
+    ));
+    Emitted::new(format!("CAST({error} AS TIME_NS)"), data_type)
+}
+
 /// DATE_TRUNC(unit, value), keeping the value's type.
 pub(crate) fn date_trunc(
     unit: &Value,
@@ -366,9 +372,7 @@ pub(crate) fn date_trunc(
     let unit = unit_name(unit).ok_or_else(|| refuse("an unreadable unit".to_owned()))?;
     let operand = convert_expression(value, site)?;
     if matches!(operand.data_type, SnowflakeType::Time { .. }) && matches!(unit.as_str(), "DAY") {
-        return Err(refuse(
-            "Snowflake rejects truncating TIME to DAY (error 2152)".to_owned(),
-        ));
+        return Ok(invalid_time_day(operand.data_type));
     }
     if matches!(operand.data_type, SnowflakeType::Time { .. })
         && matches!(unit.as_str(), "HOUR" | "MINUTE")
@@ -745,9 +749,7 @@ fn shift(
             )
         }
         SnowflakeType::Time { .. } if matches!(unit, "DAY") => {
-            return Err(refuse(
-                "Snowflake rejects adding DAY to TIME (error 2152)".to_owned(),
-            ));
+            return Ok(invalid_time_day(operand.data_type));
         }
         SnowflakeType::Varchar => {
             let ntz = SnowflakeType::TimestampNtz { precision: 9 };
@@ -1680,43 +1682,6 @@ fn zone_literal(node: &Value, site: Site<'_>) -> Option<String> {
         }
         _ => None,
     }
-}
-
-/// Statement clocks without a precision, in the session's time zone except for UTC SYSDATE.
-pub(crate) fn current_time(
-    name: &str,
-    arguments: &[Value],
-    construct: &Construct,
-    site: Site<'_>,
-) -> Result<Emitted, Refusal> {
-    let _rule = site.context.log.rule(CURRENT_TIME_RULE);
-    if !arguments.is_empty() {
-        return Err(outside_conditions(
-            construct.clone(),
-            format!("{name} with a precision"),
-        ));
-    }
-    diverge(site.context, CURRENT_TIME, construct)?;
-    if name == SYSDATE_NAME {
-        return Ok(Emitted::new(
-            format!("({DUCKDB_CURRENT_TIMESTAMP} AT TIME ZONE 'UTC')"),
-            SnowflakeType::TimestampNtz { precision: 9 },
-        ));
-    }
-    diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
-    Ok(match name {
-        "CURRENT_DATE" => Emitted::new(DUCKDB_CURRENT_DATE.to_owned(), SnowflakeType::Date),
-        "CURRENT_TIME" | "LOCALTIME" => Emitted::new(
-            format!(
-                "CAST(CAST({DUCKDB_CURRENT_TIMESTAMP} AT TIME ZONE 'UTC' AS TIMESTAMP_NS) AS TIME_NS)"
-            ),
-            SnowflakeType::Time { precision: 9 },
-        ),
-        _ => Emitted::new(
-            DUCKDB_CURRENT_TIMESTAMP.to_owned(),
-            SnowflakeType::TimestampLtz { precision: 9 },
-        ),
-    })
 }
 
 /// TO_TIME and TRY_TO_TIME of text in the recorded clock formats.

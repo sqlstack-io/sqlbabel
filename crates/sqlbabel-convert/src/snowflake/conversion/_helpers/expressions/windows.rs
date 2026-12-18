@@ -69,7 +69,7 @@ const DAY_UNIT: &str = "DAY";
 const UNBOUNDED_PRECEDING: &str = "UnboundedPreceding";
 const UNBOUNDED_FOLLOWING: &str = "UnboundedFollowing";
 const CURRENT_ROW: &str = "CurrentRow";
-/// COUNT_IF has recorded ordered ROWS frames ending at the current row.
+/// COUNT_IF has recorded ordered ROWS and RANGE frames ending at the current row.
 const COUNT_IF_NAME: &str = "COUNT_IF";
 /// LAG and LEAD as the parser names generic calls of them.
 const LAG_NAME: &str = "LAG";
@@ -291,7 +291,13 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
                     format!("{name} over an ordered window, which Snowflake does not support"),
                 ));
             }
-            let clause = aggregate_clause(&over, site, &node_construct(function))?;
+            let clause = if name == COUNT_IF_NAME
+                && over.frame.is_some_and(|frame| frame["kind"] == RANGE)
+            {
+                over.clause(None, site)
+            } else {
+                aggregate_clause(&over, site, &node_construct(function))?
+            };
             named_aggregate(
                 &call_name(function_payload),
                 function_payload,
@@ -893,11 +899,15 @@ fn ordered_window(payload: &Value, over: &Over<'_>, site: Site<'_>) -> Result<Em
 
 /// Whether a frame runs from a preceding row or the partition start to the current row.
 fn is_running(frame: &Value) -> bool {
-    frame.get("kind").and_then(Value::as_str) == Some(ROWS)
-        && frame
+    let running = match frame["kind"].as_str() {
+        Some(RANGE) => frame["start"] == UNBOUNDED_PRECEDING,
+        Some(ROWS) => frame
             .get("start")
             .and_then(frame_bound)
-            .is_some_and(|(_, offset)| offset < 0)
+            .is_some_and(|(_, offset)| offset < 0),
+        _ => false,
+    };
+    running
         && frame
             .get("end")
             .is_none_or(|end| end.is_null() || end.as_str() == Some(CURRENT_ROW))

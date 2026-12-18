@@ -39,7 +39,7 @@ use crate::snowflake::conversion::constants::{
     POSITION_PRECISION, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING, SIGN_RULE,
     SQRT_NAME, VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
 };
-use sqlbabel_policy::policy::constants::{CBRT_ROUNDING, NUMERIC_RANGE};
+use sqlbabel_policy::policy::constants::CBRT_ROUNDING;
 
 fn vector_input(
     node: &Value,
@@ -233,10 +233,7 @@ pub(crate) fn logarithm(
     let sql = match name {
         LN_NAME => natural_logarithm(&operand.sql, site.context.log),
         SQRT_NAME => square_root(&operand.sql, site.context.log),
-        _ => {
-            diverge(site.context, NUMERIC_RANGE, construct)?;
-            exponential(&operand.sql, site.context.log)
-        }
+        _ => exponential(&operand.sql, site.context.log),
     };
     Ok(Emitted::new(sql, SnowflakeType::Float))
 }
@@ -815,21 +812,47 @@ pub(crate) fn rounding(
         ("TRUNC" | "TRUNCATE", [value, unit]) if text_literal(unit, site)? => {
             return date_trunc(unit, value, construct, site);
         }
-        (_, [value, places]) if matches!(node_kind(places), Some(("column", _))) => {
+        (_, [value, places])
+            if places.get("column").is_some()
+                || super::structured::plain_cast(places)
+                    .is_some_and(|(source, _)| number_literal_text(source).is_some())
+                || number_literal_text(places).is_some_and(|n| n.contains('.')) =>
+        {
             let operand = convert_expression(value, site)?;
-            let places = convert_expression(places, site)?;
-            let (SnowflakeType::Number { scale, .. }, SnowflakeType::Number { scale: 0, .. }) =
-                (operand.data_type, places.data_type)
+            let digits = convert_expression(places, site)?;
+            let (
+                SnowflakeType::Number { precision, scale },
+                SnowflakeType::Number {
+                    scale: places_scale,
+                    ..
+                },
+            ) = (operand.data_type, digits.data_type)
             else {
                 return Err(refuse(format!(
                     "{name} with a computed scale requires a NUMBER and a whole scale"
                 )));
             };
-            let result = SnowflakeType::Number {
-                precision: MAX_PRECISION,
-                scale,
+            let (precision, places) = if places.get("column").is_some() {
+                if places_scale != 0 {
+                    return Err(refuse(format!("{name} requires a whole scale column")));
+                }
+                (MAX_PRECISION, digits.sql)
+            } else {
+                const LITERAL_PRECISION: u8 = 18;
+                let width = if number_literal_text(value).is_some() && precision < LITERAL_PRECISION
+                {
+                    LITERAL_PRECISION
+                } else if precision == MAX_PRECISION && scale == 0 {
+                    MAX_PRECISION
+                } else {
+                    return Err(refuse(format!(
+                        "{name} with an unproven computed result width"
+                    )));
+                };
+                (width, format!("CAST({} AS DECIMAL(38,0))", digits.sql))
             };
-            let sql = scaled_number(name, &operand.sql, scale, &places.sql);
+            let result = SnowflakeType::Number { precision, scale };
+            let sql = scaled_number(name, &operand.sql, scale, &places);
             return Ok(Emitted::new(
                 cast(&sql, result, site.context.log).map_err(refuse)?,
                 result,

@@ -3,13 +3,13 @@
 use crate::snowflake::catalogue::models::NotExpressibleDeclaration;
 use sqlbabel_diagnostics::failures::constants::{
     ARGUMENT_OUT_OF_RANGE, BASE64_DECODE_FAILED, BOOLEAN_NOT_RECOGNIZED, CHARACTER_CODE_FAILURES,
-    DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO, DIVISION_FAILURES,
-    FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED, HEX_DECODE_FAILURES,
-    INTERPOLATION_FRAME, INVALID_BUCKET, INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD,
-    INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY, JSON_NOT_PARSED,
-    KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES,
-    NTH_POSITION_LIMIT, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE,
-    OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
+    CLOCK_ARGUMENT_FAILURES, DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO,
+    DIVISION_FAILURES, FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED,
+    HEX_DECODE_FAILURES, INTERPOLATION_FRAME, INVALID_BUCKET, INVALID_IP, INVALID_PARAMETER_VALUE,
+    INVALID_PERIOD, INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY,
+    JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT,
+    NOT_AN_ARRAY_FAILURES, NTH_POSITION_LIMIT, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE,
+    NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
     REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES,
     TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
     UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
@@ -21,7 +21,6 @@ const STRING_LENGTH_FAILURES: &[FailureMode] = &[FailureMode {
     kind: ErrorKind::StringTooLong,
     snowflake: &[STRING_TOO_LONG],
 }];
-
 /// Constructs DuckDB cannot express. Each entry needs a reason and evidence before it is added.
 pub const NOT_EXPRESSIBLE: &[NotExpressibleDeclaration] = &[];
 
@@ -416,7 +415,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CASE,
         constructs: &["node:case"],
-        conditions: "BOOLEAN conditions, or a simple CASE whose values compare with the operand; results unify. A searched CASE used only as a window ordering key may have one THEN cast to a far-future TIMESTAMP_NTZ above microseconds beside nanosecond timestamps or NULL. It sorts above finite values without changing their precision, inline or as the last alias of a final CTE with a single direct reader. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
+        conditions: "BOOLEAN conditions, or a simple CASE whose values compare with the operand; results unify. A searched CASE reads integer text literals of up to 38 digits beside NUMBER(38,0) as that type. A searched CASE used only as a window ordering key may have one THEN cast to a far-future TIMESTAMP_NTZ above microseconds beside nanosecond timestamps or NULL. It sorts above finite values without changing their precision, inline or as the last alias of a final CTE with a single direct reader. A TIMESTAMP_NTZ(9) joined with a TIMESTAMP_LTZ(9) or TIMESTAMP_TZ(9) is read in the UTC session, relying on session_timezone_utc, and raises timestamp_tz_submicro for digits below the microsecond, which DuckDB's TIMESTAMPTZ cannot hold, rather than rounding them.",
         failures: &[],
     },
     RuleSpec {
@@ -549,7 +548,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_TO_TEXT,
         constructs: &["node:cast"],
-        conditions: "From NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from TIMESTAMP_LTZ(9) at whole milliseconds unless a projected CTE column may have lost nanoseconds in the UTC session with a trailing Z, raising on finer fractions; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
+        conditions: "From TO_UUID or TRY_TO_UUID of standard dashed hex text, lower-cased (a final group one digit short survives TO_UUID and becomes NULL with TRY_TO_UUID); from NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from TIMESTAMP_LTZ(9) at whole milliseconds unless a projected CTE column may have lost nanoseconds in the UTC session with a trailing Z, raising on finer fractions; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
         failures: STRING_LENGTH_FAILURES,
     },
     RuleSpec {
@@ -637,6 +636,7 @@ pub const RULES: &[RuleSpec] = &[
         failures: &[],
     },
     crate::snowflake::conversion::constants::XML_SPEC,
+    crate::snowflake::conversion::constants::NOTIFICATION_SPEC,
     RuleSpec {
         id: PARSE_JSON_RULE,
         constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "fn:CHECK_JSON"],
@@ -793,7 +793,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_KIND_RULE,
         constructs: crate::snowflake::conversion::constants::VARIANT_KIND_CONSTRUCTS,
-        conditions: "A direct column cast preserves the source kind. IS_CHAR and IS_VARCHAR test strings. IS_DOUBLE and IS_REAL accept all numeric types. A VARIANT: whether it holds an object, an array or a boolean; JSON null is false and SQL NULL stays NULL. IS_DECIMAL of a VARIANT held as JSON is whether it holds a number, IS_INTEGER whether TYPEOF types it INTEGER, as recorded; numbers PARSE_JSON reads as doubles raise there. Where a NUMBER with a scale may have entered a VARIANT, or for a FLOAT held apart from JSON, they refuse.",
+        conditions: "A direct column cast preserves the source kind. IS_CHAR and IS_VARCHAR test strings. IS_DOUBLE and IS_REAL accept all numeric types. A VARIANT: whether it holds an object, an array or a boolean; JSON null is false and SQL NULL stays NULL. IS_DECIMAL of a VARIANT held as JSON is whether it holds a number, IS_INTEGER whether TYPEOF types it INTEGER, as recorded; numbers PARSE_JSON reads as doubles raise there. Where a NUMBER with a scale may have entered a VARIANT, IS_INTEGER refuses while IS_DECIMAL accepts both decimal and integer kinds. Both refuse a FLOAT held apart from JSON.",
         failures: &[],
     },
     RuleSpec {
@@ -862,8 +862,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: VARIANT_CAST,
-        constructs: &["node:cast"],
-        conditions: "A directly boxed TIMESTAMP_NTZ reads back at precision 9 or 0 from the original value and renders to milliseconds in VARCHAR. A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
+        constructs: &["node:cast", "fn:TO_DOUBLE"],
+        conditions: "TO_DOUBLE of parsed JSON reads booleans as 1 or 0, otherwise as a FLOAT cast. A directly boxed TIMESTAMP_NTZ reads back at precision 9 or 0 from the original value and renders to milliseconds in VARCHAR. A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
         failures: VARIANT_CAST_FAILURES,
     },
     RuleSpec {
@@ -914,7 +914,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ROUNDING,
         constructs: &["fn:ROUND", "fn:CEIL", "fn:FLOOR", "fn:TRUNC", "fn:TRUNCATE"],
-        conditions: "A NUMBER or FLOAT; ROUND to literal places (0 by default, possibly negative), half away from zero, or for a NUMBER with the rounding mode 'HALF_TO_EVEN', half to even, as recorded, 'HALF_AWAY_FROM_ZERO' as without a mode; CEIL and FLOOR to literal places where a whole rounding step fits the recorded result precision; ROUND (including named EXPR and SCALE), CEIL, FLOOR, TRUNC and TRUNCATE with a whole scale column on NUMBER(p,s) give NUMBER(38,s); TRUNC and TRUNCATE to literal places (0 by default, possibly negative), toward zero, a FLOAT multiplied by 10^p (or divided by 10^-p), truncated and divided back, as recorded (TRUNC(0.29, 2) is 0.28 in both), and TRUNC or TRUNCATE of a temporal value and a literal unit as DATE_TRUNC of the unit and the value. A NUMBER(p,s) whose scale drops to d is NUMBER(min(38, p + 1), max(d, 0)), else its own type, as recorded; a FLOAT stays FLOAT, a zero result positive, and ROUND of a FLOAT to places p multiplies by 10^p, rounds and divides by 10^p, as recorded, so it overflows to infinity where that product does. A result beyond NUMBER(38,0) raises, as Snowflake does.",
+        conditions: "A NUMBER or FLOAT; ROUND to literal places (0 by default, possibly negative), half away from zero, or for a NUMBER with the rounding mode 'HALF_TO_EVEN', half to even, as recorded, 'HALF_AWAY_FROM_ZERO' as without a mode; CEIL and FLOOR to literal places where a whole rounding step fits the recorded result precision; ROUND (including named EXPR and SCALE), CEIL, FLOOR, TRUNC and TRUNCATE with a whole scale column on NUMBER(p,s) give NUMBER(38,s); fractional or cast numeric scale constants round to whole places and preserve the input scale on numeric literals narrower than 18 digits (precision 18) or NUMBER(38,0); TRUNC and TRUNCATE to literal places (0 by default, possibly negative), toward zero, a FLOAT multiplied by 10^p (or divided by 10^-p), truncated and divided back, as recorded (TRUNC(0.29, 2) is 0.28 in both), and TRUNC or TRUNCATE of a temporal value and a literal unit as DATE_TRUNC of the unit and the value. A NUMBER(p,s) whose scale drops to d is NUMBER(min(38, p + 1), max(d, 0)), else its own type, as recorded; a FLOAT stays FLOAT, a zero result positive, and ROUND of a FLOAT to places p multiplies by 10^p, rounds and divides by 10^p, as recorded, so it overflows to infinity where that product does. A result beyond NUMBER(38,0) raises, as Snowflake does.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
             snowflake: &[NUMBER_OUT_OF_RANGE],
@@ -1105,7 +1105,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LOGARITHM,
         constructs: &["fn:LN", "fn:EXP", "fn:SQRT"],
-        conditions: "LN, EXP and SQRT of a NUMBER or FLOAT, as a FLOAT computed in double precision. LN of zero or a negative number fails with error 100043 and SQRT of a negative number with error 100044, as recorded; EXP beyond the double range raises numeric_range, as no recording shows what Snowflake returns.",
+        conditions: "LN, EXP and SQRT of a NUMBER or FLOAT, as a FLOAT computed in double precision. LN of zero or a negative number fails with error 100043 and SQRT of a negative number with error 100044, as recorded; EXP overflows to positive infinity and underflows to zero.",
         failures: LOGARITHM_FAILURES,
     },
     RuleSpec {
@@ -1130,7 +1130,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: GEOMETRY_READER,
         constructs: GEOMETRY_CONSTRUCTS,
-        conditions: "Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Two-vertex line longitude may range from -179 to 179. Geography uses a sphere of radius 6371010 metres for point distances, lengths, areas and perimeters. Bounds accept points and single arcs with equal endpoint latitudes. Predicates accept a rectangle and a point. ST_DWITHIN needs a nonnegative integer literal in metres. Guard ambiguous coordinates, negative zero and uncertain boundaries. WKB and EWKB output require points. Converting between planar and spherical points requires SRID 4326. Line vertex indices must be nonzero integer literals. Read GeoJSON fields, lowercase geohash cell bounds and centres, and planar envelopes. Planar centroids require points, segments or rectangles. Buffer areas accept positive integer radii on points or segments and noncollapsing rectangle insets. Transform points from 4326 to 3857 within 85 degrees of the equator. Read rectangular polygon loops, with clockwise oriented geography selecting the complement. Spherical overlay areas require overlapping, equal-width rectangles with a common equatorial base and equal northern latitude. Unsupported shapes raise.",
+        conditions: "Encode WKT points with up to nine decimal places in geographic coordinates or SRID 4326 at geohash precision 1 to 20. Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Two-vertex line longitude may range from -179 to 179. Geography uses a sphere of radius 6371010 metres for point distances, lengths, areas and perimeters. Bounds accept points and single arcs with equal endpoint latitudes. Predicates accept a rectangle and a point. ST_DWITHIN needs a nonnegative integer literal in metres. Guard ambiguous coordinates, negative zero and uncertain boundaries. WKB and EWKB output require points. Converting between planar and spherical points requires SRID 4326. Line vertex indices must be nonzero integer literals. Read GeoJSON fields, lowercase geohash cell bounds and centres, geography cell WKT equality and literal point containment through ten characters away from poles and edge uncertainty, and planar envelopes. Planar centroids require points, segments or rectangles. Spherical centroid coordinates accept equatorial segments and rectangles, including a rectangle followed by a segment and point in a collection. Hausdorff distance in degrees accepts point pairs or nested axial diamonds differing at one tip. Buffer areas accept positive integer radii on points or segments and noncollapsing rectangle insets. Transform points from 4326 to 3857 within 85 degrees of the equator. Read rectangular polygon loops, with clockwise oriented geography selecting the complement. Aggregate areas accept up to eight equatorial rectangles with northern latitudes 1 to 9 and nonnegative longitudes below 80 at tenths precision. Spherical overlay areas require overlapping, equal-width rectangles with a common equatorial base and equal northern latitude. Unsupported shapes raise.",
         failures: GEOMETRY_FAILURES,
     },
     RuleSpec {
@@ -1185,8 +1185,8 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: FLOAT_TO_DOUBLE,
         constructs: &["fn:TRY_TO_DOUBLE"],
-        conditions: "TRY_TO_DOUBLE of a FLOAT: the value itself, as recorded.",
-        failures: &[],
+        conditions: "TRY_TO_DOUBLE of a FLOAT: the value itself. A NUMBER argument raises compilation error 1065.",
+        failures: &[sqlbabel_diagnostics::failures::constants::TRY_CAST_FAILURE],
     },
     RuleSpec {
         id: NULL_IF_ZERO_RULE,
@@ -1239,6 +1239,7 @@ pub const RULES: &[RuleSpec] = &[
         conditions: "ARRAYS_ZIP combines one to three VARIANT arrays by position, padding shorter arrays with JSON null. A NULL array gives NULL.",
         failures: NOT_AN_ARRAY_FAILURES,
     },
+    crate::snowflake::conversion::constants::ARRAY_PAIR_SPEC,
     RuleSpec {
         id: TO_ARRAY_RULE,
         constructs: &["fn:TO_ARRAY"],
@@ -1282,7 +1283,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DATE_DAY_ARITHMETIC,
         constructs: &["node:add", "node:sub"],
-        conditions: "A DATE plus or minus a NUMBER(p,0), the DATE on the left: that many days added or taken away, a DATE, as DATEADD of days does; NULL when either is NULL.",
+        conditions: "A DATE plus or minus a NUMBER(p,0) returns a DATE shifted by that many days. Subtracting two DATEs returns their signed distance in days as NUMBER(9,0). Both return NULL when either operand is NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -1328,7 +1329,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:SPLIT_TO_TABLE",
             "fn:STRTOK_SPLIT_TO_TABLE",
         ],
-        conditions: "STRTOK_SPLIT_TO_TABLE splits on any delimiter character (default space), skipping empty parts. LATERAL SPLIT_TO_TABLE of a VARCHAR on a non-empty string literal or CHR of a literal code point other than 0, wherever LATERAL FLATTEN converts: INDEX from 1 and VALUE for every part, empty parts included, as recorded; empty text gives one empty part and NULL text no rows. A single lateral expansion of a table supports qualified SEQ in null tests and counts only.",
+        conditions: "STRTOK_SPLIT_TO_TABLE splits on any delimiter character (default space), skipping empty parts. SPLIT_TO_TABLE in TABLE or LATERAL form with a VARCHAR and a text delimiter, wherever LATERAL FLATTEN converts: INDEX from 1 and VALUE for every part, empty parts included, as recorded; empty text gives one empty part, an empty delimiter keeps the text whole and either NULL argument gives no rows. A single lateral expansion of a table supports qualified SEQ in null tests and counts only.",
         failures: &[],
     },
     RuleSpec {
@@ -1376,7 +1377,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:REGEXP_SUBSTR",
             "node:regexp_like",
         ],
-        conditions: "A literal pattern without lookarounds, group modifiers, lazy quantifiers (except +?, *? and ?? in REGEXP_SUBSTR, recorded reading as optional greedy repetitions, so as *, * and ?, and .*? between two escaped punctuation delimiters in REGEXP_REPLACE, which spans to the last delimiter), POSIX classes or escapes other than \\d \\s \\w (ASCII, as recorded), their negations, escaped punctuation and, in REGEXP_SUBSTR and REGEXP_SUBSTR_ALL, \\n, \\t and \\r; in those and REGEXP_LIKE, outside a bracket expression, the ASCII word boundary \\b, as recorded beside digits, underscores, punctuation and non-ASCII letters, with and without the parameters c and i. REGEXP_LIKE matches the whole text; REGEXP_REPLACE replaces every match or a selected occurrence from a character position, case-sensitively or with 'i', with group references only; REGEXP_SUBSTR from position 1, any occurrence, with parameters of c, i, m, s and e and a group, which implies e (1 with e and without one, 0 without either), NULL when there is no match or the group is past the pattern's last; a position, occurrence or group from a NUMBER column is read as recorded: NULL gives NULL, a position or occurrence below 1 or a negative group raises 100050, a start position past the end gives NULL and ^ anchors at the start position (a pattern with \\b and such a position is not converted); a pattern matching empty text, at occurrence 1 and group 0, gives its first match from the start position, empty text one past the end and NULL beyond, as recorded, and raises regexp_pattern_syntax with another occurrence or group, its matches unrecorded; REGEXP_SUBSTR_ALL the same, every match as an ARRAY of strings, empty without one. A ':' opening a bracket expression is literal, and ']' first in one is literal. REGEXP_LIKE also takes a VARCHAR pattern from a column, with literal or computed c, i and s parameters, relying on regexp_pattern_syntax: it runs only where the pattern is literal characters, '.', groups, alternation, plain bracket expressions, [0-9] repeated a fixed 1 to 99 times, single '*', '+' or '?' and anchors at its ends, and raises otherwise.",
+        conditions: "A literal pattern without lookarounds, group modifiers, lazy quantifiers (except +?, *? and ?? in REGEXP_SUBSTR, recorded reading as optional greedy repetitions, so as *, * and ?, and .*? between two escaped punctuation delimiters in REGEXP_REPLACE, which spans to the last delimiter), POSIX classes or escapes other than \\d \\s \\w (ASCII, as recorded), their negations, escaped punctuation and, in REGEXP_SUBSTR and REGEXP_SUBSTR_ALL, \\n, \\t and \\r; in those and REGEXP_LIKE, outside a bracket expression, the ASCII word boundary \\b, as recorded beside digits, underscores, punctuation and non-ASCII letters, with and without the parameters c and i. REGEXP_LIKE matches the whole text; REGEXP_REPLACE replaces every match or a selected occurrence from a character position, case-sensitively or with 'i', with group references or doubled backslashes; REGEXP_SUBSTR from position 1, any occurrence, with parameters of c, i, m, s and e and a group, which implies e (1 with e and without one, 0 without either), NULL when there is no match or the group is past the pattern's last; a position, occurrence or group from a NUMBER column is read as recorded: NULL gives NULL, a position or occurrence below 1 or a negative group raises 100050, a start position past the end gives NULL and ^ anchors at the start position (a pattern with \\b and such a position is not converted); a pattern matching empty text, at occurrence 1 and group 0, gives its first match from the start position, empty text one past the end and NULL beyond, as recorded, and raises regexp_pattern_syntax with another occurrence or group, its matches unrecorded; REGEXP_SUBSTR_ALL the same, every match as an ARRAY of strings, empty without one. A ':' opening a bracket expression is literal, and ']' first in one is literal. REGEXP_LIKE also takes a VARCHAR pattern from a column, with literal or computed c, i and s parameters, relying on regexp_pattern_syntax: it runs only where the pattern is literal characters, '.', groups, alternation, plain bracket expressions, [0-9] repeated a fixed 1 to 99 times, single '*', '+' or '?' and anchors at its ends, a word ending at a boundary or a dollar anchor followed by a dot and a word, and raises otherwise.",
         failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {
@@ -1424,7 +1425,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: REGEXP_COUNTING,
         constructs: &["fn:REGEXP_COUNT", "fn:REGEXP_INSTR"],
-        conditions: "Non-overlapping matches of supported literal or column patterns. COUNT accepts a whole start position. INSTR locates a non-overlapping match from a character position and returns its start or end, or zero if absent. With e and a group number, it locates a required, non-nested capture and raises for an index outside the captures. Empty matches raise regexp_pattern_syntax.",
+        conditions: "Non-overlapping matches of supported literal or column patterns. COUNT accepts a whole start position. INSTR locates a non-overlapping match from a character position and returns its start or end, or zero if absent. With e and a group number, it locates a required, non-nested capture and raises for an index outside the captures. From the start, COUNT accepts a repeated alphanumeric character with star, and INSTR accepts that, an optional alphanumeric character or the end anchor, returning zero on empty input. Other empty matches raise regexp_pattern_syntax.",
         failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {
@@ -1446,7 +1447,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:REGEXP_SUBSTR",
             "fn:REGEXP_SUBSTR_ALL",
         ],
-        conditions: "A REGEXP pattern as for rule.regexp that also uses [:space:] inside a bracket expression: ASCII space, tab, line feed, vertical tab, form feed and carriage return, as RE2 reads it; REGEXP_REPLACE with it takes position, occurrence and parameters as rule.regexp does.",
+        conditions: "Plain REGEXP_REPLACE accepts the ASCII classes [:alpha:], [:digit:] and [:punct:]. A REGEXP pattern as for rule.regexp that also uses [:space:] inside a bracket expression: ASCII space, tab, line feed, vertical tab, form feed and carriage return, as RE2 reads it; REGEXP_REPLACE with it takes position, occurrence and parameters as rule.regexp does.",
         failures: &[],
     },
     RuleSpec {
@@ -1475,7 +1476,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: JARO_WINKLER,
         constructs: &["fn:JAROWINKLER_SIMILARITY"],
-        conditions: "Two VARCHAR operands: the Jaro-Winkler similarity of their characters (code points) ignoring case, prefix scale 0.1 over at most 4 characters, times 100 rounded down, as NUMBER(4,0); 0 when either is empty and NULL when either is NULL, as recorded. A text holding any cased letter outside ASCII, or a pair of more than 127 distinct characters, raises text_similarity.",
+        conditions: "Two VARCHAR operands: the Jaro-Winkler similarity of their characters (code points) ignoring case, prefix scale 0.1 over at most 4 characters, times 100 rounded down, as NUMBER(4,0); 0 when either is empty and NULL when either is NULL, as recorded. A text holding cased letters outside ASCII and the recorded Latin letters ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß, or a pair of more than 127 distinct folded characters, raises text_similarity.",
         failures: &[],
     },
     RuleSpec {
@@ -1526,8 +1527,8 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_SAME_TYPE,
         constructs: &["node:cast", "node:try_cast"],
-        conditions: "The operand already has the target type, or is NULL. TRY_CAST of a NUMBER to its own NUMBER type is the value, as recorded; to another NUMBER type Snowflake rejects it (error 1065), which refuses.",
-        failures: STRING_LENGTH_FAILURES,
+        conditions: "The operand already has the target type, or is NULL. TRY_CAST of a NUMBER to its own NUMBER type is the value, as recorded; to another NUMBER type or VARCHAR, or from FLOAT to NUMBER, it raises error 1065.",
+        failures: sqlbabel_diagnostics::failures::constants::CAST_TYPE_FAILURES,
     },
     RuleSpec {
         id: TRIM,
@@ -1537,8 +1538,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: CASE_MAPPING,
-        constructs: &["fn:UPPER", "fn:LOWER"],
-        conditions: "A VARCHAR operand; characters with multi-character mappings are expanded first.",
+        constructs: &["fn:UPPER", "fn:LOWER", "fn:COLLATION"],
+        conditions: "A VARCHAR operand; characters with multi-character mappings are expanded first. Turkish UPPER maps i to İ. COLLATION reports a literal de, de-ci or en locale on a VARCHAR column even when the value is NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -1586,13 +1587,13 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VALUE_AT_EXTREME_KEY,
         constructs: &["fn:MAX_BY", "fn:MIN_BY"],
-        conditions: "MAX_BY(value, key) and MIN_BY(value, key) as aggregates, not over a window and without a count, with a key MIN and MAX order: the value of the row with the largest or smallest key, rows with a NULL key skipped and a NULL value kept; NULL without such rows. Rows tied on that key must hold one value, a FLOAT's -0 and 0 counted as different, or it raises, relying on extreme_key_ties, since which tied row Snowflake picks is unrecorded. A VARIANT value with neither a proven uniform typed leaf kind nor proof it is free of DATEs and timestamps refuses where one entered the statement, as the tie check compares text; one read from a source table or schema relation relies on source_variant_json.",
+        conditions: "With a count from 1 through 1000, MAX_BY and MIN_BY order text by non-NULL NUMBER keys and return an array, raising on ties or undefined elements. Without a count, MAX_BY(value, key) and MIN_BY(value, key) as aggregates, not over a window, with a key MIN and MAX order: the value of the row with the largest or smallest key, rows with a NULL key skipped and a NULL value kept; NULL without such rows. Rows tied on that key must hold one value, a FLOAT's -0 and 0 counted as different, or it raises, relying on extreme_key_ties, since which tied row Snowflake picks is unrecorded. A VARIANT value with neither a proven uniform typed leaf kind nor proof it is free of DATEs and timestamps refuses where one entered the statement, as the tie check compares text; one read from a source table or schema relation relies on source_variant_json.",
         failures: &[],
     },
     RuleSpec {
         id: SUM_FLOAT,
         constructs: &["fn:SUM"],
-        conditions: "SUM of a FLOAT, also DISTINCT and over a window, relying on float_sum_order: for at most two values, whose one addition is commutative, or where every value is a whole multiple of 1, 2^-16 or 2^-32 and their magnitudes sum to at most 2^52 units of it, so every order of addition is exact, or where one value's magnitude exceeds the others' so far that every partial sum of them added to it rounds back to it, the sum as a FLOAT with zero positive; NaN when any value is NaN, as recorded; NULL without values; otherwise it raises, since Snowflake was recorded adding in an order DuckDB does not share.",
+        conditions: "SUM of a FLOAT, also DISTINCT and over a window, relying on float_sum_order: for at most two values, whose one addition is commutative, three values with the same sum for all three first pairs, up to four multiples of 512 of magnitude at most 2^60, or where every value is a whole multiple of 1, 2^-16 or 2^-32 and their magnitudes sum to at most 2^52 units of it, so every order of addition is exact, or where one value's magnitude exceeds the others' so far that every partial sum of them added to it rounds back to it, the sum as a FLOAT with zero positive; NaN when any value is NaN, as recorded; NULL without values; otherwise it raises, since Snowflake was recorded adding in an order DuckDB does not share.",
         failures: &[],
     },
     RuleSpec {
@@ -1687,7 +1688,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TEXT_INITCAP,
         constructs: &["fn:INITCAP"],
-        conditions: "A VARCHAR operand; each character first or after a space, '_' or '-', or after the literal delimiters given from those, is upper-cased and every other one lower-cased with full case mapping. Text with any character other than a letter, digit, space, '_', '-' or apostrophe, or a word starting with a character whose upper case is several characters, raises initcap_text.",
+        conditions: "INITCAP of VARCHAR capitalises after recorded whitespace and punctuation. Literal delimiters from space, underscore and hyphen replace the defaults; NULL delimiters yield NULL. Unrecorded characters, title-case digraphs, Georgian letters and initials with multi-character uppercase mappings raise initcap_text.",
         failures: &[],
     },
     RuleSpec {
@@ -1786,8 +1787,8 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CURRENT_TIME_RULE,
         constructs: STATEMENT_CLOCKS,
-        conditions: "No arguments; CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). Their values differ between engines and runs, so they convert under the current_time divergence.",
-        failures: &[],
+        conditions: "Without arguments, CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). GETDATE, SYSDATE and SYSTIMESTAMP reject a literal precision. Clock values differ between engines and runs, so they convert under the current_time divergence.",
+        failures: CLOCK_ARGUMENT_FAILURES,
     },
     RuleSpec {
         id: CAST_TEXT_TIME,
@@ -1861,7 +1862,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NAMED_AGGREGATES,
         constructs: NAMED_AGGREGATES_CONSTRUCTS,
-        conditions: "ARRAY_UNIQUE_AGG collects distinct non-NULL text or whole numbers. ARRAY_UNION_AGG keeps the largest multiplicity of each string or integer across input arrays, ignoring nulls. Both allow unordered partitions and require an order-independent reader for multiple distinct values. ANY_VALUE over an unordered partition requires one distinct fixed-point or text value, counting NULL, and raises on ambiguity. As a group aggregate it returns a member of the group, relying on any_value_choice and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. They read non-literal VARCHAR as NUMBER(18,5) before rounding, with a NUMBER(13,0) result. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG over an unordered partition or group (including DISTINCT pairs with wrapped integer values for groups) of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(DISTINCT a, b, ...) counts distinct rows of values none of which is NULL.",
+        conditions: "ARRAY_UNIQUE_AGG collects distinct non-NULL text or whole numbers. ARRAY_UNION_AGG keeps the largest multiplicity of each string or integer across input arrays, ignoring nulls. Both allow unordered partitions and require an order-independent reader for multiple distinct values. ANY_VALUE over an unordered partition requires one distinct fixed-point or text value, counting NULL, and raises on ambiguity. As a group aggregate it returns a member of the group, relying on any_value_choice and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. They read non-literal VARCHAR as NUMBER(18,5) before rounding, with a NUMBER(13,0) result. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG over an unordered partition or group (including DISTINCT pairs with wrapped integer values for groups) of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(a, b, ...) counts rows with no NULL arguments, retaining duplicates unless DISTINCT is specified.",
         failures: KEY_EXISTS_FAILURES,
     },
     RuleSpec {
@@ -1993,7 +1994,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: FLOAT_MODULO,
         constructs: &["node:mod", "fn:MOD"],
-        conditions: "A FLOAT operand with a non-zero numeric literal divisor: the remainder as a FLOAT with the dividend's sign, as C's fmod computes it, a zero remainder positive.",
-        failures: &[],
+        conditions: "A finite FLOAT or whole NUMBER dividend and a finite FLOAT divisor, or a FLOAT operand with a non-zero numeric literal divisor: the remainder as a FLOAT with the dividend's sign, as C's fmod computes it, a zero remainder positive.",
+        failures: DIVISION_FAILURES,
     },
 ];

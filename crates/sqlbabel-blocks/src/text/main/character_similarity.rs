@@ -9,7 +9,7 @@ use crate::text::constants::{CHARACTER_SIMILARITY, SIMILARITY_ALPHABET, TEXT_SIM
 pub fn character_similarity(left: &str, right: &str, log: &ProvenanceLog) -> String {
     log.building_block(CHARACTER_SIMILARITY);
     let folded = raised(&format!(
-        "{TEXT_SIMILARITY}: a text holding a cased letter outside ASCII, whose folding no recording shows"
+        "{TEXT_SIMILARITY}: a cased letter outside the recorded alphabet"
     ));
     let wide = raised(&format!(
         "{TEXT_SIMILARITY}: texts with more than {SIMILARITY_ALPHABET} distinct characters"
@@ -17,6 +17,7 @@ pub fn character_similarity(left: &str, right: &str, log: &ProvenanceLog) -> Str
     let cased = |side: &str| {
         format!(
             "len(list_filter(string_split(p['{side}'], ''), lambda c: ascii(c) > 127 \
+             AND NOT contains('ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß', c) \
              AND (lower(c) <> c OR upper(c) <> c))) > 0"
         )
     };

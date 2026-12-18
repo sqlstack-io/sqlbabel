@@ -139,6 +139,11 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
         if let Some(keys) = super::h3_native::geometry_keys(left, right, site)? {
             return Ok(keys);
         }
+        if let Some(a) = super::spatial_readers::cell_key(left, site)?
+            && let Some(b) = super::spatial_readers::cell_key(right, site)?
+        {
+            return Ok((a, b));
+        }
         for (wrapped, scalar) in [(left, right), (right, left)] {
             if scalar.get("column").is_some()
                 && super::variants::wrapped_column(wrapped, site).is_some()
@@ -198,6 +203,21 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     let operator = Arithmetic::of(kind);
     let (left, right) = operands(kind, payload, site)?;
     let log = site.context.log;
+    if matches!(operator, Arithmetic::Subtract)
+        && left.data_type == SnowflakeType::Date
+        && right.data_type == SnowflakeType::Date
+    {
+        let _rule = log.rule(DATE_DAY_ARITHMETIC);
+        let result = SnowflakeType::Number {
+            precision: 9,
+            scale: 0,
+        };
+        let days = format!("({} - {})", left.sql, right.sql);
+        return Ok(Emitted::new(
+            cast(&days, result, log).map_err(|reason| outside_conditions(construct, reason))?,
+            result,
+        ));
+    }
     if let (SnowflakeType::Date, SnowflakeType::Number { scale: 0, .. }) =
         (left.data_type, right.data_type)
         && matches!(operator, Arithmetic::Add | Arithmetic::Subtract)
@@ -356,6 +376,27 @@ fn modulo_of(
         return Ok(Emitted::new(
             format!(
                 "((CAST({} AS DOUBLE) % CAST({} AS DOUBLE)) + 0.0)",
+                left.sql, right.sql
+            ),
+            SnowflakeType::Float,
+        ));
+    }
+    if matches!(
+        left.data_type,
+        SnowflakeType::Float | SnowflakeType::Number { scale: 0, .. }
+    ) && right.data_type == SnowflakeType::Float
+    {
+        use sqlbabel_blocks::raises::main::raised::raised;
+        use sqlbabel_diagnostics::failures::constants::DIVISION_BY_ZERO;
+        use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+        let _float = log.rule(FLOAT_MODULO);
+        let zero = raised(&tagged_message(DIVISION_BY_ZERO, "Division by zero"));
+        let invalid = raised("MOD requires finite FLOAT operands");
+        return Ok(Emitted::new(
+            format!(
+                "list_transform([[CAST({} AS DOUBLE), {}]], lambda v: CASE WHEN v[1] IS NULL OR v[2] IS NULL THEN NULL \
+                     WHEN v[2] = 0 THEN {zero} WHEN isfinite(v[1]) AND isfinite(v[2]) THEN (v[1] % v[2]) + 0.0 \
+                     ELSE {invalid} END)[1]",
                 left.sql, right.sql
             ),
             SnowflakeType::Float,

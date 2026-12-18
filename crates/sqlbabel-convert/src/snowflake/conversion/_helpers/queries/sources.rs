@@ -26,7 +26,9 @@ use crate::snowflake::conversion::_helpers::queries::pivot::pivot_subquery;
 use crate::snowflake::conversion::_helpers::queries::query::{
     NESTED_REPEAT, convert_query, repeated_name,
 };
-use crate::snowflake::conversion::_helpers::queries::split_to_table::STRTOK_TABLE_NAME;
+use crate::snowflake::conversion::_helpers::queries::split_to_table::{
+    SPLIT_TO_TABLE_NAME, STRTOK_TABLE_NAME,
+};
 use crate::snowflake::conversion::_helpers::support::collecting::{
     collecting, events, opaque, record, recorded, replace_since, suspended, unresolved_since,
 };
@@ -683,7 +685,9 @@ fn lateral_payload(source: &Value) -> Option<Value> {
         .get("name")
         .and_then(Value::as_str)
         .is_some_and(|name| {
-            name.eq_ignore_ascii_case(FLATTEN_NAME) || name.eq_ignore_ascii_case(STRTOK_TABLE_NAME)
+            name.eq_ignore_ascii_case(FLATTEN_NAME)
+                || name.eq_ignore_ascii_case(STRTOK_TABLE_NAME)
+                || name.eq_ignore_ascii_case(SPLIT_TO_TABLE_NAME)
         });
     let alias = identifier_name(aliased.get("alias")?)?;
     let unlisted = aliased

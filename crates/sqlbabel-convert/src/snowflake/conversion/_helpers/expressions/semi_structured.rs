@@ -78,6 +78,11 @@ pub(crate) fn parse_json(
             "parsing JSON takes one argument here".to_owned(),
         ));
     };
+    if matches!(construct.name.as_str(), "PARSE_JSON")
+        && let Some(sql) = super::project_functions::message_object(text, false, site)?
+    {
+        return Ok(semi_structured(sql));
+    }
     let operand = convert_expression(text, site)?;
     let text = match operand.data_type {
         SnowflakeType::Varchar | SnowflakeType::Null => operand.sql,
@@ -454,12 +459,13 @@ pub(crate) fn variant_inspect(
                     format!("{name} of a value DuckDB holds apart from JSON, such as a FLOAT"),
                 ));
             }
-            site.context
-                .typed
-                .inspect((base.data_type, base.untainted), construct);
-            let types = match name == IS_INTEGER_NAME {
-                true => "('INTEGER')",
-                false => "('INTEGER', 'DECIMAL')",
+            let types = if name == IS_INTEGER_NAME {
+                site.context
+                    .typed
+                    .inspect((base.data_type, base.untainted), construct);
+                "('INTEGER')"
+            } else {
+                "('INTEGER', 'DECIMAL')"
             };
             Ok(Emitted::new(
                 format!("({} IN {types})", json_type_name(&base.sql, false, log)),

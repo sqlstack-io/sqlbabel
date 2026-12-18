@@ -119,6 +119,14 @@ pub const NOT_AN_ARRAY_ARGUMENT: SnowflakeCode = SnowflakeCode {
     errno: 100_098,
     sqlstate: "22000",
 };
+pub const UNEQUAL_ARRAY_LENGTHS: SnowflakeCode = SnowflakeCode {
+    errno: 215_001,
+    sqlstate: "22000",
+};
+pub const NON_STRING_KEY: SnowflakeCode = SnowflakeCode {
+    errno: 215_002,
+    sqlstate: "22000",
+};
 
 /// Text that does not match a TIME format.
 pub const TIME_FORMAT_MISMATCH: SnowflakeCode = SnowflakeCode {
@@ -231,6 +239,16 @@ pub const INVALID_WKB: SnowflakeCode = SnowflakeCode {
 /// TO_GEOMETRY could not identify a supported input format.
 pub const INVALID_GEOMETRY: SnowflakeCode = SnowflakeCode {
     errno: 100_256,
+    sqlstate: "P0000",
+};
+/// Geohash precision must be between one and twenty.
+pub const INVALID_GEOHASH_PRECISION: SnowflakeCode = SnowflakeCode {
+    errno: 100_319,
+    sqlstate: "P0000",
+};
+/// ST_TRANSFORM cannot resolve a coordinate reference system.
+pub const UNSUPPORTED_SRID: SnowflakeCode = SnowflakeCode {
+    errno: 100_404,
     sqlstate: "P0000",
 };
 /// ST_X needs a point.
@@ -354,6 +372,21 @@ pub const ORDERED_DISTINCT_SUM: SnowflakeCode = SnowflakeCode {
     errno: 2336,
     sqlstate: "42601",
 };
+/// TRY_CAST received incompatible source and target types.
+pub const INVALID_TRY_CAST: SnowflakeCode = SnowflakeCode {
+    errno: 1065,
+    sqlstate: "22023",
+};
+/// A function received more arguments than it accepts.
+pub const TOO_MANY_ARGUMENTS: SnowflakeCode = SnowflakeCode {
+    errno: 939,
+    sqlstate: "22023",
+};
+/// A calendar unit cannot be applied to a clock without a date.
+pub const INVALID_TIME_COMPONENT: SnowflakeCode = SnowflakeCode {
+    errno: 2152,
+    sqlstate: "22023",
+};
 /// A structured constructor cannot infer an element or field type.
 pub const UNTYPED_ARGUMENT: SnowflakeCode = SnowflakeCode {
     errno: 2016,
@@ -390,6 +423,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (STRUCTURED_MISMATCH, ErrorKind::VariantCast),
     (STRING_TOO_LONG, ErrorKind::StringTooLong),
     (NOT_AN_ARRAY_ARGUMENT, ErrorKind::InvalidArgument),
+    (UNEQUAL_ARRAY_LENGTHS, ErrorKind::InvalidArgument),
+    (NON_STRING_KEY, ErrorKind::InvalidArgument),
     (OBJECT_KEY_EXISTS, ErrorKind::InvalidArgument),
     (NULL_MAP_VALUE, ErrorKind::InvalidArgument),
     (INVALID_CHARACTER_CODE, ErrorKind::InvalidArgument),
@@ -418,6 +453,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_H3_RESOLUTION, ErrorKind::InvalidArgument),
     (NOT_A_LINE, ErrorKind::InvalidArgument),
     (INVALID_AZIMUTH_ARGUMENT, ErrorKind::InvalidArgument),
+    (INVALID_GEOHASH_PRECISION, ErrorKind::InvalidArgument),
+    (UNSUPPORTED_SRID, ErrorKind::InvalidArgument),
     (INVALID_X_ARGUMENT, ErrorKind::InvalidArgument),
     (INVALID_Y_ARGUMENT, ErrorKind::InvalidArgument),
     (POINT_INDEX_OUT_OF_RANGE, ErrorKind::InvalidArgument),
@@ -432,6 +469,9 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (NTH_POSITION_LIMIT, ErrorKind::Compilation),
     (INTERPOLATION_FRAME, ErrorKind::Compilation),
     (ORDERED_DISTINCT_SUM, ErrorKind::Compilation),
+    (INVALID_TRY_CAST, ErrorKind::Compilation),
+    (TOO_MANY_ARGUMENTS, ErrorKind::Compilation),
+    (INVALID_TIME_COMPONENT, ErrorKind::Compilation),
     (UNTYPED_ARGUMENT, ErrorKind::Compilation),
     (INVALID_SLICE_LENGTH, ErrorKind::Compilation),
     (VECTOR_TOO_LONG, ErrorKind::Compilation),
@@ -593,7 +633,7 @@ pub const HEX_DECODE_FAILURES: &[FailureMode] = &[FailureMode {
 /// How REGEXP_SUBSTR fails for a position, occurrence or capture group out of range.
 pub const REGEXP_PARAMETER_FAILURES: &[FailureMode] = &[FailureMode {
     kind: ErrorKind::InvalidArgument,
-    snowflake: &[INVALID_PARAMETER_VALUE],
+    snowflake: &[INVALID_PARAMETER_VALUE, INVALID_REGULAR_EXPRESSION],
 }];
 
 /// How CHR fails for a code point no character has.
@@ -613,6 +653,10 @@ pub const NOT_AN_ARRAY_FAILURES: &[FailureMode] = &[FailureMode {
     kind: ErrorKind::InvalidArgument,
     snowflake: &[NOT_AN_ARRAY_ARGUMENT],
 }];
+pub const ARRAY_PAIR_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::InvalidArgument,
+    snowflake: &[UNEQUAL_ARRAY_LENGTHS, NON_STRING_KEY],
+}];
 
 /// How OBJECT_AGG fails for a repeated key.
 pub const KEY_EXISTS_FAILURES: &[FailureMode] = &[FailureMode {
@@ -626,7 +670,7 @@ pub const ZONE_FAILURES: &[FailureMode] = &[FailureMode {
     snowflake: &[UNKNOWN_TIME_ZONE],
 }];
 
-/// DATEADD can overflow and TIME_SLICE rejects a zero length.
+/// DATEADD can overflow, TIME rejects calendar units and TIME_SLICE rejects a zero length.
 pub const DATE_ARITHMETIC_FAILURES: &[FailureMode] = &[
     FailureMode {
         kind: ErrorKind::NumericOverflow,
@@ -634,7 +678,7 @@ pub const DATE_ARITHMETIC_FAILURES: &[FailureMode] = &[
     },
     FailureMode {
         kind: ErrorKind::Compilation,
-        snowflake: &[INVALID_SLICE_LENGTH],
+        snowflake: &[INVALID_SLICE_LENGTH, INVALID_TIME_COMPONENT],
     },
 ];
 
@@ -669,6 +713,23 @@ pub const VARIANT_CAST_FAILURES: &[FailureMode] = &[
         snowflake: &[STRING_TOO_LONG],
     },
 ];
+/// Invalid numeric TRY_CAST signatures fail before individual values are read.
+pub const TRY_CAST_FAILURE: FailureMode = FailureMode {
+    kind: ErrorKind::Compilation,
+    snowflake: &[INVALID_TRY_CAST],
+};
+pub const CAST_TYPE_FAILURES: &[FailureMode] = &[
+    TRY_CAST_FAILURE,
+    FailureMode {
+        kind: ErrorKind::StringTooLong,
+        snowflake: &[STRING_TOO_LONG],
+    },
+];
+/// Statement clocks reject extra precision arguments.
+pub const CLOCK_ARGUMENT_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::Compilation,
+    snowflake: &[TOO_MANY_ARGUMENTS],
+}];
 /// Invalid H3 target level or a cell outside signed integer range.
 pub const H3_FAILURES: &[FailureMode] = &[
     FailureMode {
@@ -697,6 +758,8 @@ pub const GEOMETRY_FAILURES: &[FailureMode] = &[FailureMode {
         INCOMPATIBLE_SRID,
         NOT_A_LINE,
         INVALID_AZIMUTH_ARGUMENT,
+        INVALID_GEOHASH_PRECISION,
+        UNSUPPORTED_SRID,
         INVALID_X_ARGUMENT,
         INVALID_Y_ARGUMENT,
         POINT_INDEX_OUT_OF_RANGE,

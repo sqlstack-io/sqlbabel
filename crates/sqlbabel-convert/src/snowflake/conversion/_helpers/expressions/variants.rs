@@ -1,6 +1,7 @@
 //! OBJECT_PICK, OBJECT_KEYS, ARRAY_ functions, SPLIT, TO_VARIANT and IS_OBJECT-style checks.
 
 use serde_json::Value;
+use sqlbabel_blocks::arrays::main::array_for_reader::array_for_reader;
 use sqlbabel_blocks::arrays::main::json_array_written::json_array_written;
 use sqlbabel_blocks::blocks::constants::NUMBER_RANGE_MESSAGE;
 use sqlbabel_blocks::blocks::main::cast::cast;
@@ -719,7 +720,7 @@ pub(crate) fn variant_function(
         }
         ("ARRAY_COMPACT", [array]) => {
             let _rule = log.rule(ARRAY_COMPACT_RULE);
-            let array = variant(array, construct, site)?;
+            let array = reader_array(array, "ARRAY_COMPACT", construct, site)?;
             Ok(semi_structured(json_array_compact(&array, log)))
         }
         ("ARRAY_SIZE", [array])
@@ -965,6 +966,28 @@ fn array_size(node: &Value, construct: &Construct, site: Site<'_>) -> Result<Str
         ));
     }
     Ok(json_array_size(&counted_array(node, construct, site)?, log))
+}
+
+/// Only a direct constructor can distinguish undefined elements from JSON nulls.
+pub(super) fn reader_array(
+    node: &Value,
+    reader: &str,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    if let Some(values) = builtin(node, ARRAY_CONSTRUCT_NAME, site) {
+        let _rule = site.context.log.rule(ARRAY_CONSTRUCT_RULE);
+        let values = counted_values(values, &function_construct(ARRAY_CONSTRUCT_NAME), site)?;
+        return Ok(array_for_reader(
+            &values,
+            matches!(reader, "ARRAY_FLATTEN"),
+            site.context.log,
+        ));
+    }
+    if matches!(reader, "ARRAY_MIN" | "ARRAY_MAX") {
+        return free_variant(node, construct, site).map(|(array, _)| array);
+    }
+    variant(node, construct, site)
 }
 
 /// Preserve undefined positions as JSON nulls where ARRAY_SIZE counts them or ARRAYS_ZIP writes them as null.
