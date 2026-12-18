@@ -19,6 +19,8 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::variants::main::json_array_cat::json_array_cat;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::failures::constants::{NON_STRING_KEY, UNEQUAL_ARRAY_LENGTHS};
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
@@ -28,7 +30,7 @@ use crate::snowflake::conversion::_helpers::expressions::objects::{
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
 use crate::snowflake::conversion::_helpers::expressions::variants::{
-    array_construct, counted_array,
+    array_construct, counted_array, reader_array,
 };
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
@@ -57,10 +59,11 @@ pub(crate) fn array_function(
         }
         ("ARRAY_FLATTEN", [array]) => {
             let _rule = log.rule(ARRAY_FLATTEN_RULE);
-            variant(array, construct, site)
+            reader_array(array, name, construct, site)
                 .map(|array| semi_structured(json_array_flatten(&array, log)))
         }
         ("TO_ARRAY", [value]) => to_array(value, construct, site),
+        ("ARRAYS_TO_OBJECT", [keys, values]) => arrays_to_object(keys, values, construct, site),
         ("ARRAY_REMOVE_AT", [array, position]) => {
             let _rule = log.rule(ARRAY_REMOVE_AT_RULE);
             variant(array, construct, site).and_then(|array| {
@@ -86,8 +89,8 @@ pub(crate) fn array_function(
         ("ARRAY_MAX" | "ARRAY_MIN", [array]) => {
             let _rule = log.rule(ARRAY_EXTREME_RULE);
             diverge(site.context, ARRAY_SORT_ORDER, construct)
-                .and_then(|()| free_variant(array, construct, site))
-                .map(|(array, _)| {
+                .and_then(|()| reader_array(array, name, construct, site))
+                .map(|array| {
                     semi_structured(json_array_extreme(&array, name == ARRAY_MAX_NAME, log))
                 })
         }
@@ -113,6 +116,37 @@ pub(crate) fn array_function(
         }
         _ => return None,
     })
+}
+
+/// Pair before removing missing keys so subsequent values keep their original positions.
+fn arrays_to_object(
+    keys: &Value,
+    values: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site
+        .context
+        .log
+        .rule(crate::snowflake::conversion::constants::ARRAY_PAIR_RULE);
+    let keys = counted_array(keys, construct, site)?;
+    let values = counted_array(values, construct, site)?;
+    let unequal = raised(&tagged_message(
+        UNEQUAL_ARRAY_LENGTHS,
+        "Key array and value array had unequal lengths in ARRAYS_TO_OBJECT",
+    ));
+    let invalid = raised(&tagged_message(
+        NON_STRING_KEY,
+        "Key supplied for ARRAYS_TO_OBJECT does not have string type",
+    ));
+    let unsupported = raised("Expected two arrays");
+    Ok(semi_structured(format!(
+        "list_transform([[{keys},{values}]],lambda a: CASE WHEN list_count(a)<2 THEN NULL \
+        WHEN json_type(a[1])<>'ARRAY' OR json_type(a[2])<>'ARRAY' THEN {unsupported} \
+        WHEN json_array_length(a[1])<>json_array_length(a[2]) THEN {unequal} ELSE \
+        list_transform([list_filter(list_zip(json_extract(a[1],'$[*]'),json_extract(a[2],'$[*]')),lambda p: json_type(p[1])<>'NULL')],lambda pairs: \
+        to_json(map_from_entries(list_transform(pairs,lambda p: (CASE WHEN json_type(p[1])='VARCHAR' THEN json_extract_string(p[1],'$') ELSE {invalid} END,p[2])))))[1] END)[1]"
+    )))
 }
 
 /// TO_ARRAY: a VARIANT array kept, NULL and JSON null as NULL, another value in a one-element array.

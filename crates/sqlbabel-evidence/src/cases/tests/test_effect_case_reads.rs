@@ -347,3 +347,40 @@ fn given_a_databricks_effect_case_running_use_when_pending_then_its_probes_read_
         );
     }
 }
+
+#[test]
+fn given_snowflake_copy_effects_when_loading_then_only_local_tables_are_allowed() {
+    let test_cases = [
+        LoadTestCase {
+            description: "Snowflake accepts a local clone and swap",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u CLONE t\", \"ALTER TABLE t SWAP WITH u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "Snowflake rejects a clone from another schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u CLONE other.t\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
+            description: "Snowflake rejects a swap into another schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t SWAP WITH other.u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            observed_problem_in(
+                "snowflake",
+                (test_case.replace, test_case.with),
+                test_case.expected_problem
+            )
+            .as_deref(),
+            test_case.expected_problem,
+            "{}",
+            test_case.description
+        );
+    }
+}

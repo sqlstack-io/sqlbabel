@@ -1,29 +1,41 @@
 //! Timestamp literals and casts between DATE and timestamps.
 
-use sqlbabel_blocks::blocks::constants::SUBMICRO_MESSAGE;
+use serde_json::Value;
+use sqlbabel_blocks::blocks::constants::{NANOSECOND_DIGITS, SUBMICRO_MESSAGE};
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
+use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::temporal::constants::{DUCKDB_CURRENT_DATE, DUCKDB_CURRENT_TIMESTAMP};
 use sqlbabel_blocks::temporal::main::submicro_check::submicro_check;
 use sqlbabel_blocks::temporal::main::truncate_timestamp::truncate_timestamp;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
 use sqlbabel_blocks::times::constants::{MICROSECOND_PRECISION, TIME_SUBMICRO};
+use sqlbabel_blocks::times::main::epoch_clock::epoch_clock;
+use sqlbabel_blocks::times::main::text_to_time::text_to_time;
+use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::diagnostics::constants::ZONED_LOCAL_TIME;
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{builtin, to_time};
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Literal};
+use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Literal};
+use crate::snowflake::conversion::_helpers::support::site::Site;
+use crate::snowflake::conversion::_helpers::support::tree::function_construct;
 
 use crate::snowflake::conversion::constants::{
-    HOURS_PER_DAY, MAX_FRACTION_DIGITS, MAX_OFFSET_HOURS, MICROSECOND_DIGITS, MINUTE_TEXT_LENGTH,
-    MINUTES_PER_HOUR, NANOSECOND_FIRST_PARTIAL_DAY, NANOSECOND_RANGE_END, NANOSECOND_RANGE_START,
-    OFFSET_WITH_COLON, OFFSET_WITHOUT_COLON, ZERO_OFFSETS,
+    CURRENT_TIME_RULE, HOURS_PER_DAY, MAX_FRACTION_DIGITS, MAX_OFFSET_HOURS, MICROSECOND_DIGITS,
+    MINUTE_TEXT_LENGTH, MINUTES_PER_HOUR, NANOSECOND_FIRST_PARTIAL_DAY, NANOSECOND_RANGE_END,
+    NANOSECOND_RANGE_START, OFFSET_WITH_COLON, OFFSET_WITHOUT_COLON, SYSDATE_NAME,
+    TEXT_TO_TIME_RULE, ZERO_OFFSETS,
 };
 use sqlbabel_policy::policy::constants::{
-    SESSION_TIMEZONE_UTC, TIMESTAMP_RANGE, TIMESTAMP_TZ_SUBMICRO,
+    CURRENT_TIME, DATE_TEXT_SPELLING, SESSION_TIMEZONE_UTC, TIMESTAMP_RANGE, TIMESTAMP_TZ_SUBMICRO,
 };
 
 /// A timestamp literal in the recorded ISO form: `YYYY-MM-DD[ HH:MI:SS[.f]][ ±HH:MM]`.
@@ -404,4 +416,150 @@ pub(crate) fn time_submicro(
         Some(_) => Ok(()),
         None => diverge(context, TIME_SUBMICRO, construct),
     }
+}
+
+/// An immediate FF9 display preserves the digits lost when transporting a raw TIME.
+pub(super) fn formatted_clock(value: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    let name = call_name(&value["function"]);
+    if !matches!(name.as_str(), "TIME" | "TO_TIME" | "TRY_TO_TIME") {
+        return Ok(None);
+    }
+    let Some(args) = builtin(value, &name, site) else {
+        return Ok(None);
+    };
+    let construct = function_construct(&name);
+    let [source] = args else {
+        return to_time(&name, args, &construct, site).map(Some);
+    };
+    if source.get("column").is_none() {
+        return Ok(None);
+    }
+    let input = convert_expression(source, site)?;
+    if input.data_type != SnowflakeType::Varchar {
+        return Ok(None);
+    }
+    let log = site.context.log;
+    let _rule = log.rule(TEXT_TO_TIME_RULE);
+    diverge(site.context, DATE_TEXT_SPELLING, &construct)?;
+    let failure = if name.starts_with("TRY_") {
+        TextFailure::Null
+    } else {
+        TextFailure::Text
+    };
+    let sql = epoch_clock(&input.sql, true, failure, log);
+    Ok(Some(Emitted::new(
+        sql,
+        SnowflakeType::Time {
+            precision: NANOSECOND_DIGITS,
+        },
+    )))
+}
+
+/// A NULL mask returns NULL rather than selecting AUTO.
+pub(super) fn clock_format_column(
+    (source, mask): (&Value, &Value),
+    trying: bool,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let input = convert_expression(source, site)?;
+    let mask = convert_expression(mask, site)?;
+    if !matches!(
+        input.data_type,
+        SnowflakeType::Varchar | SnowflakeType::Null
+    ) || mask.data_type != SnowflakeType::Varchar
+    {
+        return Err(outside_conditions(
+            construct.clone(),
+            "a clock or format column other than text".to_owned(),
+        ));
+    }
+    diverge(site.context, DATE_TEXT_SPELLING, construct)?;
+    let failure = if trying {
+        TextFailure::Null
+    } else {
+        TextFailure::Text
+    };
+    let read = |format| {
+        text_to_time(
+            "clock_pair['v']",
+            (format, NANOSECOND_DIGITS),
+            failure,
+            site.context.log,
+        )
+    };
+    let sql = format!(
+        "list_transform([struct_pack(v := {}, f := {})], lambda clock_pair: CASE \
+        WHEN clock_pair['f'] IS NULL OR clock_pair['v'] IS NULL THEN NULL \
+        WHEN clock_pair['f'] = 'HH24:MI' THEN {} WHEN clock_pair['f'] = 'HH24MI' THEN {} \
+        WHEN clock_pair['f'] = 'HH12:MI AM' THEN {} ELSE {} END)[1]",
+        input.sql,
+        mask.sql,
+        read(TimeFormat::HourMinute),
+        read(TimeFormat::CompactHourMinute),
+        read(TimeFormat::HourMinutePeriod),
+        raised(&format!("{DATE_TEXT_SPELLING}: unsupported clock format"))
+    );
+    Ok(Emitted::new(
+        sql,
+        SnowflakeType::Time {
+            precision: NANOSECOND_DIGITS,
+        },
+    ))
+}
+/// Statement clocks without a precision, in the session's time zone except for UTC SYSDATE.
+pub(crate) fn current_time(
+    name: &str,
+    arguments: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(CURRENT_TIME_RULE);
+    if let [arg] = arguments
+        && matches!(name, "GETDATE" | "SYSDATE" | "SYSTIMESTAMP")
+        && crate::snowflake::conversion::_helpers::support::tree::integer_literal(arg).is_some()
+    {
+        let error = raised(&tagged_message(
+            sqlbabel_diagnostics::failures::constants::TOO_MANY_ARGUMENTS,
+            "Too many arguments for statement clock",
+        ));
+        return Ok(if name == SYSDATE_NAME {
+            Emitted::new(
+                format!("CAST({error} AS TIMESTAMP_NS)"),
+                SnowflakeType::TimestampNtz { precision: 9 },
+            )
+        } else {
+            Emitted::new(
+                format!("CAST({error} AS TIMESTAMPTZ)"),
+                SnowflakeType::TimestampLtz { precision: 9 },
+            )
+        });
+    }
+    if !arguments.is_empty() {
+        return Err(outside_conditions(
+            construct.clone(),
+            format!("{name} with a precision"),
+        ));
+    }
+    diverge(site.context, CURRENT_TIME, construct)?;
+    if name == SYSDATE_NAME {
+        return Ok(Emitted::new(
+            format!("({DUCKDB_CURRENT_TIMESTAMP} AT TIME ZONE 'UTC')"),
+            SnowflakeType::TimestampNtz { precision: 9 },
+        ));
+    }
+    diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
+    Ok(match name {
+        "CURRENT_DATE" => Emitted::new(DUCKDB_CURRENT_DATE.to_owned(), SnowflakeType::Date),
+        "CURRENT_TIME" | "LOCALTIME" => Emitted::new(
+            format!(
+                "CAST(CAST({DUCKDB_CURRENT_TIMESTAMP} AT TIME ZONE 'UTC' AS TIMESTAMP_NS) AS TIME_NS)"
+            ),
+            SnowflakeType::Time { precision: 9 },
+        ),
+        _ => Emitted::new(
+            DUCKDB_CURRENT_TIMESTAMP.to_owned(),
+            SnowflakeType::TimestampLtz { precision: 9 },
+        ),
+    })
 }

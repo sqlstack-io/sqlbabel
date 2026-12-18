@@ -208,6 +208,7 @@ fn invalid_format(measure: &str) -> Option<&'static str> {
 fn invalid_identifier(measure: &str) -> Option<&'static str> {
     Some(match measure {
         "INVALID_CUSIP" => "NOT regexp_full_match(v, '[A-Z0-9*@#]{8}[0-9]')",
+        "INVALID_FIGI" => "NOT regexp_full_match(v, 'BBG[A-Z0-9]{8}[0-9]')",
         "INVALID_ISIN" => "NOT regexp_full_match(v, '[A-Z]{2}[A-Z0-9]{9}[0-9]')",
         "INVALID_LEI" => "NOT regexp_full_match(v, '[A-Z0-9]{18}[0-9]{2}')",
         "INVALID_PERM_ID" => "NOT regexp_full_match(v, '1-[0-9]{1,15}')",

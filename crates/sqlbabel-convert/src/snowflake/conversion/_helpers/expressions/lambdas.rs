@@ -18,7 +18,9 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, con
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Scope};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
-use crate::snowflake::conversion::_helpers::support::tree::{identifier_name, list, node_kind};
+use crate::snowflake::conversion::_helpers::support::tree::{
+    column, identifier_name, integer_literal, list, node_kind,
+};
 use crate::snowflake::conversion::constants::{
     CALL_KIND, FILTER_FUNCTION, LAMBDA_KIND, LAMBDA_PARAMETER_PREFIX, LAMBDA_RULE, REDUCE_RULE,
     STRING_ARRAY_FUNCTION, TEXT_PARAMETER_TYPES,
@@ -72,7 +74,8 @@ pub(crate) fn lambda_call(
         .get("body")
         .ok_or_else(|| refuse("a lambda without a body"))?;
     let strings = string_array(array);
-    if typed && !strings {
+    let parsed = super::temporal_functions::builtin(array, "PARSE_JSON", site).is_some();
+    if typed && !strings && !(parsed && matches!(name, "TRANSFORM")) {
         return Err(refuse(
             "a VARCHAR-typed parameter over an array not known to hold strings",
         ));
@@ -93,9 +96,30 @@ pub(crate) fn lambda_call(
     );
     let mut scope = Scope::new(Vec::new(), Some(site.scope));
     scope.aliases_first = true;
+    if parsed
+        && !typed
+        && matches!(name, "FILTER")
+        && body.pointer("/gt/left").and_then(column).as_ref() == Some(&parameter)
+        && let Some(limit) = body.pointer("/gt/right").and_then(integer_literal)
+    {
+        let predicate = format!(
+            "CASE json_type({bound}) WHEN 'NULL' THEN true WHEN 'BIGINT' THEN {bound}::HUGEINT > {limit} WHEN 'UBIGINT' THEN {bound}::HUGEINT > {limit} ELSE error('Expected integer or JSON null in FILTER') END"
+        );
+        return Ok(semi_structured(json_filter(
+            &array,
+            (&bound, &predicate),
+            site.context.log,
+        )));
+    }
     let element = match strings {
         true => Emitted::new(
             format!("json_extract_string({bound}, '$')"),
+            SnowflakeType::Varchar,
+        ),
+        false if typed => Emitted::new(
+            format!(
+                "CASE WHEN json_type({bound}) IN ('VARCHAR','BIGINT','UBIGINT') THEN json_extract_string({bound}, '$') ELSE error('Expected integer or string in TRANSFORM') END"
+            ),
             SnowflakeType::Varchar,
         ),
         false => Emitted::new(bound.clone(), SnowflakeType::SemiStructured),
@@ -178,15 +202,28 @@ pub(crate) fn reduce_call(
     if !untyped || lambda.get("colon").and_then(Value::as_bool) == Some(true) {
         return Err(refuse("a REDUCE lambda with typed parameters"));
     }
+    let name = |node: &Value| identifier_name(node).ok_or_else(|| refuse("an unnamed parameter"));
+    let (accumulator, element) = (name(accumulator)?, name(element)?);
+    let body = lambda
+        .get("body")
+        .ok_or_else(|| refuse("a lambda without a body"))?;
     let initial = convert_expression(initial, site)?;
-    if initial.data_type != SnowflakeType::Float {
+    let numeric_fold = matches!(initial.data_type, SnowflakeType::Number { scale: 0, .. })
+        && body.pointer("/add/right").and_then(column).as_ref() == Some(&element)
+        && body.pointer("/add/left").is_some_and(|left| {
+            column(left).as_ref() == Some(&accumulator)
+                || (left.pointer("/mul/left").and_then(column).as_ref() == Some(&accumulator)
+                    && left
+                        .pointer("/mul/right")
+                        .and_then(integer_literal)
+                        .is_some())
+        });
+    if initial.data_type != SnowflakeType::Float && !numeric_fold {
         return Err(refuse(&format!(
             "REDUCE from a {} initial value, whose accumulator type no recording shows",
             initial.data_type
         )));
     }
-    let name = |node: &Value| identifier_name(node).ok_or_else(|| refuse("an unnamed parameter"));
-    let (accumulator, element) = (name(accumulator)?, name(element)?);
     let bound = |parameter: &str| {
         format!(
             "{LAMBDA_PARAMETER_PREFIX}{}",
@@ -213,17 +250,24 @@ pub(crate) fn reduce_call(
         accumulator,
         Emitted::new(accumulator_sql.clone(), SnowflakeType::Float),
     ));
+    let value = if numeric_fold {
+        Emitted::new(
+            format!(
+                "CASE WHEN json_type({element_sql}) = 'NULL' THEN NULL WHEN json_type({element_sql}) IN ('BIGINT','UBIGINT') THEN {element_sql}::DOUBLE ELSE error('Expected integer or JSON null in REDUCE') END"
+            ),
+            SnowflakeType::Float,
+        )
+    } else {
+        Emitted::new(element_sql.clone(), SnowflakeType::SemiStructured)
+    };
     scope.aliases.push((
         element,
         Emitted {
             untainted,
             sourced,
-            ..Emitted::new(element_sql.clone(), SnowflakeType::SemiStructured)
+            ..value
         },
     ));
-    let body = lambda
-        .get("body")
-        .ok_or_else(|| refuse("a lambda without a body"))?;
     let body = convert_expression(body, site.scoped(&scope).placed(Placement::ROW))?;
     if !matches!(body.data_type, SnowflakeType::Float | SnowflakeType::Null) {
         return Err(refuse(&format!(

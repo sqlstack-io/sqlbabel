@@ -124,6 +124,8 @@ jobs:
         run: uv python install 3.12
       - name: Install development tools without the recorder
         run: uv sync --locked --no-group recorder
+      - name: Prepare signed H3 for offline Snowflake replay
+        run: uv run python -c "import duckdb; duckdb.sql('SET autoinstall_known_extensions=false; INSTALL h3 FROM community; LOAD h3')"
       # The instruction-count guard in check-ci runs its workloads under callgrind.
       # Ubuntu mirrors fail from the runners now and then: the Azure mirror stopped resolving, and
       # archive.ubuntu.com has been unreachable. apt tries the runner's own mirror, then

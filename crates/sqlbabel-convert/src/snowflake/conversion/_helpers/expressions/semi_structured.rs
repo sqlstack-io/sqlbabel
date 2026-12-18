@@ -1,5 +1,8 @@
 //! VARIANT values held as DuckDB `JSON`: parsing, paths, inspection and casts.
 
+use crate::snowflake::conversion::constants::CHECK_JSON_NAME;
+use crate::snowflake::conversion::constants::GET_NAME;
+use crate::snowflake::conversion::constants::JSON_PATH_TEXT_NAME;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::INLINE_ARGUMENT_LIMIT;
 use sqlbabel_blocks::blocks::main::cast::cast;
@@ -11,6 +14,7 @@ use sqlbabel_blocks::held::main::variant_json::variant_json;
 use sqlbabel_blocks::held::main::variant_text::variant_text;
 use sqlbabel_blocks::held::main::variant_type_name::variant_type_name;
 use sqlbabel_blocks::held::main::variant_written::variant_written;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::VARIANT_TYPED_VALUES;
 use sqlbabel_blocks::semi_structured::constants::{JSON_FIDELITY, JSON_NULL, PATH_READ_KEYS};
 use sqlbabel_blocks::semi_structured::main::json_get_computed::json_get_computed;
@@ -22,11 +26,13 @@ use sqlbabel_blocks::semi_structured::main::json_scalar::json_scalar;
 use sqlbabel_blocks::semi_structured::main::json_serialized::json_serialized;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
 use sqlbabel_blocks::semi_structured::main::json_zoned_wall::json_zoned_wall;
-use sqlbabel_blocks::semi_structured::models::{JsonCheck, PathStep, TypedSource};
+use sqlbabel_blocks::semi_structured::models::{JsonCheck, JsonPath, PathStep, TypedSource};
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::variants::main::json_type_name::json_type_name;
 use sqlbabel_blocks::variants::main::json_typed_text::json_typed_text;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::failures::constants::{INVALID_EXTRACTION_PATH, INVALID_FIELD_PATH};
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -44,22 +50,22 @@ use crate::snowflake::conversion::_helpers::support::scope::{
 };
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    field, node_construct, node_kind, payload_object, require_understood,
+    LITERAL_NUMBER, field, node_construct, node_kind, payload_object, require_understood,
+};
+use crate::snowflake::conversion::constants::{
+    GET_PATH_NAME, LITERAL_KIND, NEGATE_KIND, PARSE_JSON_RULE, PARSE_JSON_VARIANT, SUBSCRIPT_PAIR,
+    TRY_PARSE_JSON_NAME, VARIANT_CAST, VARIANT_COMPUTED_GET, VARIANT_HELD_UNREAD, VARIANT_INSPECT,
+    VARIANT_NAME, VARIANT_PATH, VARIANT_TYPE_NAME,
 };
 use crate::snowflake::conversion::constants::{
     IS_INTEGER_NAME, KIND_CAST_TARGETS, VARIANT_KIND_CAST, VARIANT_KIND_RULE,
-};
-use crate::snowflake::conversion::constants::{
-    LITERAL_KIND, NEGATE_KIND, PARSE_JSON_RULE, PARSE_JSON_VARIANT, SUBSCRIPT_PAIR,
-    TRY_PARSE_JSON_NAME, VARIANT_CAST, VARIANT_COMPUTED_GET, VARIANT_HELD_UNREAD, VARIANT_INSPECT,
-    VARIANT_NAME, VARIANT_PATH, VARIANT_TYPE_NAME,
 };
 use sqlbabel_policy::policy::constants::{DATE_TEXT_SPELLING, TIMESTAMP_RANGE};
 
 /// The lambda parameter a long VARIANT is bound to while its kind is checked.
 const HELD_KIND: &str = "held_kind";
 
-/// PARSE_JSON or TRY_PARSE_JSON of text: raises wherever the two parsers may disagree.
+/// Parse text, or check only the presence of a diagnostic for CHECK_JSON under a null test.
 pub(crate) fn parse_json(
     arguments: &[Value],
     construct: &Construct,
@@ -72,6 +78,11 @@ pub(crate) fn parse_json(
             "parsing JSON takes one argument here".to_owned(),
         ));
     };
+    if matches!(construct.name.as_str(), "PARSE_JSON")
+        && let Some(sql) = super::project_functions::message_object(text, false, site)?
+    {
+        return Ok(semi_structured(sql));
+    }
     let operand = convert_expression(text, site)?;
     let text = match operand.data_type {
         SnowflakeType::Varchar | SnowflakeType::Null => operand.sql,
@@ -87,6 +98,19 @@ pub(crate) fn parse_json(
         }
     };
     diverge(site.context, JSON_FIDELITY, construct)?;
+    if construct.name == CHECK_JSON_NAME {
+        let parsed = json_guarded("src", true, JsonCheck::Snowflake(None), site.context.log);
+        return Ok(Emitted::new(
+            format!(
+                r#"list_transform([{text}], lambda src: CASE
+                    WHEN src IS NULL OR regexp_full_match(src, '\s*') THEN NULL
+                    WHEN regexp_full_match(src, '\s*\[(\s*-?[0-9]+\s*,)+\s*\]\s*') THEN NULL
+                    WHEN regexp_full_match(src, '\s*\{{\s*"[^"\\]*"\s*:\s*\}}\s*') THEN TRUE
+                    WHEN {parsed} IS NULL THEN TRUE END)[1]"#
+            ),
+            SnowflakeType::Boolean,
+        ));
+    }
     let trying = construct.name == TRY_PARSE_JSON_NAME;
     Ok(semi_structured(json_guarded(
         &text,
@@ -94,6 +118,34 @@ pub(crate) fn parse_json(
         JsonCheck::Snowflake(None),
         site.context.log,
     )))
+}
+
+/// TO_OBJECT parses a string inside the VARIANT before checking its kind.
+pub(crate) fn to_object(
+    value: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let log = site.context.log;
+    let _rule = log.rule(VARIANT_KIND_CAST);
+    let Some(args) = super::temporal_functions::builtin(value, "PARSE_JSON", site) else {
+        return Err(outside_conditions(
+            construct.clone(),
+            "expected PARSE_JSON".to_owned(),
+        ));
+    };
+    let parse = super::super::support::tree::function_construct("PARSE_JSON");
+    let json = parse_json(args, &parse, site)?.sql;
+    let parsed = json_guarded(
+        "json_extract_string(v, '$')",
+        false,
+        JsonCheck::Snowflake(None),
+        log,
+    );
+    let object = format!(
+        "list_transform([{json}], lambda v: CASE WHEN json_type(v) = 'VARCHAR' THEN {parsed} ELSE v END)[1]"
+    );
+    Ok(semi_structured(json_kind_cast(&object, "OBJECT", log)))
 }
 
 /// A VARIANT base column guarded as PARSE_JSON's result is; `reads` lists its literal paths read.
@@ -171,7 +223,7 @@ pub(crate) fn variant_subscript(payload: &Value, site: Site<'_>) -> Result<Emitt
     }
 }
 
-/// GET, GET_PATH and GET_IGNORE_CASE with literal keys, indexes and paths.
+/// GET, GET_PATH and GET_IGNORE_CASE with literal or computed keys, indexes and paths.
 pub(crate) fn variant_get(
     name: &str,
     arguments: &[Value],
@@ -185,33 +237,112 @@ pub(crate) fn variant_get(
             format!("{name} takes two arguments"),
         ));
     };
+    if name == GET_NAME
+        && super::temporal_functions::builtin(value, "MAP_CONSTRUCT", site).is_some()
+    {
+        return super::maps::read(name, arguments, construct, site);
+    }
+    if name == JSON_PATH_TEXT_NAME {
+        let log = site.context.log;
+        let parse = super::super::support::tree::function_construct("PARSE_JSON");
+        let base = parse_json(std::slice::from_ref(value), &parse, site)?;
+        let path = convert_expression(key, site)?;
+        if !matches!(path.data_type, SnowflakeType::Varchar | SnowflakeType::Null) {
+            return Err(outside_conditions(
+                construct.clone(),
+                "expected a text path".to_owned(),
+            ));
+        }
+        let extracted = json_path(&base.sql, JsonPath::Computed(&path.sql), log)
+            .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+        return Ok(Emitted::new(
+            json_text(&extracted, log),
+            SnowflakeType::Varchar,
+        ));
+    }
     let base = variant_operand(value, construct, site)?;
     match name {
+        "GET" if invalid_index(key) => {
+            let error = raised(&tagged_message(
+                INVALID_EXTRACTION_PATH,
+                "GET index outside 0 through 2147483647",
+            ));
+            Ok(semi_structured(format!("CAST({error} AS JSON)")))
+        }
         "GET" if negative_literal(key) => Err(outside_conditions(
             construct.clone(),
             "GET at a negative constant index, which Snowflake rejects".to_owned(),
         )),
         "GET" => {
             let key = convert_expression(key, site)?;
+            if key.data_type == SnowflakeType::Null {
+                return Ok(semi_structured(variant_null(site.context.log)));
+            }
+            if let Some(Literal::Text(text)) = &key.literal
+                && (PATH_READ_KEYS.contains(&text.as_str()) || text.contains(['"', '\\']))
+            {
+                let sql = json_get_computed(
+                    &read_json(&base, site.context),
+                    (&key.sql, false),
+                    site.context.log,
+                );
+                return Ok(extracted(&base, sql));
+            }
             match step_of(&key, construct) {
                 Ok(step) => located(&base, &[step], construct, site.context),
                 Err(refusal) => computed_get((base, key), refusal, site),
             }
         }
-        "GET_PATH" => {
-            let text = text_literal_value(key, construct, site)?;
-            let steps = path_steps(&text).ok_or_else(|| {
-                outside_conditions(construct.clone(), format!("the path `{text}` is not plain"))
-            })?;
-            located(&base, &steps, construct, site.context)
-        }
         _ => {
-            let text = text_literal_value(key, construct, site)?;
+            let key = convert_expression(key, site)?;
+            let text = match &key.literal {
+                Some(Literal::Number(digits))
+                    if name == GET_PATH_NAME && digits.bytes().all(|b| b.is_ascii_digit()) =>
+                {
+                    let error = raised(&tagged_message(
+                        INVALID_FIELD_PATH,
+                        &format!("Bad compound object's field path name '{digits}' in GET_PATH"),
+                    ));
+                    let json = read_json(&base, site.context);
+                    return Ok(semi_structured(format!(
+                        "CASE WHEN {json} IS NULL THEN NULL ELSE CAST({error} AS JSON) END"
+                    )));
+                }
+                Some(Literal::Number(digits)) if digits.bytes().all(|b| b.is_ascii_digit()) => {
+                    let trimmed = digits.trim_start_matches('0');
+                    Some(if trimmed.is_empty() { "0" } else { trimmed })
+                }
+                Some(Literal::Text(text)) => Some(text.as_str()),
+                None if key.data_type == SnowflakeType::Varchar => None,
+                _ => {
+                    return Err(outside_conditions(
+                        construct.clone(),
+                        format!("{name} requires a text key"),
+                    ));
+                }
+            };
+            if name == GET_PATH_NAME
+                && let Some(text) = text
+            {
+                let steps = path_steps(text).ok_or_else(|| {
+                    outside_conditions(construct.clone(), format!("the path `{text}` is not plain"))
+                })?;
+                return located(&base, &steps, construct, site.context);
+            }
             diverge(site.context, JSON_FIDELITY, construct)?;
-            let base = json_only(base, construct)?;
-            json_get_ignore_case(&base, &text, site.context.log)
-                .map(semi_structured)
-                .map_err(|reason| outside_conditions(construct.clone(), reason))
+            if name == GET_PATH_NAME {
+                let base = json_only(base, construct)?;
+                return json_path(&base, JsonPath::Computed(&key.sql), site.context.log)
+                    .map(semi_structured)
+                    .map_err(|reason| outside_conditions(construct.clone(), reason));
+            }
+            json_get_ignore_case(
+                &read_json(&base, site.context),
+                (&key.sql, text),
+                site.context.log,
+            )
+            .map(|sql| extracted(&base, sql))
+            .map_err(|reason| outside_conditions(construct.clone(), reason))
         }
     }
 }
@@ -237,6 +368,24 @@ fn computed_get(
         site.context.log,
     );
     Ok(extracted(&base, sql))
+}
+
+/// Only literal indexes have a fixed upper bound. Per-row indexes can exceed 64 bits.
+fn invalid_index(node: &Value) -> bool {
+    let negative = negative_literal(node);
+    let index = if negative {
+        &node[NEGATE_KIND]["this"]
+    } else {
+        node
+    };
+    let literal = &index[LITERAL_KIND];
+    literal["literal_type"] == LITERAL_NUMBER
+        && literal["value"].as_str().is_some_and(|digits| {
+            digits.bytes().all(|byte| byte.is_ascii_digit())
+                && digits
+                    .parse::<u128>()
+                    .is_ok_and(|number| number > i32::MAX as u128 || (negative && number != 0))
+        })
 }
 
 /// Whether `node` is a negated number literal, a constant Snowflake checks when it compiles.
@@ -310,12 +459,13 @@ pub(crate) fn variant_inspect(
                     format!("{name} of a value DuckDB holds apart from JSON, such as a FLOAT"),
                 ));
             }
-            site.context
-                .typed
-                .inspect((base.data_type, base.untainted), construct);
-            let types = match name == IS_INTEGER_NAME {
-                true => "('INTEGER')",
-                false => "('INTEGER', 'DECIMAL')",
+            let types = if name == IS_INTEGER_NAME {
+                site.context
+                    .typed
+                    .inspect((base.data_type, base.untainted), construct);
+                "('INTEGER')"
+            } else {
+                "('INTEGER', 'DECIMAL')"
             };
             Ok(Emitted::new(
                 format!("({} IN {types})", json_type_name(&base.sql, false, log)),
@@ -539,8 +689,12 @@ fn located(
     construct: &Construct,
     context: &Context<'_>,
 ) -> Result<Emitted, Refusal> {
-    let sql = json_path(&read_json(base, context), steps, context.log)
-        .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+    let sql = json_path(
+        &read_json(base, context),
+        JsonPath::Steps(steps),
+        context.log,
+    )
+    .map_err(|reason| outside_conditions(construct.clone(), reason))?;
     Ok(extracted(base, sql))
 }
 
@@ -597,20 +751,6 @@ fn step_of(key: &Emitted, construct: &Construct) -> Result<PathStep, Refusal> {
         _ => Err(outside_conditions(
             construct.clone(),
             "a key or index other than a literal".to_owned(),
-        )),
-    }
-}
-
-fn text_literal_value(
-    node: &Value,
-    construct: &Construct,
-    site: Site<'_>,
-) -> Result<String, Refusal> {
-    match convert_expression(node, site)?.literal {
-        Some(Literal::Text(text)) => Ok(text),
-        _ => Err(outside_conditions(
-            construct.clone(),
-            "an argument other than a text literal".to_owned(),
         )),
     }
 }

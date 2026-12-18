@@ -22,7 +22,6 @@ from scripts.databricks_receipts._helpers.sequential import (
 from scripts.databricks_receipts.classes import client as client_module
 from scripts.databricks_receipts.classes.client import Client
 from scripts.databricks_receipts.constants import (
-    ENGINE_VERSION,
     REFEREE_CLASS,
     REPLY_LOST,
     UNDECIDED_NO_PHASE,
@@ -48,6 +47,7 @@ from tests.unit.scripts.databricks_receipts._test_types import (
     PolicySweepTestCase,
     RecoverTestCase,
     RefinishTestCase,
+    ReleaseTestCase,
     ResendTestCase,
     ResumeRefusalTestCase,
     ResumeTestCase,
@@ -166,6 +166,84 @@ def test_given_a_case_that_creates_catalog_v1_when_run_sequentially_then_it_is_d
     assert final == {"added": [], "removed": [], "changed": []}
     assert "DROP CATALOG IF EXISTS `v1` CASCADE" in fake.statements
     assert not list(private.glob("*.sequential-stop.json"))
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ReleaseTestCase(
+            description="previous release", release="2026.48", expected_version="2026.48"
+        ),
+        ReleaseTestCase(description="new release", release="2026.49", expected_version="2026.49"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_new_release_when_recorded_then_receipt_and_audit_use_it(
+    test_case: ReleaseTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake: FakeClient = use(monkeypatch, FakeClient({}))
+
+    def version(*, sql: str) -> Row:
+        assert sql == VERSION_QUERY
+        return succeeded(
+            [[json.dumps({"dbsql_version": test_case.release}), "SYSTEM.BUILTIN.UTF8_BINARY"]]
+        )
+
+    monkeypatch.setattr(fake, "_version", version)
+    out: Path = tmp_path / "out"
+    private: Path = tmp_path / "private"
+    record_sequential(
+        cases=[case("SELECT 1", "db.query.select.k2")], out=out, private=private, seed=None
+    )
+    audit: Row = json.loads(next(private.glob("*.audit.json")).read_text())
+    assert (
+        audit["engine_version"]
+        == receipts_in(out)[0]["engine_version"]
+        == test_case.expected_version
+    )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        StopTestCase(
+            description="unqualified name",
+            sql="UTF8_BINARY",
+            expected_error="expected literal collation SYSTEM.BUILTIN.UTF8_BINARY",
+        ),
+        StopTestCase(
+            description="case-insensitive strings",
+            sql="UTF8_LCASE",
+            expected_error="expected literal collation SYSTEM.BUILTIN.UTF8_BINARY",
+        ),
+        StopTestCase(
+            description="missing observation",
+            sql="",
+            expected_error="expected literal collation SYSTEM.BUILTIN.UTF8_BINARY",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_unverified_collation_when_recording_then_no_receipts_are_written(
+    test_case: StopTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake: FakeClient = use(monkeypatch, FakeClient({}))
+
+    def version(*, sql: str) -> Row:
+        assert sql == VERSION_QUERY
+        return succeeded([[json.dumps({"dbsql_version": "2026.49"}), *test_case.sql.split()]])
+
+    monkeypatch.setattr(fake, "_version", version)
+    with pytest.raises(RefereeError, match=test_case.expected_error) as caught:
+        record_sequential(
+            cases=[case("SELECT 1", "db.q.k1")],
+            out=tmp_path / "out",
+            private=tmp_path / "private",
+            seed=None,
+        )
+    observed: list[list[str]] = [[json.dumps({"dbsql_version": "2026.49"}), *test_case.sql.split()]]
+    assert f"received {observed!r}" in str(caught.value)
+    assert not (tmp_path / "out").exists()
 
 
 @pytest.mark.parametrize(
@@ -1075,7 +1153,7 @@ def test_given_a_version_check_that_is_never_answered_when_run_then_the_run_stop
         StopTestCase(
             description="a lost version-check reply, then another release",
             sql="2026.46",
-            expected_error=f"not Databricks SQL {ENGINE_VERSION}",
+            expected_error="not Databricks SQL 2026.48 or 2026.49",
         ),
     ),
     ids=lambda case: case.description,
@@ -1094,7 +1172,9 @@ def test_given_another_release_after_a_lost_version_check_reply_when_run_then_th
             turns={1},
             failure=ReplyLost(f"{REPLY_LOST}: The read operation timed out"),
         )
-        return succeeded([[json.dumps({"dbsql_version": test_case.sql})]])
+        return succeeded(
+            [[json.dumps({"dbsql_version": test_case.sql}), "SYSTEM.BUILTIN.UTF8_BINARY"]]
+        )
 
     monkeypatch.setattr(fake, "_version", version)
 
@@ -1165,7 +1245,7 @@ def test_given_a_lost_case_statement_reply_when_executed_then_it_is_not_sent_aga
         ),
         NotResentTestCase(
             description="the version check with other spacing",
-            sql="SELECT  current_version()",
+            sql="SELECT  current_version(), collation('x')",
             expected_sent=[],
             expected_error="not on the allow-list of statements sent again",
         ),

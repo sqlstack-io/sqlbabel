@@ -7,12 +7,12 @@ import re
 from scripts.databricks_receipts.models import SnapshotKind
 
 ENGINE: str = "databricks"
-ENGINE_VERSION: str = "2026.48"
+ENGINE_VERSIONS: tuple[str, ...] = ("2026.48", "2026.49")
 RECEIPT_FORMAT: str = "sqlquack-syntax-receipt/2"
 RUN_AUDIT_FORMAT: str = "sqlbabel-databricks-run-audit/1"
 CAPTURE: str = "execute_autocommit_in_throwaway_database"
 PARSER_CHECK: str = "whole_text"
-RUN_PREFIX: str = "databricks-2026.48-"
+RUN_PREFIX: str = "databricks-"
 CATALOG: str = "workspace"
 SCHEMA_PREFIX: str = "sqlquack_referee_"
 
@@ -43,7 +43,8 @@ STATE_SUCCEEDED: str = "SUCCEEDED"
 STATE_FAILED: str = "FAILED"
 STATES_PENDING: frozenset[str] = frozenset({"PENDING", "RUNNING"})
 STATES_STOPPED: frozenset[str] = frozenset({"CANCELED", "CLOSED"})
-VERSION_QUERY: str = "SELECT current_version()"
+VERSION_QUERY: str = "SELECT current_version(), collation('x')"
+EXPECTED_COLLATION: str = "SYSTEM.BUILTIN.UTF8_BINARY"
 VERSION_SECONDS: float = 60.0
 RESENT_WHEN_LOST: frozenset[str] = frozenset({VERSION_QUERY})
 RESEND_ATTEMPTS: int = 3

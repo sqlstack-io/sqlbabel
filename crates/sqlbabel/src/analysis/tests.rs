@@ -36,6 +36,8 @@ mod test_everyday_corpus;
 mod test_float_text;
 #[path = "tests/test_guarded_conditions.rs"]
 mod test_guarded_conditions;
+#[path = "tests/test_h3.rs"]
+mod test_h3;
 #[path = "tests/test_held_variants.rs"]
 mod test_held_variants;
 #[path = "tests/test_layout.rs"]
@@ -52,6 +54,8 @@ mod test_minhash;
 mod test_object_values;
 #[path = "tests/test_raises.rs"]
 mod test_raises;
+#[path = "tests/test_relation_readers.rs"]
+mod test_relation_readers;
 #[path = "tests/test_session_timezone.rs"]
 mod test_session_timezone;
 #[path = "tests/test_set_operations.rs"]

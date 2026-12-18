@@ -1,6 +1,12 @@
 use sqlbabel_convert::snowflake::conversion::models::ConversionBudget;
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
+pub(crate) struct LocalScriptTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) steps: &'static str,
+    pub(crate) expected_converted: bool,
+}
+
 pub(crate) struct JsonReaderTestCase {
     pub(crate) description: &'static str,
     pub(crate) document: &'static str,
