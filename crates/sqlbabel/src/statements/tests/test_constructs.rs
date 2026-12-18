@@ -1,9 +1,6 @@
 use sha2::Digest;
 use sqlbabel_convert::snowflake::session::main::conversion_options::conversion_options;
 use sqlbabel_evidence::cases::main::load_cases::load_cases;
-use sqlbabel_evidence::constants::NO_EFFECT_RULE;
-use sqlbabel_evidence::verify::models::EffectConversion;
-use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::constants::EVIDENCE_FILE;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 use sqlbabel_policy::policy::models::DuckdbTarget;
@@ -1089,18 +1086,19 @@ fn given_a_refused_effect_case_when_finding_where_it_stopped_then_the_refused_st
 }
 
 #[test]
-fn given_a_duckdb_effect_when_converting_then_only_bigquery_can_supply_a_receipt_and_databricks_refuses()
- {
+fn given_a_duckdb_effect_when_converting_then_each_target_cites_its_own_statement() {
     let test_cases = [
         ReverseCitationTestCase {
-            description: "a converted DELETE cites the BigQuery statement the receipt names",
+            description: "a converted DELETE cites the statement the target receipt names",
             statement: "DELETE FROM t",
             expected_cited: Some("DELETE FROM main.t WHERE TRUE"),
+            expected_databricks: Some("DELETE FROM `t`"),
         },
         ReverseCitationTestCase {
             description: "a refused conversion has no receipt to cite",
             statement: "CREATE TABLE k (a INTEGER PRIMARY KEY)",
             expected_cited: None,
+            expected_databricks: None,
         },
     ];
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -1136,10 +1134,12 @@ fn given_a_duckdb_effect_when_converting_then_only_bigquery_can_supply_a_receipt
             ..Default::default()
         };
 
-        assert!(matches!(
-            databricks.convert_effect(&cases[0]),
-            EffectConversion::Refused { reasons, .. } if reasons == [NO_EFFECT_RULE]
-        ));
+        assert_eq!(
+            effect_citation(&cases[0], &databricks).map(|citation| citation.statements_sha256),
+            test_case.expected_databricks.map(sha256),
+            "{}",
+            test_case.description
+        );
         assert_eq!(
             cited.map(|citation| citation.statements_sha256),
             test_case.expected_cited.map(sha256),
