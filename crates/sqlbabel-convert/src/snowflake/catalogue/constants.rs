@@ -274,7 +274,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: IN_SUBQUERY,
         constructs: &["node:in", "node:all", "node:any"],
-        conditions: "IN or NOT IN; one column comparable with the operand. ANY and ALL in filters compare one fixed-point column of the same type.",
+        conditions: "IN or NOT IN; one column comparable with the operand. ANY and ALL in WHERE outside OR compare one fixed-point column of the same type.",
         failures: &[],
     },
     RuleSpec {
@@ -931,7 +931,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:SEARCH",
             "fn:SEARCH_IP",
         ],
-        conditions: "Character codes, UTF-8 lengths, character editing, tokenization by delimiter characters and phonetic keys on supported text inputs. SPACE takes a numeric count. SEARCH_IP compares whole space-separated addresses with a literal address or CIDR. SEARCH accepts ASCII words separated by single spaces or a literal no-op analyzer.",
+        conditions: "Character codes, UTF-8 lengths, character editing, tokenization by delimiter characters and phonetic keys on supported text inputs. SPACE takes a numeric count. SEARCH_IP compares whole space-separated addresses with a literal address or CIDR, accepts padded decimal octets and raises for mixed IPv6 and dotted tokens. SEARCH accepts ASCII words separated by single spaces or a literal no-op analyzer.",
         failures: &[],
     },
     RuleSpec {

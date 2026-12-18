@@ -15,6 +15,31 @@ fn given_search_and_relation_readers_when_converting_then_boundaries_are_preserv
             expected_outcome: Ok("false"),
         },
         FirstValueTestCase {
+            description: "padded address tokens match both a host and its network",
+            sql: "SELECT SEARCH_IP('192.000.002.146', '192.0.2.146') AND SEARCH_IP('192.000.002.146', '192.0.2.0/24') AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a mixed IPv6 token must not silently miss its hexadecimal spelling",
+            sql: "SELECT SEARCH_IP('2001:db8::192.0.2.1', '2001:db8::c000:201') AS v",
+            expected_outcome: Err("mixed IPv6"),
+        },
+        FirstValueTestCase {
+            description: "an OR branch cannot contain a quantified predicate",
+            sql: "SELECT customer_id FROM orders WHERE customer_id = 0 OR customer_id < ANY (SELECT customer_id FROM customers)",
+            expected_outcome: Err("outside OR"),
+        },
+        FirstValueTestCase {
+            description: "parentheses and AND do not restore permission beneath OR",
+            sql: "SELECT customer_id FROM orders WHERE (customer_id > 0 AND customer_id >= ALL (SELECT customer_id FROM customers)) OR customer_id = 0",
+            expected_outcome: Err("outside OR"),
+        },
+        FirstValueTestCase {
+            description: "a separate OR alongside an AND filter leaves the quantified comparison valid",
+            sql: "SELECT COUNT(*) AS v FROM orders WHERE (customer_id = 1 OR customer_id = 2) AND customer_id >= ALL (SELECT customer_id FROM customers)",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
             description: "recursive values can outgrow the seed precision",
             sql: "WITH RECURSIVE seq(i) AS (SELECT 9 UNION ALL SELECT i + 1 FROM seq WHERE i < 11) SELECT MAX(i) AS v FROM seq",
             expected_outcome: Ok("11"),

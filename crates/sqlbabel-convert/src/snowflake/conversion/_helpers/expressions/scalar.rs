@@ -413,7 +413,15 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         "or" if site.placement.filter && paired_not_in(node) => {
             logic(kind, payload, site.placed(Placement::ROW))
         }
-        "and" | "or" => logic(kind, payload, site),
+        "or" => logic(
+            kind,
+            payload,
+            site.placed(Placement {
+                quantified: false,
+                ..site.placement
+            }),
+        ),
+        "and" => logic(kind, payload, site),
         "not" => negation(payload, site),
         "is_null" => null_test(payload, site),
         "in" => in_predicate(payload, site),

@@ -357,7 +357,13 @@ pub(super) fn quantified(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     let query = payload
         .pointer("/subquery/subquery/this/select")
         .ok_or_else(refuse)?;
-    if !site.placement.filter || query.get("from").is_none_or(Value::is_null) {
+    if !site.placement.quantified {
+        return Err(outside_conditions(
+            construct,
+            "ANY and ALL require a WHERE filter outside OR".to_owned(),
+        ));
+    }
+    if query.get("from").is_none_or(Value::is_null) {
         return Err(refuse());
     }
     let value = convert_expression(field(fields, "this", &construct)?, site)?;

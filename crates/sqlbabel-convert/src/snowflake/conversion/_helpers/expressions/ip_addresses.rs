@@ -129,16 +129,19 @@ pub(super) fn search_ip(input: &str, query: &str) -> Option<String> {
     }
     let masked = |sql: &str| address_sql(sql, Some(&bits.to_string()), true, false);
     let target = masked(&format!("'{address}'"));
-    let candidate = masked("token");
-    let family = if address.is_ipv4() {
-        "NOT contains(token, ':')"
+    let (family, candidate) = if address.is_ipv4() {
+        (
+            "regexp_full_match(token, '[0-9]{1,3}([.][0-9]{1,3}){3}')",
+            masked("regexp_replace(token, '(^|[.])0{1,2}([0-9])', '\\1\\2', 'g')"),
+        )
     } else {
-        "NOT contains(token, '.')"
+        ("contains(token, ':')", masked("token"))
     };
-    let outside = raised("SEARCH_IP requires space-separated address tokens");
+    let outside =
+        raised("SEARCH_IP requires space-separated tokens without mixed IPv6 and dotted text");
     Some(format!(
         "list_transform([{input}], lambda data: CASE WHEN data IS NULL THEN NULL \
-        WHEN NOT regexp_full_match(data, '[A-Za-z0-9.: ]*') THEN {outside} ELSE \
+        WHEN NOT regexp_full_match(data, '[A-Za-z0-9.: ]*') OR regexp_matches(data, ':[^ ]*[.]|[.][^ ]*:') THEN {outside} ELSE \
         list_contains(list_transform(list_filter(string_split(data, ' '), lambda token: {family}), lambda token: {candidate}), {target}) END)[1]"
     ))
 }
