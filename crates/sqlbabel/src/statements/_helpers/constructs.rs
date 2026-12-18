@@ -242,16 +242,33 @@ fn sql_constructs(
         EvidenceDialect::Sqlite => sqlite_token_spellings(sql),
         EvidenceDialect::ClickHouse => clickhouse_token_spellings(sql),
         EvidenceDialect::Databricks => {
-            let mut keys = token_spellings(sql);
+            let mut keys = token_spellings(sql, case.source_dialect);
             keys.extend(databricks_token_spellings(sql));
             keys
         }
         EvidenceDialect::Snowflake | EvidenceDialect::Bigquery | EvidenceDialect::Duckdb => {
-            token_spellings(sql)
+            token_spellings(sql, case.source_dialect)
         }
     };
     for statement in &statements {
         keys.extend(tree_spellings(statement, case.source_dialect));
+        if case.source_dialect == EvidenceDialect::Snowflake {
+            let date = |operand: &Expression| match operand {
+                Expression::Cast(cast) => cast.to == DataType::Date,
+                Expression::Column(column) if column.table.is_none() => {
+                    case.inputs.iter().any(|input| {
+                        input.column.name.eq_ignore_ascii_case(&column.name.name)
+                            && input.column.data_type.eq_ignore_ascii_case("DATE")
+                    })
+                }
+                _ => false,
+            };
+            if statement.contains(
+                |node| matches!(node, Expression::Sub(op) if date(&op.left) && date(&op.right)),
+            ) {
+                keys.insert(format!("{SPELLING}date_subtraction"));
+            }
+        }
         if case.source_dialect == EvidenceDialect::Databricks && case.effect.is_some() {
             keys.extend(databricks_effect_spellings(statement));
         }
@@ -305,6 +322,11 @@ fn sql_constructs(
         }
     }
     if case.source_dialect == EvidenceDialect::Snowflake {
+        for prefix in ["fn:", CALL] {
+            if keys.remove(&format!("{prefix}GROUPING SETS")) {
+                keys.insert(format!("{prefix}GROUPING_SETS"));
+            }
+        }
         let written = snowflake_cast_spellings(sql);
         if !written.is_empty() {
             keys.retain(|key| {

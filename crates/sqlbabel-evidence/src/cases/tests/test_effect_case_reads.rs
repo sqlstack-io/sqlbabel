@@ -384,3 +384,119 @@ fn given_snowflake_copy_effects_when_loading_then_only_local_tables_are_allowed(
         );
     }
 }
+
+#[test]
+fn given_a_snowflake_sequence_when_pending_then_the_increment_column_is_quoted() {
+    let test_cases = [PendingProbeTestCase {
+        description: "INCREMENT is a keyword in the statement but a column in the probe",
+        with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE SEQUENCE s INCREMENT = 3\"]\nstate = [{ catalogue = \"sequences\", names = [\"s\"] }]",
+        expected_effect: Ok((
+            &["CREATE SEQUENCE s INCREMENT = 3"],
+            &[
+                "SELECT LOWER(sequence_name) AS name, \"START_VALUE\", \"INCREMENT\", \"NEXT_VALUE\", \"ORDERED\", \"COMMENT\" FROM information_schema.sequences WHERE sequence_schema = CURRENT_SCHEMA() AND LOWER(sequence_name) IN ('s') ORDER BY 1",
+            ],
+        )),
+    }];
+    for test_case in test_cases {
+        let effects = pending_effects_in(
+            "snowflake",
+            (
+                "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+                test_case.with,
+            ),
+            None,
+        )
+        .expect("the sequence case loads");
+        assert_eq!(
+            effects[0].statements,
+            test_case.expected_effect.expect("valid effect").0,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            effects[0].probes,
+            test_case.expected_effect.expect("valid effect").1,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_snowflake_effects_when_loading_then_metadata_is_local_and_transactions_balance() {
+    let test_cases = [
+        LoadTestCase {
+            description: "Snowflake can observe a named local key, sequence and comment",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t ADD CONSTRAINT t_key PRIMARY KEY (i)\", \"COMMENT ON COLUMN t.i IS 'item'\", \"CREATE SEQUENCE s INCREMENT = 3\"]\nstate = [{ catalogue = \"constraints\", table = \"t\", names = [\"t_key\"] }, { catalogue = \"comments\", table = \"t\" }, { catalogue = \"sequences\", names = [\"s\"] }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "Snowflake cannot write a column comment outside the case schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COMMENT ON COLUMN other.t.i IS 'item'\"]\nstate = [{ catalogue = \"comments\", table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
+            description: "A rollback may precede a fresh transaction",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"INSERT INTO t VALUES (1)\", \"ROLLBACK\", \"START TRANSACTION\", \"DELETE FROM t WHERE i = 2\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "BEGIN TRANSACTION accepts a local update",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN TRANSACTION\", \"UPDATE t SET i = 2 WHERE i = 1\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "An unfinished transaction would leak into the probes",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("close the transaction"),
+        },
+        LoadTestCase {
+            description: "Transactions cannot nest",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"BEGIN\", \"ROLLBACK\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
+            description: "A commit needs a transaction",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
+            description: "DDL would implicitly commit",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"DROP TABLE t\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
+            description: "A transaction cannot reach another schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"DELETE FROM other.t WHERE i = 2\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
+            description: "A boundary cannot hide a second statement",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN; DELETE FROM t WHERE i = 2\", \"ROLLBACK\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            observed_problem_in(
+                "snowflake",
+                (test_case.replace, test_case.with),
+                test_case.expected_problem
+            )
+            .as_deref(),
+            test_case.expected_problem,
+            "{}",
+            test_case.description
+        );
+    }
+}
