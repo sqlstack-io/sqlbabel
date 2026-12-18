@@ -7,12 +7,12 @@ use sqlbabel_policy::policy::constants::SIGNED_INTEGER_RESULT;
 
 use crate::duckdb::conversion::_helpers::databricks::collections::list_set;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    cast_type, column, string_literal, typed_text,
+    cast_type, column, expression, string_literal, typed_text,
 };
 use crate::duckdb::conversion::_helpers::databricks::formatting::doubles;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::enum_projection;
-use crate::duckdb::conversion::_helpers::databricks::json::json_call;
+use crate::duckdb::conversion::_helpers::databricks::json::{json_call, numeric_path};
 use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
 use crate::duckdb::conversion::_helpers::expressions::casts::{
@@ -81,6 +81,18 @@ pub(super) fn signed_result(
         return Ok(None);
     };
     let result = match (op.as_str(), args) {
+        ("uuid_extract_version", [arg]) if arg.get("column").is_some() => {
+            let (key, ty) = column(&arg["column"], &input.columns)?;
+            if ty != DuckdbType::Uuid {
+                return Ok(None);
+            }
+            let _rule = log.rule(TEXT_RULE);
+            log.divergence(SIGNED_INTEGER_RESULT, "fn:uuid_extract_version");
+            return Ok(Some((
+                format!("CAST(ASCII(SUBSTRING(`{key}`, 15, 1)) - 48 AS BIGINT)"),
+                DuckdbType::BIGINT,
+            )));
+        }
         ("enum_code", [_]) => {
             let Some((code, _)) = enum_projection(node, input, log)? else {
                 return Ok(None);
@@ -189,12 +201,47 @@ fn date_or_invalid_word(s: &str) -> bool {
             })
 }
 
+fn radix_integer(name: &str, values: &[String]) -> Option<String> {
+    let mut sql = format!("CASE `{name}`");
+    for value in values {
+        let raw = value.trim_start_matches(' ');
+        let (prefix, digits) = raw.split_at_checked(2)?;
+        let radix = match prefix {
+            "0x" | "0X" => 16,
+            "0b" | "0B" => 2,
+            _ => return None,
+        };
+        let trimmed = digits.trim_end_matches(' ');
+        if trimmed.is_empty() || !trimmed.chars().all(|c| c.is_digit(radix)) {
+            return None;
+        }
+        let number = i32::from_str_radix(digits, radix)
+            .map_or_else(|_| "CAST(NULL AS INT)".to_owned(), |n| n.to_string());
+        sql.push_str(&format!(" WHEN {} THEN {number}", string_literal(value)));
+    }
+    Some(format!("{sql} END"))
+}
+
 pub(super) fn text_projection(
     cast: &Value,
     tolerant: bool,
     input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    if let Some(op) = cast["this"].get("operator")
+        && matches!(op["operator"]["var"]["this"].as_str(), Some("->>"))
+    {
+        understood(cast, "cast", &["this", "to"])?;
+        let target = target_type(&cast["to"])?;
+        if !numeric_path(op, input, target) {
+            return Ok(None);
+        }
+        let _rule = log.rule(CAST_RULE);
+        let (sql, _) = expression(&cast["this"], input, log)?;
+        let prefix = if tolerant { "TRY_" } else { "" };
+        let spelling = cast_type(target, target)?;
+        return Ok(Some((format!("{prefix}CAST({sql} AS {spelling})"), target)));
+    }
     let Some(key) = cast["this"].get("column") else {
         return Ok(None);
     };
@@ -244,6 +291,13 @@ pub(super) fn text_projection(
         return Ok(Some((format!("CAST(`{name}` AS FLOAT)"), target)));
     }
     if tolerant {
+        if target == DuckdbType::INTEGER
+            && !values.is_empty()
+            && let Some(sql) = radix_integer(&name, values)
+        {
+            let _rule = log.rule(CAST_RULE);
+            return Ok(Some((sql, target)));
+        }
         let invalid_word = |s: &str| s.bytes().all(|b| b.is_ascii_alphabetic());
         let spelling = match target {
             DuckdbType::Date if values.iter().all(|s| date_or_invalid_word(s)) => "DATE".to_owned(),

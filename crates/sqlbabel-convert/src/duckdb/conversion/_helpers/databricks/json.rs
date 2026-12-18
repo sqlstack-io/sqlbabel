@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 use crate::duckdb::conversion::_helpers::databricks::json_pairs::pair;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
+use crate::duckdb::conversion::_helpers::expressions::casts::decimal_text_value;
 use crate::duckdb::conversion::_helpers::expressions::json::{Spelling, spelling};
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{
     Node, document, located, quoted, written,
@@ -297,6 +298,36 @@ fn simple_path(arg: &Value) -> Option<String> {
         return None;
     }
     Some(path.to_owned())
+}
+
+pub(super) fn numeric_path(op: &Value, input: &DatabricksInput, target: DuckdbType) -> bool {
+    let Ok((key, DuckdbType::Json)) = column(&op["this"]["column"], &input.columns) else {
+        return false;
+    };
+    let Some(path) = simple_path(&op["expression"]) else {
+        return false;
+    };
+    let Some((_, values)) = input.text_values.iter().find(|(name, _)| *name == key) else {
+        return false;
+    };
+    matches!(target, DuckdbType::Double | DuckdbType::Decimal { .. })
+        && values.iter().all(|text| {
+            let Some(root) = document(text) else {
+                return false;
+            };
+            let Some(Some(value)) = located(&root, &path) else {
+                return false;
+            };
+            let Some(number) = written(value) else {
+                return false;
+            };
+            match target {
+                DuckdbType::Double => number.parse::<f64>().is_ok_and(f64::is_finite),
+                DuckdbType::Decimal { precision, scale } => decimal_text_value(&number, scale)
+                    .is_some_and(|n| n.unsigned_abs() < 10_u128.pow(u32::from(precision))),
+                _ => false,
+            }
+        })
 }
 
 fn evaluate(name: &str, mut root: Node, path: &str, replacement: Option<&str>) -> Option<String> {

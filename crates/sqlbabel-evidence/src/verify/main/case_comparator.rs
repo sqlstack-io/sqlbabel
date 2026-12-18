@@ -34,6 +34,8 @@ pub(crate) fn case_comparator<'policy>(
             )
         } else if constructs.contains("fn:enum_code") {
             ("SMALLINT", &["UTINYINT"])
+        } else if constructs.contains("fn:uuid_extract_version") {
+            ("BIGINT", &["UINTEGER"])
         } else if constructs.contains("fn:md5_number_upper")
             || constructs.contains("fn:md5_number_lower")
         {

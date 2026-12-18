@@ -132,6 +132,7 @@ pub(super) fn enum_projection(
 
 fn mapped(name: &str, value: &str) -> Option<String> {
     match name {
+        "ilike" if !value.contains('İ') => mapped("lower", value),
         "lower" | "lcase" => value
             .chars()
             .map(|c| match unicode_case_mapping::to_lowercase(c) {

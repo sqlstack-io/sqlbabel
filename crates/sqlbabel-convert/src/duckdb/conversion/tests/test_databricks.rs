@@ -758,6 +758,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT DISTINCT (CAST('7' AS INT) IN (CAST('1' AS INT), NULL)) AS `r`",
         },
         ConvertTestCase {
+            description: "leading spaces are allowed before a radix prefix but trailing spaces invalidate the integer",
+            query: "WITH t AS (SELECT ' 0x1F' AS x UNION ALL SELECT '0b11 ' AS x) SELECT TRY_CAST(x AS INT) AS i FROM t",
+            expected_sql: "WITH `t` AS (SELECT ' 0x1F' AS `x` UNION ALL SELECT '0b11 ' AS `x`) SELECT CASE `x` WHEN ' 0x1F' THEN 31 WHEN '0b11 ' THEN CAST(NULL AS INT) END AS `i` FROM `t`",
+        },
+        ConvertTestCase {
             description: "an invalid integer becomes null only for a tolerant cast",
             query: "WITH t AS (SELECT 'abc' AS x) SELECT TRY_CAST(x AS INTEGER) AS i FROM t",
             expected_sql: "WITH `t` AS (SELECT 'abc' AS `x`) SELECT TRY_CAST(`x` AS INT) AS `i` FROM `t`",
@@ -1372,8 +1377,13 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "expected version 7 UUIDs",
         },
         RefuseTestCase {
-            description: "a hexadecimal input cannot rely on decimal TRY_CAST semantics",
-            query: "WITH t AS (SELECT '0x1F' AS x) SELECT TRY_CAST(x AS INT) AS i FROM t",
+            description: "a hexadecimal separator cannot rely on decimal TRY_CAST semantics",
+            query: "WITH t AS (SELECT '0x1_F' AS x) SELECT TRY_CAST(x AS INT) AS i FROM t",
+            expected_reason: "no Databricks rule for try_cast",
+        },
+        RefuseTestCase {
+            description: "an exponent outside decimal precision has no proven target rounding",
+            query: "WITH t AS (SELECT '{\"a\":8.08174890787967e24}'::JSON AS x) SELECT TRY_CAST(x ->> '$.a' AS DECIMAL(30,9)) AS r FROM t",
             expected_reason: "no Databricks rule for try_cast",
         },
         RefuseTestCase {
