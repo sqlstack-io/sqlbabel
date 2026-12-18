@@ -171,6 +171,12 @@ pub enum CatalogueKind {
     Indexes,
     /// Named sequences: their state, read without advancing them, and their options.
     Sequences,
+    /// Named stages: stage kind and comment.
+    Stages,
+    /// Named file formats: format type, delimiter, header count and comment.
+    FileFormats,
+    /// Named external tables: external table format and comment.
+    ExternalTables,
     /// Named types: enum labels in order, composite attributes.
     Types,
     /// Named session settings, as the engine reports them.
@@ -188,6 +194,9 @@ impl CatalogueKind {
             Self::Constraints => "constraints",
             Self::Indexes => "indexes",
             Self::Sequences => "sequences",
+            Self::Stages => "stages",
+            Self::FileFormats => "file_formats",
+            Self::ExternalTables => "external_tables",
             Self::Types => "types",
             Self::Session => "session",
             Self::Comments => "comments",

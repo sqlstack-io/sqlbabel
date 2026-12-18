@@ -16,6 +16,8 @@ from sqlbabel_record.recording.constants import (
     EFFECT_KEY,
     EVIDENCE_FORMAT,
     EXPECTED_ERROR_KEY,
+    EXTERNAL_TABLES_PROBE,
+    FILE_FORMATS_PROBE,
     HASH_NAME_LENGTH,
     HEX_DIGITS,
     OPTIONAL_PENDING_KEYS,
@@ -24,6 +26,7 @@ from sqlbabel_record.recording.constants import (
     SEQUENCES_PROBE,
     SETUP_KEY,
     SNOWFLAKE_DIALECT,
+    STAGES_PROBE,
     TABLES_PROBE,
     VALUES_KEY,
 )
@@ -136,6 +139,12 @@ def _probe_state(sql: str) -> dict[str, object]:
             table=names[0], names=", ".join(quoted[1:])
         ):
             return {"catalogue": "constraints", "table": names[0], "names": names[1:]}
+        if sql == STAGES_PROBE.format(names=", ".join(quoted)):
+            return {"catalogue": "stages", "names": names}
+        if sql == FILE_FORMATS_PROBE.format(names=", ".join(quoted)):
+            return {"catalogue": "file_formats", "names": names}
+        if sql == EXTERNAL_TABLES_PROBE.format(names=", ".join(quoted)):
+            return {"catalogue": "external_tables", "names": names}
         if sql == SEQUENCES_PROBE.format(names=", ".join(quoted)):
             return {"catalogue": "sequences", "names": names}
     raise RecorderError("unsupported Snowflake effect probe")

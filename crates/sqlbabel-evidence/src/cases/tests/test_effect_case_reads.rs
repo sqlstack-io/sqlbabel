@@ -426,6 +426,18 @@ fn given_a_snowflake_sequence_when_pending_then_the_increment_column_is_quoted()
 fn given_snowflake_effects_when_loading_then_metadata_is_local_and_transactions_balance() {
     let test_cases = [
         LoadTestCase {
+            description: "Local file formats and stages can be observed by name",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE FILE FORMAT csv_in TYPE = CSV\", \"CREATE STAGE inbox\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER FILE FORMAT csv_in SET FIELD_DELIMITER = '|'\", \"ALTER STAGE inbox RENAME TO archive\"]\nstate = [{ catalogue = \"file_formats\", names = [\"csv_in\"] }, { catalogue = \"stages\", names = [\"inbox\", \"archive\"] }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "A case cannot supply an arbitrary stage URL",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE STAGE inbox URL = 's3://example/other'\"]\nstate = [{ catalogue = \"stages\", names = [\"inbox\"] }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
             description: "Snowflake can observe a named local key, sequence and comment",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t ADD CONSTRAINT t_key PRIMARY KEY (i)\", \"COMMENT ON COLUMN t.i IS 'item'\", \"CREATE SEQUENCE s INCREMENT = 3\"]\nstate = [{ catalogue = \"constraints\", table = \"t\", names = [\"t_key\"] }, { catalogue = \"comments\", table = \"t\" }, { catalogue = \"sequences\", names = [\"s\"] }]",

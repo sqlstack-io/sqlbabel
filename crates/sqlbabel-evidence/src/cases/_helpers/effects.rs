@@ -61,9 +61,14 @@ fn probe_problem(label: &str, probe: &StateProbe) -> Option<String> {
         None | Some(CatalogueKind::Columns | CatalogueKind::Comments) => (true, false),
         Some(CatalogueKind::Tables) => (false, false),
         Some(CatalogueKind::Constraints | CatalogueKind::Indexes) => (true, true),
-        Some(CatalogueKind::Sequences | CatalogueKind::Types | CatalogueKind::Session) => {
-            (false, true)
-        }
+        Some(
+            CatalogueKind::Stages
+            | CatalogueKind::FileFormats
+            | CatalogueKind::ExternalTables
+            | CatalogueKind::Sequences
+            | CatalogueKind::Types
+            | CatalogueKind::Session,
+        ) => (false, true),
     };
     let table_parts = probe
         .table
