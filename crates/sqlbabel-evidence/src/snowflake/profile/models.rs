@@ -56,12 +56,38 @@ impl EvidenceProfile for SnowflakeEvidence {
                 "{label}: Snowflake effects require successful row probes"
             ));
         }
-        for sql in case.setup.iter().chain(&effect.statements) {
-            if !Self::local_statement(sql) {
+        let mut transaction = false;
+        for (index, sql) in case.setup.iter().chain(&effect.statements).enumerate() {
+            if index >= case.setup.len() {
+                match sql.trim().to_ascii_uppercase().as_str() {
+                    "BEGIN" | "BEGIN TRANSACTION" | "START TRANSACTION" if !transaction => {
+                        transaction = true;
+                        continue;
+                    }
+                    "COMMIT" | "ROLLBACK" if transaction => {
+                        transaction = false;
+                        continue;
+                    }
+                    _ => {}
+                }
+            }
+            let command = sql
+                .split_ascii_whitespace()
+                .next()
+                .unwrap_or_default()
+                .to_ascii_uppercase();
+            if !Self::local_statement(sql)
+                || transaction && !matches!(command.as_str(), "INSERT" | "UPDATE" | "DELETE")
+            {
                 problems.push(format!(
                     "{label}: `{sql}` is outside the local table and view grammar"
                 ));
             }
+        }
+        if transaction {
+            problems.push(format!(
+                "{label}: close the transaction before reading state"
+            ));
         }
         for probe in &effect.state {
             if let Err(reason) = self.probe_sql(probe) {

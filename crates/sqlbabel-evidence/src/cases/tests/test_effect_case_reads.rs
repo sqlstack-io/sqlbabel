@@ -384,3 +384,70 @@ fn given_snowflake_copy_effects_when_loading_then_only_local_tables_are_allowed(
         );
     }
 }
+
+#[test]
+fn given_snowflake_transactions_when_loading_then_only_balanced_local_writes_are_allowed() {
+    let test_cases = [
+        LoadTestCase {
+            description: "A rollback may precede a fresh transaction",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"INSERT INTO t VALUES (1)\", \"ROLLBACK\", \"START TRANSACTION\", \"DELETE FROM t WHERE i = 2\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "BEGIN TRANSACTION accepts a local update",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN TRANSACTION\", \"UPDATE t SET i = 2 WHERE i = 1\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "An unfinished transaction would leak into the probes",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("close the transaction"),
+        },
+        LoadTestCase {
+            description: "Transactions cannot nest",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"BEGIN\", \"ROLLBACK\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
+            description: "A commit needs a transaction",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
+            description: "DDL would implicitly commit",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"DROP TABLE t\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
+            description: "A transaction cannot reach another schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"DELETE FROM other.t WHERE i = 2\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
+            description: "A boundary cannot hide a second statement",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN; DELETE FROM t WHERE i = 2\", \"ROLLBACK\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            observed_problem_in(
+                "snowflake",
+                (test_case.replace, test_case.with),
+                test_case.expected_problem
+            )
+            .as_deref(),
+            test_case.expected_problem,
+            "{}",
+            test_case.description
+        );
+    }
+}
