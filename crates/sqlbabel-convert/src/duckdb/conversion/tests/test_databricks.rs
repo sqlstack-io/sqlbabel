@@ -1,10 +1,159 @@
 //! DuckDB query semantics that need explicit Databricks spellings.
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
+use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase, RefuseTestCase,
+    ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase,
+    ObservedWriteTestCase, RefuseTestCase,
 };
+
+#[test]
+fn given_column_comments_when_observing_then_require_the_declared_column() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "same column on another table",
+            query: "COMMENT ON COLUMN other.label IS 'Blue'",
+            expected_reason: "local column",
+        },
+        RefuseTestCase {
+            description: "a comment cannot introduce string substitution",
+            query: "COMMENT ON COLUMN items.label IS '$name'",
+            expected_reason: "literal comment",
+        },
+    ];
+    for test_case in test_cases {
+        let setup = ["CREATE TABLE items (label VARCHAR)".to_owned()];
+        let result = analyze_databricks_comments((&setup, &[test_case.query.to_owned()]), "items");
+        assert!(
+            matches!(result, Err(error) if error.reason.contains(test_case.expected_reason)),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_closed_scripts_when_observing_writes_then_bind_the_destination_and_domain() {
+    let test_cases = [
+        ObservedWriteTestCase {
+            description: "the last sequence value exceeds the column range",
+            setup: &[
+                "CREATE TABLE items (id INTEGER, label VARCHAR)",
+                "INSERT INTO items VALUES (1, NULL)",
+            ],
+            statements: &[
+                "CREATE SEQUENCE s START 2147483647",
+                "INSERT INTO items VALUES (nextval('s'), 'a')",
+                "INSERT INTO items VALUES (nextval('s'), 'b')",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "nextval must reference the private sequence",
+            setup: &[
+                "CREATE TABLE items (id INTEGER, label VARCHAR)",
+                "INSERT INTO items VALUES (1, NULL)",
+            ],
+            statements: &[
+                "CREATE SEQUENCE s START 7",
+                "INSERT INTO items VALUES (nextval('other'), 'a')",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "commit terminates a catalog-managed transaction",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "DELETE FROM items", "COMMIT"],
+            probe: "items",
+            expected_sql: Some("BEGIN TRANSACTION; DELETE FROM `items`; COMMIT"),
+        },
+        ObservedWriteTestCase {
+            description: "abort rolls the deletion back",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "DELETE FROM items", "ABORT"],
+            probe: "items",
+            expected_sql: Some("BEGIN TRANSACTION; DELETE FROM `items`; ROLLBACK"),
+        },
+        ObservedWriteTestCase {
+            description: "truncate cannot run inside the transaction",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "TRUNCATE items", "COMMIT"],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "the script must close the transaction",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "DELETE FROM items"],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a projection cannot replace an unrelated table",
+            setup: &["CREATE TABLE t (a INTEGER, b VARCHAR)"],
+            statements: &["CREATE OR REPLACE TABLE other AS SELECT a FROM t WHERE a < 3"],
+            probe: "t",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a removed label cannot silently skip the insert",
+            setup: &[
+                "CREATE TABLE items (id INTEGER, label VARCHAR)",
+                "INSERT INTO items VALUES (1, NULL)",
+                "CREATE TYPE shade AS ENUM ('red')",
+            ],
+            statements: &[
+                "CREATE OR REPLACE TYPE shade AS ENUM ('blue')",
+                "INSERT INTO items VALUES (4, 'red'::shade::VARCHAR)",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a derived enum cannot read an unrelated source",
+            setup: &[
+                "CREATE TABLE items (label VARCHAR)",
+                "INSERT INTO items VALUES ('blue'), ('blue'), (NULL)",
+                "CREATE TABLE observed (value_text VARCHAR)",
+            ],
+            statements: &[
+                "CREATE TYPE shade AS ENUM (SELECT label FROM other WHERE label IS NOT NULL ORDER BY label)",
+                "INSERT INTO observed SELECT unnest(enum_range(NULL::shade))::VARCHAR",
+            ],
+            probe: "observed",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup = test_case
+            .setup
+            .iter()
+            .copied()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let statements = test_case
+            .statements
+            .iter()
+            .copied()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let result =
+            analyze_databricks_effect((&setup, &statements), &[test_case.probe.to_owned()]);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|s| s.statements.join("; "))
+                .as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_joined_mutations_when_converting_then_require_distinct_source_keys() {
@@ -370,6 +519,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT CAST(NULL AS BIGINT) AS `n`, CAST('1' AS INT) AS `i`) SELECT 'BIGINT' AS `b`, 'integer' AS `c`, false AS `d` FROM `t`",
         },
         ConvertTestCase {
+            description: "the first file metadata record counts rows including nulls",
+            query: "SELECT parquet_file_metadata[1].num_rows AS n FROM parquet_full_metadata('/Volumes/sample/public/items/data.parquet')",
+            expected_sql: "SELECT COUNT(*) AS `n` FROM read_files('/Volumes/sample/public/items/data.parquet', format => 'parquet')",
+        },
+        ConvertTestCase {
             description: "one volume file preserves whole text including line endings",
             query: "SELECT content AS r FROM read_text('/Volumes/sample/public/items/lines.txt')",
             expected_sql: "SELECT VALIDATE_UTF8(CAST(`content` AS STRING)) AS `r` FROM read_files('/Volumes/sample/public/items/lines.txt', format => 'binaryFile')",
@@ -608,6 +762,41 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "lambda positions start at one and widen integer arithmetic",
             query: "SELECT [v - pos FOR v, pos IN [3, 7]] AS r",
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY(CAST('3' AS INT), CAST('7' AS INT)) AS ARRAY<INT>), (x, i) -> x - (i + 1L)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "the final microsecond remains native time",
+            query: "SELECT TIME '23:59:59.999999' AS r",
+            expected_sql: "SELECT CAST('23:59:59.999999' AS TIME(6)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "project a typed null clock",
+            query: "SELECT NULL::TIME AS r",
+            expected_sql: "SELECT CAST(NULL AS TIME(6)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a binary fraction projects as single precision",
+            query: "WITH t AS (SELECT '0.125' AS x) SELECT CAST(x AS REAL) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '0.125' AS `x`) SELECT CAST(`x` AS FLOAT) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the last single precision width works for both casts",
+            query: "WITH t AS (SELECT '1.125' AS x) SELECT CAST(x AS FLOAT(24)) AS a, TRY_CAST(x AS FLOAT(24)) AS b FROM t",
+            expected_sql: "WITH `t` AS (SELECT '1.125' AS `x`) SELECT CAST(`x` AS FLOAT) AS `a`, CAST(`x` AS FLOAT) AS `b` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an impossible calendar day remains null under try cast",
+            query: "WITH t AS (SELECT '2024-02-30' AS x) SELECT TRY_CAST(x AS DATE) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '2024-02-30' AS `x`) SELECT TRY_CAST(`x` AS DATE) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "an empty list raises on strict seed access",
+            query: "WITH t AS (SELECT []::INTEGER[] AS xs) SELECT list_reduce(xs, lambda a,b: a+b) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY() AS ARRAY<INT>) AS `xs`) SELECT AGGREGATE(SLICE(`xs`, 2, ARRAY_SIZE(`xs`)), `xs`[0], (a, b) -> a + b) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a seeded empty fold returns the supplied seed",
+            query: "WITH t AS (SELECT []::INTEGER[] AS xs) SELECT list_reduce(xs, lambda a,b: a+b, 42) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY() AS ARRAY<INT>) AS `xs`) SELECT AGGREGATE(`xs`, CAST(CAST('42' AS INT) AS INT), (a, b) -> a + b) AS `r` FROM `t`",
         },
         ConvertTestCase {
             description: "an unseeded fold starts with the first element and consumes only the tail",
@@ -929,6 +1118,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "Databricks cannot read local files",
         },
         RefuseTestCase {
+            description: "a second metadata record is not the row count of the input file",
+            query: "SELECT parquet_file_metadata[2].num_rows AS n FROM parquet_full_metadata('/Volumes/sample/public/items/data.parquet')",
+            expected_reason: "one volume file",
+        },
+        RefuseTestCase {
             description: "an additional predicate cannot be dropped when reading a file",
             query: "SELECT content AS r FROM read_blob('/Volumes/sample/public/items/b.bin') WHERE false",
             expected_reason: "where",
@@ -1174,11 +1368,6 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks list rule for these arguments to list_distinct",
         },
         RefuseTestCase {
-            description: "one empty row leaves an unseeded fold without a first element",
-            query: "WITH t AS (SELECT [3] AS xs UNION ALL SELECT []::INTEGER[] AS xs) SELECT list_reduce(xs, lambda a,b: a+b) AS r FROM t",
-            expected_reason: "an unseeded reduction needs a nonempty list",
-        },
-        RefuseTestCase {
             description: "a lambda must not capture an unrelated outer column as its position",
             query: "WITH t AS (SELECT 7 AS i) SELECT list_transform([1], lambda v, pos: v + i) AS r FROM t",
             expected_reason: "expected a numeric list and a binary expression over its parameters",
@@ -1277,6 +1466,26 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "floating-point extrema can depend on the sign of a tied zero",
             query: "SELECT min(CAST(0 AS DOUBLE)) AS r",
             expected_reason: "unsupported arguments to MIN",
+        },
+        RefuseTestCase {
+            description: "midnight after the end of day is not midnight at its start",
+            query: "SELECT TIME '24:00:00' AS r",
+            expected_reason: "no native Databricks result",
+        },
+        RefuseTestCase {
+            description: "do not truncate a submicrosecond time",
+            query: "SELECT TIME '00:00:00.0000001' AS r",
+            expected_reason: "unsupported time literal",
+        },
+        RefuseTestCase {
+            description: "a zoned clock must keep its offset",
+            query: "SELECT TIMETZ '12:34:56+02' AS r",
+            expected_reason: "no Databricks conversion for this DuckDB time cast",
+        },
+        RefuseTestCase {
+            description: "a nanosecond clock cannot use the microsecond result type",
+            query: "SELECT CAST('12:34:56' AS TIME_NS) AS r",
+            expected_reason: "no Databricks conversion for this DuckDB custom cast",
         },
         RefuseTestCase {
             description: "a star must not expose an internal interval array",
@@ -1449,9 +1658,24 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks cast from Varchar to Date",
         },
         RefuseTestCase {
-            description: "the conversion does not implement single precision",
-            query: "SELECT CAST(NULL AS FLOAT) AS r",
+            description: "single precision would round the adjacent integer",
+            query: "WITH t AS (SELECT '16777217' AS x) SELECT CAST(x AS FLOAT) AS r FROM t",
             expected_reason: "no Databricks conversion for this DuckDB float cast",
+        },
+        RefuseTestCase {
+            description: "25 bits require a double even for an exact binary fraction",
+            query: "WITH t AS (SELECT '1.125' AS x) SELECT CAST(x AS FLOAT(25)) AS r FROM t",
+            expected_reason: "no Databricks conversion for this DuckDB float cast",
+        },
+        RefuseTestCase {
+            description: "a tolerant cast also widens at 25 bits",
+            query: "WITH t AS (SELECT '1.125' AS x) SELECT TRY_CAST(x AS FLOAT(25)) AS r FROM t",
+            expected_reason: "no Databricks rule for try_cast",
+        },
+        RefuseTestCase {
+            description: "a multiline JSON array is not a stream of JSON Lines",
+            query: "SELECT json AS r FROM read_json_objects('/Volumes/data/docs/files/items.json', format = 'array')",
+            expected_reason: "explicit supported projection",
         },
         RefuseTestCase {
             description: "the decimal limit belongs to the conversion rule",

@@ -7,6 +7,7 @@ pub(crate) mod casts;
 pub(crate) mod clocks;
 pub(crate) mod collections;
 pub(crate) mod effects;
+pub(crate) mod enum_writes;
 pub(crate) mod expressions;
 pub(crate) mod files;
 pub(crate) mod formatting;

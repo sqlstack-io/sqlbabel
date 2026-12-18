@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use sqlbabel_compare::comparison::models::RecordedResult;
+use sqlbabel_diagnostics::failures::models::ErrorKind;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
 
@@ -11,10 +12,11 @@ use crate::constants::EVIDENCE_FORMAT;
 use crate::dialects::types::EvidenceProfile;
 use crate::pending::models::{PendingCase, PendingEffect};
 use crate::results::main::content_sha256::content_sha256;
-use crate::results::models::SessionDefaults;
+use crate::results::models::{RecordedFailure, SessionDefaults};
 use crate::reverse::_helpers::effect_judge::{
     converted_parts, effect_key, replayable_effect, reverse_effect_judge,
 };
+use crate::reverse::constants::EMPTY_REDUCTION;
 use crate::reverse::models::ReverseJudged;
 use crate::verify::models::{EffectConversion, Verdict};
 use crate::verify::types::CaseConverter;
@@ -35,6 +37,17 @@ pub trait ReverseTarget: EvidenceProfile {
     /// Decode target renderings that DuckDB returns as native values in this direction.
     fn decode_rows(&self, result: RecordedResult) -> Result<RecordedResult, String> {
         Ok(result)
+    }
+
+    /// Classify a DuckDB error only understood alongside this target's recorded failure.
+    fn source_failure(&self, error: &str, recorded: &RecordedFailure) -> Option<ErrorKind> {
+        (error == EMPTY_REDUCTION && self.missing_first_element(recorded))
+            .then_some(ErrorKind::InvalidArgument)
+    }
+
+    /// Whether the target tried to seed a reduction from position zero of an empty array.
+    fn missing_first_element(&self, _recorded: &RecordedFailure) -> bool {
+        false
     }
 
     /// The exact SQL recorded. A query-only target cannot run a setup script.

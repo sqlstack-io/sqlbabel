@@ -32,8 +32,6 @@ pub(crate) struct DatabricksInput {
     pub(crate) numeric_values: Vec<(String, Vec<Option<f64>>)>,
     /// Wide decimal columns whose scaled values stay within the exact integer range of DOUBLE.
     pub(crate) small_decimals: Vec<String>,
-    /// List columns whose non-null rows all supply an initial reduction value.
-    pub(crate) nonempty_lists: Vec<String>,
     /// List columns small enough for stable grading across the entire input.
     pub(crate) stable_grades: Vec<String>,
     /// Ordered field names and types must agree across all branches, even for null records.
@@ -65,6 +63,8 @@ pub enum DuckdbType {
         /// Digits after the point.
         scale: u8,
     },
+    /// `FLOAT`, an IEEE 754 single.
+    Float,
     /// `DOUBLE`, an IEEE 754 double.
     Double,
     /// `VARCHAR`, UTF-8 text.
@@ -129,6 +129,7 @@ impl Element {
             DuckdbType::Interval => (13, 0, 0),
             DuckdbType::Null => (14, 0, 0),
             DuckdbType::Uuid => (15, 0, 0),
+            DuckdbType::Float => (16, 0, 0),
             DuckdbType::List(_)
             | DuckdbType::Pairs(..)
             | DuckdbType::Array { .. }
@@ -159,6 +160,7 @@ impl Element {
             12 => DuckdbType::Time,
             13 => DuckdbType::Interval,
             15 => DuckdbType::Uuid,
+            16 => DuckdbType::Float,
             _ => DuckdbType::Null,
         }
     }
@@ -195,6 +197,7 @@ impl DuckdbType {
             Self::Unsigned { .. } => "UBIGINT".to_owned(),
             Self::Hugeint => "HUGEINT".to_owned(),
             Self::Decimal { precision, scale } => format!("DECIMAL({precision},{scale})"),
+            Self::Float => "FLOAT".to_owned(),
             Self::Double => "DOUBLE".to_owned(),
             Self::Varchar => "VARCHAR".to_owned(),
             Self::Blob => "BLOB".to_owned(),
@@ -229,7 +232,7 @@ impl DuckdbType {
             Self::Boolean => "BOOL",
             Self::Signed { .. } | Self::Unsigned { .. } | Self::Hugeint | Self::Null => "INT64",
             Self::Decimal { .. } => "NUMERIC",
-            Self::Double => "FLOAT64",
+            Self::Float | Self::Double => "FLOAT64",
             Self::Varchar | Self::Json | Self::Uuid => "STRING",
             Self::Blob => "BYTES",
             Self::Date => "DATE",
@@ -240,7 +243,7 @@ impl DuckdbType {
             Self::List(element) | Self::Array { element, .. } => match element.get() {
                 Self::Boolean => "ARRAY<BOOL>",
                 Self::Decimal { .. } => "ARRAY<NUMERIC>",
-                Self::Double => "ARRAY<FLOAT64>",
+                Self::Float | Self::Double => "ARRAY<FLOAT64>",
                 Self::Varchar | Self::Json | Self::Uuid => "ARRAY<STRING>",
                 Self::Blob => "ARRAY<BYTES>",
                 Self::Date => "ARRAY<DATE>",
@@ -288,9 +291,9 @@ impl DuckdbType {
         )
     }
 
-    /// Whether the type is a number: an integer, a DECIMAL or a DOUBLE.
+    /// Whether the type is an integer, decimal or floating-point number.
     pub fn is_numeric(self) -> bool {
-        self.is_integer() || matches!(self, Self::Decimal { .. } | Self::Double)
+        self.is_integer() || matches!(self, Self::Decimal { .. } | Self::Float | Self::Double)
     }
 
     /// The DECIMAL an integer type widens to in DECIMAL arithmetic: as many digits as its widest value.

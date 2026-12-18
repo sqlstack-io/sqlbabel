@@ -4,10 +4,11 @@ use std::collections::BTreeMap;
 
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
-use sqlbabel_evidence::cases::models::LoadedCase;
+use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
 use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
 use sqlbabel_policy::policy::models::DuckdbTarget;
 
@@ -68,13 +69,19 @@ pub(crate) fn duckdb_effect_conversion(
         return refused(STATEMENT_REFUSAL.to_owned(), DUCKDB_CASE_EXTRAS.to_owned());
     }
     let mut probes: Vec<String> = Vec::new();
+    let mut comments = None;
     for probe in &effect.state {
         match (probe.catalogue, &probe.table) {
             (None, Some(table)) => probes.push(table.clone()),
+            (Some(CatalogueKind::Comments), Some(table))
+                if target == DuckdbTarget::Databricks && effect.state.len() == 1 =>
+            {
+                comments = Some(table)
+            }
             _ => {
                 return refused(
                     STATEMENT_REFUSAL.to_owned(),
-                    "no rule reads catalogue facts; a probe reads a table's rows".to_owned(),
+                    "unsupported catalogue observation for this target".to_owned(),
                 );
             }
         }
@@ -82,7 +89,10 @@ pub(crate) fn duckdb_effect_conversion(
     let script = (case.setup.as_slice(), effect.statements.as_slice());
     let result = match target {
         DuckdbTarget::Bigquery => analyze_effect(script, &probes, DuckdbOptions::default()),
-        DuckdbTarget::Databricks => analyze_databricks_effect(script, &probes),
+        DuckdbTarget::Databricks => match comments {
+            Some(table) => analyze_databricks_comments(script, table),
+            None => analyze_databricks_effect(script, &probes),
+        },
     };
     match result {
         Ok(converted) => EffectConversion::Converted {

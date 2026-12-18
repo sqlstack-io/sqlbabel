@@ -73,6 +73,49 @@ fn definition(
     Ok((sql, output))
 }
 
+/// Materialise a projection once, either replacing its source or feeding an insert back into it.
+pub(crate) fn table_as(
+    node: &Value,
+    rest: &[Expression],
+    (table, input): (&str, &Input),
+    log: &ProvenanceLog,
+) -> Result<Vec<String>, Refusal> {
+    understood(node, "create_table", &["name", "as_select", "or_replace"])?;
+    let key = local_table(&node["name"])?;
+    let query = &node["as_select"]["select"];
+    let fields = understood(query, "select", &["expressions", "from", "where_clause"])?;
+    let from = understood(&query["from"], "from", &["expressions"])?;
+    if !matches!(list(from, "expressions"), [source] if local_table(&source["table"])?.eq_ignore_ascii_case(table))
+    {
+        return Err(unsupported("the projection must read the setup table"));
+    }
+    let (projection, output) = project(list(fields, "expressions"), Some(input), log)?;
+    let predicate = understood(&query["where_clause"], "where", &["this"])?;
+    let (test, ty) = expression(field(predicate, "this"), input, log)?;
+    if ty != DuckdbType::Boolean {
+        return Err(unsupported("expected a Boolean table predicate"));
+    }
+    let body =
+        format!("TABLE `{key}` USING DELTA AS SELECT {projection} FROM `{table}` WHERE {test}");
+    match (
+        node["or_replace"] == true,
+        key.eq_ignore_ascii_case(table),
+        rest,
+    ) {
+        (true, true, []) => Ok(vec![checked(format!("CREATE OR REPLACE {body}"))?]),
+        (false, false, [write]) => Ok(vec![
+            checked(format!("CREATE {body}"))?,
+            insert_from(
+                &tree(write)?["insert"],
+                (table, input),
+                (&key, &output),
+                log,
+            )?,
+        ]),
+        _ => Err(unsupported("only the setup table may be replaced")),
+    }
+}
+
 pub(crate) fn view_mutations(
     statements: &[Expression],
     table: &str,

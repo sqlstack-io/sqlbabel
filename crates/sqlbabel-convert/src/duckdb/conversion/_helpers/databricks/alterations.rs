@@ -9,8 +9,26 @@ use crate::duckdb::conversion::_helpers::databricks::effects::{
     checked, destination, insert, insert_from, local_table, tree, unsupported,
 };
 use crate::duckdb::conversion::_helpers::databricks::expressions::name;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::tree::{list, node_kind, understood};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+
+pub(crate) fn column_comment(node: &Value, table: &str, input: &Input) -> Result<String, Refusal> {
+    understood(node, "comment", &["this", "kind", "expression"])?;
+    let column = &node["this"]["column"];
+    understood(column, "column", &["name", "table"])?;
+    let (key, _) = destination(&column["name"], input)?;
+    let text = literal(&node["expression"])?;
+    if !matches!(node["kind"].as_str(), Some("COLUMN"))
+        || !name(&column["table"])?.eq_ignore_ascii_case(table)
+        || text.contains(['\'', '\\', '$', '\0'])
+    {
+        return Err(unsupported("expected a literal comment on a local column"));
+    }
+    checked(format!(
+        "ALTER TABLE `{table}` ALTER COLUMN `{key}` COMMENT '{text}'"
+    ))
+}
 
 fn action<'a>(statement: &'a Value, table: &str) -> Result<(&'a str, &'a Value), Refusal> {
     let node = &statement["alter_table"];
