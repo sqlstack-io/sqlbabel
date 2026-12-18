@@ -21,6 +21,15 @@ impl SnowflakeEvidence {
             LazyLock::new(|| Regex::new(LOCAL_STATEMENTS));
         LOCAL.as_ref().is_ok_and(|local| local.is_match(sql))
     }
+
+    /// Additional recording grammar. Conversion must still check the specific operation.
+    pub fn source_statement(sql: &str) -> bool {
+        static SOURCE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
+            let pattern = SOURCE_STATEMENTS.lines().map(str::trim).collect::<String>();
+            Regex::new(&pattern.replace('@', "[a-z][a-z0-9_]*"))
+        });
+        SOURCE.as_ref().is_ok_and(|source| source.is_match(sql))
+    }
 }
 
 impl EvidenceProfile for SnowflakeEvidence {
@@ -56,10 +65,6 @@ impl EvidenceProfile for SnowflakeEvidence {
                 "{label}: Snowflake effects require successful row probes"
             ));
         }
-        static SOURCE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
-            let pattern = SOURCE_STATEMENTS.lines().map(str::trim).collect::<String>();
-            Regex::new(&pattern.replace('@', "[a-z][a-z0-9_]*"))
-        });
         let mut transaction = false;
         for (index, sql) in case.setup.iter().chain(&effect.statements).enumerate() {
             if index >= case.setup.len() {
@@ -75,7 +80,7 @@ impl EvidenceProfile for SnowflakeEvidence {
                     _ => {}
                 }
             }
-            if !transaction && SOURCE.as_ref().is_ok_and(|source| source.is_match(sql)) {
+            if !transaction && Self::source_statement(sql) {
                 continue;
             }
             let command = sql

@@ -13,11 +13,18 @@ pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
     let statements = local_statements(sql, count)?;
     let mut objects: BTreeMap<&str, LocalRelation<'_>> = BTreeMap::new();
     let mut converted = Vec::with_capacity(count);
+    let mut commented = false;
     for sql in &statements {
         let words = sql.split_ascii_whitespace().collect::<Vec<_>>();
         let referenced = |name: &str| objects.values().any(|item| item.view_source == Some(name));
         match words.as_slice() {
             ["BEGIN", "TRANSACTION"] | ["COMMIT"] | ["ROLLBACK"] => {}
+            ["COMMENT", ..] => {
+                local_write(sql, &words, &objects)?;
+                commented = true;
+            }
+            ["CREATE", "TABLE", _, "CLONE", _] if commented => return None,
+            ["CREATE", "TABLE", _, "AS", .., "LIMIT", "0"] if commented => return None,
             ["ALTER", "TABLE", name, "SWAP", "WITH", other] => {
                 if referenced(name) || referenced(other) {
                     return None;

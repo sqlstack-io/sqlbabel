@@ -1,7 +1,7 @@
 //! Snowflake result types and isolated replay of Snowflake's local integer table and view fixtures.
 
 use sqlbabel_convert::snowflake::analysis::models::Analysis;
-use sqlbabel_evidence::cases::models::LoadedCase;
+use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
 use sqlbabel_evidence::constants::NO_EFFECT_RULE;
 use sqlbabel_evidence::dialects::types::EvidenceProfile;
 use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
@@ -107,7 +107,17 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
     let probes = effect
         .state
         .iter()
-        .map(|probe| SnowflakeEvidence.probe_sql(probe))
+        .map(|probe| match (probe.catalogue, probe.table.as_deref()) {
+            (Some(CatalogueKind::Comments), Some(table)) => {
+                let name = table.replace('\'', "''").to_ascii_lowercase();
+                Ok(format!(
+                    "SELECT '' AS name, comment AS description FROM duckdb_tables() WHERE schema_name = CURRENT_SCHEMA() AND LOWER(table_name) = '{name}' AND comment IS NOT NULL \
+                     UNION ALL SELECT '', comment FROM duckdb_views() WHERE schema_name = CURRENT_SCHEMA() AND LOWER(view_name) = '{name}' AND comment IS NOT NULL \
+                     UNION ALL SELECT LOWER(column_name), comment FROM duckdb_columns() WHERE schema_name = CURRENT_SCHEMA() AND LOWER(table_name) = '{name}' AND comment IS NOT NULL ORDER BY 1, 2"
+                ))
+            }
+            _ => SnowflakeEvidence.probe_sql(probe),
+        })
         .collect::<Result<Vec<_>, _>>();
     match probes {
         Ok(probes) => EffectConversion::Converted {
@@ -128,6 +138,13 @@ pub(crate) fn local_write(
 ) -> Option<()> {
     let table = |name: &str| objects.get(name).filter(|item| item.view_source.is_none());
     match words {
+        ["COMMENT", "ON", "COLUMN", target, "IS", ..] => {
+            let (name, column) = target.split_once('.')?;
+            table(name)?.columns.contains(column).then_some(())
+        }
+        ["COMMENT", "ON", kind, name, "IS", ..] => {
+            ((*kind == VIEW) == objects.get(name)?.view_source.is_some()).then_some(())
+        }
         ["INSERT", "INTO", name, ..] if sql.split(',').count() == table(name)?.columns.len() => {
             Some(())
         }
@@ -183,6 +200,34 @@ pub(crate) fn local_statements(sql: &str, count: usize) -> Option<Vec<String>> {
             "COMMIT" | "ROLLBACK" if transaction => {
                 transaction = false;
                 command
+            }
+            _ if !transaction && SnowflakeEvidence::source_statement(statement.trim()) => {
+                let (head, value) = statement
+                    .trim()
+                    .split_once('\'')
+                    .map_or((statement.trim(), "NULL".to_owned()), |(head, text)| {
+                        (head, format!("'{text}"))
+                    });
+                let head = head.to_ascii_uppercase();
+                match head.split_ascii_whitespace().collect::<Vec<_>>().as_slice() {
+                    [
+                        "ALTER",
+                        kind @ ("TABLE" | "VIEW"),
+                        name,
+                        "SET",
+                        "COMMENT",
+                        "=",
+                    ]
+                    | ["ALTER", kind @ ("TABLE" | "VIEW"), name, "UNSET", "COMMENT"]
+                    | ["COMMENT", "ON", kind @ "TABLE", name, "IS"] => {
+                        format!("COMMENT ON {kind} \"{name}\" IS {value}")
+                    }
+                    ["COMMENT", "ON", "COLUMN", target, "IS"] => {
+                        let (table, column) = target.split_once('.')?;
+                        format!("COMMENT ON COLUMN \"{table}\".\"{column}\" IS {value}")
+                    }
+                    _ => local_sql(statement)?,
+                }
             }
             _ => {
                 let sql = local_sql(statement)?;

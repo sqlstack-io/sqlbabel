@@ -13,6 +13,26 @@ use crate::analysis::tests::test_types::{
 fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_writable() {
     let test_cases = [
         LocalScriptTestCase {
+            description: "comments follow the renamed column owner",
+            steps: "ALTER TABLE t RENAME TO u; COMMENT ON COLUMN u.id IS 'Item Number'",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "an unknown column cannot receive a comment",
+            steps: "COMMENT ON COLUMN t.missing IS 'Unknown'",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a view comment must target a view",
+            steps: "ALTER VIEW t SET COMMENT = 'Wrong kind'",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a snapshot would lose the source comment",
+            steps: "CREATE TABLE u (id INT); COMMENT ON TABLE u IS 'Source'; CREATE TABLE v CLONE u",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
             description: "a committed write can follow a rollback",
             steps: "START TRANSACTION; DELETE FROM t WHERE id = 1; ROLLBACK; BEGIN; INSERT INTO t VALUES (2); COMMIT",
             expected_converted: true,
