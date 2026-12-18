@@ -225,7 +225,7 @@ class FakeClient(Client):
         return route(sql=sql)
 
     def _version(self, *, sql: str) -> Row:
-        return succeeded([[json.dumps({"dbsql_version": "2026.48"}), "UTF8_BINARY"]])
+        return succeeded([[json.dumps({"dbsql_version": "2026.48"}), "SYSTEM.BUILTIN.UTF8_BINARY"]])
 
     def _setup(self, *, sql: str) -> Row:
         return succeeded()

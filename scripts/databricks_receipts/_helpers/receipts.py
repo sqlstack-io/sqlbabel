@@ -39,7 +39,7 @@ def version_of(reply: Row) -> Row:
     """Read the release and effective literal collation together. SET -v can omit COLLATION."""
     rows: list[list[str]] = data_array(reply)
     if len(rows) != 1 or rows[0][1:] != [EXPECTED_COLLATION]:
-        raise RefereeError(f"expected literal collation {EXPECTED_COLLATION}")
+        raise RefereeError(f"expected literal collation {EXPECTED_COLLATION}; received {rows!r}")
     version: Row = json.loads(rows[0][0])
     if version.get("dbsql_version") not in ENGINE_VERSIONS:
         raise RefereeError(
