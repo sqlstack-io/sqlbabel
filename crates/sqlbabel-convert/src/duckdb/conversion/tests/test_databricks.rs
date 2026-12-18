@@ -1796,6 +1796,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "limit",
         },
         RefuseTestCase {
+            description: "colons cannot replace offset hours in a time key",
+            query: "SELECT timetz_byte_comparable(TIMETZ '00:00:00+:::00') AS r",
+            expected_reason: "explicit fixed-offset TIME literal",
+        },
+        RefuseTestCase {
+            description: "colons cannot replace offset minutes in a time key",
+            query: "SELECT timetz_byte_comparable(TIMETZ '00:00:00+01:::') AS r",
+            expected_reason: "explicit fixed-offset TIME literal",
+        },
+        RefuseTestCase {
             description: "a grouped pair count cannot order by its converted result",
             query: "WITH t AS (SELECT 'A' AS g, 1 AS x, 2 AS y) SELECT g, regr_count(y,x) AS r FROM t GROUP BY g ORDER BY r",
             expected_reason: "projected grouping key",

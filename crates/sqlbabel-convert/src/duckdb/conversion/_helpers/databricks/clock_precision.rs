@@ -74,7 +74,18 @@ pub(super) fn time_sort_key(cast: &Value) -> Result<i64, Refusal> {
     let offset = &text[clock.len()..];
     if !matches!(ty["data_type"].as_str(), Some("time"))
         || ty["timezone"] != true
-        || !matches!(offset.as_bytes(), [_, _, _] | [_, _, _, b':', _, _])
+        || !matches!(
+            offset.as_bytes(),
+            [b'+' | b'-', b'0'..=b'9', b'0'..=b'9']
+                | [
+                    b'+' | b'-',
+                    b'0'..=b'9',
+                    b'0'..=b'9',
+                    b':',
+                    b'0'..=b'9',
+                    b'0'..=b'9'
+                ]
+        )
     {
         return Err(invalid());
     }
