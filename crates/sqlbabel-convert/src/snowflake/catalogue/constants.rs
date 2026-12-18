@@ -17,6 +17,24 @@ use sqlbabel_diagnostics::failures::constants::{
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
 
+const COMPARISON_CONSTRUCTS: &[&str] = &[
+    "node:eq",
+    "node:neq",
+    "node:lt",
+    "node:lte",
+    "node:gt",
+    "node:gte",
+    "node:between",
+];
+const VARIANCE_CONSTRUCTS: &[&str] = &[
+    "fn:VARIANCE",
+    "fn:VAR_SAMP",
+    "fn:VAR_POP",
+    "fn:VARIANCE_POP",
+    "fn:STDDEV",
+    "fn:STDDEV_SAMP",
+    "fn:STDDEV_POP",
+];
 const STRING_LENGTH_FAILURES: &[FailureMode] = &[FailureMode {
     kind: ErrorKind::StringTooLong,
     snowflake: &[STRING_TOO_LONG],
@@ -101,8 +119,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: FROM_RELATION,
-        constructs: &["node:table"],
-        conditions: "The relation is a CTE or has typed columns in the schema. A schema relation may be declared as TABLE, SCHEMA.TABLE or DATABASE.SCHEMA.TABLE, and a name reads the declared relation whose parts agree with the parts it writes, the longest agreement winning; it is written as the declared name. A name matching several declared relations equally, a qualified name a CTE of its declared name would capture, and two differently written names reading one declared relation are refused. A base table's VARIANT, OBJECT or ARRAY column the statement may read, by name, through a star other than COUNT(*)'s, a positional column, PIVOT, UNPIVOT or a NATURAL join, is guarded as PARSE_JSON's result is and relies on json_fidelity; a column it never reads is neither guarded nor relied on.",
+        constructs: &["node:table", "fn:IDENTIFIER"],
+        conditions: "Bernoulli and row samples at 0 or 100 percent select no rows or all rows. The relation, including a single unquoted name in a literal IDENTIFIER call, is a CTE or has typed columns in the schema. A schema relation may be declared as TABLE, SCHEMA.TABLE or DATABASE.SCHEMA.TABLE, and a name reads the declared relation whose parts agree with the parts it writes, the longest agreement winning; it is written as the declared name. A name matching several declared relations equally, a qualified name a CTE of its declared name would capture, and two differently written names reading one declared relation are refused. A base table's VARIANT, OBJECT or ARRAY column the statement may read, by name, through a star other than COUNT(*)'s, a positional column, PIVOT, UNPIVOT or a NATURAL join, is guarded as PARSE_JSON's result is and relies on json_fidelity; a column it never reads is neither guarded nor relied on.",
         failures: &[],
     },
     RuleSpec {
@@ -120,13 +138,20 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: COMMON_TABLE,
         constructs: &["clause:with"],
-        conditions: "Not recursive; a column list renames the query's columns in order and must match their number.",
+        conditions: "A single recursive UNION ALL can grow named whole-number columns from an integer anchor. A column list renames the query's columns in order and must match their number.",
         failures: &[],
     },
     RuleSpec {
         id: JOIN_USING,
-        constructs: &["join:inner", "join:left", "join:right", "join:full"],
-        conditions: "INNER, LEFT, RIGHT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side in INNER and LEFT joins or the joined side in RIGHT joins, a qualified one its own side's; a bare star leaves out the joined source's keys and converts only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. Keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. A RIGHT join keeps each qualified key's type and gives the bare key the right type. Its bare star refuses.",
+        constructs: &[
+            "join:inner",
+            "join:left",
+            "join:right",
+            "join:full",
+            "join:natural",
+            "join:natural_left",
+        ],
+        conditions: "A NATURAL inner or left join of two sources with one shared column uses it as the key. INNER, LEFT, RIGHT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side in INNER and LEFT joins or the joined side in RIGHT joins, a qualified one its own side's; a bare star leaves out the joined source's keys and puts a single shared key first for two sources, otherwise converting only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. For a single INNER key between two sources, left VARCHAR against right whole NUMBER returns the left spelling for all three reads. Otherwise keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. A RIGHT join keeps each qualified key's type and gives the bare key the right type. Its bare star refuses.",
         failures: &[],
     },
     RuleSpec {
@@ -215,8 +240,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: COLUMN,
-        constructs: &["node:column"],
-        conditions: "The name resolves to exactly one column.",
+        constructs: &["node:column", "fn:IDENTIFIER"],
+        conditions: "A column name, including a single unquoted name in a literal IDENTIFIER call, resolves to exactly one column.",
         failures: &[],
     },
     RuleSpec {
@@ -242,14 +267,14 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: IN_LIST,
-        constructs: &["node:in"],
-        conditions: "Every item compares with the operand without implicit conversion.",
+        constructs: &["node:in", "node:variadic"],
+        conditions: "Every item compares with the operand without implicit conversion. Expand plain array constructors in IN lists, COALESCE, GREATEST and LEAST.",
         failures: &[],
     },
     RuleSpec {
         id: IN_SUBQUERY,
-        constructs: &["node:in"],
-        conditions: "IN or NOT IN; one column comparable with the operand.",
+        constructs: &["node:in", "node:all", "node:any"],
+        conditions: "IN or NOT IN; one column comparable with the operand. ANY and ALL in WHERE outside OR compare one fixed-point column of the same type.",
         failures: &[],
     },
     RuleSpec {
@@ -352,15 +377,7 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: NAIVE_LOCAL_COMPARISON,
-        constructs: &[
-            "node:eq",
-            "node:neq",
-            "node:lt",
-            "node:lte",
-            "node:gt",
-            "node:gte",
-            "node:between",
-        ],
+        constructs: COMPARISON_CONSTRUCTS,
         conditions: "A TIMESTAMP_NTZ beside a TIMESTAMP_LTZ, such as CURRENT_TIMESTAMP() or DATEADD of it, or beside a TIMESTAMP_TZ at any offset, such as CONVERT_TIMEZONE('UTC', CURRENT_TIMESTAMP()): Snowflake reads the naive value in the session time zone and compares instants, as recorded, so the zoned value is read as its wall time in UTC, which relies on session_timezone_utc, and on timestamp_range at precisions above microseconds.",
         failures: &[],
     },
@@ -382,22 +399,14 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: DATE_TIMESTAMP_COMPARISON,
-        constructs: &[
-            "node:eq",
-            "node:neq",
-            "node:lt",
-            "node:lte",
-            "node:gt",
-            "node:gte",
-            "node:between",
-        ],
+        constructs: COMPARISON_CONSTRUCTS,
         conditions: "A DATE beside a TIMESTAMP_NTZ, TIMESTAMP_LTZ or TIMESTAMP_TZ in a comparison or BETWEEN reads the DATE as its midnight, as recorded. Against a naive timestamp, wall times compare: both sides become day-and-clock order keys (twice the days since 1970, the timestamp's date truncated toward the past, plus one past midnight), which no date or timestamp range overflows. Against a zoned timestamp, instants compare, the DATE taken at midnight in the session time zone, relying on session_timezone_utc. Refused in IN, CASE, DECODE, NULLIF, LEAST and GREATEST, where no recording shows the comparison",
         failures: &[],
     },
     RuleSpec {
         id: LOGIC,
         constructs: &["node:and", "node:or", "node:not"],
-        conditions: "BOOLEAN operands.",
+        conditions: "BOOLEAN or fixed-point operands, or case-insensitive true and false strings. Other text raises.",
         failures: &[],
     },
     RuleSpec {
@@ -483,15 +492,7 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: VARIANCE_RULE,
-        constructs: &[
-            "fn:VARIANCE",
-            "fn:VAR_SAMP",
-            "fn:VAR_POP",
-            "fn:VARIANCE_POP",
-            "fn:STDDEV",
-            "fn:STDDEV_SAMP",
-            "fn:STDDEV_POP",
-        ],
+        constructs: VARIANCE_CONSTRUCTS,
         conditions: "Of a NUMBER of scale s at most 12, as an aggregate or over a window with an unordered, running or ROWS frame, DISTINCT included except for VARIANCE, which Snowflake rejects, and except over an ordered window: the exact (n·Σx² − (Σx)²) / (n(n−1)), or / n² for the population, rounded half up to NUMBER(38, min(6 + 2s, 12)), NULL below two values (one for the population), as recorded; the standard deviations are the square root of that rounded variance, as a FLOAT. A total beyond 38 digits raises numeric_range.",
         failures: &[FailureMode {
             kind: ErrorKind::NumericOverflow,
@@ -500,15 +501,7 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: VARIANCE_FLOAT_RULE,
-        constructs: &[
-            "fn:VARIANCE",
-            "fn:VAR_SAMP",
-            "fn:VAR_POP",
-            "fn:VARIANCE_POP",
-            "fn:STDDEV",
-            "fn:STDDEV_SAMP",
-            "fn:STDDEV_POP",
-        ],
+        constructs: VARIANCE_CONSTRUCTS,
         conditions: "Of a FLOAT, or text cast to FLOAT, without DISTINCT: (n·Σx² − (Σx)²) / (n(n−1)), or / n² for the population, in doubles, cancelling as Snowflake was recorded cancelling, relying on float_sum_order for the sums; NULL below two values (one for the population); the standard deviations are its square root.",
         failures: &[],
     },
@@ -935,8 +928,10 @@ pub const RULES: &[RuleSpec] = &[
             "fn:STRTOK_TO_ARRAY",
             "fn:SOUNDEX",
             "fn:SOUNDEX_P123",
+            "fn:SEARCH",
+            "fn:SEARCH_IP",
         ],
-        conditions: "Character codes, UTF-8 lengths, character editing, tokenization by delimiter characters and phonetic keys on supported text inputs. SPACE takes a numeric count.",
+        conditions: "Character codes, UTF-8 lengths, character editing, tokenization by delimiter characters and phonetic keys on supported text inputs. SPACE takes a numeric count. SEARCH_IP compares whole space-separated addresses with a literal address or CIDR, accepts padded decimal octets and raises for mixed IPv6 and dotted tokens. SEARCH accepts ASCII words separated by single spaces or a literal no-op analyzer.",
         failures: &[],
     },
     RuleSpec {
@@ -1142,12 +1137,10 @@ pub const RULES: &[RuleSpec] = &[
             "fn:VECTOR_L2_DISTANCE",
             "fn:VECTOR_TRUNCATE",
             "fn:VECTOR_NORMALIZE",
+            "node:cast",
         ],
-        conditions: "Two explicit VECTOR casts from JSON-backed arrays with matching element types and dimensions. Requires finite FLOAT or integral INT elements in the 32-bit range, a nonzero norm for cosine, and the declared length. Raises outside those bounds. NULL vectors give NULL. An ARRAY cast or null test can read VECTOR_NORMALIZE of a nonzero vector or VECTOR_TRUNCATE of a FLOAT vector with a positive literal length, raising when it exceeds the original dimension.",
-        failures: &[FailureMode {
-            kind: ErrorKind::Compilation,
-            snowflake: &[sqlbabel_diagnostics::failures::constants::VECTOR_TOO_LONG],
-        }],
+        conditions: "Two explicit VECTOR casts from JSON-backed arrays with matching element types and dimensions. Requires finite FLOAT or integral INT elements in the 32-bit range, a nonzero norm for cosine, and the declared length. Raises outside those bounds. NULL vectors give NULL. An ARRAY cast or null test can read an explicit VECTOR cast, VECTOR_NORMALIZE of a nonzero vector or VECTOR_TRUNCATE of a FLOAT vector with a positive literal length, raising when it exceeds the original dimension.",
+        failures: sqlbabel_diagnostics::failures::constants::VECTOR_FAILURES,
     },
     RuleSpec {
         id: FLOAT_MATH,
@@ -1312,8 +1305,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: PIVOT_RULE,
-        constructs: &["node:pivot"],
-        conditions: "A FROM source PIVOT(SUM or MAX(an unqualified column) FOR an unqualified column IN (distinct text literals)), with an alias column list naming every output column or none: one row per distinct combination of the source's other columns, NULL a group like any value, then for each listed key the aggregate over that group's rows whose key equals it exactly, NULL when none do; rows whose key is NULL or not listed only form their group. Over no rows, no rows. Without an alias column list the other columns keep their names and each key column is named by its text in single quotes, case and spaces as written, as recorded; a key holding a quote or backslash then refuses. With a partial alias list, with another aggregate, a computed key or measure, or no other column to group by, it is not converted.",
+        constructs: &["node:pivot", "node:unpivot"],
+        conditions: "UNPIVOT on fixed-point columns of one type in a subquery names each column and emits its value, skipping NULL unless INCLUDE NULLS is specified. A FROM source PIVOT(SUM or MAX(an unqualified column) FOR an unqualified column IN (distinct text literals)), with an alias column list naming every output column or none: one row per distinct combination of the source's other columns, NULL a group like any value, then for each listed key the aggregate over that group's rows whose key equals it exactly, NULL when none do; rows whose key is NULL or not listed only form their group. Over no rows, no rows. Without an alias column list the other columns keep their names and each key column uses its explicit alias or is named by its text in single quotes, case and spaces as written, as recorded; a key holding a quote or backslash then refuses. With a partial alias list, with another aggregate, a computed key or measure, or no other column to group by, it is not converted.",
         failures: &[],
     },
     RuleSpec {
@@ -1538,8 +1531,14 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: CASE_MAPPING,
-        constructs: &["fn:UPPER", "fn:LOWER", "fn:COLLATION"],
-        conditions: "A VARCHAR operand; characters with multi-character mappings are expanded first. Turkish UPPER maps i to İ. COLLATION reports a literal de, de-ci or en locale on a VARCHAR column even when the value is NULL.",
+        constructs: &[
+            "fn:UPPER",
+            "fn:LOWER",
+            "fn:COLLATION",
+            "fn:COLLATE",
+            "node:collation",
+        ],
+        conditions: "A VARCHAR operand; characters with multi-character mappings are expanded first. Turkish UPPER maps i to İ. COLLATION reports a literal de, de-ci or en locale on a VARCHAR column even when the value is NULL. A left COLLATE operand compares ASCII letters under en, or letters and spaces under en-ci and en-ci-rtrim, raising for other characters. A single final collated column keeps its original spelling.",
         failures: &[],
     },
     RuleSpec {
@@ -1868,13 +1867,13 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DIGEST_RULE,
         constructs: DIGEST_CONSTRUCTS,
-        conditions: "Interpolated literal percentile in thousandths from 0 to 1 of up to six non-NULL whole numbers or FLOAT values, grouped or over unordered partitions, including ESTIMATE of NULL or directly over ACCUMULATE. Raise beyond six observations or for values outside exact quarter steps from -2^50 to 2^50, where midpoint arithmetic could round.",
+        conditions: "Interpolated literal percentile in thousandths from 0 to 1 of up to six non-NULL whole numbers or FLOAT values, grouped or over unordered partitions, including ESTIMATE of NULL or directly over ACCUMULATE. A private grouped state can also feed ESTIMATE or COMBINE then ESTIMATE within the same pooled bounds. Raise beyond six observations or for values outside exact quarter steps from -2^50 to 2^50, where midpoint arithmetic could round.",
         failures: &[],
     },
     RuleSpec {
         id: TOP_K_RULE,
         constructs: TOP_K_CONSTRUCTS,
-        conditions: "Top frequencies of text and whole numbers, grouped or over unordered partitions. Also read NULL or an accumulated state directly with ESTIMATE. Require one to ten ranks and enough counters for every distinct non-NULL value (at most four distinct values for omitted counters). Raise if any returned frequency ties, a selected value exceeds 65536 bytes or a counter would be evicted.",
+        conditions: "Top frequencies of text and whole numbers, grouped or over unordered partitions. Also read NULL or an accumulated state directly with ESTIMATE. A private grouped state can also feed ESTIMATE or COMBINE then ESTIMATE without changing explicit capacity, subject to the same pooled bounds. Require one to ten ranks and enough counters for every distinct non-NULL value (at most four distinct values for omitted counters). Raise if any returned frequency ties, a selected value exceeds 65536 bytes or a counter would be evicted.",
         failures: &[],
     },
     RuleSpec {

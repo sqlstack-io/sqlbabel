@@ -190,6 +190,24 @@ pub(crate) fn identifier_name(identifier: &Value) -> Option<String> {
     resolved_identifier(identifier, &SNOWFLAKE)
 }
 
+/// A single unquoted name. Resolve it through the ordinary schema or CTE lookup.
+pub(crate) fn literal_identifier(args: &[Value]) -> Option<Value> {
+    let [arg] = args else { return None };
+    let literal = arg.get("literal")?;
+    if literal["literal_type"] != LITERAL_STRING {
+        return None;
+    }
+    let name = literal["value"].as_str()?;
+    let mut bytes = name.bytes();
+    let first = bytes.next()?;
+    if !(first.is_ascii_alphabetic() || first == b'_')
+        || !bytes.all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$'))
+    {
+        return None;
+    }
+    Some(serde_json::json!({"name": {"name": name, "quoted": false}}))
+}
+
 pub(crate) fn column(node: &Value) -> Option<String> {
     let fields = node.get("column")?.as_object()?;
     if !unexpected_fields(fields, &["name"]).is_empty() {

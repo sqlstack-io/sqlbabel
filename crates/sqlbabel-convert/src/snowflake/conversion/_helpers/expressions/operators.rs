@@ -124,6 +124,15 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["left", "right"], &construct)?;
     if matches!(kind, "eq" | "neq" | "lt" | "lte" | "gt" | "gte")
+        && let Some(keys) = super::strings::english_keys(
+            field(payload, "left", &construct)?,
+            field(payload, "right", &construct)?,
+            site,
+        )
+    {
+        return keys;
+    }
+    if matches!(kind, "eq" | "neq" | "lt" | "lte" | "gt" | "gte")
         && let Some(left) = super::ip_addresses::address_cast(field(payload, "left", &construct)?)
         && let Some(right) = super::ip_addresses::address_cast(field(payload, "right", &construct)?)
     {
@@ -1308,14 +1317,36 @@ pub(crate) fn boolean_operand(node: &Value, site: Site<'_>) -> Result<String, Re
     }
 }
 
+/// Logical operators accept fewer text spellings than explicit BOOLEAN casts.
+fn logical_operand(node: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    let value = convert_expression(node, site)?;
+    let sql = value.sql;
+    match value.data_type {
+        SnowflakeType::Boolean | SnowflakeType::Null => Ok(sql),
+        SnowflakeType::Number { .. } => Ok(format!("({sql} <> 0)")),
+        SnowflakeType::Varchar => {
+            let invalid = sqlbabel_blocks::raises::main::raised::raised(
+                "Expected true or false in a logical expression",
+            );
+            Ok(format!(
+                "list_transform([{sql}], lambda b: CASE WHEN b IS NULL THEN NULL WHEN lower(b) IN ('true','false') THEN lower(b) = 'true' ELSE {invalid} END)[1]"
+            ))
+        }
+        other => Err(outside_conditions(
+            node_construct("and"),
+            format!("a condition of type {other} needs an implicit conversion"),
+        )),
+    }
+}
+
 /// AND and OR.
 pub(crate) fn logic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct(kind);
     let _rule = site.context.log.rule(LOGIC);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["left", "right"], &construct)?;
-    let left = boolean_operand(field(payload, "left", &construct)?, site)?;
-    let right = boolean_operand(field(payload, "right", &construct)?, site)?;
+    let left = logical_operand(field(payload, "left", &construct)?, site)?;
+    let right = logical_operand(field(payload, "right", &construct)?, site)?;
     let keyword = match kind {
         "and" => "AND",
         _ => "OR",
@@ -1332,7 +1363,7 @@ pub(crate) fn negation(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
     let _rule = site.context.log.rule(LOGIC);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["this"], &construct)?;
-    let inner = boolean_operand(field(payload, "this", &construct)?, site)?;
+    let inner = logical_operand(field(payload, "this", &construct)?, site)?;
     Ok(Emitted::new(
         format!("(NOT {inner})"),
         SnowflakeType::Boolean,
