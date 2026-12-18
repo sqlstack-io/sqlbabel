@@ -71,12 +71,12 @@ use crate::snowflake::conversion::_helpers::expressions::strings::{
     initcap, jaro_winkler, repeat, text_contains, text_md5, text_operand, text_sha2, trim_call,
     try_hex_decode,
 };
+use crate::snowflake::conversion::_helpers::expressions::temporal::current_time;
 use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
-    add_months, calendar_name, convert_timezone, current_time, date_add, date_diff_call,
-    date_from_parts_call, date_part, date_trunc, last_day, months_between, temporal_text,
-    time_from_parts, time_slice, timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz,
-    variant_clock, weekday,
+    add_months, calendar_name, convert_timezone, date_add, date_diff_call, date_from_parts_call,
+    date_part, date_trunc, last_day, months_between, temporal_text, time_from_parts, time_slice,
+    timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz, variant_clock, weekday,
 };
 use crate::snowflake::conversion::_helpers::expressions::text_functions::{
     left_right, like_call, pad, regexp, replace, split_part, stripped_type_name, suffixed_column,
@@ -98,9 +98,9 @@ use crate::snowflake::conversion::constants::{
     AS_TIMESTAMP_TZ, AVERAGE, AVG_NAME, COUNT, ENCODING_RULE, GENERATOR_RULE,
     GENERATOR_SEQUENCE_COLUMN, LATERAL_INPUT_ID, LEAST_GREATEST, LOCAL_ZONE_SUFFIX, MIN_MAX,
     MIN_MAX_FLOAT, NOT_SNOWFLAKE_FUNCTIONS, NULLIF, PART_FUNCTIONS_PAIR, PERIOD_BEGIN,
-    PERIOD_CONTAINS, REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND, SUM,
-    SUM_FLOAT, TEXT_SCALAR, TIMESTAMPDIFF_PAIR, TO_DATE_NAME, TO_TIMESTAMP_NTZ_NAME, TRIM,
-    TRY_PREFIX, VARIANT_MAX,
+    PERIOD_CONTAINS, REGEXP_LIKE_NAME, RLIKE_PAIR, SORTED_ARRAY_FUNCTION, STAR_KIND,
+    STATEMENT_CLOCKS, SUM, SUM_FLOAT, TEXT_SCALAR, TIMESTAMPDIFF_PAIR, TO_DATE_NAME,
+    TO_TIMESTAMP_NTZ_NAME, TRIM, TRY_PREFIX, VARIANT_MAX,
 };
 use sqlbabel_policy::policy::constants::NUMERIC_RANGE;
 
@@ -195,7 +195,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ));
     }
     let understood: &[&str] = match name.as_str() {
-        "CURRENT_DATE" | "CURRENT_TIMESTAMP" => &["name", "args", "no_parens"],
+        "CURRENT_DATE" | "CURRENT_TIMESTAMP" | "CURRENT_TIME" | "LOCALTIME" | "LOCALTIMESTAMP" => {
+            &["name", "args", "no_parens"]
+        }
         "DATE_PART" => &["name", "args", "from_separator"],
         _ => &["name", "args"],
     };
@@ -206,6 +208,11 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
     }
     if let Some(result) = super::h3::read(&name, arguments, site)? {
         return Ok(result);
+    }
+    if let ("ARRAY_SIZE", [value]) = (name.as_str(), arguments)
+        && let Some(result) = super::structured::constructor(value, true, site)
+    {
+        return result;
     }
     if let ("ARRAY_SIZE" | "MAP_SIZE", [value]) = (name.as_str(), arguments)
         && let Some(result) =
@@ -275,7 +282,11 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             let _rule = site.context.log.rule(TEXT_SCALAR);
             text_scalar(&name, parts, &construct, site)
         }
+        ("GROUPING" | "GROUPING_ID", parts) if site.scope.grouped && site.placement.aggregates => {
+            grouping_id(parts, &construct, site)
+        }
         ("EDITDISTANCE", parts) => edit_distance(parts, &construct, site),
+        ("COLLATION", [input]) => super::strings::collation(input, &construct, site),
         ("JAROWINKLER_SIMILARITY", parts) => jaro_winkler(parts, &construct, site),
         ("CHARINDEX" | "POSITION", parts) => charindex_call(&name, parts, &construct, site),
         (
@@ -356,9 +367,12 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ) => geometry_reader(&name, value, &construct, site),
         (
             "ST_CONTAINS" | "ST_WITHIN" | "ST_COVERS" | "ST_COVEREDBY" | "ST_DISJOINT"
-            | "ST_INTERSECTS" | "ST_DISTANCE" | "ST_AZIMUTH",
+            | "ST_INTERSECTS" | "ST_DISTANCE" | "ST_AZIMUTH" | "ST_HAUSDORFFDISTANCE",
             [left, right],
         ) => spatial_relation(&name, (left, right), &construct, site),
+        ("ST_GEOHASH", parts) => super::spatial_readers::encode_geohash(parts, site)?.ok_or_else(|| {
+            outside_conditions(construct.clone(), "expected a point with a literal geohash precision".to_owned())
+        }),
         ("ST_DWITHIN", [left, right, radius]) => {
             super::geometry::within_distance((left, right), radius, &construct, site)
         }
@@ -450,7 +464,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "TIMESTAMP_TZ_FROM_PARTS",
             parts,
         ) => timestamp_from_parts_call(&name, parts, &construct, site),
-        ("CURRENT_DATE" | "CURRENT_TIMESTAMP" | "SYSDATE", parts) => {
+        (_, parts) if STATEMENT_CLOCKS.iter().any(|id| id.strip_prefix("fn:") == Some(name.as_str())) => {
             current_time(&name, parts, &construct, site)
         }
         ("DATE_TRUNC", [unit, value]) => date_trunc(unit, value, &construct, site),
@@ -482,7 +496,8 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             super::xml::xml_call(parts, &construct, site)
         }
         ("PARSE_JSON" | "TRY_PARSE_JSON", parts) => parse_json(parts, &construct, site),
-        ("GET" | "GET_PATH" | "GET_IGNORE_CASE", parts) => {
+        ("TO_OBJECT", [value]) => super::semi_structured::to_object(value, &construct, site),
+        ("GET" | "GET_PATH" | "GET_IGNORE_CASE" | "JSON_EXTRACT_PATH_TEXT", parts) => {
             variant_get(&name, parts, &construct, site)
         }
         ("MAP_SIZE" | "MAP_ENTRIES" | "MAP_KEYS" | "MAP_CONTAINS_KEY", parts) => {
@@ -503,6 +518,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "ARRAY_CONSTRUCT_COMPACT"
             | "ARRAY_TO_STRING"
             | "SPLIT"
+            | "PARSE_IP"
             | "PARSE_URL"
             | "TO_VARIANT"
             | "AS_ARRAY"
@@ -571,6 +587,10 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             construct,
             "Snowflake reports ST_NPOINTS as NUMBER(0,0), which has no matching DuckDB decimal precision".to_owned(),
         )),
+        ("ENCRYPT_RAW" | "DECRYPT_RAW" | "TRY_DECRYPT_RAW", _) => Err(missing(
+            construct,
+            format!("{name} needs compatible encryption and authentication tags, which DuckDB does not provide as scalar functions"),
+        )),
         ("TO_DECFLOAT" | "TRY_TO_DECFLOAT", _) => Err(missing(
             construct,
             format!("{name} needs a decimal floating-point type; DuckDB DOUBLE loses significant digits"),
@@ -585,6 +605,19 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         )),
         _ => Err(missing(construct, format!("no rule converts fn:{name}"))),
     }
+}
+
+/// Both spellings yield the same subtotal mask, including repeated arguments.
+fn grouping_id(parts: &[Value], construct: &Construct, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let log = site.context.log;
+    let _rule = log.rule(crate::snowflake::conversion::constants::GROUP_BY);
+    let columns = crate::snowflake::conversion::_helpers::queries::clauses::grouping_columns(
+        parts, construct, site,
+    )?;
+    let data_type = count(log);
+    let sql = cast(&format!("grouping_id({columns})"), data_type, log)
+        .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+    Ok(Emitted::new(sql, data_type))
 }
 
 /// LEAST or GREATEST, NULL when any argument is NULL; the _IGNORE_NULLS forms skip NULLs.
@@ -1026,6 +1059,23 @@ fn zoned_text_call(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let operand = convert_expression(value, site)?;
+    if matches!(name, "TO_TIMESTAMP_TZ")
+        && matches!(operand.data_type, SnowflakeType::Number { scale: 0, .. })
+    {
+        let wall = to_timestamp(
+            TO_TIMESTAMP_NTZ_NAME,
+            std::slice::from_ref(value),
+            construct,
+            site,
+        )?;
+        let to = SnowflakeType::TimestampTz { precision: 0 };
+        let sql = temporal_cast(&wall.sql, (wall.data_type, to), (site.context, construct))
+            .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+        return Ok(Emitted {
+            utc_offset: true,
+            ..Emitted::new(sql, to)
+        });
+    }
     if operand.data_type != SnowflakeType::Varchar {
         return Err(outside_conditions(
             construct.clone(),

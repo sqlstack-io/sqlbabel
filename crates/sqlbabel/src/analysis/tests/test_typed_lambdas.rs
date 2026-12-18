@@ -6,6 +6,21 @@ fn given_a_lambda_with_typed_parameters_when_converting_then_transform_converts_
 {
     let test_cases = [
         FirstValueTestCase {
+            description: "FILTER keeps JSON null above an integer while removing smaller numbers",
+            sql: "SELECT ARRAY_SIZE(FILTER(PARSE_JSON('[0,null,2]'), x -> x > 1)) AS v",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "FILTER must not compare a numeric string as an integer",
+            sql: "SELECT ARRAY_SIZE(FILTER(PARSE_JSON('[\"3\"]'), x -> x > 1)) AS v",
+            expected_outcome: Err("Expected integer or JSON null in FILTER"),
+        },
+        FirstValueTestCase {
+            description: "REDUCE must not silently round fractional elements to integers",
+            sql: "SELECT REDUCE(PARSE_JSON('[1,2.5]'), 0, (acc, v) -> acc + v) AS v",
+            expected_outcome: Err("Expected integer or JSON null in REDUCE"),
+        },
+        FirstValueTestCase {
             description: "TRANSFORM with a typed VARCHAR parameter converts",
             sql: "SELECT ARRAY_TO_STRING(TRANSFORM(SPLIT('1&2&10', '&'), leg VARCHAR -> leg::INT), ',') AS v",
             expected_outcome: Ok("1,2,10"),

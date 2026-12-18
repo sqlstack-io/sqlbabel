@@ -219,6 +219,9 @@ fn convert_query_kind(
             if let Some(combined) = super::bitmap_projection::combine(select, request) {
                 return combined;
             }
+            if let Some(projected) = super::variant_projection::read(select, context) {
+                return convert_select(&projected, request, false);
+            }
             let bitmap = super::bitmap_projection::read(select, context);
             let select = bitmap.as_ref().unwrap_or(select);
             let indexed = super::sparse::indexed_input(select, context);

@@ -378,6 +378,7 @@ pub(super) fn text_key(
     let key = convert_expression(node, site)?;
     match key.data_type {
         SnowflakeType::Varchar => Ok(key.sql),
+        SnowflakeType::Null => Ok(format!("CAST({} AS VARCHAR)", key.sql)),
         _ => Err(refused(construct, "a key other than text")),
     }
 }
