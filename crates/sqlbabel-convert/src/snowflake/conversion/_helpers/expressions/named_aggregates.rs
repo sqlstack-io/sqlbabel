@@ -32,7 +32,7 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::{
 use crate::snowflake::conversion::_helpers::expressions::statistics::{is_statistic, statistic};
 use crate::snowflake::conversion::_helpers::expressions::variants::to_variant;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
-use crate::snowflake::conversion::_helpers::support::scope::{Emitted, VariantRoot};
+use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal, VariantRoot};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     SET_QUANTIFIER, function_construct, is_distinct, list, payload_object, require_understood,
@@ -256,6 +256,41 @@ pub(crate) fn named_aggregate(
                 .map_err(refuse)?,
                 data_type,
             ))
+        }
+        ("MAX_BY" | "MIN_BY", [value, key, limit])
+            if value.data_type == SnowflakeType::Varchar
+                && matches!(key.data_type, SnowflakeType::Number { .. }) =>
+        {
+            let Some(Literal::Number(n)) = &limit.literal else {
+                return Err(refuse(format!("{name} needs a constant row count")));
+            };
+            let Ok(n @ 1..=1000) = n.parse::<u16>() else {
+                return Err(refuse(format!("{name} needs 1 to 1000 rows")));
+            };
+            let _rule = log.rule(VALUE_AT_EXTREME_KEY);
+            diverge(site.context, EXTREME_KEY_TIES, &construct)?;
+            diverge(site.context, JSON_FIDELITY, &construct)?;
+            let order = if name == MAX_BY_FUNCTION {
+                "DESC"
+            } else {
+                "ASC"
+            };
+            let tied = raised(&format!(
+                "{EXTREME_KEY_TIES}: rows tied in an ordered array"
+            ));
+            let undefined = raised(&format!(
+                "{JSON_FIDELITY}: undefined element in an ordered array"
+            ));
+            let sql = format!(
+                "list_transform([list({{'k': {k}, 'v': {v}}} ORDER BY {k} {order}) FILTER (WHERE {k} IS NOT NULL)], \
+                 lambda a: CASE WHEN a IS NULL THEN NULL \
+                 WHEN len(list_distinct(list_transform(a, lambda x: x['k']))) <> len(a) THEN CAST({tied} AS JSON) \
+                 WHEN list_count(list_transform(a[:{n}], lambda x: x['v'])) <> len(a[:{n}]) THEN CAST({undefined} AS JSON) \
+                 ELSE to_json(list_transform(a[:{n}], lambda x: x['v'])) END)[1]",
+                k = key.sql,
+                v = value.sql
+            );
+            Ok(Emitted::new(sql, SnowflakeType::SemiStructured))
         }
         ("MAX_BY" | "MIN_BY", [value, key])
             if ordered_key(key.data_type)

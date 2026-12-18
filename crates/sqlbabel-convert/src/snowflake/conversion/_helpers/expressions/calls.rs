@@ -369,6 +369,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "ST_INTERSECTS" | "ST_DISTANCE" | "ST_AZIMUTH",
             [left, right],
         ) => spatial_relation(&name, (left, right), &construct, site),
+        ("ST_GEOHASH", parts) => super::spatial_readers::encode_geohash(parts, site)?.ok_or_else(|| {
+            outside_conditions(construct.clone(), "expected a point with a literal geohash precision".to_owned())
+        }),
         ("ST_DWITHIN", [left, right, radius]) => {
             super::geometry::within_distance((left, right), radius, &construct, site)
         }

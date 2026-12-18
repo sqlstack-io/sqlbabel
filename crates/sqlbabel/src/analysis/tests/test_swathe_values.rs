@@ -210,6 +210,12 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("0.30000000000000004"),
         },
         FirstValueTestCase {
+            description: "all first pairs of three equal fractions give the same binary sum",
+            sql: "SELECT SUM(x) AS s FROM (SELECT 0.1::FLOAT AS x UNION ALL SELECT 0.1::FLOAT \
+                  UNION ALL SELECT 0.1::FLOAT) AS t",
+            expected_outcome: Ok("0.30000000000000004"),
+        },
+        FirstValueTestCase {
             description: "SUM of three FLOAT fractions depends on order, so it raises",
             sql: "SELECT SUM(x) AS s FROM (SELECT 0.1::FLOAT AS x UNION ALL SELECT 0.2::FLOAT \
                   UNION ALL SELECT 0.3::FLOAT) AS t",
@@ -268,6 +274,36 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             description: "REGEXP_LIKE with a pattern column outside the recorded syntax raises",
             sql: "SELECT REGEXP_LIKE(s, p) AS m FROM (SELECT 'aa' AS s, 'a{2}' AS p) AS t",
             expected_outcome: Err("regexp_pattern_syntax"),
+        },
+        FirstValueTestCase {
+            description: "a trailing word boundary is read from the pattern column",
+            sql: r"SELECT REGEXP_LIKE(s, p) AS m FROM (SELECT 'a9' AS s, 'a9\\b' AS p) AS t",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "a repeated letter counts the empty matches beside the run",
+            sql: "SELECT REGEXP_COUNT('baa', 'a*') AS n",
+            expected_outcome: Ok("3"),
+        },
+        FirstValueTestCase {
+            description: "an end anchor has no position in empty text",
+            sql: "SELECT REGEXP_INSTR('', '$') AS n",
+            expected_outcome: Ok("0"),
+        },
+        FirstValueTestCase {
+            description: "a short UUID is not padded by the text reader",
+            sql: "SELECT TO_UUID('01234567-89AB-CDEF-0123-456789ABCDE')::VARCHAR AS u",
+            expected_outcome: Ok("01234567-89ab-cdef-0123-456789abcde"),
+        },
+        FirstValueTestCase {
+            description: "the same short group makes TRY_TO_UUID null",
+            sql: "SELECT TRY_TO_UUID('01234567-89AB-CDEF-0123-456789ABCDE') IS NULL AS n",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "MAX_BY refuses ties across the requested cutoff",
+            sql: "SELECT MAX_BY(x, k, 1) AS r FROM (SELECT 'a' AS x, 1 AS k UNION ALL SELECT 'b', 1) AS t",
+            expected_outcome: Err("extreme_key_ties"),
         },
         FirstValueTestCase {
             description: "MAX_BY skips NULL keys and keeps the top row's value",

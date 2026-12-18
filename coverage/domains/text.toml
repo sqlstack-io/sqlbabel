@@ -179,10 +179,9 @@ arguments = [
 template = "REGEXP_LIKE({0}, {1})"
 category = "string"
 benign = { "1" = "'a.*'" }
-divergences = { "1.text.quotes_backslashes" = "regexp_pattern_syntax", "1.text.dollar_prefix" = "regexp_pattern_syntax" }
 # Snowflake rejects '*' and '+7' as patterns (100048), failing the whole query: each keeps its own
 # case, without a divergence, since Snowflake fails too.
-alone = ["1.text.dots_brackets", "1.text.number_text"]
+alone = ["1.text.dots_brackets", "1.text.number_text", "1.text.quotes_backslashes", "1.text.dollar_prefix"]
 
 [[rule.form]]
 construct = "fn:REGEXP_SUBSTR"

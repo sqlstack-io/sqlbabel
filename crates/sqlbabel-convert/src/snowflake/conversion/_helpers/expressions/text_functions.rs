@@ -782,12 +782,19 @@ fn regexp_literal(
             let read = format!("{flags}{}", greedy(pattern_text));
             let pattern = string_literal(&read, log);
             let prefixed = string_literal(&format!("^((?s:.*?))(?:{read})"), log);
+            let empty = match read.as_bytes() {
+                b"$" => "t = '' THEN 0".to_owned(),
+                [c, b'*' | b'?'] if c.is_ascii_alphanumeric() => "t = '' THEN 0".to_owned(),
+                _ => format!(
+                    "{} THEN CAST(NULL AS BIGINT)",
+                    empty_match_guard(name, &pattern, (construct, site))?
+                ),
+            };
             (
                 format!(
-                    "list_transform([{text}], lambda t: CASE WHEN {} THEN CAST(NULL AS BIGINT) \
+                    "list_transform([{text}], lambda t: CASE WHEN {empty} \
                      WHEN t IS NULL THEN NULL WHEN regexp_matches(t, {pattern}) \
-                     THEN length(regexp_extract(t, {prefixed}, 1)) + 1 ELSE 0 END)[1]",
-                    empty_match_guard(name, &pattern, (construct, site))?
+                     THEN length(regexp_extract(t, {prefixed}, 1)) + 1 ELSE 0 END)[1]"
                 ),
                 REGEXP_COUNT_TYPE,
             )
@@ -810,17 +817,16 @@ fn count_from_start(
     let log = site.context.log;
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
     let pattern = string_literal(read, log);
-    let count = match read.as_bytes() {
-        [c, b'*'] if c.is_ascii_alphanumeric() => format!(
-            "WHEN NOT contains(t, '{}') THEN length(t) + 1 ",
-            char::from(*c)
+    let guard = match read.as_bytes() {
+        [c, b'*'] if c.is_ascii_alphanumeric() => String::new(),
+        _ => format!(
+            "WHEN {} THEN NULL ",
+            empty_match_guard("REGEXP_COUNT", &pattern, (construct, site))?
         ),
-        _ => String::new(),
     };
-    let empty = empty_match_guard("REGEXP_COUNT", &pattern, (construct, site))?;
     let sql = format!(
-        "list_transform([{text}], lambda t: CASE WHEN t IS NULL THEN NULL {count}\
-        WHEN {empty} THEN NULL ELSE len(regexp_extract_all(t, {pattern}, 0)) END)[1]"
+        "list_transform([{text}], lambda t: CASE WHEN t IS NULL THEN NULL {guard}\
+        ELSE len(regexp_extract_all(t, {pattern}, 0)) END)[1]"
     );
     let sql = cast(&sql, REGEXP_COUNT_TYPE, log).map_err(|reason| refuse(&reason))?;
     Ok(Emitted::new(sql, REGEXP_COUNT_TYPE))

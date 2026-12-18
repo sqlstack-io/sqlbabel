@@ -233,6 +233,11 @@ pub const INVALID_GEOMETRY: SnowflakeCode = SnowflakeCode {
     errno: 100_256,
     sqlstate: "P0000",
 };
+/// Geohash precision must be between one and twenty.
+pub const INVALID_GEOHASH_PRECISION: SnowflakeCode = SnowflakeCode {
+    errno: 100_319,
+    sqlstate: "P0000",
+};
 /// ST_X needs a point.
 pub const INVALID_X_ARGUMENT: SnowflakeCode = SnowflakeCode {
     errno: 100_281,
@@ -418,6 +423,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_H3_RESOLUTION, ErrorKind::InvalidArgument),
     (NOT_A_LINE, ErrorKind::InvalidArgument),
     (INVALID_AZIMUTH_ARGUMENT, ErrorKind::InvalidArgument),
+    (INVALID_GEOHASH_PRECISION, ErrorKind::InvalidArgument),
     (INVALID_X_ARGUMENT, ErrorKind::InvalidArgument),
     (INVALID_Y_ARGUMENT, ErrorKind::InvalidArgument),
     (POINT_INDEX_OUT_OF_RANGE, ErrorKind::InvalidArgument),
@@ -593,7 +599,7 @@ pub const HEX_DECODE_FAILURES: &[FailureMode] = &[FailureMode {
 /// How REGEXP_SUBSTR fails for a position, occurrence or capture group out of range.
 pub const REGEXP_PARAMETER_FAILURES: &[FailureMode] = &[FailureMode {
     kind: ErrorKind::InvalidArgument,
-    snowflake: &[INVALID_PARAMETER_VALUE],
+    snowflake: &[INVALID_PARAMETER_VALUE, INVALID_REGULAR_EXPRESSION],
 }];
 
 /// How CHR fails for a code point no character has.
@@ -697,6 +703,7 @@ pub const GEOMETRY_FAILURES: &[FailureMode] = &[FailureMode {
         INCOMPATIBLE_SRID,
         NOT_A_LINE,
         INVALID_AZIMUTH_ARGUMENT,
+        INVALID_GEOHASH_PRECISION,
         INVALID_X_ARGUMENT,
         INVALID_Y_ARGUMENT,
         POINT_INDEX_OUT_OF_RANGE,

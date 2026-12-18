@@ -172,6 +172,13 @@ pub(crate) fn convert_cast(
     if target.data_type == SnowflakeType::Varchar
         && !trying
         && target.max_length.is_none()
+        && let Some(sql) = uuid_text(operand_node, site)?
+    {
+        return Ok(Emitted::new(sql, SnowflakeType::Varchar));
+    }
+    if target.data_type == SnowflakeType::Varchar
+        && !trying
+        && target.max_length.is_none()
         && let Some(sql) = ip_text(operand_node, site)?
     {
         return Ok(Emitted::new(sql, SnowflakeType::Varchar));
@@ -434,6 +441,35 @@ fn cast_rule<'a>(id: &str, log: &'a ProvenanceLog) -> RuleScope<'a> {
     let scope = log.rule(id);
     log.typing(CAST_TARGET);
     scope
+}
+
+/// Only a text or null reader may consume this representation. TO_UUID preserved
+/// a short final group in the recording, while TRY_TO_UUID returned NULL.
+pub(super) fn uuid_text(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    use super::temporal_functions::builtin;
+    let (input, trying) = if let Some([input]) = builtin(node, "TRY_TO_UUID", site) {
+        (input, true)
+    } else if let Some([input]) = builtin(node, "TO_UUID", site) {
+        (input, false)
+    } else {
+        return Ok(None);
+    };
+    let _rule = cast_rule(CAST_TO_TEXT, site.context.log);
+    let value = convert_expression(input, site)?;
+    if value.data_type != SnowflakeType::Varchar {
+        return Ok(None);
+    }
+    let (width, invalid) = if trying {
+        ("12", "NULL".to_owned())
+    } else {
+        ("11,12", raised("TO_UUID outside the recorded text format"))
+    };
+    Ok(Some(format!(
+        "list_transform([{}], lambda u: CASE WHEN u IS NULL THEN NULL \
+         WHEN regexp_full_match(u, '[0-9a-fA-F]{{8}}(-[0-9a-fA-F]{{4}}){{3}}-[0-9a-fA-F]{{{width}}}') \
+         THEN lower(u) ELSE CAST({invalid} AS VARCHAR) END)[1]",
+        value.sql
+    )))
 }
 
 /// A numeric clock field keeps the low digits that TIME result transport loses.

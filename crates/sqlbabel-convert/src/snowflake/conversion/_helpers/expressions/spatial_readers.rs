@@ -2,6 +2,8 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_diagnostics::failures::constants::INVALID_GEOHASH_PRECISION;
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
@@ -16,6 +18,65 @@ use crate::snowflake::conversion::_helpers::support::scope::Emitted;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{integer_literal, node_kind};
 use crate::snowflake::conversion::constants::GEOMETRY_READER;
+
+const GEOHASH_DIGITS: &str = "0123456789bcdefghjkmnpqrstuvwxyz";
+
+fn invalid_precision(input: &str) -> Emitted {
+    let error = raised(&tagged_message(
+        INVALID_GEOHASH_PRECISION,
+        "ST_GEOHASH precision out of range",
+    ));
+    Emitted::new(
+        format!("CASE WHEN {input} IS NULL THEN NULL ELSE CAST({error} AS VARCHAR) END"),
+        SnowflakeType::Varchar,
+    )
+}
+
+/// Scale coordinates in integer nanodegrees before interleaving longitude and latitude.
+pub(super) fn encode_geohash(args: &[Value], site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    let (shape, precision) = match args {
+        [shape] => (shape, 20),
+        [shape, n] => {
+            let Some(n) = integer_literal(n) else {
+                return Ok(None);
+            };
+            (shape, n)
+        }
+        _ => return Ok(None),
+    };
+    let text = if let Some([text]) = builtin(shape, "TO_GEOGRAPHY", site) {
+        text
+    } else if let Some([text, srid]) = builtin(shape, "TO_GEOMETRY", site)
+        && integer_literal(srid) == Some(4326)
+    {
+        text
+    } else {
+        return Ok(None);
+    };
+    let input = convert_expression(text, site)?;
+    if input.data_type != SnowflakeType::Varchar {
+        return Ok(None);
+    }
+    let _rule = site.context.log.rule(GEOMETRY_READER);
+    if !(1..=20).contains(&precision) {
+        return Ok(Some(invalid_precision(&input.sql)));
+    }
+    let guard = raised("ST_GEOHASH needs a point within longitude and latitude bounds");
+    let coordinate = r"-?[0-9]{1,3}(\.[0-9]{1,9})?";
+    let sql = format!(
+        "list_transform([{}], lambda w: CASE WHEN w IS NULL THEN NULL \
+         WHEN regexp_full_match(w, 'POINT[(]{coordinate} {coordinate}[)]') THEN \
+         list_transform([string_split(w[7:-2], ' ')::DECIMAL(22,9)[]], lambda p: CASE \
+         WHEN abs(p[1]) < 180 AND abs(p[2]) < 90 THEN \
+         list_transform([list_transform(p, lambda x,i: list_transform([(180000000000 // i)::HUGEINT], lambda h: \
+         lpad(bin(((x * 1000000000)::HUGEINT + h) * 1125899906842624 // (2 * h)), 50, '0'))[1])], lambda b: \
+         list_transform([array_to_string(list_transform(range(1,51), lambda j: b[1][j] || b[2][j]), '')], lambda bits: \
+         array_to_string(list_transform(range(1,{precision} * 5,5), lambda k: '{GEOHASH_DIGITS}'[1 + bits[k:k+4]::BIT::INTEGER]), ''))[1])[1] \
+         ELSE CAST({guard} AS VARCHAR) END)[1] ELSE CAST({guard} AS VARCHAR) END)[1]",
+        input.sql
+    );
+    Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)))
+}
 
 pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
     let Some(("function", payload)) = node_kind(node) else {
@@ -34,6 +95,17 @@ pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<
     let (input, value) = match (name.as_str(), args) {
         ("ST_MAKEPOLYGON" | "ST_MAKEPOLYGONORIENTED", [input]) => {
             return polygon((reader, &name), input, site, &guard);
+        }
+        ("ST_GEOMFROMGEOHASH" | "ST_GEOGFROMGEOHASH", [hash, n])
+            if reader == "ST_ASWKT"
+                && integer_literal(n).is_some_and(|p| !(1..=20).contains(&p)) =>
+        {
+            let hash = convert_expression(hash, site)?;
+            if hash.data_type != SnowflakeType::Varchar {
+                return Ok(None);
+            }
+            let _rule = site.context.log.rule(GEOMETRY_READER);
+            return Ok(Some(invalid_precision(&hash.sql)));
         }
         ("ST_GEOGPOINTFROMGEOHASH" | "ST_GEOMPOINTFROMGEOHASH" | "ST_GEOMFROMGEOHASH", _) => {
             let (hash, precision) = match args {
@@ -55,7 +127,7 @@ pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<
             }
             let _rule = site.context.log.rule(GEOMETRY_READER);
             let sql = format!(
-                "list_transform([{}],lambda h: CASE WHEN h IS NULL THEN {null} WHEN regexp_full_match(h,'[0-9bcdefghjkmnpqrstuvwxyz]{{1,20}}') THEN list_transform([array_to_string(list_transform(string_split(left(h,{precision}),''),lambda c: lpad(bin(strpos('0123456789bcdefghjkmnpqrstuvwxyz',c) - 1),5,'0')),'')],lambda bits: {value})[1] ELSE {guard} END)[1]",
+                "list_transform([{}],lambda h: CASE WHEN h IS NULL THEN {null} WHEN regexp_full_match(h,'[0-9bcdefghjkmnpqrstuvwxyz]{{1,20}}') THEN list_transform([array_to_string(list_transform(string_split(left(h,{precision}),''),lambda c: lpad(bin(strpos('{GEOHASH_DIGITS}',c) - 1),5,'0')),'')],lambda bits: {value})[1] ELSE {guard} END)[1]",
                 hash.sql
             );
             return Ok(Some(Emitted::new(sql, SnowflakeType::Float)));

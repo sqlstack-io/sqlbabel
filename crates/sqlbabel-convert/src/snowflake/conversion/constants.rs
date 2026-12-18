@@ -1699,6 +1699,8 @@ pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
     "fn:ST_POINTN",
     "fn:ST_ASWKT",
     "fn:ST_ASGEOJSON",
+    "fn:ST_GEOHASH",
+    "fn:ST_GEOGFROMGEOHASH",
     "fn:ST_GEOGPOINTFROMGEOHASH",
     "fn:ST_GEOMPOINTFROMGEOHASH",
     "fn:ST_GEOMFROMGEOHASH",
