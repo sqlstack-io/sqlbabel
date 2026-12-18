@@ -324,8 +324,7 @@ pub const GROUP_BY_ALL_REFUSED_KINDS: &[&str] = &["window_function", "subquery",
 /// The node kind of a star.
 pub const STAR_KIND: &str = "star";
 /// Why an interval is refused.
-pub const INTERVAL_REFUSAL: &str =
-    "an INTERVAL other than a literal of one whole number of days, hours, minutes or seconds";
+pub const INTERVAL_REFUSAL: &str = "an INTERVAL other than a literal of one whole number of months, days, hours, minutes or seconds";
 /// The fields an interval literal the conversion reads may set.
 pub const INTERVAL_FIELDS: &[&str] = &["this", "unit"];
 /// The parser's kind of an interval unit written as one word, such as `DAY`.
@@ -342,13 +341,14 @@ pub const INTERVAL_TIMESTAMP_PRECISION: u8 = 9;
 pub const INTERVAL_KIND: &str = "interval";
 /// Interval units as written, singular and plural in upper case, and the DATEADD unit each is.
 pub const INTERVAL_UNITS: &[(&[&str], &str)] = &[
+    (&["MONTH", "MONTHS"], "MONTH"),
     (&["DAY", "DAYS"], "DAY"),
     (&["HOUR", "HOURS"], "HOUR"),
     (&["MINUTE", "MINUTES"], "MINUTE"),
     (&["SECOND", "SECONDS"], "SECOND"),
 ];
 /// The interval units added to a DATE that keep it a DATE.
-pub const INTERVAL_DATE_UNITS: &[&str] = &["DAY"];
+pub const INTERVAL_DATE_UNITS: &[&str] = &["DAY", "MONTH"];
 /// TO_TIME and TIME of a naive timestamp.
 pub const TIMESTAMP_TIME_RULE: &str = "rule.timestamp_time";
 /// TO_TIME and TRY_TO_TIME of text.

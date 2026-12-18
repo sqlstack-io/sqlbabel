@@ -131,9 +131,8 @@ target = "GROUPING SETS ((g), (x), ())"
 note = "Three sets: by g, by x and the grand total."
 catches = "the sets combined as a cross product"
 reading = "group-by-grouping-sets: the union of the groupings named, with NULL in the columns a set leaves out"
-cases = []
+cases = ["cases/translation/query/group-by-grouping-sets.toml#t001_sets"]
 required = true
-held = "waits on a construct key for GROUPING SETS without a space, which form-links can name (B's post-launch classifier item)"
 
 [[obligation]]
 id = "sf.query.group-by-grouping-sets.t002"
@@ -143,9 +142,8 @@ target = "a repeated set"
 note = "GROUPING SETS ((g), (g)); the page does not say; the recording decides whether the repeated set returns its rows twice."
 catches = "duplicates removed where Snowflake keeps them (or the reverse)"
 reading = "group-by-grouping-sets: the union of the groupings named, with NULL in the columns a set leaves out"
-cases = []
+cases = ["cases/translation/query/group-by-grouping-sets.toml#t002_repeat"]
 required = true
-held = "waits on a construct key for GROUPING SETS without a space, which form-links can name (B's post-launch classifier item)"
 
 [[obligation]]
 id = "sf.query.group-by-grouping-sets.t003"
@@ -155,9 +153,8 @@ target = "NULL key"
 note = "The NULL group of g against the row of the () set, where g is NULL because the set leaves it out."
 catches = "the two merged"
 reading = "group-by-grouping-sets: the union of the groupings named, with NULL in the columns a set leaves out"
-cases = []
+cases = ["cases/translation/query/group-by-grouping-sets.toml#t003_null"]
 required = true
-held = "waits on a construct key for GROUPING SETS without a space, which form-links can name (B's post-launch classifier item)"
 
 [[obligation]]
 id = "sf.query.group-by-rollup.t001"
@@ -1142,9 +1139,8 @@ target = "ORDER BY ALL DESC"
 note = "ORDER BY ALL DESC over (s, n): s first, then n, both descending, NULL first by default."
 catches = "only the first column ordered, or ASC applied"
 reading = "order-by: ASC by default; without NULLS FIRST or LAST, NULLs sort last for ASC and first for DESC under the default DEFAULT_NULL_ORDERING (LAST); text sorts by the byte value of each character; ORDER BY ALL orders by every column"
-cases = []
+cases = ["cases/translation/query/order-by.all.toml#t001_desc"]
 required = true
-held = "waits on #119: the polyglot check compares ORDER BY ALL"
 
 [[obligation]]
 id = "sf.query.order-by.all.t002"
@@ -1154,9 +1150,8 @@ target = "NULLS LAST"
 note = "ORDER BY ALL ASC NULLS LAST."
 catches = "the NULLS clause ignored"
 reading = "order-by: ASC by default; without NULLS FIRST or LAST, NULLs sort last for ASC and first for DESC under the default DEFAULT_NULL_ORDERING (LAST); text sorts by the byte value of each character; ORDER BY ALL orders by every column"
-cases = []
+cases = ["cases/translation/query/order-by.all.toml#t002_null"]
 required = true
-held = "waits on #119: the polyglot check compares ORDER BY ALL"
 
 [[obligation]]
 id = "sf.query.order-by.all.t003"
@@ -1166,9 +1161,8 @@ target = "ORDER BY ALL"
 note = "ORDER BY ALL over (n, s)."
 catches = "only n ordered"
 reading = "order-by: ASC by default; without NULLS FIRST or LAST, NULLs sort last for ASC and first for DESC under the default DEFAULT_NULL_ORDERING (LAST); text sorts by the byte value of each character; ORDER BY ALL orders by every column"
-cases = []
+cases = ["cases/translation/query/order-by.all.toml#t003_position"]
 required = true
-held = "waits on #119: the polyglot check compares ORDER BY ALL"
 
 [[obligation]]
 id = "sf.query.order-by.orderitem.t001"

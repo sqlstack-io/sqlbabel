@@ -194,10 +194,11 @@ pub const RULES: &[RuleSpec] = &[
             "clause:group_by",
             "fn:ROLLUP",
             "fn:CUBE",
+            "fn:GROUPING SETS",
             "fn:GROUPING",
             "fn:GROUPING_ID",
         ],
-        conditions: "Positions or expressions over FROM columns. ROLLUP and CUBE take scalar columns. GROUPING and GROUPING_ID return NUMBER(18,0), with the last column in the lowest bit. No GROUPING SETS.",
+        conditions: "Positions or expressions over FROM columns. ROLLUP and CUBE take scalar columns. GROUPING SETS takes parenthesized lists of scalar columns, including the empty set. GROUPING and GROUPING_ID return NUMBER(18,0), with the last column in the lowest bit.",
         failures: &[],
     },
     RuleSpec {
@@ -215,7 +216,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ORDER_BY,
         constructs: &["clause:order_by"],
-        conditions: "NULL placement is spelled out as Snowflake's default: last ascending, first descending. An unqualified name that is both a select alias and a FROM column means the alias, bare or in an expression (recorded); in a grouped query or beside an aggregate, window or subquery it is refused. HAVING and QUALIFY read the FROM column (recorded).",
+        conditions: "ORDER BY ALL sorts ungrouped scalar outputs in projection order. NULL placement is spelled out as Snowflake's default: last ascending, first descending. An unqualified name that is both a select alias and a FROM column means the alias, bare or in an expression (recorded); in a grouped query or beside an aggregate, window or subquery it is refused. HAVING and QUALIFY read the FROM column (recorded).",
         failures: &[],
     },
     RuleSpec {
@@ -1833,7 +1834,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: INTERVAL_ARITHMETIC,
         constructs: &["node:add", "node:sub", "node:interval"],
-        conditions: "A DATE or TIMESTAMP_NTZ plus or minus an INTERVAL literal of one whole number of days, hours, minutes or seconds, written '<n> <unit>' with the unit singular or plural in any case: DATEADD of n or -n of that unit. A DATE takes only days: with the unit inside the quotes ('7 days') it stays a DATE, and with the unit after them (INTERVAL '3' DAY) it becomes a TIMESTAMP_NTZ(9) at midnight, as recorded, relying on timestamp_range; a TIMESTAMP_NTZ of any precision becomes a TIMESTAMP_NTZ(9), relying on timestamp_range. Other intervals and operands stay refused.",
+        conditions: "A DATE or TIMESTAMP_NTZ plus or minus an INTERVAL literal of one whole number of months, days, hours, minutes or seconds, written '<n> <unit>' with the unit singular or plural in any case: DATEADD of n or -n of that unit. A DATE takes days or months: months and quoted days ('7 days') keep a DATE, and with DAY outside the quotes (INTERVAL '3' DAY) it becomes a TIMESTAMP_NTZ(9) at midnight, as recorded, relying on timestamp_range; a TIMESTAMP_NTZ of any precision becomes a TIMESTAMP_NTZ(9), relying on timestamp_range. Other intervals and operands stay refused.",
         failures: &[],
     },
     RuleSpec {
