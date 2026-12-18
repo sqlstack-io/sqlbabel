@@ -358,6 +358,7 @@ fn json_record(
     doc: &Value,
     schema: &Value,
     input: &DatabricksInput,
+    strict: bool,
 ) -> Result<RecordProjection, Refusal> {
     let (alias, DuckdbType::Json) = column(&doc["column"], &input.columns)? else {
         return Err(unsupported());
@@ -392,8 +393,14 @@ fn json_record(
             return Err(unsupported());
         }
         let value = match located(&root, &format!("$.{key}")).ok_or_else(unsupported)? {
+            None if strict => return Err(unsupported()),
             None => "NULL".to_owned(),
             Some(Node::Scalar(s)) if s == JSON_NULL => "NULL".to_owned(),
+            Some(Node::Scalar(s)) if strict && ty == DuckdbType::INTEGER => {
+                let n = s.parse::<i32>().map_err(|_| unsupported())?;
+                format!("CAST('{n}' AS INT)")
+            }
+            Some(_) if strict => return Err(unsupported()),
             Some(item) => transformed(item, ty).ok_or_else(unsupported)?,
         };
         sql.push_str(&format!(
@@ -421,11 +428,15 @@ pub(super) fn record_projection(
         return Ok(Some(record));
     }
     if let Some(call) = node.get("function")
-        && matches!(call["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("json_transform") || s.eq_ignore_ascii_case("from_json"))
+        && let Some(name) = call["name"].as_str().map(str::to_ascii_lowercase)
+        && matches!(
+            name.as_str(),
+            "json_transform" | "from_json" | "json_transform_strict" | "from_json_strict"
+        )
         && let (_, [doc, schema]) = scalar_call(call)?
     {
         let _rule = log.rule(JSON_RULE);
-        return json_record(doc, schema, input).map(Some);
+        return json_record(doc, schema, input, name.ends_with("_strict")).map(Some);
     }
     if let Some(call) = node.get("function")
         && matches!(call["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("regexp_extract"))

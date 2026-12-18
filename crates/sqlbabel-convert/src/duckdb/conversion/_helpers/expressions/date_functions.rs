@@ -87,7 +87,8 @@ const MONTH_OFFSET_DAYS: i64 = 28;
 /// Microseconds from 1970 to 2000-01-03, a Monday, the origin of DuckDB's buckets of days and less.
 const DAY_ORIGIN_MICROS: i64 = 946_857_600_000_000;
 /// The microseconds since 1970 of BigQuery's first and last TIMESTAMP.
-const EPOCH_MICROS_RANGE: (i64, i64) = (-62_135_596_800_000_000, 253_402_300_799_999_999);
+pub(crate) const EPOCH_MICROS_RANGE: (i64, i64) =
+    (-62_135_596_800_000_000, 253_402_300_799_999_999);
 
 /// DuckDB's functions over dates, times and timestamps written here; `None` for any other name or arguments.
 pub(crate) fn date_function(

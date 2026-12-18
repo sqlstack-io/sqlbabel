@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::arithmetic::{
 use crate::duckdb::conversion::_helpers::databricks::collections::{collection_call, set_consumer};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression};
 use crate::duckdb::conversion::_helpers::databricks::formatting::formatted;
+use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
 use crate::duckdb::conversion::_helpers::databricks::json::{create_json, json_call};
 use crate::duckdb::conversion::_helpers::databricks::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::databricks::lists::{list_call, stable_grade};
@@ -17,13 +18,16 @@ use crate::duckdb::conversion::_helpers::databricks::math::{
     exact_result, integer_call, math_call,
 };
 use crate::duckdb::conversion::_helpers::databricks::patterns::regex_call;
+use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::temporal::temporal_call;
 use crate::duckdb::conversion::_helpers::databricks::text::text_call;
+use crate::duckdb::conversion::_helpers::expressions::lists::integer_bins;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    CONDITIONAL_RULE, MATH_RULE, STRUCT_RULE, TEMPORAL_RULE, TEXT_RULE,
+    CAST_RULE, CONDITIONAL_RULE, LIST_RULE, MATH_RULE, MAX_BINS, STRUCT_RULE, TEMPORAL_RULE,
+    TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::DuckdbType;
@@ -139,6 +143,25 @@ fn conditional(
     }
 }
 
+fn bins(low: i64, high: i64, count: i64, nice: bool) -> Result<(String, DuckdbType), Refusal> {
+    let values = if low == high {
+        vec![i128::from(high)]
+    } else {
+        integer_bins((i128::from(low), i128::from(high)), i128::from(count), nice)
+    };
+    let mut items: Vec<String> = Vec::new();
+    for value in values {
+        let n = i32::try_from(value).map_err(|_| {
+            refused_function("equi_width_bins", "bin boundary exceeds INTEGER".to_owned())
+        })?;
+        items.push(n.to_string());
+    }
+    Ok((
+        format!("ARRAY({})", items.join(", ")),
+        DuckdbType::list_of(DuckdbType::INTEGER),
+    ))
+}
+
 pub(super) fn call(
     payload: &Value,
     columns: &Input,
@@ -159,6 +182,33 @@ pub(super) fn call(
         return call(&ordinary, columns, log);
     }
     let (name, raw) = scalar(payload)?;
+    if matches!(name.as_str(), "equi_width_bins")
+        && let [low, high, count, nice] = raw
+        && let (Some(low), Some(high), Some(count), Some(nice)) = (
+            integer(low),
+            integer(high),
+            integer(count),
+            nice["boolean"]["value"].as_bool(),
+        )
+        && low <= high
+        && (1..=MAX_BINS).contains(&i128::from(count))
+    {
+        let _rule = log.rule(LIST_RULE);
+        return bins(low, high, count, nice);
+    }
+    if matches!(name.as_str(), "if")
+        && let [predicate, failure, otherwise] = raw
+        && let Some(call) = failure.get("function")
+        && let (op, [message]) = scalar(call)?
+        && matches!(op.as_str(), "error")
+        && message.get("literal").is_some()
+        && let (condition, DuckdbType::Boolean) = expression(predicate, columns, log)?
+        && let (text, DuckdbType::Varchar) = expression(message, columns, log)?
+    {
+        let _rule = log.rule(CONDITIONAL_RULE);
+        let (value, ty) = expression(otherwise, columns, log)?;
+        return Ok((format!("IF({condition}, RAISE_ERROR({text}), {value})"), ty));
+    }
     let local = match name.as_str() {
         "current_catalog" | "current_database" | "current_schema" | "current_schemas"
         | "current_setting" | "in_search_path" | "current_query" | "current_query_id"
@@ -269,17 +319,65 @@ pub(super) fn call(
             "array_to_string requires a string literal separator for Databricks".to_owned(),
         ));
     }
+    eager_call(name, raw, columns, log)
+}
+
+fn eager_call(
+    name: String,
+    raw: &[Value],
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    if let ("try", [arg]) = (name.as_str(), raw)
+        && let Some(op) = arg.get("operator")
+        && matches!(op["operator"]["var"]["this"].as_str(), Some("//"))
+    {
+        let fields = understood(op, "operator", &["this", "operator", "expression"])?;
+        let operand = |node: &Value| {
+            if node.get("column").is_none() && integer(node).is_none() {
+                return Err(refused_function(
+                    &name,
+                    "expected integer columns or literals".to_owned(),
+                ));
+            }
+            expression(node, columns, log)
+        };
+        let (x, ty) = operand(field(fields, "this"))?;
+        let (y, other) = operand(field(fields, "expression"))?;
+        if ty == other && matches!(ty, DuckdbType::INTEGER | DuckdbType::BIGINT) {
+            let _rule = log.rule(CONDITIONAL_RULE);
+            let (minimum, target) = if ty == DuckdbType::BIGINT {
+                (i64::MIN, "BIGINT")
+            } else {
+                (i64::from(i32::MIN), "INT")
+            };
+            return Ok((
+                format!(
+                    "IF({y} = 0 OR ({x} = {minimum} AND {y} = -1), NULL, CAST({x} DIV {y} AS {target}))"
+                ),
+                ty,
+            ));
+        }
+    }
     let args = raw
         .iter()
         .map(|arg| expression(arg, columns, log))
         .collect::<Result<Vec<_>, _>>()?;
+    if matches!(name.as_str(), "cast_to_type")
+        && let [(value, DuckdbType::Varchar), (_, DuckdbType::INTEGER)] = args.as_slice()
+        && let Some(values) = texts(&raw[0], columns)
+        && values.into_iter().all(shared_integer_text)
+    {
+        let _rule = log.rule(CAST_RULE);
+        return Ok((format!("CAST({value} AS INT)"), DuckdbType::INTEGER));
+    }
     if let Some(sql) = formatted(&name, &args, raw, columns) {
         let _rule = log.rule(TEXT_RULE);
         return Ok((sql, DuckdbType::Varchar));
     }
     if matches!(
         (name.as_str(), args.as_slice()),
-        ("chr" | "factorial", [(_, DuckdbType::INTEGER)])
+        ("chr" | "factorial" | "!", [(_, DuckdbType::INTEGER)])
             | (
                 "binom",
                 [(_, DuckdbType::INTEGER), (_, DuckdbType::INTEGER)]
@@ -300,6 +398,13 @@ pub(super) fn call(
     typed_call(name, (raw, args), columns, log)
 }
 
+fn shared_integer_text(text: &str) -> bool {
+    match text.trim_matches(' ').parse::<i32>() {
+        Ok(_) => true,
+        Err(_) => !text.bytes().any(|b| b.is_ascii_digit()),
+    }
+}
+
 fn type_call(
     name: &str,
     raw: &[Value],
@@ -307,6 +412,9 @@ fn type_call(
 ) -> Option<(String, DuckdbType)> {
     use DuckdbType::{Blob, Boolean, Date, Double, Signed, Varchar};
     Some(match (name, args) {
+        ("cast_to_type", [(value, Signed { .. }), (_, Double)]) => {
+            (format!("CAST({value} AS DOUBLE)"), Double)
+        }
         ("replace_type", [(value, ty @ Signed { .. }), (_, from), (_, to)])
             if raw[0].get("column").is_some()
                 && raw[1..]

@@ -297,11 +297,17 @@ pub(super) fn similarity(
     if lhs.is_empty() || rhs.is_empty() {
         return Some((null, ty));
     }
+    let compatible = |a: &&str| !a.is_empty() && rhs.iter().any(|b| a.len() == b.len());
+    let mixed_lengths = matches!(name, "hamming" | "mismatches") && lhs.iter().any(compatible);
     let mut sql = format!("CASE {left}");
     for a in lhs {
         sql.push_str(&format!(" WHEN {} THEN CASE {right}", string_literal(a)));
         for b in &rhs {
-            let score = distance(name, a.as_bytes(), b.as_bytes(), &thresholds)?;
+            let score = if mixed_lengths && (a.is_empty() || a.len() != b.len()) {
+                "RAISE_ERROR('Expected equal nonempty byte lengths')".to_owned()
+            } else {
+                distance(name, a.as_bytes(), b.as_bytes(), &thresholds)?
+            };
             sql.push_str(&format!(" WHEN {} THEN {score}", string_literal(b)));
         }
         sql.push_str(&format!(" ELSE {null} END"));

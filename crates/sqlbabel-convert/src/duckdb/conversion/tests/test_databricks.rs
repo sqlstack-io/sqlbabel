@@ -345,6 +345,11 @@ fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "exclude current row leaves an empty frame at the last row",
+            query: "WITH t AS (SELECT 1 AS n, 7 AS v) SELECT min(v) OVER (ORDER BY n ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `n`, CAST('7' AS INT) AS `v`) SELECT MIN(`v`) OVER (ORDER BY `n` ASC NULLS LAST ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "grouped JSON normalizes nested integer negative zero only",
             query: r#"WITH t AS (SELECT '{"x":[-0],"y":-1,"z":-0.0}'::JSON AS x) SELECT json_group_structure(x) AS r FROM t"#,
             expected_sql: r#"WITH `t` AS (SELECT '{"x":[-0],"y":-1,"z":-0.0}' AS `x`) SELECT IF(COUNT(*) = 0, NULL, '{"x":["UBIGINT"],"y":"BIGINT","z":"DOUBLE"}') AS `r` FROM `t`"#,
@@ -423,6 +428,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "unpacked columns follow the input rather than alphabetical order",
             query: "WITH t AS (SELECT 1 AS x2, 2 AS y, 3 AS x1) SELECT coalesce(UNPACK(COLUMNS('x'))) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x2`, CAST('2' AS INT) AS `y`, CAST('3' AS INT) AS `x1`) SELECT COALESCE(`x2`, `x1`) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a keyed maximum retains only the terminal value for the same key",
+            query: "WITH RECURSIVE seq(k,i) USING KEY (k, max(i)) AS (SELECT 9,2 UNION ALL SELECT k,i+1 FROM seq WHERE i < 7) SELECT i FROM seq",
+            expected_sql: "WITH `seq` AS (SELECT 9 AS `k`, CAST(7 AS INT) AS `i`) SELECT `i` AS `i` FROM `seq`",
         },
         ConvertTestCase {
             description: "recursion keeps the seed when the first test is false",
@@ -720,6 +730,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT CAST(BROUND(CAST('1.25' AS DECIMAL(3,2)), 1) AS DECIMAL(3,1)) AS `n`",
         },
         ConvertTestCase {
+            description: "TRY keeps integer division and handles the overflowing quotient without a double conversion",
+            query: "SELECT TRY(1 // 0) AS n, to_json(CAST('-0.0' AS DOUBLE)) AS j",
+            expected_sql: "SELECT IF(CAST('0' AS INT) = 0 OR (CAST('1' AS INT) = -2147483648 AND CAST('0' AS INT) = -1), NULL, CAST(CAST('1' AS INT) DIV CAST('0' AS INT) AS INT)) AS `n`, CAST(CAST('-0.0' AS DOUBLE) AS STRING) AS `j`",
+        },
+        ConvertTestCase {
+            description: "date subtraction counts signed days and chr preserves a zero byte",
+            query: "SELECT DATE '2024-02-28' - DATE '2024-03-01' AS d, chr(0) AS z",
+            expected_sql: "SELECT (CAST(UNIX_DATE(DATE '2024-02-28') AS BIGINT) - UNIX_DATE(DATE '2024-03-01')) AS `d`, DECODE(UNHEX('00'), 'UTF-8') AS `z`",
+        },
+        ConvertTestCase {
             description: "a vector pair must supply both coordinates and keep double precision",
             query: "SELECT list_distance([1]::DOUBLE[], [2]::DOUBLE[]) AS d",
             expected_sql: "SELECT SQRT(AGGREGATE(ZIP_WITH(CAST(ARRAY(CAST(CAST('1' AS INT) AS DOUBLE)) AS ARRAY<DOUBLE>), CAST(ARRAY(CAST(CAST('2' AS INT) AS DOUBLE)) AS ARRAY<DOUBLE>), (x, y) -> ARRAY_COMPACT(ARRAY(x, y))), 0D, (s, p) -> s + (p[0] - p[1]) * (p[0] - p[1]))) AS `d`",
@@ -810,6 +830,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT CAST((CAST(CAST('1' AS INT) AS DECIMAL(18,3)) * CAST(CAST('2' AS INT) AS DECIMAL(18,3))) AS DECIMAL(18,6)) AS `n`",
         },
         ConvertTestCase {
+            description: "type names use the source column even when its only value is null",
+            query: "WITH t AS (SELECT NULL::INTEGER AS x) SELECT get_type(x)::VARCHAR AS a, make_type('DECIMAL', 12, 4)::VARCHAR AS b FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(NULL AS INT) AS `x`) SELECT 'INTEGER' AS `a`, 'DECIMAL(12,4)' AS `b` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a named subtraction keeps operand order",
             query: "SELECT subtract(5, 2) AS n",
             expected_sql: "SELECT (CAST('5' AS INT) - CAST('2' AS INT)) AS `n`",
@@ -868,6 +893,36 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "quoted queries must not silently drop a second statement",
+            query: "SELECT x FROM query('SELECT 1 AS x; SELECT 2 AS x')",
+            expected_reason: "expected an inline table name or a single literal SELECT",
+        },
+        RefuseTestCase {
+            description: "a sample cannot discard one of two candidate rows deterministically",
+            query: "WITH t AS (SELECT 1 AS x UNION ALL SELECT 2 AS x) SELECT x FROM t USING SAMPLE (1 ROWS)",
+            expected_reason: "the sample must include the entire single-row input",
+        },
+        RefuseTestCase {
+            description: "one wide unscaled numerator prevents a decimal division proof",
+            query: "WITH t AS (SELECT 1::DECIMAL(18,3) AS x UNION ALL SELECT 9007199254740.993::DECIMAL(18,3) AS x) SELECT x / 2 AS r FROM t",
+            expected_reason: "no Databricks cast from Decimal",
+        },
+        RefuseTestCase {
+            description: "subtracting a day from year one loses the era in the result transport",
+            query: "WITH t AS (SELECT DATE '0001-01-01' AS d, '1 day'::INTERVAL AS i) SELECT d - i AS r FROM t",
+            expected_reason: "no exact Databricks arithmetic",
+        },
+        RefuseTestCase {
+            description: "a physical window needs a unique ordering key",
+            query: "WITH t AS (SELECT 1 AS n, 7 AS v UNION ALL SELECT 1 AS n, 9 AS v) SELECT sum(v) OVER (ORDER BY n ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM t",
+            expected_reason: "unsupported aggregate window or frame",
+        },
+        RefuseTestCase {
+            description: "strict JSON conversion cannot substitute null for a missing key",
+            query: r#"WITH t AS (SELECT '{}'::JSON AS x) SELECT from_json_strict(x, '{"a":"INTEGER"}') AS r FROM t"#,
+            expected_reason: "expected a flat record",
+        },
         RefuseTestCase {
             description: "a local file is not visible to the remote warehouse",
             query: "SELECT CAST(id AS BIGINT) AS r FROM read_csv('items.csv', header = true)",
@@ -1237,6 +1292,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "percentages count distinct rows after duplicate elimination",
             query: "WITH t AS (SELECT 1 AS x UNION ALL SELECT 2 AS x UNION ALL SELECT 2 AS x UNION ALL SELECT 2 AS x) SELECT DISTINCT x FROM t ORDER BY x LIMIT 50 PERCENT",
             expected_reason: "percent selection must follow deduplication",
+        },
+        RefuseTestCase {
+            description: "a keyed minimum cannot use the terminal maximum",
+            query: "WITH RECURSIVE seq(k,i) USING KEY (k, min(i)) AS (SELECT 9,2 UNION ALL SELECT k,i+1 FROM seq WHERE i < 7) SELECT i FROM seq",
+            expected_reason: "expected a bounded unit-step counter",
         },
         RefuseTestCase {
             description: "a recursive stride cannot be dropped",

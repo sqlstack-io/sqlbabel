@@ -13,7 +13,7 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{naive_instant, 
 use crate::duckdb::conversion::_helpers::support::tree::outside;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
-fn integer(node: &Value) -> Option<i64> {
+pub(super) fn integer(node: &Value) -> Option<i64> {
     let literal = &node.get("neg").map_or(node, |neg| &neg["this"])["literal"];
     if !matches!(literal["literal_type"].as_str(), Some("number")) {
         return None;

@@ -654,7 +654,7 @@ pub(crate) fn equi_width_bins(
 }
 
 /// The boundaries DuckDB's `EquiWidthBinsInteger` computes for `low < high`, in ascending order, the last raised to `high`.
-fn integer_bins((low, high): (i128, i128), bins: i128, nice: bool) -> Vec<i128> {
+pub(crate) fn integer_bins((low, high): (i128, i128), bins: i128, nice: bool) -> Vec<i128> {
     let (min, mut max) = (low * BIN_SCALE, high * BIN_SCALE);
     let mut step = ((max - min) / bins).max(1);
     let mut bins = bins;
