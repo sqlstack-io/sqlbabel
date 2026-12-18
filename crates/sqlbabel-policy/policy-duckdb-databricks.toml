@@ -117,7 +117,7 @@ failure = "member"
 reason = "Without ORDER BY, Databricks can pick a different row of the group. Only ANY_VALUE skips NULLs."
 
 [divergences.signed_integer_result]
-constructs = ["node:cast", "node:try_cast", "fn:parse_formatted_bytes", "fn:cardinality", "fn:map_extract_value", "fn:variant_array_length", "fn:json_array_length", "fn:md5_number_upper", "fn:md5_number_lower", "fn:list_unique", "fn:array_unique", "fn:enum_code", "fn:uuid_extract_version", "fn:regr_count"]
+constructs = ["node:cast", "node:try_cast", "fn:parse_formatted_bytes", "fn:cardinality", "fn:map_extract_value", "fn:variant_array_length", "fn:json_array_length", "fn:md5_number_upper", "fn:md5_number_lower", "fn:list_unique", "fn:array_unique", "fn:enum_code", "fn:uuid_extract_version", "fn:regr_count", "fn:timetz_byte_comparable", "fn:histogram_values"]
 replay = "warn"
 default = "refuse"
 failure = "value"

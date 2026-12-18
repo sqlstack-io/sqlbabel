@@ -330,6 +330,8 @@ pub const MINUTES_PER_HOUR: i64 = 60;
 pub const SECONDS_PER_MINUTE: i64 = 60;
 /// The first hour an offset from UTC cannot reach.
 pub const OFFSET_HOURS_LIMIT: i64 = 16;
+/// DuckDB packs the reversed offset in the low 24 bits of a TIMETZ sort key.
+pub const TIMETZ_OFFSET_BITS: u32 = 24;
 /// February, the month after which a year's leap day falls.
 pub const FEBRUARY: u32 = 2;
 /// Microseconds in a millisecond.

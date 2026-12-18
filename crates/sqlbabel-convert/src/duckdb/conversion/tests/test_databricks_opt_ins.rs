@@ -137,6 +137,30 @@ fn given_direct_results_when_projected_then_require_the_named_opt_in() {
             expected_divergences: &["interval_result"],
         },
         ReliedTestCase {
+            description: "an overflowing number is still one array member",
+            query: r#"WITH t AS (SELECT CAST('{"a":[1e400,2]}' AS JSON) AS x) SELECT json_array_length(x,'$.a') AS r FROM t"#,
+            expected_sql: "THEN 2",
+            expected_divergences: &["signed_integer_result"],
+        },
+        ReliedTestCase {
+            description: "histogram bins retain empty intervals between occupied ones",
+            query: "WITH t AS (SELECT 0::BIGINT AS x UNION ALL SELECT 20::BIGINT AS x) SELECT * FROM histogram_values(t,x) ORDER BY ALL",
+            expected_sql: "WHERE `x` > 2L AND `x` <= 4L",
+            expected_divergences: &["signed_integer_result"],
+        },
+        ReliedTestCase {
+            description: "grouped pair counts may be ordered by the original key",
+            query: "WITH t AS (SELECT 'A' AS g, 1 AS x, NULL::INT AS y UNION ALL SELECT 'B' AS g, 2 AS x, 7 AS y) SELECT g, regr_count(y,x) AS r FROM t GROUP BY g ORDER BY g",
+            expected_sql: "COUNT(`y`, `x`) AS `r`",
+            expected_divergences: &["signed_integer_result"],
+        },
+        ReliedTestCase {
+            description: "negative offsets sort after UTC at the same wall time",
+            query: "SELECT timetz_byte_comparable(TIMETZ '00:00:00-03:30') AS r",
+            expected_sql: "CAST('1177743785984070199' AS BIGINT)",
+            expected_divergences: &["signed_integer_result"],
+        },
+        ReliedTestCase {
             description: "a signed regression count skips rows missing either member",
             query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) AS r FROM t",
             expected_sql: "COUNT(`y`, `x`)",

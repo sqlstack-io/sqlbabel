@@ -1796,6 +1796,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "limit",
         },
         RefuseTestCase {
+            description: "a grouped pair count cannot order by its converted result",
+            query: "WITH t AS (SELECT 'A' AS g, 1 AS x, 2 AS y) SELECT g, regr_count(y,x) AS r FROM t GROUP BY g ORDER BY r",
+            expected_reason: "projected grouping key",
+        },
+        RefuseTestCase {
+            description: "a grouped pair count cannot order by an ungrouped input",
+            query: "WITH t AS (SELECT 'A' AS g, 1 AS x, 2 AS y) SELECT g, regr_count(y,x) AS r FROM t GROUP BY g ORDER BY x",
+            expected_reason: "projected grouping key",
+        },
+        RefuseTestCase {
             description: "an external table has no declared column types",
             query: "SELECT amount FROM orders",
             expected_reason: "orders is not defined",
