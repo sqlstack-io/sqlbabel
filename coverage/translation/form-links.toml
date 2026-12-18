@@ -789,6 +789,26 @@ forms = ["sf.ddl.drop-view"]
 constructs = ["node:drop_view"]
 reason = "Dropping a view releases its name for a table and leaves its base rows intact. Only the cited scripts check this effect."
 
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.swap-with"]
+constructs = ["node:alter_table"]
+reason = "Swapping exchanges both sets of rows, including a new negative key. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-clone.table-clone"]
+constructs = ["node:create_table"]
+reason = "The clone keeps the original signed values independently of a later change to the source. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table-as"]
+constructs = ["node:create_table"]
+reason = "CTAS preserves the old values after an update and drop. The restored table also accepts a new row. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table-clone"]
+constructs = ["node:create_table"]
+reason = "Updating the clone does not change either original row. The source accepts a new row. Only the cited scripts check this effect."
+
 [[no_form]]
 constructs = ["node:alter_object", "node:create_table", "node:create_view", "node:drop_table", "node:drop_view"]
 reason = "The catalogue probes establish names and kinds only. They cannot establish the object definitions or data."

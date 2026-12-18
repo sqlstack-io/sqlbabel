@@ -92,3 +92,51 @@ reading = "Compare ordered rows, object names and kinds before and after the scr
 cases = ["cases/translation/ddl/drop-view.toml#rows001", "cases/translation/ddl/drop-view.toml#rows002", "cases/translation/ddl/drop-view.toml#rows003"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.swap-with.t001"
+form = "sf.ddl.alter-table.swap-with"
+kind = "effect"
+target = "ALTER TABLE orders SWAP WITH archived"
+note = "Swapping exchanges both sets of rows, including a new negative key."
+catches = "moving rows in only one direction"
+reading = "Compare the recorded final table rows and catalogue with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/alter-table.swap-with.toml#rows001", "cases/translation/ddl/alter-table.swap-with.toml#rows002", "cases/translation/ddl/alter-table.swap-with.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-clone.table-clone.t001"
+form = "sf.ddl.create-clone.table-clone"
+kind = "effect"
+target = "CREATE TABLE snapshot CLONE orders"
+note = "The clone keeps the original signed values independently of a later change to the source."
+catches = "reading changed values from the original table"
+reading = "Compare the recorded final table rows and catalogue with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/create-clone.table-clone.toml#rows001", "cases/translation/ddl/create-clone.table-clone.toml#rows002", "cases/translation/ddl/create-clone.table-clone.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table.create-table-as.t001"
+form = "sf.ddl.create-table.create-table-as"
+kind = "effect"
+target = "CREATE TABLE snapshot AS SELECT * FROM orders"
+note = "CTAS preserves the old values after an update and drop. The restored table also accepts a new row."
+catches = "retaining a reference to the original table"
+reading = "Compare the recorded final table rows and catalogue with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/create-table.create-table-as.toml#rows001", "cases/translation/ddl/create-table.create-table-as.toml#rows002", "cases/translation/ddl/create-table.create-table-as.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table.create-table-clone.t001"
+form = "sf.ddl.create-table.create-table-clone"
+kind = "effect"
+target = "CREATE TABLE archived CLONE orders"
+note = "Updating the clone does not change either original row. The source accepts a new row."
+catches = "allowing an update on the clone to change the original table"
+reading = "Compare the recorded final table rows and catalogue with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/create-table.create-table-clone.toml#rows001", "cases/translation/ddl/create-table.create-table-clone.toml#rows002", "cases/translation/ddl/create-table.create-table-clone.toml#rows003"]
+required = true
+expects = "rows"

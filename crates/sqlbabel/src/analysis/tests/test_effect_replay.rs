@@ -13,6 +13,26 @@ use crate::analysis::tests::test_types::{
 fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_writable() {
     let test_cases = [
         LocalScriptTestCase {
+            description: "a clone cannot lose the source's NOT NULL constraint",
+            steps: "CREATE TABLE u CLONE t",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "after a swap the old name accepts the other shape",
+            steps: "CREATE TABLE u (x INT, y INT); ALTER TABLE t SWAP WITH u; INSERT INTO t VALUES (2, 3)",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "the old shape no longer fits after a swap",
+            steps: "CREATE TABLE u (x INT, y INT); ALTER TABLE t SWAP WITH u; INSERT INTO t VALUES (2)",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a swap cannot invalidate a live view",
+            steps: "CREATE TABLE u (x INT); CREATE VIEW v AS SELECT * FROM u; ALTER TABLE t SWAP WITH u",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
             description: "the new name accepts the original shape",
             steps: "ALTER TABLE t RENAME TO u; INSERT INTO u VALUES (2)",
             expected_converted: true,
