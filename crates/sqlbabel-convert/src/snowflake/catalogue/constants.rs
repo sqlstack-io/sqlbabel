@@ -655,7 +655,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_TYPE_NAME,
         constructs: &["fn:TYPEOF"],
-        conditions: "A VARIANT: INTEGER, DECIMAL, VARCHAR, BOOLEAN, OBJECT, ARRAY or NULL_VALUE. A proven uniform string leaf kind yields DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ instead of VARCHAR. An immediate VARIANT read of point WKB or EWKB returns BINARY. An immediate TO_VARIANT read of a projected explicit clock returns TIMESTAMP_TZ, or SQL NULL for SQL NULL.",
+        conditions: "A VARIANT: INTEGER, DECIMAL, VARCHAR, BOOLEAN, OBJECT, ARRAY or NULL_VALUE. A proven uniform string leaf kind yields DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ instead of VARCHAR. An immediate VARIANT read of a statement clock retains its temporal type. An immediate VARIANT read of point WKB or EWKB returns BINARY. An immediate TO_VARIANT read of a projected explicit clock returns TIMESTAMP_TZ, or SQL NULL for SQL NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -1778,8 +1778,16 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: CURRENT_TIME_RULE,
-        constructs: &["fn:CURRENT_DATE", "fn:CURRENT_TIMESTAMP"],
-        conditions: "No arguments; CURRENT_DATE is a DATE and CURRENT_TIMESTAMP a TIMESTAMP_LTZ(9) in the session's time zone, both fixed for the statement. Their values differ between engines and runs, so they convert under the current_time divergence.",
+        constructs: &[
+            "fn:CURRENT_DATE",
+            "fn:CURRENT_TIMESTAMP",
+            "fn:CURRENT_TIME",
+            "fn:LOCALTIME",
+            "fn:LOCALTIMESTAMP",
+            "fn:GETDATE",
+            "fn:SYSTIMESTAMP",
+        ],
+        conditions: "No arguments; CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. Their values differ between engines and runs, so they convert under the current_time divergence.",
         failures: &[],
     },
     RuleSpec {

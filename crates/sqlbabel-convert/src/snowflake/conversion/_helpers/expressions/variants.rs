@@ -201,11 +201,27 @@ pub(crate) fn direct_kind(
     let Some(column) = wrapped_column(value, site) else {
         return Ok(None);
     };
+    let clock = column.get("function").is_some_and(|call| {
+        let name = call_name(call);
+        matches!(
+            name.as_str(),
+            "CURRENT_DATE"
+                | "CURRENT_TIMESTAMP"
+                | "CURRENT_TIME"
+                | "LOCALTIME"
+                | "LOCALTIMESTAMP"
+                | "GETDATE"
+                | "SYSTIMESTAMP"
+                | "SYSDATE"
+        ) && !site.context.schema.functions.contains_key(&name)
+            && !site.context.options.overrides.contains_key(&name)
+    });
     if column.get("column").is_none()
         && !(rule == VARIANT_TYPE_NAME
-            && ["ST_ASBINARY", "ST_ASWKB", "ST_ASEWKB"]
-                .iter()
-                .any(|reader| builtin(column, reader, site).is_some()))
+            && (clock
+                || ["ST_ASBINARY", "ST_ASWKB", "ST_ASEWKB"]
+                    .iter()
+                    .any(|reader| builtin(column, reader, site).is_some())))
     {
         return Ok(None);
     }

@@ -195,7 +195,9 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         ));
     }
     let understood: &[&str] = match name.as_str() {
-        "CURRENT_DATE" | "CURRENT_TIMESTAMP" => &["name", "args", "no_parens"],
+        "CURRENT_DATE" | "CURRENT_TIMESTAMP" | "CURRENT_TIME" | "LOCALTIME" | "LOCALTIMESTAMP" => {
+            &["name", "args", "no_parens"]
+        }
         "DATE_PART" => &["name", "args", "from_separator"],
         _ => &["name", "args"],
     };
@@ -458,7 +460,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "TIMESTAMP_TZ_FROM_PARTS",
             parts,
         ) => timestamp_from_parts_call(&name, parts, &construct, site),
-        ("CURRENT_DATE" | "CURRENT_TIMESTAMP" | "SYSDATE", parts) => {
+        ("CURRENT_DATE" | "CURRENT_TIMESTAMP" | "CURRENT_TIME" | "LOCALTIME" | "LOCALTIMESTAMP" | "SYSDATE" | "GETDATE" | "SYSTIMESTAMP", parts) => {
             current_time(&name, parts, &construct, site)
         }
         ("DATE_TRUNC", [unit, value]) => date_trunc(unit, value, &construct, site),
