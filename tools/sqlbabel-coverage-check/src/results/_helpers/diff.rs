@@ -16,6 +16,12 @@ pub(crate) fn statement_regresses(
     base: Option<StatementOutcome>,
     head: Option<StatementOutcome>,
 ) -> bool {
+    if base == Some(StatementOutcome::MatchingWithOptIn) {
+        return !matches!(
+            head,
+            Some(StatementOutcome::MatchingWithOptIn | StatementOutcome::Matching)
+        );
+    }
     let was_matching = base.is_some_and(StatementOutcome::matches);
     let differs = head == Some(StatementOutcome::Differs) && base != head;
     let lost_exactness = base == Some(StatementOutcome::Matching)
@@ -258,6 +264,12 @@ pub(crate) fn listing_changes(
 
 /// A form drops out of matching, newly differs, drops from exact (with or without declared refusals) to within ULPs, or leaves matching with declared refusals for anything but matching. Matching to matching with declared refusals does not regress: a form takes that state only when every statement it sets aside raises the divergence its group names, in a group a reviewer signed, and its other statements all match exactly.
 pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState>) -> bool {
+    if base == Some(ResultState::MatchingWithOptIn) {
+        return !matches!(
+            head,
+            Some(ResultState::MatchingWithOptIn | ResultState::Matching)
+        );
+    }
     let matching = |state: Option<ResultState>| {
         matches!(
             state,

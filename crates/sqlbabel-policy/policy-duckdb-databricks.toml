@@ -102,6 +102,13 @@ required = ["type-combination"]
 description = "Keep effects visible even when the target refuses them."
 required = ["effect"]
 
+[divergences.signed_integer_result]
+constructs = ["node:cast", "fn:cardinality", "fn:map_extract_value", "fn:variant_array_length", "fn:json_array_length"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "A direct unsigned or BIGNUM result returns as a signed BIGINT or DECIMAL(38,0). Conversion requires a proof that the exact integer fits."
+
 [divergences.math_last_place]
 constructs = ["fn:CBRT", "fn:LOG2", "fn:SIN"]
 replay = "warn"
