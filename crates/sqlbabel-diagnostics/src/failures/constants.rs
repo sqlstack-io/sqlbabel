@@ -119,6 +119,14 @@ pub const NOT_AN_ARRAY_ARGUMENT: SnowflakeCode = SnowflakeCode {
     errno: 100_098,
     sqlstate: "22000",
 };
+pub const UNEQUAL_ARRAY_LENGTHS: SnowflakeCode = SnowflakeCode {
+    errno: 215_001,
+    sqlstate: "22000",
+};
+pub const NON_STRING_KEY: SnowflakeCode = SnowflakeCode {
+    errno: 215_002,
+    sqlstate: "22000",
+};
 
 /// Text that does not match a TIME format.
 pub const TIME_FORMAT_MISMATCH: SnowflakeCode = SnowflakeCode {
@@ -359,6 +367,11 @@ pub const ORDERED_DISTINCT_SUM: SnowflakeCode = SnowflakeCode {
     errno: 2336,
     sqlstate: "42601",
 };
+/// TRY_CAST received incompatible source and target types.
+pub const INVALID_TRY_CAST: SnowflakeCode = SnowflakeCode {
+    errno: 1065,
+    sqlstate: "22023",
+};
 /// A function received more arguments than it accepts.
 pub const TOO_MANY_ARGUMENTS: SnowflakeCode = SnowflakeCode {
     errno: 939,
@@ -405,6 +418,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (STRUCTURED_MISMATCH, ErrorKind::VariantCast),
     (STRING_TOO_LONG, ErrorKind::StringTooLong),
     (NOT_AN_ARRAY_ARGUMENT, ErrorKind::InvalidArgument),
+    (UNEQUAL_ARRAY_LENGTHS, ErrorKind::InvalidArgument),
+    (NON_STRING_KEY, ErrorKind::InvalidArgument),
     (OBJECT_KEY_EXISTS, ErrorKind::InvalidArgument),
     (NULL_MAP_VALUE, ErrorKind::InvalidArgument),
     (INVALID_CHARACTER_CODE, ErrorKind::InvalidArgument),
@@ -448,6 +463,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (NTH_POSITION_LIMIT, ErrorKind::Compilation),
     (INTERPOLATION_FRAME, ErrorKind::Compilation),
     (ORDERED_DISTINCT_SUM, ErrorKind::Compilation),
+    (INVALID_TRY_CAST, ErrorKind::Compilation),
     (TOO_MANY_ARGUMENTS, ErrorKind::Compilation),
     (INVALID_TIME_COMPONENT, ErrorKind::Compilation),
     (UNTYPED_ARGUMENT, ErrorKind::Compilation),
@@ -631,6 +647,10 @@ pub const NOT_AN_ARRAY_FAILURES: &[FailureMode] = &[FailureMode {
     kind: ErrorKind::InvalidArgument,
     snowflake: &[NOT_AN_ARRAY_ARGUMENT],
 }];
+pub const ARRAY_PAIR_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::InvalidArgument,
+    snowflake: &[UNEQUAL_ARRAY_LENGTHS, NON_STRING_KEY],
+}];
 
 /// How OBJECT_AGG fails for a repeated key.
 pub const KEY_EXISTS_FAILURES: &[FailureMode] = &[FailureMode {
@@ -682,6 +702,18 @@ pub const VARIANT_CAST_FAILURES: &[FailureMode] = &[
         kind: ErrorKind::NumericOverflow,
         snowflake: &[NUMBER_OUT_OF_RANGE],
     },
+    FailureMode {
+        kind: ErrorKind::StringTooLong,
+        snowflake: &[STRING_TOO_LONG],
+    },
+];
+/// Invalid numeric TRY_CAST signatures fail before individual values are read.
+pub const TRY_CAST_FAILURE: FailureMode = FailureMode {
+    kind: ErrorKind::Compilation,
+    snowflake: &[INVALID_TRY_CAST],
+};
+pub const CAST_TYPE_FAILURES: &[FailureMode] = &[
+    TRY_CAST_FAILURE,
     FailureMode {
         kind: ErrorKind::StringTooLong,
         snowflake: &[STRING_TOO_LONG],

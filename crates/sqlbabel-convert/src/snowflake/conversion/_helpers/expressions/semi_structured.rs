@@ -78,6 +78,11 @@ pub(crate) fn parse_json(
             "parsing JSON takes one argument here".to_owned(),
         ));
     };
+    if matches!(construct.name.as_str(), "PARSE_JSON")
+        && let Some(sql) = super::project_functions::message_object(text, false, site)?
+    {
+        return Ok(semi_structured(sql));
+    }
     let operand = convert_expression(text, site)?;
     let text = match operand.data_type {
         SnowflakeType::Varchar | SnowflakeType::Null => operand.sql,

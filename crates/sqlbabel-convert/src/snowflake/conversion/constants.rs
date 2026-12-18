@@ -618,6 +618,19 @@ pub const OBJECT_CONSTANT_KIND: &str = "map_func";
 pub const ARRAY_LITERAL_KIND: &str = "array_func";
 /// A call to a scalar project function.
 pub const PROJECT_FUNCTION_CALL: &str = "rule.project_function_call";
+/// Pure message construction and placeholder removal, without delivery.
+pub const NOTIFICATION: &str = "rule.notification";
+pub const NOTIFICATION_SPEC: crate::snowflake::conversion::models::RuleSpec =
+    crate::snowflake::conversion::models::RuleSpec {
+        id: NOTIFICATION,
+        constructs: &[
+            "fn:SNOWFLAKE.NOTIFICATION.TEXT_PLAIN",
+            "fn:SNOWFLAKE.NOTIFICATION.TEXT_HTML",
+            "fn:SNOWFLAKE.NOTIFICATION.SANITIZE_WEBHOOK_CONTENT",
+        ],
+        conditions: "Read a literal notification as JSON, or check the envelope for NULL. SANITIZE_WEBHOOK_CONTENT redacts the recorded webhook secret placeholder and raises for unknown webhook placeholders.",
+        failures: &[],
+    };
 /// Python runtime XML functions, returning text in DuckDB.
 pub const XML_RULE: &str = "rule.xml";
 /// XML parsing is the only XML operation that raises for malformed documents.
@@ -1792,6 +1805,15 @@ pub(crate) const AS_VARIANT_CONSTRUCTS: &[&str] = &[
 pub const ARRAY_REMOVE_AT_RULE: &str = "rule.array_remove_at";
 /// ARRAYS_ZIP.
 pub const ARRAYS_ZIP_RULE: &str = "rule.arrays_zip";
+/// ARRAYS_TO_OBJECT.
+pub const ARRAY_PAIR_RULE: &str = "rule.arrays_to_object";
+pub const ARRAY_PAIR_SPEC: crate::snowflake::conversion::models::RuleSpec =
+    crate::snowflake::conversion::models::RuleSpec {
+        id: ARRAY_PAIR_RULE,
+        constructs: &["fn:ARRAYS_TO_OBJECT"],
+        conditions: "Equally long arrays of unique string keys and JSON values. Skip missing keys, retain missing values as JSON null. Unequal lengths and non-string keys raise.",
+        failures: sqlbabel_diagnostics::failures::constants::ARRAY_PAIR_FAILURES,
+    };
 /// ARRAY_REVERSE.
 pub const ARRAY_REVERSE_RULE: &str = "rule.array_reverse";
 /// ARRAY_MAX and ARRAY_MIN.

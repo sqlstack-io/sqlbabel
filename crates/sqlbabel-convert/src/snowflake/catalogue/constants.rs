@@ -21,7 +21,6 @@ const STRING_LENGTH_FAILURES: &[FailureMode] = &[FailureMode {
     kind: ErrorKind::StringTooLong,
     snowflake: &[STRING_TOO_LONG],
 }];
-
 /// Constructs DuckDB cannot express. Each entry needs a reason and evidence before it is added.
 pub const NOT_EXPRESSIBLE: &[NotExpressibleDeclaration] = &[];
 
@@ -637,6 +636,7 @@ pub const RULES: &[RuleSpec] = &[
         failures: &[],
     },
     crate::snowflake::conversion::constants::XML_SPEC,
+    crate::snowflake::conversion::constants::NOTIFICATION_SPEC,
     RuleSpec {
         id: PARSE_JSON_RULE,
         constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "fn:CHECK_JSON"],
@@ -1185,8 +1185,8 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: FLOAT_TO_DOUBLE,
         constructs: &["fn:TRY_TO_DOUBLE"],
-        conditions: "TRY_TO_DOUBLE of a FLOAT: the value itself, as recorded.",
-        failures: &[],
+        conditions: "TRY_TO_DOUBLE of a FLOAT: the value itself. A NUMBER argument raises compilation error 1065.",
+        failures: &[sqlbabel_diagnostics::failures::constants::TRY_CAST_FAILURE],
     },
     RuleSpec {
         id: NULL_IF_ZERO_RULE,
@@ -1239,6 +1239,7 @@ pub const RULES: &[RuleSpec] = &[
         conditions: "ARRAYS_ZIP combines one to three VARIANT arrays by position, padding shorter arrays with JSON null. A NULL array gives NULL.",
         failures: NOT_AN_ARRAY_FAILURES,
     },
+    crate::snowflake::conversion::constants::ARRAY_PAIR_SPEC,
     RuleSpec {
         id: TO_ARRAY_RULE,
         constructs: &["fn:TO_ARRAY"],
@@ -1526,8 +1527,8 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CAST_SAME_TYPE,
         constructs: &["node:cast", "node:try_cast"],
-        conditions: "The operand already has the target type, or is NULL. TRY_CAST of a NUMBER to its own NUMBER type is the value, as recorded; to another NUMBER type Snowflake rejects it (error 1065), which refuses.",
-        failures: STRING_LENGTH_FAILURES,
+        conditions: "The operand already has the target type, or is NULL. TRY_CAST of a NUMBER to its own NUMBER type is the value, as recorded; to another NUMBER type or VARCHAR, or from FLOAT to NUMBER, it raises error 1065.",
+        failures: sqlbabel_diagnostics::failures::constants::CAST_TYPE_FAILURES,
     },
     RuleSpec {
         id: TRIM,
@@ -1537,8 +1538,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: CASE_MAPPING,
-        constructs: &["fn:UPPER", "fn:LOWER"],
-        conditions: "A VARCHAR operand; characters with multi-character mappings are expanded first.",
+        constructs: &["fn:UPPER", "fn:LOWER", "fn:COLLATION"],
+        conditions: "A VARCHAR operand; characters with multi-character mappings are expanded first. Turkish UPPER maps i to İ. COLLATION reports a literal de, de-ci or en locale on a VARCHAR column even when the value is NULL.",
         failures: &[],
     },
     RuleSpec {

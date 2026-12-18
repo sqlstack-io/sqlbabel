@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "an explicit INITCAP delimiter replaces the default punctuation",
+            sql: "SELECT INITCAP('ONE.two-THREE', '-') AS v",
+            expected_outcome: Ok("One.two-Three"),
+        },
+        FirstValueTestCase {
+            description: "a missing key does not shift the next array value",
+            sql: "SELECT GET(ARRAYS_TO_OBJECT(ARRAY_CONSTRUCT('a', NULL::VARCHAR, 'c'), ARRAY_CONSTRUCT(7, 11, 13)), 'c')::VARCHAR AS v",
+            expected_outcome: Ok("13"),
+        },
+        FirstValueTestCase {
+            description: "unrecorded webhook placeholders do not pass through as message text",
+            sql: "SELECT SNOWFLAKE.NOTIFICATION.SANITIZE_WEBHOOK_CONTENT('SNOWFLAKE_WEBHOOK_OTHER') AS v",
+            expected_outcome: Err("Unsupported webhook placeholder"),
+        },
+        FirstValueTestCase {
             description: "a constant CASE alternative preserves whole values beyond DOUBLE precision",
             sql: "SELECT CASE WHEN FALSE THEN 1::NUMBER(38,0) ELSE '-9007199254740993' END AS n",
             expected_outcome: Ok("-9007199254740993"),

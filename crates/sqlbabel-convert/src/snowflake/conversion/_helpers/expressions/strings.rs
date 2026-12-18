@@ -290,12 +290,54 @@ pub(crate) fn case_mapping(
     let _rule = log.rule(CASE_MAPPING);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["this"], &construct)?;
-    let inner = text_operand(field(payload, "this", &construct)?, &construct, site)?;
+    let input = field(payload, "this", &construct)?;
+    let inner = if matches!(kind, "upper")
+        && let Some(collated) = input.get("collation").and_then(Value::as_object)
+        && matches!(
+            collated.get("collation").and_then(Value::as_str),
+            Some("tr")
+        )
+        && matches!(collated.get("quoted"), Some(Value::Bool(true)))
+    {
+        require_understood(
+            collated,
+            &["this", "collation", "quoted", "double_quoted"],
+            &construct,
+        )?;
+        let text = text_operand(field(collated, "this", &construct)?, &construct, site)?;
+        format!("replace({text}, 'i', 'İ')")
+    } else {
+        text_operand(input, &construct, site)?
+    };
     let sql = match kind {
         "upper" => full_case_upper(&inner, log),
         _ => full_case_lower(&inner, log),
     };
     Ok(Emitted::new(sql, SnowflakeType::Varchar))
+}
+
+/// A direct COLLATION read observes the declared locale even on a NULL value.
+pub(super) fn collation(
+    input: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(CASE_MAPPING);
+    if let Some([text, spec]) = super::temporal_functions::builtin(input, "COLLATE", site)
+        && let Some(Literal::Text(locale)) = convert_expression(spec, site)?.literal
+        && matches!(locale.as_str(), "de" | "de-ci" | "en")
+        && text.get("column").is_some()
+        && convert_expression(text, site)?.data_type == SnowflakeType::Varchar
+    {
+        return Ok(Emitted::new(
+            string_literal(&locale, site.context.log),
+            SnowflakeType::Varchar,
+        ));
+    }
+    Err(outside_conditions(
+        construct.clone(),
+        "COLLATION needs a text column with a recorded literal locale".to_owned(),
+    ))
 }
 
 /// TRIM, with an optional side and character list.

@@ -32,6 +32,8 @@ use sqlbabel_blocks::zones::main::text_to_utc_zoned::text_to_utc_zoned;
 use sqlbabel_blocks::zones::main::text_to_zoned::text_to_zoned;
 use sqlbabel_blocks::zones::main::utc_zoned::utc_zoned;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::failures::constants::INVALID_TRY_CAST;
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::provenance::models::{ProvenanceLog, RuleScope};
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -612,10 +614,18 @@ fn cast_sql(
                 (context, construct),
             )
         }
-        (from @ SnowflakeType::Number { .. }, _, _) if trying => Err(format!(
-            "TRY_CAST of {from} to {to}, which Snowflake rejects (error 1065: TRY_CAST takes \
-             only text); use CAST or TO_VARCHAR"
-        )),
+        (
+            from @ SnowflakeType::Number { .. },
+            SnowflakeType::Number { .. } | SnowflakeType::Varchar,
+            _,
+        ) if trying => {
+            let _rule = cast_rule(CAST_SAME_TYPE, log);
+            invalid_try_cast(from, to, log)
+        }
+        (SnowflakeType::Float, SnowflakeType::Number { .. }, _) if trying => {
+            let _rule = cast_rule(CAST_SAME_TYPE, log);
+            invalid_try_cast(SnowflakeType::Float, to, log)
+        }
         (from, _, _) if trying => Err(format!(
             "TRY_CAST of {from} to {to} has no proven conversion"
         )),
@@ -894,15 +904,34 @@ pub(crate) fn to_number_call(
         .map_err(refuse)?;
         return Ok(Emitted::new(sql, target.data_type));
     }
-    if !matches!(
+    let numeric = matches!(
+        operand.data_type,
+        SnowflakeType::Number { .. } | SnowflakeType::Float
+    );
+    if !(matches!(
         operand.data_type,
         SnowflakeType::Varchar | SnowflakeType::Null
-    ) {
+    ) || trying && numeric)
+    {
         return Err(refuse(format!("{name} of {}", operand.data_type)));
     }
     site.context.log.equivalence(TO_NUMBER_PAIR);
     let sql = cast_sql(&operand, target, trying, (site.context, construct)).map_err(refuse)?;
     Ok(Emitted::new(sql, target.data_type))
+}
+
+fn invalid_try_cast(
+    from: SnowflakeType,
+    to: SnowflakeType,
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    let message =
+        format!("Function TRY_CAST cannot be used with arguments of types {from} and {to}");
+    cast(
+        &raised(&tagged_message(INVALID_TRY_CAST, &message)),
+        to,
+        log,
+    )
 }
 
 /// TO_DOUBLE and TRY_TO_DOUBLE of text, as CAST or TRY_CAST to FLOAT.
@@ -920,6 +949,12 @@ pub(crate) fn to_double_call(
     if operand.data_type == SnowflakeType::Float && name.starts_with("TRY_") {
         let _rule = site.context.log.rule(FLOAT_TO_DOUBLE);
         return Ok(operand);
+    }
+    if matches!(operand.data_type, SnowflakeType::Number { .. }) && name.starts_with("TRY_") {
+        let _rule = site.context.log.rule(FLOAT_TO_DOUBLE);
+        let sql = invalid_try_cast(operand.data_type, SnowflakeType::Float, site.context.log)
+            .map_err(refuse)?;
+        return Ok(Emitted::new(sql, SnowflakeType::Float));
     }
     if matches!(name, "TO_DOUBLE")
         && operand.data_type == SnowflakeType::SemiStructured

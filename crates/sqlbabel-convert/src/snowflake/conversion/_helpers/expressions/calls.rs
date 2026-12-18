@@ -286,6 +286,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             grouping_id(parts, &construct, site)
         }
         ("EDITDISTANCE", parts) => edit_distance(parts, &construct, site),
+        ("COLLATION", [input]) => super::strings::collation(input, &construct, site),
         ("JAROWINKLER_SIMILARITY", parts) => jaro_winkler(parts, &construct, site),
         ("CHARINDEX" | "POSITION", parts) => charindex_call(&name, parts, &construct, site),
         (
