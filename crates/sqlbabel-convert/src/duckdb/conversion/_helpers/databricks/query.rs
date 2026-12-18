@@ -775,15 +775,11 @@ fn row_count(node: &Value) -> Result<i32, Refusal> {
     ))
 }
 
-/// A unit-step recursive counter includes its seed even when the condition starts false.
+/// Unit-step counters include the seed; a fixed key with MAX retains only the terminal value.
 fn counter_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
     let invalid = || outside("with", "expected a bounded unit-step counter".to_owned());
-    let cte = understood(node, "cte", &["alias", "columns", "this"])?;
+    let cte = understood(node, "cte", &["alias", "columns", "this", "key_items"])?;
     let alias = name(field(cte, "alias"))?;
-    let [key] = list(cte, "columns") else {
-        return Err(invalid());
-    };
-    let key = name(key)?;
     let union = understood(
         &field(cte, "this")["union"],
         "union",
@@ -796,12 +792,34 @@ fn counter_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, In
         &["expressions", "from", "where_clause"],
     )?;
     let from = understood(field(step, "from"), "from", &["expressions"])?;
-    let ([start], [next], [relation]) = (
+    let [relation] = list(from, "expressions") else {
+        return Err(invalid());
+    };
+    let (constant, key, start, next) = match (
+        list(cte, "columns"),
+        list(cte, "key_items"),
         list(seed, "expressions"),
         list(step, "expressions"),
-        list(from, "expressions"),
-    ) else {
-        return Err(invalid());
+    ) {
+        ([key], [], [start], [next]) => (None, name(key)?, start, next),
+        ([id, key], [group, reduction], [value, start], [same, next]) => {
+            let id = name(id)?;
+            let key = name(key)?;
+            let (function, [arg]) = scalar(&reduction["function"])? else {
+                return Err(invalid());
+            };
+            if id.eq_ignore_ascii_case(&key) || !matches!(function.as_str(), "max") {
+                return Err(invalid());
+            }
+            for (expr, expected) in [(group, &id), (same, &id), (arg, &key)] {
+                column(
+                    &expr["column"],
+                    &vec![(expected.clone(), DuckdbType::INTEGER)],
+                )?;
+            }
+            (Some((id, row_count(value)?)), key, start, next)
+        }
+        _ => return Err(invalid()),
     };
     let table = understood(&relation["table"], "table", &["name"])?;
     let add = understood(&next["add"], "add", &["left", "right"])?;
@@ -824,6 +842,18 @@ fn counter_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, In
     }
     for op in [add, lt] {
         column(&field(op, "left")["column"], &columns)?;
+    }
+    if let Some((id, value)) = constant {
+        let sql = format!("SELECT {value} AS `{id}`, CAST({last} AS {spelling}) AS `{key}`");
+        return Ok((
+            alias,
+            sql,
+            Input {
+                columns: vec![(id.clone(), DuckdbType::INTEGER), (key, ty)],
+                distinct: vec![id],
+                ..Input::default()
+            },
+        ));
     }
     let count = i64::from(last) - i64::from(first) + 1;
     let sql = format!("SELECT CAST(id + {first}L AS {spelling}) AS `{key}` FROM RANGE({count})");

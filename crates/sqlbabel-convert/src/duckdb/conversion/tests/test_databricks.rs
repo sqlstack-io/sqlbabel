@@ -430,6 +430,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `x2`, CAST('2' AS INT) AS `y`, CAST('3' AS INT) AS `x1`) SELECT COALESCE(`x2`, `x1`) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "a keyed maximum retains only the terminal value for the same key",
+            query: "WITH RECURSIVE seq(k,i) USING KEY (k, max(i)) AS (SELECT 9,2 UNION ALL SELECT k,i+1 FROM seq WHERE i < 7) SELECT i FROM seq",
+            expected_sql: "WITH `seq` AS (SELECT 9 AS `k`, CAST(7 AS INT) AS `i`) SELECT `i` AS `i` FROM `seq`",
+        },
+        ConvertTestCase {
             description: "recursion keeps the seed when the first test is false",
             query: "WITH RECURSIVE seq(i) AS (SELECT 7 UNION ALL SELECT i+1 FROM seq WHERE i < 2) SELECT i FROM seq",
             expected_sql: "WITH `seq` AS (SELECT CAST(id + 7L AS INT) AS `i` FROM RANGE(1)) SELECT `i` AS `i` FROM `seq`",
@@ -723,6 +728,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "round decimal ties to even without changing precision",
             query: "SELECT round_even(1.25, 1) AS n",
             expected_sql: "SELECT CAST(BROUND(CAST('1.25' AS DECIMAL(3,2)), 1) AS DECIMAL(3,1)) AS `n`",
+        },
+        ConvertTestCase {
+            description: "TRY keeps integer division and handles the overflowing quotient without a double conversion",
+            query: "SELECT TRY(1 // 0) AS n, to_json(CAST('-0.0' AS DOUBLE)) AS j",
+            expected_sql: "SELECT IF(CAST('0' AS INT) = 0 OR (CAST('1' AS INT) = -2147483648 AND CAST('0' AS INT) = -1), NULL, CAST(CAST('1' AS INT) DIV CAST('0' AS INT) AS INT)) AS `n`, CAST(CAST('-0.0' AS DOUBLE) AS STRING) AS `j`",
         },
         ConvertTestCase {
             description: "date subtraction counts signed days and chr preserves a zero byte",
@@ -1262,6 +1272,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "percentages count distinct rows after duplicate elimination",
             query: "WITH t AS (SELECT 1 AS x UNION ALL SELECT 2 AS x UNION ALL SELECT 2 AS x UNION ALL SELECT 2 AS x) SELECT DISTINCT x FROM t ORDER BY x LIMIT 50 PERCENT",
             expected_reason: "percent selection must follow deduplication",
+        },
+        RefuseTestCase {
+            description: "a keyed minimum cannot use the terminal maximum",
+            query: "WITH RECURSIVE seq(k,i) USING KEY (k, min(i)) AS (SELECT 9,2 UNION ALL SELECT k,i+1 FROM seq WHERE i < 7) SELECT i FROM seq",
+            expected_reason: "expected a bounded unit-step counter",
         },
         RefuseTestCase {
             description: "a recursive stride cannot be dropped",

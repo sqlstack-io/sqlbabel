@@ -37,6 +37,17 @@ pub(super) fn text_values(node: &Value, index: usize) -> Option<Vec<String>> {
     Some(values)
 }
 
+/// An integer mantissa times a positive power of ten, provably outside INT.
+fn exponent_overflow(text: &str) -> bool {
+    let Some((base, power)) = text.split_once(['e', 'E']) else {
+        return false;
+    };
+    let (Some(n), Ok(exponent)) = (integer_text(base), power.parse::<u32>()) else {
+        return false;
+    };
+    text.trim_ascii() == text && n != 0 && exponent > i32::MAX.ilog10()
+}
+
 pub(super) fn text_projection(
     cast: &Value,
     tolerant: bool,
@@ -79,9 +90,9 @@ pub(super) fn text_projection(
         let invalid_word = |s: &str| s.bytes().all(|b| b.is_ascii_alphabetic());
         let spelling = match target {
             DuckdbType::INTEGER
-                if values
-                    .iter()
-                    .all(|s| invalid_word(s) || integer_text(s).is_some()) =>
+                if values.iter().all(|s| {
+                    invalid_word(s) || integer_text(s).is_some() || exponent_overflow(s)
+                }) =>
             {
                 "INT".to_owned()
             }

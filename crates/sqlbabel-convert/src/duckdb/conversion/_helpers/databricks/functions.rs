@@ -328,6 +328,37 @@ fn eager_call(
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if let ("try", [arg]) = (name.as_str(), raw)
+        && let Some(op) = arg.get("operator")
+        && matches!(op["operator"]["var"]["this"].as_str(), Some("//"))
+    {
+        let fields = understood(op, "operator", &["this", "operator", "expression"])?;
+        let operand = |node: &Value| {
+            if node.get("column").is_none() && integer(node).is_none() {
+                return Err(refused_function(
+                    &name,
+                    "expected integer columns or literals".to_owned(),
+                ));
+            }
+            expression(node, columns, log)
+        };
+        let (x, ty) = operand(field(fields, "this"))?;
+        let (y, other) = operand(field(fields, "expression"))?;
+        if ty == other && matches!(ty, DuckdbType::INTEGER | DuckdbType::BIGINT) {
+            let _rule = log.rule(CONDITIONAL_RULE);
+            let (minimum, target) = if ty == DuckdbType::BIGINT {
+                (i64::MIN, "BIGINT")
+            } else {
+                (i64::from(i32::MIN), "INT")
+            };
+            return Ok((
+                format!(
+                    "IF({y} = 0 OR ({x} = {minimum} AND {y} = -1), NULL, CAST({x} DIV {y} AS {target}))"
+                ),
+                ty,
+            ));
+        }
+    }
     let args = raw
         .iter()
         .map(|arg| expression(arg, columns, log))
