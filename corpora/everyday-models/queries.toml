@@ -1299,8 +1299,8 @@ sql = '''with recursive numbers as (
     select n + 1 from numbers where n < 10
 )
 select n from numbers'''
-expect = "refused SBL0002 node:with at 0..126"
-expect_repository = "refused SBL0002 node:with at 0..126"
+expect = "refused SBL0003 node:with at 0..126"
+expect_repository = "refused SBL0003 node:with at 0..126"
 
 [[query]]
 category = "dbt_cte_chain"
@@ -2692,8 +2692,8 @@ sql = '''with recursive spine as (
     select dateadd(day, 1, date_day) from spine where date_day < '2024-12-31'
 )
 select date_day from spine'''
-expect = "refused SBL0002 node:with at 0..188"
-expect_repository = "refused SBL0002 node:with at 0..188"
+expect = "refused SBL0003 node:with at 0..188"
+expect_repository = "refused SBL0003 node:with at 0..188"
 
 [[query]]
 category = "dbt_date_spine"
@@ -3332,8 +3332,8 @@ category = "dbt_pivot"
 sql = '''select order_id, metric, value
 from (select order_id, total, discount from orders)
 unpivot (value for metric in (total, discount))'''
-expect = "refused SBL0002 node:unpivot at 44..128"
-expect_repository = "refused SBL0002 node:unpivot at 44..128"
+expect = "translated"
+expect_repository = "translated"
 
 [[query]]
 category = "dbt_pivot"
@@ -3344,16 +3344,16 @@ from (
     group by 1
 )
 unpivot (value for metric in (revenue, discounts))'''
-expect = "refused SBL0002 node:unpivot at 52..196"
-expect_repository = "refused SBL0002 node:unpivot at 52..196"
+expect = "translated"
+expect_repository = "translated"
 
 [[query]]
 category = "dbt_pivot"
 sql = '''select order_id, metric, value
 from (select order_id, total, discount from orders)
 unpivot include nulls (value for metric in (total, discount))'''
-expect = "refused SBL0002 node:unpivot at 44..142"
-expect_repository = "refused SBL0002 node:unpivot at 44..142"
+expect = "translated"
+expect_repository = "translated"
 snowflake = "compiles"
 
 [[query]]
@@ -3382,8 +3382,8 @@ category = "dbt_pivot"
 sql = '''select customer_id, channel, total_web, total_store
 from (select customer_id, channel, total from orders)
 pivot (sum(total) for channel in ('web' as total_web, 'store' as total_store))'''
-expect = "refused SBL0003 node:pivot at 65..182"
-expect_repository = "refused SBL0003 node:pivot at 65..182"
+expect = "refused SBL0004 statement at 20..27"
+expect_repository = "refused SBL0004 statement at 20..27"
 snowflake = "rejects 904"
 
 [[query]]
