@@ -16,6 +16,7 @@ use crate::results::models::{RecordedFailure, SessionDefaults};
 use crate::reverse::_helpers::effect_judge::{
     converted_parts, effect_key, replayable_effect, reverse_effect_judge,
 };
+use crate::reverse::constants::EMPTY_REDUCTION;
 use crate::reverse::models::ReverseJudged;
 use crate::verify::models::{EffectConversion, Verdict};
 use crate::verify::types::CaseConverter;
@@ -39,8 +40,14 @@ pub trait ReverseTarget: EvidenceProfile {
     }
 
     /// Classify a DuckDB error only understood alongside this target's recorded failure.
-    fn source_failure(&self, _error: &str, _recorded: &RecordedFailure) -> Option<ErrorKind> {
-        None
+    fn source_failure(&self, error: &str, recorded: &RecordedFailure) -> Option<ErrorKind> {
+        (error == EMPTY_REDUCTION && self.missing_first_element(recorded))
+            .then_some(ErrorKind::InvalidArgument)
+    }
+
+    /// Whether the target tried to seed a reduction from position zero of an empty array.
+    fn missing_first_element(&self, _recorded: &RecordedFailure) -> bool {
+        false
     }
 
     /// The exact SQL recorded. A query-only target cannot run a setup script.

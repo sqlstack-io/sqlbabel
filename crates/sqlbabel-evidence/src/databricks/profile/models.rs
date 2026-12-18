@@ -11,7 +11,7 @@ use crate::databricks::profile::_helpers::effect_scope::{atomic_block, effect_sc
 use crate::databricks::profile::_helpers::failures::databricks_kind;
 use crate::databricks::profile::_helpers::probes::{databricks_probe, moves_schema};
 use crate::databricks::profile::_helpers::source_sql::values_source_sql;
-use crate::databricks::profile::constants::{EMPTY_REDUCTION, EMPTY_SEED, NOT_NULL_MARKER};
+use crate::databricks::profile::constants::{EMPTY_SEED, NOT_NULL_MARKER};
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
 use crate::results::models::{RecordedFailure, ResultMetadata};
@@ -36,9 +36,11 @@ impl ReverseTarget for DatabricksEvidence {
         decode_nested(result)
     }
 
-    fn source_failure(&self, error: &str, recorded: &RecordedFailure) -> Option<ErrorKind> {
-        (error == EMPTY_REDUCTION && recorded.message.as_deref()?.starts_with(EMPTY_SEED))
-            .then_some(ErrorKind::InvalidArgument)
+    fn missing_first_element(&self, recorded: &RecordedFailure) -> bool {
+        recorded
+            .message
+            .as_deref()
+            .is_some_and(|message| message.starts_with(EMPTY_SEED))
     }
 }
 

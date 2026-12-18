@@ -1,3 +1,6 @@
+/// DuckDB needs a first element to seed an unseeded reduction.
+pub(crate) const EMPTY_REDUCTION: &str =
+    "Parameter Not Allowed Error: Cannot perform list_reduce on an empty input list";
 /// Why a case the reverse arm cannot replay is refused.
 pub(crate) const UNREPLAYED_CASE: &str = "statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role";
 /// The construct a refusal naming no construct is keyed by.

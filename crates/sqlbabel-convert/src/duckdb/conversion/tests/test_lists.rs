@@ -94,6 +94,16 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             expected_sql: null_column.leak(),
         },
         ConvertTestCase {
+            description: "unseeded reduction uses the first element and retains nulls in the tail",
+            query: "SELECT list_reduce(l, lambda a, b: a + b) AS r FROM input",
+            expected_sql: "SELECT CAST(sqlbabel_reduce_add(ARRAY(SELECT CAST(e1 AS FLOAT64) FROM UNNEST(l) AS e1 WITH OFFSET AS o WHERE o > 0 ORDER BY o), CAST(l[OFFSET(0)] AS FLOAT64), TRUE) AS INT64) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "seeded reduction includes the first double and starts from the seed",
+            query: "SELECT reduce(d, lambda total, n: total + n, 100) AS r FROM input",
+            expected_sql: "SELECT sqlbabel_reduce_add(ARRAY(SELECT CAST(e1 AS FLOAT64) FROM UNNEST(d) AS e1 WITH OFFSET AS o ORDER BY o), CAST(100 AS FLOAT64), FALSE) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "list statistics skip nulls and retain offset order even when the element alias is taken",
             query: "SELECT list_stddev_samp(d) AS r, list_aggregate(l, 'sem') AS s FROM input",
             expected_sql: "SELECT sqlbabel_list_statistic(ARRAY(SELECT CAST(e1 AS FLOAT64) FROM UNNEST(d) AS e1 WITH OFFSET AS o WHERE e1 IS NOT NULL ORDER BY o), 'stddev_samp') AS r, sqlbabel_list_statistic(ARRAY(SELECT CAST(e1 AS FLOAT64) FROM UNNEST(l) AS e1 WITH OFFSET AS o WHERE e1 IS NOT NULL ORDER BY o), 'sem') AS s FROM input",
@@ -436,9 +446,9 @@ fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
             expected_reason: "may match empty text",
         },
         RefuseTestCase {
-            description: "list_reduce refuses, as BigQuery has no fold",
-            query: "SELECT list_reduce(l, lambda a, b: a + b) AS r FROM input",
-            expected_reason: "no fold",
+            description: "list_reduce refuses a body that ignores its second parameter",
+            query: "SELECT list_reduce(l, lambda a, b: a + a) AS r FROM input",
+            expected_reason: "addition of the two lambda parameters",
         },
         RefuseTestCase {
             description: "a series whose step is known only when the query runs refuses, as DuckDB returns an empty list for a step of 0",

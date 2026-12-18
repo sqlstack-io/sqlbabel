@@ -13,7 +13,7 @@ use crate::duckdb::conversion::_helpers::support::scope::{Scope, Site};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, refused, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::{LAMBDA_RULE, LIST_REDUCE_REASON};
+use crate::duckdb::conversion::constants::{JAVASCRIPT_RULE, LAMBDA_RULE, LIST_REDUCE_REASON};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// What a lambda does with each element.
@@ -23,6 +23,8 @@ enum Apply {
     Transform,
     /// Keeps the elements for which the lambda is true.
     Filter,
+    /// Adds the elements from left to right.
+    Reduce,
 }
 
 /// A call of `name` with a lambda among `args`, the unconverted argument nodes; `None` where no argument is a lambda.
@@ -39,9 +41,7 @@ pub(crate) fn lambda_call(
             Apply::Transform
         }
         "list_filter" | "array_filter" | "filter" => Apply::Filter,
-        "list_reduce" | "array_reduce" | "reduce" => {
-            return Some(Err(refused_function(name, LIST_REDUCE_REASON.to_owned())));
-        }
+        "list_reduce" | "array_reduce" | "reduce" => Apply::Reduce,
         _ => {
             return Some(Err(refused_function(
                 name,
@@ -49,11 +49,15 @@ pub(crate) fn lambda_call(
             )));
         }
     };
-    let [list, function] = args else {
-        return Some(Err(refused_function(
-            name,
-            format!("no rule converts {name} with {} arguments", args.len()),
-        )));
+    let arguments = match args {
+        [list, function] => (list, function, None),
+        [list, function, seed] if apply == Apply::Reduce => (list, function, Some(seed)),
+        _ => {
+            return Some(Err(refused_function(
+                name,
+                format!("no rule converts {name} with {} arguments", args.len()),
+            )));
+        }
     };
     if lambda != 1 {
         return Some(Err(refused_function(
@@ -61,16 +65,17 @@ pub(crate) fn lambda_call(
             format!("{name} takes its lambda second"),
         )));
     }
-    Some(applied(name, (list, function), apply, site))
+    Some(applied(name, arguments, apply, site))
 }
 
 /// `name(list, lambda)`: the lambda applied to each element, or used to keep elements, in the list's order.
 fn applied(
     name: &str,
-    (items, function): (&Value, &Value),
+    (items, function, seed): (&Value, &Value, Option<&Value>),
     apply: Apply,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    let column = items.get("column").is_some();
     let items = expression(items, site)?;
     let Some(("lambda", lambda)) = node_kind(function) else {
         return Err(refused_function(name, format!("{name} takes a lambda")));
@@ -96,8 +101,74 @@ fn applied(
     let (body, filter) = match apply {
         Apply::Transform => (Some(field(lambda, "body")), None),
         Apply::Filter => (None, Some(field(lambda, "body"))),
+        Apply::Reduce if column => {
+            return reduce(name, (&items, seed), (&names, field(lambda, "body")), site);
+        }
+        Apply::Reduce => return Err(refused_function(name, LIST_REDUCE_REASON.to_owned())),
     };
     mapped(name, (&items, &names), (body, filter), site)
+}
+
+fn reduce(
+    name: &str,
+    (items, seed): (&Emitted, Option<&Value>),
+    (params, body): (&[String], &Value),
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let invalid = || refused_function(name, LIST_REDUCE_REASON.to_owned());
+    let [a, b] = params else {
+        return Err(invalid());
+    };
+    let Some(("add", add)) = node_kind(body) else {
+        return Err(invalid());
+    };
+    let pair = understood(add, "add", &["left", "right"])?;
+    let variable = |key| {
+        let Some(("column", col)) = node_kind(field(pair, key)) else {
+            return Err(invalid());
+        };
+        identifier(field(understood(col, "column", &["name"])?, "name"))
+    };
+    let element = list_element(name, items)?;
+    if a.eq_ignore_ascii_case(b)
+        || !variable("left")?.eq_ignore_ascii_case(a)
+        || !variable("right")?.eq_ignore_ascii_case(b)
+        || !matches!(items.data_type, DuckdbType::List(_))
+        || !matches!(element, DuckdbType::INTEGER | DuckdbType::Double)
+    {
+        return Err(invalid());
+    }
+    let _rule = site.log.rule(LAMBDA_RULE);
+    let _js = site.log.rule(JAVASCRIPT_RULE);
+    let rows = Rows::at(site);
+    let pos = &rows.position;
+    let (seed, skip) = match seed {
+        None => (
+            format!("{}[OFFSET(0)]", items.operand()),
+            format!(" WHERE {pos} > 0"),
+        ),
+        Some(value) => {
+            let seed = expression(value, site)?;
+            if seed.data_type != DuckdbType::INTEGER
+                || !matches!(seed.constant, Some(Constant::Int(_)))
+            {
+                return Err(invalid());
+            }
+            (seed.sql, String::new())
+        }
+    };
+    let array = format!(
+        "ARRAY(SELECT CAST({} AS FLOAT64) {}{skip} ORDER BY {pos})",
+        rows.element,
+        rows.from(items)
+    );
+    let sql = match element {
+        DuckdbType::INTEGER => {
+            format!("CAST(sqlbabel_reduce_add({array}, CAST({seed} AS FLOAT64), TRUE) AS INT64)")
+        }
+        _ => format!("sqlbabel_reduce_add({array}, CAST({seed} AS FLOAT64), FALSE)"),
+    };
+    Ok(unless_null(&[items], computed(sql, element, true), site))
 }
 
 /// A list comprehension `[body FOR x[, i] IN list IF condition]`.

@@ -75,8 +75,8 @@ pub const ENTROPY: &str = "entropy";
 pub const ENTROPY_KEY_LIMIT: u32 = 32;
 /// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.
 pub const LAMBDA_RULE: &str = "duckdb.lambda";
-/// Why `list_reduce` refuses.
-pub const LIST_REDUCE_REASON: &str = "BigQuery has no fold over an array, so no rule applies a lambda to each element and the result so far";
+/// The subset for which an ordered reduction preserves each intermediate result.
+pub const LIST_REDUCE_REASON: &str = "list_reduce requires addition of the two lambda parameters over an INTEGER or DOUBLE list column with an optional INTEGER literal seed";
 /// Why `list_distinct` and `list_intersect` refuse: DuckDB's docs leave their order to its hash.
 pub const LIST_HASH_ORDER_REASON: &str = "DuckDB's documentation leaves the order of the elements open (\"Does not preserve the original order\"), so no rule writes the order DuckDB returns; within list_sort, length, list_unique or a containment test it converts";
 /// DuckDB's error where `list_select` or `list_where` reads a NULL in its second list, which the converted SQL raises too.
@@ -764,6 +764,7 @@ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
     ("sqlbabel_nextafter", NEXTAFTER_HELPER),
     ("sqlbabel_statistic", STATISTIC_HELPER),
     ("sqlbabel_list_statistic", LIST_STATISTIC_HELPER),
+    ("sqlbabel_reduce_add", REDUCE_ADD_HELPER),
     ("sqlbabel_entropy", ENTROPY_HELPER),
     ("sqlbabel_mode", MODE_HELPER),
     (GAMMA_NAME, GAMMA_HELPER),
@@ -785,6 +786,16 @@ for (const x of xs) {
 }
 if (winner === null) throw new Error('mode_ties: several values tie for most frequent');
 return winner;
+""""#;
+/// Two INTEGERs add exactly as doubles. Check the narrower range before the next step.
+const REDUCE_ADD_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_reduce_add(xs ARRAY<FLOAT64>, seed FLOAT64, integral BOOL) RETURNS FLOAT64 LANGUAGE js AS r"""
+let total = seed;
+for (const x of xs) {
+  if (total === null || x === null) return null;
+  total += x;
+  if (integral && (total < -2147483648 || total > 2147483647)) throw new Error('Out of Range Error: Overflow in addition of INT32');
+}
+return total;
 """"#;
 /// Update in list order, keeping variance and higher moments separate because they round differently.
 const LIST_STATISTIC_HELPER: &str = concat!(
