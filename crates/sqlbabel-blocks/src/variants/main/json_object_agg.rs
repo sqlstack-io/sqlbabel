@@ -7,10 +7,15 @@ use crate::semi_structured::constants::{JSON_OBJECT_AGG, KEY_EXISTS_MESSAGE};
 use crate::variants::_helpers::objects::{bound, fidelity_error, json_error, sorted_object};
 
 /// The rows' keys and values as one object; repeated keys and JSON null values raise.
-pub fn json_object_agg((key, value): (&str, &str), over: &str, log: &ProvenanceLog) -> String {
+pub fn json_object_agg(
+    (key, value): (&str, &str),
+    (distinct, over): (bool, &str),
+    log: &ProvenanceLog,
+) -> String {
     log.building_block(JSON_OBJECT_AGG);
+    let qualifier = if distinct { "DISTINCT " } else { "" };
     let entries = format!(
-        "coalesce(list(struct_pack(key := CAST({key} AS VARCHAR), value := CAST({value} AS JSON))) \
+        "coalesce(list({qualifier}struct_pack(key := CAST({key} AS VARCHAR), value := CAST({value} AS JSON))) \
          FILTER (WHERE {key} IS NOT NULL AND {value} IS NOT NULL){over}, [])"
     );
     bound(

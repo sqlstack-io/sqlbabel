@@ -742,6 +742,7 @@ id = "rule.variant_cast"
 
 [[rule.form]]
 construct = "node:cast"
+also = ["fn:TO_DOUBLE"]
 arguments = [
   { families = ["variant"] },
 ]

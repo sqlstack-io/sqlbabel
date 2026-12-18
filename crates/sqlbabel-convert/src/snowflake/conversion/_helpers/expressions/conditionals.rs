@@ -2,12 +2,14 @@
 
 use serde_json::{Value, json};
 use sqlbabel_blocks::blocks::main::cast::cast;
+use sqlbabel_blocks::floats::constants::EXACT_DOUBLE_INTEGER;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::schemas::models::LeafKind;
 use sqlbabel_semantics::snowflake::types::main::utc_kept::utc_kept;
+use sqlbabel_semantics::snowflake::typing::constants::{MAX_PRECISION, NUMBER_38_0};
 use sqlbabel_semantics::snowflake::typing::main::text_reading::text_reading;
 use sqlbabel_semantics::snowflake::typing::main::unify::unify;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
@@ -384,6 +386,26 @@ pub(crate) fn case_expression(
         None => None,
     };
     branches.extend(otherwise.iter().cloned());
+    if operand_node.is_none()
+        && branches.iter().any(|b| b.data_type == NUMBER_38_0)
+        && branches
+            .iter()
+            .all(|b| b.data_type == NUMBER_38_0 || matches!(b.literal, Some(Literal::Text(_))))
+    {
+        for branch in &mut branches {
+            if let Some(Literal::Text(text)) = &branch.literal {
+                let digits = text.strip_prefix('-').unwrap_or(text);
+                if !digits.is_empty()
+                    && digits.len() <= usize::from(MAX_PRECISION)
+                    && digits.bytes().all(|c| c.is_ascii_digit())
+                {
+                    let sql = cast(&branch.sql, NUMBER_38_0, site.context.log)
+                        .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+                    *branch = Emitted::new(sql, NUMBER_38_0);
+                }
+            }
+        }
+    }
     if sentinel.is_some()
         && branches.iter().any(|branch| {
             !matches!(
@@ -651,16 +673,10 @@ pub(crate) fn decode(
     for pair in rest.chunks(2) {
         match pair {
             [search, result] => {
-                let search = convert_expression(search, site)?;
-                if mixes_float_and_number(subject.data_type, search.data_type) {
-                    return Err(outside_conditions(
-                        construct.clone(),
-                        "DECODE comparing FLOAT with NUMBER, which no recording proves near a \
-                         double's precision"
-                            .to_owned(),
-                    ));
-                }
-                let (left, right) = comparable(subject.clone(), search, construct, site.context)?;
+                let mut search = convert_expression(search, site)?;
+                let mut operand = subject.clone();
+                guard_decode_integer(&mut operand, &mut search, construct)?;
+                let (left, right) = comparable(operand, search, construct, site.context)?;
                 tests.push(format!("{} IS NOT DISTINCT FROM {}", left.sql, right.sql));
                 branches.push(convert_expression(result, site)?);
             }
@@ -773,11 +789,32 @@ pub(crate) fn null_if_zero(
     }
 }
 
-/// Whether one of two types is FLOAT and the other NUMBER.
-fn mixes_float_and_number(left: SnowflakeType, right: SnowflakeType) -> bool {
-    matches!(
-        (left, right),
-        (SnowflakeType::Float, SnowflakeType::Number { .. })
-            | (SnowflakeType::Number { .. }, SnowflakeType::Float)
-    )
+/// Check before widening, since adjacent integers can round to the same double.
+fn guard_decode_integer(
+    left: &mut Emitted,
+    right: &mut Emitted,
+    construct: &Construct,
+) -> Result<(), Refusal> {
+    let number = match (left.data_type, right.data_type) {
+        (SnowflakeType::Float, SnowflakeType::Number { .. }) => right,
+        (SnowflakeType::Number { .. }, SnowflakeType::Float) => left,
+        _ => return Ok(()),
+    };
+    let SnowflakeType::Number {
+        precision,
+        scale: 0,
+    } = number.data_type
+    else {
+        return Err(outside_conditions(
+            construct.clone(),
+            "DECODE comparing FLOAT with fractional NUMBER".to_owned(),
+        ));
+    };
+    if usize::from(precision) >= EXACT_DOUBLE_INTEGER.len() {
+        number.sql = format!(
+            "list_transform([{}], lambda n: CASE WHEN abs(n) > {EXACT_DOUBLE_INTEGER} THEN error('DECODE integer outside exact FLOAT range') ELSE n END)[1]",
+            number.sql
+        );
+    }
+    Ok(())
 }

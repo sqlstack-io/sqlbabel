@@ -3128,8 +3128,8 @@ sql = '''select
     conditional_true_event(datediff('minute', lag(ordered_at) over (partition by customer_id order by ordered_at), ordered_at) > 30) over (partition by customer_id order by ordered_at) as session_number
 from orders
 '''
-expect = "refused SBL0002 fn:CONDITIONAL_TRUE_EVENT at 69..249"
-expect_repository = "refused SBL0002 fn:CONDITIONAL_TRUE_EVENT at 69..249"
+expect = "refused SBL0003 node:window_function at 111..178"
+expect_repository = "refused SBL0003 node:window_function at 111..178"
 snowflake = "compiles"
 
 [[query]]

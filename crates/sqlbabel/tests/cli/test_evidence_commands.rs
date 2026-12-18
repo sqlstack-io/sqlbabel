@@ -204,8 +204,16 @@ fn given_recorded_cases_when_verify_writes_translation_statements_then_each_outc
         },
         TranslationStatementTestCase {
             description: "refused for one construct",
-            id: "count_if_window_frames",
+            id: "order_observed_flatten_index",
             expected_outcome: "refused",
+            expected_codes: &["SBL0003"],
+            expected_refused: &["fn:ARRAY_AGG"],
+            expected_use: "fn:FLATTEN",
+        },
+        TranslationStatementTestCase {
+            description: "a rejected window frame retains the refusing construct",
+            id: "count_if_window_frames",
+            expected_outcome: "matching_rejection",
             expected_codes: &["SBL0003"],
             expected_refused: &["fn:COUNT_IF"],
             expected_use: "node:window_function",
@@ -271,7 +279,7 @@ fn given_recorded_cases_when_verify_writes_translation_statements_then_each_outc
                 .is_some_and(|reference| reference.starts_with("aggregate/"))
         })
         .count();
-    assert_eq!(aggregates, 56);
+    assert_eq!(aggregates, 66);
 }
 
 #[test]

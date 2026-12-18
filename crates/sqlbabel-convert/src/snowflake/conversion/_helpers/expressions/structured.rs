@@ -1,12 +1,14 @@
-//! Structured casts whose consumer returns a scalar, never an untyped VARIANT.
+//! Direct reads and explicit VARIANT casts of structured values.
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::{ARRAY_KIND, JSON_FIDELITY};
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
+use sqlbabel_blocks::variants::main::json_array_construct::json_array_construct;
+use sqlbabel_blocks::variants::main::json_object_construct::json_object_construct;
 use sqlbabel_diagnostics::failures::constants::{
-    NULL_ELEMENT, NUMBER_NOT_RECOGNIZED, STRUCTURED_MISMATCH,
+    NULL_ELEMENT, NUMBER_NOT_RECOGNIZED, STRUCTURED_MISMATCH, UNTYPED_ARGUMENT,
 };
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -20,12 +22,86 @@ use crate::snowflake::conversion::_helpers::expressions::casts::{
 };
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
-use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    LITERAL_STRING, integer_literal, node_construct, unexpected_fields,
+    LITERAL_STRING, function_construct, integer_literal, node_construct, unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{ARRAY_CONSTRUCT_NAME, STRUCTURED_READ};
+
+/// Consume a typed constructor before projecting it would lose its element types.
+pub(crate) fn constructor(
+    node: &Value,
+    count: bool,
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let array = "ARRAY_CONSTRUCT_STRUCTURED";
+    let object = "OBJECT_CONSTRUCT_KEEP_NULL_STRUCTURED";
+    let (name, args) = if let Some(args) = builtin(node, array, site) {
+        (array, args)
+    } else if !count {
+        (object, builtin(node, object, site)?)
+    } else {
+        return None;
+    };
+    let log = site.context.log;
+    let _rule = log.rule(STRUCTURED_READ);
+    let construct = function_construct(name);
+    let refuse = |why| super::objects::refused(&construct, why);
+    Some((|| {
+        if args.is_empty() || (name == object && !args.len().is_multiple_of(2)) {
+            return Err(refuse("expected elements or complete key-value pairs"));
+        }
+        let mut keys: Vec<String> = Vec::new();
+        let mut values: Vec<Emitted> = Vec::new();
+        for (index, arg) in args.iter().enumerate() {
+            let value = convert_expression(arg, site)?;
+            if name == object && index.is_multiple_of(2) {
+                if !matches!(value.literal, Some(Literal::Text(_))) || keys.contains(&value.sql) {
+                    return Err(refuse("expected distinct literal field names"));
+                }
+                keys.push(value.sql);
+            } else {
+                values.push(value);
+            }
+        }
+        let nulls = values
+            .iter()
+            .filter(|v| v.data_type == SnowflakeType::Null)
+            .count();
+        if nulls == values.len() || (name == object && nulls > 0) {
+            let error = raised(&tagged_message(
+                UNTYPED_ARGUMENT,
+                "Cannot infer a type from NULL",
+            ));
+            return Ok(if count {
+                size(&error)
+            } else {
+                super::objects::semi_structured(format!("CAST({error} AS JSON)"))
+            });
+        }
+        if !values.iter().all(|v| {
+            matches!(v.data_type, SnowflakeType::Number { .. })
+                || (name == object && v.data_type == SnowflakeType::Varchar)
+        }) {
+            return Err(refuse(
+                "expected numeric elements or numeric and text fields",
+            ));
+        }
+        let (values, _) = super::held::leaves(values, &construct, site.context)?;
+        let sql = if name == array {
+            json_array_construct(&values, count, log)
+        } else {
+            let pairs = keys.into_iter().zip(values).collect::<Vec<_>>();
+            json_object_construct(&pairs, (true, true), log)
+        };
+        Ok(if count {
+            size(&format!("json_array_length({sql})"))
+        } else {
+            Emitted::new(sql, SnowflakeType::SemiStructured)
+        })
+    })())
+}
 
 /// The operation that consumes the cast before its element type can be lost.
 pub(crate) enum Read<'a> {
@@ -97,7 +173,7 @@ pub(crate) fn read(
     }))
 }
 
-pub(super) fn plain_cast(node: &Value) -> Option<(&Value, &Value)> {
+pub(crate) fn plain_cast(node: &Value) -> Option<(&Value, &Value)> {
     let cast = node.get("cast")?.as_object()?;
     if !unexpected_fields(cast, &["this", "to"]).is_empty() {
         return None;

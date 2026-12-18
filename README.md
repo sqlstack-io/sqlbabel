@@ -71,6 +71,12 @@ result = sqlbabel.convert(
 
 [Python API](https://sqlbabel.io/docs/python/)
 
+## Run Snowflake H3 queries
+
+For grid and spatial operations, install the signed `h3` extension once in DuckDB 2.0.0 as the user who runs SQLBabel. Run `INSTALL h3 FROM community;` in DuckDB before going offline. SQLBabel disables automatic installation and issues `LOAD h3` when a query needs it. Cell validation and parent and child index reads need no extension.
+
+Use `ARRAY_SIZE` or `ARRAY_CONTAINS` for sets of cells. DuckDB can return the cells in a different order, so SQLBabel guards reads that depend on that order.
+
 ## Running the suites
 
 SQLBabel's parsers and conversion rules are checked against evidence recorded on the real engines. Rerunning it needs no account:
@@ -78,6 +84,7 @@ SQLBabel's parsers and conversion rules are checked against evidence recorded on
 ```bash
 git clone https://github.com/sqlstack-io/sqlbabel && cd sqlbabel
 uv sync
+uv run python -c "import duckdb; duckdb.sql('SET autoinstall_known_extensions=false; INSTALL h3 FROM community; LOAD h3')"
 make check-syntax DIALECT=snowflake    # rerun the parser against recorded syntax evidence
 make check-convert DIALECT=snowflake   # replay recorded translations on DuckDB
 ```

@@ -1,4 +1,4 @@
-//! Read H3 indexes directly. No grid traversal or child ordering is implied.
+//! Read H3 indexes directly. Only spatial and grid operations need the extension.
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
@@ -42,7 +42,7 @@ fn decoded(input: &str, result: &str) -> String {
     )
 }
 
-fn index(value: &Emitted, text: bool) -> String {
+pub(super) fn index(value: &Emitted, text: bool) -> String {
     let sql = &value.sql;
     if text {
         let guard = raised("Expected a canonical H3 cell spelling");
@@ -99,7 +99,7 @@ fn member(node: &Value, text: bool, target: u64) -> Option<String> {
     Some(format!("{check} AND {} = c", ancestor(&id, LEVEL)))
 }
 
-fn number(precision: u8) -> SnowflakeType {
+pub(super) fn number(precision: u8) -> SnowflakeType {
     SnowflakeType::Number {
         precision,
         scale: 0,
@@ -154,6 +154,9 @@ fn resolution_error() -> String {
 }
 
 pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    if let Some(result) = super::h3_native::read(name, args, site)? {
+        return Ok(Some(result));
+    }
     let (name, cell, child) = match (name, args) {
         (
             "H3_IS_VALID_CELL" | "H3_IS_PENTAGON" | "H3_GET_RESOLUTION" | "H3_INT_TO_STRING"
