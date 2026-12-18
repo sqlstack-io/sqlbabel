@@ -15,6 +15,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_result;
 use crate::duckdb::conversion::_helpers::databricks::json::json_rows;
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
@@ -193,6 +194,7 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
     let (projected, columns) = if let [item] = items
         && let Some(alias) = item.get("alias")
         && let Some((value, ty)) = signed_result(&alias["this"], &input, log)?
+            .or(interval_result(&alias["this"], &input, log)?)
             .or(direct_aggregate(&alias["this"], &input, log)?)
             .or(bounded_collection(
                 &alias["this"],

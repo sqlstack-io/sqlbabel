@@ -11,7 +11,9 @@ use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::json::group_structure;
 use crate::duckdb::conversion::_helpers::databricks::reductions::{bivariate, moments, statistic};
 use crate::duckdb::conversion::_helpers::expressions::casts::{decimal_text_value, target_type};
-use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, list, outside, outside_function, understood,
+};
 use crate::duckdb::conversion::constants::AGGREGATE_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
@@ -332,6 +334,7 @@ pub(super) fn reduction(
             | "COVAR_POP"
             | "COVAR_SAMP"
             | "REGR_SXY"
+            | "REGR_INTERCEPT"
             | "REGR_SLOPE"
             | "REGR_R2"
             | "WEIGHTED_AVG"
@@ -357,6 +360,7 @@ pub(super) fn reduction(
             | "PRODUCT"
             | "MAD"
             | "MEDIAN"
+            | "MODE"
             | "JSON_GROUP_ARRAY"
             | "JSON_GROUP_OBJECT"
             | "JSON_GROUP_STRUCTURE"
@@ -439,6 +443,24 @@ pub(super) fn reduction(
     }
     let value = format!("`{item}`");
     let result = match name {
+        "MODE" if matches!(ty, Signed { .. }) && exact_integer_sum(input, &item) => {
+            let mut present = numbers(input, &item)?.iter().flatten();
+            if let Some(first) = present.next()
+                && present.any(|n| n != first)
+            {
+                return Err(outside_function(
+                    name,
+                    "expected at most one distinct non-null mode candidate".to_owned(),
+                ));
+            }
+            (format!("MODE({value}, TRUE)"), ty)
+        }
+        "MODE" => {
+            return Err(outside_function(
+                name,
+                "expected exact integer mode candidates".to_owned(),
+            ));
+        }
         "GROUPING_ID" | "GROUPING" => (
             format!("CAST(GROUPING({value}) AS BIGINT)"),
             DuckdbType::BIGINT,
@@ -570,6 +592,19 @@ fn paired(
         || !finite(input, &x)
     {
         return Err(unsupported());
+    }
+    if matches!(name, "REGR_INTERCEPT") {
+        if numbers(input, y)?
+            .iter()
+            .zip(numbers(input, &x)?)
+            .any(|(a, b)| a.is_some() && b.is_some())
+        {
+            return Err(outside_function(
+                name,
+                "cannot guarantee intercept rounding for complete pairs".to_owned(),
+            ));
+        }
+        return Ok((format!("REGR_INTERCEPT(`{y}`, `{x}`)"), DuckdbType::Double));
     }
     if !matches!(name, "REGR_AVGX" | "REGR_AVGY" | "REGR_SXX" | "REGR_SYY") {
         if numbers(input, y)?

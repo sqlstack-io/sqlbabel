@@ -331,7 +331,7 @@ pub(super) fn math_call(
     let (key, values) = lookup(left)?;
     let other = right.map(lookup).transpose()?;
     let double = |x: f64| typed_text(&format!("{x:?}"), Double).ok_or_else(invalid);
-    let (ty, spelling) = if other.is_some() {
+    let (ty, spelling) = if !matches!(name, "signbit") {
         (Double, "DOUBLE")
     } else {
         (Boolean, "BOOLEAN")
@@ -348,8 +348,10 @@ pub(super) fn math_call(
             } else {
                 power(x, y).ok_or_else(invalid)?
             })?
-        } else {
+        } else if matches!(name, "signbit") {
             x.is_sign_negative().to_string()
+        } else {
+            double(gamma_limit(name, x).ok_or_else(invalid)?)?
         };
         sql.push_str(&format!(" WHEN {condition} THEN {result}"));
     }
@@ -362,4 +364,20 @@ pub(super) fn math_call(
         },
         ty,
     ))
+}
+
+/// Only exact identities, poles and limits avoid a platform-specific approximation.
+fn gamma_limit(name: &str, x: f64) -> Option<f64> {
+    let log = matches!(name, "lgamma");
+    if x.is_nan() || x == f64::INFINITY {
+        Some(x)
+    } else if x == ZERO {
+        Some(if log { f64::INFINITY } else { x.recip() })
+    } else if x == f64::NEG_INFINITY || (x < ZERO && x.fract() == ZERO) {
+        Some(if log { f64::INFINITY } else { f64::NAN })
+    } else if matches!(x, 1.0 | 2.0) {
+        Some(if log { ZERO } else { 1.0 })
+    } else {
+        None
+    }
 }

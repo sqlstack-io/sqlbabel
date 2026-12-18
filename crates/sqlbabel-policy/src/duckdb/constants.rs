@@ -1,7 +1,9 @@
 //! The DuckDB → BigQuery policy text and each of its known differences described in plain English.
 
 use crate::known_differences::models::KnownDifference;
-use crate::policy::constants::{APPROXIMATE_RESULT, SIGNED_INTEGER_RESULT, UNORDERED_PICK};
+use crate::policy::constants::{
+    APPROXIMATE_RESULT, INTERVAL_RESULT, SIGNED_INTEGER_RESULT, UNORDERED_PICK,
+};
 use crate::policy::models::DivergenceFailure;
 
 /// The DuckDB → BigQuery policy, compiled in.
@@ -40,6 +42,17 @@ pub const DATABRICKS_DIFFERENCES: &[KnownDifference] = &[
         ),
         fine_when: "You read the numeric value without relying on the column type.",
         wrong_when: "You require the original integer type: the type changes with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: INTERVAL_RESULT,
+        title: "Intervals return in a narrower type",
+        differs: "Databricks returns a year-month or day-time interval instead of DuckDB's combined INTERVAL.",
+        details: Some(
+            "Literals require one integer and unit. Conversion refuses mixed fields and any carry from hours into days. Constructors can still raise on overflow.",
+        ),
+        fine_when: "You read the interval fields without relying on the column type.",
+        wrong_when: "You need one column that can hold both months and days.",
         failure: DivergenceFailure::Value,
     },
     KnownDifference {

@@ -12,7 +12,7 @@ use crate::duckdb::conversion::_helpers::databricks::json_pairs::pair;
 use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
-use crate::duckdb::conversion::_helpers::expressions::casts::decimal_text_value;
+use crate::duckdb::conversion::_helpers::expressions::casts::{decimal_text_value, integer_text};
 use crate::duckdb::conversion::_helpers::expressions::json::{Spelling, spelling};
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{
     Node, document, located, quoted, written,
@@ -305,7 +305,12 @@ fn simple_path(arg: &Value) -> Option<String> {
     Some(path.to_owned())
 }
 
-pub(super) fn numeric_path(op: &Value, input: &DatabricksInput, target: DuckdbType) -> bool {
+pub(super) fn numeric_path(
+    op: &Value,
+    input: &DatabricksInput,
+    target: DuckdbType,
+    tolerant: bool,
+) -> bool {
     let Ok((key, DuckdbType::Json)) = column(&op["this"]["column"], &input.columns) else {
         return false;
     };
@@ -328,8 +333,14 @@ pub(super) fn numeric_path(op: &Value, input: &DatabricksInput, target: DuckdbTy
             };
             match target {
                 DuckdbType::Double => number.parse::<f64>().is_ok_and(f64::is_finite),
-                DuckdbType::Decimal { precision, scale } => decimal_text_value(&number, scale)
-                    .is_some_and(|n| n.unsigned_abs() < 10_u128.pow(u32::from(precision))),
+                DuckdbType::Decimal { precision, scale } => {
+                    tolerant
+                        && (number.contains("e-")
+                            && number.parse::<f64>().is_ok_and(f64::is_finite)
+                            || integer_text(&number).is_some())
+                        || decimal_text_value(&number, scale)
+                            .is_some_and(|n| n.unsigned_abs() < 10_u128.pow(u32::from(precision)))
+                }
                 _ => false,
             }
         })
