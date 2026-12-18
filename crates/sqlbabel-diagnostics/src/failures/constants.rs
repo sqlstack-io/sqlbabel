@@ -359,6 +359,16 @@ pub const ORDERED_DISTINCT_SUM: SnowflakeCode = SnowflakeCode {
     errno: 2336,
     sqlstate: "42601",
 };
+/// A function received more arguments than it accepts.
+pub const TOO_MANY_ARGUMENTS: SnowflakeCode = SnowflakeCode {
+    errno: 939,
+    sqlstate: "22023",
+};
+/// A calendar unit cannot be applied to a clock without a date.
+pub const INVALID_TIME_COMPONENT: SnowflakeCode = SnowflakeCode {
+    errno: 2152,
+    sqlstate: "22023",
+};
 /// A structured constructor cannot infer an element or field type.
 pub const UNTYPED_ARGUMENT: SnowflakeCode = SnowflakeCode {
     errno: 2016,
@@ -438,6 +448,8 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (NTH_POSITION_LIMIT, ErrorKind::Compilation),
     (INTERPOLATION_FRAME, ErrorKind::Compilation),
     (ORDERED_DISTINCT_SUM, ErrorKind::Compilation),
+    (TOO_MANY_ARGUMENTS, ErrorKind::Compilation),
+    (INVALID_TIME_COMPONENT, ErrorKind::Compilation),
     (UNTYPED_ARGUMENT, ErrorKind::Compilation),
     (INVALID_SLICE_LENGTH, ErrorKind::Compilation),
     (VECTOR_TOO_LONG, ErrorKind::Compilation),
@@ -632,7 +644,7 @@ pub const ZONE_FAILURES: &[FailureMode] = &[FailureMode {
     snowflake: &[UNKNOWN_TIME_ZONE],
 }];
 
-/// DATEADD can overflow and TIME_SLICE rejects a zero length.
+/// DATEADD can overflow, TIME rejects calendar units and TIME_SLICE rejects a zero length.
 pub const DATE_ARITHMETIC_FAILURES: &[FailureMode] = &[
     FailureMode {
         kind: ErrorKind::NumericOverflow,
@@ -640,7 +652,7 @@ pub const DATE_ARITHMETIC_FAILURES: &[FailureMode] = &[
     },
     FailureMode {
         kind: ErrorKind::Compilation,
-        snowflake: &[INVALID_SLICE_LENGTH],
+        snowflake: &[INVALID_SLICE_LENGTH, INVALID_TIME_COMPONENT],
     },
 ];
 

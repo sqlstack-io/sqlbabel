@@ -198,6 +198,21 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     let operator = Arithmetic::of(kind);
     let (left, right) = operands(kind, payload, site)?;
     let log = site.context.log;
+    if matches!(operator, Arithmetic::Subtract)
+        && left.data_type == SnowflakeType::Date
+        && right.data_type == SnowflakeType::Date
+    {
+        let _rule = log.rule(DATE_DAY_ARITHMETIC);
+        let result = SnowflakeType::Number {
+            precision: 9,
+            scale: 0,
+        };
+        let days = format!("({} - {})", left.sql, right.sql);
+        return Ok(Emitted::new(
+            cast(&days, result, log).map_err(|reason| outside_conditions(construct, reason))?,
+            result,
+        ));
+    }
     if let (SnowflakeType::Date, SnowflakeType::Number { scale: 0, .. }) =
         (left.data_type, right.data_type)
         && matches!(operator, Arithmetic::Add | Arithmetic::Subtract)

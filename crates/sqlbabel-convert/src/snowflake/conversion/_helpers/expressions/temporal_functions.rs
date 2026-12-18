@@ -354,6 +354,14 @@ pub(crate) fn extract(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emi
     date_part(&unit, value, &construct, site)
 }
 
+fn invalid_time_day(data_type: SnowflakeType) -> Emitted {
+    let error = raised(&tagged_message(
+        sqlbabel_diagnostics::failures::constants::INVALID_TIME_COMPONENT,
+        "DAY is not a valid date/time component for TIME",
+    ));
+    Emitted::new(format!("CAST({error} AS TIME_NS)"), data_type)
+}
+
 /// DATE_TRUNC(unit, value), keeping the value's type.
 pub(crate) fn date_trunc(
     unit: &Value,
@@ -366,9 +374,7 @@ pub(crate) fn date_trunc(
     let unit = unit_name(unit).ok_or_else(|| refuse("an unreadable unit".to_owned()))?;
     let operand = convert_expression(value, site)?;
     if matches!(operand.data_type, SnowflakeType::Time { .. }) && matches!(unit.as_str(), "DAY") {
-        return Err(refuse(
-            "Snowflake rejects truncating TIME to DAY (error 2152)".to_owned(),
-        ));
+        return Ok(invalid_time_day(operand.data_type));
     }
     if matches!(operand.data_type, SnowflakeType::Time { .. })
         && matches!(unit.as_str(), "HOUR" | "MINUTE")
@@ -745,9 +751,7 @@ fn shift(
             )
         }
         SnowflakeType::Time { .. } if matches!(unit, "DAY") => {
-            return Err(refuse(
-                "Snowflake rejects adding DAY to TIME (error 2152)".to_owned(),
-            ));
+            return Ok(invalid_time_day(operand.data_type));
         }
         SnowflakeType::Varchar => {
             let ntz = SnowflakeType::TimestampNtz { precision: 9 };
@@ -1690,6 +1694,26 @@ pub(crate) fn current_time(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(CURRENT_TIME_RULE);
+    if let [arg] = arguments
+        && matches!(name, "GETDATE" | "SYSDATE" | "SYSTIMESTAMP")
+        && crate::snowflake::conversion::_helpers::support::tree::integer_literal(arg).is_some()
+    {
+        let error = raised(&tagged_message(
+            sqlbabel_diagnostics::failures::constants::TOO_MANY_ARGUMENTS,
+            "Too many arguments for statement clock",
+        ));
+        return Ok(if name == SYSDATE_NAME {
+            Emitted::new(
+                format!("CAST({error} AS TIMESTAMP_NS)"),
+                SnowflakeType::TimestampNtz { precision: 9 },
+            )
+        } else {
+            Emitted::new(
+                format!("CAST({error} AS TIMESTAMPTZ)"),
+                SnowflakeType::TimestampLtz { precision: 9 },
+            )
+        });
+    }
     if !arguments.is_empty() {
         return Err(outside_conditions(
             construct.clone(),

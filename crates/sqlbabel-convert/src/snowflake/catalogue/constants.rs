@@ -1282,7 +1282,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DATE_DAY_ARITHMETIC,
         constructs: &["node:add", "node:sub"],
-        conditions: "A DATE plus or minus a NUMBER(p,0), the DATE on the left: that many days added or taken away, a DATE, as DATEADD of days does; NULL when either is NULL.",
+        conditions: "A DATE plus or minus a NUMBER(p,0) returns a DATE shifted by that many days. Subtracting two DATEs returns their signed distance in days as NUMBER(9,0). Both return NULL when either operand is NULL.",
         failures: &[],
     },
     RuleSpec {
@@ -1786,8 +1786,11 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CURRENT_TIME_RULE,
         constructs: STATEMENT_CLOCKS,
-        conditions: "No arguments; CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). Their values differ between engines and runs, so they convert under the current_time divergence.",
-        failures: &[],
+        conditions: "Without arguments, CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). GETDATE, SYSDATE and SYSTIMESTAMP reject a literal precision. Clock values differ between engines and runs, so they convert under the current_time divergence.",
+        failures: &[FailureMode {
+            kind: ErrorKind::Compilation,
+            snowflake: &[sqlbabel_diagnostics::failures::constants::TOO_MANY_ARGUMENTS],
+        }],
     },
     RuleSpec {
         id: CAST_TEXT_TIME,

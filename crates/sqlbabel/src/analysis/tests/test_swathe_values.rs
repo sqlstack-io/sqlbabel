@@ -5,6 +5,26 @@ use crate::analysis::tests::test_types::FirstValueTestCase;
 fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_raise() {
     let test_cases = [
         FirstValueTestCase {
+            description: "DATE subtraction counts leap day and preserves direction",
+            sql: "SELECT '2024-02-28'::DATE - '2024-03-01'::DATE AS days",
+            expected_outcome: Ok("-2"),
+        },
+        FirstValueTestCase {
+            description: "a clock has no day to truncate",
+            sql: "SELECT DATE_TRUNC(day, '02:03:04'::TIME) AS t",
+            expected_outcome: Err("DAY is not a valid date/time component"),
+        },
+        FirstValueTestCase {
+            description: "a running COUNT_IF includes later peers at the first key",
+            sql: "SELECT COUNT_IF(b) OVER (ORDER BY k RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS n FROM (SELECT 1 AS k, TRUE AS b UNION ALL SELECT 1, TRUE UNION ALL SELECT 2, TRUE) AS t ORDER BY k",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "GETDATE rejects precision even when only testing for NULL",
+            sql: "SELECT GETDATE(3) IS NULL AS n",
+            expected_outcome: Err("Too many arguments for statement clock"),
+        },
+        FirstValueTestCase {
             description: "a single reader sees the original bytes through the projection",
             sql: "WITH t AS (SELECT TO_VARIANT('00ff'::BINARY) AS v) SELECT TO_VARCHAR(v) AS r FROM t",
             expected_outcome: Ok("00FF"),
