@@ -124,6 +124,15 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["left", "right"], &construct)?;
     if matches!(kind, "eq" | "neq" | "lt" | "lte" | "gt" | "gte")
+        && let Some(keys) = super::strings::english_keys(
+            field(payload, "left", &construct)?,
+            field(payload, "right", &construct)?,
+            site,
+        )
+    {
+        return keys;
+    }
+    if matches!(kind, "eq" | "neq" | "lt" | "lte" | "gt" | "gte")
         && let Some(left) = super::ip_addresses::address_cast(field(payload, "left", &construct)?)
         && let Some(right) = super::ip_addresses::address_cast(field(payload, "right", &construct)?)
     {
@@ -136,6 +145,14 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
     let convert = if matches!(kind, "eq" | "neq") {
         let left = field(payload, "left", &construct)?;
         let right = field(payload, "right", &construct)?;
+        if let Some(keys) = super::h3_native::geometry_keys(left, right, site)? {
+            return Ok(keys);
+        }
+        if let Some(a) = super::spatial_readers::cell_key(left, site)?
+            && let Some(b) = super::spatial_readers::cell_key(right, site)?
+        {
+            return Ok((a, b));
+        }
         for (wrapped, scalar) in [(left, right), (right, left)] {
             if scalar.get("column").is_some()
                 && super::variants::wrapped_column(wrapped, site).is_some()
@@ -195,6 +212,21 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     let operator = Arithmetic::of(kind);
     let (left, right) = operands(kind, payload, site)?;
     let log = site.context.log;
+    if matches!(operator, Arithmetic::Subtract)
+        && left.data_type == SnowflakeType::Date
+        && right.data_type == SnowflakeType::Date
+    {
+        let _rule = log.rule(DATE_DAY_ARITHMETIC);
+        let result = SnowflakeType::Number {
+            precision: 9,
+            scale: 0,
+        };
+        let days = format!("({} - {})", left.sql, right.sql);
+        return Ok(Emitted::new(
+            cast(&days, result, log).map_err(|reason| outside_conditions(construct, reason))?,
+            result,
+        ));
+    }
     if let (SnowflakeType::Date, SnowflakeType::Number { scale: 0, .. }) =
         (left.data_type, right.data_type)
         && matches!(operator, Arithmetic::Add | Arithmetic::Subtract)
@@ -353,6 +385,27 @@ fn modulo_of(
         return Ok(Emitted::new(
             format!(
                 "((CAST({} AS DOUBLE) % CAST({} AS DOUBLE)) + 0.0)",
+                left.sql, right.sql
+            ),
+            SnowflakeType::Float,
+        ));
+    }
+    if matches!(
+        left.data_type,
+        SnowflakeType::Float | SnowflakeType::Number { scale: 0, .. }
+    ) && right.data_type == SnowflakeType::Float
+    {
+        use sqlbabel_blocks::raises::main::raised::raised;
+        use sqlbabel_diagnostics::failures::constants::DIVISION_BY_ZERO;
+        use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+        let _float = log.rule(FLOAT_MODULO);
+        let zero = raised(&tagged_message(DIVISION_BY_ZERO, "Division by zero"));
+        let invalid = raised("MOD requires finite FLOAT operands");
+        return Ok(Emitted::new(
+            format!(
+                "list_transform([[CAST({} AS DOUBLE), {}]], lambda v: CASE WHEN v[1] IS NULL OR v[2] IS NULL THEN NULL \
+                     WHEN v[2] = 0 THEN {zero} WHEN isfinite(v[1]) AND isfinite(v[2]) THEN (v[1] % v[2]) + 0.0 \
+                     ELSE {invalid} END)[1]",
                 left.sql, right.sql
             ),
             SnowflakeType::Float,
@@ -1264,14 +1317,36 @@ pub(crate) fn boolean_operand(node: &Value, site: Site<'_>) -> Result<String, Re
     }
 }
 
+/// Logical operators accept fewer text spellings than explicit BOOLEAN casts.
+fn logical_operand(node: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    let value = convert_expression(node, site)?;
+    let sql = value.sql;
+    match value.data_type {
+        SnowflakeType::Boolean | SnowflakeType::Null => Ok(sql),
+        SnowflakeType::Number { .. } => Ok(format!("({sql} <> 0)")),
+        SnowflakeType::Varchar => {
+            let invalid = sqlbabel_blocks::raises::main::raised::raised(
+                "Expected true or false in a logical expression",
+            );
+            Ok(format!(
+                "list_transform([{sql}], lambda b: CASE WHEN b IS NULL THEN NULL WHEN lower(b) IN ('true','false') THEN lower(b) = 'true' ELSE {invalid} END)[1]"
+            ))
+        }
+        other => Err(outside_conditions(
+            node_construct("and"),
+            format!("a condition of type {other} needs an implicit conversion"),
+        )),
+    }
+}
+
 /// AND and OR.
 pub(crate) fn logic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct(kind);
     let _rule = site.context.log.rule(LOGIC);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["left", "right"], &construct)?;
-    let left = boolean_operand(field(payload, "left", &construct)?, site)?;
-    let right = boolean_operand(field(payload, "right", &construct)?, site)?;
+    let left = logical_operand(field(payload, "left", &construct)?, site)?;
+    let right = logical_operand(field(payload, "right", &construct)?, site)?;
     let keyword = match kind {
         "and" => "AND",
         _ => "OR",
@@ -1288,7 +1363,7 @@ pub(crate) fn negation(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
     let _rule = site.context.log.rule(LOGIC);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["this"], &construct)?;
-    let inner = boolean_operand(field(payload, "this", &construct)?, site)?;
+    let inner = logical_operand(field(payload, "this", &construct)?, site)?;
     Ok(Emitted::new(
         format!("(NOT {inner})"),
         SnowflakeType::Boolean,

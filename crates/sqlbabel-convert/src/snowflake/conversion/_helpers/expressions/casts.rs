@@ -32,6 +32,8 @@ use sqlbabel_blocks::zones::main::text_to_utc_zoned::text_to_utc_zoned;
 use sqlbabel_blocks::zones::main::text_to_zoned::text_to_zoned;
 use sqlbabel_blocks::zones::main::utc_zoned::utc_zoned;
 use sqlbabel_diagnostics::classification::models::Construct;
+use sqlbabel_diagnostics::failures::constants::INVALID_TRY_CAST;
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::provenance::models::{ProvenanceLog, RuleScope};
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -57,7 +59,7 @@ use crate::snowflake::conversion::_helpers::expressions::temporal::{
     zoned_literal_clock,
 };
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
-    variant_clock, written_clock,
+    builtin, variant_clock,
 };
 use crate::snowflake::conversion::_helpers::expressions::variants::{to_variant, written_array};
 use crate::snowflake::conversion::_helpers::support::declared::rely_on_declared;
@@ -104,30 +106,23 @@ pub(crate) fn convert_cast(
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["this", "to"], &construct)?;
     let to = field(payload, "to", &construct)?;
-    if to
-        .get("data_type")
-        .and_then(Value::as_str)
-        .is_some_and(|written| TEXT_TYPE_SPELLINGS.contains(&written))
-    {
-        site.context.log.equivalence(TEXT_TYPE_PAIR);
-    }
-    let type_name = data_type_name(to).ok_or_else(|| {
-        missing(
-            construct.clone(),
-            "a cast target type has no name".to_owned(),
-        )
-    })?;
-    if is_structured(to) {
-        return Err(missing(
-            construct,
-            format!("casting to the structured type {type_name} {STRUCTURED_UNSUPPORTED}"),
-        ));
-    }
+    let type_name = scalar_target(to, &construct, site.context.log)?;
     let log = site.context.log;
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     let target = cast_target(&type_name, &ProvenanceLog::default()).map_err(refuse)?;
     log.facet(TARGET_FACET, type_family(target.data_type));
     let operand_node = field(payload, "this", &construct)?;
+    if matches!(kind, "cast")
+        && type_name == VARIANT_NAME
+        && let Some(result) = super::structured::constructor(operand_node, false, site)
+    {
+        return result;
+    }
+    if matches!((kind, type_name.as_str()), ("cast", "ARRAY"))
+        && let Some(array) = super::numeric_functions::vector_array(operand_node, site)?
+    {
+        return Ok(array);
+    }
     if let Some(digits) = number_literal_text(operand_node)
         && type_name != VARIANT_NAME
         && !is_temporal(target.data_type)
@@ -173,17 +168,9 @@ pub(crate) fn convert_cast(
     if !trying
         && target.data_type == SnowflakeType::Varchar
         && target.max_length.is_none()
-        && let Some(result) =
-            super::structured::read(operand_node, super::structured::Read::ArrayText, site)
+        && let Some(result) = direct_text(operand_node, site)?
     {
-        return result;
-    }
-    if target.data_type == SnowflakeType::Varchar
-        && !trying
-        && target.max_length.is_none()
-        && let Some(sql) = ip_text(operand_node, site)?
-    {
-        return Ok(Emitted::new(sql, SnowflakeType::Varchar));
+        return Ok(result);
     }
     if target.data_type == SnowflakeType::Varchar
         && !trying
@@ -445,6 +432,46 @@ fn cast_rule<'a>(id: &str, log: &'a ProvenanceLog) -> RuleScope<'a> {
     scope
 }
 
+/// Read a constructor directly before its intermediate type is lost.
+fn direct_text(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    if let Some(result) = super::structured::read(node, super::structured::Read::ArrayText, site) {
+        return result.map(Some);
+    }
+    for read in [uuid_text, ip_text] {
+        if let Some(sql) = read(node, site)? {
+            return Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)));
+        }
+    }
+    Ok(None)
+}
+
+/// A short final group survives TO_UUID but becomes NULL under TRY_TO_UUID.
+pub(super) fn uuid_text(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    let (input, trying) = if let Some([input]) = builtin(node, "TRY_TO_UUID", site) {
+        (input, true)
+    } else if let Some([input]) = builtin(node, "TO_UUID", site) {
+        (input, false)
+    } else {
+        return Ok(None);
+    };
+    let _rule = cast_rule(CAST_TO_TEXT, site.context.log);
+    let value = convert_expression(input, site)?;
+    if value.data_type != SnowflakeType::Varchar {
+        return Ok(None);
+    }
+    let (width, invalid) = if trying {
+        ("12", "NULL".to_owned())
+    } else {
+        ("11,12", raised("TO_UUID outside the recorded text format"))
+    };
+    Ok(Some(format!(
+        "list_transform([{}], lambda u: CASE WHEN u IS NULL THEN NULL \
+         WHEN regexp_full_match(u, '[0-9a-fA-F]{{8}}(-[0-9a-fA-F]{{4}}){{3}}-[0-9a-fA-F]{{{width}}}') \
+         THEN lower(u) ELSE CAST({invalid} AS VARCHAR) END)[1]",
+        value.sql
+    )))
+}
+
 /// A numeric clock field keeps the low digits that TIME result transport loses.
 pub(super) fn clock_part_operand(value: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     if let Some((text, target)) = super::structured::plain_cast(value)
@@ -587,10 +614,18 @@ fn cast_sql(
                 (context, construct),
             )
         }
-        (from @ SnowflakeType::Number { .. }, _, _) if trying => Err(format!(
-            "TRY_CAST of {from} to {to}, which Snowflake rejects (error 1065: TRY_CAST takes \
-             only text); use CAST or TO_VARCHAR"
-        )),
+        (
+            from @ SnowflakeType::Number { .. },
+            SnowflakeType::Number { .. } | SnowflakeType::Varchar,
+            _,
+        ) if trying => {
+            let _rule = cast_rule(CAST_SAME_TYPE, log);
+            invalid_try_cast(from, to, log)
+        }
+        (SnowflakeType::Float, SnowflakeType::Number { .. }, _) if trying => {
+            let _rule = cast_rule(CAST_SAME_TYPE, log);
+            invalid_try_cast(SnowflakeType::Float, to, log)
+        }
         (from, _, _) if trying => Err(format!(
             "TRY_CAST of {from} to {to} has no proven conversion"
         )),
@@ -869,15 +904,34 @@ pub(crate) fn to_number_call(
         .map_err(refuse)?;
         return Ok(Emitted::new(sql, target.data_type));
     }
-    if !matches!(
+    let numeric = matches!(
+        operand.data_type,
+        SnowflakeType::Number { .. } | SnowflakeType::Float
+    );
+    if !(matches!(
         operand.data_type,
         SnowflakeType::Varchar | SnowflakeType::Null
-    ) {
+    ) || trying && numeric)
+    {
         return Err(refuse(format!("{name} of {}", operand.data_type)));
     }
     site.context.log.equivalence(TO_NUMBER_PAIR);
     let sql = cast_sql(&operand, target, trying, (site.context, construct)).map_err(refuse)?;
     Ok(Emitted::new(sql, target.data_type))
+}
+
+fn invalid_try_cast(
+    from: SnowflakeType,
+    to: SnowflakeType,
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    let message =
+        format!("Function TRY_CAST cannot be used with arguments of types {from} and {to}");
+    cast(
+        &raised(&tagged_message(INVALID_TRY_CAST, &message)),
+        to,
+        log,
+    )
 }
 
 /// TO_DOUBLE and TRY_TO_DOUBLE of text, as CAST or TRY_CAST to FLOAT.
@@ -895,6 +949,33 @@ pub(crate) fn to_double_call(
     if operand.data_type == SnowflakeType::Float && name.starts_with("TRY_") {
         let _rule = site.context.log.rule(FLOAT_TO_DOUBLE);
         return Ok(operand);
+    }
+    if matches!(operand.data_type, SnowflakeType::Number { .. }) && name.starts_with("TRY_") {
+        let _rule = site.context.log.rule(FLOAT_TO_DOUBLE);
+        let sql = invalid_try_cast(operand.data_type, SnowflakeType::Float, site.context.log)
+            .map_err(refuse)?;
+        return Ok(Emitted::new(sql, SnowflakeType::Float));
+    }
+    if matches!(name, "TO_DOUBLE")
+        && operand.data_type == SnowflakeType::SemiStructured
+        && builtin(value, "PARSE_JSON", site).is_some()
+    {
+        let log = site.context.log;
+        let _rule = log.rule(VARIANT_CAST);
+        let input = operand.sql;
+        let cast = sqlbabel_blocks::semi_structured::main::json_scalar::json_scalar(
+            "j",
+            SnowflakeType::Float,
+            log,
+        )
+        .map_err(refuse)?;
+        return Ok(Emitted::new(
+            format!(
+                "list_transform([{input}], lambda j: CASE WHEN json_type(j) = 'BOOLEAN' \
+                     THEN CAST(CAST(j AS BOOLEAN) AS DOUBLE) ELSE {cast} END)[1]"
+            ),
+            SnowflakeType::Float,
+        ));
     }
     if !matches!(
         operand.data_type,
@@ -959,7 +1040,9 @@ pub(crate) fn to_varchar_call(
             .rule(crate::snowflake::conversion::constants::TEMPORAL_TEXT_FORMAT);
         return Ok(written_clock(&local.sql, text, false));
     }
-    if operand.is_variant_held() && name == VARIANT_TEXT_FUNCTION {
+    let variant_text = name == VARIANT_TEXT_FUNCTION
+        || super::temporal_functions::builtin(value, "PARSE_JSON", site).is_some();
+    if operand.is_variant_held() && variant_text {
         let target = cast_target("VARCHAR", &ProvenanceLog::default()).map_err(refuse)?;
         return held_cast(
             operand,
@@ -972,7 +1055,7 @@ pub(crate) fn to_varchar_call(
         return Err(refuse(format!("{name} of a VARIANT has no recording")));
     }
     if operand.data_type == SnowflakeType::SemiStructured {
-        if name != VARIANT_TEXT_FUNCTION {
+        if !variant_text {
             return Err(refuse(format!("{name} of a VARIANT has no recording")));
         }
         let _rule = site.context.log.rule(VARIANT_TO_VARCHAR);
@@ -1368,4 +1451,44 @@ fn timestamp_text(
             log,
         ))
     }
+}
+/// Explicit TZH:TZM uses a colon; the default timestamp format uses compact offsets.
+pub(crate) fn written_clock(wall: &str, text: &str, formatted: bool) -> Emitted {
+    let (fraction, offset) = match formatted {
+        true => ("%n", "left(tz, 3) || ':' || right(tz, 2)"),
+        false => ("%g", "tz"),
+    };
+    Emitted::new(
+        format!(
+            "strftime({wall}, '%Y-%m-%d %H:%M:%S.{fraction}') || ' ' || list_transform([replace(split_part({text}, ' ', 3), ':', '')], lambda tz: CASE WHEN tz IN ('+0000','-0000') THEN 'Z' ELSE {offset} END)[1]"
+        ),
+        SnowflakeType::Varchar,
+    )
+}
+
+fn scalar_target(
+    to: &Value,
+    construct: &Construct,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    if to
+        .get("data_type")
+        .and_then(Value::as_str)
+        .is_some_and(|written| TEXT_TYPE_SPELLINGS.contains(&written))
+    {
+        log.equivalence(TEXT_TYPE_PAIR);
+    }
+    let type_name = data_type_name(to).ok_or_else(|| {
+        missing(
+            construct.clone(),
+            "a cast target type has no name".to_owned(),
+        )
+    })?;
+    if is_structured(to) {
+        return Err(missing(
+            construct.clone(),
+            format!("casting to the structured type {type_name} {STRUCTURED_UNSUPPORTED}"),
+        ));
+    }
+    Ok(type_name)
 }

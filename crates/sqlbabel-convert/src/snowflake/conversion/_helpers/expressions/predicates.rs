@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
+use sqlbabel_blocks::text::constants::TEXT_COMPARED_WHOLE_DIGITS;
 use sqlbabel_diagnostics::diagnostics::constants::NOT_IN_NULLABLE_REASON;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -61,6 +62,15 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
         map.sql
     } else if let Some(sql) = ip_text(value, site)? {
         sql
+    } else if let Some(sql) = super::casts::uuid_text(value, site)? {
+        sql
+    } else if let Some(sql) = super::project_functions::message_object(value, true, site)? {
+        sql
+    } else if let Some(vector) = super::numeric_functions::vector_array(value, site)? {
+        vector.sql
+    } else if let Some(args) = super::temporal_functions::builtin(value, "CHECK_JSON", site) {
+        let check = super::super::support::tree::function_construct("CHECK_JSON");
+        super::semi_structured::parse_json(args, &check, site)?.sql
     } else {
         convert_held(value, site)?.sql
     };
@@ -74,7 +84,7 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
     ))
 }
 
-/// [NOT] BETWEEN.
+/// [NOT] BETWEEN reads text with room for both integer bounds.
 pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct("between");
     let _rule = site.context.log.rule(BETWEEN);
@@ -83,6 +93,26 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     let value = convert_expression(field(payload, "this", &construct)?, site)?;
     let low = convert_expression(field(payload, "low", &construct)?, site)?;
     let high = convert_expression(field(payload, "high", &construct)?, site)?;
+    let (low, high) = match (value.data_type, low.data_type, high.data_type) {
+        (
+            SnowflakeType::Varchar,
+            SnowflakeType::Number {
+                precision: a,
+                scale: 0,
+            },
+            SnowflakeType::Number {
+                precision: b,
+                scale: 0,
+            },
+        ) => {
+            let data_type = SnowflakeType::Number {
+                precision: a.max(b).max(TEXT_COMPARED_WHOLE_DIGITS),
+                scale: 0,
+            };
+            (Emitted { data_type, ..low }, Emitted { data_type, ..high })
+        }
+        _ => (low, high),
+    };
     let (low_value, high_value, low, high) = match (
         same_family(value.data_type, low.data_type, &construct),
         same_family(value.data_type, high.data_type, &construct),
@@ -302,6 +332,59 @@ fn same_subquery(left: &Value, right: &Value) -> bool {
         }
         _ => left == right,
     }
+}
+
+pub(super) fn quantified(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let construct = node_construct(kind);
+    let _rule = site.context.log.rule(IN_SUBQUERY);
+    let fields = payload_object(payload, &construct)?;
+    require_understood(fields, &["this", "op", "subquery"], &construct)?;
+    let refuse = || {
+        outside_conditions(
+            construct.clone(),
+            "expected a quantified filter over a single fixed-point column".to_owned(),
+        )
+    };
+    let symbol = match payload["op"].as_str() {
+        Some("Eq") => "=",
+        Some("Neq") => "<>",
+        Some("Lt") => "<",
+        Some("Lte") => "<=",
+        Some("Gt") => ">",
+        Some("Gte") => ">=",
+        _ => return Err(refuse()),
+    };
+    let query = payload
+        .pointer("/subquery/subquery/this/select")
+        .ok_or_else(refuse)?;
+    if !site.placement.quantified {
+        return Err(outside_conditions(
+            construct,
+            "ANY and ALL require a WHERE filter outside OR".to_owned(),
+        ));
+    }
+    if query.get("from").is_none_or(Value::is_null) {
+        return Err(refuse());
+    }
+    let value = convert_expression(field(fields, "this", &construct)?, site)?;
+    let (sql, columns) = convert_query(
+        &payload["subquery"]["subquery"]["this"],
+        Some(site.scope),
+        &site.context.projecting(false),
+        false,
+    )?;
+    let [column] = columns.as_slice() else {
+        return Err(refuse());
+    };
+    if !matches!(value.data_type, SnowflakeType::Number { .. })
+        || value.data_type != column.data_type
+    {
+        return Err(refuse());
+    }
+    Ok(Emitted::new(
+        format!("({} {symbol} {kind} ({sql}))", value.sql),
+        SnowflakeType::Boolean,
+    ))
 }
 
 fn in_subquery(

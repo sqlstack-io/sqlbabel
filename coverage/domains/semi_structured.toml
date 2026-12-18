@@ -25,6 +25,8 @@ arguments = [
 template = "GET({0}, {1})"
 category = "semi-structured-array"
 benign = { "0" = "PARSE_JSON('[1,2,3]')", "1" = "-1" }
+# The literal index raises 1852 before GET reads the numbers in the VARIANT.
+divergences = { "0.variant.number_spellings" = "", "0.variant.large_numbers" = "" }
 
 [[rule]]
 id = "rule.array_position"

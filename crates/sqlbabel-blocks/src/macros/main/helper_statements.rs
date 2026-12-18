@@ -18,10 +18,12 @@ pub fn helper_statements(sql: &[&str]) -> Vec<String> {
             }
         }
     }
-    if used.is_empty() {
-        return Vec::new();
-    }
-    std::iter::once(CREATE_HELPER_SCHEMA.to_owned())
+    let h3 = sql
+        .iter()
+        .any(|text| text.contains("h3_") && crate::checking::_helpers::lexing::lexed(text).h3);
+    h3.then(|| crate::checking::constants::LOAD_H3.to_owned())
+        .into_iter()
+        .chain((!used.is_empty()).then(|| CREATE_HELPER_SCHEMA.to_owned()))
         .chain(
             macros
                 .iter()

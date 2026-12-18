@@ -436,10 +436,19 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let null_escape = escape_node
         .and_then(node_kind)
         .is_some_and(|(kind, _)| kind == NULL_KIND);
-    if null_escape && kind == ILIKE_KIND {
+    let null_pattern = quantifier.is_none()
+        && escape_node.is_none()
+        && node_kind(right).is_some_and(|(kind, _)| kind == NULL_KIND);
+    if (null_escape || null_pattern) && kind == ILIKE_KIND {
         return Ok(Emitted::new(
             "CAST(NULL AS VARCHAR)".to_owned(),
             SnowflakeType::Varchar,
+        ));
+    }
+    if null_pattern {
+        return Ok(Emitted::new(
+            "CAST(NULL AS BOOLEAN)".to_owned(),
+            SnowflakeType::Boolean,
         ));
     }
     let escape_character = match escape_node.filter(|_| !null_escape) {
@@ -602,6 +611,22 @@ pub(crate) fn regexp(
     regexp_literal(name, (&text, &pattern_text), rest, (construct, site))
 }
 
+fn needs_span(name: &str, emitted: &[Emitted], computed: bool) -> bool {
+    match (name, emitted) {
+        ("REGEXP_REPLACE", [_, position, options @ ..]) => {
+            computed
+                || matches!(&position.literal, Some(Literal::Number(n)) if n != "1")
+                || matches!(options.first().and_then(|o| o.literal.as_ref()), Some(Literal::Number(n)) if positive_integer(n) && n != "1")
+        }
+        ("REGEXP_INSTR", [_, occurrence, ..]) => {
+            computed
+                || matches!(&occurrence.literal, Some(Literal::Number(n)) if positive_integer(n) && n != "1")
+        }
+        ("REGEXP_INSTR", [_]) => computed,
+        _ => false,
+    }
+}
+
 fn regexp_literal(
     name: &str,
     (text, pattern_text): (&str, &str),
@@ -621,7 +646,8 @@ fn regexp_literal(
     } else {
         pattern_text
     };
-    let _posix = shared_pattern(pattern_text, (extracting, boundary))
+    let plain_replace = name == REGEXP_REPLACE_NAME && rest.len() <= 1;
+    let _posix = shared_pattern(pattern_text, (extracting, boundary), plain_replace)
         .map_err(|reason| refuse(&reason))?
         .then(|| log.rule(REGEXP_POSIX_SPACE));
     if matches!(name, "REGEXP_COUNT") {
@@ -639,16 +665,7 @@ fn regexp_literal(
         return regexp_like_parameters(text, &pattern, flags, (construct, site));
     }
     let computed = emitted.iter().any(|value| value.literal.is_none());
-    let needs_span = match (name, emitted.as_slice()) {
-        ("REGEXP_REPLACE", [_, _, ..]) => computed,
-        ("REGEXP_INSTR", [_, occurrence, ..]) => {
-            computed
-                || matches!(&occurrence.literal, Some(Literal::Number(n)) if positive_integer(n) && n != "1")
-        }
-        ("REGEXP_INSTR", [_]) => computed,
-        _ => false,
-    };
-    if needs_span {
+    if needs_span(name, &emitted, computed) {
         return regexp_span(name, (text, pattern_text), &emitted, (construct, site));
     }
     if computed && matches!(name, "REGEXP_SUBSTR" | "REGEXP_SUBSTR_ALL") {
@@ -773,12 +790,19 @@ fn regexp_literal(
             let read = format!("{flags}{}", greedy(pattern_text));
             let pattern = string_literal(&read, log);
             let prefixed = string_literal(&format!("^((?s:.*?))(?:{read})"), log);
+            let empty = match read.as_bytes() {
+                b"$" => "t = '' THEN 0".to_owned(),
+                [c, b'*' | b'?'] if c.is_ascii_alphanumeric() => "t = '' THEN 0".to_owned(),
+                _ => format!(
+                    "{} THEN CAST(NULL AS BIGINT)",
+                    empty_match_guard(name, &pattern, (construct, site))?
+                ),
+            };
             (
                 format!(
-                    "list_transform([{text}], lambda t: CASE WHEN {} THEN CAST(NULL AS BIGINT) \
+                    "list_transform([{text}], lambda t: CASE WHEN {empty} \
                      WHEN t IS NULL THEN NULL WHEN regexp_matches(t, {pattern}) \
-                     THEN length(regexp_extract(t, {prefixed}, 1)) + 1 ELSE 0 END)[1]",
-                    empty_match_guard(name, &pattern, (construct, site))?
+                     THEN length(regexp_extract(t, {prefixed}, 1)) + 1 ELSE 0 END)[1]"
                 ),
                 REGEXP_COUNT_TYPE,
             )
@@ -801,17 +825,16 @@ fn count_from_start(
     let log = site.context.log;
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
     let pattern = string_literal(read, log);
-    let count = match read.as_bytes() {
-        [c, b'*'] if c.is_ascii_alphanumeric() => format!(
-            "WHEN NOT contains(t, '{}') THEN length(t) + 1 ",
-            char::from(*c)
+    let guard = match read.as_bytes() {
+        [c, b'*'] if c.is_ascii_alphanumeric() => String::new(),
+        _ => format!(
+            "WHEN {} THEN NULL ",
+            empty_match_guard("REGEXP_COUNT", &pattern, (construct, site))?
         ),
-        _ => String::new(),
     };
-    let empty = empty_match_guard("REGEXP_COUNT", &pattern, (construct, site))?;
     let sql = format!(
-        "list_transform([{text}], lambda t: CASE WHEN t IS NULL THEN NULL {count}\
-        WHEN {empty} THEN NULL ELSE len(regexp_extract_all(t, {pattern}, 0)) END)[1]"
+        "list_transform([{text}], lambda t: CASE WHEN t IS NULL THEN NULL {guard}\
+        ELSE len(regexp_extract_all(t, {pattern}, 0)) END)[1]"
     );
     let sql = cast(&sql, REGEXP_COUNT_TYPE, log).map_err(|reason| refuse(&reason))?;
     Ok(Emitted::new(sql, REGEXP_COUNT_TYPE))
@@ -828,14 +851,23 @@ fn regexp_number(
     let _counted = log.rule(REGEXP_COUNTING);
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
     let mut result_type = REGEXP_COUNT_TYPE;
+    let mut computed_prefix = None;
     let (position, parameters, from_start) = match (name, rest) {
         (_, []) => ("1".to_owned(), String::new(), true),
         ("REGEXP_COUNT", [position] | [position, _]) => {
             let flags = match rest.get(1) {
                 None => String::new(),
                 Some(parameters) => {
-                    extracting_flags(&text_literal(parameters, construct, site)?)
-                        .ok_or_else(|| refuse("REGEXP_COUNT parameters other than c, i, m and s"))?
+                    let value = convert_expression(parameters, site)?;
+                    if let Some(Literal::Text(flags)) = &value.literal {
+                        extracting_flags(flags).ok_or_else(|| {
+                            refuse("REGEXP_COUNT parameters other than c, i, m and s")
+                        })?
+                    } else {
+                        let _parameters = log.rule(REGEXP_PARAMETERS);
+                        computed_prefix = Some(parameter_prefix(&value, (construct, site))?);
+                        String::new()
+                    }
                 }
             };
             let position = convert_expression(position, site)?;
@@ -867,7 +899,7 @@ fn regexp_number(
         _ => return Err(refuse("a REGEXP function with these arguments")),
     };
     let pattern = if literal {
-        if from_start {
+        if from_start && computed_prefix.is_none() {
             return count_from_start(
                 text,
                 &format!("{parameters}{}", greedy(pattern)),
@@ -900,8 +932,9 @@ fn regexp_number(
          '^((?s:.*?))(?:' || r['q'] || ')', 1)) + 1 ELSE 0"
         )
     };
+    let prefix = computed_prefix.unwrap_or_else(|| format!("'{parameters}'"));
     let sql = format!(
-        "list_transform([struct_pack(t := {text}, q := '{parameters}' || {pattern}, \
+        "list_transform([struct_pack(t := {text}, q := {prefix} || {pattern}, \
          p := {position})], lambda r: CASE \
          WHEN r['t'] IS NULL OR r['q'] IS NULL OR r['p'] IS NULL THEN NULL {result} END)[1]"
     );
@@ -1475,8 +1508,12 @@ fn text_literal(node: &Value, construct: &Construct, site: Site<'_>) -> Result<S
     }
 }
 
-/// Checks a pattern Snowflake and RE2 read alike, as REGEXP_SUBSTR if `extracting`; true for `[:space:]`.
-fn shared_pattern(pattern: &str, (extracting, boundary): (bool, bool)) -> Result<bool, String> {
+/// Checks a pattern Snowflake and RE2 read alike, as REGEXP_SUBSTR if `extracting`; true for a supported POSIX class.
+fn shared_pattern(
+    pattern: &str,
+    (extracting, boundary): (bool, bool),
+    plain_replace: bool,
+) -> Result<bool, String> {
     let mut characters = pattern.chars().peekable();
     let mut previous_quantifier = false;
     let mut in_bracket = false;
@@ -1507,8 +1544,11 @@ fn shared_pattern(pattern: &str, (extracting, boundary): (bool, bool)) -> Result
             }
             '[' if in_bracket && characters.peek() == Some(&':') => {
                 let class: String = characters.by_ref().take(POSIX_SPACE_CLASS.len()).collect();
-                if !in_bracket || class != POSIX_SPACE_CLASS {
-                    return Err("a POSIX character class other than [:space:]".to_owned());
+                if class != POSIX_SPACE_CLASS
+                    && !(plain_replace
+                        && matches!(class.as_str(), ":digit:]" | ":alpha:]" | ":punct:]"))
+                {
+                    return Err("an unsupported POSIX character class".to_owned());
                 }
                 posix = true;
             }
@@ -1578,16 +1618,18 @@ fn greedy(pattern: &str) -> String {
     written
 }
 
-/// Checks that a replacement uses backslashes only for group references.
+/// A doubled backslash writes one literal backslash in both engines.
 fn shared_replacement(replacement: &str) -> Result<(), String> {
     let mut characters = replacement.chars();
     while let Some(character) = characters.next() {
         if character == '\\'
             && !characters
                 .next()
-                .is_some_and(|digit| digit.is_ascii_digit())
+                .is_some_and(|next| next == '\\' || next.is_ascii_digit())
         {
-            return Err("a backslash in the replacement other than a group reference".to_owned());
+            return Err(
+                "a replacement escape other than a backslash or group reference".to_owned(),
+            );
         }
     }
     Ok(())
@@ -1785,6 +1827,9 @@ pub(crate) fn type_name(
                 .any(|child| node_kind(child).is_some_and(|(kind, _)| kind == NULL_KIND))
         });
     let mut name = match data_type {
+        SnowflakeType::Varchar | SnowflakeType::Boolean if null_pattern(operand) => {
+            SnowflakeType::Null.to_string()
+        }
         SnowflakeType::Varchar => varchar_name.ok_or_else(|| {
             refuse("SYSTEM$TYPEOF of VARCHAR, whose length or kind is not tracked".to_owned())
         })?,
@@ -1799,7 +1844,6 @@ pub(crate) fn type_name(
                  to nanoseconds"
             )));
         }
-        SnowflakeType::Boolean if null_pattern(operand) => SnowflakeType::Null.to_string(),
         SnowflakeType::Boolean if null_operand => {
             return Err(refuse(
                 "SYSTEM$TYPEOF of a predicate other than ILIKE with a NULL operand, which \

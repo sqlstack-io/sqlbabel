@@ -32,8 +32,8 @@ pub fn title_case(value: &str, delimiters: &str, log: &ProvenanceLog) -> String 
     let after_delimiter = match delimiters.is_empty() {
         true => String::new(),
         false => format!(
-            " OR list_contains({}, substring({text}, i - 1, 1))",
-            delimiter_list(delimiters, log)
+            " OR contains({}, substring({text}, i - 1, 1))",
+            string_literal(delimiters, log)
         ),
     };
     let body = format!(
@@ -45,13 +45,4 @@ pub fn title_case(value: &str, delimiters: &str, log: &ProvenanceLog) -> String 
         full_case_lower("c", log)
     );
     format!("list_transform([{value}], lambda {text}: {body})[1]")
-}
-
-/// The delimiters as a list of one-character strings.
-fn delimiter_list(delimiters: &str, log: &ProvenanceLog) -> String {
-    let items: Vec<String> = delimiters
-        .chars()
-        .map(|character| string_literal(&character.to_string(), log))
-        .collect();
-    format!("[{}]", items.join(", "))
 }

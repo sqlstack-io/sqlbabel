@@ -48,6 +48,8 @@ pub const TIME_ZONE_V1: &str = "time_zone_v1";
 pub const DECIMAL_QUOTIENT_V1: &str = "decimal_quotient_v1";
 /// A VARIANT-held value as Snowflake writes it as JSON, doubles as `%.15e`.
 pub const VARIANT_WRITTEN_V1: &str = "variant_written_v1";
+/// A complete JSON exponent number in the normal DOUBLE range.
+pub const JSON_EXPONENT_V1: &str = "json_exponent_v1";
 /// The full read check of JSON text.
 pub const JSON_READ_V1: &str = "json_read_v1";
 /// The fast read check of JSON text, falling back to the full one.

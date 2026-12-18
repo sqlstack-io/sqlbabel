@@ -310,7 +310,7 @@ minimum_bytes = 4194304
 # it, "refuse" refuses it. `default` is the built-in default users get: "allow" or "refuse".
 
 [divergences.numeric_range]
-constructs = ["fn:SUM", "fn:AVG", "node:add", "node:sub", "node:mul", "node:div", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:null_safe_eq", "node:null_safe_neq", "node:in", "fn:EQUAL_NULL", "fn:NULLIF", "node:union", "node:except", "node:intersect", "node:case", "fn:COALESCE", "node:coalesce", "fn:DECODE", "fn:GREATEST", "fn:LEAST", "fn:GREATEST_IGNORE_NULLS", "fn:LEAST_IGNORE_NULLS", "node:nvl", "fn:NVL2", "fn:IFF", "fn:IFNULL", "fn:ZEROIFNULL", "fn:EXP", "fn:VARIANCE", "fn:VAR_SAMP", "fn:VAR_POP", "fn:VARIANCE_POP", "fn:STDDEV", "fn:STDDEV_SAMP", "fn:STDDEV_POP"]
+constructs = ["fn:SUM", "fn:AVG", "node:add", "node:sub", "node:mul", "node:div", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:null_safe_eq", "node:null_safe_neq", "node:in", "fn:EQUAL_NULL", "fn:NULLIF", "node:union", "node:except", "node:intersect", "node:case", "fn:COALESCE", "node:coalesce", "fn:DECODE", "fn:GREATEST", "fn:LEAST", "fn:GREATEST_IGNORE_NULLS", "fn:LEAST_IGNORE_NULLS", "node:nvl", "fn:NVL2", "fn:IFF", "node:if_func", "fn:IFNULL", "fn:ZEROIFNULL", "fn:VARIANCE", "fn:VAR_SAMP", "fn:VAR_POP", "fn:VARIANCE_POP", "fn:STDDEV", "fn:STDDEV_SAMP", "fn:STDDEV_POP"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -322,7 +322,7 @@ constructs = ["fn:JAROWINKLER_SIMILARITY"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Snowflake's JAROWINKLER_SIMILARITY was recorded ignoring case and counting characters, not bytes. How it folds letters outside ASCII has no recording, so the converted SQL raises for any text holding a cased letter outside ASCII, such as É or é; it also raises for pairs holding more than 127 distinct characters, which it cannot encode. The failure is loud, never a wrong value."
+reason = "JAROWINKLER_SIMILARITY compares characters ignoring case. DuckDB raises for cased letters outside ASCII and the recorded Latin letters ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß, or for more than 127 distinct characters after folding."
 
 [divergences.array_sort_order]
 constructs = ["fn:ARRAY_SORT", "node:max", "fn:ARRAY_MAX", "fn:ARRAY_MIN", "node:ordered", "node:min", "fn:MIN_BY", "fn:MAX_BY", "fn:ARRAY_AGG", "node:array_agg", "node:within_group", "node:window", "fn:MIN", "fn:MAX"]
@@ -339,11 +339,11 @@ failure = "loud"
 reason = "Snowflake's ILIKE was recorded folding the long s onto s and the Kelvin sign onto k, and matching other letters as their lower case. Letters whose Unicode case folding differs from their lower case, or whose lower case DuckDB writes otherwise, have no recording; the converted SQL raises for text holding one rather than guessing whether it matches. The failure is loud, never a wrong value."
 
 [divergences.json_fidelity]
-constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:column", "node:cast", "fn:TO_JSON", "fn:TO_VARCHAR", "fn:GET_IGNORE_CASE", "fn:FLATTEN", "fn:OBJECT_CONSTRUCT", "fn:OBJECT_CONSTRUCT_KEEP_NULL", "fn:OBJECT_INSERT", "fn:OBJECT_PICK", "fn:ARRAY_CONSTRUCT", "fn:ARRAY_EXCEPT", "fn:TO_VARIANT", "fn:ARRAY_AGG", "fn:ARRAY_TO_STRING", "fn:ARRAY_CONTAINS", "fn:ARRAY_CONSTRUCT_COMPACT", "node:map_func", "fn:OBJECT_AGG", "fn:ARRAY_POSITION", "fn:FILTER", "fn:TRANSFORM", "node:eq", "node:neq", "node:in", "fn:GET", "node:window_function", "node:array_func", "fn:REDUCE", "node:distinct", "node:group_by", "node:union", "node:except", "node:intersect", "fn:ARRAY_APPEND", "fn:ARRAY_PREPEND", "fn:ARRAY_INSERT", "fn:ARRAY_REPEAT", "fn:TO_ARRAY", "fn:ARRAY_INTERSECTION", "fn:ARRAYS_OVERLAP", "fn:ARRAY_DISTINCT", "fn:ARRAY_REMOVE", "node:ordered", "node:min", "node:max", "fn:MIN", "fn:MAX", "fn:MIN_BY", "fn:MAX_BY", "fn:TO_NUMBER", "fn:TO_DECIMAL", "fn:TO_NUMERIC", "fn:EQUAL_NULL", "node:null_safe_eq", "node:null_safe_neq", "fn:PARSE_URL"]
+constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:column", "node:cast", "fn:TO_JSON", "fn:TO_VARCHAR", "fn:TO_CHAR", "fn:GET_IGNORE_CASE", "fn:GET_PATH", "fn:FLATTEN", "fn:OBJECT_CONSTRUCT", "fn:OBJECT_CONSTRUCT_KEEP_NULL", "fn:OBJECT_INSERT", "fn:OBJECT_PICK", "fn:ARRAY_CONSTRUCT_STRUCTURED", "fn:OBJECT_CONSTRUCT_KEEP_NULL_STRUCTURED", "fn:ARRAY_CONSTRUCT", "fn:ARRAY_EXCEPT", "fn:TO_VARIANT", "fn:ARRAY_AGG", "fn:ARRAY_TO_STRING", "fn:ARRAY_CONTAINS", "fn:ARRAY_CONSTRUCT_COMPACT", "node:map_func", "fn:OBJECT_AGG", "fn:ARRAY_POSITION", "fn:FILTER", "fn:TRANSFORM", "node:eq", "node:neq", "node:in", "fn:GET", "node:window_function", "node:array_func", "fn:REDUCE", "node:distinct", "node:group_by", "node:union", "node:except", "node:intersect", "fn:ARRAY_APPEND", "fn:ARRAY_PREPEND", "fn:ARRAY_INSERT", "fn:ARRAY_REPEAT", "fn:TO_ARRAY", "fn:ARRAY_INTERSECTION", "fn:ARRAYS_OVERLAP", "fn:ARRAY_DISTINCT", "fn:ARRAY_REMOVE", "node:ordered", "node:min", "node:max", "fn:MIN", "fn:MAX", "fn:MIN_BY", "fn:MAX_BY", "fn:TO_NUMBER", "fn:TO_DECIMAL", "fn:TO_NUMERIC", "fn:EQUAL_NULL", "node:null_safe_eq", "node:null_safe_neq", "fn:PARSE_URL", "fn:PARSE_IP", "fn:CHECK_JSON", "fn:ARRAY_UNION_AGG"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB's JSON keeps non-integer numbers as doubles, reads a different set of lenient spellings, accepts repeated keys and keeps keys in input order, where Snowflake keeps exact decimals, reads single quotes, NaN and undefined, rejects repeated keys and writes keys sorted. The converted SQL raises for any document DuckDB might read differently, PARSE_JSON and TRY_PARSE_JSON alike, writes objects as text with keys sorted and strings escaped as Snowflake does, raises where sorting would rewrite a number, raises for FLATTEN paths through keys holding characters no recording shows, and raises for URLs in shapes PARSE_URL was not recorded reading. The failure is loud, never a wrong value."
+reason = "PARSE_IP raises outside recorded address spellings. Computed GET_PATH raises outside plain names, bracketed alphanumeric keys with spaces and nonnegative indexes of up to nine digits. DuckDB's JSON keeps non-integer numbers as doubles, reads a different set of lenient spellings, accepts repeated keys and keeps keys in input order, where Snowflake keeps exact decimals, reads single quotes, NaN and undefined, rejects repeated keys and writes keys sorted. The converted SQL raises for any document DuckDB might read differently, PARSE_JSON and TRY_PARSE_JSON alike, writes objects as text with keys sorted and strings escaped as Snowflake does, raises where sorting would rewrite a number, raises for FLATTEN paths through keys holding characters no recording shows, and raises for URLs in shapes PARSE_URL was not recorded reading. The failure is loud, never a wrong value."
 
 [divergences.variant_chain_type]
 constructs = ["node:column"]
@@ -392,12 +392,12 @@ failure = "value"
 reason = "A TIMESTAMP_TZ source column's values carry their own offsets, which DuckDB does not keep. Where the schema declares a column's offset (only +00:00 is supported), operations depending on the offset, such as its wall time, date or parts, convert as for a value known to hold +00:00, and rely on `declared_offset:<RELATION.COLUMN>`. A value with another offset gives a wrong result silently. Strict mode refuses it unless the caller confirms the declared offsets."
 
 [divergences.session_timezone_utc]
-constructs = ["node:cast", "node:try_cast", "fn:TRY_TO_TIMESTAMP_TZ", "fn:CONVERT_TIMEZONE", "fn:CURRENT_DATE", "fn:CURRENT_TIMESTAMP", "fn:DATEADD", "fn:TIMEADD", "fn:TIMESTAMPADD", "fn:DATEDIFF", "node:date_diff", "fn:TIMEDIFF", "fn:TIMESTAMPDIFF", "fn:DATE_PART", "node:extract", "node:year", "node:quarter", "node:month", "node:day", "node:hour", "node:minute", "node:second", "fn:TO_VARIANT", "fn:OBJECT_CONSTRUCT", "fn:OBJECT_CONSTRUCT_KEEP_NULL", "fn:OBJECT_INSERT", "fn:ARRAY_CONSTRUCT", "node:map_func", "fn:TO_TIMESTAMP_TZ", "fn:TIMESTAMP_LTZ_FROM_PARTS", "fn:TIMESTAMP_TZ_FROM_PARTS", "fn:TO_TIMESTAMP_LTZ", "fn:TRY_TO_TIMESTAMP_LTZ", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:between", "fn:COALESCE", "fn:IFNULL", "fn:NVL", "fn:NVL2", "fn:IFF", "node:case", "fn:DECODE", "fn:LEAST", "fn:GREATEST", "fn:NULLIF", "fn:LAG", "fn:LEAD", "node:union", "node:intersect", "node:except", "node:coalesce", "node:nvl", "node:if_func", "node:lag", "node:lead"]
+constructs = ["node:cast", "node:try_cast", "fn:TRY_TO_TIMESTAMP_TZ", "fn:CONVERT_TIMEZONE", "fn:CURRENT_DATE", "fn:CURRENT_TIMESTAMP", "fn:CURRENT_TIME", "fn:LOCALTIME", "fn:LOCALTIMESTAMP", "fn:GETDATE", "fn:SYSTIMESTAMP", "fn:DATEADD", "fn:TIMEADD", "fn:TIMESTAMPADD", "fn:DATEDIFF", "node:date_diff", "fn:TIMEDIFF", "fn:TIMESTAMPDIFF", "fn:DATE_PART", "node:extract", "node:year", "node:quarter", "node:month", "node:day", "node:hour", "node:minute", "node:second", "fn:TO_VARIANT", "fn:OBJECT_CONSTRUCT", "fn:OBJECT_CONSTRUCT_KEEP_NULL", "fn:OBJECT_INSERT", "fn:ARRAY_CONSTRUCT", "node:map_func", "fn:TO_TIMESTAMP_TZ", "fn:TIMESTAMP_LTZ_FROM_PARTS", "fn:TIMESTAMP_TZ_FROM_PARTS", "fn:TO_TIMESTAMP_LTZ", "fn:TRY_TO_TIMESTAMP_LTZ", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:between", "fn:COALESCE", "fn:IFNULL", "fn:NVL", "fn:NVL2", "fn:IFF", "node:case", "fn:DECODE", "fn:LEAST", "fn:GREATEST", "fn:NULLIF", "fn:LAG", "fn:LEAD", "node:union", "node:intersect", "node:except", "node:coalesce", "node:nvl", "node:if_func", "node:lag", "node:lead", "fn:TO_CHAR", "fn:TO_VARCHAR"]
 assumption = true
 replay = "warn"
 default = "allow"
 failure = "value"
-reason = "Converted SQL is proven only in sessions whose time zone is UTC: Snowflake's TIMEZONE and DuckDB's TimeZone both 'UTC'. A statement whose result depends on the session time zone relies on that: a DATE, TIMESTAMP_NTZ or timestamp text without an offset read as TIMESTAMP_TZ or TIMESTAMP_LTZ (so CONVERT_TIMEZONE with two arguments of a naive value too), a TIMESTAMP_LTZ read as a wall time, a date part, VARIANT text or a TIMESTAMP_TZ, and CURRENT_DATE and CURRENT_TIMESTAMP. In any other session such a statement gives a wrong value silently. Strict mode refuses it unless the caller confirms both sessions run in UTC."
+reason = "Converted SQL is proven only in sessions whose time zone is UTC: Snowflake's TIMEZONE and DuckDB's TimeZone both 'UTC'. A statement whose result depends on the session time zone relies on that: a DATE, TIMESTAMP_NTZ or timestamp text without an offset read as TIMESTAMP_TZ or TIMESTAMP_LTZ (so CONVERT_TIMEZONE with two arguments of a naive value too), a TIMESTAMP_LTZ read as a wall time, a date part, VARIANT text or a TIMESTAMP_TZ, and current date and time functions. In any other session such a statement gives a wrong value silently. Strict mode refuses it unless the caller confirms both sessions run in UTC."
 
 [divergences.percentile_interpolation]
 constructs = ["fn:PERCENTILE_CONT", "fn:MEDIAN"]
@@ -440,11 +440,11 @@ failure = "loud"
 reason = "Text read as TIMESTAMP_TZ carries its offset, which a DuckDB instant does not keep, so its wall time, date and parts would be UTC's. The converted SQL holds such a value only where the text's offset is +00:00, Z or absent, and raises for any other offset rather than give a wrong wall time."
 
 [divergences.date_text_spelling]
-constructs = ["fn:TRY_TO_DATE", "fn:TO_DATE", "node:try_cast", "node:cast", "fn:TO_TIMESTAMP", "fn:TO_TIMESTAMP_NTZ", "fn:DATE", "fn:TRY_TO_TIMESTAMP", "fn:TRY_TO_TIMESTAMP_NTZ", "fn:TRY_TO_TIMESTAMP_TZ", "fn:TO_TIME", "fn:TRY_TO_TIME", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:in", "fn:TO_TIMESTAMP_TZ", "fn:TO_TIMESTAMP_LTZ", "fn:TRY_TO_TIMESTAMP_LTZ"]
+constructs = ["node:coalesce", "fn:TRY_TO_DATE", "fn:TO_DATE", "node:try_cast", "node:cast", "fn:TO_TIMESTAMP", "fn:TO_TIMESTAMP_NTZ", "fn:DATE", "fn:TRY_TO_TIMESTAMP", "fn:TRY_TO_TIMESTAMP_NTZ", "fn:TRY_TO_TIMESTAMP_TZ", "fn:TO_TIME", "fn:TIME", "fn:TRY_TO_TIME", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:in", "fn:TO_TIMESTAMP_TZ", "fn:TO_TIMESTAMP_LTZ", "fn:TRY_TO_TIMESTAMP_LTZ"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "TRY_TO_DATE and TRY_CAST to DATE return NULL in Snowflake for text it cannot read, but Snowflake's AUTO detection reads more spellings than the recordings show. The converted SQL returns NULL only for empty text, impossible values in recorded spellings, and the spellings recorded returning NULL; any other spelling raises rather than return NULL where Snowflake might return a date. With a literal format, recordings show Snowflake also reading unpadded fields and, for some formats, surrounding spaces, so only text spelled exactly in the format's digits and separators converts and other text raises. The failure is loud, never a wrong value. Non-TRY casts and TO_DATE, TO_TIMESTAMP and TO_TIMESTAMP_NTZ of text in a spelling no recording shows raise this divergence rather than claim Snowflake's error, since Snowflake may read the text. Text read as a TIME, by a cast, TO_TIME or TRY_TO_TIME, follows the same pattern with the time spellings recordings show."
+reason = "TRY_TO_DATE and TRY_CAST to DATE return NULL in Snowflake for text it cannot read, but Snowflake's AUTO detection reads more spellings than the recordings show. The converted SQL returns NULL only for empty text, impossible values in recorded spellings, and the spellings recorded returning NULL; any other spelling raises rather than return NULL where Snowflake might return a date. With a literal format, recordings show Snowflake also reading unpadded fields and, for some formats, surrounding spaces, so only text spelled exactly in the format's digits and separators converts and other text raises. The failure is loud, never a wrong value. Non-TRY casts and TO_DATE, TO_TIMESTAMP and TO_TIMESTAMP_NTZ of text in a spelling no recording shows raise this divergence rather than claim Snowflake's error, since Snowflake may read the text. Text read as a TIME, by a cast, TO_TIME, TIME or TRY_TO_TIME, follows the same pattern with the time spellings recordings show."
 
 [divergences.array_undefined_as_null]
 constructs = ["fn:ARRAY_CONSTRUCT", "node:array_func"]
@@ -468,7 +468,7 @@ failure = "loud"
 reason = "User decision 2026-10-25: a DATE, TIMESTAMP or TIME inside a VARIANT keeps its type in Snowflake, which DuckDB JSON cannot. The converted SQL stores the JSON string Snowflake writes for the value (recordings show YYYY-MM-DD, YYYY-MM-DD HH:MI:SS.FFF and a ' Z' suffix for TIMESTAMP_LTZ in UTC), raising where that text drops digits or an offset. TYPEOF and IS_DATE-style reads of a string in such a text raise rather than answer VARCHAR or false. TIMESTAMP_TZ (its offset is not kept), TIME and BINARY (its hex text is indistinguishable from plain strings) stay refused."
 
 [divergences.timestamp_range]
-constructs = ["node:cast", "node:try_cast", "node:add", "node:sub", "fn:DATEADD", "fn:TIMEADD", "fn:TIMESTAMPADD", "fn:ADD_MONTHS", "fn:CONVERT_TIMEZONE", "fn:TO_TIMESTAMP", "fn:TO_TIMESTAMP_NTZ", "fn:TRY_TO_TIMESTAMP", "fn:TRY_TO_TIMESTAMP_NTZ", "fn:TRY_TO_TIMESTAMP_TZ", "fn:TIMESTAMP_FROM_PARTS", "fn:TIMESTAMP_NTZ_FROM_PARTS", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:between", "node:in", "fn:TO_TIMESTAMP_TZ", "fn:TO_TIMESTAMP_LTZ", "fn:TRY_TO_TIMESTAMP_LTZ"]
+constructs = ["node:coalesce", "node:cast", "node:try_cast", "node:add", "node:sub", "fn:DATEADD", "fn:TIMEADD", "fn:TIMESTAMPADD", "fn:ADD_MONTHS", "fn:CONVERT_TIMEZONE", "fn:TO_TIMESTAMP", "fn:TO_TIMESTAMP_NTZ", "fn:TRY_TO_TIMESTAMP", "fn:TRY_TO_TIMESTAMP_NTZ", "fn:TRY_TO_TIMESTAMP_TZ", "fn:TIMESTAMP_FROM_PARTS", "fn:TIMESTAMP_NTZ_FROM_PARTS", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:between", "node:in", "fn:TO_TIMESTAMP_TZ", "fn:TO_TIMESTAMP_LTZ", "fn:TRY_TO_TIMESTAMP_LTZ"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -490,11 +490,11 @@ failure = "loud"
 reason = "Snowflake writes a FLOAT as text with max(10, min(15, whole digits + 9)) significant digits, as C's %g does with that many, which the converted SQL follows everywhere it was recorded. A FLOAT at the root of a VARIANT cast to text is written as Java writes it when Snowflake folds a constant and with %g otherwise, which the conversion cannot tell apart; the converted SQL raises for it. The failure is loud, never a wrong value."
 
 [divergences.regexp_pattern_syntax]
-constructs = ["fn:REGEXP_LIKE", "fn:REGEXP_COUNT", "fn:REGEXP_INSTR", "fn:REGEXP_REPLACE", "fn:REGEXP_SUBSTR", "fn:REGEXP_SUBSTR_ALL"]
+constructs = ["fn:REGEXP_LIKE", "fn:RLIKE", "fn:REGEXP_COUNT", "fn:REGEXP_INSTR", "fn:REGEXP_REPLACE", "fn:REGEXP_SUBSTR", "fn:REGEXP_SUBSTR_ALL"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "A REGEXP_LIKE pattern from a column cannot be checked before it runs. Snowflake and RE2 were recorded reading literal characters, '.', groups, alternation, plain bracket expressions, single '*', '+' and '?' and anchors at the ends alike; the converted SQL raises for a pattern with any other syntax, such as escapes, counted repetition, POSIX classes or lazy quantifiers. REGEXP_COUNT and REGEXP_INSTR, and REGEXP_REPLACE and REGEXP_SUBSTR of a column pattern, raise for a pattern that matches empty text, whose empty matches no recording shows; REGEXP_SUBSTR_ALL also guards against empty matches for computed arguments. Column parameters outside c, i and s raise. Column patterns for REGEXP_REPLACE, REGEXP_SUBSTR and REGEXP_SUBSTR_ALL are checked as REGEXP_LIKE's are. The failure is loud, never a wrong value."
+reason = "A REGEXP_LIKE or RLIKE pattern from a column cannot be checked before it runs. Snowflake and RE2 were recorded reading literal characters, '.', groups, alternation, plain bracket expressions, single '*', '+' and '?' and anchors at the ends alike; the converted SQL raises for a pattern with any other syntax, such as escapes, counted repetition, POSIX classes or lazy quantifiers. REGEXP_COUNT and REGEXP_INSTR, and REGEXP_REPLACE and REGEXP_SUBSTR of a column pattern, raise for a pattern that matches empty text, whose empty matches no recording shows; REGEXP_SUBSTR_ALL also guards against empty matches for computed arguments. Column parameters outside c, i and s raise. Column patterns for REGEXP_REPLACE, REGEXP_SUBSTR and REGEXP_SUBSTR_ALL are checked as REGEXP_LIKE's are. The failure is loud, never a wrong value."
 
 [divergences.not_in_constant_set]
 constructs = ["node:in"]
@@ -574,7 +574,7 @@ failure = "loud"
 reason = "LISTAGG WITHIN GROUP concatenates rows tied on every ORDER BY key in an order neither engine defines, so the two may join tied values differently. The converted SQL returns the string where tied rows hold equal values, or where the value itself is the only key, and raises where tied rows hold different non-NULL values. The failure is loud, never a wrong value."
 
 [divergences.text_number_scale]
-constructs = ["node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:in", "fn:EQUAL_NULL", "node:null_safe_eq", "node:null_safe_neq"]
+constructs = ["node:case", "node:between", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:in", "fn:EQUAL_NULL", "node:null_safe_eq", "node:null_safe_neq"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -599,21 +599,21 @@ constructs = ["fn:INITCAP"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Snowflake's INITCAP capitalises after whitespace and many punctuation characters, but recordings show only letters, digits, space, underscore, hyphen and apostrophe. The converted SQL raises for text with any other character, and for a word starting with a character whose upper case is several characters. The failure is loud, never a wrong value."
+reason = "INITCAP supports letters and digits, apostrophes, spaces, tabs, line feeds and the recorded punctuation. Other characters, title-case digraphs, Georgian letters and word initials with multi-character uppercase mappings raise an error."
 
 [divergences.current_time]
-constructs = ["fn:CURRENT_DATE", "fn:CURRENT_TIMESTAMP", "fn:SYSDATE"]
+constructs = ["fn:CURRENT_DATE", "fn:CURRENT_TIMESTAMP", "fn:CURRENT_TIME", "fn:LOCALTIME", "fn:LOCALTIMESTAMP", "fn:GETDATE", "fn:SYSTIMESTAMP", "fn:SYSDATE"]
 replay = "warn"
 default = "allow"
 failure = "value"
-reason = "CURRENT_DATE, CURRENT_TIMESTAMP and SYSDATE read the clock, so their values differ between Snowflake and DuckDB and between runs. The converted SQL reads DuckDB's clock in the session's time zone with the recorded types, and SYSDATE's in UTC; recordings prove only expressions whose result does not depend on the moment, such as comparisons with fixed past dates."
+reason = "Current date and time functions read the clock, so their values differ between Snowflake and DuckDB and between runs. The converted SQL reads DuckDB's clock in the session's time zone with the recorded types, and SYSDATE's in UTC; recordings prove only expressions whose result does not depend on the moment, such as comparisons with fixed past dates."
 
 [divergences.time_submicro]
-constructs = ["node:cast", "node:try_cast", "fn:TO_TIME", "fn:TRY_TO_TIME"]
+constructs = ["node:cast", "node:try_cast", "fn:TO_TIME", "fn:TIME", "fn:TRY_TO_TIME"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Recordings hold TIME values at microseconds. Direct casts of valid clock literals keep the requested precision in DuckDB TIME_NS. Text columns with a non-zero sub-microsecond part raise above precision six, and TO_TIME refuses such literals. The failure is loud, never a wrong value."
+reason = "Recordings hold TIME values at microseconds. Direct casts of valid clock literals keep the requested precision in DuckDB TIME_NS. Text columns with a non-zero sub-microsecond part raise above precision six, and TO_TIME and TIME refuse such literals. The failure is loud, never a wrong value."
 
 # ANY_VALUE is documented to return some value of its group, so another value of the same group is
 # as right as Snowflake's: a recorded case passes when the converted value is one of its group's.
