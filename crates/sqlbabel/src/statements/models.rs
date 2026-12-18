@@ -39,6 +39,9 @@ pub struct Statement {
     pub reference: String,
     pub hash: String,
     pub outcome: Outcome,
+    /// The single function whose unsigned result requires a signed output opt-in, when known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signed_result_function: Option<String>,
     /// The diagnostic codes of its refusals, or `divergence:<id>` for a guard's raise.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub codes: Vec<String>,

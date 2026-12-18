@@ -48,6 +48,7 @@ pub(crate) fn case_statement(
         reference: verdict.reference.clone(),
         hash: verdict.hash.clone(),
         outcome,
+        signed_result_function: signed_result_function(verdict, outcome),
         codes,
         fixture_constructs: fixture_constructs(case, &own, (&refused, &constructs)),
         refused_statement: matches!(verdict.verdict, Verdict::Refused { .. })
@@ -56,7 +57,13 @@ pub(crate) fn case_statement(
         refused,
         constructs,
         microsecond_receipt: verdict.microsecond_receipt.clone(),
-        effect: effect_citation(case, converter),
+        effect: if case.source_dialect == EvidenceDialect::Duckdb
+            && verdict.verdict == Verdict::Pending
+        {
+            None
+        } else {
+            effect_citation(case, converter)
+        },
         calls: calls(
             verdict,
             (
@@ -187,6 +194,20 @@ fn outcome(case: &LoadedCase, verdict: &CaseVerdict, converter: &dyn CaseConvert
             },
             (codes(reasons, constructs), constructs.clone()),
         ),
+        Verdict::Pending
+            if case.source_dialect == EvidenceDialect::Duckdb && case.effect.is_some() =>
+        {
+            match converter.convert_effect(case) {
+                EffectConversion::Converted { .. } => (Outcome::UnrecordedTranslates, none),
+                EffectConversion::Refused {
+                    reasons,
+                    constructs,
+                } => (
+                    Outcome::UnrecordedRefused,
+                    (codes(&reasons, &constructs), constructs),
+                ),
+            }
+        }
         Verdict::Pending => match converter.convert(case) {
             Conversion::Converted { .. } => (Outcome::UnrecordedTranslates, none),
             Conversion::Refused {
@@ -201,6 +222,21 @@ fn outcome(case: &LoadedCase, verdict: &CaseVerdict, converter: &dyn CaseConvert
         Verdict::WithinEstimate => (Outcome::MatchingWithinEstimate, (Vec::new(), Vec::new())),
     };
     (outcome, codes, refused)
+}
+
+/// Only attribute an opt-in to a function when no other difference could have required it.
+fn signed_result_function(verdict: &CaseVerdict, outcome: Outcome) -> Option<String> {
+    let differences = &verdict.provenance.as_ref()?.divergences;
+    let keys = differences.get(SIGNED_INTEGER_RESULT)?;
+    if !matches!(
+        outcome,
+        Outcome::MatchingWithOptIn | Outcome::UnrecordedTranslates
+    ) || differences.len() != 1
+        || keys.len() != 1
+    {
+        return None;
+    }
+    Some(keys.first()?.strip_prefix("fn:")?.to_ascii_uppercase())
 }
 
 /// A passed case's outcome: an opt-in divergence or a Snowflake-only or catalogue-only proof does not match.

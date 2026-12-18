@@ -1,13 +1,15 @@
 use sha2::Digest;
 use sqlbabel_convert::snowflake::session::main::conversion_options::conversion_options;
 use sqlbabel_evidence::cases::main::load_cases::load_cases;
+use sqlbabel_evidence::verify::models::{CaseVerdict, Verdict};
 use sqlbabel_policy::policy::constants::EVIDENCE_FILE;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 use sqlbabel_policy::policy::models::DuckdbTarget;
 
 use crate::analysis::models::PipelineConverter;
 use crate::statements::_helpers::constructs::{column_types, constructs};
-use crate::statements::_helpers::outcomes::{effect_citation, refused_statement};
+use crate::statements::_helpers::outcomes::{case_statement, effect_citation, refused_statement};
+use crate::statements::models::Outcome;
 use crate::statements::tests::test_types::{
     ColumnTypesTestCase, ConstructsTestCase, ProbedConstructsTestCase, RefusedStatementTestCase,
     ReverseCitationTestCase, StructColumnTypesTestCase,
@@ -1091,12 +1093,14 @@ fn given_a_duckdb_effect_when_converting_then_each_target_cites_its_own_statemen
         ReverseCitationTestCase {
             description: "a converted DELETE cites the statement the target receipt names",
             statement: "DELETE FROM t",
+            expected_pending: Outcome::UnrecordedTranslates,
             expected_cited: Some("DELETE FROM main.t WHERE TRUE"),
             expected_databricks: Some("DELETE FROM `t`"),
         },
         ReverseCitationTestCase {
             description: "a refused conversion has no receipt to cite",
             statement: "CREATE TABLE k (a INTEGER PRIMARY KEY)",
+            expected_pending: Outcome::UnrecordedRefused,
             expected_cited: None,
             expected_databricks: None,
         },
@@ -1133,9 +1137,32 @@ fn given_a_duckdb_effect_when_converting_then_each_target_cites_its_own_statemen
             duckdb_target: DuckdbTarget::Databricks,
             ..Default::default()
         };
+        let export = |verdict| {
+            let result = CaseVerdict {
+                reference: cases[0].reference.clone(),
+                hash: cases[0].hash.clone(),
+                verdict,
+                provenance: None,
+                error_check: None,
+                snowflake_message: None,
+                float64_ulps: None,
+                microsecond_receipt: None,
+            };
+            case_statement(&cases[0], &result, &databricks, (None, None))
+                .expect(test_case.description)
+        };
+        let pending = export(Verdict::Pending);
+        assert_eq!(
+            (pending.outcome, pending.effect.is_some()),
+            (test_case.expected_pending, false),
+            "{}",
+            test_case.description
+        );
 
         assert_eq!(
-            effect_citation(&cases[0], &databricks).map(|citation| citation.statements_sha256),
+            export(Verdict::Passed)
+                .effect
+                .map(|citation| citation.statements_sha256),
             test_case.expected_databricks.map(sha256),
             "{}",
             test_case.description
