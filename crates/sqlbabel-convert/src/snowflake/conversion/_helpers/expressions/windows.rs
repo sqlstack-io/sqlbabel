@@ -1,5 +1,6 @@
 //! Window functions and their OVER clauses.
 
+use crate::snowflake::conversion::constants::NTH_VALUE_KIND;
 use serde_json::{Value, json};
 use sqlbabel_blocks::arrays::constants::ARRAY_SORT_ORDER;
 use sqlbabel_blocks::arrays::main::json_order_key::json_order_key;
@@ -11,7 +12,7 @@ use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
-    INTERPOLATION_FRAME, INVALID_PARAMETER_VALUE, NTH_POSITION_LIMIT,
+    INTERPOLATION_FRAME, INVALID_PARAMETER_VALUE, NTH_POSITION_LIMIT, ORDERED_DISTINCT_SUM,
 };
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
@@ -50,11 +51,11 @@ use crate::snowflake::conversion::_helpers::support::typed_leaves::{
     compared_by_text, comparison_key,
 };
 use crate::snowflake::conversion::constants::{
-    ARRAY_AGG_NAME, CALL_KIND, DISTINCT_WINDOW_AGGREGATE, FRAME_FACET, FUNCTION_FACET, NEGATE_KIND,
-    NO_PARTITION, NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS,
-    UNORDERED_WINDOW_AGGREGATES, VARIANT_EQUALITY_BY_TEXT, VARIANT_ORDER_KEY, VARIANT_PARTITION,
-    WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING,
-    WINDOW_VALUE_FRAME, WINDOWED_NAMED_AGGREGATES,
+    ARRAY_AGG_NAME, CALL_KIND, FRAME_FACET, FUNCTION_FACET, NEGATE_KIND, NO_PARTITION, NTILE_NAME,
+    PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS, UNORDERED_WINDOW_AGGREGATES,
+    VARIANT_EQUALITY_BY_TEXT, VARIANT_ORDER_KEY, VARIANT_PARTITION, WINDOW_AGGREGATE,
+    WINDOW_FIRST_LAST, WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING, WINDOW_VALUE_FRAME,
+    WINDOWED_NAMED_AGGREGATES,
 };
 
 /// Snowflake's frame for FIRST_VALUE and LAST_VALUE when none is written.
@@ -134,13 +135,19 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
             call_name(function_payload).as_str(),
             "PERCENT_RANK" | "CUME_DIST"
         );
-    let positional = function == "nth_value"
+    let event = matches!(function, "function" | "aggregate_function")
+        && matches!(
+            call_name(function_payload).as_str(),
+            "CONDITIONAL_CHANGE_EVENT" | "CONDITIONAL_TRUE_EVENT"
+        );
+    let positional = function == NTH_VALUE_KIND
         || (matches!(function, "function" | "aggregate_function")
             && matches!(
                 call_name(function_payload).as_str(),
                 "NTH_VALUE" | "INTERPOLATE_FFILL" | "INTERPOLATE_BFILL"
             ));
     let rule = match function {
+        _ if event => WINDOW_AGGREGATE,
         _ if positional => WINDOW_FIRST_LAST,
         _ if distribution => WINDOW_RANKING,
         "row_number" | "rank" | "dense_rank" => WINDOW_RANKING,
@@ -198,6 +205,7 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
     let order_free = site.placement.order_free;
     let site = site.placed(Placement::GROUPED);
     let converted = match function {
+        _ if event => conditional_event(function_payload, &over, site),
         _ if positional => positional_window(function, function_payload, &over, site),
         _ if distribution => {
             let name = call_name(function_payload);
@@ -562,13 +570,118 @@ fn offset_window(
     })
 }
 
+/// Changes compare adjacent rows, including NULL slots, rather than adjacent non-NULL values.
+fn conditional_event(call: &Value, over: &Over<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let name = call_name(call);
+    let construct = function_construct(&name);
+    let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
+    let payload = payload_object(call, &construct)?;
+    require_understood(payload, &["name", "args"], &construct)?;
+    let [arg] = list(payload, "args") else {
+        return Err(refuse("expected one event expression"));
+    };
+    if over.order.is_empty() || over.frame.is_some() {
+        return Err(refuse(
+            "conditional events require ORDER BY and no explicit frame",
+        ));
+    }
+    let clause = over.clause(
+        Some("ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW"),
+        site,
+    );
+    let sql = match name.as_str() {
+        "CONDITIONAL_CHANGE_EVENT" => {
+            let value = convert_expression(arg, site)?;
+            if !matches!(
+                value.data_type,
+                SnowflakeType::Number { .. } | SnowflakeType::Varchar
+            ) {
+                return Err(refuse("expected numeric or text events"));
+            }
+            adjacent_count(&value.sql, &clause, "events[i] <> events[i-1]")
+        }
+        _ if arg.pointer("/gt/left/sub/right/window_function").is_some() => {
+            let (key, gap) = event_gap(arg, over, site, &construct)?;
+            adjacent_count(&key, &clause, &format!("events[i] - events[i-1] > {gap}"))
+        }
+        _ => {
+            let condition = convert_expression(arg, site)?;
+            if condition.data_type != SnowflakeType::Boolean {
+                return Err(refuse("expected a boolean event condition"));
+            }
+            format!("count(*) FILTER (WHERE {}) OVER ({clause})", condition.sql)
+        }
+    };
+    let data_type = ranking(site.context.log);
+    Ok(Emitted::new(
+        cast(&sql, data_type, site.context.log).map_err(|reason| refuse(&reason))?,
+        data_type,
+    ))
+}
+
+fn adjacent_count(value: &str, clause: &str, test: &str) -> String {
+    format!(
+        "list_transform([list({value}) OVER ({clause})], lambda events: len(list_filter(range(2, len(events)+1), lambda i: {test})))[1]"
+    )
+}
+
+/// A gap threshold can share the event's ordered prefix only for the same one-row lag.
+fn event_gap(
+    arg: &Value,
+    over: &Over<'_>,
+    site: Site<'_>,
+    construct: &Construct,
+) -> Result<(String, u64), Refusal> {
+    let refuse = || {
+        outside_conditions(
+            construct.clone(),
+            "expected a whole-number gap from LAG over the same window".to_owned(),
+        )
+    };
+    let window = arg
+        .pointer("/gt/left/sub/right/window_function")
+        .ok_or_else(refuse)?;
+    let Some([previous]) =
+        super::temporal_functions::builtin(window.get("this").ok_or_else(refuse)?, "LAG", site)
+    else {
+        return Err(refuse());
+    };
+    let lag = convert_over(
+        window
+            .get("over")
+            .and_then(Value::as_object)
+            .ok_or_else(refuse)?,
+        site,
+    )?;
+    let key = arg.pointer("/gt/left/sub/left").ok_or_else(refuse)?;
+    if lag.frame.is_some()
+        || lag.partition != over.partition
+        || lag.order != over.order
+        || key.get("column").is_none()
+        || previous.get("column").is_none()
+    {
+        return Err(refuse());
+    }
+    let value = convert_expression(key, site)?;
+    if !matches!(value.data_type, SnowflakeType::Number { scale: 0, .. })
+        || convert_expression(previous, site)?.sql != value.sql
+    {
+        return Err(refuse());
+    }
+    let gap = arg
+        .pointer("/gt/right")
+        .and_then(integer_literal)
+        .ok_or_else(refuse)?;
+    Ok((value.sql, gap))
+}
+
 fn positional_window(
     function: &str,
     payload: &Value,
     over: &Over<'_>,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let typed = function == "nth_value";
+    let typed = function == NTH_VALUE_KIND;
     let name = if typed {
         "NTH_VALUE".to_owned()
     } else {
@@ -713,12 +826,24 @@ fn aggregate_window(
 ) -> Result<Emitted, Refusal> {
     let construct = node_construct(function);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
-    if flag(payload_object(payload, &construct)?, "distinct")
-        && (function != DISTINCT_WINDOW_AGGREGATE || !over.order.is_empty() || over.frame.is_some())
-    {
-        return Err(refuse(
-            "DISTINCT in a window aggregate other than COUNT over whole partitions".to_owned(),
-        ));
+    if flag(payload_object(payload, &construct)?, "distinct") {
+        if matches!(function, "sum" | "avg") && !over.order.is_empty() {
+            return Ok(Emitted::new(
+                raised(&tagged_message(
+                    ORDERED_DISTINCT_SUM,
+                    "DISTINCT SUM or AVG cannot order its window",
+                )),
+                SnowflakeType::Null,
+            ));
+        }
+        if !matches!(function, "count" | "sum" | "avg")
+            || !over.order.is_empty()
+            || over.frame.is_some()
+        {
+            return Err(refuse(
+                "DISTINCT requires COUNT, SUM or AVG over whole partitions".to_owned(),
+            ));
+        }
     }
     let clause = aggregate_clause(over, site, &construct)?;
     convert_aggregate(

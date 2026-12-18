@@ -1405,7 +1405,7 @@ pub(crate) fn temporal_text(
                 }
                 None => local.sql,
             };
-            return Ok(written_clock(&sql, text, true));
+            return Ok(super::casts::written_clock(&sql, text, true));
         }
         if truncation.is_none()
             && (builtin(source, "AS_TIMESTAMP_LTZ", site).is_some()
@@ -1521,20 +1521,6 @@ fn projected_clock(clock: &Value, site: Site<'_>) -> bool {
                 .iter()
                 .any(|(column, _)| *column == name)
         })
-}
-
-/// Explicit TZH:TZM uses a colon; the default timestamp format uses compact offsets.
-pub(crate) fn written_clock(wall: &str, text: &str, formatted: bool) -> Emitted {
-    let (fraction, offset) = match formatted {
-        true => ("%n", "left(tz, 3) || ':' || right(tz, 2)"),
-        false => ("%g", "tz"),
-    };
-    Emitted::new(
-        format!(
-            "strftime({wall}, '%Y-%m-%d %H:%M:%S.{fraction}') || ' ' || list_transform([replace(split_part({text}, ' ', 3), ':', '')], lambda tz: CASE WHEN tz IN ('+0000','-0000') THEN 'Z' ELSE {offset} END)[1]"
-        ),
-        SnowflakeType::Varchar,
-    )
 }
 
 /// Fixed-point FM pictures keep the input sign even when the magnitude rounds to zero or overflows.

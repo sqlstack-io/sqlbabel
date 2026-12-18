@@ -202,6 +202,29 @@ pub(super) fn as_variant(node: &Value, site: Site<'_>) -> Result<Option<Emitted>
     Ok(Some(semi_structured(format!("to_json({map})"))))
 }
 
+/// MAP_CONSTRUCT uses the common precision, not the widened storage type.
+fn map_precision(pairs: &[Value], construct: &Construct) -> Result<u8, Refusal> {
+    let mut precision = 0;
+    for value in pairs.iter().skip(1).step_by(2) {
+        let Some(digits) = super::casts::number_literal_text(value) else {
+            return Err(refused(
+                construct,
+                "GET needs literal unsigned integer map values",
+            ));
+        };
+        if !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(refused(construct, "GET needs unsigned integer map values"));
+        }
+        let width = u8::try_from(digits.trim_start_matches('0').len().max(1))
+            .map_err(|_| refused(construct, "map value exceeds NUMBER precision"))?;
+        precision = precision.max(width);
+    }
+    if precision == 0 {
+        return Err(refused(construct, "an empty map"));
+    }
+    Ok(precision)
+}
+
 pub(super) fn read(
     name: &str,
     args: &[Value],
@@ -216,25 +239,7 @@ pub(super) fn read(
             };
             let keys = key(lookup, construct, site)?;
             let map = map_sql(source, site)?;
-            // MAP_CONSTRUCT uses the common precision, not the widened storage type.
-            let precision = pairs
-                .iter()
-                .skip(1)
-                .step_by(2)
-                .map(|value| {
-                    super::casts::number_literal_text(value)
-                        .filter(|digits| digits.bytes().all(|b| b.is_ascii_digit()))
-                        .and_then(|digits| {
-                            u8::try_from(digits.trim_start_matches('0').len().max(1)).ok()
-                        })
-                        .ok_or_else(|| {
-                            refused(construct, "GET needs literal unsigned integer map values")
-                        })
-                })
-                .collect::<Result<Vec<_>, _>>()?
-                .into_iter()
-                .max()
-                .ok_or_else(|| refused(construct, "an empty map"))?;
+            let precision = map_precision(pairs, construct)?;
             Ok(Emitted::new(
                 format!("CAST(map_extract_value({map}, {keys}) AS DECIMAL({precision},0))"),
                 SnowflakeType::Number {

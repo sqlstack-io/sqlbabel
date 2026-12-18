@@ -2,6 +2,7 @@
 
 use crate::snowflake::conversion::_helpers::expressions::windows::variant_order_key;
 use crate::snowflake::conversion::_helpers::support::scope::Context;
+use crate::snowflake::conversion::constants::OBJECT_AGG_NAME;
 use serde_json::Value;
 use sqlbabel_blocks::aggregates::constants::EXTREME_KEY_TIES;
 use sqlbabel_blocks::aggregates::main::list_median::list_median;
@@ -52,6 +53,29 @@ pub(crate) fn is_named_aggregate(name: &str) -> bool {
     NAMED_AGGREGATE_NAMES.contains(&name) || is_statistic(name)
 }
 
+/// Compare integers before boxing: JSON spelling cannot decide general VARIANT equality.
+fn distinct_object_value(
+    argument: &Value,
+    site: Site<'_>,
+    construct: &Construct,
+) -> Result<Emitted, Refusal> {
+    let refuse = || {
+        outside_conditions(
+            construct.clone(),
+            "OBJECT_AGG DISTINCT needs wrapped integers".to_owned(),
+        )
+    };
+    if argument.get("j_s_o_n_extract").is_some() {
+        return Err(refuse());
+    }
+    let number = super::variants::wrapped_column(argument, site).ok_or_else(refuse)?;
+    let value = convert_expression(number, site)?;
+    if !matches!(value.data_type, SnowflakeType::Number { scale: 0, .. }) {
+        return Err(refuse());
+    }
+    Ok(value)
+}
+
 /// One named aggregate; `window` is the OVER clause when used as a window function.
 pub(crate) fn named_aggregate(
     name: &str,
@@ -65,22 +89,9 @@ pub(crate) fn named_aggregate(
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["name", "args", SET_QUANTIFIER], &construct)?;
     let distinct = is_distinct(payload);
-    let distinct_xor = distinct && name == BITXOR_AGG_NAME && window.is_none();
-    let distinct_object = distinct && name == "OBJECT_AGG" && window.is_none();
-    if distinct != (name == MULTI_COUNT)
-        && !is_statistic(name)
-        && name != ANY_VALUE_NAME
-        && !distinct_xor
-        && !distinct_object
-    {
-        return Err(refuse(format!(
-            "{name} with or without DISTINCT as written"
-        )));
-    }
+    check_modifiers(name, distinct, window.is_some())?;
+    let distinct_object = distinct && name == OBJECT_AGG_NAME && window.is_none();
     let over = window.map_or_else(String::new, |window| format!(" OVER ({window})"));
-    if window.is_some() && !WINDOWED_NAMED_AGGREGATES.contains(&name) && !is_statistic(name) {
-        return Err(refuse(format!("{name} over a window")));
-    }
     let site = site.placed(Placement::ROW);
     if matches!(name, DIGEST | DIGEST_ESTIMATE) {
         return super::sketches::percentile(name, list(payload, "args"), site, &over);
@@ -92,22 +103,10 @@ pub(crate) fn named_aggregate(
         .iter()
         .enumerate()
         .map(|(index, argument)| match (name, index) {
-            ("OBJECT_AGG", 1) if distinct_object => {
-                // Serialised JSON equality is not VARIANT equality for arbitrary objects.
-                let number = super::variants::wrapped_column(argument, site)
-                    .filter(|_| argument.get("j_s_o_n_extract").is_none())
-                    .ok_or_else(|| {
-                        refuse("OBJECT_AGG DISTINCT needs a wrapped number".to_owned())
-                    })?;
-                let value = convert_expression(number, site)?;
-                if !matches!(value.data_type, SnowflakeType::Number { scale: 0, .. }) {
-                    return Err(refuse(
-                        "OBJECT_AGG DISTINCT needs integer values".to_owned(),
-                    ));
-                }
-                Ok(value)
+            (OBJECT_AGG_NAME, 1) if distinct_object => {
+                distinct_object_value(argument, site, &construct)
             }
-            ("OBJECT_AGG", 1) => convert_held(argument, site),
+            (OBJECT_AGG_NAME, 1) => convert_held(argument, site),
             _ => convert_expression(argument, site),
         })
         .collect::<Result<_, _>>()?;
@@ -138,44 +137,10 @@ pub(crate) fn named_aggregate(
             if value.data_type == SnowflakeType::SemiStructured && !value.is_variant_held() =>
         {
             diverge(site.context, JSON_FIDELITY, &construct)?;
-            let invalid = raised("ARRAY_UNION_AGG needs arrays of strings or integers");
-            let bag = format!(
-                "list_transform([{}], lambda a: CASE WHEN a IS NULL THEN [] WHEN json_type(a) <> 'ARRAY' THEN {invalid} ELSE \
-                 list_transform(list_filter(CAST(a AS JSON[]), lambda x: json_type(x) <> 'NULL'), lambda x: CASE \
-                 WHEN json_type(x) = 'VARCHAR' THEN to_json(json_extract_string(x, '$')) \
-                 WHEN json_type(x) IN ('BIGINT', 'UBIGINT') THEN x ELSE {invalid} END) END)[1]",
-                value.sql
-            );
-            // Each element occurs as often as in the input array that holds it most often.
-            let sql = format!(
-                "list_transform([coalesce(list({bag}){over}, [])], lambda bags: to_json(flatten(list_transform(\
-                 list_distinct(flatten(bags)), lambda x: repeat([x], list_max(list_transform(bags, \
-                 lambda bag: len(list_filter(bag, lambda y: y = x)))))))))[1]"
-            );
-            Ok(Emitted {
-                unordered: true,
-                ..Emitted::new(sql, SnowflakeType::SemiStructured)
-            })
+            Ok(multiset_union(value, &over))
         }
         (ANY_VALUE_NAME, [value]) if window.is_some() => {
-            if !matches!(
-                value.data_type,
-                SnowflakeType::Number { .. } | SnowflakeType::Varchar
-            ) || super::scalar::calls_volatile(&list(payload, "args")[0], site.context)
-            {
-                return Err(refuse(
-                    "ANY_VALUE over a partition needs stable text or numbers".to_owned(),
-                ));
-            }
-            // Include NULL in the uniqueness check. DuckDB's any_value skips it.
-            let x = &value.sql;
-            let ambiguous = raised("ANY_VALUE has more than one possible value in this partition");
-            Ok(Emitted::new(
-                format!(
-                    "CASE WHEN count(DISTINCT struct_pack(v := {x})){over} > 1 THEN {ambiguous} ELSE min({x}){over} END"
-                ),
-                value.data_type,
-            ))
+            partition_value(value, &list(payload, "args")[0], &over, site.context)
         }
         (ANY_VALUE_NAME, [value]) if value.data_type != SnowflakeType::Null => {
             diverge(site.context, ANY_VALUE_CHOICE, &construct)?;
@@ -354,23 +319,7 @@ pub(crate) fn named_aggregate(
             ))
         }
         ("MEDIAN", [value]) => median(value, &over, &construct, site.context),
-        ("MODE", [value]) if mode_value(value.data_type) => {
-            let _rule = log.rule(MODE_RULE);
-            diverge(site.context, MODE_TIES, &construct)?;
-            let can_be_empty = window.is_none() && !site.scope.grouped;
-            if can_be_empty {
-                diverge(site.context, MODE_OF_NO_ROWS, &construct)?;
-            }
-            let mode = most_frequent(value, &over, log).map_err(refuse)?;
-            let sql = match can_be_empty {
-                false => mode,
-                true => {
-                    let empty = mode_of_no_rows(value.data_type, log).map_err(refuse)?;
-                    format!("(CASE WHEN count(*) = 0 THEN {empty} ELSE {mode} END)")
-                }
-            };
-            Ok(Emitted::new(sql, value.data_type))
-        }
+        ("MODE", [value]) if mode_value(value.data_type) => mode(value, &over, site, &construct),
         ("HASH_AGG", operands) => hash_agg(operands, &over, &construct, site),
         (_, arguments) => Err(refuse(format!(
             "{name} of {}",
@@ -394,29 +343,36 @@ fn median(
     let _rule = log.rule(MEDIAN_RULE);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
     match value.data_type {
-        SnowflakeType::Number { precision, scale }
-            if scale + MEDIAN_EXTRA_DIGITS < MEDIAN_EXACT_DIGITS =>
-        {
+        SnowflakeType::Number { precision, scale } if scale <= MEDIAN_EXACT_DIGITS => {
             diverge(context, PERCENTILE_INTERPOLATION, construct)?;
             let data_type = SnowflakeType::Number {
                 precision: (precision + MEDIAN_EXTRA_DIGITS).min(MAX_PRECISION),
                 scale: scale + MEDIAN_EXTRA_DIGITS,
             };
             let held = column_type(data_type, log).map_err(refuse)?;
-            let digits = MEDIAN_EXACT_DIGITS - scale - MEDIAN_EXTRA_DIGITS;
-            let wide_integer = precision == MAX_PRECISION && scale == 0;
-            let bound = if wide_integer {
-                "20000000000000000000000000000000000".to_owned()
+            let result_scale = scale + MEDIAN_EXTRA_DIGITS;
+            let scaled =
+                result_scale >= MEDIAN_EXACT_DIGITS || (precision == MAX_PRECISION && scale == 0);
+            let bound = if scaled {
+                format!(
+                    "2{}",
+                    "0".repeat(usize::from(MAX_PRECISION - result_scale - 1))
+                )
             } else {
-                format!("1e{digits}")
+                format!("1e{}", MEDIAN_EXACT_DIGITS - result_scale)
             };
             Ok(Emitted::new(
-                list_median(&value.sql, (&held, Some(&bound), wide_integer), over, log),
+                list_median(
+                    &value.sql,
+                    (&held, Some(&bound), scaled.then_some(result_scale)),
+                    over,
+                    log,
+                ),
                 data_type,
             ))
         }
         SnowflakeType::Float => Ok(Emitted::new(
-            list_median(&value.sql, ("DOUBLE", None, false), over, log),
+            list_median(&value.sql, ("DOUBLE", None, None), over, log),
             SnowflakeType::Float,
         )),
         other => Err(refuse(format!("MEDIAN of {other}"))),
@@ -502,4 +458,97 @@ fn ordered_key(key: SnowflakeType) -> bool {
             | SnowflakeType::TimestampTz { .. }
             | SnowflakeType::TimestampLtz { .. }
     )
+}
+
+/// Each element occurs as often as in the input array that holds it most often.
+fn multiset_union(value: &Emitted, over: &str) -> Emitted {
+    let invalid = raised("ARRAY_UNION_AGG needs arrays of strings or integers");
+    let bag = format!(
+        "list_transform([{}], lambda a: CASE WHEN a IS NULL THEN [] WHEN json_type(a) <> 'ARRAY' THEN {invalid} ELSE \
+                 list_transform(list_filter(CAST(a AS JSON[]), lambda x: json_type(x) <> 'NULL'), lambda x: CASE \
+                 WHEN json_type(x) = 'VARCHAR' THEN to_json(json_extract_string(x, '$')) \
+                 WHEN json_type(x) IN ('BIGINT', 'UBIGINT') THEN x ELSE {invalid} END) END)[1]",
+        value.sql
+    );
+    let sql = format!(
+        "list_transform([coalesce(list({bag}){over}, [])], lambda bags: to_json(flatten(list_transform(\
+                 list_distinct(flatten(bags)), lambda x: repeat([x], list_max(list_transform(bags, \
+                 lambda bag: len(list_filter(bag, lambda y: y = x)))))))))[1]"
+    );
+    Emitted {
+        unordered: true,
+        ..Emitted::new(sql, SnowflakeType::SemiStructured)
+    }
+}
+
+/// Include NULL in the partition uniqueness check because DuckDB any_value skips it.
+fn partition_value(
+    value: &Emitted,
+    argument: &Value,
+    over: &str,
+    context: &Context<'_>,
+) -> Result<Emitted, Refusal> {
+    if !matches!(
+        value.data_type,
+        SnowflakeType::Number { .. } | SnowflakeType::Varchar
+    ) || super::scalar::calls_volatile(argument, context)
+    {
+        return Err(outside_conditions(
+            function_construct(ANY_VALUE_NAME),
+            "ANY_VALUE over a partition needs stable text or numbers".to_owned(),
+        ));
+    }
+    let x = &value.sql;
+    let ambiguous = raised("ANY_VALUE has more than one possible value in this partition");
+    Ok(Emitted::new(
+        format!(
+            "CASE WHEN count(DISTINCT struct_pack(v := {x})){over} > 1 THEN {ambiguous} ELSE min({x}){over} END"
+        ),
+        value.data_type,
+    ))
+}
+
+fn check_modifiers(name: &str, distinct: bool, windowed: bool) -> Result<(), Refusal> {
+    let refuse = |reason| outside_conditions(function_construct(name), reason);
+    let distinct_xor = distinct && name == BITXOR_AGG_NAME && !windowed;
+    let distinct_object = distinct && name == OBJECT_AGG_NAME && !windowed;
+    if distinct != (name == MULTI_COUNT)
+        && !is_statistic(name)
+        && name != ANY_VALUE_NAME
+        && !distinct_xor
+        && !distinct_object
+    {
+        return Err(refuse(format!(
+            "{name} with or without DISTINCT as written"
+        )));
+    }
+    if windowed && !WINDOWED_NAMED_AGGREGATES.contains(&name) && !is_statistic(name) {
+        return Err(refuse(format!("{name} over a window")));
+    }
+    Ok(())
+}
+
+fn mode(
+    value: &Emitted,
+    over: &str,
+    site: Site<'_>,
+    construct: &Construct,
+) -> Result<Emitted, Refusal> {
+    let log = site.context.log;
+    let refuse = |reason| outside_conditions(construct.clone(), reason);
+    let _rule = log.rule(MODE_RULE);
+    diverge(site.context, MODE_TIES, construct)?;
+    let can_be_empty = over.is_empty() && !site.scope.grouped;
+    if can_be_empty {
+        diverge(site.context, MODE_OF_NO_ROWS, construct)?;
+    }
+    let mode = most_frequent(value, over, log).map_err(refuse)?;
+    let sql = match can_be_empty {
+        false => mode,
+        true => {
+            let empty = mode_of_no_rows(value.data_type, log).map_err(refuse)?;
+            format!("(CASE WHEN count(*) = 0 THEN {empty} ELSE {mode} END)")
+        }
+    };
+    Ok(Emitted::new(sql, value.data_type))
 }

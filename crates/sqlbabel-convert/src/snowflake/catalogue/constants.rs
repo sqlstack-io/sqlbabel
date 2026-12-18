@@ -9,7 +9,7 @@ use sqlbabel_diagnostics::failures::constants::{
     INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY, JSON_NOT_PARSED,
     KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES,
     NTH_POSITION_LIMIT, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE,
-    OBJECT_KEY_EXISTS, RANGE_STEP_FAILURES,
+    OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
     REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES,
     TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
     UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
@@ -688,7 +688,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: OBJECT_PICK_RULE,
         constructs: &["fn:OBJECT_PICK"],
-        conditions: "A VARIANT and text keys, or one array of strings built by ARRAY_CONSTRUCT or ARRAY_EXCEPT (a VARIANT holding an array is not picked by, as recorded, so it refuses): keys matched exactly and case-sensitively, missing keys ignored, keys kept in byte order; SQL NULL and JSON null objects give SQL NULL, other non-objects raise; an array holding other than strings raises, relying on json_fidelity.",
+        conditions: "A VARIANT and text keys, or one array of strings built by ARRAY_CONSTRUCT or ARRAY_EXCEPT (a PARSE_JSON array instead supplies one key and raises json_fidelity if a key starts with a left bracket and might match its rendering): keys matched exactly and case-sensitively, missing keys ignored, keys kept in byte order; SQL NULL and JSON null objects give SQL NULL, other non-objects raise; an array holding other than strings raises, relying on json_fidelity.",
         failures: &[FailureMode {
             kind: ErrorKind::VariantCast,
             snowflake: &[VARIANT_NOT_CAST],
@@ -1152,29 +1152,7 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: FLOAT_MATH,
-        constructs: &[
-            "fn:PI",
-            "fn:HAVERSINE",
-            "fn:ACOS",
-            "fn:ACOSH",
-            "fn:ASIN",
-            "fn:ASINH",
-            "fn:ATAN",
-            "fn:ATANH",
-            "fn:ATAN2",
-            "fn:COS",
-            "fn:COSH",
-            "fn:COT",
-            "fn:SIN",
-            "fn:SINH",
-            "fn:TAN",
-            "fn:TANH",
-            "fn:DEGREES",
-            "fn:RADIANS",
-            "fn:CBRT",
-            "fn:SQUARE",
-            "fn:LOG",
-        ],
+        constructs: crate::snowflake::conversion::constants::FLOAT_MATH_CONSTRUCTS,
         conditions: "PI() or NUMBER and FLOAT arguments, returning FLOAT. HAVERSINE takes two latitude and longitude pairs in degrees and returns kilometres on a sphere of radius 6371 km. ATAN2 also reads text as FLOAT and treats either sign of zero as positive. LOG rejects a nonpositive argument or base one with 100043. ACOS, ASIN, ACOSH and ATANH outside their domains raise 100044; ATANH at either endpoint returns signed infinity.",
         failures: LOGARITHM_FAILURES,
     },
@@ -1357,7 +1335,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LISTAGG_RULE,
         constructs: &["node:within_group", "fn:LISTAGG"],
-        conditions: "LISTAGG of VARCHAR WITHIN GROUP (ORDER BY ...), with a literal delimiter or none; NULL values are skipped and no non-NULL value gives the empty string; DISTINCT only ordered by the value itself; rows tied on every key holding different values raise, relying on listagg_order. Alone or OVER (PARTITION BY ...).",
+        conditions: "LISTAGG of VARCHAR WITHIN GROUP (ORDER BY ...), with a literal delimiter, NULL or none; NULL values are skipped and no non-NULL value gives the empty string; DISTINCT only ordered by the value itself; rows tied on every key holding different values raise, relying on listagg_order. Alone or OVER (PARTITION BY ...).",
         failures: &[],
     },
     RuleSpec {
@@ -1411,7 +1389,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: MEDIAN_RULE,
         constructs: &["fn:MEDIAN"],
-        conditions: "MEDIAN as an aggregate, NULLs skipped, NULL over none: the middle value or the average of the two middle values. Of NUMBER(p,s) it is NUMBER(p+3,s+3), its precision capped at 38, exact where both middles stay below 10^(12-s), as recorded; for NUMBER(38,0) with both middle magnitudes below 2e34, keep an odd middle exactly or average thousandths in double precision for even counts. Wider middles raise percentile_interpolation. Scales above 12 refuse. Of FLOAT, the double average.",
+        conditions: "MEDIAN as an aggregate, NULLs skipped, NULL over none: the middle value or the average of the two middle values. Of NUMBER(p,s) it is NUMBER(p+3,s+3), its precision capped at 38, exact where both middles stay below 10^(12-s), as recorded; for NUMBER(38,0) or input scales 12 through 15, keep an odd middle exactly or average unscaled result units in double precision for even counts. Middle magnitudes at or above 2e37 result units raise percentile_interpolation. Scales above 15 refuse. Of FLOAT, the double average.",
         failures: &[],
     },
     RuleSpec {
@@ -1680,13 +1658,21 @@ pub const RULES: &[RuleSpec] = &[
             "fn:MIN",
             "fn:MAX",
             "fn:RATIO_TO_REPORT",
+            "fn:CONDITIONAL_CHANGE_EVENT",
+            "fn:CONDITIONAL_TRUE_EVENT",
             "node:window_function",
         ],
-        conditions: "The aggregate's own conditions, AVG as SUM divided by COUNT over the same rows, NULL without values: over an ordered window without a frame typed and rounded as the aggregate, over an explicit ROWS or RANGE frame or a whole unordered partition with 3 more decimal places and 12 more leading digits, truncated toward zero, as recorded; without a frame, a running RANGE frame when ordered. In a query with GROUP BY its argument may be an aggregate, as recorded. BOOLOR_AGG and BOOLAND_AGG only over an unordered window, as Snowflake accepts them. A RANGE frame whose offsets are literal intervals of whole days over one ascending DATE key, peers and NULL keys framed together, as recorded. RATIO_TO_REPORT(x) with or without ORDER BY uses the whole partition. It is x divided by its partition's SUM, typed and rounded as that division, NULL where the sum is zero, as recorded.",
-        failures: &[FailureMode {
-            kind: ErrorKind::NumericOverflow,
-            snowflake: &[NUMBER_OUT_OF_RANGE],
-        }],
+        conditions: "DISTINCT SUM and AVG operate on whole partitions and reject window ordering. Conditional events count true rows or changes between adjacent non-NULL values in an ordered partition with no explicit frame. A whole-number gap may compare a column with its one-row LAG over the same window. The aggregate's own conditions, AVG as SUM divided by COUNT over the same rows, NULL without values: over an ordered window without a frame typed and rounded as the aggregate, over an explicit ROWS or RANGE frame or a whole unordered partition with 3 more decimal places and 12 more leading digits, truncated toward zero, as recorded; without a frame, a running RANGE frame when ordered. In a query with GROUP BY its argument may be an aggregate, as recorded. BOOLOR_AGG and BOOLAND_AGG only over an unordered window, as Snowflake accepts them. A RANGE frame whose offsets are literal intervals of whole days over one ascending DATE key, peers and NULL keys framed together, as recorded. RATIO_TO_REPORT(x) with or without ORDER BY uses the whole partition. It is x divided by its partition's SUM, typed and rounded as that division, NULL where the sum is zero, as recorded.",
+        failures: &[
+            FailureMode {
+                kind: ErrorKind::Compilation,
+                snowflake: &[ORDERED_DISTINCT_SUM],
+            },
+            FailureMode {
+                kind: ErrorKind::NumericOverflow,
+                snowflake: &[NUMBER_OUT_OF_RANGE],
+            },
+        ],
     },
     RuleSpec {
         id: ILIKE_FOLDING,
@@ -1877,13 +1863,13 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: DIGEST_RULE,
         constructs: DIGEST_CONSTRUCTS,
-        conditions: "Median (literal 0.5) of up to six non-NULL whole numbers or FLOAT values, grouped or over unordered partitions, including ESTIMATE directly over ACCUMULATE. Raise beyond six observations or for values outside exact quarter steps from -2^50 to 2^50, where midpoint arithmetic could round.",
+        conditions: "Interpolated literal percentile in thousandths from 0 to 1 of up to six non-NULL whole numbers or FLOAT values, grouped or over unordered partitions, including ESTIMATE of NULL or directly over ACCUMULATE. Raise beyond six observations or for values outside exact quarter steps from -2^50 to 2^50, where midpoint arithmetic could round.",
         failures: &[],
     },
     RuleSpec {
         id: TOP_K_RULE,
         constructs: TOP_K_CONSTRUCTS,
-        conditions: "Top frequencies of text and whole numbers, grouped or over unordered partitions. Also read an accumulated state directly with ESTIMATE. Require one to ten ranks and enough counters for every distinct non-NULL value (at most four distinct values for omitted counters). Raise if any returned frequency ties, a selected value exceeds 65536 bytes or a counter would be evicted.",
+        conditions: "Top frequencies of text and whole numbers, grouped or over unordered partitions. Also read NULL or an accumulated state directly with ESTIMATE. Require one to ten ranks and enough counters for every distinct non-NULL value (at most four distinct values for omitted counters). Raise if any returned frequency ties, a selected value exceeds 65536 bytes or a counter would be evicted.",
         failures: &[],
     },
     RuleSpec {

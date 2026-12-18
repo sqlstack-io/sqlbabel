@@ -1,5 +1,6 @@
 //! ABS, SIGN, ROUND, CEIL, FLOOR, TRUNC and the bitwise functions of NUMBER and FLOAT values.
 
+use crate::snowflake::conversion::constants::VECTOR_INTEGER;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::floats::main::exponential::exponential;
@@ -20,12 +21,15 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, number_literal_text};
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
-use crate::snowflake::conversion::_helpers::expressions::temporal_functions::date_trunc;
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
+    builtin, date_trunc,
+};
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    field, identifier_name, node_kind, payload_object, require_understood,
+    field, function_construct, identifier_name, integer_literal, node_kind, payload_object,
+    require_understood,
 };
 
 use crate::snowflake::conversion::constants::{
@@ -96,8 +100,6 @@ fn vector_input(
 
 /// Only an ARRAY cast or a null test can consume these vectors.
 pub(crate) fn vector_array(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
-    use super::super::support::tree::{function_construct, integer_literal};
-    use super::temporal_functions::builtin;
     use sqlbabel_blocks::held::constants::HELD_DOUBLE_FORMAT;
     use sqlbabel_diagnostics::failures::constants::VECTOR_TOO_LONG;
 
@@ -126,7 +128,7 @@ pub(crate) fn vector_array(node: &Value, site: Site<'_>) -> Result<Option<Emitte
                 )),
                 SnowflakeType::SemiStructured,
             )));
-        } else if width == "INTEGER" {
+        } else if width == VECTOR_INTEGER {
             return Err(outside_conditions(
                 construct,
                 "VECTOR_TRUNCATE requires FLOAT elements here".to_owned(),

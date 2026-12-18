@@ -154,6 +154,7 @@ impl Ordered<'_> {
         let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
         let (value, delimiter) = match list(self.call, "args") {
             [value] => (value, String::new()),
+            [value, delimiter] if delimiter.get("null").is_some() => (value, String::new()),
             [value, delimiter] => match convert_expression(delimiter, self.site)?.literal {
                 Some(Literal::Text(text)) => (value, text),
                 _ => return Err(refuse("a LISTAGG delimiter other than a text literal")),
@@ -237,7 +238,7 @@ impl Ordered<'_> {
         if self.by == Ordering::Unordered {
             compared_value(&emitted, &construct, self.site.context)?;
         }
-        let element = match text || (whole && distinct && self.by == Ordering::Written) {
+        let element = match text || (whole && distinct && self.by != Ordering::Unordered) {
             true => emitted.sql,
             false => leaf(emitted, held, &construct, self.site.context)?,
         };

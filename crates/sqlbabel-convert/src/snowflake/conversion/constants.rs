@@ -101,8 +101,6 @@ pub const SUBQUERY_READS_LAMBDA: &str = "a subquery that reads a lambda's parame
 pub const VOLATILE_SUBQUERY_IN_LAMBDA: &str = "a subquery calling a function whose result can \
     change between calls, inside a lambda DuckDB cannot bind it in; computing it once outside \
     could change how often it runs compared with Snowflake";
-/// The window aggregate that converts with DISTINCT, over whole partitions.
-pub const DISTINCT_WINDOW_AGGREGATE: &str = "count";
 /// The named aggregates that convert over a window.
 pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
     DIGEST,
@@ -1900,3 +1898,32 @@ pub const BITWISE_CONSTRUCTS: &[&str] = &[
     "fn:BITMAP_BUCKET_NUMBER",
     "fn:BITMAP_ABSOLUTE_POSITION",
 ];
+pub(crate) const FLOAT_MATH_CONSTRUCTS: &[&str] = &[
+    "fn:PI",
+    "fn:HAVERSINE",
+    "fn:ACOS",
+    "fn:ACOSH",
+    "fn:ASIN",
+    "fn:ASINH",
+    "fn:ATAN",
+    "fn:ATANH",
+    "fn:ATAN2",
+    "fn:COS",
+    "fn:COSH",
+    "fn:COT",
+    "fn:SIN",
+    "fn:SINH",
+    "fn:TAN",
+    "fn:TANH",
+    "fn:DEGREES",
+    "fn:RADIANS",
+    "fn:CBRT",
+    "fn:SQUARE",
+    "fn:LOG",
+];
+pub(crate) const NTH_VALUE_KIND: &str = "nth_value";
+pub(crate) const VECTOR_INTEGER: &str = "INTEGER";
+pub(crate) const CHECK_JSON_NAME: &str = "CHECK_JSON";
+pub(crate) const GET_NAME: &str = "GET";
+pub(crate) const JSON_PATH_TEXT_NAME: &str = "JSON_EXTRACT_PATH_TEXT";
+pub(crate) const OBJECT_AGG_NAME: &str = "OBJECT_AGG";

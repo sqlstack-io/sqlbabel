@@ -180,7 +180,6 @@ pub(crate) fn direct_kind(
     };
     let log = site.context.log;
     let construct = function_construct(name);
-    // A type mismatch (including plain JSON) cannot carry a non-UTC offset.
     let mismatch = |sql, data_type| Emitted {
         utc_offset: matches!(data_type, SnowflakeType::TimestampTz { .. }),
         ..Emitted::new(sql, data_type)
@@ -815,6 +814,10 @@ fn object_pick(
         [array] if built_array(array) => {
             diverge(site.context, JSON_FIDELITY, construct)?;
             PickedKeys::Array(variant(array, construct, site)?)
+        }
+        [key] if builtin(key, "PARSE_JSON", site).is_some() => {
+            diverge(site.context, JSON_FIDELITY, construct)?;
+            PickedKeys::Variant(variant(key, construct, site)?)
         }
         _ => PickedKeys::Text(
             keys.iter()

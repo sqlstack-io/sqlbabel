@@ -1,5 +1,8 @@
 //! VARIANT values held as DuckDB `JSON`: parsing, paths, inspection and casts.
 
+use crate::snowflake::conversion::constants::CHECK_JSON_NAME;
+use crate::snowflake::conversion::constants::GET_NAME;
+use crate::snowflake::conversion::constants::JSON_PATH_TEXT_NAME;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::INLINE_ARGUMENT_LIMIT;
 use sqlbabel_blocks::blocks::main::cast::cast;
@@ -62,7 +65,7 @@ use sqlbabel_policy::policy::constants::{DATE_TEXT_SPELLING, TIMESTAMP_RANGE};
 /// The lambda parameter a long VARIANT is bound to while its kind is checked.
 const HELD_KIND: &str = "held_kind";
 
-/// PARSE_JSON or TRY_PARSE_JSON of text: raises wherever the two parsers may disagree.
+/// Parse text, or check only the presence of a diagnostic for CHECK_JSON under a null test.
 pub(crate) fn parse_json(
     arguments: &[Value],
     construct: &Construct,
@@ -90,8 +93,7 @@ pub(crate) fn parse_json(
         }
     };
     diverge(site.context, JSON_FIDELITY, construct)?;
-    if construct.name == "CHECK_JSON" {
-        // Only the presence of a diagnostic is observable under IS [NOT] NULL.
+    if construct.name == CHECK_JSON_NAME {
         let parsed = json_guarded("src", true, JsonCheck::Snowflake(None), site.context.log);
         return Ok(Emitted::new(
             format!(
@@ -230,10 +232,12 @@ pub(crate) fn variant_get(
             format!("{name} takes two arguments"),
         ));
     };
-    if name == "GET" && super::temporal_functions::builtin(value, "MAP_CONSTRUCT", site).is_some() {
+    if name == GET_NAME
+        && super::temporal_functions::builtin(value, "MAP_CONSTRUCT", site).is_some()
+    {
         return super::maps::read(name, arguments, construct, site);
     }
-    if name == "JSON_EXTRACT_PATH_TEXT" {
+    if name == JSON_PATH_TEXT_NAME {
         let log = site.context.log;
         let parse = super::super::support::tree::function_construct("PARSE_JSON");
         let base = parse_json(std::slice::from_ref(value), &parse, site)?;
