@@ -1279,8 +1279,33 @@ fn given_misspelled_text_when_trying_a_month_name_format_then_it_is_null_and_spa
 }
 
 #[test]
-fn given_a_rounding_mode_when_converting_round_then_half_to_even_rounds_ties_to_even_digits() {
+fn given_exact_numeric_readers_when_converting_then_precision_and_rounding_are_preserved() {
     let test_cases = [
+        FirstValueTestCase {
+            description: "a common scale wider than 38 digits keeps the dividend sign and exact remainder",
+            sql: "SELECT MOD(-99999999999999999999999999999999999999::NUMBER(38,0), 0.0000000031::NUMBER(38,10)) = -0.0000000003 AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "rounding a private DECFLOAT strips only fractional zeroes",
+            sql: "WITH t AS (SELECT 999.995::DECFLOAT AS x) SELECT ROUND(x, 2)::VARCHAR AS v FROM t",
+            expected_outcome: Ok("1000"),
+        },
+        FirstValueTestCase {
+            description: "an exact negative power preserves the sign",
+            sql: "WITH t AS (SELECT CAST(-2 AS DECFLOAT) AS x, CAST(-3 AS DECFLOAT) AS y) SELECT POWER(x, y)::VARCHAR AS v FROM t",
+            expected_outcome: Ok("-0.125"),
+        },
+        FirstValueTestCase {
+            description: "a repeating reciprocal cannot use the exact power reader",
+            sql: "WITH t AS (SELECT 3::DECFLOAT AS x, CAST(-1 AS DECFLOAT) AS y) SELECT POW(x, y)::VARCHAR AS v FROM t",
+            expected_outcome: Err("DECFLOAT needs 38 significant digits"),
+        },
+        FirstValueTestCase {
+            description: "an additional consumer cannot read the private fixed-point replacement",
+            sql: "WITH t AS (SELECT 2.4::DECFLOAT AS x) SELECT FLOOR(x, 0)::VARCHAR AS v, x AS raw FROM t",
+            expected_outcome: Err("DECFLOAT needs 38 significant digits"),
+        },
         FirstValueTestCase {
             description: "a computed scale preserves the low digits beyond FLOAT precision",
             sql: "SELECT ROUND(EXPR => -1234567890123456789.125, SCALE => s) = -1234567890123456789.13 AS v FROM (SELECT 2 AS s)",

@@ -438,18 +438,42 @@ fn modulo_of(
             + left_scale.max(right_scale)
             > MAX_PRECISION =>
         {
-            if right_scale != 0 {
+            if left_scale < right_scale {
+                fractional_divisor_remainder(
+                    (&left.sql, &right.sql),
+                    right_scale - left_scale,
+                    right_scale,
+                )
+            } else if right_scale != 0 {
                 return Err(refuse(format!(
                     "`%` of {} and {}, which DuckDB computes as a double",
                     left.data_type, right.data_type
                 )));
+            } else {
+                whole_divisor_remainder((&left.sql, &right.sql))
             }
-            whole_divisor_remainder((&left.sql, &right.sql))
         }
         _ => format!("({} % {})", left.sql, right.sql),
     };
     let sql = cast(&remainder, result, log).map_err(refuse)?;
     Ok(Emitted::new(sql, result))
+}
+
+/// Advance each place as 3(3r mod d) + r, reducing before addition to keep products below 3 × 10^38.
+fn fractional_divisor_remainder((a, b): (&str, &str), shift: u8, scale: u8) -> String {
+    use sqlbabel_blocks::raises::main::raised::raised;
+    use sqlbabel_diagnostics::failures::constants::DIVISION_BY_ZERO;
+    use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+    let zero = raised(&tagged_message(DIVISION_BY_ZERO, "Division by zero"));
+    let unit = format!("0.{}1", "0".repeat(usize::from(scale) - 1));
+    format!(
+        "list_transform([row(CAST(replace(CAST({a} AS VARCHAR), '.', '') AS HUGEINT), \
+         CAST(replace(CAST(abs({b}) AS VARCHAR), '.', '') AS UHUGEINT))], lambda pair: \
+         CASE WHEN pair[1] IS NULL OR pair[2] IS NULL THEN NULL WHEN pair[2] = 0 THEN {zero} ELSE \
+         CAST(sign(pair[1]) * CAST(list_reduce(list_transform(range({shift}), lambda i: pair[2]), \
+         lambda r,d: ((((r * 3::UHUGEINT) % d) * 3::UHUGEINT) % d + r) % d, \
+         CAST(abs(pair[1]) AS UHUGEINT) % pair[2]) AS HUGEINT) AS DECIMAL(38,0)) * {unit} END)[1]"
+    )
 }
 
 /// `x % y` for a whole-number `y`, exact where DuckDB's `%` of the two would use a double.
