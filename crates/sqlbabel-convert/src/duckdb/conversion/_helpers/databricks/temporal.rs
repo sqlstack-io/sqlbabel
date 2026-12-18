@@ -297,6 +297,20 @@ fn date_part(name: &str, value: Scalar) -> Result<Scalar, Refusal> {
 }
 
 /// Check the input rows before narrowing BIGINT calendar fields to INT or seconds to DECIMAL.
+/// A carried minute is representable, but TIME cannot retain DuckDB's 24:00:00.
+fn clock_seconds(hour: f64, minute: f64, seconds: f64) -> bool {
+    if !(0.0..=60.0).contains(&seconds) {
+        return false;
+    }
+    let micros = seconds * MICROS_PER_SECOND as f64;
+    let whole = micros.fract() == 0.0;
+    let half = (0.0..1.0).contains(&seconds)
+        && matches!(micros.fract(), 0.5)
+        && seconds.to_string() == format!("{seconds:.7}");
+    (whole || half)
+        && (hour as i64 * MICROS_PER_HOUR + minute as i64 * MICROS_PER_MINUTE + micros.round() as i64) < MICROS_PER_DAY
+}
+
 fn construct(name: &str, args: &[Value], input: &Input) -> Result<Scalar, Refusal> {
     use DuckdbType::{Date, Double, Signed, Time, Timestamp, TimestampTz};
     let invalid = || {
@@ -366,10 +380,15 @@ fn construct(name: &str, args: &[Value], input: &Input) -> Result<Scalar, Refusa
         };
         if !matches!(name, "make_date") {
             let seconds = field(offset + 2);
-            if !(0.0..24.0).contains(&field(offset))
-                || !(0.0..60.0).contains(&field(offset + 1))
-                || !(0.0..60.0).contains(&seconds)
-                || (seconds * 1e6).fract() != ZERO
+            let hour = field(offset);
+            let minute = field(offset + 1);
+            if !(0.0..24.0).contains(&hour)
+                || !(0.0..60.0).contains(&minute)
+                || if matches!(name, "make_time") {
+                    !clock_seconds(hour, minute, seconds)
+                } else {
+                    !(0.0..60.0).contains(&seconds) || (seconds * 1e6).fract() != ZERO
+                }
             {
                 return Err(invalid());
             }

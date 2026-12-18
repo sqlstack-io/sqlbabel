@@ -332,6 +332,7 @@ pub(super) fn reduction(
             | "COVAR_POP"
             | "COVAR_SAMP"
             | "REGR_SXY"
+            | "REGR_INTERCEPT"
             | "REGR_SLOPE"
             | "REGR_R2"
             | "WEIGHTED_AVG"
@@ -357,6 +358,7 @@ pub(super) fn reduction(
             | "PRODUCT"
             | "MAD"
             | "MEDIAN"
+            | "MODE"
             | "JSON_GROUP_ARRAY"
             | "JSON_GROUP_OBJECT"
             | "JSON_GROUP_STRUCTURE"
@@ -439,6 +441,15 @@ pub(super) fn reduction(
     }
     let value = format!("`{item}`");
     let result = match name {
+        "MODE" if matches!(ty, Signed { .. }) && exact_integer_sum(input, &item) => {
+            let mut present = numbers(input, &item)?.iter().flatten();
+            if let Some(first) = present.next()
+                && present.any(|n| n != first)
+            {
+                return Err(unsupported());
+            }
+            (format!("MODE({value}, TRUE)"), ty)
+        }
         "GROUPING_ID" | "GROUPING" => (
             format!("CAST(GROUPING({value}) AS BIGINT)"),
             DuckdbType::BIGINT,
@@ -570,6 +581,16 @@ fn paired(
         || !finite(input, &x)
     {
         return Err(unsupported());
+    }
+    if matches!(name, "REGR_INTERCEPT") {
+        if numbers(input, y)?
+            .iter()
+            .zip(numbers(input, &x)?)
+            .any(|(a, b)| a.is_some() && b.is_some())
+        {
+            return Err(unsupported());
+        }
+        return Ok((format!("REGR_INTERCEPT(`{y}`, `{x}`)"), DuckdbType::Double));
     }
     if !matches!(name, "REGR_AVGX" | "REGR_AVGY" | "REGR_SXX" | "REGR_SYY") {
         if numbers(input, y)?
