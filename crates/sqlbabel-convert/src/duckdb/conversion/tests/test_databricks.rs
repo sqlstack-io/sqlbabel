@@ -284,6 +284,28 @@ fn given_an_enum_update_when_binding_labels_then_require_known_values() {
 fn given_a_local_table_when_mutating_then_bind_names_and_read_back_the_same_table() {
     let test_cases = [
         EffectTestCase {
+            description: "CSV headers do not rename positional COPY fields",
+            statements: &[
+                "COPY items FROM '/Volumes/data/docs/files/items.csv' (FORMAT CSV, HEADER TRUE)",
+            ],
+            probes: &["items"],
+            expected_statements: &[
+                "INSERT INTO `items` SELECT c0, c1 FROM read_files('/Volumes/data/docs/files/items.csv', format => 'csv', schema => 'c0 INT, c1 STRING', header => true, enforceSchema => true, mode => 'FAILFAST')",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "legacy CSV options select the same positional reader",
+            statements: &[
+                "COPY items FROM '/Volumes/data/docs/files/items.csv' WITH DELIMITER ',' CSV HEADER",
+            ],
+            probes: &["items"],
+            expected_statements: &[
+                "INSERT INTO `items` SELECT c0, c1 FROM read_files('/Volumes/data/docs/files/items.csv', format => 'csv', schema => 'c0 INT, c1 STRING', header => true, enforceSchema => true, mode => 'FAILFAST')",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
             description: "a typed integer macro binds its parameter and update input separately",
             statements: &[
                 "CREATE MACRO triple(n INTEGER) AS n * 3",
@@ -437,6 +459,21 @@ fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire
             description: "qualified destination",
             query: "DELETE FROM other.items",
             expected_reason: "schema",
+        },
+        RefuseTestCase {
+            description: "COPY TO is a write to the volume",
+            query: "COPY items TO '/Volumes/data/docs/files/items.csv' (FORMAT CSV, HEADER TRUE)",
+            expected_reason: "COPY FROM",
+        },
+        RefuseTestCase {
+            description: "do not discard the first record without a header",
+            query: "COPY items FROM '/Volumes/data/docs/files/items.csv' (FORMAT CSV, HEADER FALSE)",
+            expected_reason: "COPY FROM",
+        },
+        RefuseTestCase {
+            description: "a legacy separator changes CSV field boundaries",
+            query: "COPY items FROM '/Volumes/data/docs/files/items.csv' WITH DELIMITER '|' CSV HEADER",
+            expected_reason: "COPY FROM",
         },
         RefuseTestCase {
             description: "different table",
