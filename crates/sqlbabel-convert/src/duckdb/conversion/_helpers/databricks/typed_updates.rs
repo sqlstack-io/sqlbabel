@@ -68,7 +68,7 @@ fn macro_sql(
     ))
 }
 
-fn enum_operand<'a>(cast: &'a Value, key: &str) -> Result<&'a Value, Refusal> {
+pub(super) fn enum_operand<'a>(cast: &'a Value, key: &str) -> Result<&'a Value, Refusal> {
     understood(cast, "cast", &["this", "to"])?;
     let ty = &cast["to"];
     understood(ty, "type", &["data_type", "name"])?;
@@ -82,7 +82,7 @@ fn enum_operand<'a>(cast: &'a Value, key: &str) -> Result<&'a Value, Refusal> {
     Ok(&cast["this"])
 }
 
-fn labels(node: &Value) -> Result<Vec<&str>, Refusal> {
+pub(super) fn labels(node: &Value) -> Result<Vec<&str>, Refusal> {
     let mut labels: Vec<&str> = Vec::new();
     for item in node["definition"]["Enum"]
         .as_array()
@@ -167,18 +167,22 @@ fn enum_sql(
         .position(|s| rhs["literal"]["value"] == *s)
         .ok_or_else(|| unsupported("unknown enum bound"))?;
     validate_labels(seed, input, &field, &labels)?;
-    let rows = labels
-        .iter()
-        .enumerate()
-        .map(|(i, s)| format!("SELECT '{s}' AS `enum_label`, {i} AS `enum_rank`"))
-        .collect::<Vec<_>>()
-        .join(" UNION ALL ");
+    let rows = enum_rows(&labels);
     Ok((
         checked(format!("CREATE VIEW `{view}` AS {rows}"))?,
         format!(
             "USING `{view}` AS `e` ON `t`.`{field}` = `e`.`enum_label` WHEN MATCHED AND `e`.`enum_rank` < {rank} THEN UPDATE"
         ),
     ))
+}
+
+pub(super) fn enum_rows(labels: &[&str]) -> String {
+    labels
+        .iter()
+        .enumerate()
+        .map(|(i, s)| format!("SELECT '{s}' AS `enum_label`, {i} AS `enum_rank`"))
+        .collect::<Vec<_>>()
+        .join(" UNION ALL ")
 }
 
 pub(crate) fn typed_update(

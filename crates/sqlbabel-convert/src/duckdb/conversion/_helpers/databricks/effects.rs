@@ -215,7 +215,7 @@ fn named_insert(
 }
 
 /// Use DELETE for TRUNCATE to preserve the affected-row count on a table without constraints.
-pub(crate) fn mutation(
+fn mutation(
     node: &Value,
     table: &str,
     input: &Input,
@@ -257,4 +257,43 @@ pub(crate) fn mutation(
         sql.push_str(&format!(" WHERE {test}"));
     }
     checked(sql)
+}
+
+pub(crate) fn mutations(
+    begin: Option<&Value>,
+    statements: &[Expression],
+    (table, input): (&str, &Input),
+    log: &ProvenanceLog,
+) -> Result<Vec<String>, Refusal> {
+    let Some(begin) = begin else {
+        return statements
+            .iter()
+            .map(|item| mutation(&tree(item)?, table, input, log))
+            .collect();
+    };
+    understood(begin, "transaction", &["mark"])?;
+    let [_, body @ .., end] = statements else {
+        return Err(unsupported("expected a complete transaction"));
+    };
+    if body.is_empty() || !matches!(begin["mark"]["var"]["this"].as_str(), Some("BEGIN")) {
+        return Err(unsupported("expected BEGIN followed by a mutation"));
+    }
+    let end = tree(end)?;
+    let finish = if let Some(commit) = end.get("commit") {
+        understood(commit, "commit", &[])?;
+        "COMMIT"
+    } else {
+        understood(&end["rollback"], "rollback", &[])?;
+        "ROLLBACK"
+    };
+    let mut writes = vec![checked("BEGIN TRANSACTION".to_owned())?];
+    for item in body {
+        let node = tree(item)?;
+        if node.get("truncate").is_some() {
+            return Err(unsupported("TRUNCATE is outside transactional DML"));
+        }
+        writes.push(mutation(&node, table, input, log)?);
+    }
+    writes.push(checked(finish.to_owned())?);
+    Ok(writes)
 }

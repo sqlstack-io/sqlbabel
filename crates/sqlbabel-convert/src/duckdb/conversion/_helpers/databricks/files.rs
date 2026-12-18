@@ -48,7 +48,9 @@ pub(super) fn file_query(
     let format = match reader.to_ascii_lowercase().as_str() {
         "read_csv" | "read_csv_auto" => "csv",
         "read_json" | "read_ndjson" | "read_json_auto" | "read_ndjson_auto" => "json",
-        "read_parquet" | "parquet_scan" => "parquet",
+        "read_parquet" | "parquet_scan" | "parquet_file_metadata" | "parquet_full_metadata" => {
+            "parquet"
+        }
         "read_blob" | "read_text" => "binaryFile",
         _ => return Ok(None),
     };
@@ -106,7 +108,36 @@ pub(super) fn file_query(
         ("parquet" | "binaryFile", []) => "",
         _ => return Err(invalid()),
     };
-    let (expr, ty) = if matches!(format, "binaryFile") {
+    let (expr, ty) = if reader.eq_ignore_ascii_case("parquet_file_metadata")
+        || reader.eq_ignore_ascii_case("parquet_full_metadata")
+    {
+        if !options.is_empty() || !path.ends_with(".parquet") {
+            return Err(invalid());
+        }
+        let (column, expected) = if reader.eq_ignore_ascii_case("parquet_full_metadata") {
+            let dot = &value["dot"];
+            understood(dot, "dot", &["this", "field"])?;
+            let subscript = &dot["this"]["subscript"];
+            understood(subscript, "subscript", &["this", "index"])?;
+            if !name(&dot["field"])?.eq_ignore_ascii_case("num_rows")
+                || !matches!(
+                    subscript["index"]["literal"]["literal_type"].as_str(),
+                    Some("number")
+                )
+                || !matches!(subscript["index"]["literal"]["value"].as_str(), Some("1"))
+            {
+                return Err(invalid());
+            }
+            (&subscript["this"]["column"], "parquet_file_metadata")
+        } else {
+            (&value["column"], "num_rows")
+        };
+        understood(column, "column", &["name"])?;
+        if !name(&column["name"])?.eq_ignore_ascii_case(expected) {
+            return Err(invalid());
+        }
+        ("COUNT(*)".to_owned(), DuckdbType::BIGINT)
+    } else if matches!(format, "binaryFile") {
         understood(&value["column"], "column", &["name"])?;
         if !name(&value["column"]["name"])?.eq_ignore_ascii_case("content") {
             return Err(invalid());

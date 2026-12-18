@@ -2,13 +2,14 @@
 
 use crate::duckdb::conversion::_helpers::databricks::alterations::{alter_columns, rename_source};
 use crate::duckdb::conversion::_helpers::databricks::effects::{
-    checked, insert, mutation, setup_table, tree, unsupported,
+    checked, insert, mutations, setup_table, tree, unsupported,
 };
+use crate::duckdb::conversion::_helpers::databricks::enum_writes::enum_write;
 use crate::duckdb::conversion::_helpers::databricks::joined_mutations::joined_mutation;
 use crate::duckdb::conversion::_helpers::databricks::prepared::prepared_inserts;
 use crate::duckdb::conversion::_helpers::databricks::typed_updates::typed_update;
 use crate::duckdb::conversion::_helpers::databricks::variables::variable_insert;
-use crate::duckdb::conversion::_helpers::databricks::views::view_mutations;
+use crate::duckdb::conversion::_helpers::databricks::views::{table_as, view_mutations};
 use crate::duckdb::conversion::models::{ConvertedEffect, DatabricksInput};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -30,6 +31,17 @@ pub(in crate::duckdb) fn convert_databricks_effect(
         return Err(unsupported("the case must create the table it changes"));
     };
     let (table, input, sql) = setup_table(first)?;
+    if let ([initial, domain], [definition, write], [probe]) = (seed, statements, probes)
+        && tree(definition)?.get("create_type").is_some()
+        && tree(write)?.get("insert").is_some()
+    {
+        return enum_write(
+            (table, input, sql),
+            (initial, domain),
+            (definition, write),
+            probe,
+        );
+    }
     if !matches!(probes, [probe] if probe.eq_ignore_ascii_case(&table)) || statements.is_empty() {
         return Err(unsupported("one probe must read the mutated table"));
     }
@@ -99,6 +111,8 @@ fn single_table(
         typed_update((seed, statements), (&table, &input), &log)?
     } else if first.get("create_view").is_some() {
         view_mutations(statements, &table, &input, &log)?
+    } else if let Some(create) = first.get("create_table") {
+        table_as(create, &statements[1..], (&table, &input), &log)?
     } else if first.get("set_statement").is_some() {
         variable_insert(statements, &table, &input, &log)?
     } else if first.get("alter_table").is_some() {
@@ -106,10 +120,14 @@ fn single_table(
         setup[0] = create;
         converted
     } else {
-        statements
-            .iter()
-            .map(|item| mutation(&tree(item)?, &table, &input, &log))
-            .collect::<Result<_, _>>()?
+        let begin = first.get("transaction");
+        if begin.is_some() {
+            setup[0] = checked(format!(
+                "{} TBLPROPERTIES ('delta.feature.catalogManaged' = 'supported')",
+                setup[0]
+            ))?;
+        }
+        mutations(begin, statements, (&table, &input), &log)?
     };
     Ok(ConvertedEffect {
         setup,

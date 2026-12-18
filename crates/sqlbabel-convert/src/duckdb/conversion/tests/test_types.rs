@@ -1,3 +1,12 @@
+/// A script with its own setup and the SQL expected for its observed write.
+pub(crate) struct ObservedWriteTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) setup: &'static [&'static str],
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) probe: &'static str,
+    pub(crate) expected_sql: Option<&'static str>,
+}
+
 /// A setup table that collides with a generated enum lookup view.
 pub(crate) struct EnumCollisionTestCase {
     pub(crate) description: &'static str,

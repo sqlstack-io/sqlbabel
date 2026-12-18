@@ -3,8 +3,104 @@
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase, RefuseTestCase,
+    ConvertTestCase, EffectTestCase, EnumCollisionTestCase, JoinedMutationTestCase,
+    ObservedWriteTestCase, RefuseTestCase,
 };
+
+#[test]
+fn given_closed_scripts_when_observing_writes_then_bind_the_destination_and_domain() {
+    let test_cases = [
+        ObservedWriteTestCase {
+            description: "commit terminates a catalog-managed transaction",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "DELETE FROM items", "COMMIT"],
+            probe: "items",
+            expected_sql: Some("BEGIN TRANSACTION; DELETE FROM `items`; COMMIT"),
+        },
+        ObservedWriteTestCase {
+            description: "abort rolls the deletion back",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "DELETE FROM items", "ABORT"],
+            probe: "items",
+            expected_sql: Some("BEGIN TRANSACTION; DELETE FROM `items`; ROLLBACK"),
+        },
+        ObservedWriteTestCase {
+            description: "truncate cannot run inside the transaction",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "TRUNCATE items", "COMMIT"],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "the script must close the transaction",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "DELETE FROM items"],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a projection cannot replace an unrelated table",
+            setup: &["CREATE TABLE t (a INTEGER, b VARCHAR)"],
+            statements: &["CREATE OR REPLACE TABLE other AS SELECT a FROM t WHERE a < 3"],
+            probe: "t",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a removed label cannot silently skip the insert",
+            setup: &[
+                "CREATE TABLE items (id INTEGER, label VARCHAR)",
+                "INSERT INTO items VALUES (1, NULL)",
+                "CREATE TYPE shade AS ENUM ('red')",
+            ],
+            statements: &[
+                "CREATE OR REPLACE TYPE shade AS ENUM ('blue')",
+                "INSERT INTO items VALUES (4, 'red'::shade::VARCHAR)",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a derived enum cannot read an unrelated source",
+            setup: &[
+                "CREATE TABLE items (label VARCHAR)",
+                "INSERT INTO items VALUES ('blue'), ('blue'), (NULL)",
+                "CREATE TABLE observed (value_text VARCHAR)",
+            ],
+            statements: &[
+                "CREATE TYPE shade AS ENUM (SELECT label FROM other WHERE label IS NOT NULL ORDER BY label)",
+                "INSERT INTO observed SELECT unnest(enum_range(NULL::shade))::VARCHAR",
+            ],
+            probe: "observed",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup = test_case
+            .setup
+            .iter()
+            .copied()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let statements = test_case
+            .statements
+            .iter()
+            .copied()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let result =
+            analyze_databricks_effect((&setup, &statements), &[test_case.probe.to_owned()]);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|s| s.statements.join("; "))
+                .as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_joined_mutations_when_converting_then_require_distinct_source_keys() {
@@ -368,6 +464,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "typed column metadata survives null values and narrowing casts",
             query: "WITH t AS (SELECT NULL::BIGINT AS n, 1 AS i) SELECT typeof(n) AS b, pg_typeof(i) AS c, can_cast_implicitly(n, i) AS d FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(NULL AS BIGINT) AS `n`, CAST('1' AS INT) AS `i`) SELECT 'BIGINT' AS `b`, 'integer' AS `c`, false AS `d` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the first file metadata record counts rows including nulls",
+            query: "SELECT parquet_file_metadata[1].num_rows AS n FROM parquet_full_metadata('/Volumes/sample/public/items/data.parquet')",
+            expected_sql: "SELECT COUNT(*) AS `n` FROM read_files('/Volumes/sample/public/items/data.parquet', format => 'parquet')",
         },
         ConvertTestCase {
             description: "one volume file preserves whole text including line endings",
@@ -962,6 +1063,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a local file is not visible to the remote warehouse",
             query: "SELECT CAST(id AS BIGINT) AS r FROM read_csv('items.csv', header = true)",
             expected_reason: "Databricks cannot read local files",
+        },
+        RefuseTestCase {
+            description: "a second metadata record is not the row count of the input file",
+            query: "SELECT parquet_file_metadata[2].num_rows AS n FROM parquet_full_metadata('/Volumes/sample/public/items/data.parquet')",
+            expected_reason: "one volume file",
         },
         RefuseTestCase {
             description: "an additional predicate cannot be dropped when reading a file",
