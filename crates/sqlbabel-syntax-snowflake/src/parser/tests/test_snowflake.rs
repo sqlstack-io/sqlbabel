@@ -11,6 +11,28 @@ use sqlbabel_syntax::tokens::models::DialectType;
 use sqlbabel_syntax::tokens::models::TokenType;
 
 #[test]
+fn given_flow_steps_when_reading_relations_then_only_prior_results_are_available() {
+    let dialect = Some(DialectType::Snowflake);
+    let rejected = Decision::Rejected {
+        by_depth_guard: false,
+    };
+    let test_cases = [
+        DecisionTestCase { description: "previous results with aliases", dialect, sql: "SELECT 17 AS n ->> SELECT n + 4 AS n FROM $1 ->> SELECT a.n, b.n FROM $2 AS a CROSS JOIN $1 AS b", expected_decision: Decision::Parsed },
+        DecisionTestCase { description: "future result", dialect, sql: "SELECT 1 ->> SELECT * FROM $2", expected_decision: rejected },
+        DecisionTestCase { description: "current result", dialect, sql: "SELECT 1 ->> SELECT * FROM $0", expected_decision: rejected },
+        DecisionTestCase { description: "out of scope", dialect, sql: "SELECT 1 ->> SELECT * FROM $1; SELECT * FROM $1", expected_decision: rejected },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            decision(test_case.dialect, test_case.sql),
+            test_case.expected_decision,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_snowflake_reserved_words_when_reading_columns_then_names_require_quotes() {
     let dialect = Some(DialectType::Snowflake);
     let rejected = Decision::Rejected {
