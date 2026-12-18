@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import replace
+from decimal import Decimal
 from functools import partial
 from importlib.metadata import version
 from typing import Any
@@ -93,7 +94,7 @@ class SnowflakeSession:
             if isinstance(error.__cause__, NotSupportedError) and (
                 "->>" in statement or statement.lstrip().upper().startswith("CALL ")
             ):
-                return self._call_result(cursor.sfqid)
+                return self._call_result(cursor.sfqid, cursor.fetchall())
             return StatementResult(
                 query_id=cursor.sfqid, columns=(), table=None, failure=None, refusal=str(error)
             )
@@ -118,7 +119,7 @@ class SnowflakeSession:
         finally:
             cursor.close()
 
-    def _call_result(self, query_id: str) -> StatementResult:
+    def _call_result(self, query_id: str, rows: list[tuple[Any, ...]]) -> StatementResult:
         """Read a JSON-only CALL once as Arrow, keeping the original statement's identity."""
         if not query_id or not set(query_id) <= QUERY_ID_CHARACTERS:
             raise RecorderError("cannot read the CALL result without a valid query ID")
@@ -128,7 +129,27 @@ class SnowflakeSession:
             result = fetch_exact(
                 cursor=cursor, exact=partial(sub_microsecond_counts, connection=self._connection)
             )
-            return replace(result, query_id=query_id)
+            table = result.table
+            if table is None or table.num_rows != len(rows):
+                raise RecorderError("CALL result row count changed")
+            if len(rows) < 2:
+                return replace(result, query_id=query_id)
+            # RESULT_SCAN can reorder rows. Use only exact keys and keep the Arrow values.
+            if any(
+                column.type_name not in {"FIXED", "TEXT", "BOOLEAN"} for column in result.columns
+            ):
+                raise RecorderError("cannot establish exact CALL row order")
+            positions: dict[tuple[Any, ...], list[int]] = {}
+            for index, row in enumerate(zip(*(c.to_pylist() for c in table.columns), strict=True)):
+                positions.setdefault(row, []).append(index)
+            order: list[int] = []
+            for original in rows:
+                if any(
+                    type(v) not in (int, Decimal, str, bool, type(None)) for v in original
+                ) or not positions.get(original):
+                    raise RecorderError("CALL result does not match the original rows")
+                order.append(positions[original].pop())
+            return replace(result, query_id=query_id, table=table.take(order))
         except (ProgrammingError, UnrecordableResultError) as error:
             raise RecorderError("could not read the CALL result exactly") from error
         finally:

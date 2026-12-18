@@ -61,6 +61,7 @@ def test_flow_receipts(tmp_path: Path, sql: str, rows: dict[str, list[int | None
 
     def execute(query: str) -> Mock:
         calls.append(query)
+        cursor.fetchall.return_value = []
         cursor.description = (
             (SimpleNamespace(name="key"), SimpleNamespace(name="value"))
             if query == "SHOW PARAMETERS IN SESSION"
@@ -76,6 +77,7 @@ def test_flow_receipts(tmp_path: Path, sql: str, rows: dict[str, list[int | None
                     sfqid=_QUERY,
                 )
             cursor.fetch_arrow_all.side_effect = NotSupportedError()
+            cursor.fetchall.return_value = list(zip(*rows.values(), strict=True))
         elif query == f"SELECT * FROM TABLE(RESULT_SCAN('{_QUERY}'))" and rows:
             cursor.sfqid = "00000000-0000-0000-0000-000000000002"
             cursor.description = tuple(
@@ -85,12 +87,11 @@ def test_flow_receipts(tmp_path: Path, sql: str, rows: dict[str, list[int | None
             for column, name in zip(cursor.description, rows, strict=True):
                 column.name = name
             cursor.fetch_arrow_all.side_effect = None
-            cursor.fetch_arrow_all.return_value = pa.table(rows)
+            cursor.fetch_arrow_all.return_value = pa.table({k: v[::-1] for k, v in rows.items()})
         return cursor
 
     cursor.execute.side_effect = execute
     cursor.fetchone.return_value = ("version",)
-    cursor.fetchall.return_value = []
     summary = record_pending(
         cases=[case],
         results=tmp_path,
