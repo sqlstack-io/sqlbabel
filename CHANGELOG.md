@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.108.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.107.0...v0.108.0) (2026-12-18)
+
+
+### Features
+
+* **databricks:** preserve DuckDB medians, moments and JSON group schemas ([#813](https://github.com/sqlstack-io/sqlbabel/issues/813)) ([c9cd330](https://github.com/sqlstack-io/sqlbabel/commit/c9cd33042eaf82e7ddaa650f24f6b2931d9a37bf))
+* **snowflake:** preserve local clocks, parsed JSON types and array folds ([#822](https://github.com/sqlstack-io/sqlbabel/issues/822)) ([6204b5a](https://github.com/sqlstack-io/sqlbabel/commit/6204b5a23d792e92d1e5463de004a3af66c21920))
+* **snowflake:** translate bounded H3 grid, cell and polygon operations ([#818](https://github.com/sqlstack-io/sqlbabel/issues/818)) ([46d4398](https://github.com/sqlstack-io/sqlbabel/commit/46d4398c845da452b8f251d609dd0527a85b3a5f))
+
 ## [0.107.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.106.0...v0.107.0) (2026-12-18)
 
 
