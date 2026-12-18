@@ -334,6 +334,34 @@ fn evaluate(name: &str, mut root: Node, path: &str, replacement: Option<&str>) -
     }
 }
 
+/// Uniform schemas survive grouping; arrays mixed with objects have only JSON in common.
+pub(super) fn group_structure(input: &DatabricksInput, key: &str) -> Option<String> {
+    if input.filtered || input.grouped || input.generated.is_some() || input.outer.is_some() {
+        return None;
+    }
+    let (_, values) = input.text_values.iter().find(|(name, _)| name == key)?;
+    let mut schemas: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut kinds: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
+    for text in values {
+        let node = document(text)?;
+        if !matches!(&node, Node::Scalar(s) if s == JSON_NULL) {
+            kinds.insert(kind(&node));
+            schemas.insert(structure(&node)?);
+        }
+    }
+    let schema = if kinds.contains("ARRAY") && kinds.contains("OBJECT") {
+        quoted("JSON")
+    } else if schemas.len() <= 1 {
+        schemas.pop_first().unwrap_or_else(|| quoted("NULL"))
+    } else {
+        return None;
+    };
+    Some(format!(
+        "IF(COUNT(*) = 0, NULL, {})",
+        string_literal(&schema)
+    ))
+}
+
 fn structure(value: &Node) -> Option<String> {
     match value {
         Node::Object(fields) if fields.is_empty() => Some(quoted("JSON")),

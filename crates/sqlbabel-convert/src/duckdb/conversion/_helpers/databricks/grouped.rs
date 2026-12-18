@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::json::group_structure;
 use crate::duckdb::conversion::_helpers::databricks::reductions::{bivariate, moments, statistic};
 use crate::duckdb::conversion::_helpers::expressions::casts::{decimal_text_value, target_type};
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
@@ -358,6 +359,7 @@ pub(super) fn reduction(
             | "MEDIAN"
             | "JSON_GROUP_ARRAY"
             | "JSON_GROUP_OBJECT"
+            | "JSON_GROUP_STRUCTURE"
             | "MIN"
             | "MAX"
     ) {
@@ -499,6 +501,10 @@ pub(super) fn reduction(
             DuckdbType::Hugeint,
         ),
         "MIN" | "MAX" if finite(input, &item) => (format!("{name}({value})"), ty),
+        "JSON_GROUP_STRUCTURE" if ty == DuckdbType::Json => (
+            group_structure(input, &item).ok_or_else(unsupported)?,
+            DuckdbType::Json,
+        ),
         "JSON_GROUP_ARRAY" if matches!(ty, Signed { .. }) && input.singleton_groups => {
             let rows = gathered(sequence(input)?, &value);
             (

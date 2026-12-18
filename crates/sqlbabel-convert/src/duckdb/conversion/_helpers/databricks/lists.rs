@@ -17,6 +17,23 @@ type Scalar = (String, DuckdbType);
 /// DuckDB 2.0 grades a chunk with stable insertion sort below this pdqsort threshold.
 const INSERTION_SORT_THRESHOLD: usize = 24;
 
+/// Bound the lookup table emitted for uniform frequency distributions.
+const ENTROPY_CARDINALITY: u32 = 32;
+
+/// Equal frequencies make DuckDB's fused accumulation independent of hash iteration order.
+fn uniform_entropy(compact: &str) -> String {
+    let mut scores = vec!["0D".to_owned()];
+    for count in 1..=ENTROPY_CARDINALITY {
+        let n = f64::from(count);
+        let score = (0..count).fold(0.0, |sum, _| (1.0 / n).mul_add(n.log2(), sum));
+        scores.push(format!("{score:?}D"));
+    }
+    format!(
+        "GET(TRANSFORM(ARRAY({compact}), v -> GET(TRANSFORM(ARRAY(ARRAY_DISTINCT(v)), d -> CASE WHEN v IS NULL THEN NULL WHEN ARRAY_SIZE(d) <= {ENTROPY_CARDINALITY} AND FORALL(d, x -> ARRAY_SIZE(FILTER(v, y -> y = x)) * CAST(ARRAY_SIZE(d) AS BIGINT) = ARRAY_SIZE(v)) THEN GET(ARRAY({}), ARRAY_SIZE(d)) ELSE RAISE_ERROR('Expected bounded uniform frequencies') END), 0)), 0)",
+        scores.join(", ")
+    )
+}
+
 fn list_size(cell: &Value) -> Option<usize> {
     let value = cell.get("cast").map_or(cell, |cast| &cast["this"]);
     if value.get("null").is_some() {
@@ -204,6 +221,7 @@ pub(super) fn list_call(
             || matches!((element, other), (Signed { .. }, Signed { .. }))
     };
     let result = match (name, args) {
+        ("list_entropy", []) => (uniform_entropy(&compact), Double),
         ("list_grade_up", [] | [(_, Varchar)]) => {
             let (before, after) = match args.first().map(|(sql, _)| sql.as_str()) {
                 None | Some("'ASC'") => ("<", ">"),
@@ -303,12 +321,19 @@ pub(super) fn list_call(
             )
         }
         ("array_to_string", [(_, Varchar)]) | ("array_to_string_comma_default", [])
-            if matches!(element, Varchar | Signed { .. }) =>
+            if matches!(element, Varchar | Signed { .. } | Double) =>
         {
             let separator = args.first().map_or("','", |(value, _)| value.as_str());
+            let strings = if element == Double {
+                format!(
+                    "TRANSFORM(CAST({sql} AS ARRAY<STRING>), s -> IF(s IS NULL OR (LENGTH(s) <= 15 AND s RLIKE '^-?[0-9]+[.][0-9]+$'), s, RAISE_ERROR('Expected a short fixed-point DOUBLE')))"
+                )
+            } else {
+                format!("CAST({sql} AS ARRAY<STRING>)")
+            };
             (
                 format!(
-                    "IF(ARRAY_SIZE({sql}) > 0 AND ARRAY_SIZE({compact}) = 0, NULL, ARRAY_JOIN(CAST({sql} AS ARRAY<STRING>), {separator}))"
+                    "IF(ARRAY_SIZE({sql}) > 0 AND ARRAY_SIZE({compact}) = 0, NULL, ARRAY_JOIN({strings}, {separator}))"
                 ),
                 Varchar,
             )
