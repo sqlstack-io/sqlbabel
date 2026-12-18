@@ -334,6 +334,59 @@ fn same_subquery(left: &Value, right: &Value) -> bool {
     }
 }
 
+pub(super) fn quantified(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let construct = node_construct(kind);
+    let _rule = site.context.log.rule(IN_SUBQUERY);
+    let fields = payload_object(payload, &construct)?;
+    require_understood(fields, &["this", "op", "subquery"], &construct)?;
+    let refuse = || {
+        outside_conditions(
+            construct.clone(),
+            "expected a quantified filter over a single fixed-point column".to_owned(),
+        )
+    };
+    let symbol = match payload["op"].as_str() {
+        Some("Eq") => "=",
+        Some("Neq") => "<>",
+        Some("Lt") => "<",
+        Some("Lte") => "<=",
+        Some("Gt") => ">",
+        Some("Gte") => ">=",
+        _ => return Err(refuse()),
+    };
+    let query = payload
+        .pointer("/subquery/subquery/this/select")
+        .ok_or_else(refuse)?;
+    if !site.placement.quantified {
+        return Err(outside_conditions(
+            construct,
+            "ANY and ALL require a WHERE filter outside OR".to_owned(),
+        ));
+    }
+    if query.get("from").is_none_or(Value::is_null) {
+        return Err(refuse());
+    }
+    let value = convert_expression(field(fields, "this", &construct)?, site)?;
+    let (sql, columns) = convert_query(
+        &payload["subquery"]["subquery"]["this"],
+        Some(site.scope),
+        &site.context.projecting(false),
+        false,
+    )?;
+    let [column] = columns.as_slice() else {
+        return Err(refuse());
+    };
+    if !matches!(value.data_type, SnowflakeType::Number { .. })
+        || value.data_type != column.data_type
+    {
+        return Err(refuse());
+    }
+    Ok(Emitted::new(
+        format!("({} {symbol} {kind} ({sql}))", value.sql),
+        SnowflakeType::Boolean,
+    ))
+}
+
 fn in_subquery(
     value: Emitted,
     (query, negated): (&Value, bool),

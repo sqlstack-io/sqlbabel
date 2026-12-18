@@ -5,6 +5,7 @@ use crate::duckdb::conversion::_helpers::databricks::effects::{
     checked, insert, mutations, setup_table, tree, unsupported,
 };
 use crate::duckdb::conversion::_helpers::databricks::enum_writes::enum_write;
+use crate::duckdb::conversion::_helpers::databricks::files::copy_csv;
 use crate::duckdb::conversion::_helpers::databricks::joined_mutations::joined_mutation;
 use crate::duckdb::conversion::_helpers::databricks::prepared::prepared_inserts;
 use crate::duckdb::conversion::_helpers::databricks::typed_updates::typed_update;
@@ -128,6 +129,10 @@ fn single_table(
         && matches!(statements, [_] | [_, Expression::Insert(_)])
     {
         table_as(create, &statements[1..], (&table, &input), &log)?
+    } else if let Some(copy) = first.get("copy")
+        && statements.len() == 1
+    {
+        vec![copy_csv(copy, &table, &input)?]
     } else if first.get("set_statement").is_some() {
         variable_insert(statements, &table, &input, &log)?
     } else if first.get("alter_table").is_some() {

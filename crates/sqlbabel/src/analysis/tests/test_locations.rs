@@ -97,12 +97,12 @@ fn given_refused_sql_when_analyzing_then_each_refusal_is_placed_at_its_construct
         },
         LocationTestCase {
             description: "a join no rule converts is placed at the join",
-            sql: "SELECT o.amount FROM orders o\nNATURAL JOIN customers c",
+            sql: "SELECT o.amount FROM orders o\nNATURAL FULL JOIN customers c",
             declared: None,
             budget: None,
             expected_places: vec![(
                 RefusalCategory::MissingRule,
-                "NATURAL JOIN customers c",
+                "NATURAL FULL JOIN customers c",
                 [2, 1],
             )],
         },

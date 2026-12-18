@@ -51,7 +51,26 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
     let key_name = unqualified_column(key)
         .ok_or_else(|| refuse("a PIVOT FOR other than an unqualified column"))?;
     let keys = list(spread, "expressions");
-    let texts: BTreeSet<&str> = keys.iter().filter_map(text_literal).collect();
+    let mut literals = Vec::with_capacity(keys.len());
+    let mut headings = Vec::with_capacity(keys.len());
+    for key in keys {
+        let (literal, alias) = if let Some(alias) = key.get("pivot_alias") {
+            let fields = payload_object(alias, &construct)?;
+            require_understood(fields, &["this", "alias", "alias_explicit_as"], &construct)?;
+            let heading = unqualified_column(&alias["alias"])
+                .ok_or_else(|| refuse("expected a simple PIVOT key alias"))?;
+            (&alias["this"], Some(heading))
+        } else {
+            (key, None)
+        };
+        let text = text_literal(literal).ok_or_else(|| refuse("expected a PIVOT text literal"))?;
+        literals.push(literal);
+        headings.push(alias.unwrap_or_else(|| format!("'{text}'")));
+    }
+    let texts: BTreeSet<&str> = literals
+        .iter()
+        .filter_map(|literal| text_literal(literal))
+        .collect();
     if keys.is_empty() || texts.len() != keys.len() {
         return Err(refuse(
             "a PIVOT IN list of other than distinct text literals",
@@ -80,11 +99,7 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
         0 => groups
             .iter()
             .map(|group| group.name.clone())
-            .chain(
-                keys.iter()
-                    .filter_map(text_literal)
-                    .map(|text| format!("'{text}'")),
-            )
+            .chain(headings)
             .map(|name| json!({ "name": name, "quoted": true }))
             .collect(),
         count if count == groups.len() + keys.len() => listed.to_vec(),
@@ -101,7 +116,7 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
         expressions.push(json!({ "alias": { "this": column, "alias": name } }));
         grouping.push(column);
     }
-    for (literal, name) in keys.iter().zip(&names[groups.len()..]) {
+    for (literal, name) in literals.iter().zip(&names[groups.len()..]) {
         let case = json!({ "case": { "whens": [[{ "eq": { "left": key, "right": literal } }, measured]] } });
         let mut keyed = call.clone();
         keyed.insert("args".to_owned(), json!([case]));

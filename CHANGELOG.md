@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.110.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.109.0...v0.110.0) (2026-12-18)
+
+
+### Features
+
+* preserve DuckDB script effects, numeric precision and ordered list operations ([#828](https://github.com/sqlstack-io/sqlbabel/issues/828)) ([fd325ef](https://github.com/sqlstack-io/sqlbabel/commit/fd325efa525fe63b387fe749a9eb444b3b841568))
+* **snowflake:** read grouped estimates, collated text and vector arrays ([#838](https://github.com/sqlstack-io/sqlbabel/issues/838)) ([ae2eafb](https://github.com/sqlstack-io/sqlbabel/commit/ae2eafbbb75ab4cfbb15784167fac0d535e07e6a))
+
 ## [0.109.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.108.0...v0.109.0) (2026-12-18)
 
 

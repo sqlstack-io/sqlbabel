@@ -1856,7 +1856,26 @@ pub(crate) fn type_name(
     let statistic = node_kind(operand).is_some_and(|(kind, payload)| {
         matches!(kind, FUNCTION_KIND | AGGREGATE_CALL_KIND) && is_statistic(&call_name(payload))
     });
+    let clock = operand.get("function").map(call_name).filter(|name| {
+        !site.context.options.overrides.contains_key(name)
+            && !site.context.schema.functions.contains_key(name)
+    });
     let suffix = match data_type {
+        SnowflakeType::Date if clock.as_deref() == Some("CURRENT_DATE") => Some("[SB4]"),
+        SnowflakeType::TimestampLtz { precision: 9 }
+            if clock.as_deref() == Some("CURRENT_TIMESTAMP") =>
+        {
+            Some("[SB16]")
+        }
+        SnowflakeType::Time { precision: 9 } if operand.pointer("/cast/this/column").is_some() => {
+            Some("[SB8]")
+        }
+        SnowflakeType::Number { .. }
+            if operand.pointer("/sub/right/null").is_some()
+                && operand.pointer("/sub/left/column").is_some() =>
+        {
+            Some("[SB1]")
+        }
         SnowflakeType::Varchar | SnowflakeType::Null => Some("[LOB]"),
         SnowflakeType::Float if !aggregated || statistic => Some("[DOUBLE]"),
         SnowflakeType::Number { scale: 0, .. } if !statistic => integer_suffix(operand),

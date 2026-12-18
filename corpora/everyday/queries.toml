@@ -963,8 +963,8 @@ expect_repository = "translated"
 [[query]]
 category = "joins"
 sql = '''SELECT o.order_id, c.email FROM orders o NATURAL JOIN customers c'''
-expect = "refused SBL0002 join:natural at 41..65"
-expect_repository = "refused SBL0002 join:natural at 41..65"
+expect = "translated"
+expect_repository = "translated"
 
 [[query]]
 category = "joins"
@@ -1120,8 +1120,8 @@ expect_repository = "translated"
 [[query]]
 category = "ctes"
 sql = '''WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 10) SELECT i FROM n'''
-expect = "refused SBL0002 node:with at 0..94"
-expect_repository = "refused SBL0002 node:with at 0..94"
+expect = "refused SBL0003 node:with at 0..94"
+expect_repository = "refused SBL0003 node:with at 0..94"
 
 [[query]]
 category = "ctes"
@@ -2683,20 +2683,20 @@ snowflake = "compiles"
 [[query]]
 category = "misc"
 sql = '''SELECT o.order_id FROM orders o WHERE o.total > ALL (SELECT amount FROM payments)'''
-expect = "refused SBL0002 node:all at 38..80"
-expect_repository = "refused SBL0002 node:all at 38..80"
+expect = "translated"
+expect_repository = "translated"
 
 [[query]]
 category = "misc"
 sql = '''SELECT IDENTIFIER('orders') AS x'''
-expect = "refused SBL0002 fn:IDENTIFIER at 7..27"
-expect_repository = "refused SBL0002 fn:IDENTIFIER at 7..27"
+expect = "refused SBL0004 statement at 7..27"
+expect_repository = "refused SBL0004 statement at 7..27"
 
 [[query]]
 category = "misc"
 sql = '''SELECT * FROM IDENTIFIER('orders')'''
-expect = "refused SBL0002 node:table_function at 14..34"
-expect_repository = "refused SBL0002 node:table_function at 14..34"
+expect = "translated"
+expect_repository = "translated"
 
 [[query]]
 category = "misc"
@@ -3403,8 +3403,8 @@ expect_repository = "refused SBL0002 fn:CORR at 7..28"
 [[query]]
 category = "aggregates"
 sql = '''SELECT KURTOSIS(total) AS k, SKEW(total) AS s FROM orders'''
-expect = "refused SBL0002 fn:KURTOSIS at 7..22"
-expect_repository = "refused SBL0002 fn:KURTOSIS at 7..22"
+expect = "refused SBL0003 fn:KURTOSIS at 7..22"
+expect_repository = "refused SBL0003 fn:KURTOSIS at 7..22"
 
 [[query]]
 category = "aggregates"
@@ -3823,8 +3823,8 @@ expect_repository = "translated"
 [[query]]
 category = "joins"
 sql = '''SELECT o.order_id, i.product_id FROM orders o NATURAL JOIN order_items i'''
-expect = "refused SBL0002 join:natural at 46..72"
-expect_repository = "refused SBL0002 join:natural at 46..72"
+expect = "translated"
+expect_repository = "translated"
 
 [[query]]
 category = "set_operations"

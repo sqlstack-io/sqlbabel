@@ -1,6 +1,6 @@
 //! ABS, SIGN, ROUND, CEIL, FLOOR, TRUNC and the bitwise functions of NUMBER and FLOAT values.
 
-use crate::snowflake::conversion::constants::VECTOR_INTEGER;
+use crate::snowflake::conversion::constants::{VECTOR_CAST, VECTOR_INTEGER};
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::floats::main::exponential::exponential;
@@ -87,10 +87,23 @@ fn vector_input(
     if operand.data_type != SnowflakeType::SemiStructured || operand.is_variant_held() {
         return Err(invalid());
     }
+    let length = if construct.family
+        == sqlbabel_diagnostics::classification::models::ConstructFamily::Node
+    {
+        let mismatch = raised(&tagged_message(
+            sqlbabel_diagnostics::failures::constants::STRUCTURED_MISMATCH,
+            "VECTOR dimension mismatch",
+        ));
+        format!(
+            "WHEN json_type(a) = 'ARRAY' AND json_array_length(a) <> {dimension} THEN {mismatch} "
+        )
+    } else {
+        String::new()
+    };
     let error = raised("VECTOR requires the declared number of finite numeric elements in range");
     let sql = format!(
         "list_transform([{}], lambda a: CASE WHEN a IS NULL THEN NULL \
-        WHEN json_type(a) = 'ARRAY' AND json_array_length(a) = {dimension} \
+        {length}WHEN json_type(a) = 'ARRAY' AND json_array_length(a) = {dimension} \
         AND list_count(list_filter(CAST(a AS JSON[]), lambda x: {guard})) = {dimension} \
         THEN CAST(CAST(a AS {width}[]) AS DOUBLE[]) ELSE {error} END)[1]",
         operand.sql
@@ -107,13 +120,27 @@ pub(crate) fn vector_array(node: &Value, site: Site<'_>) -> Result<Option<Emitte
         ("VECTOR_TRUNCATE", input, Some(size))
     } else if let Some([input]) = builtin(node, "VECTOR_NORMALIZE", site) {
         ("VECTOR_NORMALIZE", input, None)
+    } else if node.pointer("/cast/to/data_type").and_then(Value::as_str) == Some("vector") {
+        (VECTOR_CAST, node, None)
     } else {
         return Ok(None);
     };
     let _rule = site.context.log.rule(VECTOR_METRIC);
-    let construct = function_construct(name);
+    let construct = if name == VECTOR_CAST {
+        super::super::support::tree::node_construct("cast")
+    } else {
+        function_construct(name)
+    };
     let (vector, width, dimension) = vector_input(input, &construct, site)?;
-    let values = if let Some(size) = size {
+    let values = if name == VECTOR_CAST {
+        if width == VECTOR_INTEGER {
+            return Ok(Some(Emitted::new(
+                format!("to_json(CAST({vector} AS INTEGER[]))"),
+                SnowflakeType::SemiStructured,
+            )));
+        }
+        "v".to_owned()
+    } else if let Some(size) = size {
         let n = integer_literal(size).filter(|n| *n > 0).ok_or_else(|| {
             outside_conditions(
                 construct.clone(),
@@ -730,7 +757,7 @@ pub(crate) fn bitwise(
 }
 
 /// Normalize ROUND's named arguments without treating names as positional hints.
-fn named_round(arguments: &[Value]) -> Option<Vec<&Value>> {
+pub(crate) fn named_round(arguments: &[Value]) -> Option<Vec<&Value>> {
     let mut expr = None;
     let mut scale = None;
     let mut mode = None;

@@ -1,6 +1,7 @@
 //! Character codes, lengths, editing, tokenization and phonetic keys on text.
 
 use serde_json::Value;
+use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -11,8 +12,72 @@ use crate::snowflake::conversion::_helpers::expressions::objects::semi_structure
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::strings::trim_call;
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
-use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
+use crate::snowflake::conversion::_helpers::support::tree::identifier_name;
+
+fn literal(node: &Value, construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
+    match convert_expression(node, site)?.literal {
+        Some(Literal::Text(value)) => Ok(value),
+        _ => Err(outside_conditions(
+            construct.clone(),
+            "expected a text literal".to_owned(),
+        )),
+    }
+}
+
+fn search(
+    (input, query): (&str, &str),
+    options: &[Value],
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    let refuse = || {
+        outside_conditions(
+            construct.clone(),
+            "expected ASCII search words and a supported literal mode or analyzer".to_owned(),
+        )
+    };
+    let mode = match options {
+        [] => "OR".to_owned(),
+        [option] => {
+            let named = option.get("named_argument").ok_or_else(refuse)?;
+            let value = literal(&named["value"], construct, site)?;
+            match identifier_name(&named["name"]).as_deref() {
+                Some("SEARCH_MODE") => value,
+                Some("ANALYZER") if matches!(value.as_str(), "NO_OP_ANALYZER") => {
+                    return Ok(format!(
+                        "({input} = {})",
+                        string_literal(query, site.context.log)
+                    ));
+                }
+                _ => return Err(refuse()),
+            }
+        }
+        _ => return Err(refuse()),
+    };
+    if query.split(' ').any(str::is_empty)
+        || !query
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b' ')
+    {
+        return Err(refuse());
+    }
+    let words = query.to_ascii_lowercase();
+    let test = match mode.as_str() {
+        "OR" | "AND" => words
+            .split(' ')
+            .map(|word| format!("contains(' ' || lower(s) || ' ', ' {word} ')"))
+            .collect::<Vec<_>>()
+            .join(&format!(" {mode} ")),
+        "PHRASE" | "EXACT" => format!("contains(' ' || lower(s) || ' ', ' {words} ')"),
+        _ => return Err(refuse()),
+    };
+    let unsupported = raised("SEARCH requires ASCII words separated by single spaces");
+    Ok(format!(
+        "list_transform([{input}], lambda s: CASE WHEN s IS NULL THEN NULL WHEN regexp_full_match(s, '([A-Za-z0-9]+( [A-Za-z0-9]+)*)?') THEN {test} ELSE {unsupported} END)[1]"
+    ))
+}
 
 /// Character functions on text, with an implicit DATE conversion for REVERSE.
 pub(crate) fn text_scalar(
@@ -36,6 +101,20 @@ pub(crate) fn text_scalar(
     let varchar = |sql| Emitted::new(sql, SnowflakeType::Varchar);
     let integer = |node| integer_operand(node, construct, site);
     let result = match (name, arguments) {
+        ("SEARCH_IP", [input, query]) => Emitted::new(
+            super::ip_addresses::search_ip(&text(input)?, &literal(query, construct, site)?)
+                .ok_or_else(|| refuse("expected a literal IP address or network".to_owned()))?,
+            SnowflakeType::Boolean,
+        ),
+        ("SEARCH", [input, query, options @ ..]) => Emitted::new(
+            search(
+                (&text(input)?, &literal(query, construct, site)?),
+                options,
+                construct,
+                site,
+            )?,
+            SnowflakeType::Boolean,
+        ),
         ("ASCII" | "UNICODE" | "BIT_LENGTH" | "OCTET_LENGTH" | "RTRIMMED_LENGTH", [arg]) => {
             let value = convert_expression(arg, site)?;
             let binary = value.data_type == SnowflakeType::Binary;

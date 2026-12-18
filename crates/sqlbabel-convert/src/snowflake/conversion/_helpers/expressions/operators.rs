@@ -58,26 +58,16 @@ use sqlbabel_blocks::blocks::constants::NANOSECOND_DIGITS;
 
 use crate::snowflake::conversion::constants::NAIVE_LOCAL_COMPARISON;
 use crate::snowflake::conversion::constants::{
-    COMPARISON, DATE_DAY_ARITHMETIC, DATE_LITERAL_COMPARISON, DATE_TIMESTAMP_COMPARISON, DAY_UNIT,
-    DECIMAL_ARITHMETIC, DECIMAL_DIVISION, DECIMAL_MODULO, EQUALITY_KIND, FAR_TIMESTAMP_COMPARISON,
-    FLOAT_ARITHMETIC, FLOAT_MODULO, LOGIC, MICROSECOND_DIGITS, MOD_PAIR, NULL_ARITHMETIC,
-    NULL_SAFE_COMPARISON, NULL_SUM_PRECISION, TEXT_NUMBER_COMPARISON, VARIANT_EQUALITY,
-    VARIANT_HELD_UNREAD,
+    COMPARISON, COMPARISON_CONSTRUCTS, DATE_DAY_ARITHMETIC, DATE_LITERAL_COMPARISON,
+    DATE_TIMESTAMP_COMPARISON, DAY_UNIT, DECIMAL_ARITHMETIC, DECIMAL_DIVISION, DECIMAL_MODULO,
+    EQUALITY_KIND, FAR_TIMESTAMP_COMPARISON, FLOAT_ARITHMETIC, FLOAT_MODULO, LOGIC,
+    MICROSECOND_DIGITS, MOD_PAIR, NULL_ARITHMETIC, NULL_SAFE_COMPARISON, NULL_SUM_PRECISION,
+    TEXT_NUMBER_COMPARISON, VARIANT_EQUALITY, VARIANT_HELD_UNREAD,
 };
 use sqlbabel_policy::policy::constants::{NUMERIC_RANGE, SESSION_TIMEZONE_UTC, TIMESTAMP_RANGE};
 
 /// Characters in a `YYYY-MM-DD` date.
 const ISO_DATE_LENGTH: usize = 10;
-/// The constructs whose DATE beside TIMESTAMP_NTZ comparisons are recorded.
-const DATE_TIMESTAMP_SITES: &[&str] = &[
-    "node:eq",
-    "node:neq",
-    "node:lt",
-    "node:lte",
-    "node:gt",
-    "node:gte",
-    "node:between",
-];
 /// Characters in an `HH:MI:SS` time.
 const CLOCK_TIME_LENGTH: usize = 8;
 
@@ -123,6 +113,15 @@ fn operands(kind: &str, payload: &Value, site: Site<'_>) -> Result<(Emitted, Emi
     let construct = node_construct(kind);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["left", "right"], &construct)?;
+    if matches!(kind, "eq" | "neq" | "lt" | "lte" | "gt" | "gte")
+        && let Some(keys) = super::strings::english_keys(
+            field(payload, "left", &construct)?,
+            field(payload, "right", &construct)?,
+            site,
+        )
+    {
+        return keys;
+    }
     if matches!(kind, "eq" | "neq" | "lt" | "lte" | "gt" | "gte")
         && let Some(left) = super::ip_addresses::address_cast(field(payload, "left", &construct)?)
         && let Some(right) = super::ip_addresses::address_cast(field(payload, "right", &construct)?)
@@ -429,18 +428,42 @@ fn modulo_of(
             + left_scale.max(right_scale)
             > MAX_PRECISION =>
         {
-            if right_scale != 0 {
+            if left_scale < right_scale {
+                fractional_divisor_remainder(
+                    (&left.sql, &right.sql),
+                    right_scale - left_scale,
+                    right_scale,
+                )
+            } else if right_scale != 0 {
                 return Err(refuse(format!(
                     "`%` of {} and {}, which DuckDB computes as a double",
                     left.data_type, right.data_type
                 )));
+            } else {
+                whole_divisor_remainder((&left.sql, &right.sql))
             }
-            whole_divisor_remainder((&left.sql, &right.sql))
         }
         _ => format!("({} % {})", left.sql, right.sql),
     };
     let sql = cast(&remainder, result, log).map_err(refuse)?;
     Ok(Emitted::new(sql, result))
+}
+
+/// Advance each place as 3(3r mod d) + r, reducing before addition to keep products below 3 × 10^38.
+fn fractional_divisor_remainder((a, b): (&str, &str), shift: u8, scale: u8) -> String {
+    use sqlbabel_blocks::raises::main::raised::raised;
+    use sqlbabel_diagnostics::failures::constants::DIVISION_BY_ZERO;
+    use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+    let zero = raised(&tagged_message(DIVISION_BY_ZERO, "Division by zero"));
+    let unit = format!("0.{}1", "0".repeat(usize::from(scale) - 1));
+    format!(
+        "list_transform([row(CAST(replace(CAST({a} AS VARCHAR), '.', '') AS HUGEINT), \
+         CAST(replace(CAST(abs({b}) AS VARCHAR), '.', '') AS UHUGEINT))], lambda pair: \
+         CASE WHEN pair[1] IS NULL OR pair[2] IS NULL THEN NULL WHEN pair[2] = 0 THEN {zero} ELSE \
+         CAST(sign(pair[1]) * CAST(list_reduce(list_transform(range({shift}), lambda i: pair[2]), \
+         lambda r,d: ((((r * 3::UHUGEINT) % d) * 3::UHUGEINT) % d + r) % d, \
+         CAST(abs(pair[1]) AS UHUGEINT) % pair[2]) AS HUGEINT) AS DECIMAL(38,0)) * {unit} END)[1]"
+    )
 }
 
 /// `x % y` for a whole-number `y`, exact where DuckDB's `%` of the two would use a double.
@@ -992,7 +1015,7 @@ fn date_timestamp(
     context: &Context<'_>,
 ) -> Result<(Emitted, Emitted), Refusal> {
     let other = timestamp.data_type;
-    if !DATE_TIMESTAMP_SITES.contains(&construct.key().as_str()) {
+    if !COMPARISON_CONSTRUCTS.contains(&construct.key().as_str()) {
         return Err(outside_conditions(
             construct.clone(),
             format!("comparing DATE with {other} is recorded only in a comparison or BETWEEN"),
@@ -1308,14 +1331,36 @@ pub(crate) fn boolean_operand(node: &Value, site: Site<'_>) -> Result<String, Re
     }
 }
 
+/// Logical operators accept fewer text spellings than explicit BOOLEAN casts.
+fn logical_operand(node: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    let value = convert_expression(node, site)?;
+    let sql = value.sql;
+    match value.data_type {
+        SnowflakeType::Boolean | SnowflakeType::Null => Ok(sql),
+        SnowflakeType::Number { .. } => Ok(format!("({sql} <> 0)")),
+        SnowflakeType::Varchar => {
+            let invalid = sqlbabel_blocks::raises::main::raised::raised(
+                "Expected true or false in a logical expression",
+            );
+            Ok(format!(
+                "list_transform([{sql}], lambda b: CASE WHEN b IS NULL THEN NULL WHEN lower(b) IN ('true','false') THEN lower(b) = 'true' ELSE {invalid} END)[1]"
+            ))
+        }
+        other => Err(outside_conditions(
+            node_construct("and"),
+            format!("a condition of type {other} needs an implicit conversion"),
+        )),
+    }
+}
+
 /// AND and OR.
 pub(crate) fn logic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let construct = node_construct(kind);
     let _rule = site.context.log.rule(LOGIC);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["left", "right"], &construct)?;
-    let left = boolean_operand(field(payload, "left", &construct)?, site)?;
-    let right = boolean_operand(field(payload, "right", &construct)?, site)?;
+    let left = logical_operand(field(payload, "left", &construct)?, site)?;
+    let right = logical_operand(field(payload, "right", &construct)?, site)?;
     let keyword = match kind {
         "and" => "AND",
         _ => "OR",
@@ -1332,7 +1377,7 @@ pub(crate) fn negation(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
     let _rule = site.context.log.rule(LOGIC);
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["this"], &construct)?;
-    let inner = boolean_operand(field(payload, "this", &construct)?, site)?;
+    let inner = logical_operand(field(payload, "this", &construct)?, site)?;
     Ok(Emitted::new(
         format!("(NOT {inner})"),
         SnowflakeType::Boolean,
