@@ -8,7 +8,9 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
-use crate::duckdb::conversion::_helpers::databricks::reductions::{bivariate, moments, statistic};
+use crate::duckdb::conversion::_helpers::databricks::reductions::{
+    bivariate, entropy, moments, statistic,
+};
 use crate::duckdb::conversion::_helpers::expressions::casts::decimal_text_value;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
 use crate::duckdb::conversion::constants::AGGREGATE_RULE;
@@ -262,12 +264,14 @@ pub(super) fn reduction(
             | "GEOMEAN"
             | "GEOMETRIC_MEAN"
             | "SKEWNESS"
+            | "KURTOSIS"
             | "KURTOSIS_POP"
             | "CORR"
             | "COVAR_POP"
             | "COVAR_SAMP"
             | "REGR_SXY"
             | "REGR_SLOPE"
+            | "REGR_INTERCEPT"
             | "REGR_R2"
             | "WEIGHTED_AVG"
             | "WAVG"
@@ -292,6 +296,7 @@ pub(super) fn reduction(
             | "PRODUCT"
             | "MAD"
             | "JSON_GROUP_ARRAY"
+            | "JSON_GROUP_OBJECT"
             | "MIN"
             | "MAX"
     ) {
@@ -317,6 +322,31 @@ pub(super) fn reduction(
     let (item, ty) = column(&arg["column"], &input.columns)?;
     if matches!(name, "MIN" | "MAX") && ty != Double {
         return Ok(None);
+    }
+    if matches!(name, "JSON_GROUP_OBJECT") {
+        let [value] = rest else {
+            return Err(unsupported());
+        };
+        let (value, Signed { .. }) = column(&value["column"], &input.columns)? else {
+            return Err(unsupported());
+        };
+        let (_, keys) = input
+            .text_values
+            .iter()
+            .find(|(key, _)| *key == item)
+            .ok_or_else(unsupported)?;
+        if ty != DuckdbType::Varchar
+            || (!input.singleton_groups && keys.len() > 1)
+            || keys.iter().any(|key| key.chars().any(char::is_control))
+        {
+            return Err(unsupported());
+        }
+        return Ok(Some((
+            format!(
+                "IF(COUNT(*) = 0, NULL, TO_JSON(MAP_FROM_ENTRIES(COLLECT_LIST(NAMED_STRUCT('key', `{item}`, 'value', `{value}`)))))"
+            ),
+            DuckdbType::Json,
+        )));
     }
     if name.starts_with("ARG_") {
         return extreme(name, (&item, ty), rest, input).map(Some);
@@ -349,12 +379,7 @@ pub(super) fn reduction(
         ),
         "ENTROPY" if matches!(ty, Signed { .. } | DuckdbType::Varchar) => {
             let rows = gathered(sequence(input)?, &value);
-            (
-                format!(
-                    "GET(TRANSFORM(ARRAY(ARRAY_COMPACT({rows})), v -> AGGREGATE(ARRAY_DISTINCT(v), 0D, (s, x) -> s + GET(TRANSFORM(ARRAY(ARRAY_SIZE(FILTER(v, z -> z = x)) / ARRAY_SIZE(v)), p -> -p * LOG2(p)), 0))), 0)"
-                ),
-                Double,
-            )
+            (entropy(&rows), Double)
         }
         "SUM" | "AVG" | "DECIMAL_AVERAGE"
             if matches!(
@@ -423,7 +448,7 @@ pub(super) fn reduction(
             let values = format!("ARRAY_COMPACT({rows})");
             let sql = match name {
                 "FAVG" | "FSUM" => compensated(name, &values),
-                "SKEWNESS" | "KURTOSIS_POP"
+                "SKEWNESS" | "KURTOSIS" | "KURTOSIS_POP"
                     if numbers(input, &item)?
                         .iter()
                         .flatten()

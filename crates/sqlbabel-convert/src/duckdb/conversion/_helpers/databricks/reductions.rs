@@ -50,6 +50,9 @@ pub(super) fn bivariate(name: &str, values: &str) -> String {
         "REGR_SLOPE" => {
             "COALESCE(TRY_DIVIDE(s.xy / s.n, s.xx / s.n), CAST('NaN' AS DOUBLE))".to_owned()
         }
+        "REGR_INTERCEPT" => format!(
+            "AGGREGATE({values}, NAMED_STRUCT('x', 0D, 'y', 0D), (a, p) -> NAMED_STRUCT('x', a.x + p.x, 'y', a.y + p.y), a -> a.y / s.n - TRY_DIVIDE(s.xy / s.n, s.xx / s.n) * (a.x / s.n))"
+        ),
         "REGR_R2" => format!("IF(s.xx = 0D, NULL, IF(s.yy = 0D, 1D, POWER({corr}, 2)))"),
         _ => corr.to_owned(),
     };
@@ -66,15 +69,27 @@ pub(super) fn moments(name: &str, values: &str) -> String {
     let term = format!("((x - s.m) * {step} * s.n)");
     let ratio = "(s.n * (s.m4 / s.m2) / s.m2)";
     let (min, finish) = match name {
-        "SKEWNESS" => (
+        "SKEWNESS" | "list_skewness" => (
             3,
             "SQRT(s.n * (s.n - 1)) / (s.n - 2) * (SQRT(s.n) * (s.m3 / s.m2) / SQRT(s.m2))"
                 .to_owned(),
+        ),
+        "KURTOSIS" | "list_kurtosis" => (
+            4,
+            format!(
+                "(s.n - 1) * ((s.n + 1) * ({ratio} - 2D) + (5D - s.n)) / ((s.n - 2) * (s.n - 3))"
+            ),
         ),
         _ => (2, format!("{ratio} - 3")),
     };
     format!(
         "AGGREGATE({values}, NAMED_STRUCT('n', 0D, 'm', 0D, 'm2', 0D, 'm3', 0D, 'm4', 0D), (s, x) -> NAMED_STRUCT('n', {n}, 'm', s.m + {step}, 'm2', s.m2 + {term}, 'm3', s.m3 + ({term} * {step} * ({n} - 2) - 3 * {step} * s.m2), 'm4', s.m4 + ({term} * {square} * ({n} * {n} - 3 * {n} + 3) + 6 * {square} * s.m2 - 4 * {step} * s.m3)), s -> IF(s.n < {min} OR s.m2 <= 0D, NULL, {finish}))"
+    )
+}
+
+pub(super) fn entropy(rows: &str) -> String {
+    format!(
+        "GET(TRANSFORM(ARRAY(ARRAY_COMPACT({rows})), v -> AGGREGATE(ARRAY_DISTINCT(v), 0D, (s, x) -> s + GET(TRANSFORM(ARRAY(ARRAY_SIZE(FILTER(v, z -> z = x)) / ARRAY_SIZE(v)), p -> -p * LOG2(p)), 0))), 0)"
     )
 }
 
@@ -118,6 +133,12 @@ pub(super) fn statistic(name: &str, values: &str, element: DuckdbType) -> Option
             }
         }
         "list_avg" => format!("TRY_DIVIDE(AGGREGATE({values}, 0L, (a, x) -> a + x), {count})"),
+        "list_skewness" | "list_kurtosis" | "list_kurtosis_pop" => {
+            let sql = moments(name, values);
+            format!(
+                "IF(EXISTS({values}, x -> ABS(CAST(x AS DOUBLE)) > 1E60), RAISE_ERROR('Moment input out of range'), {sql})"
+            )
+        }
         "list_median" => median(values),
         "list_mad" => median(&format!(
             "TRANSFORM({values}, x -> ABS(x - {}))",

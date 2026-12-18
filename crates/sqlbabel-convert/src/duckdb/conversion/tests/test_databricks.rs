@@ -1039,6 +1039,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks rule for these arguments to first",
         },
         RefuseTestCase {
+            description: "a map cannot preserve duplicate JSON object keys",
+            query: "WITH t AS (SELECT 'a' AS k, 1 AS v UNION ALL SELECT 'a' AS k, 2 AS v) SELECT json_group_object(k,v) AS r FROM t",
+            expected_reason: "ordered reduction",
+        },
+        RefuseTestCase {
             description: "top results with tied values need a tie policy",
             query: "WITH t AS (SELECT 1 AS i, 4 AS v UNION ALL SELECT 2 AS i, 4 AS v) SELECT arg_max(i,v,2) AS r FROM t",
             expected_reason: "ordered reduction",
