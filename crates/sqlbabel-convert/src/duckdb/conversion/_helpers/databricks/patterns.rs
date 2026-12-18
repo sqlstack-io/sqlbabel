@@ -11,7 +11,7 @@ use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::TEXT_RULE;
-use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType, Element};
 
 /// Only repeat single atoms. An empty match would advance differently on the two engines.
 pub(super) fn common(pattern: &str) -> Option<String> {
@@ -158,6 +158,28 @@ pub(super) fn regex_call(
     }
     let mut body = common(literal(pattern)?).ok_or_else(invalid)?;
     let groups = regex_groups(&body).ok_or_else(invalid)?;
+    if let ("regexp_extract_all", [names]) = (name, rest)
+        && let Some(fields) = names["array"]["expressions"].as_array()
+    {
+        let [first, second] = fields.as_slice() else {
+            return Err(invalid());
+        };
+        let (a, b) = (literal(first)?, literal(second)?);
+        let simple = |key: &str| {
+            !key.is_empty() && key.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        };
+        if groups != fields.len() || !simple(a) || !simple(b) || a.eq_ignore_ascii_case(b) {
+            return Err(invalid());
+        }
+        let regex = string_literal(&body);
+        let text = Element::of(Varchar).ok_or_else(invalid)?;
+        return Ok((
+            format!(
+                "ZIP_WITH(REGEXP_EXTRACT_ALL({sql}, {regex}, 1), REGEXP_EXTRACT_ALL({sql}, {regex}, 2), (x, y) -> NAMED_STRUCT('{a}', x, '{b}', y))"
+            ),
+            DuckdbType::Pairs(text, text),
+        ));
+    }
     let (index, options) = match (name, rest) {
         ("regexp_extract" | "regexp_extract_all", [group, opts @ ..]) => {
             let Some("number") = group["literal"]["literal_type"].as_str() else {

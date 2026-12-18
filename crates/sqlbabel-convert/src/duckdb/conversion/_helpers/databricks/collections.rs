@@ -15,6 +15,46 @@ use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType, Element};
 
 type Scalar = (String, DuckdbType);
 
+/// A missing list contributes no elements, but a missing element keeps its position.
+pub(super) fn zipped(
+    args: &[Value],
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Scalar, Refusal> {
+    let _rule = log.rule(LIST_RULE);
+    let invalid = || {
+        refused_function(
+            "list_zip",
+            "expected two lists and an optional literal truncation flag".to_owned(),
+        )
+    };
+    let [left, right, rest @ ..] = args else {
+        return Err(invalid());
+    };
+    let truncate = match rest {
+        [] => false,
+        [flag] => flag["boolean"]["value"].as_bool().ok_or_else(invalid)?,
+        _ => return Err(invalid()),
+    };
+    let array = |node: &Value| {
+        let (sql, ty) = expression(node, input, log)?;
+        let DuckdbType::List(element) = ty else {
+            return Err(invalid());
+        };
+        element_type(ty)?;
+        Ok((format!("COALESCE({sql}, ARRAY())"), element))
+    };
+    let (a, first) = array(left)?;
+    let (b, second) = array(right)?;
+    let pairs = format!("ZIP_WITH({a}, {b}, (x, y) -> NAMED_STRUCT('element1', x, 'element2', y))");
+    let sql = if truncate {
+        format!("SLICE({pairs}, 1, LEAST(ARRAY_SIZE({a}), ARRAY_SIZE({b})))")
+    } else {
+        pairs
+    };
+    Ok((sql, DuckdbType::Pairs(first, second)))
+}
+
 /// DuckDB's hash-table traversal order is visible unless the consumer sorts or counts the set.
 pub(super) fn set_consumer(
     outer: &str,

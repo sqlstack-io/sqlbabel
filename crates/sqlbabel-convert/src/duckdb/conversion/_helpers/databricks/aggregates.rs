@@ -11,6 +11,7 @@ use sqlbabel_policy::policy::constants::{
 
 use crate::duckdb::conversion::_helpers::databricks::bits::bit_projection;
 use crate::duckdb::conversion::_helpers::databricks::casts::text_projection;
+use crate::duckdb::conversion::_helpers::databricks::collections::zipped;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name as identifier,
 };
@@ -306,6 +307,11 @@ pub(super) fn projection(
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
     use DuckdbType::{Boolean, Double, Interval, Signed};
+    if let Ok((name, args)) = scalar(&node["function"])
+        && matches!(name.as_str(), "list_zip")
+    {
+        return zipped(args, input, log);
+    }
     if let Some(result) = bit_projection(node, input, log)? {
         return Ok(result);
     }

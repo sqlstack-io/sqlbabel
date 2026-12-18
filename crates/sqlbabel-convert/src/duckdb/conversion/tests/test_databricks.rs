@@ -633,6 +633,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT '-0.2' AS `s`) SELECT CASE WHEN `s` NOT LIKE '-0.%' AND CAST(`s` AS DECIMAL(38,0)) BETWEEN 0 AND 255 THEN CAST(`s` AS DECIMAL(38,0)) END AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "a missing list still pads to the other list's length",
+            query: "WITH t AS (SELECT [2] AS a, NULL::INT[] AS b) SELECT list_zip(a,b) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(ARRAY(CAST('2' AS INT)) AS ARRAY<INT>) AS `a`, CAST(NULL AS ARRAY<INT>) AS `b`) SELECT ZIP_WITH(COALESCE(`a`, ARRAY()), COALESCE(`b`, ARRAY()), (x, y) -> NAMED_STRUCT('element1', x, 'element2', y)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a capture pair retains its field names and order",
+            query: "SELECT regexp_extract_all('ab', '(a)(b)', ['z','a']) AS r",
+            expected_sql: "SELECT ZIP_WITH(REGEXP_EXTRACT_ALL('ab', '(a)(b)', 1), REGEXP_EXTRACT_ALL('ab', '(a)(b)', 2), (x, y) -> NAMED_STRUCT('z', x, 'a', y)) AS `r`",
+        },
+        ConvertTestCase {
             description: "binary units use powers of 1024",
             query: "WITH t AS (SELECT '3 KiB' AS s) SELECT parse_formatted_bytes(s) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT '3 KiB' AS `s`) SELECT CAST(CASE `s` WHEN '3 KiB' THEN 3072L END AS BIGINT) AS `r` FROM `t`",
@@ -1387,6 +1397,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a byte count beyond exact DOUBLE integers needs a separate rounding proof",
             query: "WITH t AS (SELECT '9007199254740993 bytes' AS s) SELECT parse_formatted_bytes(s) AS r FROM t",
             expected_reason: "no Databricks rule for these arguments",
+        },
+        RefuseTestCase {
+            description: "capture fields must remain distinct under case folding",
+            query: "SELECT regexp_extract_all('ab', '(a)(b)', ['a','A']) AS r",
+            expected_reason: "shared nonempty literal pattern",
+        },
+        RefuseTestCase {
+            description: "ordering by the zipped output would compare nested NULLs",
+            query: "SELECT list_zip([1],[2]) AS r ORDER BY r",
+            expected_reason: "cannot order intervals or infinite temporal values or collections",
         },
         RefuseTestCase {
             description: "a quoted prefix followed by regex syntax is not literal equality",
