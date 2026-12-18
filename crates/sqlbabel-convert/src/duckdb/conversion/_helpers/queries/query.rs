@@ -30,7 +30,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    ENTROPY_KEY_LIMIT, FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE,
+    ENTROPY_KEY_LIMIT, FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, GROUP_LIMIT, GROUP_SCALE, LIST_SIZE_DIVERGENCE,
     QUERY_RULE, VOLATILE_FUNCTIONS, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
@@ -1148,6 +1148,7 @@ pub(crate) fn constant_relation(
     let mut never_null: Vec<String> = Vec::new();
     let mut sequence_bounds: Vec<(String, i128)> = Vec::new();
     let mut uniform_keys: Vec<(String, u32)> = Vec::new();
+    let mut exact_groups: Vec<String> = Vec::new();
     let mut distinct: Vec<String> = Vec::new();
     let mut structs: Vec<(String, Vec<Field>)> = Vec::new();
     for (index, column) in names.iter().enumerate() {
@@ -1176,6 +1177,11 @@ pub(crate) fn constant_relation(
         }
         if let Some(limit) = uniform_keys_in_column(rows, index, data_type) {
             uniform_keys.push((quoted(column), limit));
+        }
+        if matches!(data_type, DuckdbType::Signed { .. } | DuckdbType::Double)
+            && exact_group(rows, index)
+        {
+            exact_groups.push(quoted(column));
         }
         let bound = rows
             .iter()
@@ -1207,11 +1213,34 @@ pub(crate) fn constant_relation(
         never_null,
         sequence_bounds,
         uniform_keys,
+        exact_groups,
         distinct,
         structs,
         ..Scope::default()
     };
     Ok((sql, scope))
+}
+
+/// Each factor bounds both the scaled magnitude and the denominator, so even a subset product stays normal and exact.
+fn exact_group(rows: &[Vec<Emitted>], index: usize) -> bool {
+    let mut bound = 1.0;
+    for row in rows {
+        let value = match row[index].constant {
+            Some(Constant::Null) => continue,
+            Some(Constant::Int(n)) => n as f64,
+            Some(Constant::Double(x)) => x,
+            _ => return false,
+        };
+        let scaled = value.abs() * GROUP_SCALE;
+        if scaled.fract() != 0.0 || value.is_sign_negative() && value == 0.0 {
+            return false;
+        }
+        bound *= scaled.max(GROUP_SCALE);
+        if bound > GROUP_LIMIT {
+            return false;
+        }
+    }
+    true
 }
 
 /// A filter or grouping can take any subset of a column, whereas a list stays intact.

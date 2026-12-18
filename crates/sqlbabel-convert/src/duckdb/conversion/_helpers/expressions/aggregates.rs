@@ -312,6 +312,24 @@ fn aggregated(
             true,
         ));
     }
+    if !modifiers.distinct && modifiers.over.is_empty() && !modifiers.descending
+        && site.scope.sources.is_empty() && site.scope.bound.is_empty()
+        && let [x, rest @ ..] = args.as_slice()
+        && site.scope.exact_groups.contains(&x.sql)
+    {
+        let value = filtered(&doubled(&name, x)?, &modifiers);
+        let exact = match (name.as_str(), rest) {
+            ("fsum" | "kahan_sum" | "sumkahan", []) => Some(format!("SUM({value})")),
+            ("favg", []) if modifiers.filter.is_none() => Some(format!("SAFE_DIVIDE(SUM({value}), COUNT({value}))")),
+            ("mad" | "product", []) => Some(format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), '{name}', 0.5)")),
+            ("quantile_cont", [q]) if matches!(fraction(q), Some((1 | 3, 4))) => Some(format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), 'quantile_cont', {})", doubled(&name, q)?.sql)),
+            _ => None,
+        };
+        if let Some(sql) = exact {
+            let _rule = site.log.rule(JAVASCRIPT_RULE);
+            return Ok(computed(sql, DuckdbType::Double, true));
+        }
+    }
     if site.options.statistic_rounding && !modifiers.distinct && modifiers.over.is_empty() {
         let helper = match (name.as_str(), args.as_slice()) {
             ("entropy", [x])
