@@ -1685,6 +1685,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "without carrying hours into days",
         },
         RefuseTestCase {
+            description: "a valid DuckDB day count may overflow the target microsecond field",
+            query: "WITH t AS (SELECT 106751992 AS x) SELECT to_days(x) AS r FROM t",
+            expected_reason: "without carrying hours into days",
+        },
+        RefuseTestCase {
             description: "a signed month field cannot hold every number of years",
             query: "WITH t AS (SELECT 178956971 AS x) SELECT to_years(x) AS r FROM t",
             expected_reason: "single interval family in range",

@@ -95,6 +95,12 @@ fn given_direct_results_when_projected_then_require_the_named_opt_in() {
             expected_divergences: &["interval_result"],
         },
         ReliedTestCase {
+            description: "calendar overflow narrows the argument before scaling",
+            query: "WITH t AS (SELECT 2147483648::BIGINT AS x) SELECT to_weeks(x) AS r FROM t",
+            expected_sql: "MAKE_DT_INTERVAL(CAST(CAST(`x` AS INT) * 7L AS INT))",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
             description: "a duration shorter than one day preserves the clock field",
             query: "WITH t AS (SELECT 23 AS x) SELECT to_hours(x) AS r FROM t",
             expected_sql: "MAKE_DT_INTERVAL(0, 0, 0, CAST(`x` * 3600000000L AS DECIMAL(11,0)) / 1000000)",

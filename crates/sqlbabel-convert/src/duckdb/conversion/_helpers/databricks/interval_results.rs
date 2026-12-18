@@ -10,12 +10,33 @@ use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::temporal::interval_span;
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
-use crate::duckdb::conversion::constants::{DOUBLE_ZERO, MICROS_PER_DAY, TEMPORAL_RULE};
+use crate::duckdb::conversion::constants::{
+    DOUBLE_ZERO, MICROS_PER_DAY, MICROS_PER_MINUTE, TEMPORAL_RULE,
+};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType, Span};
 
-fn native(unit: Span, amount: &str, values: &[Option<f64>]) -> Option<String> {
+/// Preserve native overflow when narrowing calendar inputs or scaling clock units.
+fn native(unit: Span, amount: &str, values: &[Option<f64>], signed: bool) -> Option<String> {
+    let calendar = unit.months != 0 || unit.days != 0;
+    let narrows = |x: f64| x < f64::from(i32::MIN) || x > f64::from(i32::MAX);
+    let mut amount = amount.to_owned();
+    if signed && calendar && values.iter().flatten().copied().any(narrows) {
+        amount = format!("CAST({amount} AS INT)");
+    }
     let fits = |factor: i64, limit: i64| {
         values.iter().flatten().all(|value| {
+            if signed {
+                if value.fract() != DOUBLE_ZERO {
+                    return false;
+                }
+                if calendar && narrows(*value)
+                    || !calendar
+                        && factor >= MICROS_PER_MINUTE
+                        && value.abs() > (i64::MAX / factor) as f64
+                {
+                    return true;
+                }
+            }
             let scaled = value * factor as f64;
             scaled.abs() <= limit as f64 && scaled.fract() == DOUBLE_ZERO
         })
@@ -43,7 +64,7 @@ pub(super) fn interval_result(
         let Ok(span) = interval_span(payload) else {
             return Ok(None);
         };
-        let Some(sql) = native(span, "1L", &[Some(1.0)]) else {
+        let Some(sql) = native(span, "1L", &[Some(1.0)], false) else {
             return Ok(None);
         };
         (sql, "node:interval".to_owned())
@@ -91,7 +112,8 @@ pub(super) fn interval_result(
             .iter()
             .find(|(k, _)| *k == key)
             .ok_or_else(invalid)?;
-        let sql = native(unit, &format!("`{key}`"), values).ok_or_else(invalid)?;
+        let sql = native(unit, &format!("`{key}`"), values, ty != DuckdbType::Double)
+            .ok_or_else(invalid)?;
         (sql, format!("fn:{name}"))
     };
     let _rule = log.rule(TEMPORAL_RULE);
