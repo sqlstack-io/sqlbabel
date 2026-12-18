@@ -1,4 +1,4 @@
-//! `json_parse_url`: PARSE_URL of text in permissive mode, as a JSON object.
+//! `json_parse_url`: PARSE_URL of text as a JSON object.
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
@@ -9,8 +9,8 @@ use crate::text::constants::{
     PARSED_URL_UNSCHEMED,
 };
 
-/// PARSE_URL(`text`, 1)'s object for a recorded URL shape, raising for any other shape.
-pub fn json_parse_url(text: &str, log: &ProvenanceLog) -> String {
+/// PARSE_URL's object for a recorded URL shape, raising for any other shape.
+pub fn json_parse_url(text: &str, permissive: bool, log: &ProvenanceLog) -> String {
     log.building_block(JSON_PARSE_URL);
     let part = |group: u8| format!("regexp_extract(u, '{PARSED_URL_PATTERN}', {group})");
     let marked = |group: u8| format!("nullif(substr({}, 2), '')", part(group));
@@ -34,9 +34,15 @@ pub fn json_parse_url(text: &str, log: &ProvenanceLog) -> String {
         part(4)
     );
     let query_value = format!("CASE WHEN {} = '' THEN NULL ELSE {query} END", part(5));
+    let missing = if permissive {
+        format!(
+            "WHEN u = '' THEN '{PARSED_URL_NONE}' WHEN NOT contains(u, ':') THEN '{PARSED_URL_UNSCHEMED}'"
+        )
+    } else {
+        String::new()
+    };
     let body = format!(
-        "CASE WHEN u IS NULL THEN NULL WHEN u = '' THEN '{PARSED_URL_NONE}' \
-         WHEN NOT contains(u, ':') THEN '{PARSED_URL_UNSCHEMED}' \
+        "CASE WHEN u IS NULL THEN NULL {missing} \
          WHEN NOT regexp_full_match(u, '{PARSED_URL_PATTERN}') OR {query_part} = '?' \
          OR {fragment_part} = '#' THEN CAST({unread} AS VARCHAR) \
          ELSE '{{\"fragment\":' || {fragment} || ',\"host\":' || {host} || ',\"parameters\":' \

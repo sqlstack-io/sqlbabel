@@ -750,15 +750,23 @@ pub(crate) fn variant_function(
         }
         ("PARSE_URL", [text, mode @ ..]) if mode.len() <= 1 => {
             let _rule = log.rule(PARSE_URL_RULE);
-            if mode.first().and_then(number_literal_text).as_deref() != Some("1") {
-                return Err(refused(
-                    construct,
-                    "PARSE_URL other than in permissive mode 1, which no recording shows",
-                ));
-            }
+            let permissive = match mode {
+                [] => false,
+                [flag] if node_kind(flag).is_some_and(|(kind, _)| kind == NULL_KIND) => {
+                    return Ok(semi_structured("CAST(NULL AS JSON)".to_owned()));
+                }
+                [flag] if number_literal_text(flag).as_deref() == Some("0") => false,
+                [flag] if number_literal_text(flag).as_deref() == Some("1") => true,
+                _ => {
+                    return Err(refused(
+                        construct,
+                        "expected a literal PARSE_URL mode 0 or 1",
+                    ));
+                }
+            };
             diverge(site.context, JSON_FIDELITY, construct)?;
             let text = text_operand(text, construct, site)?;
-            Ok(semi_structured(json_parse_url(&text, log)))
+            Ok(semi_structured(json_parse_url(&text, permissive, log)))
         }
         ("TO_VARIANT", [value]) => {
             let _rule = log.rule(TO_VARIANT_RULE);

@@ -324,6 +324,11 @@ pub const INTERPOLATION_FRAME: SnowflakeCode = SnowflakeCode {
     errno: 2303,
     sqlstate: "0A000",
 };
+/// A requested truncation larger than the source vector.
+pub const VECTOR_TOO_LONG: SnowflakeCode = SnowflakeCode {
+    errno: 1884,
+    sqlstate: "22023",
+};
 
 /// Every Snowflake error the recordings hold, and its kind.
 pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
@@ -381,6 +386,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_PARAMETER_VALUE, ErrorKind::InvalidArgument),
     (NTH_POSITION_LIMIT, ErrorKind::Compilation),
     (INTERPOLATION_FRAME, ErrorKind::Compilation),
+    (VECTOR_TOO_LONG, ErrorKind::Compilation),
     (
         SnowflakeCode {
             errno: 1007,

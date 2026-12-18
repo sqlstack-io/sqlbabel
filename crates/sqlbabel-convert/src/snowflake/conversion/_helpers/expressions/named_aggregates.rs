@@ -119,6 +119,44 @@ pub(crate) fn named_aggregate(
             (distinct, &over),
             (&construct, site.context),
         ),
+        ("ARRAY_UNIQUE_AGG", [value])
+            if matches!(
+                value.data_type,
+                SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Varchar
+            ) =>
+        {
+            let x = &value.sql;
+            let sql = format!(
+                "to_json(coalesce(list(DISTINCT {x}) FILTER (WHERE {x} IS NOT NULL){over}, []))"
+            );
+            Ok(Emitted {
+                unordered: true,
+                ..Emitted::new(sql, SnowflakeType::SemiStructured)
+            })
+        }
+        ("ARRAY_UNION_AGG", [value])
+            if value.data_type == SnowflakeType::SemiStructured && !value.is_variant_held() =>
+        {
+            diverge(site.context, JSON_FIDELITY, &construct)?;
+            let invalid = raised("ARRAY_UNION_AGG needs arrays of strings or integers");
+            let bag = format!(
+                "list_transform([{}], lambda a: CASE WHEN a IS NULL THEN [] WHEN json_type(a) <> 'ARRAY' THEN {invalid} ELSE \
+                 list_transform(list_filter(CAST(a AS JSON[]), lambda x: json_type(x) <> 'NULL'), lambda x: CASE \
+                 WHEN json_type(x) = 'VARCHAR' THEN to_json(json_extract_string(x, '$')) \
+                 WHEN json_type(x) IN ('BIGINT', 'UBIGINT') THEN x ELSE {invalid} END) END)[1]",
+                value.sql
+            );
+            // Each element occurs as often as in the input array that holds it most often.
+            let sql = format!(
+                "list_transform([coalesce(list({bag}){over}, [])], lambda bags: to_json(flatten(list_transform(\
+                 list_distinct(flatten(bags)), lambda x: repeat([x], list_max(list_transform(bags, \
+                 lambda bag: len(list_filter(bag, lambda y: y = x)))))))))[1]"
+            );
+            Ok(Emitted {
+                unordered: true,
+                ..Emitted::new(sql, SnowflakeType::SemiStructured)
+            })
+        }
         (ANY_VALUE_NAME, [value]) if window.is_some() => {
             if !matches!(
                 value.data_type,

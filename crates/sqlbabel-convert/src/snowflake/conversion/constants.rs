@@ -41,6 +41,8 @@ pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
     DIGEST_ESTIMATE,
     TOP_K_ESTIMATE,
     ANY_VALUE_NAME,
+    "ARRAY_UNIQUE_AGG",
+    "ARRAY_UNION_AGG",
     "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",
@@ -106,6 +108,8 @@ pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
     DIGEST,
     TOP_K,
     ANY_VALUE_NAME,
+    "ARRAY_UNIQUE_AGG",
+    "ARRAY_UNION_AGG",
     "OBJECT_AGG",
     "MODE",
     "COUNT_IF",
@@ -123,6 +127,8 @@ pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
     DIGEST,
     TOP_K,
     ANY_VALUE_NAME,
+    "ARRAY_UNIQUE_AGG",
+    "ARRAY_UNION_AGG",
     "OBJECT_AGG",
     "MODE",
     "BOOLOR_AGG",
@@ -527,9 +533,10 @@ pub const VARIANT_PATH_SPEC: crate::snowflake::conversion::models::RuleSpec =
             "node:subscript",
             "fn:GET",
             "fn:GET_PATH",
+            "fn:JSON_EXTRACT_PATH_TEXT",
             "fn:GET_IGNORE_CASE",
         ],
-        conditions: "GET accepts literal keys including empty and escaped keys. A literal integer index outside 0 through 2147483647 raises 1852. A nonnegative integer literal passed as the entire GET_PATH path raises 100073. A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. Computed GET_PATH accepts plain names, double-quoted bracket keys of ASCII letters, digits, spaces or underscores, and nonnegative indexes of up to nine digits without leading zeros. GET_IGNORE_CASE reads an unsigned integer literal as a decimal object key and preserves FLOAT fields. It prefers the exact key, else the one ASCII-case match. Unsupported computed paths, ambiguous matches and non-ASCII lookups raise under json_fidelity.",
+        conditions: "JSON_EXTRACT_PATH_TEXT parses a JSON document, follows a computed path and returns the selected value as text. GET accepts literal keys including empty and escaped keys. A literal integer index outside 0 through 2147483647 raises 1852. A nonnegative integer literal passed as the entire GET_PATH path raises 100073. A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. Computed GET_PATH accepts plain names, double-quoted bracket keys of ASCII letters, digits, spaces or underscores, and nonnegative indexes of up to nine digits without leading zeros. GET_IGNORE_CASE reads an unsigned integer literal as a decimal object key and preserves FLOAT fields. It prefers the exact key, else the one ASCII-case match. Unsupported computed paths, ambiguous matches and non-ASCII lookups raise under json_fidelity.",
         failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
             kind: sqlbabel_diagnostics::failures::models::ErrorKind::InvalidArgument,
             snowflake: &[
@@ -1857,6 +1864,8 @@ pub(crate) const UNALIASED_QUOTED_KINDS: &[&str] = &["j_s_o_n_extract", "literal
 pub const WHOLE_JSON_DIGITS: u8 = 18;
 pub(crate) const NAMED_AGGREGATES_CONSTRUCTS: &[&str] = &[
     "fn:ANY_VALUE",
+    "fn:ARRAY_UNIQUE_AGG",
+    "fn:ARRAY_UNION_AGG",
     "fn:COUNT_IF",
     "fn:BOOLOR_AGG",
     "fn:BOOLAND_AGG",

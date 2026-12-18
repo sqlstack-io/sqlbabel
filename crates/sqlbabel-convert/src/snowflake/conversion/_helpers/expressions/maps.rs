@@ -210,6 +210,39 @@ pub(super) fn read(
 ) -> Result<Emitted, Refusal> {
     let _rule = site.context.log.rule(MAP_RULE);
     match (name, args) {
+        ("GET", [source, lookup]) => {
+            let Some(pairs) = builtin(source, "MAP_CONSTRUCT", site) else {
+                return Err(refused(construct, "expected a constructed map"));
+            };
+            let keys = key(lookup, construct, site)?;
+            let map = map_sql(source, site)?;
+            // MAP_CONSTRUCT uses the common precision, not the widened storage type.
+            let precision = pairs
+                .iter()
+                .skip(1)
+                .step_by(2)
+                .map(|value| {
+                    super::casts::number_literal_text(value)
+                        .filter(|digits| digits.bytes().all(|b| b.is_ascii_digit()))
+                        .and_then(|digits| {
+                            u8::try_from(digits.trim_start_matches('0').len().max(1)).ok()
+                        })
+                        .ok_or_else(|| {
+                            refused(construct, "GET needs literal unsigned integer map values")
+                        })
+                })
+                .collect::<Result<Vec<_>, _>>()?
+                .into_iter()
+                .max()
+                .ok_or_else(|| refused(construct, "an empty map"))?;
+            Ok(Emitted::new(
+                format!("CAST(map_extract_value({map}, {keys}) AS DECIMAL({precision},0))"),
+                SnowflakeType::Number {
+                    precision,
+                    scale: 0,
+                },
+            ))
+        }
         ("MAP_SIZE", [source]) => {
             let map = map_sql(source, site)?;
             Ok(Emitted::new(

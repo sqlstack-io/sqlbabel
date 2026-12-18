@@ -186,7 +186,7 @@ fn bound_subqueries(
 
 /// Whether `node` passes an unordered value up as it is: a column read or a branch choice.
 fn keeps_order(node: &Value) -> bool {
-    matches!(node_kind(node), Some(("column", _))) || passes_order(node)
+    matches!(node_kind(node), Some(("column" | "window_function", _))) || passes_order(node)
 }
 
 /// Whether `node` passes SYSTEM$TYPEOF text up whole: a column read or parentheses.

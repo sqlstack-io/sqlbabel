@@ -14,18 +14,19 @@ use crate::semi_structured::constants::{
 /// The elements joined by `separator`: strings as text, other values as Snowflake writes JSON.
 pub fn json_array_to_string((sql, separator): (&str, &str), log: &ProvenanceLog) -> String {
     log.building_block(JSON_ARRAY_TO_STRING);
-    let elements = "json_extract(a, '$[*]')";
+    let elements = "json_extract(p[1], '$[*]')";
     bound(
-        sql,
-        "a",
+        &format!("row({sql}, {separator})"),
+        "p",
         &format!(
-            "(CASE WHEN a IS NULL OR {separator} IS NULL THEN NULL \
-             WHEN json_type(a) <> 'ARRAY' THEN CAST({} AS VARCHAR) \
+            "(CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL \
+             WHEN json_type(p[1]) <> 'ARRAY' THEN CAST({} AS VARCHAR) \
              WHEN list_contains(list_transform({elements}, lambda e: json_type(e)), 'NULL') \
              THEN CAST({} AS VARCHAR) \
-             ELSE coalesce(list_aggr(list_transform({elements}, lambda e: CASE \
+             ELSE coalesce(list_aggr(list_transform({elements}, lambda e, i: \
+             (CASE WHEN i = 1 THEN '' ELSE p[2] END) || CASE \
              WHEN json_type(e) = 'VARCHAR' THEN json_extract_string(e, '$') \
-             ELSE {written} END), 'string_agg', {separator}), '') END)",
+             ELSE {written} END), 'string_agg', ''), '') END)",
             raised(&tagged_message(
                 NOT_AN_ARRAY_ARGUMENT,
                 NOT_AN_ARRAY_ARGUMENT_MESSAGE

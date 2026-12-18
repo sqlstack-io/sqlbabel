@@ -62,6 +62,8 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
         map.sql
     } else if let Some(sql) = ip_text(value, site)? {
         sql
+    } else if let Some(vector) = super::numeric_functions::vector_array(value, site)? {
+        vector.sql
     } else if let Some(args) = super::temporal_functions::builtin(value, "CHECK_JSON", site) {
         let check = super::super::support::tree::function_construct("CHECK_JSON");
         super::semi_structured::parse_json(args, &check, site)?.sql

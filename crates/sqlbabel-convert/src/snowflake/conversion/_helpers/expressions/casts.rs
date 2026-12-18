@@ -128,6 +128,12 @@ pub(crate) fn convert_cast(
     let target = cast_target(&type_name, &ProvenanceLog::default()).map_err(refuse)?;
     log.facet(TARGET_FACET, type_family(target.data_type));
     let operand_node = field(payload, "this", &construct)?;
+    if kind == "cast"
+        && type_name == "ARRAY"
+        && let Some(array) = super::numeric_functions::vector_array(operand_node, site)?
+    {
+        return Ok(array);
+    }
     if let Some(digits) = number_literal_text(operand_node)
         && type_name != VARIANT_NAME
         && !is_temporal(target.data_type)

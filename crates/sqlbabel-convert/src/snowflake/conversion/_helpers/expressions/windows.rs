@@ -195,6 +195,7 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
             },
         },
     );
+    let order_free = site.placement.order_free;
     let site = site.placed(Placement::GROUPED);
     let converted = match function {
         _ if positional => positional_window(function, function_payload, &over, site),
@@ -228,11 +229,12 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
         }
         "within_group" => ordered_window(function_payload, &over, site),
         "aggregate_function" if call_name(function_payload) == ARRAY_AGG_NAME => {
-            if over.frame.is_some() || !over.order.is_empty() {
+            if (over.frame.is_some() && over.order.is_empty())
+                || (!over.order.is_empty() && function_payload.as_object().is_some_and(is_distinct))
+            {
                 return Err(outside_conditions(
                     function_construct(ARRAY_AGG_NAME),
-                    "ARRAY_AGG over an ordered window or frame, whose running lists no recording shows"
-                        .to_owned(),
+                    "ARRAY_AGG needs an order for a frame and forbids DISTINCT with window ordering".to_owned(),
                 ));
             }
             let call = function_payload.as_object().ok_or_else(|| {
@@ -242,7 +244,12 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
                 )
             })?;
             let clause = aggregate_clause(&over, site, &node_construct(function))?;
-            windowed_array_agg(call, &clause, site)
+            let order = if order_free {
+                &[][..]
+            } else {
+                list(over_payload, "order_by")
+            };
+            windowed_array_agg(call, &clause, order, site)
         }
         "function" | "aggregate_function" => {
             let name = call_name(function_payload);

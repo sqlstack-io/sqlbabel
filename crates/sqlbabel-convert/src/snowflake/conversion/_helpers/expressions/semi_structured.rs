@@ -230,6 +230,27 @@ pub(crate) fn variant_get(
             format!("{name} takes two arguments"),
         ));
     };
+    if name == "GET" && super::temporal_functions::builtin(value, "MAP_CONSTRUCT", site).is_some() {
+        return super::maps::read(name, arguments, construct, site);
+    }
+    if name == "JSON_EXTRACT_PATH_TEXT" {
+        let log = site.context.log;
+        let parse = super::super::support::tree::function_construct("PARSE_JSON");
+        let base = parse_json(std::slice::from_ref(value), &parse, site)?;
+        let path = convert_expression(key, site)?;
+        if !matches!(path.data_type, SnowflakeType::Varchar | SnowflakeType::Null) {
+            return Err(outside_conditions(
+                construct.clone(),
+                "expected a text path".to_owned(),
+            ));
+        }
+        let extracted = json_path(&base.sql, JsonPath::Computed(&path.sql), log)
+            .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+        return Ok(Emitted::new(
+            json_text(&extracted, log),
+            SnowflakeType::Varchar,
+        ));
+    }
     let base = variant_operand(value, construct, site)?;
     match name {
         "GET" if invalid_index(key) => {
