@@ -1,4 +1,4 @@
-//! DuckDB effect cases may use only local statements and databases created in memory by the case.
+//! DuckDB effect cases use local statements, in-memory databases and isolated CSV inputs.
 
 use sqlbabel_syntax_duckdb::scan::main::scan::scan;
 use sqlbabel_syntax_duckdb::scan::models::{StringPrefix, Token, TokenKind};
@@ -7,7 +7,7 @@ use crate::cases::models::CaseDefinition;
 use crate::duckdb::profile::constants::{
     EFFECT_STATEMENTS, MEMORY_DATABASE, OBJECT_KINDS, OBJECT_MODIFIERS, OBJECT_STATEMENTS,
     OUTSIDE_WORDS, PATH_CHARACTERS, READER_PREFIX, RELATION_WORDS, SCAN_SUFFIX, SEPARATOR,
-    SESSION_STATEMENTS, VARIABLE_STATEMENTS, VARIABLE_WORD,
+    SESSION_STATEMENTS, STAGED_CSV_COPY, VARIABLE_STATEMENTS, VARIABLE_WORD,
 };
 
 /// Metadata reads and plans cannot follow a WITH clause in DuckDB.
@@ -65,7 +65,10 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         })
     {
         let tokens = scan(first);
-        if memory_alias(&tokens).is_some() {
+        if memory_alias(&tokens).is_some()
+            || (rest.is_empty()
+                && regex::Regex::new(STAGED_CSV_COPY).is_ok_and(|pattern| pattern.is_match(first)))
+        {
             statements = rest;
         } else if let Some((last, earlier)) = setup.split_last()
             && let Some(alias) = memory_alias(&scan(last))

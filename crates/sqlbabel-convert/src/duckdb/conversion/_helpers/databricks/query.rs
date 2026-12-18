@@ -8,7 +8,7 @@ use sqlbabel_syntax::ExpressionWalk;
 use crate::duckdb::conversion::_helpers::databricks::aggregates::{
     distinct_keys, grouping, projection, qualify,
 };
-use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
+use crate::duckdb::conversion::_helpers::databricks::casts::{signed_result, text_values};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name, string_literal,
 };
@@ -186,6 +186,13 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
         items
     };
     let (projected, columns) = if let [item] = items
+        && let Some(alias) = item.get("alias")
+        && let Some((value, ty)) = signed_result(&alias["this"], &input, log)?
+    {
+        understood(alias, "alias", &["alias", "this"])?;
+        let key = name(&alias["alias"])?;
+        (format!("{value} AS `{key}`"), vec![(key, ty)])
+    } else if let [item] = items
         && let Some(alias) = item.get("alias")
         && let Some(time) = time_result(&alias["this"], &input, log)
     {
