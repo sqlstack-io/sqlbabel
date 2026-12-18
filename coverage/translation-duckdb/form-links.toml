@@ -1086,6 +1086,18 @@ constructs = ["node:lateral"]
 constructs = ["node:lateral"]
 reason = "A lateral table function or subquery is part of the FROM form's table-function and subquery grammar."
 
+[[no_form]]
+constructs = ["fn:TWICE", "cast:SHADE"]
+reason = "The effect scripts declare these local names. Neither the macro call nor the enum cast names a built-in form."
+
+[[link]]
+forms = ["dd.ddl.create-macro"]
+constructs = ["node:create_function"]
+
+[[link]]
+forms = ["dd.ddl.create-type"]
+constructs = ["node:create_type"]
+
 # The statement forms of the effect cases: each statement kind's tree node (node:alter_table,
 # node:insert and so on) is shared by several documented forms, so each form counts only for the
 # effect cases its own required obligations cite.

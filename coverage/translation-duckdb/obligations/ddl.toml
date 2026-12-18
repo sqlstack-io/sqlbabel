@@ -170,6 +170,17 @@ cases = ["cases/translation/ddl/constraints.toml#e001"]
 required = true
 
 [[obligation]]
+id = "dd.ddl.create-macro.t001"
+form = "dd.ddl.create-macro"
+kind = "effect"
+target = "no input"
+note = "Apply a typed quantity multiplier to each row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-macro.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.ddl.create-schema.t001"
 form = "dd.ddl.create-schema"
 kind = "effect"
@@ -244,6 +255,17 @@ note = "CREATE TABLE c (a INTEGER, CONSTRAINT pos CHECK (a > 0)); INSERT INTO c 
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/create-table.named-check.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-type.t001"
+form = "dd.ddl.create-type"
+kind = "effect"
+target = "no input"
+note = "Use the declared label order rather than lexical order."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-type.hand.toml#h001"]
 required = true
 
 [[obligation]]

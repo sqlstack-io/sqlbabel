@@ -60,11 +60,6 @@ syntax_case = "dd.ddl.create-index.drop-index.k5af829361a05"
 hash = "5af829361a0571c6895f71452f1e935a5eccf510acae7bfde1b2dca545d8d5e1"
 reason = "dd.ddl.create-index.drop-index: SBL0002 node:drop_object: DROP OBJECT is outside self-contained query conversion"
 
-[limits."dd.ddl.create-macro.o001"]
-syntax_case = "dd.ddl.create-macro.ke6d9748a550e"
-hash = "e6d9748a550edd0878380c912e35a31ecfa002d08cda9cac0100c51100d169dc"
-reason = "dd.ddl.create-macro: SBL0002 node:create_function: CREATE FUNCTION is outside self-contained query conversion"
-
 [limits."dd.ddl.create-schema.nested.t001"]
 hash = "51a00eb920455204cd41e1aff638691519eb3a48086c8e615d5bd7bea880b309"
 reason = "translation/ddl/create-schema.nested.toml#e001: missing rule: create_schema is outside single-table row mutations"
@@ -122,11 +117,6 @@ reason = "dd.ddl.create-trigger.instead-of: SBL0002 node:statement: a conversion
 syntax_case = "dd.ddl.create-trigger.temporary.kaafc7bd1bd01"
 hash = "aafc7bd1bd010a388d30c9c1422790f514ae87c3d9de74942faeb9ad2e15136f"
 reason = "dd.ddl.create-trigger.temporary: SBL0001 statement: the SQL does not parse: Temporary triggers are not supported"
-
-[limits."dd.ddl.create-type.o001"]
-syntax_case = "dd.ddl.create-type.kc6de51febd59"
-hash = "c6de51febd592783caef30991118aa265c29f223d91fbbb5fe7cebff7c738e50"
-reason = "dd.ddl.create-type: SBL0002 node:create_type: CREATE TYPE is outside self-contained query conversion"
 
 [limits."dd.ddl.create-type.or-replace.o001"]
 syntax_case = "dd.ddl.create-type.or-replace.kb19874a67e55"
