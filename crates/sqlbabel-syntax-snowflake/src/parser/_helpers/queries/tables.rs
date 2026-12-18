@@ -666,7 +666,9 @@ impl Parser {
         alias_keyword: Option<String>,
         mut expr: Expression,
     ) -> Result<Expression> {
-        self.refuse_snowflake_reserved_part()?;
+        if !self.check(TokenType::Window) {
+            self.refuse_snowflake_reserved_part()?;
+        }
         let alias_ident_parsed = self.expect_identifier_or_alias_keyword_with_quoted()?;
         let alias_span = alias_ident_parsed.span;
         let alias = alias_ident_parsed.name;

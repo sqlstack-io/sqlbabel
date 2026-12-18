@@ -342,6 +342,7 @@ pub(crate) fn obligation_states(
             match outcomes.get(reference) {
                 Some(outcome) => {
                     met &= (outcome.matches()
+                        || *outcome == StatementOutcome::MatchingWithOptIn
                         || *outcome == StatementOutcome::MatchingWithinEstimate)
                         && shows(obligation.expected(), *outcome);
                 }
@@ -370,6 +371,7 @@ pub(crate) fn obligation_states(
                         Some(
                             StatementOutcome::Matching
                                 | StatementOutcome::MatchingWithinUlps
+                                | StatementOutcome::MatchingWithOptIn
                                 | StatementOutcome::MatchingWithinEstimate
                         )
                     )
@@ -405,13 +407,14 @@ pub(crate) fn obligation_states(
 /// Whether a matching `outcome` is what `expects` asks of a cited case.
 fn shows(expects: Expects, outcome: StatementOutcome) -> bool {
     use StatementOutcome::{
-        Matching, MatchingError, MatchingRejection, MatchingWithinEstimate, MatchingWithinUlps,
+        Matching, MatchingError, MatchingRejection, MatchingWithOptIn, MatchingWithinEstimate,
+        MatchingWithinUlps,
     };
     match expects {
         Expects::Either => true,
         Expects::Rows => matches!(
             outcome,
-            Matching | MatchingWithinUlps | MatchingWithinEstimate
+            Matching | MatchingWithOptIn | MatchingWithinUlps | MatchingWithinEstimate
         ),
         Expects::Rejection => matches!(outcome, MatchingError | MatchingRejection),
     }

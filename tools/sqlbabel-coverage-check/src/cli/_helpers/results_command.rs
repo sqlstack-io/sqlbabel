@@ -77,6 +77,13 @@ fn estimate_clause(count: usize) -> String {
     }
 }
 
+fn opt_in_clause(count: usize) -> String {
+    match count {
+        0 => String::new(),
+        count => format!(", {count} more with other known differences allowed"),
+    }
+}
+
 fn tally_line(name: &str, tally: &FormTally, converting: bool) -> String {
     let line = format!(
         "{name}: {} of {} translatable forms match ({}), {} more whose floats' last digits may differ; \
@@ -95,7 +102,8 @@ fn tally_line(name: &str, tally: &FormTally, converting: bool) -> String {
         tally.not_translatable,
         tally.catalogued,
     );
-    line + &estimate_clause(tally.matching_within_estimate)
+    line + &opt_in_clause(tally.matching_with_opt_in)
+        + &estimate_clause(tally.matching_within_estimate)
         + &declared_clause(tally.matching_with_declared_refusals, converting)
 }
 
@@ -115,7 +123,8 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
             report.forms.refused,
             report.forms.differs,
             report.forms.unmeasured,
-        ) + &estimate_clause(report.forms.matching_within_estimate)
+        ) + &opt_in_clause(report.forms.matching_with_opt_in)
+            + &estimate_clause(report.forms.matching_within_estimate)
             + &declared_clause(report.forms.matching_with_declared_refusals, converting),
         format!(
             "statements (our recorded statements, not a sample of real-world SQL): {} of \
@@ -130,7 +139,8 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
             percent(statements.matching_errors, statements.recorded),
             statements.unlinked,
             statements.refused_in_setup,
-        ) + &estimate_clause(statements.matching_within_estimate),
+        ) + &opt_in_clause(statements.matching_with_opt_in)
+            + &estimate_clause(statements.matching_within_estimate),
         format!(
             "statements by outcome: {}",
             statements

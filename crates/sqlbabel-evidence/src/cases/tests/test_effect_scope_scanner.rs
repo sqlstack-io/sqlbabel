@@ -1,4 +1,4 @@
-//! DuckDB effect cases loaded with their scope checked by the DuckDB scanner: only tables the case makes, nothing that reaches a file or another database.
+//! DuckDB effect cases stay local except for a single verified, isolated CSV input.
 
 use crate::cases::tests::helpers::{load_in_dialect, observed_problem_in};
 use crate::cases::tests::test_types::{DialectLoadTestCase, UtilityQueryTestCase};
@@ -162,6 +162,20 @@ fn given_a_duckdb_effect_case_when_loading_then_its_scope_is_checked_with_the_du
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ATTACH 'x.db' AS x\"]\nstate = [{ table = \"t\" }]",
             expected_problem: Some("is a ATTACH statement, which an effect case may not run"),
+        },
+        DialectLoadTestCase {
+            description: "one staged CSV has an exact input identity",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COPY t FROM '/Volumes/data/docs/files/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.csv' (FORMAT CSV, HEADER TRUE)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        DialectLoadTestCase {
+            description: "a CSV path without the digest is not a staged fixture",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COPY t FROM '/Volumes/data/docs/files/items.csv' (FORMAT CSV, HEADER TRUE)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is a COPY statement"),
         },
         DialectLoadTestCase {
             description: "COPY writes a file",

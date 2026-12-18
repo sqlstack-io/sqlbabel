@@ -1,5 +1,7 @@
 //! What a DuckDB effect case may run: the statements it may start with, the objects it may create, alter or drop, and the words that reach outside it.
 
+/// A single positional read of the content-addressed CSV copied into replay's private file.
+pub(crate) const STAGED_CSV_COPY: &str = r"\A(?i-u:COPY\s+[a-z_][a-z0-9_]*\s+FROM\s+)'/Volumes/(?:[a-zA-Z0-9_-]+/){3}[0-9a-f]{64}\.csv'(?i-u:\s+(?:\(FORMAT\s+CSV,\s*HEADER\s+TRUE\)|WITH\s+DELIMITER\s+','\s+CSV\s+HEADER))\z";
 /// The keywords an effect statement may start with; any other statement is refused.
 pub const EFFECT_STATEMENTS: [&str; 8] = [
     "CREATE", "INSERT", "UPDATE", "DELETE", "ALTER", "DROP", "TRUNCATE", "MERGE",

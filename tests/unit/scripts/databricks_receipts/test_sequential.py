@@ -22,7 +22,6 @@ from scripts.databricks_receipts._helpers.sequential import (
 from scripts.databricks_receipts.classes import client as client_module
 from scripts.databricks_receipts.classes.client import Client
 from scripts.databricks_receipts.constants import (
-    ENGINE_VERSION,
     REFEREE_CLASS,
     REPLY_LOST,
     UNDECIDED_NO_PHASE,
@@ -48,6 +47,7 @@ from tests.unit.scripts.databricks_receipts._test_types import (
     PolicySweepTestCase,
     RecoverTestCase,
     RefinishTestCase,
+    ReleaseTestCase,
     ResendTestCase,
     ResumeRefusalTestCase,
     ResumeTestCase,
@@ -166,6 +166,39 @@ def test_given_a_case_that_creates_catalog_v1_when_run_sequentially_then_it_is_d
     assert final == {"added": [], "removed": [], "changed": []}
     assert "DROP CATALOG IF EXISTS `v1` CASCADE" in fake.statements
     assert not list(private.glob("*.sequential-stop.json"))
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ReleaseTestCase(
+            description="previous release", release="2026.48", expected_version="2026.48"
+        ),
+        ReleaseTestCase(description="new release", release="2026.49", expected_version="2026.49"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_new_release_when_recorded_then_receipt_and_audit_use_it(
+    test_case: ReleaseTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake: FakeClient = use(monkeypatch, FakeClient({}))
+
+    def version(*, sql: str) -> Row:
+        assert sql == VERSION_QUERY
+        return succeeded([[json.dumps({"dbsql_version": test_case.release})]])
+
+    monkeypatch.setattr(fake, "_version", version)
+    out: Path = tmp_path / "out"
+    private: Path = tmp_path / "private"
+    record_sequential(
+        cases=[case("SELECT 1", "db.query.select.k2")], out=out, private=private, seed=None
+    )
+    audit: Row = json.loads(next(private.glob("*.audit.json")).read_text())
+    assert (
+        audit["engine_version"]
+        == receipts_in(out)[0]["engine_version"]
+        == test_case.expected_version
+    )
 
 
 @pytest.mark.parametrize(
@@ -1075,7 +1108,7 @@ def test_given_a_version_check_that_is_never_answered_when_run_then_the_run_stop
         StopTestCase(
             description="a lost version-check reply, then another release",
             sql="2026.46",
-            expected_error=f"not Databricks SQL {ENGINE_VERSION}",
+            expected_error="not Databricks SQL 2026.48 or 2026.49",
         ),
     ),
     ids=lambda case: case.description,

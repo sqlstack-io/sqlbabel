@@ -3,7 +3,8 @@
 use std::borrow::Cow;
 
 use sqlbabel_diagnostics::provenance::models::Provenance;
-use sqlbabel_policy::policy::models::{ComparatorPolicy, Policy};
+use sqlbabel_policy::policy::constants::SIGNED_INTEGER_RESULT;
+use sqlbabel_policy::policy::models::{ComparatorPolicy, DuckdbTarget, Policy, TypeEquality};
 
 use crate::cases::models::LoadedCase;
 use crate::verify::_helpers::judge::relied_comparator;
@@ -14,5 +15,36 @@ pub(crate) fn case_comparator<'policy>(
     provenance: &Provenance,
     case: &LoadedCase,
 ) -> Cow<'policy, ComparatorPolicy> {
-    relied_comparator(policy, provenance, case.family.as_deref())
+    let mut comparator = relied_comparator(policy, provenance, case.family.as_deref());
+    if policy.duckdb_target == DuckdbTarget::Databricks
+        && policy.divergences.contains_key(SIGNED_INTEGER_RESULT)
+        && let Some(constructs) = provenance.divergences.get(SIGNED_INTEGER_RESULT)
+    {
+        let (target, sources): (&str, &[&str]) = if constructs.contains("node:cast") {
+            (
+                "DECIMAL(38,0)",
+                &[
+                    "UTINYINT",
+                    "USMALLINT",
+                    "UINTEGER",
+                    "UBIGINT",
+                    "UHUGEINT",
+                    "BIGNUM",
+                ],
+            )
+        } else {
+            ("BIGINT", &["UBIGINT"])
+        };
+        for source in sources {
+            comparator.to_mut().type_equality.push(TypeEquality {
+                snowflake: target.to_owned(),
+                duckdb: (*source).to_owned(),
+                reason: "The direct integer result fits exactly in the signed target type."
+                    .to_owned(),
+                wider: Vec::new(),
+                free: Default::default(),
+            });
+        }
+    }
+    comparator
 }

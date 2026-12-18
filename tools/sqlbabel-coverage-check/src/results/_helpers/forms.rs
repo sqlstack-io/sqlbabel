@@ -43,9 +43,14 @@ fn undeclared_state(
         return ResultState::Refused;
     }
     let exact = outcomes.contains(&StatementOutcome::Matching);
+    let opted_in = outcomes.contains(&StatementOutcome::MatchingWithOptIn);
     let within_ulps = outcomes.contains(&StatementOutcome::MatchingWithinUlps);
     let within_estimate = outcomes.contains(&StatementOutcome::MatchingWithinEstimate);
-    match (exact || within_ulps || within_estimate, obligations_met) {
+    match (
+        exact || within_ulps || within_estimate || opted_in,
+        obligations_met,
+    ) {
+        (true, Some(true)) if opted_in => ResultState::MatchingWithOptIn,
         (true, Some(true)) if within_estimate => ResultState::MatchingWithinEstimate,
         (true, Some(true)) if !within_ulps => ResultState::Matching,
         (true, Some(true)) => ResultState::MatchingWithinUlps,
@@ -99,6 +104,7 @@ pub(crate) fn tally<'a>(forms: impl Iterator<Item = &'a FormResult>) -> FormTall
             ResultState::NotTranslatable => &mut tally.not_translatable,
             ResultState::Matching => &mut tally.matching,
             ResultState::MatchingWithinUlps => &mut tally.matching_within_ulps,
+            ResultState::MatchingWithOptIn => &mut tally.matching_with_opt_in,
             ResultState::MatchingWithinEstimate => &mut tally.matching_within_estimate,
             ResultState::MatchingWithDeclaredRefusals => &mut tally.matching_with_declared_refusals,
             ResultState::SyntaxOnly => &mut tally.syntax_only,
@@ -141,6 +147,7 @@ pub(crate) fn statement_tally(
         tally.matching += usize::from(outcome.matches());
         tally.matching_rows += usize::from(outcome == StatementOutcome::Matching);
         tally.matching_within_ulps += usize::from(outcome == StatementOutcome::MatchingWithinUlps);
+        tally.matching_with_opt_in += usize::from(outcome == StatementOutcome::MatchingWithOptIn);
         tally.matching_within_estimate +=
             usize::from(outcome == StatementOutcome::MatchingWithinEstimate);
         tally.matching_errors += usize::from(matches!(

@@ -22,6 +22,18 @@ use crate::results::tests::test_types::{
 fn given_a_changed_statement_when_diffing_then_only_drops_from_matching_and_new_differs_regress() {
     let test_cases = [
         DiffTestCase {
+            description: "a new opt-in must not replace an exact result",
+            base: Some(StatementOutcome::Matching),
+            head: Some(StatementOutcome::MatchingWithOptIn),
+            expected_regression: true,
+        },
+        DiffTestCase {
+            description: "losing a previously measured opt-in is also a regression",
+            base: Some(StatementOutcome::MatchingWithOptIn),
+            head: Some(StatementOutcome::Refused),
+            expected_regression: true,
+        },
+        DiffTestCase {
             description: "matching to refused",
             base: Some(StatementOutcome::Matching),
             head: Some(StatementOutcome::Refused),

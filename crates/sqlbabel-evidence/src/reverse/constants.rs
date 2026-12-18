@@ -1,3 +1,5 @@
+/// Limit the disposable copy a file-backed effect may create.
+pub(crate) const MAX_EFFECT_INPUT_BYTES: u64 = 1024 * 1024;
 /// DuckDB needs a first element to seed an unseeded reduction.
 pub(crate) const EMPTY_REDUCTION: &str =
     "Parameter Not Allowed Error: Cannot perform list_reduce on an empty input list";

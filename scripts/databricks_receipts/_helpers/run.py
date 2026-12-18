@@ -202,7 +202,7 @@ def finish(*, client: Client, versions: Versions, judged: list[Judged], run: Run
     run_id: str = run.run_id
     private: Path = run.private
     out: Path = run.out
-    versions.ask()
+    checked: Row = versions.ask()
     if len(versions.seen) != 1:
         raise RefereeError(
             f"the warehouse release changed during the run: {sorted(versions.seen)}; "
@@ -249,9 +249,8 @@ def finish(*, client: Client, versions: Versions, judged: list[Judged], run: Run
     ]
     raw_digests: list[str] = [digest(canonical(raw)) for raw in raws]
     phases: Row = dict(sorted(Counter(o.phase for _, o, _, _ in observed).items()))
-    released: set[str] = {canonical(v) for _, _, v, _ in observed}
-    versions: list[Row] = [json.loads(v) for v in sorted(released)]
-    audit: Row = run_audit(run_id=run_id, versions=versions, raw_digests=raw_digests, phases=phases)
+    released: list[Row] = [checked]
+    audit: Row = run_audit(run_id=run_id, versions=released, raw_digests=raw_digests, phases=phases)
     audit_sha: str = digest(canonical(audit))
     receipts: list[Row] = [
         receipt(
@@ -259,6 +258,7 @@ def finish(*, client: Client, versions: Versions, judged: list[Judged], run: Run
             observation=found,
             context={
                 "run_id": run_id,
+                "engine_version": version["dbsql_version"],
                 "engine_sha256": digest(canonical(version)),
                 "recorded_at": at,
                 "raw_record_sha256": raw_sha,
@@ -278,26 +278,30 @@ def finish(*, client: Client, versions: Versions, judged: list[Judged], run: Run
         "undecided_reasons": dict(sorted(reasons.items())),
         "phases": phases,
         "shuffle_seed": run.seed,
-        "current_versions": versions,
+        "current_versions": released,
         "problems": [],
     }
     (out / f"{run_id}.report.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     return summary
 
 
-def by_case(path: Path) -> dict[str, Row]:
-    """The receipts of a receipt file, or of every run's `.jsonl` in a run directory, by case id."""
+def read_receipts(path: Path) -> list[Row]:
+    """Read every receipt before indexing by case, including repeated case ids."""
     files: list[Path] = sorted(path.glob("*.jsonl")) if path.is_dir() else [path]
     rows: list[Row] = []
     for file in files:
         rows.extend(json.loads(line) for line in file.read_text().splitlines())
-    return {str(row["case_id"]): row for row in rows}
+    return rows
 
 
 def compare(*, first: Path, second: Path) -> list[str]:
     """Cases whose phase, code, parse-only code or capture differ between two runs."""
-    one: dict[str, Row] = by_case(first)
-    two: dict[str, Row] = by_case(second)
+    left, right = read_receipts(first), read_receipts(second)
+    releases: set[object] = {row.get("engine_version") for row in left + right}
+    if len(releases) > 1 or None in releases:
+        raise RefereeError("cannot compare receipts with different or missing Databricks releases")
+    one: dict[str, Row] = {str(row["case_id"]): row for row in left}
+    two: dict[str, Row] = {str(row["case_id"]): row for row in right}
     differ: list[str] = sorted(set(one) ^ set(two))
     for case_id in sorted(set(one) & set(two)):
         keys: tuple[str, ...] = ("phase",) if case_id in PHASE_ONLY_CASES else COMPARED_KEYS

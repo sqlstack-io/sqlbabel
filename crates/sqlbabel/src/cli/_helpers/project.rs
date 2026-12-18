@@ -13,6 +13,7 @@ use sqlbabel_policy::config::main::check_allow::check_allow;
 use sqlbabel_policy::config::main::load_config::load_config;
 use sqlbabel_policy::config::models::UserConfig;
 use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
+use sqlbabel_policy::duckdb::main::duckdb_databricks_policy::duckdb_databricks_policy;
 use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 use sqlbabel_policy::policy::models::{BuiltinDefault, Policy};
@@ -110,7 +111,7 @@ pub(crate) fn project_choices(
 }
 
 /// The policy of every dialect, whose known differences one `[allow]` may name.
-pub(crate) fn every_policy() -> [&'static Policy; 6] {
+pub(crate) fn every_policy() -> [&'static Policy; 7] {
     [
         evidence_policy(),
         databricks_policy(),
@@ -118,6 +119,7 @@ pub(crate) fn every_policy() -> [&'static Policy; 6] {
         sqlite_policy(),
         bigquery_policy(),
         duckdb_policy(),
+        duckdb_databricks_policy(),
     ]
 }
 

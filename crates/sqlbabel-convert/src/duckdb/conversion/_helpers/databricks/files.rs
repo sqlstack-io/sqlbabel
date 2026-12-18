@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::databricks::effects::{checked, local_table, unsupported};
 use crate::duckdb::conversion::_helpers::databricks::expressions::name;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
@@ -12,7 +13,7 @@ use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     identifier, list, outside, outside_function, understood,
 };
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 fn volume(path: &str) -> bool {
     let Some(tail) = path.strip_prefix("/Volumes/") else {
@@ -27,6 +28,76 @@ fn volume(path: &str) -> bool {
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
     };
     (0..4).all(|_| parts.next().is_some_and(valid)) && parts.all(valid)
+}
+
+/// COPY binds fields by position, regardless of the names on the header line.
+pub(crate) fn copy_csv(
+    copy: &Value,
+    table: &str,
+    input: &DatabricksInput,
+) -> Result<String, Refusal> {
+    let invalid =
+        || unsupported("COPY FROM requires one CSV volume file with a header and comma delimiter");
+    let fields = understood(
+        copy,
+        "copy",
+        &["this", "kind", "files", "params", "with_wrapped"],
+    )?;
+    let [file] = list(fields, "files") else {
+        return Err(invalid());
+    };
+    let path = literal(file)?;
+    if copy["kind"] != true
+        || !volume(path)
+        || !path.ends_with(".csv")
+        || !local_table(&copy["this"]["table"])?.eq_ignore_ascii_case(table)
+    {
+        return Err(invalid());
+    }
+    let params = list(fields, "params");
+    for param in params {
+        understood(param, "copy_option", &["name", "value"])?;
+    }
+    let (format, header) = match params {
+        [format, header] => (format, header),
+        [delimiter, format, header]
+            if matches!(delimiter["name"].as_str(), Some("delimiter"))
+                && matches!(literal(&delimiter["value"])?, ",") =>
+        {
+            (format, header)
+        }
+        _ => return Err(invalid()),
+    };
+    let csv = &format["value"];
+    let kind = if let Some(column) = csv.get("column") {
+        understood(column, "column", &["name"])?;
+        name(&column["name"])?
+    } else {
+        name(&csv["identifier"])?
+    };
+    if !matches!(format["name"].as_str(), Some("format"))
+        || !kind.eq_ignore_ascii_case("csv")
+        || !matches!(header["name"].as_str(), Some("header"))
+        || !(header["value"].is_null() || header["value"]["boolean"]["value"] == true)
+    {
+        return Err(invalid());
+    }
+    let mut schema: Vec<String> = Vec::new();
+    let mut columns: Vec<String> = Vec::new();
+    for (index, (_, ty)) in input.columns.iter().enumerate() {
+        let sql = match ty {
+            DuckdbType::Signed { bits: 32 } => "INT",
+            DuckdbType::Varchar => "STRING",
+            _ => return Err(invalid()),
+        };
+        columns.push(format!("c{index}"));
+        schema.push(format!("c{index} {sql}"));
+    }
+    checked(format!(
+        "INSERT INTO `{table}` SELECT {} FROM read_files('{path}', format => 'csv', schema => '{}', header => true, enforceSchema => true, multiLine => true, escape => '\"', mode => 'FAILFAST')",
+        columns.join(", "),
+        schema.join(", ")
+    ))
 }
 
 /// Validate each document without reserialising numbers, whitespace or key order.

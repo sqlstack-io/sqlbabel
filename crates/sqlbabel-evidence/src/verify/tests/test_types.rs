@@ -229,6 +229,12 @@ impl CaseConverter for UnchangedEffectsForTests {
 /// Alters an effect case's receipt or its probe files, named by its hash, in a results directory.
 pub(crate) type ReceiptTampering = fn(&Path, &str);
 
+pub(crate) struct CopyInputTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) options: &'static str,
+    pub(crate) expected_count: u64,
+}
+
 pub(crate) struct EffectTestCase {
     pub(crate) description: &'static str,
     pub(crate) tampered: &'static str,

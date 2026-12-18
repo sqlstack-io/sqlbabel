@@ -1,3 +1,9 @@
+pub(crate) struct SignedResultTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) expected_min: i128,
+    pub(crate) expected_max: i128,
+}
+
 /// A script with its own setup and the SQL expected for its observed write.
 pub(crate) struct ObservedWriteTestCase {
     pub(crate) description: &'static str,

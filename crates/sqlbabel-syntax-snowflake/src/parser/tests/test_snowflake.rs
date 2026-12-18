@@ -70,8 +70,9 @@ fn given_snowflake_reserved_words_when_reading_columns_then_names_require_quotes
         crate::parser::constants::SNOWFLAKE_RESERVED_KEYWORDS
             .iter()
             .filter(|word| **word != "NULL" || !test_case.sql.contains("+ @"))
-            .map(|word| test_case.sql.replace('@', word))
-            .for_each(|sql| {
+            .filter(|word| **word != "WINDOW" || !test_case.sql.ends_with("AS @"))
+            .for_each(|&word| {
+                let sql = test_case.sql.replace('@', word);
                 assert_eq!(
                     decision(test_case.dialect, &sql),
                     test_case.expected_decision,
@@ -85,6 +86,13 @@ fn given_snowflake_reserved_words_when_reading_columns_then_names_require_quotes
 #[test]
 fn given_connector_generated_snowflake_sql_when_parsing_then_each_is_one_statement() {
     let test_cases = [
+        ParseKindTestCase {
+            description: "recorded WINDOW aliases remain valid with explicit AS",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT window.x AS window FROM input AS window",
+            pointer: "/0",
+            expected_kind: Ok("select"),
+        },
         ParseKindTestCase {
             description: "the quoted sequence increment is a metadata column",
             dialect: Some(DialectType::Snowflake),

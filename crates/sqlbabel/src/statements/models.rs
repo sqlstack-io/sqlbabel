@@ -10,6 +10,8 @@ pub enum Outcome {
     Matching,
     /// Converted, and DuckDB returned the recorded rows within a relied-on float tolerance.
     MatchingWithinUlps,
+    /// The result requires a named opt-in outside the floating-point tolerance.
+    MatchingWithOptIn,
     /// Converted to the exact value, where the source recorded an estimate differing from it within its documented bound.
     MatchingWithinEstimate,
     /// Converted, and DuckDB raised the same kind of error Snowflake recorded.

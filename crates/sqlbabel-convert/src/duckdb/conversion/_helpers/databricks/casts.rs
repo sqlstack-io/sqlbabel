@@ -3,18 +3,93 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::SIGNED_INTEGER_RESULT;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     cast_type, column, string_literal, typed_text,
 };
 use crate::duckdb::conversion::_helpers::databricks::formatting::doubles;
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::json::json_call;
+use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
+use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
 use crate::duckdb::conversion::_helpers::expressions::casts::{
     decimal_text_value, integer_text, target_type,
 };
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_double;
-use crate::duckdb::conversion::_helpers::support::tree::{field, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::CAST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+
+/// Only a final result can change representation. Never feed the new type to another operation.
+pub(super) fn signed_result(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    if let Some(cast) = node.get("cast") {
+        let to = &cast["to"];
+        let limit = 10_i128.pow(38) - 1;
+        let (low, high) = match to["data_type"].as_str() {
+            Some("uint128") => (0, limit),
+            Some("custom")
+                if to["name"]
+                    .as_str()
+                    .is_some_and(|s| s.eq_ignore_ascii_case("bignum")) =>
+            {
+                (-limit, limit)
+            }
+            Some("uint8" | "uint16" | "uint32" | "uint64") => target_type(to)?
+                .integer_range()
+                .ok_or_else(|| outside("cast", "expected an unsigned integer".to_owned()))?,
+            _ => return Ok(None),
+        };
+        understood(cast, "cast", &["this", "to"])?;
+        understood(to, "type", &["data_type", "name"])?;
+        let Some(source) = cast["this"].get("column") else {
+            return Ok(None);
+        };
+        let (key, ty) = column(source, &input.columns)?;
+        let Some((_, values)) = input.text_values.iter().find(|(alias, _)| *alias == key) else {
+            return Ok(None);
+        };
+        if ty != DuckdbType::Varchar {
+            return Ok(None);
+        }
+        if !values.iter().all(|s| {
+            s.parse::<i128>()
+                .is_ok_and(|n| (low..=high).contains(&n) && n.to_string() == *s)
+        }) {
+            return Err(outside(
+                "cast",
+                format!("{SIGNED_INTEGER_RESULT} requires decimal integers in {low}..={high}"),
+            ));
+        }
+        let _rule = log.rule(CAST_RULE);
+        log.divergence(SIGNED_INTEGER_RESULT, "node:cast");
+        return Ok(Some((
+            format!("CAST(`{key}` AS DECIMAL(38,0))"),
+            DuckdbType::Decimal {
+                precision: 38,
+                scale: 0,
+            },
+        )));
+    }
+    let Ok((op, args)) = scalar(&node["function"]) else {
+        return Ok(None);
+    };
+    let result = match (op.as_str(), args) {
+        ("cardinality" | "map_extract_value", _) => map_projection(node, input, log)?,
+        ("variant_array_length", _) => variant_projection(node, input, log)?,
+        ("json_array_length", [doc, rest @ ..]) => Some(json_call(&op, (doc, rest), input, log)?),
+        _ => None,
+    };
+    let Some((sql, DuckdbType::Unsigned { bits: 64 })) = result else {
+        return Ok(None);
+    };
+    log.divergence(SIGNED_INTEGER_RESULT, &format!("fn:{op}"));
+    Ok(Some((format!("CAST({sql} AS BIGINT)"), DuckdbType::BIGINT)))
+}
 
 pub(super) fn text_values(node: &Value, index: usize) -> Option<Vec<String>> {
     let mut values: Vec<String> = Vec::new();

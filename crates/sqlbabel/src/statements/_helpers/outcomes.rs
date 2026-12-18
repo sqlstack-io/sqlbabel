@@ -16,7 +16,7 @@ use sqlbabel_evidence::verify::models::{
     CaseVerdict, Conversion, EffectConversion, ErrorCheck, Verdict,
 };
 use sqlbabel_evidence::verify::types::CaseConverter;
-use sqlbabel_policy::policy::constants::HASH_DIVERGENCE;
+use sqlbabel_policy::policy::constants::{HASH_DIVERGENCE, SIGNED_INTEGER_RESULT};
 use sqlbabel_policy::policy::models::EvidenceDialect;
 
 use crate::statements::_helpers::constructs::{
@@ -222,6 +222,13 @@ fn passed(case: &LoadedCase, verdict: &CaseVerdict) -> Judged {
         return (Outcome::ShapeOnly, Vec::new(), Vec::new());
     }
     let outcome = match &verdict.error_check {
+        None if verdict
+            .provenance
+            .as_ref()
+            .is_some_and(|p| p.divergences.contains_key(SIGNED_INTEGER_RESULT)) =>
+        {
+            Outcome::MatchingWithOptIn
+        }
         None if verdict.float64_ulps.is_some() => Outcome::MatchingWithinUlps,
         None => Outcome::Matching,
         Some(ErrorCheck::Agrees { .. }) => Outcome::MatchingError,

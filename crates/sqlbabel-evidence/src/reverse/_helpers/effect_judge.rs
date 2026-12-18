@@ -11,7 +11,7 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::Policy;
 
 use crate::cases::models::{CaseRole, CatalogueKind, EffectParts, LoadedCase, StateProbe};
-use crate::replay::main::replay_effect::replay_effect;
+use crate::replay::main::replay_with_input::replay_with_input;
 use crate::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::results::main::load_receipt::load_receipt;
 use crate::results::main::load_result::load_result;
@@ -19,6 +19,7 @@ use crate::results::models::{
     LoadedReceipt, RecordedFailure, RecordedOutcome, SessionDefaults, StatementOutcome,
     StatementResult,
 };
+use crate::reverse::_helpers::file_input::copy_input;
 use crate::reverse::constants::{EFFECT_PROBE_REFUSED, STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
 use crate::reverse::models::ReverseJudged;
 use crate::reverse::types::ReverseTarget;
@@ -175,7 +176,15 @@ pub(crate) fn reverse_effect_judge(
         .effect
         .as_ref()
         .map_or(&[][..], |effect| &effect.statements[..]);
-    let replay = match replay_effect((&case.setup, source, &probes), &settings) {
+    let staged = match copy_input(source, &statements, results) {
+        Ok(input) => input,
+        Err(reason) => return failed(reason),
+    };
+    let (source, file) = match &staged {
+        Some((statement, file)) => (std::slice::from_ref(statement), Some(file)),
+        None => (source, None),
+    };
+    let replay = match replay_with_input((&case.setup, source, &probes), &settings, file) {
         Ok(replay) => replay,
         Err(error) => return failed(format!("DuckDB failed: {error}")),
     };
