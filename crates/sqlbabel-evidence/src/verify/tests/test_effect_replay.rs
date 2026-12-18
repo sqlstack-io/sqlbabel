@@ -3,7 +3,10 @@ use sqlbabel_compare::values::models::CanonicalValue;
 
 use crate::replay::main::replay_effect::replay_effect;
 use crate::replay::main::replay_on_engine::replay_on_engine;
-use crate::replay::models::ReplaySettings;
+use crate::replay::main::replay_with_input::replay_with_input;
+use crate::replay::models::{ReplaySettings, ReplayedStatement};
+use crate::results::main::content_sha256::content_sha256;
+use crate::reverse::_helpers::file_input::copy_input;
 use crate::verify::tests::helpers::{
     DUPLICATE_KEY, NOT_A_NUMBER, ORDERED_ROWS, SELECT_ROWS, TAMPERED_ADD_COLUMN, TAMPERED_INSERT,
     TAMPERED_RETURNING, TWO_ERRORS, effect_round_trip, receipt_count_changed,
@@ -15,8 +18,66 @@ use crate::verify::tests::helpers::{
     receipt_shows_no_change, receipt_statements_edited, untouched, zone,
 };
 use crate::verify::tests::test_types::{
-    EffectTestCase, ExportTestCase, SessionIsolationTestCase, UnsignedTestCase,
+    CopyInputTestCase, EffectTestCase, ExportTestCase, SessionIsolationTestCase, UnsignedTestCase,
 };
+
+#[test]
+fn given_a_staged_csv_when_copying_then_only_the_verified_disposable_file_is_readable() {
+    let test_cases = [
+        CopyInputTestCase {
+            description: "parenthesized options",
+            options: "(FORMAT CSV, HEADER TRUE)",
+            expected_count: 3,
+        },
+        CopyInputTestCase {
+            description: "legacy options",
+            options: "WITH DELIMITER ',' CSV HEADER",
+            expected_count: 3,
+        },
+    ];
+    let settings = ReplaySettings {
+        time_zone: "UTC".to_owned(),
+        null_order: "nulls_last".to_owned(),
+    };
+    for test_case in test_cases {
+        let dir = tempfile::tempdir().expect("temporary directory");
+        let fixtures = dir.path().join("fixtures");
+        std::fs::create_dir(&fixtures).expect("create fixtures directory");
+        let csv = b"id,name\n1,\"a\nb\"\n2,\"c\"\"d\"\n3,z\n";
+        let name = format!("{}.csv", content_sha256(csv));
+        let original = fixtures.join(&name);
+        std::fs::write(&original, csv).expect("write fixture");
+        let volume = format!("/Volumes/data/docs/files/{name}");
+        let source = [format!("COPY items FROM '{volume}' {}", test_case.options)];
+        let target = [format!(
+            "INSERT INTO `items` SELECT c0, c1 FROM read_files('{volume}', format => 'csv')"
+        )];
+        let results = dir.path().join("results");
+        let (statement, file) = copy_input(&source, &target, &results)
+            .expect("verified fixture")
+            .expect(test_case.description);
+        std::fs::write(&original, b"id,label\n4,plum\n").expect("change original");
+        assert!(
+            copy_input(&source, &target, &results)
+                .expect_err("digest changed")
+                .contains("digest mismatch")
+        );
+        let setup = ["CREATE TABLE items (id INT PRIMARY KEY, label VARCHAR NOT NULL, CHECK ((id = 1 AND label = 'a\nb') OR (id = 2 AND label = 'c\"d') OR (id = 3 AND label = 'z')))".to_owned()];
+        let blocked = format!(
+            "COPY items FROM '{}' (FORMAT CSV, HEADER TRUE)",
+            original.to_string_lossy().replace('\'', "''")
+        );
+        let replay =
+            replay_with_input((&setup, &[statement, blocked], &[]), &settings, Some(&file))
+                .expect(test_case.description);
+        assert!(
+            matches!(replay.outcomes.as_slice(), [ReplayedStatement::Counted(n), ReplayedStatement::Raised(reason)] if *n == test_case.expected_count && reason.contains("disabled")),
+            "{}: {:?}",
+            test_case.description,
+            replay.outcomes
+        );
+    }
+}
 
 #[test]
 fn given_unrepresentable_returning_when_replaying_then_export_failure_stops_the_case() {
