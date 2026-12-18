@@ -426,6 +426,18 @@ fn given_a_snowflake_sequence_when_pending_then_the_increment_column_is_quoted()
 fn given_snowflake_effects_when_loading_then_metadata_is_local_and_transactions_balance() {
     let test_cases = [
         LoadTestCase {
+            description: "A local stage can be read before and after copying files",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE STAGE inbox\", \"CREATE STAGE archive\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COPY FILES INTO @archive FROM @inbox\"]\nstate = [{ catalogue = \"stage_rows\", table = \"archive\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "A copy cannot remove files outside its own schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "setup = [\"CREATE STAGE inbox\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"REMOVE @other.inbox/rows\"]\nstate = [{ catalogue = \"stage_rows\", table = \"inbox\" }]",
+            expected_problem: Some("outside the local table and view grammar"),
+        },
+        LoadTestCase {
             description: "Local file formats and stages can be observed by name",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "setup = [\"CREATE FILE FORMAT csv_in TYPE = CSV\", \"CREATE STAGE inbox\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER FILE FORMAT csv_in SET FIELD_DELIMITER = '|'\", \"ALTER STAGE inbox RENAME TO archive\"]\nstate = [{ catalogue = \"file_formats\", names = [\"csv_in\"] }, { catalogue = \"stages\", names = [\"inbox\", \"archive\"] }]",

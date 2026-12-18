@@ -139,10 +139,8 @@ impl EvidenceProfile for SnowflakeEvidence {
                  WHERE file_format_schema = CURRENT_SCHEMA() AND LOWER(file_format_name) IN ({}) ORDER BY 1",
                 names()
             )),
-            (Some(CatalogueKind::ExternalTables), None) => Ok(format!(
-                "SELECT LOWER(table_name) AS name, file_format_type, comment FROM information_schema.external_tables \
-                 WHERE table_schema = CURRENT_SCHEMA() AND LOWER(table_name) IN ({}) ORDER BY 1",
-                names()
+            (Some(CatalogueKind::StageRows), Some(stage)) if !stage.contains('.') => Ok(format!(
+                "SELECT $1::INT AS id, $2::INT AS units FROM @{stage} ORDER BY 1, 2"
             )),
             (Some(CatalogueKind::Sequences), None) => Ok(format!(
                 "SELECT LOWER(sequence_name) AS name, \"START_VALUE\", \"INCREMENT\", \"NEXT_VALUE\", \"ORDERED\", \"COMMENT\" FROM information_schema.sequences \

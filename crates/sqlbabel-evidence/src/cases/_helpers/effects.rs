@@ -58,13 +58,15 @@ pub(crate) fn effect_problems(
 /// Why a probe does not name what its kind reads, a table as `name` or `schema.name`: a table for rows, columns, comments, constraints and indexes, and names for constraints, indexes, sequences, types and settings.
 fn probe_problem(label: &str, probe: &StateProbe) -> Option<String> {
     let (table, names) = match probe.catalogue {
-        None | Some(CatalogueKind::Columns | CatalogueKind::Comments) => (true, false),
+        None
+        | Some(CatalogueKind::Columns | CatalogueKind::Comments | CatalogueKind::StageRows) => {
+            (true, false)
+        }
         Some(CatalogueKind::Tables) => (false, false),
         Some(CatalogueKind::Constraints | CatalogueKind::Indexes) => (true, true),
         Some(
             CatalogueKind::Stages
             | CatalogueKind::FileFormats
-            | CatalogueKind::ExternalTables
             | CatalogueKind::Sequences
             | CatalogueKind::Types
             | CatalogueKind::Session,

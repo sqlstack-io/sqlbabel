@@ -127,11 +127,6 @@ FILE_FORMATS_PROBE: str = (
     "comment FROM information_schema.file_formats WHERE file_format_schema = CURRENT_SCHEMA() "
     "AND LOWER(file_format_name) IN ({names}) ORDER BY 1"
 )
-EXTERNAL_TABLES_PROBE: str = (
-    "SELECT LOWER(table_name) AS name, file_format_type, comment FROM "
-    "information_schema.external_tables WHERE table_schema = CURRENT_SCHEMA() AND "
-    "LOWER(table_name) IN ({names}) ORDER BY 1"
-)
 SEQUENCES_PROBE: str = (
     'SELECT LOWER(sequence_name) AS name, "START_VALUE", "INCREMENT", '
     '"NEXT_VALUE", "ORDERED", "COMMENT" '
