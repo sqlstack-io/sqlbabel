@@ -3403,8 +3403,8 @@ expect_repository = "refused SBL0002 fn:CORR at 7..28"
 [[query]]
 category = "aggregates"
 sql = '''SELECT KURTOSIS(total) AS k, SKEW(total) AS s FROM orders'''
-expect = "refused SBL0002 fn:KURTOSIS at 7..22"
-expect_repository = "refused SBL0002 fn:KURTOSIS at 7..22"
+expect = "refused SBL0003 fn:KURTOSIS at 7..22"
+expect_repository = "refused SBL0003 fn:KURTOSIS at 7..22"
 
 [[query]]
 category = "aggregates"

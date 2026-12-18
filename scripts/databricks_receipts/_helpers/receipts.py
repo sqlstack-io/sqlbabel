@@ -12,7 +12,7 @@ from scripts.databricks_receipts.constants import (
     ACCEPTED,
     CAPTURE,
     ENGINE,
-    ENGINE_VERSION,
+    ENGINE_VERSIONS,
     OUTCOME_ACCEPTED,
     OUTCOME_ERROR,
     PARSER_CHECK,
@@ -35,11 +35,13 @@ def digest(text: str) -> str:
 
 
 def version_of(reply: Row) -> Row:
-    """current_version() as the warehouse answered it, refusing any release but the pinned one."""
+    """Read current_version(), refusing releases outside the current rollout."""
     rows: list[list[str]] = data_array(reply)
     version: Row = json.loads(rows[0][0])
-    if version.get("dbsql_version") != ENGINE_VERSION:
-        raise RefereeError(f"the warehouse runs {version}, not Databricks SQL {ENGINE_VERSION}")
+    if version.get("dbsql_version") not in ENGINE_VERSIONS:
+        raise RefereeError(
+            f"the warehouse runs {version}, not Databricks SQL {' or '.join(ENGINE_VERSIONS)}"
+        )
     return version
 
 
@@ -71,7 +73,7 @@ def receipt(*, case: Row, observation: Observation, context: Row) -> Row:
         "run_id": context["run_id"],
         "query_id_sha256": digest(str(observation.statement_id)),
         "engine": ENGINE,
-        "engine_version": ENGINE_VERSION,
+        "engine_version": context["engine_version"],
         "engine_image_sha256": context["engine_sha256"],
         "engine_code": observation.engine_code,
         "parser_check": PARSER_CHECK,
@@ -94,7 +96,7 @@ def run_audit(*, run_id: str, versions: list[Row], raw_digests: list[str], phase
         "format": RUN_AUDIT_FORMAT,
         "run_id": run_id,
         "engine": ENGINE,
-        "engine_version": ENGINE_VERSION,
+        "engine_version": versions[0]["dbsql_version"],
         "current_versions": versions,
         "raw_records_sha256": digest(canonical(raw_digests)),
         "receipts": len(raw_digests),

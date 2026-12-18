@@ -758,6 +758,38 @@ fn given_a_bigquery_call_named_with_a_space_when_reading_constructs_then_its_key
 fn given_a_snowflake_case_when_reading_constructs_then_its_own_casts_key_the_types_they_write() {
     let test_cases = [
         ProbedConstructsTestCase {
+            description: "a cast beside a string is not a typed literal or a TABLE literal",
+            query: "SELECT '10.0.0.1'::IPADDRESS, 'input' FROM input",
+            probed: &["spelling:ipaddress_literal", "spelling:table_literal"],
+            expected_keys: &[],
+        },
+        ProbedConstructsTestCase {
+            description: "the type introduces the literal and TABLE takes the table name directly",
+            query: "SELECT IPADDRESS '10.0.0.1' FROM TABLE('input')",
+            probed: &["spelling:ipaddress_literal", "spelling:table_literal"],
+            expected_keys: &["spelling:ipaddress_literal", "spelling:table_literal"],
+        },
+        ProbedConstructsTestCase {
+            description: "the quantifier belongs to LIKE, and a separate subquery cannot qualify an IN list",
+            query: "SELECT k like all ('a%', '%b'), k IN ('a','b'), (SELECT 1) FROM input",
+            probed: &[
+                "spelling:like_all",
+                "spelling:like_any",
+                "spelling:in_subquery",
+            ],
+            expected_keys: &["spelling:like_all"],
+        },
+        ProbedConstructsTestCase {
+            description: "LIKE ANY and IN with a query each carry their own shape",
+            query: "SELECT k LIKE ANY ('a%', '%b'), k IN (SELECT 'a') FROM input",
+            probed: &[
+                "spelling:like_all",
+                "spelling:like_any",
+                "spelling:in_subquery",
+            ],
+            expected_keys: &["spelling:like_any", "spelling:in_subquery"],
+        },
+        ProbedConstructsTestCase {
             description: "the fixture's WITH, UNION ALL and CASTs key nothing when the query has none of its own",
             query: "SELECT k FROM input ORDER BY ordinal",
             probed: SNOWFLAKE_FIXTURE_PROBED,
