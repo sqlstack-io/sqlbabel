@@ -5,11 +5,8 @@ use std::cell::RefCell;
 use serde_json::{Value, json};
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
 use sqlbabel_blocks::checking::main::quoted_relation::quoted_relation;
-use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::models::PathStep;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
-use sqlbabel_diagnostics::failures::constants::PARAMETER_OUT_OF_RANGE;
-use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::main::unresolved::unresolved;
@@ -969,7 +966,7 @@ fn generator_source(
 }
 
 /// GENERATOR's row count: ROWCOUNT (beside a TIMELIMIT of 1s or more), or 0 when both are absent.
-fn generator_rows(arguments: &[Value]) -> Result<String, String> {
+fn generator_rows(arguments: &[Value]) -> Result<u64, String> {
     let mut rowcount: Option<&Value> = None;
     let mut timelimit: Option<&Value> = None;
     for argument in arguments {
@@ -993,16 +990,21 @@ fn generator_rows(arguments: &[Value]) -> Result<String, String> {
     let rows = match rowcount {
         None => None,
         Some(value) => match constant_integer(value) {
+            Some(rows) if rows < 0 => {
+                return Err(
+                    "a negative ROWCOUNT, which Snowflake refuses when compiling".to_owned(),
+                );
+            }
             Some(rows) if rows > i128::from(GENERATOR_MAX_ROWS) => {
                 return Err(format!("a ROWCOUNT above {GENERATOR_MAX_ROWS}"));
             }
-            Some(rows) => Some(rows),
+            Some(rows) => Some(u64::try_from(rows).map_err(|error| error.to_string())?),
             None => {
                 return Err("a ROWCOUNT other than a whole number written with literals".to_owned());
             }
         },
     };
-    let count = match (rows, timelimit) {
+    match (rows, timelimit) {
         (rows, None) => Ok(rows.unwrap_or(0)),
         (Some(rows), Some(limit)) if integer_literal(limit).is_some_and(|seconds| seconds >= 1) => {
             Ok(rows)
@@ -1012,14 +1014,7 @@ fn generator_rows(arguments: &[Value]) -> Result<String, String> {
             "GENERATOR with only a TIMELIMIT, whose row count depends on how fast rows are made"
                 .to_owned(),
         ),
-    }?;
-    if count < 0 {
-        return Ok(raised(&tagged_message(
-            PARAMETER_OUT_OF_RANGE,
-            "GENERATOR ROWCOUNT must be nonnegative",
-        )));
     }
-    Ok(count.to_string())
 }
 
 /// A whole number written with integer literals, signs, parentheses, `+`, `-` and `*`.

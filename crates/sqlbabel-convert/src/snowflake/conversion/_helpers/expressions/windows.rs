@@ -12,7 +12,7 @@ use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
-    INTERPOLATION_FRAME, INVALID_PARAMETER_VALUE, ORDERED_DISTINCT_SUM, PARAMETER_OUT_OF_RANGE,
+    INTERPOLATION_FRAME, INVALID_PARAMETER_VALUE, NTH_POSITION_LIMIT, ORDERED_DISTINCT_SUM,
 };
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
@@ -739,7 +739,7 @@ fn positional_window(
         let ignore = flag(inner, "ignore_nulls");
         if n > NTH_LIMIT {
             raised(&tagged_message(
-                PARAMETER_OUT_OF_RANGE,
+                NTH_POSITION_LIMIT,
                 "NTH_VALUE position exceeds 1000",
             ))
         } else if inner.get("from_first").and_then(Value::as_bool) == Some(false) {

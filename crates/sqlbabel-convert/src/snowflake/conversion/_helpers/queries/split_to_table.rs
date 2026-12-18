@@ -13,7 +13,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::text_scalars::split_tokens;
 use crate::snowflake::conversion::_helpers::queries::flatten::Flattened;
-use crate::snowflake::conversion::_helpers::support::scope::{Context, Scope};
+use crate::snowflake::conversion::_helpers::support::scope::{Context, Literal, Scope};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, function_construct, integer_literal, list,
@@ -105,8 +105,9 @@ pub(crate) fn lateral_split(
             "SELECT CAST(generate_subscripts(_SPLIT_INPUT.parts, 1) AS DECIMAL(38,0)) AS \"INDEX\", unnest(_SPLIT_INPUT.parts) AS \"VALUE\" FROM (SELECT {tokens} AS parts) AS _SPLIT_INPUT"
         )
     } else {
-        let delimiter = delimiter_sql(delimiter.unwrap_or(&Value::Null), &function, site)?;
-        split_to_rows(&text.sql, &delimiter, log)
+        let (delimiter, nonempty) =
+            delimiter_sql(delimiter.unwrap_or(&Value::Null), &function, site)?;
+        split_to_rows(&text.sql, &delimiter, nonempty, log)
     };
     let columns: Vec<ColumnSpec> = SPLIT_TO_TABLE_COLUMNS
         .iter()
@@ -127,13 +128,23 @@ pub(crate) fn lateral_split(
 }
 
 /// A text delimiter, including CHR of a literal code point.
-fn delimiter_sql(node: &Value, function: &Construct, site: Site<'_>) -> Result<String, Refusal> {
+fn delimiter_sql(
+    node: &Value,
+    function: &Construct,
+    site: Site<'_>,
+) -> Result<(String, bool), Refusal> {
     if let Some(character) = character_literal(node) {
-        return Ok(string_literal(&character.to_string(), site.context.log));
+        return Ok((
+            string_literal(&character.to_string(), site.context.log),
+            true,
+        ));
     }
     let delimiter = convert_expression(node, site)?;
     match delimiter.data_type {
-        SnowflakeType::Varchar | SnowflakeType::Null => Ok(delimiter.sql),
+        SnowflakeType::Varchar | SnowflakeType::Null => Ok((
+            delimiter.sql,
+            matches!(delimiter.literal, Some(Literal::Text(s)) if !s.is_empty()),
+        )),
         _ => Err(outside_conditions(
             function.clone(),
             "expected a VARCHAR delimiter".to_owned(),

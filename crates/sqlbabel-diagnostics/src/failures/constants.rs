@@ -357,8 +357,8 @@ pub const INVALID_PARAMETER_VALUE: SnowflakeCode = SnowflakeCode {
     sqlstate: "22023",
 };
 
-/// An out-of-range NTH_VALUE position or negative GENERATOR row count.
-pub const PARAMETER_OUT_OF_RANGE: SnowflakeCode = SnowflakeCode {
+/// NTH_VALUE with a position beyond Snowflake's limit.
+pub const NTH_POSITION_LIMIT: SnowflakeCode = SnowflakeCode {
     errno: 1046,
     sqlstate: "22023",
 };
@@ -466,7 +466,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (SQUARE_ROOT_OF_NEGATIVE, ErrorKind::InvalidArgument),
     (UNKNOWN_TIME_ZONE, ErrorKind::InvalidArgument),
     (INVALID_PARAMETER_VALUE, ErrorKind::InvalidArgument),
-    (PARAMETER_OUT_OF_RANGE, ErrorKind::Compilation),
+    (NTH_POSITION_LIMIT, ErrorKind::Compilation),
     (INTERPOLATION_FRAME, ErrorKind::Compilation),
     (ORDERED_DISTINCT_SUM, ErrorKind::Compilation),
     (INVALID_TRY_CAST, ErrorKind::Compilation),
@@ -629,18 +629,6 @@ pub const HEX_DECODE_FAILURES: &[FailureMode] = &[FailureMode {
     kind: ErrorKind::InvalidArgument,
     snowflake: &[HEX_DECODE_FAILED],
 }];
-
-/// A negative GENERATOR row count or an invalid sequence sign.
-pub const GENERATOR_FAILURES: &[FailureMode] = &[
-    FailureMode {
-        kind: ErrorKind::InvalidArgument,
-        snowflake: &[INVALID_PARAMETER_VALUE],
-    },
-    FailureMode {
-        kind: ErrorKind::Compilation,
-        snowflake: &[PARAMETER_OUT_OF_RANGE],
-    },
-];
 
 /// How REGEXP_SUBSTR fails for a position, occurrence or capture group out of range.
 pub const REGEXP_PARAMETER_FAILURES: &[FailureMode] = &[FailureMode {

@@ -4,14 +4,14 @@ use crate::snowflake::catalogue::models::NotExpressibleDeclaration;
 use sqlbabel_diagnostics::failures::constants::{
     ARGUMENT_OUT_OF_RANGE, BASE64_DECODE_FAILED, BOOLEAN_NOT_RECOGNIZED, CHARACTER_CODE_FAILURES,
     CLOCK_ARGUMENT_FAILURES, DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO,
-    DIVISION_FAILURES, FLATTEN_FAILURES, GENERATOR_FAILURES, GEOMETRY_FAILURES, H3_FAILURES,
-    HEX_DECODE_FAILED, HEX_DECODE_FAILURES, INTERPOLATION_FRAME, INVALID_BUCKET, INVALID_IP,
-    INVALID_PARAMETER_VALUE, INVALID_PERIOD, INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES,
-    INVALID_WEEKDAY, JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES,
-    NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE,
-    NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, PARAMETER_OUT_OF_RANGE,
-    RANGE_STEP_FAILURES, REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG,
-    STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
+    DIVISION_FAILURES, FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED,
+    HEX_DECODE_FAILURES, INTERPOLATION_FRAME, INVALID_BUCKET, INVALID_IP, INVALID_PARAMETER_VALUE,
+    INVALID_PERIOD, INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY,
+    JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT,
+    NOT_AN_ARRAY_FAILURES, NTH_POSITION_LIMIT, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE,
+    NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
+    REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES,
+    TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
     UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
@@ -1319,8 +1319,8 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: GENERATOR_RULE,
         constructs: &["fn:GENERATOR", "fn:SEQ1", "fn:SEQ2", "fn:SEQ4", "fn:SEQ8"],
-        conditions: "TABLE(GENERATOR(ROWCOUNT => n)) for n a whole number from 0 to 100000, the recorded range, written with integer literals, signs, parentheses, +, - and *, as the only source of its query level: n rows. SEQ1, SEQ2, SEQ4 and SEQ8 number them from 0 as integers of precision 3, 5, 10 and 19. After the signed maximum they wrap to zero by default or with sign 0, or to the signed minimum with sign 1. A literal NULL sign raises 100050. No arguments to GENERATOR, or a NULL ROWCOUNT and TIMELIMIT, give 0 rows; ROWCOUNT beside a literal TIMELIMIT of 1 second or more gives n rows, as recorded. Negative row counts raise 1046. Sequences elsewhere, TIMELIMIT alone or under 1 second and any other ROWCOUNT are not converted.",
-        failures: GENERATOR_FAILURES,
+        conditions: "TABLE(GENERATOR(ROWCOUNT => n)) for n a whole number from 0 to 100000, the recorded range, written with integer literals, signs, parentheses, +, - and *, as the only source of its query level: n rows. SEQ1, SEQ2, SEQ4 and SEQ8 number them from 0 as integers of precision 3, 5, 10 and 19. After the signed maximum they wrap to zero by default or with sign 0, or to the signed minimum with sign 1. A literal NULL sign raises 100050. No arguments to GENERATOR, or a NULL ROWCOUNT and TIMELIMIT, give 0 rows; ROWCOUNT beside a literal TIMELIMIT of 1 second or more gives n rows, as recorded. Sequences elsewhere, TIMELIMIT alone or under 1 second, a negative ROWCOUNT and any other ROWCOUNT are not converted.",
+        failures: INVALID_PARAMETER_FAILURES,
     },
     RuleSpec {
         id: SPLIT_TO_TABLE_RULE,
@@ -1645,7 +1645,7 @@ pub const RULES: &[RuleSpec] = &[
         conditions: "An ORDER BY; no frame or the whole partition, which is Snowflake's default for these functions. NTH_VALUE counts from either end with optional IGNORE NULLS, up to position 1000. INTERPOLATE_BFILL and INTERPOLATE_FFILL use the next or preceding non-NULL value, including the current row, and reject explicit frames.",
         failures: &[FailureMode {
             kind: ErrorKind::Compilation,
-            snowflake: &[PARAMETER_OUT_OF_RANGE, INTERPOLATION_FRAME],
+            snowflake: &[NTH_POSITION_LIMIT, INTERPOLATION_FRAME],
         }],
     },
     RuleSpec {
