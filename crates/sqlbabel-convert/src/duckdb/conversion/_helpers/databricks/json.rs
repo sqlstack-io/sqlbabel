@@ -19,21 +19,41 @@ use crate::duckdb::conversion::constants::{JSON_NEGATIVE_ZERO, JSON_NULL, JSON_R
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 /// In Java's fixed-point range, a short decimal has a unique round-trip spelling.
-fn fixed_double(input: &DatabricksInput, key: &str) -> bool {
+fn fixed_double(x: f64) -> bool {
     const ZERO: f64 = 0.0;
     const SAFE_DIGITS: usize = f64::DIGITS as usize;
-    let Some((_, rows)) = input.numeric_values.iter().find(|(alias, _)| alias == key) else {
+    x == ZERO
+        || (1e-3..1e7).contains(&x.abs())
+            && format!("{x:e}")
+                .split_once('e')
+                .is_some_and(|(mantissa, _)| {
+                    mantissa.bytes().filter(u8::is_ascii_digit).count() <= SAFE_DIGITS
+                })
+}
+
+fn fixed_expression(input: &DatabricksInput, arg: &Value) -> bool {
+    if let Some(cast) = arg.get("cast") {
+        return cast["this"]["literal"]["value"]
+            .as_str()
+            .is_some_and(|s| s.parse::<f64>().is_ok_and(fixed_double));
+    }
+    let value = if let Some(product) = arg.get("mul") {
+        let factor = &product["left"];
+        let magnitude = factor.get("neg").map_or(factor, |neg| &neg["this"]);
+        if !matches!(magnitude["literal"]["value"].as_str(), Some("1" | "1.0")) {
+            return false;
+        }
+        &product["right"]
+    } else {
+        arg
+    };
+    let Ok((key, DuckdbType::Double)) = column(&value["column"], &input.columns) else {
         return false;
     };
-    rows.iter().flatten().all(|x| {
-        *x == ZERO
-            || (1e-3..1e7).contains(&x.abs())
-                && format!("{x:e}")
-                    .split_once('e')
-                    .is_some_and(|(mantissa, _)| {
-                        mantissa.bytes().filter(u8::is_ascii_digit).count() <= SAFE_DIGITS
-                    })
-    })
+    input
+        .numeric_values
+        .iter()
+        .any(|(name, rows)| *name == key && rows.iter().flatten().copied().all(fixed_double))
 }
 
 pub(super) fn create_json(
@@ -56,9 +76,7 @@ pub(super) fn create_json(
             Signed { .. } | DuckdbType::Boolean => Ok(format!("CAST({sql} AS STRING)")),
             Varchar if arg.get("literal").is_some() => Ok(string_literal(&quoted(literal(arg)?))),
             Varchar => Ok(json_call("json_quote", (arg, &[]), input, log)?.0),
-            DuckdbType::Double
-                if fixed_double(input, &column(&arg["column"], &input.columns)?.0) =>
-            {
+            DuckdbType::Double if fixed_expression(input, arg) => {
                 Ok(format!("CAST({sql} AS STRING)"))
             }
             _ => Err(invalid()),
@@ -136,7 +154,7 @@ pub(super) fn json_call(
             let (key, ty) = column(&arg["column"], &input.columns)?;
             let member = match ty {
                 DuckdbType::Signed { .. } => format!("CAST(`{key}` AS STRING)"),
-                DuckdbType::Double if fixed_double(input, &key) => {
+                DuckdbType::Double if fixed_expression(input, arg) => {
                     format!("CAST(`{key}` AS STRING)")
                 }
                 Varchar => json_call("json_quote", (arg, &[]), input, log)?.0,

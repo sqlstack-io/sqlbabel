@@ -30,6 +30,8 @@ pub(crate) struct DatabricksInput {
     pub(crate) text_values: Vec<(String, Vec<String>)>,
     /// Numeric literal columns in row order, including nulls so binary calls stay aligned.
     pub(crate) numeric_values: Vec<(String, Vec<Option<f64>>)>,
+    /// Wide decimal columns whose scaled values stay within the exact integer range of DOUBLE.
+    pub(crate) small_decimals: Vec<String>,
     /// List columns whose non-null rows all supply an initial reduction value.
     pub(crate) nonempty_lists: Vec<String>,
     /// List columns small enough for stable grading across the entire input.

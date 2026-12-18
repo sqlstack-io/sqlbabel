@@ -10,13 +10,17 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::{target_type, uuid_text};
-use crate::duckdb::conversion::_helpers::expressions::date_functions::parsed_stamp;
+use crate::duckdb::conversion::_helpers::expressions::date_functions::{
+    EPOCH_MICROS_RANGE, parsed_stamp,
+};
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
-use crate::duckdb::conversion::_helpers::expressions::temporal::days_in_month;
+use crate::duckdb::conversion::_helpers::expressions::temporal::{
+    days_in_month, naive_instant, zoned_instant,
+};
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::{
-    MAX_YEAR, MICROS_PER_HOUR, MICROS_PER_MILLISECOND, MICROS_PER_MINUTE, MICROS_PER_SECOND,
-    TEMPORAL_RULE,
+    MAX_YEAR, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND, MICROS_PER_MINUTE,
+    MICROS_PER_SECOND, TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{DuckdbType, Span};
@@ -78,6 +82,91 @@ fn nullable(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<Scalar, 
 
 pub(super) fn interval_sql(span: Span) -> String {
     format!("ARRAY({}L, {}L, {}L)", span.months, span.days, span.micros)
+}
+
+/// The result transport drops the era. Bound every intermediate shift before emitting SQL.
+pub(super) fn calendar_operator(
+    kind: &str,
+    left: &Scalar,
+    right: &Scalar,
+    input: &Input,
+) -> Option<Scalar> {
+    use DuckdbType::{Date, Interval, Time, Timestamp, TimestampTz};
+    let (x, ty) = left;
+    let (amount, unit) = right;
+    let values = |sql: &str| {
+        input
+            .text_values
+            .iter()
+            .find(|(key, _)| format!("`{key}`") == sql)
+            .map(|(_, values)| values)
+    };
+    let subtract = matches!(kind, "sub");
+    let day = i128::from(MICROS_PER_DAY);
+    let mut reach = 0;
+    let result = match (*ty, *unit) {
+        (Date | Timestamp | TimestampTz, Interval) => {
+            const MAX_MONTH_DAYS: i128 = 31;
+            for value in values(amount)? {
+                let span = interval_text(value)?;
+                let days =
+                    i128::from(span.months).abs() * MAX_MONTH_DAYS + i128::from(span.days).abs();
+                reach = reach.max(days * day + i128::from(span.micros).abs());
+            }
+            shift_calendar(x, *ty, amount, subtract)
+        }
+        (Date, DuckdbType::INTEGER) => {
+            let (_, offsets) = input
+                .numeric_values
+                .iter()
+                .find(|(key, _)| format!("`{key}`") == *amount)?;
+            for offset in offsets.iter().flatten() {
+                reach = reach.max((*offset as i128).abs() * day);
+            }
+            let op = if subtract { "-" } else { "+" };
+            (
+                format!("DATE_FROM_UNIX_DATE(UNIX_DATE({x}) {op} {amount})"),
+                Date,
+            )
+        }
+        (Date, Time) if !subtract => {
+            reach = day;
+            (
+                format!("CAST(TIMESTAMPADD(MICROSECOND, {amount}, {x}) AS TIMESTAMP_NTZ)"),
+                Timestamp,
+            )
+        }
+        _ => return None,
+    };
+    for value in values(x)? {
+        let instant = i128::from(if *ty == TimestampTz {
+            zoned_instant(value)?
+        } else {
+            naive_instant(value)?
+        });
+        if instant - reach < i128::from(EPOCH_MICROS_RANGE.0)
+            || instant + reach > i128::from(EPOCH_MICROS_RANGE.1)
+        {
+            return None;
+        }
+    }
+    Some(result)
+}
+
+/// Apply calendar fields before elapsed microseconds, also when subtracting.
+fn shift_calendar(x: &str, ty: DuckdbType, span: &str, subtract: bool) -> Scalar {
+    let sign = if subtract { "-" } else { "" };
+    let sum = format!(
+        "TIMESTAMPADD(MICROSECOND, {sign}{span}[2], TIMESTAMPADD(DAY, {sign}{span}[1], TIMESTAMPADD(MONTH, {sign}{span}[0], {x})))"
+    );
+    if ty == DuckdbType::TimestampTz {
+        (sum, ty)
+    } else {
+        (
+            format!("CAST({sum} AS TIMESTAMP_NTZ)"),
+            DuckdbType::Timestamp,
+        )
+    }
 }
 
 pub(super) fn interval(payload: &Value) -> Result<Scalar, Refusal> {
@@ -571,17 +660,7 @@ pub(super) fn temporal_call(
                     "expected a date or timestamp and an interval".to_owned(),
                 ));
             }
-            let sum = format!(
-                "TIMESTAMPADD(MICROSECOND, {span}[2], TIMESTAMPADD(DAY, {span}[1], TIMESTAMPADD(MONTH, {span}[0], {x})))"
-            );
-            if ty == DuckdbType::TimestampTz {
-                (sum, ty)
-            } else {
-                (
-                    format!("CAST({sum} AS TIMESTAMP_NTZ)"),
-                    DuckdbType::Timestamp,
-                )
-            }
+            shift_calendar(&x, ty, &span, false)
         }
         ("date_diff" | "datediff" | "date_sub" | "datesub", [key, a, b]) => difference(
             &unit(key)?,

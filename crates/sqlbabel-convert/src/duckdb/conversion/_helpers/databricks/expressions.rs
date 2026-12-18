@@ -13,8 +13,11 @@ use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
 use crate::duckdb::conversion::_helpers::databricks::math::math_call;
+use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
-use crate::duckdb::conversion::_helpers::databricks::temporal::{extract, interval, interval_sql};
+use crate::duckdb::conversion::_helpers::databricks::temporal::{
+    calendar_operator, extract, interval, interval_sql,
+};
 use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type, uuid_text};
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
@@ -29,8 +32,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
-    DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, MEDIAN_BIGINT_DIGITS,
-    TEMPORAL_RULE, TEXT_RULE,
+    DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, MAX_DECIMAL_PRECISION,
+    MEDIAN_BIGINT_DIGITS, TEMPORAL_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
@@ -95,6 +98,67 @@ fn input_column(payload: &Value, columns: &Input) -> Result<(String, DuckdbType)
         ));
     }
     Ok((format!("{prefix}`{item}`"), ty))
+}
+
+fn binary(
+    kind: &str,
+    payload: &Value,
+    columns: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let emit = |item: &Value| expression(item, columns, log);
+    let pair = understood(payload, kind, &["left", "right"])?;
+    let left = emit(field(pair, "left"))?;
+    let right = emit(field(pair, "right"))?;
+    if matches!(kind, "div") && !columns.small_decimals.is_empty() {
+        let operand = |side, (sql, ty): (String, DuckdbType)| {
+            if let Ok((key, DuckdbType::Decimal { .. })) =
+                column(&field(pair, side)["column"], &columns.columns)
+                && columns.small_decimals.contains(&key)
+            {
+                return (sql, DuckdbType::Double);
+            }
+            (sql, ty)
+        };
+        return arithmetic(kind, &operand("left", left), &operand("right", right), log);
+    }
+    if matches!(kind, "add" | "sub")
+        && let Some(result) = calendar_operator(kind, &left, &right, columns)
+    {
+        let _rule = log.rule(TEMPORAL_RULE);
+        return Ok(result);
+    }
+    if !matches!(kind, "bitwise_and" | "bitwise_or" | "concat") {
+        return arithmetic(kind, &left, &right, log);
+    }
+    let ((a, ty), (b, other)) = (left, right);
+    if matches!(kind, "concat")
+        && matches!(
+            (ty, other),
+            (DuckdbType::Varchar, DuckdbType::Signed { .. })
+                | (DuckdbType::Signed { .. }, DuckdbType::Varchar)
+        )
+    {
+        let _rule = log.rule(TEXT_RULE);
+        return Ok((
+            format!("CONCAT(CAST({a} AS STRING), CAST({b} AS STRING))"),
+            DuckdbType::Varchar,
+        ));
+    }
+    let (symbol, rule) = match (kind, ty) {
+        ("concat", DuckdbType::List(_)) if ty == other => ("||", LIST_RULE),
+        ("concat", DuckdbType::Blob | DuckdbType::Varchar) if ty == other => ("||", TEXT_RULE),
+        ("bitwise_and", DuckdbType::Signed { .. }) if ty == other => ("&", BITWISE_RULE),
+        ("bitwise_or", DuckdbType::Signed { .. }) if ty == other => ("|", BITWISE_RULE),
+        _ => {
+            return Err(outside(
+                kind,
+                format!("unsupported operands {ty:?} and {other:?}"),
+            ));
+        }
+    };
+    let _rule = log.rule(rule);
+    Ok((format!("({a} {symbol} {b})"), ty))
 }
 
 pub(super) fn expression(
@@ -229,44 +293,7 @@ pub(super) fn expression(
         | "bitwise_right_shift"
         | "bitwise_and"
         | "bitwise_or"
-        | "concat" => {
-            let pair = understood(payload, kind, &["left", "right"])?;
-            let left = emit(field(pair, "left"))?;
-            let right = emit(field(pair, "right"))?;
-            if !matches!(kind, "bitwise_and" | "bitwise_or" | "concat") {
-                return arithmetic(kind, &left, &right, log);
-            }
-            let ((a, ty), (b, other)) = (left, right);
-            if matches!(kind, "concat")
-                && matches!(
-                    (ty, other),
-                    (DuckdbType::Varchar, DuckdbType::Signed { .. })
-                        | (DuckdbType::Signed { .. }, DuckdbType::Varchar)
-                )
-            {
-                let _rule = log.rule(TEXT_RULE);
-                return Ok((
-                    format!("CONCAT(CAST({a} AS STRING), CAST({b} AS STRING))"),
-                    DuckdbType::Varchar,
-                ));
-            }
-            let (symbol, rule) = match (kind, ty) {
-                ("concat", DuckdbType::List(_)) if ty == other => ("||", LIST_RULE),
-                ("concat", DuckdbType::Blob | DuckdbType::Varchar) if ty == other => {
-                    ("||", TEXT_RULE)
-                }
-                ("bitwise_and", DuckdbType::Signed { .. }) if ty == other => ("&", BITWISE_RULE),
-                ("bitwise_or", DuckdbType::Signed { .. }) if ty == other => ("|", BITWISE_RULE),
-                _ => {
-                    return Err(outside(
-                        kind,
-                        format!("unsupported operands {ty:?} and {other:?}"),
-                    ));
-                }
-            };
-            let _rule = log.rule(rule);
-            Ok((format!("({a} {symbol} {b})"), ty))
-        }
+        | "concat" => binary(kind, payload, columns, log),
         "literal" | "neg" | "boolean" | "null" => {
             let _rule = log.rule(LITERAL_RULE);
             literal(kind, payload)
@@ -391,6 +418,16 @@ fn predicate(
     }
     match (a, b) {
         (DuckdbType::INTEGER, DuckdbType::Double) | (DuckdbType::Double, DuckdbType::INTEGER) => {}
+        (DuckdbType::BIGINT, DuckdbType::Double) | (DuckdbType::Double, DuckdbType::BIGINT) => {
+            let side = if a == DuckdbType::Double {
+                "left"
+            } else {
+                "right"
+            };
+            if !small_double_column(field(fields, side), columns) {
+                comparable(a, b)?;
+            }
+        }
         (int @ DuckdbType::Signed { .. }, target @ DuckdbType::Decimal { .. })
         | (target @ DuckdbType::Decimal { .. }, int @ DuckdbType::Signed { .. }) => {
             cast_type(int, target)?;
@@ -464,6 +501,40 @@ fn cast(
         failure
     })?;
     let value = field(cast, "this");
+    if target == DuckdbType::Varchar
+        && let Some(call) = value.get("function")
+        && matches!(call["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("get_type") || s.eq_ignore_ascii_case("make_type"))
+    {
+        let (name, args) = scalar(call)?;
+        let ty = match (name.as_str(), args) {
+            ("get_type", [arg]) => Some(column(&arg["column"], &columns.columns)?.1),
+            ("make_type", [kind, p, s])
+                if matches!(kind["literal"]["literal_type"].as_str(), Some("string"))
+                    && matches!(kind["literal"]["value"].as_str(), Some("DECIMAL"))
+                    && let (Some(precision), Some(scale)) = (integer(p), integer(s))
+                    && (1..=i64::from(MAX_DECIMAL_PRECISION)).contains(&precision)
+                    && (0..=precision).contains(&scale) =>
+            {
+                Some(DuckdbType::Decimal {
+                    precision: precision as u8,
+                    scale: scale as u8,
+                })
+            }
+            _ => None,
+        };
+        if let Some(
+            ty @ (DuckdbType::Signed { .. }
+            | DuckdbType::Decimal { .. }
+            | DuckdbType::Double
+            | DuckdbType::Varchar
+            | DuckdbType::Boolean
+            | DuckdbType::Date
+            | DuckdbType::Blob),
+        ) = ty
+        {
+            return Ok((format!("'{}'", ty.name()), target));
+        }
+    }
     if target == DuckdbType::BIGINT
         && let Some(call) = value.get("function")
         && matches!(call["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("json_array_length"))
@@ -526,6 +597,20 @@ fn cast(
     }
     let spelling = cast_type(source, target)?;
     Ok((format!("CAST({sql} AS {spelling})"), target))
+}
+
+/// Rounding a large BIGINT cannot cross a DOUBLE strictly inside the exact integer range.
+fn small_double_column(node: &Value, input: &Input) -> bool {
+    let Ok((key, DuckdbType::Double)) = column(&node["column"], &input.columns) else {
+        return false;
+    };
+    let Some((_, values)) = input.numeric_values.iter().find(|(k, _)| *k == key) else {
+        return false;
+    };
+    values
+        .iter()
+        .flatten()
+        .all(|v| v.abs() < (1_u64 << f64::MANTISSA_DIGITS) as f64)
 }
 
 fn comparable(a: DuckdbType, b: DuckdbType) -> Result<(), Refusal> {

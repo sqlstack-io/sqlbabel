@@ -3,12 +3,15 @@
 use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_syntax::ExpressionWalk;
 
 use crate::duckdb::conversion::_helpers::databricks::aggregates::{
     distinct_keys, grouping, projection, qualify,
 };
 use crate::duckdb::conversion::_helpers::databricks::casts::text_values;
-use crate::duckdb::conversion::_helpers::databricks::expressions::{column, expression, name};
+use crate::duckdb::conversion::_helpers::databricks::expressions::{
+    column, expression, name, string_literal,
+};
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::nonempty;
@@ -18,6 +21,7 @@ use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::series::source;
 use crate::duckdb::conversion::_helpers::databricks::temporal::infinite_literal;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -25,7 +29,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, outside, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, QUERY_RULE,
+    DOUBLE_DECIMAL_DIGITS, FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, MAX_TREE_DEPTH, QUERY_RULE,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
@@ -67,8 +71,39 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             "limit",
             "offset",
             "fetch",
+            "sample",
         ],
     )?;
+    if !field(select, "sample").is_null() {
+        let sample = understood(
+            field(select, "sample"),
+            "sample",
+            &["method", "size", "unit_after_size", "is_using_sample"],
+        )?;
+        let with = field(select, "with");
+        let tables = &field(select, "from")["expressions"];
+        let single_row = match with["ctes"].as_array().map(Vec::as_slice) {
+            Some([cte]) => cte["this"]["select"]["expressions"]
+                .as_array()
+                .is_some_and(|items| {
+                    items
+                        .iter()
+                        .all(|item| item["alias"]["this"].get("literal").is_some())
+                }),
+            _ => false,
+        };
+        if !matches!(field(sample, "method").as_str(), Some("Row"))
+            || row_count(field(sample, "size"))? == 0
+            || !single_row
+            || !matches!(tables.as_array().map(Vec::as_slice), Some([table]) if table.get("table").is_some())
+        {
+            return Err(outside(
+                "sample",
+                "the sample must include the entire single-row input".to_owned(),
+            ));
+        }
+        return select_body(select, log);
+    }
     if let Some(result) = file_query(&node["select"], log)? {
         return Ok(result);
     }
@@ -775,15 +810,11 @@ fn row_count(node: &Value) -> Result<i32, Refusal> {
     ))
 }
 
-/// A unit-step recursive counter includes its seed even when the condition starts false.
+/// Unit-step counters include the seed; a fixed key with MAX retains only the terminal value.
 fn counter_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, Input), Refusal> {
     let invalid = || outside("with", "expected a bounded unit-step counter".to_owned());
-    let cte = understood(node, "cte", &["alias", "columns", "this"])?;
+    let cte = understood(node, "cte", &["alias", "columns", "this", "key_items"])?;
     let alias = name(field(cte, "alias"))?;
-    let [key] = list(cte, "columns") else {
-        return Err(invalid());
-    };
-    let key = name(key)?;
     let union = understood(
         &field(cte, "this")["union"],
         "union",
@@ -796,12 +827,34 @@ fn counter_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, In
         &["expressions", "from", "where_clause"],
     )?;
     let from = understood(field(step, "from"), "from", &["expressions"])?;
-    let ([start], [next], [relation]) = (
+    let [relation] = list(from, "expressions") else {
+        return Err(invalid());
+    };
+    let (constant, key, start, next) = match (
+        list(cte, "columns"),
+        list(cte, "key_items"),
         list(seed, "expressions"),
         list(step, "expressions"),
-        list(from, "expressions"),
-    ) else {
-        return Err(invalid());
+    ) {
+        ([key], [], [start], [next]) => (None, name(key)?, start, next),
+        ([id, key], [group, reduction], [value, start], [same, next]) => {
+            let id = name(id)?;
+            let key = name(key)?;
+            let (function, [arg]) = scalar(&reduction["function"])? else {
+                return Err(invalid());
+            };
+            if id.eq_ignore_ascii_case(&key) || !matches!(function.as_str(), "max") {
+                return Err(invalid());
+            }
+            for (expr, expected) in [(group, &id), (same, &id), (arg, &key)] {
+                column(
+                    &expr["column"],
+                    &vec![(expected.clone(), DuckdbType::INTEGER)],
+                )?;
+            }
+            (Some((id, row_count(value)?)), key, start, next)
+        }
+        _ => return Err(invalid()),
     };
     let table = understood(&relation["table"], "table", &["name"])?;
     let add = understood(&next["add"], "add", &["left", "right"])?;
@@ -824,6 +877,18 @@ fn counter_rows(node: &Value, log: &ProvenanceLog) -> Result<(String, String, In
     }
     for op in [add, lt] {
         column(&field(op, "left")["column"], &columns)?;
+    }
+    if let Some((id, value)) = constant {
+        let sql = format!("SELECT {value} AS `{id}`, CAST({last} AS {spelling}) AS `{key}`");
+        return Ok((
+            alias,
+            sql,
+            Input {
+                columns: vec![(id.clone(), DuckdbType::INTEGER), (key, ty)],
+                distinct: vec![id],
+                ..Input::default()
+            },
+        ));
     }
     let count = i64::from(last) - i64::from(first) + 1;
     let sql = format!("SELECT CAST(id + {first}L AS {spelling}) AS `{key}` FROM RANGE({count})");
@@ -938,6 +1003,17 @@ pub(super) fn fixture_rows(
             && let Some(values) = numeric_values(field(cte, "this"), index)
         {
             columns.numeric_values.push((name.clone(), values));
+        }
+        if let DuckdbType::Decimal { precision, scale } = *ty
+            && precision > DOUBLE_DECIMAL_DIGITS
+            && scale <= DOUBLE_DECIMAL_DIGITS
+            && let Some(values) = numeric_values(field(cte, "this"), index)
+            && values
+                .iter()
+                .flatten()
+                .all(|x| x.abs() < 10_f64.powi(i32::from(DOUBLE_DECIMAL_DIGITS - scale)))
+        {
+            columns.small_decimals.push(name.clone());
         }
         if matches!(ty, DuckdbType::List(_)) && nonempty(field(cte, "this"), index) {
             columns.nonempty_lists.push(name.clone());
@@ -1099,6 +1175,9 @@ fn relation(
             {
                 rotated(node, fixture)?
             }
+            [derived] if matches!(node_kind(&derived["subquery"]["this"]), Some(("describe" | "show", payload)) if payload["target"]["select"].is_object()) => {
+                describe_projection(&derived["subquery"], fixture, log)?
+            }
             [derived] if derived["subquery"]["this"]["select"].is_object() => {
                 let sub = understood(&derived["subquery"], "subquery", &["this"])?;
                 let nested = understood(
@@ -1131,6 +1210,9 @@ fn relation(
                     },
                 )
             }
+            [relation] if matches!(relation["function"]["name"].as_str(), Some(s) if s.eq_ignore_ascii_case("query_table") || s.eq_ignore_ascii_case("query")) => {
+                literal_relation(&relation["function"], fixture, log)?
+            }
             [relation] => match metadata_refusal(&relation["function"]) {
                 Some(reason) => return Err(reason),
                 None => values(&relation["subquery"], log)?,
@@ -1138,6 +1220,117 @@ fn relation(
             _ => return Err(refused("from", "expected one input relation".to_owned())),
         }
     })
+}
+
+fn literal_relation(
+    call: &Value,
+    fixture: Option<(String, Input)>,
+    log: &ProvenanceLog,
+) -> Result<(String, Input), Refusal> {
+    let invalid = || {
+        outside(
+            "query",
+            "expected an inline table name or a single literal SELECT".to_owned(),
+        )
+    };
+    let (op, [arg]) = scalar(call)? else {
+        return Err(invalid());
+    };
+    let text = literal(arg)?;
+    if matches!(op.as_str(), "query_table") {
+        let (alias, input) = fixture
+            .filter(|(key, _)| key.eq_ignore_ascii_case(text))
+            .ok_or_else(invalid)?;
+        Ok((format!(" FROM `{alias}`"), input))
+    } else {
+        let parsed = sqlbabel_parse::duckdb::parse(text).map_err(|_| invalid())?;
+        let [statement] = parsed.statements.as_slice() else {
+            return Err(invalid());
+        };
+        if !parsed.gaps.is_empty() || statement.tree_depth() > MAX_TREE_DEPTH {
+            return Err(invalid());
+        }
+        let tree = serde_json::to_value(statement).map_err(|_| invalid())?;
+        let nested = understood(&tree["select"], "select", &["expressions"])?;
+        if !list(nested, "expressions")
+            .iter()
+            .all(|item| item["alias"]["this"].get("literal").is_some())
+        {
+            return Err(invalid());
+        }
+        let (body, input) = rows(&tree, log)?;
+        Ok((format!(" FROM ({body}) AS `v`"), input))
+    }
+}
+
+/// SHOW and DESCRIBE expose the bound projection without reading any catalog entries.
+fn describe_projection(
+    node: &Value,
+    fixture: Option<(String, Input)>,
+    log: &ProvenanceLog,
+) -> Result<(String, Input), Refusal> {
+    let sub = understood(node, "subquery", &["this", "alias"])?;
+    let invalid = || {
+        outside(
+            "describe",
+            "expected one aliased scalar column over an inline table".to_owned(),
+        )
+    };
+    let (kind, payload) = node_kind(field(sub, "this")).ok_or_else(invalid)?;
+    let command = understood(payload, kind, &["target", "this"])?;
+    if !matches!(field(command, "this").as_str(), None | Some("")) {
+        return Err(invalid());
+    }
+    let select = understood(
+        &field(command, "target")["select"],
+        "select",
+        &["from", "expressions"],
+    )?;
+    let tables = understood(field(select, "from"), "from", &["expressions"])?;
+    let [item] = list(select, "expressions") else {
+        return Err(invalid());
+    };
+    if !matches!(list(tables,"expressions"), [table] if table.get("table").is_some()) {
+        return Err(invalid());
+    }
+    let (_, input) = relation(select, fixture, log)?;
+    let alias = understood(&item["alias"], "alias", &["this", "alias"])?;
+    let label = string_literal(&name(field(alias, "alias"))?);
+    let (_, ty) = column(&field(alias, "this")["column"], &input.columns)?;
+    if !matches!(
+        ty,
+        DuckdbType::Signed { .. }
+            | DuckdbType::Boolean
+            | DuckdbType::Varchar
+            | DuckdbType::Double
+            | DuckdbType::Date
+            | DuckdbType::Decimal { .. }
+    ) {
+        return Err(invalid());
+    }
+    let columns: Columns = [
+        "column_name",
+        "column_type",
+        "null",
+        "key",
+        "default",
+        "extra",
+    ]
+    .into_iter()
+    .map(|key| (key.to_owned(), DuckdbType::Varchar))
+    .collect();
+    let visible = name(field(sub, "alias"))?;
+    let sql = format!(
+        " FROM (SELECT {label} AS `column_name`, '{}' AS `column_type`, 'YES' AS `null`, CAST(NULL AS STRING) AS `key`, CAST(NULL AS STRING) AS `default`, CAST(NULL AS STRING) AS `extra`) AS `{visible}`",
+        ty.name()
+    );
+    Ok((
+        sql,
+        Input {
+            columns,
+            ..Input::default()
+        },
+    ))
 }
 
 fn metadata_refusal(call: &Value) -> Option<Refusal> {
@@ -1163,7 +1356,6 @@ fn metadata_refusal(call: &Value) -> Option<Refusal> {
         "checkpoint" | "force_checkpoint" => "only DuckDB can checkpoint its database files",
         "check_peg_parser" | "sql_tokenize" => "these results require the DuckDB parser",
         "which_secret" => "secret selection depends on the local DuckDB configuration",
-        "query" | "query_table" => "dynamic SQL requires DuckDB name resolution at execution time",
         "icu_calendar_names" => "Databricks cannot enumerate DuckDB's ICU calendars",
         "pg_timezone_names" => {
             "Databricks cannot enumerate DuckDB's time zones and current offsets"
