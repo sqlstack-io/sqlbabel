@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::prepared::prepared_inserts;
 use crate::duckdb::conversion::_helpers::databricks::typed_updates::typed_update;
 use crate::duckdb::conversion::_helpers::databricks::variables::variable_insert;
 use crate::duckdb::conversion::_helpers::databricks::views::view_mutations;
+use crate::duckdb::conversion::_helpers::support::tree::understood;
 use crate::duckdb::conversion::models::{ConvertedEffect, DatabricksInput};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -105,6 +106,36 @@ fn single_table(
         let (create, converted) = alter_columns(statements, (&table, &input), &setup[0], &log)?;
         setup[0] = create;
         converted
+    } else if let Some(begin) = first.get("transaction") {
+        understood(begin, "transaction", &["mark"])?;
+        let [_, body @ .., end] = statements else {
+            return Err(unsupported("expected a complete transaction"));
+        };
+        if body.is_empty() || begin["mark"]["var"]["this"] != "BEGIN" {
+            return Err(unsupported("expected BEGIN followed by a mutation"));
+        }
+        let end = tree(end)?;
+        let finish = if let Some(commit) = end.get("commit") {
+            understood(commit, "commit", &[])?;
+            "COMMIT"
+        } else {
+            understood(&end["rollback"], "rollback", &[])?;
+            "ROLLBACK"
+        };
+        setup[0] = checked(format!(
+            "{} TBLPROPERTIES ('delta.feature.catalogManaged' = 'supported')",
+            setup[0]
+        ))?;
+        let mut writes = vec![checked("BEGIN TRANSACTION".to_owned())?];
+        for item in body {
+            let node = tree(item)?;
+            if node.get("truncate").is_some() {
+                return Err(unsupported("TRUNCATE is outside transactional DML"));
+            }
+            writes.push(mutation(&node, &table, &input, &log)?);
+        }
+        writes.push(checked(finish.to_owned())?);
+        writes
     } else {
         statements
             .iter()

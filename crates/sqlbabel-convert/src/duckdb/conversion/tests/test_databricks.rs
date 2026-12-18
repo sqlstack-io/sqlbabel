@@ -7,6 +7,30 @@ use crate::duckdb::conversion::tests::test_types::{
 };
 
 #[test]
+fn given_transaction_when_converting_then_preserve_the_end_and_probe_after_it() {
+    let setup = ["CREATE TABLE items (id INTEGER)".to_owned()];
+    let probes = ["items".to_owned()];
+    for (end, expected) in [
+        ("COMMIT", "COMMIT"),
+        ("ROLLBACK", "ROLLBACK"),
+        ("ABORT", "ROLLBACK"),
+    ] {
+        let statements = ["BEGIN", "DELETE FROM items", end].map(str::to_owned);
+        let result = analyze_databricks_effect((&setup, &statements), &probes).unwrap();
+        assert!(result.setup[0].contains("delta.feature.catalogManaged"));
+        assert_eq!(
+            result.statements,
+            ["BEGIN TRANSACTION", "DELETE FROM `items`", expected]
+        );
+        assert_eq!(result.probes, ["SELECT * FROM `items`"]);
+    }
+    for body in ["BEGIN", "TRUNCATE items", "DELETE FROM other", "COMMIT"] {
+        let statements = ["BEGIN TRANSACTION", body, "COMMIT"].map(str::to_owned);
+        assert!(analyze_databricks_effect((&setup, &statements), &probes).is_err());
+    }
+}
+
+#[test]
 fn given_joined_mutations_when_converting_then_require_distinct_source_keys() {
     let test_cases = [
         JoinedMutationTestCase {
