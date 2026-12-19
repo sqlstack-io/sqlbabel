@@ -207,6 +207,16 @@ fn convert_query_kind(
         ));
     };
     match kind {
+        "operator" if outer.is_none() => {
+            let query = super::flow::query(node).ok_or_else(|| {
+                outside_conditions(
+                    node_construct(kind),
+                    "expected a closed chain of integer SELECTs reading prior flow results"
+                        .to_owned(),
+                )
+            })?;
+            convert_output(&query, outer, context, output)
+        }
         "select" => {
             let construct = node_construct("select");
             let select = payload_object(payload, &construct)?;
