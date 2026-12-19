@@ -12,6 +12,7 @@ pub(crate) const ARGUMENT_SEPARATOR: &str = ",";
 pub(crate) const SQL_NULL: &str = "NULL";
 pub(crate) const NUMBER_SIGNATURE: &str = "NUMBER";
 pub(crate) const TEXT_SIGNATURE: &str = "VARCHAR";
+pub(crate) const SNOWFLAKE_FUNCTIONS: &str = include_str!("snowflake_functions.txt");
 pub(crate) const MAX_SCRIPT_DIGITS: usize = 9;
 pub(crate) const MAX_SCRIPT_COMMENT: usize = 256;
 
