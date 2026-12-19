@@ -7,8 +7,8 @@ use sqlbabel_convert::snowflake::conversion::constants::{
 };
 
 use crate::cli::_helpers::convert_command::{
-    analysis_report, bigquery_report, chosen_options, databricks_report, duckdb_report,
-    postgres_report, refused_session, sqlite_report,
+    analysis_report, apply_external_view, bigquery_report, chosen_options, databricks_report,
+    duckdb_report, postgres_report, refused_session, sqlite_report,
 };
 use crate::cli::_helpers::project::project_choices;
 use crate::cli::constants::{BIND_DIALECT_ERROR, TARGET_ERROR, VIEW_DIALECT_ERROR};
@@ -19,7 +19,12 @@ use sqlbabel_convert::snowflake::session::main::session_conversion_options::sess
 
 /// The report `convert` prints for `sql` under `arguments`, or why it cannot be made (exit 2); a BigQuery source converter added here must refuse `DataType::Range` with a named code.
 pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertReport, String> {
-    if !arguments.bindings.is_empty() && arguments.dialect != SourceDialect::Sqlite {
+    if !arguments.bindings.is_empty()
+        && !matches!(
+            arguments.dialect,
+            SourceDialect::Sqlite | SourceDialect::Snowflake
+        )
+    {
         return Err(BIND_DIALECT_ERROR.to_owned());
     }
     if arguments.view
@@ -90,11 +95,21 @@ fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertRe
         (&schema, &options),
         (&choices, &parameters, profile),
     )?;
-    Ok(with_warnings(report, warnings))
+    with_warnings(
+        (sql, analysis.parsed),
+        (&project.bindings, &arguments.bindings),
+        report,
+        warnings,
+    )
 }
 
 /// Warn once per opt-in even when several expressions use it.
-fn with_warnings(report: ConvertReport, mut warnings: Vec<String>) -> ConvertReport {
+fn with_warnings(
+    (sql, parsed): (&str, bool),
+    bindings: (&std::collections::BTreeMap<String, String>, &[String]),
+    report: ConvertReport,
+    mut warnings: Vec<String>,
+) -> Result<ConvertReport, String> {
     for name in [
         FLOAT_SUM_ANY_ORDER,
         ARRAY_AGG_ANY_ORDER,
@@ -111,5 +126,5 @@ fn with_warnings(report: ConvertReport, mut warnings: Vec<String>) -> ConvertRep
             warnings.push(format!("{name}: {reason}"));
         }
     }
-    ConvertReport { warnings, ..report }
+    apply_external_view(sql, bindings, ConvertReport { warnings, ..report }, parsed)
 }

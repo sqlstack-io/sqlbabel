@@ -16,6 +16,9 @@ pub struct UserConfig {
     /// Known differences by name: `true` allows one, `false` refuses one.
     #[serde(default)]
     pub allow: BTreeMap<String, bool>,
+    /// Snowflake stage names mapped to local Parquet files or globs.
+    #[serde(default)]
+    pub bind: BTreeMap<String, String>,
     /// The project's own DuckDB versions of Snowflake functions.
     #[serde(default)]
     pub replace: ReplaceConfig,
