@@ -630,7 +630,12 @@ fn to_decimal(
 fn to_text(value: Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
     let text = match (&value.constant, value.data_type) {
         (Some(Constant::Int(number)), _) => Some(number.to_string()),
-        (Some(Constant::Double(number)), _) => printed_double(*number),
+        (Some(Constant::Double(number)), _) => Some(printed_double(*number).ok_or_else(|| {
+            outside(
+                "cast",
+                "cannot reproduce DuckDB's DOUBLE text for this value".to_owned(),
+            )
+        })?),
         (Some(Constant::Bool(flag)), _) => Some(flag.to_string()),
         (Some(Constant::Decimal(unscaled)), DuckdbType::Decimal { scale, .. }) => {
             Some(crate::duckdb::conversion::_helpers::support::text::decimal_text(*unscaled, scale))

@@ -95,9 +95,14 @@ fn first_length(modifiers: &[Expression]) -> Option<u32> {
     }
 }
 
-/// The second modifier, when it is a number that fits.
+/// A decimal scale can also spell integer zero with a minus sign.
 fn second_length(modifiers: &[Expression]) -> Option<u32> {
-    first_length(modifiers.get(1..).unwrap_or_default())
+    match modifiers.get(1..)? {
+        [Expression::Neg(operand)] => {
+            first_length(std::slice::from_ref(&operand.this)).filter(|scale| *scale == 0)
+        }
+        rest => first_length(rest),
+    }
 }
 
 /// Whether a word is one of the interval units.
@@ -177,17 +182,28 @@ fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
             precision: None,
             scale: None,
         },
-        "DECIMAL" | "DEC" | "NUMERIC" => DataType::Decimal {
-            precision: length,
-            scale: second_length(modifiers),
-            spelling: match name {
-                "DEC" => Some(TypeSpelling::Dec),
-                "NUMERIC" => Some(TypeSpelling::Numeric),
-                _ => None,
-            },
-            empty_parens: false,
-            empty_scale: false,
-        },
+        "DECIMAL" | "DEC" | "NUMERIC" => {
+            let scale = second_length(modifiers);
+            if !matches!(
+                (modifiers, length, scale),
+                ([], None, None) | ([_], Some(_), None) | ([_, _], Some(_), Some(_))
+            ) {
+                return DataType::Custom {
+                    name: name.to_owned(),
+                };
+            }
+            DataType::Decimal {
+                precision: length,
+                scale,
+                spelling: match name {
+                    "DEC" => Some(TypeSpelling::Dec),
+                    "NUMERIC" => Some(TypeSpelling::Numeric),
+                    _ => None,
+                },
+                empty_parens: false,
+                empty_scale: false,
+            }
+        }
         "VARCHAR" | "NVARCHAR" => DataType::VarChar {
             length,
             parenthesized_length: length.is_some(),
@@ -536,6 +552,9 @@ impl Parser<'_> {
         let first: usize = self.at;
         let modifiers: Vec<Expression> = self.type_modifiers()?;
         let mut node: DataType = named_type(word, &modifiers);
+        if let DataType::Custom { name } = &mut node {
+            name.push_str(self.text_from(first));
+        }
         if let DataType::Decimal {
             empty_parens,
             empty_scale,

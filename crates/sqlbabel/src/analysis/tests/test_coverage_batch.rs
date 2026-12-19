@@ -1377,9 +1377,9 @@ fn given_exact_numeric_readers_when_converting_then_precision_and_rounding_are_p
             expected_outcome: Ok("2.3"),
         },
         FirstValueTestCase {
-            description: "ROUND rejects a FLOAT with a mode at execution",
+            description: "ROUND rejects a FLOAT with a mode at execution with error 939",
             sql: "SELECT ROUND(2.25::FLOAT, 1, 'HALF_TO_EVEN') AS v",
-            expected_outcome: Err("ROUND on FLOAT does not accept a rounding mode"),
+            expected_outcome: Err("sqlbabel:939#"),
         },
         FirstValueTestCase {
             description: "a mode spelled otherwise refuses",
