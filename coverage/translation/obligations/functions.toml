@@ -10473,9 +10473,9 @@ target = ":(v, 'a.b[1]') as documented"
 note = "Snowflake refuses the documented spelling at parse time with 1003 (42000), unexpected '(' right after the colon, with or without spaces; only a quoted function name, \":\"(v, 'path'), compiles, and the page does not document that. The obligation is to refuse it as Snowflake does."
 catches = "the spelling accepted and translated as GET_PATH"
 reading = "the GET_PATH page: GET_PATH( <column_identifier> , '<path_name>' ), <column_identifier>:<path_name> and :( <column_identifier> , '<path_name>' ) are listed as three spellings of one extraction; the page gives no example of the third"
-cases = []
+cases = ["cases/translation/functions/get-path.colon.syntax.toml#t001_colon"]
 required = true
-held = "parse gap: SQLBabel does not parse the documented :(v, 'a.b[1]') spelling, which Snowflake also rejects"
+expects = "rejection"
 
 [[obligation]]
 id = "sf.functions.get-path.get-path.t001"
@@ -37333,5 +37333,125 @@ cases = [
   "cases/translation/functions/dmf-unique-percent.toml#t002_boundary",
   "cases/translation/functions/dmf-unique-percent.toml#t003_null",
 ]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.datasketches-hll-combine.t005"
+form = "sf.functions.datasketches-hll-combine"
+kind = "type_combination"
+target = "SELECT DATASKETCHES_HLL_COMBINE(st) AS r FROM (SELECT g, DATASKETCHES_HLL_ACCUMULATE(x) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g)"
+note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
+catches = "changing a direct result that a wrapping expression could hide"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/functions/datasketches-hll-combine.toml#direct_state"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.decrypt-raw.t004"
+form = "sf.functions.decrypt-raw"
+kind = "type_combination"
+target = "SELECT DECRYPT_RAW('0388DACE60B6A392F328C2B971B2FE78'::BINARY, '00000000000000000000000000000000'::BINARY, '000000000000000000000000'::BINARY, ''::BINARY, 'AES-GCM', 'AB6E47D42CEC13BDF53A67B21257BDDF'::BINARY) AS r"
+note = "Read the standard AES-GCM zero block without computing the ciphertext in the query."
+catches = "changing a direct result that a wrapping expression could hide"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/functions/decrypt-raw.toml#direct_block"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.hll-accumulate.hll-accumulate-over.syntax.t003"
+form = "sf.functions.hll-accumulate.hll-accumulate-over.syntax"
+kind = "type_combination"
+target = "SELECT HLL_ACCUMULATE(*) OVER (PARTITION BY g) AS r FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) ORDER BY g"
+note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
+catches = "changing a direct result that a wrapping expression could hide"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/functions/hll-accumulate.hll-accumulate-over.syntax.toml#direct_state"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.hll-accumulate.hll-accumulate-over.t004"
+form = "sf.functions.hll-accumulate.hll-accumulate-over"
+kind = "type_combination"
+target = "SELECT HLL_ACCUMULATE(x) OVER (PARTITION BY g) AS r FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) ORDER BY g"
+note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
+catches = "changing a direct result that a wrapping expression could hide"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/functions/hll-accumulate.hll-accumulate-over.toml#direct_state"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.hll-combine.hll-combine-over.t004"
+form = "sf.functions.hll-combine.hll-combine-over"
+kind = "type_combination"
+target = "SELECT HLL_COMBINE(st) OVER (PARTITION BY g) AS r FROM (SELECT g, HLL_ACCUMULATE(x) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g) ORDER BY g"
+note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
+catches = "changing a direct result that a wrapping expression could hide"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/functions/hll-combine.hll-combine-over.toml#direct_state"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.hll-combine.hll-combine.t004"
+form = "sf.functions.hll-combine.hll-combine"
+kind = "type_combination"
+target = "SELECT HLL_COMBINE(st) AS r FROM (SELECT g, HLL_ACCUMULATE(x) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g)"
+note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
+catches = "changing a direct result that a wrapping expression could hide"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/functions/hll-combine.hll-combine.toml#direct_state"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.functions.hll-estimate.hll-estimate-over.t003"
+form = "sf.functions.hll-estimate.hll-estimate-over"
+kind = "error_parity"
+target = "SELECT HLL_ESTIMATE(st) OVER (PARTITION BY g) AS r FROM (SELECT g, HLL_ACCUMULATE(x) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g) ORDER BY g"
+note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
+catches = "accepting the unsupported window call"
+reading = "Compare the direct Snowflake rejection."
+cases = ["cases/translation/functions/hll-estimate.hll-estimate-over.toml#direct_state"]
+required = true
+expects = "rejection"
+
+[[obligation]]
+id = "sf.functions.hll-export.hll-export-over.t003"
+form = "sf.functions.hll-export.hll-export-over"
+kind = "error_parity"
+target = "SELECT HLL_EXPORT(st) OVER (PARTITION BY g) AS r FROM (SELECT g, HLL_ACCUMULATE(x) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g) ORDER BY g"
+note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
+catches = "accepting the unsupported window call"
+reading = "Compare the direct Snowflake rejection."
+cases = ["cases/translation/functions/hll-export.hll-export-over.toml#direct_state"]
+required = true
+expects = "rejection"
+
+[[obligation]]
+id = "sf.functions.hll-import.hll-import-over.t003"
+form = "sf.functions.hll-import.hll-import-over"
+kind = "error_parity"
+target = "SELECT HLL_IMPORT(st) OVER (PARTITION BY g) AS r FROM (SELECT g, HLL_EXPORT(HLL_ACCUMULATE(x)) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g) ORDER BY g"
+note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
+catches = "accepting the unsupported window call"
+reading = "Compare the direct Snowflake rejection."
+cases = ["cases/translation/functions/hll-import.hll-import-over.toml#direct_state"]
+required = true
+expects = "rejection"
+
+[[obligation]]
+id = "sf.functions.try-decrypt-raw.t004"
+form = "sf.functions.try-decrypt-raw"
+kind = "type_combination"
+target = "SELECT TRY_DECRYPT_RAW('0388DACE60B6A392F328C2B971B2FE78'::BINARY, '00000000000000000000000000000000'::BINARY, '000000000000000000000000'::BINARY, ''::BINARY, 'AES-GCM', 'AB6E47D42CEC13BDF53A67B21257BDDF'::BINARY) AS r"
+note = "Read the standard AES-GCM zero block without computing the ciphertext in the query."
+catches = "changing a direct result that a wrapping expression could hide"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/functions/try-decrypt-raw.toml#direct_block"]
 required = true
 expects = "rows"
