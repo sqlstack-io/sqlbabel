@@ -37,6 +37,11 @@ duckdb = "DOUBLE"
 reason = "Snowflake FLOAT is a 64-bit IEEE 754 double."
 
 [[comparator.type_equality]]
+snowflake = "VECTOR"
+duckdb = "FIXED_ARRAY"
+reason = "The recorded Arrow vector and DuckDB fixed array must have identical lengths and identical INT32 or FLOAT32 elements, even for empty or all-NULL results."
+
+[[comparator.type_equality]]
 snowflake = "VARCHAR(n)"
 duckdb = "VARCHAR"
 reason = "Text values compare bytewise; the declared Snowflake length does not change a value."

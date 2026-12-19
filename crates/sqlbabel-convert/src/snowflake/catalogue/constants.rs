@@ -2,16 +2,16 @@
 
 use crate::snowflake::catalogue::models::NotExpressibleDeclaration;
 use sqlbabel_diagnostics::failures::constants::{
-    ARGUMENT_OUT_OF_RANGE, BASE64_DECODE_FAILED, BOOLEAN_NOT_RECOGNIZED, CHARACTER_CODE_FAILURES,
-    CLOCK_ARGUMENT_FAILURES, DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO,
-    DIVISION_FAILURES, FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED,
-    HEX_DECODE_FAILURES, INTERPOLATION_FRAME, INVALID_BUCKET, INVALID_IP, INVALID_PARAMETER_VALUE,
-    INVALID_PERIOD, INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY,
-    JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT,
-    NOT_AN_ARRAY_FAILURES, NTH_POSITION_LIMIT, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE,
+    ARGUMENT_OUT_OF_RANGE, BASE64_DECODE_FAILED, CHARACTER_CODE_FAILURES, CLOCK_ARGUMENT_FAILURES,
+    DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO, DIVISION_FAILURES,
+    FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED, HEX_DECODE_FAILURES,
+    INTERPOLATION_FRAME, INVALID_ARGUMENT_VALUE, INVALID_BUCKET, INVALID_FUNCTION_PARAMETER,
+    INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD, INVALID_POWER, INVALID_UTF8_FAILURES,
+    INVALID_WEEKDAY, JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES,
+    NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE,
     NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
-    REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES,
-    TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
+    REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_LENGTH_FAILURES,
+    STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
     UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
@@ -27,10 +27,6 @@ const VARIANCE_CONSTRUCTS: &[&str] = &[
     "fn:STDDEV_SAMP",
     "fn:STDDEV_POP",
 ];
-const STRING_LENGTH_FAILURES: &[FailureMode] = &[FailureMode {
-    kind: ErrorKind::StringTooLong,
-    snowflake: &[STRING_TOO_LONG],
-}];
 /// Constructs DuckDB cannot express. Each entry needs a reason and evidence before it is added.
 pub const NOT_EXPRESSIBLE: &[NotExpressibleDeclaration] = &[];
 
@@ -551,30 +547,14 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: CAST_PARSED_TEXT,
-        constructs: &["node:cast", "node:try_cast"],
-        conditions: "VARCHAR to NUMBER, FLOAT or BOOLEAN; only recorded spellings convert, around which spaces, tabs and line feeds are ignored: decimal text with optional sign, point and exponent (an exponent marker without digits counts as exponent 0, an exponent without mantissa as zero); nan, -nan, inf, +inf, -inf, infinity, -infinity in any case of ASCII letters (spellings with other letters, such as a dotted capital I, are not read, as recorded); true/false, t/f, yes/no, y/n, on/off, 1/0 in any case. Other text fails, or is NULL under TRY_CAST; FLOAT overflow is infinite under CAST and NULL under TRY_CAST. VARCHAR to DATE reads the spellings TO_DATE reads, and fails for others; TRY_CAST to DATE is NULL for empty text, text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded), impossible values and the spellings recorded returning NULL, and raises for other spellings, relying on date_text_spelling.",
-        failures: &[
-            FailureMode {
-                kind: ErrorKind::NumberText,
-                snowflake: &[NUMBER_NOT_RECOGNIZED],
-            },
-            FailureMode {
-                kind: ErrorKind::BooleanText,
-                snowflake: &[BOOLEAN_NOT_RECOGNIZED],
-            },
-            FailureMode {
-                kind: ErrorKind::DateText,
-                snowflake: &[DATE_NOT_RECOGNIZED],
-            },
-            FailureMode {
-                kind: ErrorKind::TimestampText,
-                snowflake: &[TIMESTAMP_NOT_RECOGNIZED],
-            },
-            FailureMode {
-                kind: ErrorKind::NumericOverflow,
-                snowflake: &[NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE],
-            },
+        constructs: &[
+            "node:cast",
+            "node:try_cast",
+            "fn:TO_DECFLOAT",
+            "fn:TRY_TO_DECFLOAT",
         ],
+        conditions: "An immediate unbounded VARCHAR cast or NULL test of TO_DECFLOAT or TRY_TO_DECFLOAT reads canonical decimal text up to 38 digits, a positive exponent producing an integer, or one grouped digit followed by three and a tenth with the 9,999.9 mask. VARCHAR to NUMBER, FLOAT or BOOLEAN; only recorded spellings convert, around which spaces, tabs and line feeds are ignored: decimal text with optional sign, point and exponent (an exponent marker without digits counts as exponent 0, an exponent without mantissa as zero); nan, -nan, inf, +inf, -inf, infinity, -infinity in any case of ASCII letters (spellings with other letters, such as a dotted capital I, are not read, as recorded); true/false, t/f, yes/no, y/n, on/off, 1/0 in any case. Other text fails, or is NULL under TRY_CAST; FLOAT overflow is infinite under CAST and NULL under TRY_CAST. VARCHAR to DATE reads the spellings TO_DATE reads, and fails for others; TRY_CAST to DATE is NULL for empty text, text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded), impossible values and the spellings recorded returning NULL, and raises for other spellings, relying on date_text_spelling.",
+        failures: sqlbabel_diagnostics::failures::constants::PARSED_TEXT_FAILURES,
     },
     RuleSpec {
         id: CAST_TEXT_LITERAL,
@@ -624,8 +604,8 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: TIME_ZONE_CONVERSION,
         constructs: &["fn:CONVERT_TIMEZONE"],
-        conditions: "Literal zone names recorded as accepted, spelled exactly, case included (UTC, Etc/UTC, GMT and recorded IANA names); others refuse, as Snowflake rejects 'utc' and 'europe/london'. Three arguments on TIMESTAMP_NTZ, giving the wall time in the target zone at the same precision, a repeated source wall time read as its earlier instant and a skipped one with the offset before the transition; two arguments on any timestamp, giving the same instant as TIMESTAMP_TZ, with the target zone checked. Precision 7-9 relies on timestamp_range or timestamp_tz_submicro.",
-        failures: &[],
+        conditions: "Literal zone names recorded as accepted, spelled exactly, case included (UTC, Etc/UTC, GMT and recorded IANA names); a source area outside the recorded IANA areas or a source region with the wrong case raises 100094 for a non-NULL naive clock and a recorded literal target. Other unknown zones refuse, as Snowflake rejects 'utc' and 'europe/london'. Three arguments on TIMESTAMP_NTZ, giving the wall time in the target zone at the same precision, a repeated source wall time read as its earlier instant and a skipped one with the offset before the transition; two arguments on any timestamp, giving the same instant as TIMESTAMP_TZ, with the target zone checked. Precision 7-9 relies on timestamp_range or timestamp_tz_submicro.",
+        failures: ZONE_FAILURES,
     },
     crate::snowflake::conversion::constants::XML_SPEC,
     crate::snowflake::conversion::constants::NOTIFICATION_SPEC,
@@ -906,11 +886,8 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ROUNDING,
         constructs: &["fn:ROUND", "fn:CEIL", "fn:FLOOR", "fn:TRUNC", "fn:TRUNCATE"],
-        conditions: "A private literal DECFLOAT column read only as unbounded VARCHAR after rounding to nonnegative places uses a common decimal scale with room for a carry. A NUMBER or FLOAT; ROUND to literal places (0 by default, possibly negative), half away from zero, or for a NUMBER with the rounding mode 'HALF_TO_EVEN', half to even, as recorded, 'HALF_AWAY_FROM_ZERO' as without a mode; CEIL and FLOOR to literal places where a whole rounding step fits the recorded result precision; ROUND (including named EXPR and SCALE), CEIL, FLOOR, TRUNC and TRUNCATE with a whole scale column on NUMBER(p,s) give NUMBER(38,s); fractional or cast numeric scale constants round to whole places and preserve the input scale on numeric literals narrower than 18 digits (precision 18) or NUMBER(38,0); TRUNC and TRUNCATE to literal places (0 by default, possibly negative), toward zero, a FLOAT multiplied by 10^p (or divided by 10^-p), truncated and divided back, as recorded (TRUNC(0.29, 2) is 0.28 in both), and TRUNC or TRUNCATE of a temporal value and a literal unit as DATE_TRUNC of the unit and the value. A NUMBER(p,s) whose scale drops to d is NUMBER(min(38, p + 1), max(d, 0)), else its own type, as recorded; a FLOAT stays FLOAT, a zero result positive, and ROUND of a FLOAT to places p multiplies by 10^p, rounds and divides by 10^p, as recorded, so it overflows to infinity where that product does. A result beyond NUMBER(38,0) raises, as Snowflake does.",
-        failures: &[FailureMode {
-            kind: ErrorKind::NumericOverflow,
-            snowflake: &[NUMBER_OUT_OF_RANGE],
-        }],
+        conditions: "ROUND rejects HALF_UP on NUMBER, a mode on FLOAT and named EXPR without SCALE. A private literal DECFLOAT column read only as unbounded VARCHAR after rounding to nonnegative places uses a common decimal scale with room for a carry. A NUMBER or FLOAT; ROUND to literal places (0 by default, possibly negative), half away from zero, or for a NUMBER with the rounding mode 'HALF_TO_EVEN', half to even, as recorded, 'HALF_AWAY_FROM_ZERO' as without a mode; CEIL and FLOOR to literal places where a whole rounding step fits the recorded result precision; ROUND (including named EXPR and SCALE), CEIL, FLOOR, TRUNC and TRUNCATE with a whole scale column on NUMBER(p,s) give NUMBER(38,s); fractional or cast numeric scale constants round to whole places and preserve the input scale on numeric literals narrower than 18 digits (precision 18) or NUMBER(38,0); TRUNC and TRUNCATE to literal places (0 by default, possibly negative), toward zero, a FLOAT multiplied by 10^p (or divided by 10^-p), truncated and divided back, as recorded (TRUNC(0.29, 2) is 0.28 in both), and TRUNC or TRUNCATE of a temporal value and a literal unit as DATE_TRUNC of the unit and the value. A NUMBER(p,s) whose scale drops to d is NUMBER(min(38, p + 1), max(d, 0)), else its own type, as recorded; a FLOAT stays FLOAT, a zero result positive, and ROUND of a FLOAT to places p multiplies by 10^p, rounds and divides by 10^p, as recorded, so it overflows to infinity where that product does. A result beyond NUMBER(38,0) raises, as Snowflake does.",
+        failures: sqlbabel_diagnostics::failures::constants::ROUND_FAILURES,
     },
     RuleSpec {
         id: TEXT_SCALAR,
@@ -929,9 +906,10 @@ pub const RULES: &[RuleSpec] = &[
             "fn:SOUNDEX_P123",
             "fn:SEARCH",
             "fn:SEARCH_IP",
+            "fn:FORMAT_STRING_TEMPLATE",
         ],
-        conditions: "Character codes, UTF-8 lengths, character editing, tokenization by delimiter characters and phonetic keys on supported text inputs. SPACE takes a numeric count. SEARCH_IP compares whole space-separated addresses with a literal address or CIDR, accepts padded decimal octets and raises for mixed IPv6 and dotted tokens. SEARCH accepts ASCII words separated by single spaces or a literal no-op analyzer.",
-        failures: &[],
+        conditions: "FORMAT_STRING_TEMPLATE with automatic {} fields for VARCHAR and fixed-point numbers, propagating NULL. Missing fields, a locale flag and a fixed precision specifier on NUMBER raise. Character codes, UTF-8 lengths, character editing, tokenization by delimiter characters and phonetic keys on supported text inputs. SPACE takes a numeric count. SEARCH_IP compares whole space-separated addresses with a literal address or CIDR, accepts padded decimal octets and raises for mixed IPv6 and dotted tokens. SEARCH accepts ASCII words separated by single spaces or a literal no-op analyzer.",
+        failures: sqlbabel_diagnostics::failures::constants::TEMPLATE_FAILURES,
     },
     RuleSpec {
         id: ENCODING_RULE,
@@ -1014,7 +992,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: BITWISE,
         constructs: crate::snowflake::conversion::constants::BITWISE_CONSTRUCTS,
-        conditions: "BITAND, BITOR and BITXOR round NUMBERs and numeric VARCHAR columns (through NUMBER(18,5)) to signed integers or combine two binary strings, padding the shorter one with zero bytes on the specified side. Unequal lengths without padding raise. Binary shifts take a constant distance. Integer right shifts preserve the sign. Bitmap buckets hold 32,768 positions each, counting from 1 upwards and 0 downwards.",
+        conditions: "BITSHIFTLEFT shifts a whole NUMBER as a 128-bit string for counts from 0 to 127 and retains the signed HUGEINT result, including the sign bit. BITAND, BITOR and BITXOR round NUMBERs and numeric VARCHAR columns (through NUMBER(18,5)) to signed integers or combine two binary strings, padding the shorter one with zero bytes on the specified side. Unequal lengths without padding raise. Binary shifts take a constant distance. Integer right shifts preserve the sign. Bitmap buckets hold 32,768 positions each, counting from 1 upwards and 0 downwards.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[UNEQUAL_BINARY_LENGTHS],
@@ -1062,7 +1040,7 @@ pub const RULES: &[RuleSpec] = &[
             "fn:TO_DATE",
             "fn:TRY_TO_DATE",
         ],
-        conditions: "TO_TIMESTAMP_TZ reads integer epoch seconds in the UTC session. Text, without a format, in the recorded spellings, around which spaces, tabs and line feeds are ignored: YYYY-MM-DD with an optional ' ' or 'T' and HH:MI:SS[.f(1-9)], and an optional Z, ±HH:MM or, after a space, ±HHMM, ignored except by TRY_TO_TIMESTAMP_TZ; or, for timestamps, non-negative integer text read as seconds, milliseconds, microseconds or nanoseconds by magnitude. Dates also read MM/DD/YYYY, DD-Mon-YY(YY) in title or upper case (two-digit years as written), unpadded fields, RFC 2822 at +0000 and epoch integer text. Other text raises. The TRY_ forms are NULL for empty text, text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded), impossible values and the spellings recorded returning NULL (for timestamps, ISO text with T and a ±HHMM offset right after the time, with a lower-case t or z, or with a five-digit year), and raise for other spellings, relying on date_text_spelling. Timestamps are TIMESTAMP_NTZ(9) and rely on timestamp_range. TRY_TO_TIMESTAMP_TZ of text is the instant its wall time names less its offset, of at most 25 hours and 59 minutes, or at UTC without one, as TIMESTAMP_TZ(9) relying on timestamp_tz_submicro. TO_TIMESTAMP of a NUMBER(p,0) counts seconds, or units of a literal scale, typed TIMESTAMP_NTZ(scale); counts outside the years 1 to 9999 or DuckDB's range at that precision raise timestamp_range.",
+        conditions: "An explicit NULL scale on numeric TO_TIMESTAMP raises. TO_TIMESTAMP_TZ reads integer epoch seconds in the UTC session. Text, without a format, in the recorded spellings, around which spaces, tabs and line feeds are ignored: YYYY-MM-DD with an optional ' ' or 'T' and HH:MI:SS[.f(1-9)], and an optional Z, ±HH:MM or, after a space, ±HHMM, ignored except by TRY_TO_TIMESTAMP_TZ; or, for timestamps, non-negative integer text read as seconds, milliseconds, microseconds or nanoseconds by magnitude. Dates also read MM/DD/YYYY, DD-Mon-YY(YY) in title or upper case (two-digit years as written), unpadded fields, RFC 2822 at +0000 and epoch integer text. Other text raises. The TRY_ forms are NULL for empty text, text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded), impossible values and the spellings recorded returning NULL (for timestamps, ISO text with T and a ±HHMM offset right after the time, with a lower-case t or z, or with a five-digit year), and raise for other spellings, relying on date_text_spelling. Timestamps are TIMESTAMP_NTZ(9) and rely on timestamp_range. TRY_TO_TIMESTAMP_TZ of text is the instant its wall time names less its offset, of at most 25 hours and 59 minutes, or at UTC without one, as TIMESTAMP_TZ(9) relying on timestamp_tz_submicro. TO_TIMESTAMP of a NUMBER(p,0) counts seconds, or units of a literal scale, typed TIMESTAMP_NTZ(scale); counts outside the years 1 to 9999 or DuckDB's range at that precision raise timestamp_range.",
         failures: &[
             FailureMode {
                 kind: ErrorKind::DateText,
@@ -1071,6 +1049,10 @@ pub const RULES: &[RuleSpec] = &[
             FailureMode {
                 kind: ErrorKind::TimestampText,
                 snowflake: &[TIMESTAMP_NOT_RECOGNIZED],
+            },
+            FailureMode {
+                kind: ErrorKind::Compilation,
+                snowflake: &[sqlbabel_diagnostics::failures::constants::INVALID_EPOCH_SCALE],
             },
         ],
     },
@@ -1112,7 +1094,7 @@ pub const RULES: &[RuleSpec] = &[
         conditions: "Text and NULL checks of dotted IPv4 and hexadecimal IPv6 addresses, optionally truncated to an integer prefix. Compare two IPADDRESS casts or typed literals by family, IPv4 first, then by numeric address. Mixed dotted IPv6 notation is outside the supported domain. TRY returns NULL for malformed address text.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
-            snowflake: &[INVALID_IP, INVALID_PREFIX],
+            snowflake: &[INVALID_IP, INVALID_ARGUMENT_VALUE],
         }],
     },
     RuleSpec {
@@ -1136,9 +1118,13 @@ pub const RULES: &[RuleSpec] = &[
             "fn:VECTOR_L2_DISTANCE",
             "fn:VECTOR_TRUNCATE",
             "fn:VECTOR_NORMALIZE",
+            "fn:VECTOR_AVG",
+            "fn:VECTOR_MAX",
+            "fn:VECTOR_MIN",
+            "fn:VECTOR_SUM",
             "node:cast",
         ],
-        conditions: "Two explicit VECTOR casts from JSON-backed arrays with matching element types and dimensions. Requires finite FLOAT or integral INT elements in the 32-bit range, a nonzero norm for cosine, and the declared length. Raises outside those bounds. NULL vectors give NULL. An ARRAY cast or null test can read an explicit VECTOR cast, VECTOR_NORMALIZE of a nonzero vector or VECTOR_TRUNCATE of a FLOAT vector with a positive literal length, raising when it exceeds the original dimension.",
+        conditions: "VECTOR_MIN and VECTOR_MAX compare each coordinate, VECTOR_SUM adds each coordinate and VECTOR_AVG returns FLOAT coordinates. NULL vectors are skipped and empty groups give NULL. FLOAT sums and averages require half-unit inputs, absolute totals at most 8388608 and exact FLOAT results. Metrics need two explicit VECTOR casts from JSON-backed arrays with matching element types and dimensions. Requires finite FLOAT or integral INT elements in the 32-bit range, a nonzero norm for cosine, and the declared length. Raises outside those bounds. NULL vectors give NULL. An ARRAY cast or null test can read an explicit VECTOR cast, VECTOR_NORMALIZE of a nonzero vector or VECTOR_TRUNCATE of a FLOAT vector with a positive literal length, raising when it exceeds the original dimension.",
         failures: sqlbabel_diagnostics::failures::constants::VECTOR_FAILURES,
     },
     RuleSpec {
@@ -1644,7 +1630,7 @@ pub const RULES: &[RuleSpec] = &[
         conditions: "An ORDER BY; no frame or the whole partition, which is Snowflake's default for these functions. NTH_VALUE counts from either end with optional IGNORE NULLS, up to position 1000. INTERPOLATE_BFILL and INTERPOLATE_FFILL use the next or preceding non-NULL value, including the current row, and reject explicit frames. INTERPOLATE_LINEAR fills internal gaps in a NUMBER, FLOAT or numeric text column with one unique non-NULL whole-number or DATE ordering column and no explicit frame. NUMBER requires an exact result at the input scale and signed 128-bit intermediate products. Text converts to FLOAT before interpolation.",
         failures: &[FailureMode {
             kind: ErrorKind::Compilation,
-            snowflake: &[NTH_POSITION_LIMIT, INTERPOLATION_FRAME],
+            snowflake: &[INVALID_FUNCTION_PARAMETER, INTERPOLATION_FRAME],
         }],
     },
     RuleSpec {
@@ -1786,7 +1772,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CURRENT_TIME_RULE,
         constructs: STATEMENT_CLOCKS,
-        conditions: "Without arguments, CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). GETDATE, SYSDATE and SYSTIMESTAMP reject a literal precision. Clock values differ between engines and runs, so they convert under the current_time divergence.",
+        conditions: "CURRENT_TIME, CURRENT_TIMESTAMP and LOCALTIMESTAMP accept a literal precision from zero through nine, truncating the clock and padding beyond microseconds with zeros. FF9 shows all nine digits for nonzero precision; at precision zero the display refuses. Without arguments, CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). GETDATE, SYSDATE and SYSTIMESTAMP reject a literal precision. Clock values differ between engines and runs, so they convert under the current_time divergence.",
         failures: CLOCK_ARGUMENT_FAILURES,
     },
     RuleSpec {

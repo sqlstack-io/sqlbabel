@@ -48,6 +48,13 @@ pub enum SnowflakeType {
     },
     /// `VARIANT`, `OBJECT` or `ARRAY`.
     SemiStructured,
+    /// Fixed-size vector of 32-bit integers or single-precision floats.
+    Vector {
+        /// Whether the elements are integers.
+        integer: bool,
+        /// Number of elements in every non-NULL vector.
+        dimension: u64,
+    },
     /// An untyped `NULL` literal, which takes the type of its context.
     Null,
 }
@@ -82,6 +89,10 @@ impl Display for SnowflakeType {
             Self::TimestampTz { precision } => write!(formatter, "TIMESTAMP_TZ({precision})"),
             Self::TimestampLtz { precision } => write!(formatter, "TIMESTAMP_LTZ({precision})"),
             Self::SemiStructured => formatter.write_str("VARIANT"),
+            Self::Vector { integer, dimension } => {
+                let element = if *integer { "INT" } else { "FLOAT" };
+                write!(formatter, "VECTOR({element},{dimension})")
+            }
             Self::Null => formatter.write_str("NULL"),
         }
     }

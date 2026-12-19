@@ -507,7 +507,7 @@ pub(super) fn clock_format_column(
         },
     ))
 }
-/// Statement clocks without a precision, in the session's time zone except for UTC SYSDATE.
+/// Statement clocks in the session's time zone except for UTC SYSDATE.
 pub(crate) fn current_time(
     name: &str,
     arguments: &[Value],
@@ -535,12 +535,47 @@ pub(crate) fn current_time(
             )
         });
     }
-    if !arguments.is_empty() {
-        return Err(outside_conditions(
-            construct.clone(),
-            format!("{name} with a precision"),
-        ));
-    }
+    let precision = match arguments {
+        [] => NANOSECOND_DIGITS,
+        [arg]
+            if matches!(
+                name,
+                "CURRENT_TIME" | "CURRENT_TIMESTAMP" | "LOCALTIMESTAMP"
+            ) && let Some(digits) =
+                crate::snowflake::conversion::_helpers::support::tree::integer_literal(arg) =>
+        {
+            if digits > u64::from(NANOSECOND_DIGITS) {
+                let error = raised(&tagged_message(
+                    sqlbabel_diagnostics::failures::constants::CLOCK_PRECISION,
+                    "Clock precision exceeds nine digits",
+                ));
+                return Ok(
+                    if name == crate::snowflake::conversion::constants::CURRENT_TIME_NAME {
+                        Emitted::new(
+                            format!("CAST({error} AS TIME_NS)"),
+                            SnowflakeType::Time {
+                                precision: NANOSECOND_DIGITS,
+                            },
+                        )
+                    } else {
+                        Emitted::new(
+                            format!("CAST({error} AS TIMESTAMPTZ)"),
+                            SnowflakeType::TimestampLtz {
+                                precision: NANOSECOND_DIGITS,
+                            },
+                        )
+                    },
+                );
+            }
+            digits as u8
+        }
+        _ => {
+            return Err(outside_conditions(
+                construct.clone(),
+                format!("{name} with this precision"),
+            ));
+        }
+    };
     diverge(site.context, CURRENT_TIME, construct)?;
     if name == SYSDATE_NAME {
         return Ok(Emitted::new(
@@ -549,17 +584,86 @@ pub(crate) fn current_time(
         ));
     }
     diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
+    let clock = if precision < MICROSECOND_DIGITS {
+        let unit = 10_u64.pow(u32::from(MICROSECOND_DIGITS - precision));
+        format!("make_timestamptz(epoch_us({DUCKDB_CURRENT_TIMESTAMP}) // {unit} * {unit})")
+    } else {
+        DUCKDB_CURRENT_TIMESTAMP.to_owned()
+    };
     Ok(match name {
         "CURRENT_DATE" => Emitted::new(DUCKDB_CURRENT_DATE.to_owned(), SnowflakeType::Date),
         "CURRENT_TIME" | "LOCALTIME" => Emitted::new(
+            format!("CAST(CAST({clock} AT TIME ZONE 'UTC' AS TIMESTAMP_NS) AS TIME_NS)"),
+            SnowflakeType::Time { precision },
+        ),
+        _ => Emitted::new(clock, SnowflakeType::TimestampLtz { precision }),
+    })
+}
+
+/// FF9 pads the truncated statement clock to nine places.
+pub(super) fn clock_fraction(
+    value: &Value,
+    written: &str,
+    operand: &Emitted,
+    site: Site<'_>,
+) -> Option<Emitted> {
+    if written == crate::snowflake::text_formats::constants::CLOCK_FRACTION
+        && !matches!(
+            operand.data_type,
+            SnowflakeType::Time { precision: 0 } | SnowflakeType::TimestampLtz { precision: 0 }
+        )
+        && ["CURRENT_TIME", "CURRENT_TIMESTAMP", "LOCALTIMESTAMP"]
+            .iter()
+            .any(|name| builtin(value, name, site).is_some())
+    {
+        return Some(Emitted::new(
             format!(
-                "CAST(CAST({DUCKDB_CURRENT_TIMESTAMP} AT TIME ZONE 'UTC' AS TIMESTAMP_NS) AS TIME_NS)"
+                "strftime(make_timestamp_ns(epoch_ns({})), '%n')",
+                operand.sql
             ),
-            SnowflakeType::Time { precision: 9 },
+            SnowflakeType::Varchar,
+        ));
+    }
+    None
+}
+/// A missing IANA area or a case mismatch is distinct from an unrecorded city.
+pub(super) fn invalid_region(zone: &str) -> bool {
+    use sqlbabel_blocks::zones::constants::RECORDED_TIME_ZONES;
+    let Some((area, _)) = zone.split_once('/') else {
+        return false;
+    };
+    !RECORDED_TIME_ZONES.contains(&zone)
+        && (RECORDED_TIME_ZONES
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(zone))
+            || !RECORDED_TIME_ZONES.iter().any(|name| {
+                name.split_once('/')
+                    .is_some_and(|(region, _)| region == area)
+            }))
+}
+
+/// Retain NULL propagation when an invalid source zone would otherwise raise.
+pub(super) fn unknown_zone(value: &Emitted) -> Emitted {
+    let error = raised(&tagged_message(
+        sqlbabel_diagnostics::failures::constants::UNKNOWN_TIME_ZONE,
+        "Unknown timezone",
+    ));
+    Emitted::new(
+        format!(
+            "CASE WHEN {} IS NULL THEN {} ELSE {error} END",
+            value.sql, value.sql
         ),
-        _ => Emitted::new(
-            DUCKDB_CURRENT_TIMESTAMP.to_owned(),
-            SnowflakeType::TimestampLtz { precision: 9 },
-        ),
+        value.data_type,
+    )
+}
+
+/// The value of up to two decimal digits.
+pub(super) fn small_integer(digits: &str) -> Option<u8> {
+    if digits.is_empty() || digits.len() > crate::snowflake::conversion::constants::SCALE_DIGITS {
+        return None;
+    }
+    digits.bytes().try_fold(0_u8, |value, byte| match byte {
+        b'0'..=b'9' => value.checked_mul(10)?.checked_add(byte - b'0'),
+        _ => None,
     })
 }

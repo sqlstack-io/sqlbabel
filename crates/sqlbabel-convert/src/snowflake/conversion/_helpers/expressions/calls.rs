@@ -47,7 +47,7 @@ use crate::snowflake::conversion::_helpers::expressions::hashing::hash_call;
 use crate::snowflake::conversion::_helpers::expressions::lambdas::{lambda_call, reduce_call};
 use crate::snowflake::conversion::_helpers::expressions::numeric_functions::{
     absolute, bit_position, bitwise, boolean_scalar, factorial, float_math, logarithm, power,
-    rounding, sign, vector_metric, width_bucket,
+    rounding, sign, vector_aggregate, vector_metric, width_bucket,
 };
 use crate::snowflake::conversion::_helpers::expressions::objects::{
     object_construct, object_delete, object_insert,
@@ -288,7 +288,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
         (
             "ASCII" | "UNICODE" | "BIT_LENGTH" | "OCTET_LENGTH" | "REVERSE" | "SPACE"
             | "RTRIMMED_LENGTH" | "INSERT" | "STRTOK" | "STRTOK_TO_ARRAY" | "SOUNDEX"
-            | "SOUNDEX_P123" | "SEARCH_IP" | "SEARCH",
+            | "FORMAT_STRING_TEMPLATE" | "SOUNDEX_P123" | "SEARCH_IP" | "SEARCH",
             parts,
         ) => {
             let _rule = site.context.log.rule(TEXT_SCALAR);
@@ -406,6 +406,11 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "VECTOR_L2_DISTANCE",
             [left, right],
         ) => vector_metric(&name, (left, right), &construct, site),
+        ("VECTOR_AVG" | "VECTOR_MAX" | "VECTOR_MIN" | "VECTOR_SUM", [arg])
+            if site.placement.aggregates =>
+        {
+            vector_aggregate(&name, arg, &construct, site)
+        }
         ("FACTORIAL", [arg]) => factorial(arg, &construct, site),
         ("WIDTH_BUCKET", parts) => width_bucket(parts, &construct, site),
         ("POWER" | "POW", parts) => power(parts, &construct, site),

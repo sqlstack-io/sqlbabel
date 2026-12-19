@@ -437,12 +437,54 @@ fn direct_text(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal>
     if let Some(result) = super::structured::read(node, super::structured::Read::ArrayText, site) {
         return result.map(Some);
     }
-    for read in [uuid_text, ip_text] {
+    for read in [uuid_text, ip_text, decfloat_text] {
         if let Some(sql) = read(node, site)? {
             return Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)));
         }
     }
     Ok(None)
+}
+
+/// Keep decimal digits as text until the immediate VARCHAR cast or NULL test.
+pub(super) fn decfloat_text(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    let (args, trying) = if let Some(args) = builtin(node, "TRY_TO_DECFLOAT", site) {
+        (args, true)
+    } else if let Some(args) = builtin(node, "TO_DECFLOAT", site) {
+        (args, false)
+    } else {
+        return Ok(None);
+    };
+    let _rule = cast_rule(CAST_PARSED_TEXT, site.context.log);
+    let [input, rest @ ..] = args else {
+        return Ok(None);
+    };
+    let value = convert_expression(input, site)?;
+    if value.data_type != SnowflakeType::Varchar {
+        return Ok(None);
+    }
+    let unsupported = raised("DECFLOAT outside exact decimal text bounds");
+    let body = match rest {
+        [mask] if !trying && matches!(convert_expression(mask, site)?.literal, Some(Literal::Text(mask)) if mask == GROUPED_NUMBER_MASK) => {
+            "WHEN regexp_full_match(s, '[0-9],[0-9]{3}[.][0-9]') THEN rtrim(rtrim(CAST(CAST(replace(s, ',', '') AS DECIMAL(5,1)) AS VARCHAR), '0'), '.')".to_owned()
+        }
+        [] => {
+            let invalid = if trying { "NULL".to_owned() } else {
+                raised(&tagged_message(sqlbabel_diagnostics::failures::constants::NUMBER_NOT_RECOGNIZED, "Invalid decimal text"))
+            };
+            format!("WHEN regexp_full_match(s, '[a-zA-Z]+') THEN {invalid} \
+                WHEN regexp_full_match(s, '-?(0|[1-9][0-9]*)([.][0-9]+)?') \
+                AND len(replace(ltrim(s, '-0'), '.', '')) <= 38 THEN \
+                CASE WHEN regexp_full_match(s, '-?0([.]0+)?') THEN '0' \
+                WHEN contains(s, '.') THEN rtrim(rtrim(s, '0'), '.') ELSE s END \
+                WHEN regexp_full_match(s, '-?[1-9][0-9]{{0,16}}[.][0-9][eE][1-9]') THEN \
+                replace(left(s, len(s) - 2), '.', '') || repeat('0', CAST(right(s, 1) AS INTEGER) - 1)")
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some(format!(
+        "list_transform([{}], lambda s: CASE WHEN s IS NULL THEN NULL {body} ELSE {unsupported} END)[1]",
+        value.sql
+    )))
 }
 
 /// A short final group survives TO_UUID but becomes NULL under TRY_TO_UUID.

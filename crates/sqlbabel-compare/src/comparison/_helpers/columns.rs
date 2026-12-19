@@ -47,11 +47,27 @@ pub(crate) fn check_columns(
             });
         }
         let duckdb_type = duckdb_type_name(field.data_type());
-        if !admitted(
-            &comparator.type_equality,
-            &column.snowflake_type,
-            field.data_type(),
-        ) {
+        let matches = if column.snowflake_type == crate::comparison::constants::VECTOR_TYPE {
+            matching_type_equality(
+                &comparator.type_equality,
+                crate::comparison::constants::VECTOR_TYPE,
+                "FIXED_ARRAY",
+            )
+            .is_some()
+                && matches!(
+                    (recorded.rows.schema.field(index).data_type(), field.data_type()),
+                    (DataType::FixedSizeList(a, n), DataType::FixedSizeList(b, m))
+                        if n == m && a.data_type() == b.data_type()
+                            && matches!(a.data_type(), DataType::Int32 | DataType::Float32)
+                )
+        } else {
+            admitted(
+                &comparator.type_equality,
+                &column.snowflake_type,
+                field.data_type(),
+            )
+        };
+        if !matches {
             return Err(Mismatch {
                 kind: MismatchKind::ColumnType,
                 detail: format!(

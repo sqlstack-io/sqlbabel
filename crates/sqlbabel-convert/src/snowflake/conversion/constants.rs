@@ -6,11 +6,6 @@ use crate::snowflake::conversion::models::{CallShape, SpellingPair, SpellingRule
 
 /// A typed read of a zoned timestamp in a VARIANT.
 pub(crate) const AS_TIMESTAMP_TZ: &str = "AS_TIMESTAMP_TZ";
-/// Recorded local time with all nine fractional digits.
-pub(crate) const CLOCK_NANOS_FORMAT: &str = "HH24:MI:SS.FF9";
-/// Recorded local timestamp with an explicit offset.
-pub(crate) const CLOCK_OFFSET_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM";
-pub(crate) const CLOCK_SECONDS_OFFSET_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS TZH:TZM";
 /// HASH.
 pub const HASH_RULE: &str = "rule.hash";
 /// The digits of HASH's result, NUMBER(19,0), a signed 64-bit integer.
@@ -557,6 +552,8 @@ pub const VARIANT_PATH_SPEC: crate::snowflake::conversion::models::RuleSpec =
 pub const VARIANT_TYPE_NAME: &str = "rule.variant_typeof";
 /// ROUND's rounding mode to the nearest even digit.
 pub const HALF_TO_EVEN: &str = "HALF_TO_EVEN";
+pub(crate) const HALF_UP: &str = "HALF_UP";
+pub(crate) const CURRENT_TIME_NAME: &str = "CURRENT_TIME";
 /// ROUND's rounding mode away from zero, its default.
 pub const HALF_AWAY_FROM_ZERO: &str = "HALF_AWAY_FROM_ZERO";
 /// The argument count of ROUND with a rounding mode.

@@ -221,8 +221,8 @@ pub const IP_PARSE_ERROR: SnowflakeCode = SnowflakeCode {
     errno: 100_188,
     sqlstate: "22000",
 };
-/// A network prefix wider than its address family.
-pub const INVALID_PREFIX: SnowflakeCode = SnowflakeCode {
+/// An invalid argument value, such as a network prefix or rounding mode.
+pub const INVALID_ARGUMENT_VALUE: SnowflakeCode = SnowflakeCode {
     errno: 937,
     sqlstate: "22023",
 };
@@ -357,8 +357,13 @@ pub const INVALID_PARAMETER_VALUE: SnowflakeCode = SnowflakeCode {
     sqlstate: "22023",
 };
 
-/// NTH_VALUE with a position beyond Snowflake's limit.
-pub const NTH_POSITION_LIMIT: SnowflakeCode = SnowflakeCode {
+/// A template is missing an argument or the field cannot format its value.
+pub const INVALID_TEMPLATE: SnowflakeCode = SnowflakeCode {
+    errno: 100_572,
+    sqlstate: "22023",
+};
+/// A constant function parameter failed validation at compilation.
+pub const INVALID_FUNCTION_PARAMETER: SnowflakeCode = SnowflakeCode {
     errno: 1046,
     sqlstate: "22023",
 };
@@ -376,6 +381,21 @@ pub const ORDERED_DISTINCT_SUM: SnowflakeCode = SnowflakeCode {
 pub const INVALID_TRY_CAST: SnowflakeCode = SnowflakeCode {
     errno: 1065,
     sqlstate: "22023",
+};
+/// A numeric epoch needs a literal integer scale.
+pub const INVALID_EPOCH_SCALE: SnowflakeCode = SnowflakeCode {
+    errno: 1016,
+    sqlstate: "22023",
+};
+/// A statement clock precision exceeds nine digits.
+pub const CLOCK_PRECISION: SnowflakeCode = SnowflakeCode {
+    errno: 1815,
+    sqlstate: "42601",
+};
+/// Named ROUND requires SCALE alongside EXPR.
+pub const MISSING_SCALE: SnowflakeCode = SnowflakeCode {
+    errno: 944,
+    sqlstate: "42601",
 };
 /// A function received more arguments than it accepts.
 pub const TOO_MANY_ARGUMENTS: SnowflakeCode = SnowflakeCode {
@@ -441,7 +461,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_EXTRACTION_PATH, ErrorKind::InvalidArgument),
     (INVALID_FIELD_PATH, ErrorKind::InvalidArgument),
     (IP_PARSE_ERROR, ErrorKind::InvalidArgument),
-    (INVALID_PREFIX, ErrorKind::InvalidArgument),
+    (INVALID_ARGUMENT_VALUE, ErrorKind::InvalidArgument),
     (INVALID_WKB, ErrorKind::InvalidArgument),
     (INVALID_GEOMETRY, ErrorKind::InvalidArgument),
     (INCOMPATIBLE_SRID, ErrorKind::InvalidArgument),
@@ -466,11 +486,15 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (SQUARE_ROOT_OF_NEGATIVE, ErrorKind::InvalidArgument),
     (UNKNOWN_TIME_ZONE, ErrorKind::InvalidArgument),
     (INVALID_PARAMETER_VALUE, ErrorKind::InvalidArgument),
-    (NTH_POSITION_LIMIT, ErrorKind::Compilation),
+    (INVALID_FUNCTION_PARAMETER, ErrorKind::Compilation),
+    (INVALID_TEMPLATE, ErrorKind::InvalidArgument),
     (INTERPOLATION_FRAME, ErrorKind::Compilation),
     (ORDERED_DISTINCT_SUM, ErrorKind::Compilation),
     (INVALID_TRY_CAST, ErrorKind::Compilation),
     (TOO_MANY_ARGUMENTS, ErrorKind::Compilation),
+    (CLOCK_PRECISION, ErrorKind::Compilation),
+    (INVALID_EPOCH_SCALE, ErrorKind::Compilation),
+    (MISSING_SCALE, ErrorKind::Compilation),
     (INVALID_TIME_COMPONENT, ErrorKind::Compilation),
     (UNTYPED_ARGUMENT, ErrorKind::Compilation),
     (INVALID_SLICE_LENGTH, ErrorKind::Compilation),
@@ -682,6 +706,34 @@ pub const DATE_ARITHMETIC_FAILURES: &[FailureMode] = &[
     },
 ];
 
+/// FORMAT_STRING_TEMPLATE checks fields at compilation and arguments at execution.
+pub const TEMPLATE_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::Compilation,
+        snowflake: &[INVALID_FUNCTION_PARAMETER],
+    },
+    FailureMode {
+        kind: ErrorKind::InvalidArgument,
+        snowflake: &[INVALID_TEMPLATE],
+    },
+];
+
+/// Numeric overflow and invalid ROUND arguments.
+pub const ROUND_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::NumericOverflow,
+        snowflake: &[NUMBER_OUT_OF_RANGE],
+    },
+    FailureMode {
+        kind: ErrorKind::InvalidArgument,
+        snowflake: &[INVALID_ARGUMENT_VALUE],
+    },
+    FailureMode {
+        kind: ErrorKind::Compilation,
+        snowflake: &[TOO_MANY_ARGUMENTS, MISSING_SCALE],
+    },
+];
+
 /// VECTOR_TRUNCATE bounds are known at compilation, array dimensions at conversion.
 pub const VECTOR_FAILURES: &[FailureMode] = &[
     FailureMode {
@@ -740,7 +792,7 @@ pub const CAST_TYPE_FAILURES: &[FailureMode] = &[
 /// Statement clocks reject extra precision arguments.
 pub const CLOCK_ARGUMENT_FAILURES: &[FailureMode] = &[FailureMode {
     kind: ErrorKind::Compilation,
-    snowflake: &[TOO_MANY_ARGUMENTS],
+    snowflake: &[TOO_MANY_ARGUMENTS, CLOCK_PRECISION],
 }];
 /// Invalid H3 target level or a cell outside signed integer range.
 pub const H3_FAILURES: &[FailureMode] = &[
@@ -777,3 +829,29 @@ pub const GEOMETRY_FAILURES: &[FailureMode] = &[FailureMode {
         POINT_INDEX_OUT_OF_RANGE,
     ],
 }];
+pub const STRING_LENGTH_FAILURES: &[FailureMode] = &[FailureMode {
+    kind: ErrorKind::StringTooLong,
+    snowflake: &[STRING_TOO_LONG],
+}];
+pub const PARSED_TEXT_FAILURES: &[FailureMode] = &[
+    FailureMode {
+        kind: ErrorKind::NumberText,
+        snowflake: &[NUMBER_NOT_RECOGNIZED],
+    },
+    FailureMode {
+        kind: ErrorKind::BooleanText,
+        snowflake: &[BOOLEAN_NOT_RECOGNIZED],
+    },
+    FailureMode {
+        kind: ErrorKind::DateText,
+        snowflake: &[DATE_NOT_RECOGNIZED],
+    },
+    FailureMode {
+        kind: ErrorKind::TimestampText,
+        snowflake: &[TIMESTAMP_NOT_RECOGNIZED],
+    },
+    FailureMode {
+        kind: ErrorKind::NumericOverflow,
+        snowflake: &[NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE],
+    },
+];
