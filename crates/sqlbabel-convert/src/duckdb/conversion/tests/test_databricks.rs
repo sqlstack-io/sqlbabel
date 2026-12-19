@@ -587,6 +587,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT '-infinity' AS `d`",
         },
         ConvertTestCase {
+            description: "the reserved microsecond count overflows before timestamp construction",
+            query: "WITH t AS (SELECT 9223372036854775807 AS x) SELECT make_timestamptz(x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('9223372036854775807' AS BIGINT) AS `x`) SELECT TIMESTAMP_MICROS(IF(ABS(`x`) = 9223372036854775807L, ABS(`x`) + 1L, `x`)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "millisecond overflow stays in the checked BIGINT product",
             query: "WITH t AS (SELECT 9223372036854775807 AS x) SELECT make_timestamp_ms(x) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('9223372036854775807' AS BIGINT) AS `x`) SELECT CAST(TIMESTAMP_MICROS(CAST(`x` * 1000L AS BIGINT)) AS TIMESTAMP_NTZ) AS `r` FROM `t`",
@@ -1689,6 +1694,21 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "infinite input columns cannot silently become NULL",
             query: "WITH t AS (SELECT DATE 'infinity' AS x) SELECT x IS NULL AS n FROM t",
             expected_reason: "cannot represent an infinite date",
+        },
+        RefuseTestCase {
+            description: "the minimum signed count is finite but rounding down crosses the nanosecond limit",
+            query: "WITH t AS (SELECT CAST(-9223372036854775808 AS BIGINT) AS x) SELECT make_timestamp_ns(x) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments to make_timestamp_ns",
+        },
+        RefuseTestCase {
+            description: "the minimum signed count is not DuckDB's negative infinity sentinel",
+            query: "WITH t AS (SELECT CAST(-9223372036854775808 AS BIGINT) AS x) SELECT make_timestamp(x) AS r FROM t",
+            expected_reason: "expected an exact finite epoch column",
+        },
+        RefuseTestCase {
+            description: "the microsecond count adjacent to infinity is finite but outside the target calendar",
+            query: "WITH t AS (SELECT 9223372036854775806 AS x) SELECT make_timestamp(x) AS r FROM t",
+            expected_reason: "expected an exact finite epoch column",
         },
         RefuseTestCase {
             description: "the largest millisecond count still fitting BIGINT microseconds is not overflow",

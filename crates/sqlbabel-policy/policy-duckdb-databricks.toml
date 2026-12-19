@@ -141,7 +141,7 @@ failure = "value"
 reason = "A direct TIMESTAMP_S or TIMESTAMP_MS result keeps its rounded value in a microsecond timestamp."
 
 [divergences.nanosecond_truncation]
-constructs = ["node:cast"]
+constructs = ["node:cast", "fn:make_timestamp_ns"]
 replay = "warn"
 default = "refuse"
 failure = "value"

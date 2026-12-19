@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::{CLOCK_PRECISION, NANOSECOND_TRUNCATION};
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, string_literal};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::date_functions::EPOCH_MICROS_RANGE;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
@@ -14,7 +15,7 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{
 use crate::duckdb::conversion::_helpers::support::tree::{outside, understood};
 use crate::duckdb::conversion::constants::{
     CAST_RULE, MAX_FRACTION_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND, MINUTES_PER_HOUR,
-    NANOSECOND_DIGITS, NANOSECOND_YEARS, OFFSET_HOURS_LIMIT, SECONDS_PER_MINUTE,
+    NANOSECOND_DIGITS, NANOSECOND_YEARS, OFFSET_HOURS_LIMIT, SECONDS_PER_MINUTE, TEMPORAL_RULE,
     TIMETZ_OFFSET_BITS,
 };
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
@@ -96,6 +97,101 @@ pub(super) fn time_sort_key(cast: &Value) -> Result<i64, Refusal> {
         .checked_mul(1_i64 << TIMETZ_OFFSET_BITS)
         .and_then(|key| key.checked_add(bias))
         .ok_or_else(invalid)
+}
+
+/// Check integer tokens because the timestamps adjacent to infinity round to the same DOUBLE.
+fn checked_epoch(with: &Value, index: usize, nanos: bool) -> bool {
+    let Some([cte]) = with["ctes"].as_array().map(Vec::as_slice) else {
+        return false;
+    };
+    let mut rows = vec![&cte["this"]];
+    let mut reserved = false;
+    while let Some(row) = rows.pop() {
+        if let Some(union) = row.get("union") {
+            rows.extend([&union["left"], &union["right"]]);
+            continue;
+        }
+        let cell = &row["select"]["expressions"][index]["alias"]["this"];
+        let value = cell.get("cast").map_or(cell, |cast| &cast["this"]);
+        if value.get("null").is_some() {
+            continue;
+        }
+        let literal = &value.get("neg").map_or(value, |neg| &neg["this"])["literal"];
+        let Some(text) = literal["value"].as_str() else {
+            return false;
+        };
+        let Ok(mut n) = text.parse::<i128>() else {
+            return false;
+        };
+        if value.get("neg").is_some() {
+            n = n.saturating_neg();
+        }
+        let Ok(n) = i64::try_from(n) else {
+            return false;
+        };
+        if n.unsigned_abs() == i64::MAX as u64 {
+            reserved = true;
+        } else if nanos {
+            if n.checked_sub(n.rem_euclid(1_000)).is_none() {
+                return false;
+            }
+        } else if !(EPOCH_MICROS_RANGE.0..=EPOCH_MICROS_RANGE.1).contains(&n) {
+            return false;
+        }
+    }
+    nanos || reserved
+}
+
+/// Count one extra tick for the reserved endpoints before reducing precision.
+pub(super) fn epoch_result(
+    node: &Value,
+    with: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let Ok((op, [arg])) = scalar(&node["function"]) else {
+        return Ok(None);
+    };
+    if !matches!(
+        op.as_str(),
+        "make_timestamp_ns" | "make_timestamp" | "make_timestamptz"
+    ) || input.generated.is_some()
+        || input.relation.is_none()
+    {
+        return Ok(None);
+    }
+    let Ok((key, DuckdbType::BIGINT)) = column(&arg["column"], &input.columns) else {
+        return Ok(None);
+    };
+    let nanos = matches!(op.as_str(), "make_timestamp_ns");
+    if !input
+        .columns
+        .iter()
+        .position(|(k, _)| *k == key)
+        .is_some_and(|index| checked_epoch(with, index, nanos))
+    {
+        return Ok(None);
+    }
+    let _rule = log.rule(TEMPORAL_RULE);
+    let checked = format!(
+        "IF(ABS(`{key}`) = {}L, ABS(`{key}`) + 1L, `{key}`)",
+        i64::MAX
+    );
+    let micros = if nanos {
+        log.divergence(NANOSECOND_TRUNCATION, "fn:make_timestamp_ns");
+        format!("CAST(FLOOR(CAST({checked} AS DECIMAL(20,0)) / 1000) AS BIGINT)")
+    } else {
+        checked
+    };
+    let stamp = format!("TIMESTAMP_MICROS({micros})");
+    Ok(Some(if matches!(op.as_str(), "make_timestamptz") {
+        (stamp, DuckdbType::TimestampTz)
+    } else {
+        (
+            format!("CAST({stamp} AS TIMESTAMP_NTZ)"),
+            DuckdbType::Timestamp,
+        )
+    }))
 }
 
 pub(super) fn clock_precision(

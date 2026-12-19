@@ -89,6 +89,12 @@ fn given_integer_text_when_projecting_a_signed_result_then_refuse_outside_either
 fn given_direct_results_when_projected_then_require_the_named_opt_in() {
     let test_cases = [
         ReliedTestCase {
+            description: "a negative nanosecond count rounds down before the epoch only with permission",
+            query: "WITH t AS (SELECT CAST(-1000000001 AS BIGINT) AS n) SELECT make_timestamp_ns(n) AS r FROM t",
+            expected_sql: "FLOOR(CAST(IF(ABS(`n`) = 9223372036854775807L, ABS(`n`) + 1L, `n`) AS DECIMAL(20,0)) / 1000)",
+            expected_divergences: &["nanosecond_truncation"],
+        },
+        ReliedTestCase {
             description: "whole seconds in a nanosecond clock still change declared precision",
             query: "SELECT CAST('12:34:56' AS TIME_NS) AS r",
             expected_sql: "CAST(TIMESTAMP_MICROS(45296000000L) AS TIME(6))",
