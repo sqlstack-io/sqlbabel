@@ -1,4 +1,5 @@
 use crate::duckdb::analysis::main::analyze::analyze;
+use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, DirectTestCase, GammaTestCase, HelperRefusalTestCase, JavascriptTestCase,
@@ -19,6 +20,26 @@ const BIGQUERY_TRY_FIXTURE: &str =
 #[test]
 fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
     let test_cases = [
+        ConvertTestCase {
+            description: "DOUBLE text rounds shortest decimal ties to even in both directions",
+            query: "SELECT CAST(1000000000000000.25e0 AS VARCHAR) AS r, CAST(CAST(1000000000000000.75e0 AS DOUBLE) AS VARCHAR) AS s FROM input",
+            expected_sql: "SELECT '1000000000000000.2' AS r, '1000000000000000.8' AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "a power of two has a narrower rounding interval on its lower side",
+            query: "SELECT CAST(5.426657103235053e-166 AS VARCHAR) AS r FROM input",
+            expected_sql: "SELECT '5.426657103235053e-166' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "an omitted scale defaults to zero and an explicit scale survives",
+            query: "SELECT CAST(1.23 AS DECIMAL(8)) AS r, CAST(1.23 AS DECIMAL(8,2)) AS s FROM input",
+            expected_sql: "SELECT NUMERIC '1' AS r, NUMERIC '1.23' AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "negated integer zero remains a valid decimal scale",
+            query: "SELECT CAST(1 AS DECIMAL(8,-0)) AS r FROM input",
+            expected_sql: "SELECT NUMERIC '1' AS r FROM input",
+        },
         ConvertTestCase {
             description: "equi_width_bins over known integers folds to DuckDB's boundaries, each integer",
             query: "SELECT equi_width_bins(1, 100, 7, false) AS r FROM input",
@@ -561,8 +582,52 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
 }
 
 #[test]
+fn given_invalid_decimal_modifiers_when_converting_then_both_targets_refuse() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "a negative scale is not an omitted scale",
+            query: "SELECT CAST(1.23 AS DECIMAL(8,-1)) AS r",
+            expected_reason: "custom",
+        },
+        RefuseTestCase {
+            description: "a third modifier is not a scale",
+            query: "SELECT CAST(1.23 AS DECIMAL(8,2,2)) AS r",
+            expected_reason: "custom",
+        },
+        RefuseTestCase {
+            description: "a negative precision cannot default to eighteen",
+            query: "SELECT CAST(1.23 AS DEC(-1)) AS r",
+            expected_reason: "custom",
+        },
+        RefuseTestCase {
+            description: "an outer cast cannot hide an extra decimal modifier",
+            query: "SELECT CAST(CAST(1.23 AS NUMERIC(8,2,2)) AS VARCHAR) AS r",
+            expected_reason: "custom",
+        },
+    ];
+    for test_case in test_cases {
+        for refusal in [
+            analyze(test_case.query, DuckdbOptions::default()).expect_err("BigQuery refuses"),
+            analyze_databricks(test_case.query).expect_err("Databricks refuses"),
+        ] {
+            assert!(
+                refusal.reason.contains(test_case.expected_reason),
+                "{}: {}",
+                test_case.description,
+                refusal.reason
+            );
+        }
+    }
+}
+
+#[test]
 fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "DuckDB can print a large binary power as twice its value",
+            query: "SELECT CAST(2.4178516392292583e24 AS VARCHAR) AS r FROM input",
+            expected_reason: "DOUBLE text",
+        },
         RefuseTestCase {
             description: "equi_width_bins over DOUBLE bounds, whose boundaries floating point steps decide",
             query: "SELECT equi_width_bins(0.1, 2.7, 4, false) AS r FROM input",
