@@ -629,10 +629,19 @@ fn aggregate_window(
             DuckdbType::BIGINT,
         ));
     }
-    let (item, ty) = bound_column(&arg["column"], input)?;
-    if input.infinite.contains(&item)
-        || (!matches!(name, "COUNT") && !matches!(ty, DuckdbType::Signed { .. }))
+    let arg = if matches!(name, "BOOL_AND" | "BOOL_OR")
+        && let Some(cast) = arg.get("cast")
     {
+        let cast = understood(cast, "cast", &["this", "to"])?;
+        if target_type(field(cast, "to"))? != DuckdbType::Boolean {
+            return Err(invalid());
+        }
+        field(cast, "this")
+    } else {
+        arg
+    };
+    let (item, ty) = bound_column(&arg["column"], input)?;
+    if input.infinite.contains(&item) {
         return Err(invalid());
     }
     if !frame.is_null() {
@@ -687,12 +696,39 @@ fn aggregate_window(
     let suffix = format!("OVER ({})", parts.join(" "));
     match name {
         "COUNT" => Ok((format!("COUNT(`{item}`) {suffix}"), DuckdbType::BIGINT)),
-        "SUM" if exact_integer_sum(input, &item) => Ok((
-            format!("CAST(SUM(`{item}`) {suffix} AS DECIMAL(38,0))"),
-            DuckdbType::Hugeint,
-        )),
-        "MIN" | "MAX" => Ok((format!("{name}(`{item}`) {suffix}"), ty)),
+        "SUM" if matches!(ty, DuckdbType::Signed { .. }) && exact_integer_sum(input, &item) => {
+            Ok((
+                format!("CAST(SUM(`{item}`) {suffix} AS DECIMAL(38,0))"),
+                DuckdbType::Hugeint,
+            ))
+        }
+        "BOOL_AND" | "BOOL_OR" if ty == DuckdbType::Boolean => {
+            Ok((format!("{name}(`{item}`) {suffix}"), ty))
+        }
+        "MIN" | "MAX" if ordered_window_value(input, &item, ty) => {
+            Ok((format!("{name}(`{item}`) {suffix}"), ty))
+        }
         _ => Err(invalid()),
+    }
+}
+
+/// Restrict doubles to normal values: opposite signed zeros may tie with different bits.
+fn ordered_window_value(input: &Input, item: &str, ty: DuckdbType) -> bool {
+    match ty {
+        DuckdbType::Signed { .. }
+        | DuckdbType::Decimal { .. }
+        | DuckdbType::Varchar
+        | DuckdbType::Date
+        | DuckdbType::Timestamp
+        | DuckdbType::TimestampTz
+        | DuckdbType::Boolean => true,
+        DuckdbType::Double => {
+            let Some((_, values)) = input.numeric_values.iter().find(|(key, _)| key == item) else {
+                return false;
+            };
+            values.iter().flatten().all(|v| v.is_normal())
+        }
+        _ => false,
     }
 }
 
@@ -757,6 +793,8 @@ fn analytic(
             | "LAG"
             | "LEAD"
             | "COUNT"
+            | "BOOL_AND"
+            | "BOOL_OR"
             | "SUM"
             | "MIN"
             | "MAX"
@@ -788,7 +826,10 @@ fn analytic(
         parts.push(format!("PARTITION BY {}", partitions.join(", ")));
     }
     let (ordered, total) = window_order(list(over, "order_by"), input)?;
-    let aggregate = matches!(name.as_str(), "COUNT" | "SUM" | "MIN" | "MAX");
+    let aggregate = matches!(
+        name.as_str(),
+        "COUNT" | "SUM" | "MIN" | "MAX" | "BOOL_AND" | "BOOL_OR"
+    );
     if !ordered.is_empty() {
         parts.push(format!("ORDER BY {}", ordered.join(", ")));
     } else if !aggregate {

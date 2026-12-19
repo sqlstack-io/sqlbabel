@@ -7,6 +7,36 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "an ordered minimum and a boolean reduction keep their scalar types",
+            query: "WITH t AS (SELECT 'b' AS s, TRUE AS b, 1.25::DECIMAL(3,2) AS d) SELECT min(t.d) OVER (ORDER BY t.s NULLS LAST) AS m, bool_and(CAST(t.b AS BOOLEAN)) OVER () AS a FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'b' AS `s`, true AS `b`, CAST(CAST('1.25' AS DECIMAL(3,2)) AS DECIMAL(3,2)) AS `d`) SELECT MIN(`d`) OVER (ORDER BY `s` ASC NULLS LAST) AS `m`, BOOL_AND(`b`) OVER () AS `a` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a square uses the same double element on both sides",
+            query: "SELECT list_transform([1.5::DOUBLE, NULL], lambda v: v * v) AS r",
+            expected_sql: "SELECT TRANSFORM(CAST(ARRAY(CAST(CAST('1.5' AS DECIMAL(2,1)) AS DOUBLE), NULL) AS ARRAY<DOUBLE>), x -> x * x) AS `r`",
+        },
+        ConvertTestCase {
+            description: "reject incomplete padding before decoding Base64",
+            query: "SELECT list_transform(['YQ==','YQ',''],lambda v: CASE WHEN regexp_full_match(v, '(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?') THEN hex(from_base64(v)) END) AS r",
+            expected_sql: r"SELECT TRANSFORM(CAST(ARRAY('YQ==', 'YQ', '') AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 4 = 0 AND x RLIKE r'\A[A-Za-z0-9+/]*={0,2}\z' THEN HEX(UNBASE64(x)) END) AS `r`",
+        },
+        ConvertTestCase {
+            description: "only whole bytes pass the hex guard and invalid UTF-8 yields null",
+            query: "SELECT list_transform(['41','ff','3',''],lambda v: CASE WHEN regexp_full_match(v, '(?:[0-9A-Fa-f]{2})*') THEN try(decode(unhex(v))) END) AS r",
+            expected_sql: "SELECT TRANSFORM(CAST(ARRAY('41', 'ff', '3', '') AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN TRY_VALIDATE_UTF8(CAST(UNHEX(x) AS STRING)) END) AS `r`",
+        },
+        ConvertTestCase {
+            description: "hex normalization preserves empty strings and rejects odd lengths",
+            query: "SELECT list_transform(['41','ff','3',''],lambda v: CASE WHEN regexp_full_match(v, '(?:[0-9A-Fa-f]{2})*') THEN upper(v) END) AS r",
+            expected_sql: "SELECT TRANSFORM(CAST(ARRAY('41', 'ff', '3', '') AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a count consumes an exact clock without returning its reduced precision",
+            query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS i, '1970-01-01'::TIMESTAMP_NS AS d UNION ALL SELECT 2::DECIMAL(1,0), NULL::TIMESTAMP_NS) SELECT CAST(count(t.d) OVER () AS DECIMAL(2,0)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(TIMESTAMP_MICROS(0) AS TIMESTAMP_NTZ) AS `d` UNION ALL SELECT CAST(CAST('2' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(NULL AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(COUNT(`d`) OVER () AS DECIMAL(2,0)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "a time formatted through a nanosecond epoch retains all six fractional digits",
             query: "WITH t AS (SELECT CAST('12:34:56.123456' AS TIME_NS) AS v) SELECT strftime(make_timestamp_ns(epoch_ns(t.v)), '%H:%M:%S.%f') AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT 45296123456L AS `v`) SELECT DATE_FORMAT(TIMESTAMP_MICROS(`t`.`v`), 'HH:mm:ss.SSSSSS') AS `r` FROM `t`",
@@ -70,6 +100,36 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "signed zeros may tie with distinct bits in a maximum",
+            query: "WITH t AS (SELECT '0.0'::DOUBLE AS x UNION ALL SELECT '-0.0'::DOUBLE) SELECT max(t.x) OVER () AS r FROM t",
+            expected_reason: "aggregate window",
+        },
+        RefuseTestCase {
+            description: "a boolean reduction cannot discard a type-changing cast",
+            query: "WITH t AS (SELECT 1 AS i) SELECT bool_or(CAST(t.i AS BOOLEAN)) OVER () AS r FROM t",
+            expected_reason: "aggregate window",
+        },
+        RefuseTestCase {
+            description: "a hex check on a lambda variable cannot validate an outer value",
+            query: "WITH t AS (SELECT 'xz' AS other) SELECT list_transform(['41'],lambda v: CASE WHEN regexp_full_match(v, '(?:[0-9A-Fa-f]{2})*') THEN upper(other) END) AS r FROM t",
+            expected_reason: "over its parameters",
+        },
+        RefuseTestCase {
+            description: "a whole-second literal still declares nine digits",
+            query: "SELECT CAST('2024-01-01 10:00:00' AS TIMESTAMP_NS) AS r",
+            expected_reason: "nanosecond_truncation",
+        },
+        RefuseTestCase {
+            description: "trailing zeros do not authorize changing the declared type",
+            query: "SELECT TIMESTAMP_NS '2024-01-01 10:00:00.123456000' AS r",
+            expected_reason: "nanosecond_truncation",
+        },
+        RefuseTestCase {
+            description: "a count must not change the clock type in another output",
+            query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS i, '1970-01-01'::TIMESTAMP_NS AS d) SELECT t.d AS d, CAST(count(t.d) OVER () AS DECIMAL(2,0)) AS r FROM t",
+            expected_reason: "declared precision",
+        },
         RefuseTestCase {
             description: "a repeated key gives no bound for a narrow count",
             query: "WITH t AS (SELECT CAST(1 AS DECIMAL(1,0)) AS i UNION ALL SELECT CAST(1 AS DECIMAL(1,0))) SELECT CAST(count(*) OVER () AS DECIMAL(2,0)) AS r FROM t",

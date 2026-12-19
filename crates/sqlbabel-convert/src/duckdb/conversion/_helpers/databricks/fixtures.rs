@@ -22,7 +22,10 @@ fn clock_consumer(item: &Value) -> bool {
     while let Some(paren) = value.get("paren") {
         value = &paren["this"];
     }
-    if matches!(scalar(&value["function"]), Ok((op, _)) if matches!(op.as_str(), "strftime")) {
+    if value.get("column").is_some()
+        || value["cast"]["this"].get("window_function").is_some()
+        || matches!(scalar(&value["function"]), Ok((op, _)) if matches!(op.as_str(), "strftime"))
+    {
         return true;
     }
     matches!(
@@ -54,7 +57,7 @@ pub(super) fn exact_clock_inputs(select: &Payload) -> Option<Payload> {
         match value {
             Value::Array(items) => stack.extend(items),
             Value::Object(fields) => {
-                if fields.get("function").is_some_and(|call| !matches!(scalar(call), Ok((op, _)) if matches!(op.as_str(), "strftime" | "make_timestamp_ns" | "epoch_ns")))
+                if fields.get("function").is_some_and(|call| !matches!(scalar(call), Ok((op, _)) if matches!(op.as_str(), "strftime" | "make_timestamp_ns" | "epoch_ns" | "count")))
                     || fields.contains_key("subquery_expression")
                     || fields.contains_key("interval")
                     || fields.get("literal_type").and_then(Value::as_str) == Some("timestamp")

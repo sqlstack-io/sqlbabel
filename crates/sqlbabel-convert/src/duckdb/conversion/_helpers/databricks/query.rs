@@ -133,8 +133,21 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             log,
         );
     }
-    let normalized = exact_clock_inputs(select);
-    select_body(normalized.as_ref().unwrap_or(select), log)
+    let Some(normalized) = exact_clock_inputs(select) else {
+        return select_body(select, log);
+    };
+    let result = select_body(&normalized, log)?;
+    if result
+        .1
+        .iter()
+        .any(|(_, ty)| matches!(ty, DuckdbType::Timestamp | DuckdbType::Time))
+    {
+        return Err(outside(
+            "cast",
+            "nanosecond clock inputs cannot lose declared precision in the result".to_owned(),
+        ));
+    }
+    Ok(result)
 }
 
 fn statement_refusal(kind: &str, payload: &Value) -> Refusal {

@@ -5,7 +5,9 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{cast_type, expression, name};
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, node_kind, outside, understood,
 };
@@ -121,6 +123,52 @@ fn operands<'a>(body: &'a Value, params: &[String]) -> Result<(&'static str, &'a
     Ok((symbol, field(pair, "right")))
 }
 
+fn applies_to(mut node: &Value, operations: &[&str], parameter: &str) -> bool {
+    for expected in operations {
+        let Ok((op, [arg])) = scalar(&node["function"]) else {
+            return false;
+        };
+        if op != *expected {
+            return false;
+        }
+        node = arg;
+    }
+    variable(node).is_ok_and(|name| name.eq_ignore_ascii_case(parameter))
+}
+
+/// Keep the full-match guard: the target decoders alone accept odd hex lengths or missing padding.
+fn encoded_text(body: &Value, parameter: &str) -> Result<String, Refusal> {
+    let case = understood(&body["case"], "case", &["whens"])?;
+    let [pair] = list(case, "whens") else {
+        return Err(invalid());
+    };
+    let (op, args) = scalar(&pair[0]["function"])?;
+    let [value, pattern] = args else {
+        return Err(invalid());
+    };
+    if !matches!(op.as_str(), "regexp_full_match")
+        || !variable(value)?.eq_ignore_ascii_case(parameter)
+    {
+        return Err(invalid());
+    }
+    let applies = |ops: &[&str]| applies_to(&pair[1], ops, parameter);
+    let result = match literal(pattern)? {
+        "(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?"
+            if applies(&["hex", "from_base64"]) =>
+        {
+            return Ok(r"CASE WHEN LENGTH(x) % 4 = 0 AND x RLIKE r'\A[A-Za-z0-9+/]*={0,2}\z' THEN HEX(UNBASE64(x)) END".to_owned());
+        }
+        "(?:[0-9A-Fa-f]{2})*" if applies(&["upper"]) => "UPPER(x)",
+        "(?:[0-9A-Fa-f]{2})*" if applies(&["try", "decode", "unhex"]) => {
+            "TRY_VALIDATE_UTF8(CAST(UNHEX(x) AS STRING))"
+        }
+        _ => return Err(invalid()),
+    };
+    Ok(format!(
+        "CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN {result} END"
+    ))
+}
+
 fn mapped(
     (sql, ty): Scalar,
     params: &[String],
@@ -129,6 +177,14 @@ fn mapped(
 ) -> Result<Scalar, Refusal> {
     let _rule = log.rule(LAMBDA_RULE);
     let element = element_type(ty)?;
+    if !filter
+        && let [parameter] = params
+        && ty == DuckdbType::list_of(DuckdbType::Varchar)
+        && body.get("case").is_some()
+    {
+        let mapped = encoded_text(body, parameter)?;
+        return Ok((format!("TRANSFORM({sql}, x -> {mapped})"), ty));
+    }
     if filter
         && let [parameter] = params
         && parameter.starts_with(|c: char| c.is_ascii_alphabetic())
@@ -150,6 +206,13 @@ fn mapped(
         return Err(invalid());
     }
     let (binding, right, result) = match params {
+        [parameter]
+            if matches!(symbol, "*")
+                && element == DuckdbType::Double
+                && variable(rhs).is_ok_and(|name| name.eq_ignore_ascii_case(parameter)) =>
+        {
+            ("x", "x".to_owned(), element)
+        }
         [_] if rhs.get("literal").is_some() => {
             let (value, t) = expression(rhs, &Input::default(), log)?;
             if t != DuckdbType::INTEGER {
