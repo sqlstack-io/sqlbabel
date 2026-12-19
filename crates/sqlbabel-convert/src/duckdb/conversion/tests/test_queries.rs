@@ -880,6 +880,11 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             expected_reason: "parentheses in the result column name",
         },
         RefuseTestCase {
+            description: "BigQuery substitutes a generated name for a quoted positional alias",
+            query: r#"SELECT g AS "$2" FROM input"#,
+            expected_reason: "dollar sign in the result column name",
+        },
+        RefuseTestCase {
             description: "a table function no rule reads",
             query: "SELECT * FROM read_csv('f.csv')",
             expected_reason: "no rule reads the table function read_csv",

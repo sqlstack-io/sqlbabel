@@ -55,6 +55,12 @@ pub(crate) fn statement(
             format!("BigQuery does not allow parentheses in the result column name {name:?}"),
         ));
     }
+    if let Some((name, _)) = columns.iter().find(|(name, _)| name.contains('$')) {
+        return Err(outside(
+            "alias",
+            format!("BigQuery does not preserve a dollar sign in the result column name {name:?}"),
+        ));
+    }
     Ok((sql, columns))
 }
 
