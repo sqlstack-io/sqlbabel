@@ -1,5 +1,7 @@
 //! A SELECT's scope rules: structure, aggregate and window placement, grouping and ordering.
 
+use std::cell::RefCell;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::{Map, Value};
 use sqlbabel_syntax::Expression;
@@ -1041,6 +1043,13 @@ fn column_key(column: &Column, level: RuleLevel<'_, '_>) -> (Option<String>, Str
     (table, name)
 }
 
+/// Whether only a source whose columns are unknown can hold the column `name`: no source with known columns offers it, so an unqualified reference to it may be any such source's.
+fn held_unseen(name: &str, level: RuleLevel<'_, '_>) -> bool {
+    let sources: &[ScopeSource] = &level.scope.sources;
+    sources.iter().any(|source| source.query.open)
+        && !sources.iter().any(|source| offers(source, name, level))
+}
+
 /// Whether `source` has a column named `name`.
 fn offers(source: &ScopeSource, name: &str, level: RuleLevel<'_, '_>) -> bool {
     source
@@ -1109,13 +1118,24 @@ fn grouping(
         })
         .collect();
     let same = |left: &str, right: &str| level.context.profile.same_identifier(left, right);
+    let claims: RefCell<FxHashMap<String, String>> = RefCell::new(FxHashMap::default());
     let grouped = |(table, name): &(Option<String>, String)| {
         grouped_columns.iter().any(|(grouped_table, grouped_name)| {
             same(grouped_name, name)
                 && match (grouped_table, table) {
                     (Some(left), Some(right)) => same(left, right),
                     (None, None) => true,
-                    _ => false,
+                    (None, Some(read)) => {
+                        held_unseen(name, level)
+                            && same(
+                                claims
+                                    .borrow_mut()
+                                    .entry(grouped_name.clone())
+                                    .or_insert_with(|| read.clone()),
+                                read,
+                            )
+                    }
+                    (Some(_), None) => held_unseen(name, level),
                 }
         })
     };
