@@ -13,6 +13,10 @@ class DuckdbSourceTestCase:
     description: str
     target: str
     expected_wide: str
+    expected_limit: str
+    expected_label: str
+    expected_warning: bool
+    quote: str = "`"
 
 
 @dataclass(frozen=True)

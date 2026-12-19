@@ -33,10 +33,13 @@ pub(crate) fn convert_statement(
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
     let log = ProvenanceLog::default();
-    let (sql, columns) =
+    let (sql, columns, warning) =
         match tables.and_then(|tables| declared_query(&node, tables, (&log, Dialect::BigQuery))) {
             Some(result) => result?,
-            None => statement(&node, &log, options)?,
+            None => {
+                let (sql, columns) = statement(&node, &log, options)?;
+                (sql, columns, None)
+            }
         };
     let parsed = parse_strict(&sql).map_err(|failure| {
         refused(
@@ -56,6 +59,7 @@ pub(crate) fn convert_statement(
         sql,
         setup,
         columns,
+        warning,
         provenance: log.finish(),
     })
 }

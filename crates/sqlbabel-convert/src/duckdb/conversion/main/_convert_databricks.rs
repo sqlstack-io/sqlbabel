@@ -32,7 +32,10 @@ pub(in crate::duckdb) fn convert_databricks(
         None => match tables
             .and_then(|tables| declared_query(&node, tables, (&log, Dialect::Databricks)))
         {
-            Some(result) => result?,
+            Some(result) => {
+                let (sql, columns, _) = result?;
+                (sql, columns)
+            }
             None => query(&node, &log)?,
         },
     };
@@ -48,6 +51,7 @@ pub(in crate::duckdb) fn convert_databricks(
         sql,
         columns,
         setup: Vec::new(),
+        warning: None,
         provenance: log.finish(),
     })
 }

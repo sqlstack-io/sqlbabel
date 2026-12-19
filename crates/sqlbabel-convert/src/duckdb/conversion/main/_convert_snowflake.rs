@@ -26,7 +26,10 @@ pub(in crate::duckdb) fn convert_snowflake(
     let log = ProvenanceLog::default();
     let (sql, columns) =
         match tables.and_then(|tables| declared_query(&node, tables, (&log, Dialect::Snowflake))) {
-            Some(result) => result?,
+            Some(result) => {
+                let (sql, columns, _) = result?;
+                (sql, columns)
+            }
             None => query(&node, &log)?,
         };
     if !parse_strict(&sql, Dialect::Snowflake, &ParseOptions::default())
@@ -41,6 +44,7 @@ pub(in crate::duckdb) fn convert_snowflake(
         sql,
         columns,
         setup: Vec::new(),
+        warning: None,
         provenance: log.finish(),
     })
 }

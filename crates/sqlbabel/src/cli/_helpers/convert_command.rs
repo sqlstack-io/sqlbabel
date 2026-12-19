@@ -1126,10 +1126,12 @@ pub(crate) fn duckdb_report(
         view: arguments.view,
     };
     let setup = RefCell::new(Vec::new());
+    let result_warning = RefCell::new(None);
     let mut report = dialect_report(arguments, sql, &DUCKDB_REPORTING, || {
         let query = |sql: &str| {
             analyze_project(sql, &tables, (Dialect::BigQuery, options)).map(|converted| {
                 setup.replace(converted.setup);
+                result_warning.replace(converted.warning);
                 (converted.sql, converted.provenance)
             })
         };
@@ -1141,6 +1143,7 @@ pub(crate) fn duckdb_report(
     })?;
     if report.converted {
         report.setup = setup.into_inner();
+        report.warnings.extend(result_warning.into_inner());
     }
     report.warnings.extend(warnings);
     Ok(with_json_number_note(with_case_note(report), options))

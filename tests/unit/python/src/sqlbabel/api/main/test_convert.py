@@ -47,17 +47,29 @@ DATED: str = "SELECT CURRENT_DATE() AS d"
     "test_case",
     (
         DuckdbSourceTestCase(
-            description="BigQuery widens the input", target="bigquery", expected_wide="BIGNUMERIC"
+            description="BigQuery widens the input",
+            target="bigquery",
+            expected_wide="BIGNUMERIC",
+            expected_limit="BIGNUMERIC '1e36'",
+            expected_label="sum_Net",
+            expected_warning=True,
         ),
         DuckdbSourceTestCase(
             description="Databricks keeps the scale",
             target="databricks",
             expected_wide="DECIMAL(38, 2)",
+            expected_limit="DECIMAL(38, 2)",
+            expected_label="sum(o.NET)",
+            expected_warning=False,
         ),
         DuckdbSourceTestCase(
             description="Snowflake preserves declared case",
             target="snowflake",
             expected_wide="NUMBER(38, 2)",
+            expected_limit="NUMBER(38, 2)",
+            expected_label="sum(o.NET)",
+            expected_warning=False,
+            quote='"',
         ),
     ),
     ids=lambda case: case.description,
@@ -81,16 +93,27 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
         sql="SELECT SUM(o.net) AS total FROM marts.orders o", options=options
     )
     assert total.converted, total.diagnostics
-    quote: str = '"' if test_case.target == "snowflake" else "`"
     assert (
-        f"SUM(CAST(`o`.`Net` AS {test_case.expected_wide})) AS `total`".replace("`", quote)
+        f"SUM(CAST(`o`.`Net` AS {test_case.expected_wide}))".replace("`", test_case.quote)
         in total.sql
     )
-    assert "`marts`.`Orders` AS `o`".replace("`", quote) in total.sql
-    assert sqlbabel.convert(
-        sql="SELECT SUM(net) FROM marts.orders",
+    assert " AS `total`".replace("`", test_case.quote) in total.sql
+    assert "`marts`.`Orders` AS `o`".replace("`", test_case.quote) in total.sql
+    unnamed: Conversion = sqlbabel.convert(
+        sql="SELECT SUM(o.NET) FROM marts.orders o",
         options=ConvertOptions(dialect="duckdb", target=test_case.target, config=config),
+    )
+    assert unnamed.converted
+    assert test_case.expected_limit in total.sql
+    assert f"{test_case.quote}{test_case.expected_label}{test_case.quote}" in unnamed.sql
+    assert ("sum(o.NET)" in str(unnamed.report["warnings"])) == test_case.expected_warning
+    assert sqlbabel.convert(
+        sql="SELECT marts.orders.net FROM marts.orders", options=options
     ).converted
+    bad: Conversion = sqlbabel.convert(
+        sql="SELECT bad.orders.net FROM marts.orders", options=options
+    )
+    assert "bad.orders" in bad.diagnostics[0].label
     for sql in (
         "SELECT SUM(status) FROM marts.orders",
         "SELECT SUM(net) FROM marts.orders WHERE net > 0",
@@ -101,6 +124,11 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
     ):
         refused: Conversion = sqlbabel.convert(sql=sql, options=options)
         assert not refused.converted and not refused.sql, sql
+    (tables / "orders.yml").write_text(
+        "sources:\n  - name: orders\n    table: '\"marts.orders\"'\n"
+        "    columns:\n      - name: Net\n        type: DECIMAL(12,2)\n"
+    )
+    assert not sqlbabel.convert(sql="SELECT net FROM marts.orders", options=options).converted
 
 
 @pytest.mark.parametrize(

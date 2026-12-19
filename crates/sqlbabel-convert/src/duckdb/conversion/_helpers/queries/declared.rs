@@ -12,12 +12,15 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::QUERY_RULE;
 use crate::duckdb::conversion::models::DuckdbType;
 
+/// Target SQL, ordered result columns and any warning about a changed label.
+type Projection = (String, Columns, Option<String>);
+
 /// Leave CTEs, file readers and derived relations to the self-contained query rules.
 pub(crate) fn declared_query(
     node: &Value,
     tables: &Payload,
     (log, target): (&ProvenanceLog, Dialect),
-) -> Option<Result<(String, Columns), Refusal>> {
+) -> Option<Result<Projection, Refusal>> {
     let select = node.get("select")?;
     let [source] = select["from"]["expressions"].as_array()?.as_slice() else {
         return None;
@@ -53,7 +56,7 @@ fn project(
     (select, table): (&Value, &Value),
     tables: &Payload,
     target: Dialect,
-) -> Result<(String, Columns), Refusal> {
+) -> Result<Projection, Refusal> {
     let table = understood(table, "table", &["name", "schema", "catalog", "alias"])?;
     let path = ["catalog", "schema", "name"]
         .into_iter()
@@ -85,6 +88,11 @@ fn project(
     let reference =
         |key: &str| -> Result<String, Refusal> { Ok(format!("{alias_sql}.{}", quote(key)?)) };
     let input = declared_columns(columns)?;
+    let binding = (
+        qualifier.as_str(),
+        field(table, "alias").is_null().then_some(path.as_str()),
+    );
+    let mut warning = None;
     let items = list(select, "expressions");
     let mut sql: Vec<String> = Vec::new();
     let mut output = Columns::new();
@@ -121,7 +129,7 @@ fn project(
                     "expected a single ordinary SUM".to_owned(),
                 ));
             }
-            let (key, ty) = column(arg, &qualifier, &input)?;
+            let (key, ty, spelling) = column(arg, binding, &input)?;
             let (scale, result) = match ty {
                 DuckdbType::Decimal { scale, .. } => (
                     scale,
@@ -143,13 +151,30 @@ fn project(
                 Dialect::Snowflake => format!("NUMBER(38, {scale})"),
                 _ => format!("DECIMAL(38, {scale})"),
             };
-            (
-                format!("SUM(CAST({} AS {wide}))", reference(&key)?),
-                format!("sum_{key}"),
-                result,
-            )
+            let sum = format!("SUM(CAST({} AS {wide}))", reference(&key)?);
+            let sum = match (target, result) {
+                (Dialect::BigQuery, DuckdbType::Decimal { scale, .. }) => format!(
+                    "IF(ABS({sum}) >= BIGNUMERIC '1e{}', ERROR('Overflow in SUM of DECIMAL'), {sum})",
+                    38 - scale
+                ),
+                (Dialect::BigQuery, DuckdbType::Hugeint) => format!(
+                    "IF({sum} < BIGNUMERIC '{}' OR {sum} > BIGNUMERIC '{}', ERROR('Overflow in SUM of integers'), {sum})",
+                    i128::MIN,
+                    i128::MAX
+                ),
+                _ => sum,
+            };
+            let label = format!("sum({spelling})");
+            if alias.is_none() && target == Dialect::BigQuery {
+                warning = Some(format!(
+                    "BigQuery cannot use parentheses in column names. Renamed `{label}` to `sum_{key}`. Supply an explicit alias to choose the result name."
+                ));
+                (sum, format!("sum_{key}"), result)
+            } else {
+                (sum, label, result)
+            }
         } else {
-            let (key, ty) = column(expr, &qualifier, &input)?;
+            let (key, ty, _) = column(expr, binding, &input)?;
             (reference(&key)?, key, ty)
         };
         let result = alias.unwrap_or(key);
@@ -165,6 +190,7 @@ fn project(
     Ok((
         format!("SELECT {} FROM {relation} AS {alias_sql}", sql.join(", ")),
         output,
+        warning,
     ))
 }
 
@@ -181,14 +207,44 @@ fn check_qualifier(fields: &Payload, qualifier: &str) -> Result<(), Refusal> {
     Ok(())
 }
 
-fn column(node: &Value, qualifier: &str, input: &Columns) -> Result<(String, DuckdbType), Refusal> {
-    let fields = understood(&node["column"], "column", &["name", "table"])?;
-    check_qualifier(fields, qualifier)?;
-    let key = name(field(fields, "name"))?;
+fn column(
+    node: &Value,
+    (qualifier, path): (&str, Option<&str>),
+    input: &Columns,
+) -> Result<(String, DuckdbType, String), Refusal> {
+    let (key, spelling) = if let Some(full) = node.get("name_path") {
+        let fields = understood(full, "name_path", &["parts"])?;
+        let Some((last, parts)) = list(fields, "parts").split_last() else {
+            return Err(refused("column", "empty column path".to_owned()));
+        };
+        let prefix = parts
+            .iter()
+            .map(name)
+            .collect::<Result<Vec<_>, _>>()?
+            .join(".");
+        if !path.is_some_and(|path| path.eq_ignore_ascii_case(&prefix)) {
+            return Err(unresolved_node(
+                "column",
+                format!("no input named `{prefix}`"),
+            ));
+        }
+        let key = name(last)?;
+        let spelling = format!("{prefix}.{key}");
+        (key, spelling)
+    } else {
+        let fields = understood(&node["column"], "column", &["name", "table"])?;
+        check_qualifier(fields, qualifier)?;
+        let key = name(field(fields, "name"))?;
+        let spelling = match field(fields, "table") {
+            Value::Null => key.clone(),
+            table => format!("{}.{key}", name(table)?),
+        };
+        (key, spelling)
+    };
     input
         .iter()
         .find(|(column, _)| column.eq_ignore_ascii_case(&key))
-        .cloned()
+        .map(|(column, ty)| (column.clone(), *ty, spelling))
         .ok_or_else(|| {
             unresolved_node(
                 "column",
