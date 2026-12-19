@@ -937,6 +937,8 @@ pub(crate) const COMPARISON_CONSTRUCTS: &[&str] = &[
 ];
 /// Corrected third and fourth central moments on bounded half units.
 pub const HIGHER_MOMENT: &str = "rule.higher_moment";
+/// Sample excess kurtosis.
+pub const KURTOSIS_NAME: &str = "KURTOSIS";
 /// VARIANCE, VAR_POP and STDDEV of a FLOAT or text, with exact sums.
 pub const VARIANCE_FLOAT_RULE: &str = "rule.variance_float";
 /// COVAR_SAMP and COVAR_POP of NUMBER or FLOAT pairs, with exact sums.

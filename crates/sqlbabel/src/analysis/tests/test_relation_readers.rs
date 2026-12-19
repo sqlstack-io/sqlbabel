@@ -5,6 +5,16 @@ use crate::analysis::tests::test_types::{BuiltFirstValueTestCase, FirstValueTest
 fn given_search_and_relation_readers_when_converting_then_boundaries_are_preserved() {
     let test_cases = [
         FirstValueTestCase {
+            description: "a literal table alias preserves numeric ordering and displayed scale",
+            sql: "WITH t AS (SELECT column1::NUMBER(6,2) AS x FROM VALUES (10),(2),(NULL)) SELECT LISTAGG(a.x, '|') WITHIN GROUP (ORDER BY a.x) AS v FROM TABLE('t') a",
+            expected_outcome: Ok("2.00|10.00"),
+        },
+        FirstValueTestCase {
+            description: "a constant partition cannot produce a finite excess kurtosis",
+            sql: "WITH t AS (SELECT column1::INT AS x FROM VALUES (2),(2),(2),(2)) SELECT KURTOSIS(x) OVER () AS v FROM t",
+            expected_outcome: Err("Expected at most 1024 whole values"),
+        },
+        FirstValueTestCase {
             description: "search ignores case but not token boundaries",
             sql: "SELECT SEARCH('blueberry GREEN', 'blue green', SEARCH_MODE => 'AND') AS v",
             expected_outcome: Ok("false"),

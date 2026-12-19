@@ -963,7 +963,7 @@ fn table_source(
     ))
 }
 
-/// `TABLE(f(...))` of a project table function, arguments of exactly the declared types.
+/// TABLE names a relation by literal or wraps a table function call.
 fn table_function_source(
     table: &Value,
     alias: Option<String>,
@@ -971,6 +971,22 @@ fn table_function_source(
 ) -> Result<(String, ScopeRelation), Refusal> {
     let construct = node_construct("table_function");
     let log = context.log;
+    if let Some(wrapper) = table.get("function").and_then(Value::as_object)
+        && wrapper
+            .get("name")
+            .and_then(Value::as_str)
+            .is_some_and(|n| n.eq_ignore_ascii_case(TABLE_WRAPPER))
+        && !context.schema.functions.contains_key(TABLE_WRAPPER)
+        && !context.options.overrides.contains_key(TABLE_WRAPPER)
+        && let Some(mut relation) =
+            super::super::support::tree::literal_identifier(list(wrapper, "args"))
+    {
+        require_understood(wrapper, &["name", "args"], &construct)?;
+        if let Some(name) = alias {
+            relation["alias"] = json!({"name": name, "quoted": true});
+        }
+        return table_source(&relation, context);
+    }
     let call = table_call(table)
         .ok_or_else(|| missing(construct.clone(), "TABLE() of other than a call".to_owned()))?;
     let name = call

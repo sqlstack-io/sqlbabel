@@ -107,8 +107,8 @@ pub const RULES: &[RuleSpec] = &[
     },
     RuleSpec {
         id: FROM_RELATION,
-        constructs: &["node:table", "fn:IDENTIFIER"],
-        conditions: "Bernoulli and row samples at 0 or 100 percent select no rows or all rows. The relation, including a single unquoted name in a literal IDENTIFIER call, is a CTE or has typed columns in the schema. A schema relation may be declared as TABLE, SCHEMA.TABLE or DATABASE.SCHEMA.TABLE, and a name reads the declared relation whose parts agree with the parts it writes, the longest agreement winning; it is written as the declared name. A name matching several declared relations equally, a qualified name a CTE of its declared name would capture, and two differently written names reading one declared relation are refused. A base table's VARIANT, OBJECT or ARRAY column the statement may read, by name, through a star other than COUNT(*)'s, a positional column, PIVOT, UNPIVOT or a NATURAL join, is guarded as PARSE_JSON's result is and relies on json_fidelity; a column it never reads is neither guarded nor relied on.",
+        constructs: &["node:table", "fn:IDENTIFIER", "fn:TABLE"],
+        conditions: "Bernoulli and row samples at 0 or 100 percent select no rows or all rows. The relation, including a single unquoted name in a literal IDENTIFIER or TABLE call, is a CTE or has typed columns in the schema. A schema relation may be declared as TABLE, SCHEMA.TABLE or DATABASE.SCHEMA.TABLE, and a name reads the declared relation whose parts agree with the parts it writes, the longest agreement winning; it is written as the declared name. A name matching several declared relations equally, a qualified name a CTE of its declared name would capture, and two differently written names reading one declared relation are refused. A base table's VARIANT, OBJECT or ARRAY column the statement may read, by name, through a star other than COUNT(*)'s, a positional column, PIVOT, UNPIVOT or a NATURAL join, is guarded as PARSE_JSON's result is and relies on json_fidelity; a column it never reads is neither guarded nor relied on.",
         failures: &[],
     },
     RuleSpec {
@@ -482,7 +482,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: crate::snowflake::conversion::constants::HIGHER_MOMENT,
         constructs: &["fn:SKEW", "fn:KURTOSIS"],
-        conditions: "Grouped sample skewness and excess kurtosis of whole NUMBER, FLOAT or numeric text. NULL below three or four non-NULL inputs respectively. Otherwise requires up to 1024 values within ±256, both values and mean in half units and nonzero variance. Bias multipliers round to twelve places and fixed-point sample variance to six. No DISTINCT or window.",
+        conditions: "Grouped sample skewness and excess kurtosis of whole NUMBER, FLOAT or numeric text. NULL below three or four non-NULL inputs respectively. Otherwise requires up to 1024 values within ±256, both values and mean in half units and nonzero variance. Bias multipliers round to twelve places and fixed-point sample variance to six. An unordered KURTOSIS partition without a frame accepts up to 1024 whole NUMBER values within ±32, truncating the mean to thousandths and requiring nonzero variance from four values onward. No DISTINCT.",
         failures: &[],
     },
     RuleSpec {
@@ -1313,7 +1313,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: LISTAGG_RULE,
         constructs: &["node:within_group", "fn:LISTAGG"],
-        conditions: "LISTAGG of VARCHAR WITHIN GROUP (ORDER BY ...), with a literal delimiter, NULL or none; NULL values are skipped and no non-NULL value gives the empty string; DISTINCT only ordered by the value itself; rows tied on every key holding different values raise, relying on listagg_order. Alone or OVER (PARTITION BY ...).",
+        conditions: "LISTAGG of VARCHAR or non-DISTINCT NUMBER WITHIN GROUP (ORDER BY ...), with a literal delimiter, NULL or none; NULL values are skipped and no non-NULL value gives the empty string; DISTINCT only ordered by the value itself; rows tied on every key holding different values raise, relying on listagg_order. Alone or OVER (PARTITION BY ...).",
         failures: &[],
     },
     RuleSpec {
@@ -1577,7 +1577,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: SUM_FLOAT,
         constructs: &["fn:SUM"],
-        conditions: "SUM of a FLOAT, also DISTINCT and over a window, relying on float_sum_order: for at most two values, whose one addition is commutative, three values with the same sum for all three first pairs, up to four multiples of 512 of magnitude at most 2^60, or where every value is a whole multiple of 1, 2^-16 or 2^-32 and their magnitudes sum to at most 2^52 units of it, so every order of addition is exact, or where one value's magnitude exceeds the others' so far that every partial sum of them added to it rounds back to it, the sum as a FLOAT with zero positive; NaN when any value is NaN, as recorded; NULL without values; otherwise it raises, since Snowflake was recorded adding in an order DuckDB does not share.",
+        conditions: "SUM of a FLOAT or text cast to FLOAT, also DISTINCT and over a window, relying on float_sum_order: for at most two values, whose one addition is commutative, three values with the same sum for all three first pairs, up to four multiples of 512 of magnitude at most 2^60, or where every value is a whole multiple of 1, 2^-16 or 2^-32 and their magnitudes sum to at most 2^52 units of it, so every order of addition is exact, or where one value's magnitude exceeds the others' so far that every partial sum of them added to it rounds back to it, the sum as a FLOAT with zero positive; NaN when any value is NaN, as recorded; NULL without values; otherwise it raises, since Snowflake was recorded adding in an order DuckDB does not share.",
         failures: &[],
     },
     RuleSpec {

@@ -9,11 +9,12 @@ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::snowflake::conversion::_helpers::expressions::casts::number_text;
 use crate::snowflake::conversion::_helpers::expressions::held::{builds_held, built, leaf};
 use crate::snowflake::conversion::_helpers::expressions::scalar::{
     convert_expression, convert_held,
 };
-use crate::snowflake::conversion::_helpers::expressions::strings::text_operand;
+use crate::snowflake::conversion::_helpers::expressions::strings::as_text;
 use crate::snowflake::conversion::_helpers::expressions::windows::{order_item, order_key};
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
 use crate::snowflake::conversion::_helpers::support::scope::{
@@ -146,7 +147,7 @@ pub(crate) fn unordered_array_agg_call(node: &Value) -> Option<&Payload> {
 }
 
 impl Ordered<'_> {
-    /// LISTAGG of VARCHAR with a literal delimiter: the empty string when no value is non-NULL.
+    /// LISTAGG with a literal delimiter: the empty string when no value is non-NULL.
     fn listagg(&self) -> Result<Emitted, Refusal> {
         let construct = function_construct("LISTAGG");
         let log = self.site.context.log;
@@ -161,13 +162,24 @@ impl Ordered<'_> {
             },
             _ => return Err(refuse("LISTAGG takes a value and a delimiter")),
         };
-        let value = text_operand(value, &construct, self.site)?;
+        let emitted = convert_expression(value, self.site)?;
+        let distinct = is_distinct(self.call);
+        let (value, by_value) = match emitted.data_type {
+            SnowflakeType::Number { .. } if !distinct => (
+                number_text(&emitted.sql, emitted.data_type, log)
+                    .map_err(|reason| refuse(&reason))?,
+                self.order_is_value(&emitted.sql)?,
+            ),
+            _ => {
+                let text = as_text(emitted, &construct, self.site)?;
+                let by_value = self.order_is_value(&text)?;
+                (text, by_value)
+            }
+        };
         let mut keys: Vec<String> = Vec::new();
         for item in self.order {
             keys.push(order_item(item, self.site)?);
         }
-        let distinct = is_distinct(self.call);
-        let by_value = self.order_is_value(&value)?;
         if distinct && !by_value {
             return Err(refuse("LISTAGG DISTINCT ordered by anything but its value"));
         }

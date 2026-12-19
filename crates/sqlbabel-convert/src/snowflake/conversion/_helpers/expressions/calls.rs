@@ -31,7 +31,7 @@ use crate::snowflake::conversion::_helpers::expressions::arrays::array_function;
 use crate::snowflake::conversion::_helpers::expressions::atoms::lateral_sequence;
 use crate::snowflake::conversion::_helpers::expressions::casts::zoned_text;
 use crate::snowflake::conversion::_helpers::expressions::casts::{
-    to_boolean_call, to_double_call, to_number_call, to_varchar_call,
+    cast_to, to_boolean_call, to_double_call, to_number_call, to_varchar_call,
 };
 use crate::snowflake::conversion::_helpers::expressions::conditionals::{
     decode, div0, null_if_zero, nvl2, zero_if_null,
@@ -859,10 +859,24 @@ impl AggregateCall<'_> {
         let log = self.site.context.log;
         let refuse = |reason: String| outside_conditions(node_construct("sum"), reason);
         let argument = self.argument("sum")?;
-        if argument.data_type == SnowflakeType::Float {
+        if matches!(
+            argument.data_type,
+            SnowflakeType::Float | SnowflakeType::Varchar
+        ) {
             let _float = log.rule(SUM_FLOAT);
+            let value = if argument.data_type == SnowflakeType::Varchar {
+                cast_to(
+                    &argument,
+                    "FLOAT",
+                    false,
+                    (self.site.context, &node_construct("sum")),
+                )
+                .map_err(refuse)?
+            } else {
+                argument.sql
+            };
             return Ok(Emitted::new(
-                self.float_aggregate(&argument.sql, "SUM")?,
+                self.float_aggregate(&value, "SUM")?,
                 SnowflakeType::Float,
             ));
         }
