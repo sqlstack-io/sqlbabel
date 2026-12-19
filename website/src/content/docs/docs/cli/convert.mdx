@@ -195,6 +195,16 @@ refresh. A Parquet `INFER_SCHEMA` template uses the file columns. For a manual p
 include its matching `ADD PARTITION` immediately after the declaration and bind only that
 partition's files. The view assigns its partition value to every row.
 
+## Running internal stage scripts
+
+For an internal stage, include `CREATE STAGE` and all the transfers in one script. You don't
+need `--bind`. SQLBabel can copy pairs of integers through a single uncompressed CSV file
+at `@inbox/rows`, copy the file to another stage, load the pairs or remove the file.
+
+Run the entire conversion in a fresh file-backed DuckDB database and stop on the first error.
+The files persist in the database after you disconnect. For example, `@inbox` uses the table
+`_sqlbabel.stage_inbox`. The script doesn't read or change files in Snowflake.
+
 ## Binding SQLite parameters
 
 With `--dialect sqlite`, a parameter marker (`?`, `?N`, `:name`, `@name` or `$name`) converts only

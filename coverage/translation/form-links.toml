@@ -1076,3 +1076,82 @@ reason = "The removed variable is no longer defined. Only the cited fixture esta
 forms = ["sf.functions.get-path.colon.syntax"]
 constructs = ["spelling:quoted_string"]
 reason = "The cited rejected colon call uses the documented quoted path. Only this explicit rejection checks the spelling."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-file-format.rename-to"]
+constructs = ["node:alter_object"]
+reason = "Compare the old and new names and the format options. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-file-format.set"]
+constructs = ["node:alter_object"]
+reason = "Check that a pipe replaces the default CSV delimiter. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.rename-to"]
+constructs = ["node:alter_object"]
+reason = "Read both stage names before and after the rename. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-stage.set"]
+constructs = ["node:alter_object"]
+reason = "Read the updated stage comment. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-file-format.create-file-format"]
+constructs = ["node:create_object"]
+reason = "Read the created file format and its default delimiter. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-file-format.create-or-alter-file"]
+constructs = ["node:create_object"]
+reason = "Check the newly defined JSON format. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-stage.create-or-alter-stage"]
+constructs = ["node:create_object"]
+reason = "Check the creation comment on an internal stage. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams"]
+constructs = ["node:create_object"]
+reason = "Read the kind and name of an internal stage. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-file-format"]
+constructs = ["node:drop_object"]
+reason = "Check that the named format disappears. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-stage"]
+constructs = ["node:drop_object"]
+reason = "Check that the named stage disappears. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.copy-files.from"]
+constructs = ["node:copy"]
+reason = "Check that both rows arrive at the second internal stage. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.copy-into-location"]
+constructs = ["node:copy"]
+reason = "Read the signed integer pairs from the newly written CSV file. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.copy-into-table.internalstage-externalstage-externallocation"]
+constructs = ["node:copy"]
+reason = "Check that a direct CSV load restores both original integer pairs. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.copy-into-table.select-from-internalstage-externalstage"]
+constructs = ["node:copy"]
+reason = "Check that the projection exchanges the two columns during loading. Only the cited script establishes this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.remove"]
+constructs = ["node:stage_command"]
+reason = "Check that the staged pairs disappear after removal. Only the cited script establishes this effect."
+
+[[no_form]]
+constructs = ["node:copy", "node:drop_object", "node:stage_command", "node:stage_reference"]
+reason = "A stage reference or command alone does not identify the affected object, direction of copying or resulting rows."
