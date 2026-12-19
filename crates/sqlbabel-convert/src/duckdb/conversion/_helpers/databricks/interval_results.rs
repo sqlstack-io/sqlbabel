@@ -7,6 +7,7 @@ use sqlbabel_policy::policy::constants::INTERVAL_RESULT;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::column;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
+use crate::duckdb::conversion::_helpers::databricks::interval_fields::fields;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::temporal::interval_span;
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
@@ -159,6 +160,17 @@ fn parenthesized(payload: &Value, input: &DatabricksInput) -> Option<String> {
 }
 
 pub(super) fn interval_result(
+    node: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    match ansi_result(node, input, log) {
+        Ok(Some(value)) => Ok(Some(value)),
+        other => fields(node, input, log).map_or(other, |value| Ok(Some(value))),
+    }
+}
+
+fn ansi_result(
     node: &Value,
     input: &DatabricksInput,
     log: &ProvenanceLog,

@@ -113,6 +113,36 @@ fn given_direct_results_when_projected_then_require_the_named_opt_in() {
             expected_divergences: &["clock_precision"],
         },
         ReliedTestCase {
+            description: "a mixed interval keeps all three fields",
+            query: "SELECT INTERVAL '1 month -30 days 01:00:00' AS span",
+            expected_sql: "ARRAY(1L, -30L, 3600000000L)",
+            expected_divergences: &["interval_fields"],
+        },
+        ReliedTestCase {
+            description: "elapsed hours never carry into the calendar field",
+            query: "WITH t AS (SELECT '22 hours'::INTERVAL AS a, '-2 hours'::INTERVAL AS b) SELECT a - b AS r FROM t",
+            expected_sql: "`a`[2] - `b`[2]",
+            expected_divergences: &["interval_fields"],
+        },
+        ReliedTestCase {
+            description: "twenty-four hours stay in the clock field",
+            query: "WITH t AS (SELECT 24 AS x) SELECT to_hours(x) AS r FROM t",
+            expected_sql: "ARRAY(0L, 0L, `x` * 3600000000L)",
+            expected_divergences: &["interval_fields"],
+        },
+        ReliedTestCase {
+            description: "age borrows days from the earlier month",
+            query: "WITH t AS (SELECT TIMESTAMP '2024-02-29' AS a, TIMESTAMP '2024-03-01' AS b) SELECT age(a,b) AS r FROM t",
+            expected_sql: "DAY(LAST_DAY(LEAST(`a`, `b`)))",
+            expected_divergences: &["interval_fields"],
+        },
+        ReliedTestCase {
+            description: "full unsigned digest uses decimal digits in little-endian byte order",
+            query: "WITH t AS (SELECT 'abc' AS x) SELECT md5_number(x) AS r FROM t",
+            expected_sql: "AGGREGATE(REVERSE(REGEXP_EXTRACT_ALL(MD5(`x`)",
+            expected_divergences: &["digest_digits"],
+        },
+        ReliedTestCase {
             description: "sub-day subtraction keeps the signed microsecond remainder",
             query: "WITH t AS (SELECT '-0.000001 seconds'::INTERVAL AS a, '3 hours'::INTERVAL AS b) SELECT a - b AS r FROM t",
             expected_sql: "MAKE_DT_INTERVAL(0, 0, 0, CAST(`a`[2] - `b`[2] AS DECIMAL(11,0)) / 1000000)",

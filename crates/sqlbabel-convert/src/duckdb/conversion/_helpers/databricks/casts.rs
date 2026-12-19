@@ -3,7 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_policy::policy::constants::SIGNED_INTEGER_RESULT;
+use sqlbabel_policy::policy::constants::{DIGEST_DIGITS, SIGNED_INTEGER_RESULT};
 
 use crate::duckdb::conversion::_helpers::databricks::clock_precision::{reading, time_sort_key};
 use crate::duckdb::conversion::_helpers::databricks::collections::list_set;
@@ -159,27 +159,10 @@ pub(super) fn signed_result(
                 DuckdbType::Unsigned { bits: 64 },
             ))
         }
-        ("md5_number_upper" | "md5_number_lower", [arg]) if arg.get("column").is_some() => {
-            let (key, ty) = column(&arg["column"], &input.columns)?;
-            if ty != DuckdbType::Varchar {
-                return Ok(None);
-            }
-            let _rule = log.rule(TEXT_RULE);
-            let start = if matches!(op.as_str(), "md5_number_upper") {
-                1
-            } else {
-                17
-            };
-            let bytes =
-                format!("REGEXP_EXTRACT_ALL(SUBSTRING(MD5(`{key}`), {start}, 16), '..', 0)");
-            log.divergence(SIGNED_INTEGER_RESULT, &format!("fn:{op}"));
-            return Ok(Some((
-                format!("CAST(CONV(ARRAY_JOIN(REVERSE({bytes}), ''), 16, 10) AS DECIMAL(38,0))"),
-                DuckdbType::Decimal {
-                    precision: 38,
-                    scale: 0,
-                },
-            )));
+        ("md5_number" | "md5_number_upper" | "md5_number_lower", [arg])
+            if arg.get("column").is_some() =>
+        {
+            return digest_result(&op, arg, input, log);
         }
         ("cardinality" | "map_extract_value", _) => map_projection(node, input, log)?,
         ("variant_array_length", _) => variant_projection(node, input, log)?,
@@ -533,4 +516,50 @@ fn converted(name: &str, values: &[String], target: DuckdbType, spelling: &str) 
         _ => return None,
     };
     valid.then(|| format!("CAST(`{name}` AS {spelling})"))
+}
+
+/// Fold little-endian bytes into two decimal limbs to avoid DECIMAL(39).
+fn digest_digits(key: &str) -> String {
+    let base = 10_i128.pow(30);
+    let next = "(acc.lo * 256 + CAST(CONV(octet, 16, 10) AS INT))";
+    format!(
+        "AGGREGATE(REVERSE(REGEXP_EXTRACT_ALL(MD5(`{key}`), '..', 0)), \
+                 NAMED_STRUCT('hi', 0L, 'lo', CAST(0 AS DECIMAL(30,0))), \
+                 (acc, octet) -> NAMED_STRUCT('hi', acc.hi * 256L + ({next} DIV {base}), \
+                 'lo', CAST({next} % {base} AS DECIMAL(30,0))), \
+                 acc -> IF(acc.hi = 0, CAST(acc.lo AS STRING), \
+                 CONCAT(CAST(acc.hi AS STRING), LPAD(CAST(acc.lo AS STRING), 30, '0'))))"
+    )
+}
+
+fn digest_result(
+    op: &str,
+    arg: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let (key, ty) = column(&arg["column"], &input.columns)?;
+    let full = matches!(op, "md5_number");
+    if ty != DuckdbType::Varchar && !(full && ty == DuckdbType::Blob) {
+        return Ok(None);
+    }
+    let _rule = log.rule(TEXT_RULE);
+    if full {
+        log.divergence(DIGEST_DIGITS, "fn:md5_number");
+        return Ok(Some((digest_digits(&key), DuckdbType::Varchar)));
+    }
+    let start = if matches!(op, "md5_number_upper") {
+        1
+    } else {
+        17
+    };
+    let bytes = format!("REGEXP_EXTRACT_ALL(SUBSTRING(MD5(`{key}`), {start}, 16), '..', 0)");
+    log.divergence(SIGNED_INTEGER_RESULT, &format!("fn:{op}"));
+    Ok(Some((
+        format!("CAST(CONV(ARRAY_JOIN(REVERSE({bytes}), ''), 16, 10) AS DECIMAL(38,0))"),
+        DuckdbType::Decimal {
+            precision: 38,
+            scale: 0,
+        },
+    )))
 }

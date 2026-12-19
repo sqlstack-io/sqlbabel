@@ -9,6 +9,12 @@ pub const SIGNED_INTEGER_RESULT: &str = "signed_integer_result";
 /// A direct DuckDB interval represented by one ANSI interval family.
 pub const INTERVAL_RESULT: &str = "interval_result";
 
+/// Independent calendar and clock fields of a direct interval result.
+pub const INTERVAL_FIELDS: &str = "interval_fields";
+
+/// The full unsigned digest as decimal text.
+pub const DIGEST_DIGITS: &str = "digest_digits";
+
 /// Seconds and milliseconds returned in a microsecond timestamp.
 pub const CLOCK_PRECISION: &str = "clock_precision";
 

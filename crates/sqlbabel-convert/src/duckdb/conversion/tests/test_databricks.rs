@@ -1161,9 +1161,9 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks cast from Decimal",
         },
         RefuseTestCase {
-            description: "a whole day of elapsed hours would change the calendar field",
-            query: "WITH t AS (SELECT '22 hours'::INTERVAL AS a, '-2 hours'::INTERVAL AS b) SELECT a - b AS r FROM t",
-            expected_reason: "no exact Databricks arithmetic",
+            description: "a projected interval array cannot determine the ordering",
+            query: "WITH t AS (SELECT '22 hours'::INTERVAL AS a, '-2 hours'::INTERVAL AS b) SELECT a - b AS r FROM t ORDER BY r",
+            expected_reason: "order by input columns",
         },
         RefuseTestCase {
             description: "subtracting a day from year one loses the era in the result transport",
@@ -1636,9 +1636,9 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "cannot represent an infinite date",
         },
         RefuseTestCase {
-            description: "twenty-four clock hours must not normalize to a calendar day",
-            query: "WITH t AS (SELECT 24 AS x) SELECT to_hours(x) AS r FROM t",
-            expected_reason: "without carrying hours into days",
+            description: "digest digits do not have numeric ordering",
+            query: "WITH t AS (SELECT 'abc' AS x) SELECT md5_number(x) AS r FROM t ORDER BY r",
+            expected_reason: "order by input columns",
         },
         RefuseTestCase {
             description: "a valid DuckDB day count may overflow the target microsecond field",
@@ -1676,9 +1676,9 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no exact Databricks arithmetic for TimestampTz and TimestampTz",
         },
         RefuseTestCase {
-            description: "a mixed interval cannot collapse a calendar month into thirty days",
-            query: "SELECT INTERVAL '1 month -30 days 01:00:00' AS span",
-            expected_reason: "no native Databricks result",
+            description: "distinct intervals cannot compare the three fields independently",
+            query: "SELECT DISTINCT INTERVAL '1 month -30 days 01:00:00' AS span",
+            expected_reason: "expected exact scalar keys",
         },
         RefuseTestCase {
             description: "a star must not expose an internal interval array",

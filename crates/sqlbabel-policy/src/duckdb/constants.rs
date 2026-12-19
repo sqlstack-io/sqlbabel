@@ -2,8 +2,8 @@
 
 use crate::known_differences::models::KnownDifference;
 use crate::policy::constants::{
-    APPROXIMATE_RESULT, CLOCK_PRECISION, INTERVAL_RESULT, NANOSECOND_TRUNCATION,
-    OPTIMIZER_STATISTICS, SIGNED_INTEGER_RESULT, UNORDERED_PICK,
+    APPROXIMATE_RESULT, CLOCK_PRECISION, DIGEST_DIGITS, INTERVAL_FIELDS, INTERVAL_RESULT,
+    NANOSECOND_TRUNCATION, OPTIMIZER_STATISTICS, SIGNED_INTEGER_RESULT, UNORDERED_PICK,
 };
 use crate::policy::models::DivergenceFailure;
 
@@ -81,10 +81,30 @@ pub const DATABRICKS_DIFFERENCES: &[KnownDifference] = &[
         title: "Intervals return in a narrower type",
         differs: "Databricks returns a year-month or day-time interval instead of DuckDB's combined INTERVAL.",
         details: Some(
-            "Literals require one integer and unit. Conversion refuses mixed fields and any carry from hours into days. Constructors can still raise on overflow.",
+            "This representation requires a single interval family without carrying hours into days. Constructors can still raise on overflow.",
         ),
         fine_when: "You read the interval fields without relying on the column type.",
         wrong_when: "You need one column that can hold both months and days.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: INTERVAL_FIELDS,
+        title: "Intervals return as three integers",
+        differs: "Databricks returns an array of months, days and microseconds, in that order.",
+        details: Some(
+            "The fields stay separate. For example, 25 hours stays 90000000000 microseconds without adding a day.",
+        ),
+        fine_when: "You can read the three fields separately.",
+        wrong_when: "You need a native interval column.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: DIGEST_DIGITS,
+        title: "MD5_NUMBER returns decimal text",
+        differs: "Databricks returns the unsigned integer's exact decimal digits as a string.",
+        details: Some("The full number can need 39 digits. Databricks DECIMAL holds at most 38."),
+        fine_when: "You use the digits as an identifier.",
+        wrong_when: "You need numeric ordering or arithmetic.",
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
