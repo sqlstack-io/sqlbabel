@@ -2,15 +2,17 @@
 
 use crate::analysis::constants::{
     ARGUMENT_SEPARATOR, MAX_SCRIPT_COMMENT, MAX_SCRIPT_DIGITS, MAX_STAGE_PARTS, NUMBER_SIGNATURE,
-    SQL_NULL, TEXT_SIGNATURE,
+    SNOWFLAKE_FUNCTIONS, SQL_NULL, TEXT_SIGNATURE,
 };
 use crate::analysis::types::{MetricTable, MetricTables};
 use sqlbabel_convert::snowflake::analysis::models::Analysis;
+use sqlbabel_convert::snowflake::catalogue::constants::RULES;
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
 use sqlbabel_evidence::constants::NO_EFFECT_RULE;
 use sqlbabel_evidence::dialects::types::EvidenceProfile;
 use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
 use sqlbabel_evidence::verify::models::EffectConversion;
+use sqlbabel_semantics::duckdb::profile::main::duckdb_builtin_function::duckdb_builtin_function;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_syntax::tokens::models::TokenType;
 use sqlbabel_syntax::{Dialect, Expression};
@@ -929,6 +931,23 @@ pub(crate) fn script_comment(text: &str) -> bool {
 pub(crate) fn script_identifier(text: &str) -> Option<&str> {
     namespace_name(text)?;
     Some(text)
+}
+
+/// Quoting does not prevent DuckDB from treating a call like TRY(x) as a special form.
+pub(crate) fn routine_name<'a>(text: &'a str, signature: &str) -> Option<&'a str> {
+    let name = script_identifier(text)?;
+    if !signature.is_empty() {
+        let function = format!("fn:{name}");
+        if duckdb_builtin_function(name)
+            || SNOWFLAKE_FUNCTIONS.lines().any(|builtin| builtin == name)
+            || RULES
+                .iter()
+                .any(|rule| rule.constructs.contains(&function.as_str()))
+        {
+            return None;
+        }
+    }
+    Some(name)
 }
 
 pub(crate) fn script_integer(text: &str) -> Option<&str> {

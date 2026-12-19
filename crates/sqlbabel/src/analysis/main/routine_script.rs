@@ -2,7 +2,7 @@
 
 use crate::analysis::_helpers::snowflake_conversion::{
     custom_metric, metric_projection, metric_table, routine_calls, routine_definition,
-    script_comment, script_identifier, script_integer, script_words,
+    routine_name, script_comment, script_identifier, script_integer, script_words,
 };
 use crate::analysis::constants::{MACRO_KIND, TERMINATOR, TEXT_SIGNATURE, TYPE_KIND};
 use crate::analysis::types::MetricTables;
@@ -24,8 +24,8 @@ fn single_definition(words: &[&str], count: usize) -> Option<Vec<String>> {
         .unwrap_or(words)
         .split(|word| *word == TERMINATOR);
     let first = statements.next()?;
-    let mut name = script_identifier(first.get(2)?)?;
     let (signature, definition, column) = routine_definition(first)?;
+    let mut name = routine_name(first.get(2)?, signature)?;
     let kind = match (signature, column) {
         ("", _) => TYPE_KIND,
         (_, Some(_)) => "MACRO TABLE",
@@ -76,7 +76,7 @@ fn single_definition(words: &[&str], count: usize) -> Option<Vec<String>> {
                 if *id == name && *ty == signature && *new != name =>
             {
                 let old = name;
-                name = script_identifier(new)?;
+                name = routine_name(new, signature)?;
                 let mut rename = create(name);
                 if let Some(text) = comment {
                     rename.push_str(&format!("; COMMENT ON {kind} \"{name}\" IS {text}"));
