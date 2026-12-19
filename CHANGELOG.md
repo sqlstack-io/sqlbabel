@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.114.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.113.0...v0.114.0) (2026-12-19)
+
+
+### Features
+
+* **snowflake:** convert closed SELECT flows through typed common tables ([#855](https://github.com/sqlstack-io/sqlbabel/issues/855)) ([b27ccf7](https://github.com/sqlstack-io/sqlbabel/commit/b27ccf7f464356f74a268b81dd0a9475fc5df6c6))
+
 ## [0.113.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.112.0...v0.113.0) (2026-12-19)
 
 
