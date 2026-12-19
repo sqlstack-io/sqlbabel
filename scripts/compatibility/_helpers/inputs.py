@@ -35,6 +35,7 @@ from scripts.compatibility.constants import (
     SESSION_RECEIPT,
     SESSION_REFUSALS,
     STAGE_DIGEST,
+    STAGE_OBSERVATIONS,
     STAGE_RECEIPT,
     STAGE_REFUSALS,
     UNMEASURED,
@@ -203,6 +204,13 @@ def standalone_refusals(*, snapshot: Path, forms: dict[str, str]) -> dict[str, R
                 "sql": packet["steps"][first - 1]["sql"],
                 "reason": reasons[first],
             }
+    for receipt, expected in STAGE_OBSERVATIONS.items():
+        path = snapshot / receipt
+        if digest(path) != expected:
+            raise InputMismatch(f"stage observations differ from the reviewed receipt: {receipt}")
+        packet = json.loads(path.read_text())
+        for form, steps in packet["forms"].items():
+            assessments[form]["source_observation"] = {"receipt": receipt, "steps": steps}
     if digest(snapshot / DRIVER_RECEIPT) != DRIVER_DIGEST:
         raise InputMismatch("driver bindings differ from the reviewed receipt")
     driver: Row = json.loads((snapshot / DRIVER_RECEIPT).read_text())

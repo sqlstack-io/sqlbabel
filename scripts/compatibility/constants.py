@@ -123,6 +123,14 @@ RELATION_REFUSALS: dict[int, str] = {
 }
 STAGE_RECEIPT: str = "convert/snowflake/stages/receipts/observations.json"
 STAGE_DIGEST: str = "cce1c8680745a29d1493e3fd13bac81c38ef3df937bc057a005cda88fb633fdb"
+STAGE_OBSERVATIONS: dict[str, str] = {
+    "convert/snowflake/stages/receipts/projections.json": (
+        "1c5a9aa01281dd790203ac6ae3048e7a95b55400a528bc2e3d068c1bf66f31aa"
+    ),
+    "convert/snowflake/stages/receipts/transfer.json": (
+        "b456536899cdea334ef00633cde80d13f1029a37afd53c0897ef96c1c8940709"
+    ),
+}
 STAGE_REFUSALS: dict[int, str] = {
     2: "DESCRIBE returns the properties of a named file format.",
     3: "SHOW FILE FORMATS enumerates formats in the source schema.",
