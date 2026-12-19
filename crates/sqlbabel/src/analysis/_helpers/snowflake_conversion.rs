@@ -11,7 +11,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
 use crate::analysis::main::local_script::local_script;
 use crate::analysis::models::{LocalRelation, LocalSequence};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// Resolve a local CREATE, refusing LIKE and CLONE when CTAS would lose a NOT NULL constraint.
 pub(crate) fn local_relation<'a>(
@@ -22,11 +22,14 @@ pub(crate) fn local_relation<'a>(
     match words {
         ["CREATE", "TABLE", _, "CLONE", source] => {
             let from = objects.get(source)?;
-            (from.view_source.is_none() && !from.not_null).then(|| LocalRelation {
-                columns: from.columns.clone(),
-                view_source: None,
-                not_null: false,
-            })
+            (from.view_source.is_none() && !from.not_null && from.default_column.is_none()).then(
+                || LocalRelation {
+                    columns: from.columns.clone(),
+                    view_source: None,
+                    not_null: false,
+                    default_column: None,
+                },
+            )
         }
         [
             "CREATE",
@@ -40,27 +43,37 @@ pub(crate) fn local_relation<'a>(
             limit @ ..,
         ] => {
             let from = objects.get(source)?;
-            if !limit.is_empty() && (from.not_null || from.view_source.is_some()) {
+            if !limit.is_empty()
+                && (from.not_null || from.view_source.is_some() || from.default_column.is_some())
+            {
                 return None;
             }
             Some(LocalRelation {
                 columns: from.columns.clone(),
                 view_source: (*kind == VIEW).then_some(*source),
                 not_null: false,
+                default_column: None,
             })
         }
-        ["CREATE", "TABLE", _, ..] => {
+        ["CREATE", "TABLE", _, ..] | ["CREATE", "OR", "ALTER", "TABLE", _, ..] => {
             let (_, definitions) = sql.split_once(" (")?;
-            let mut columns: BTreeSet<&str> = BTreeSet::new();
+            let mut columns = Vec::new();
+            let mut default_column = None;
             for definition in definitions.split(", ") {
-                if !columns.insert(definition.split_once(' ')?.0) {
+                let (column, details) = definition.split_once(' ')?;
+                if columns.contains(&column) {
                     return None;
                 }
+                if details.contains(" DEFAULT ") {
+                    default_column = Some(column);
+                }
+                columns.push(column);
             }
             Some(LocalRelation {
                 columns,
                 view_source: None,
                 not_null: definitions.contains(" NOT NULL"),
+                default_column,
             })
         }
         _ => None,
@@ -153,10 +166,15 @@ pub(crate) fn local_write(
     match words {
         ["COMMENT", "ON", "COLUMN", target, "IS", ..] => {
             let (name, column) = target.split_once('.')?;
-            table(name)?.columns.contains(column).then_some(())
+            table(name)?.columns.contains(&column).then_some(())
         }
         ["COMMENT", "ON", kind, name, "IS", ..] => {
             ((*kind == VIEW) == objects.get(name)?.view_source.is_some()).then_some(())
+        }
+        ["INSERT", "INTO", name, column, "VALUES", _] => {
+            let column = column.strip_prefix('(')?.strip_suffix(')')?;
+            let target = table(name)?;
+            (!target.not_null && target.columns.contains(&column)).then_some(())
         }
         ["INSERT", "INTO", name, ..] if sql.split(',').count() == table(name)?.columns.len() => {
             Some(())
@@ -223,6 +241,36 @@ pub(crate) fn local_statements(sql: &str, count: usize) -> Option<Vec<String>> {
                     });
                 let head = head.to_ascii_uppercase();
                 match head.split_ascii_whitespace().collect::<Vec<_>>().as_slice() {
+                    ["INSERT", "ALL" | "FIRST", ..] => head,
+                    ["CREATE", "OR", "ALTER", "VIEW", ..] => {
+                        local_sql(&head.replacen("CREATE OR ALTER", "CREATE", 1))?
+                    }
+                    ["CREATE", "OR", "ALTER", "TABLE", ..] => local_sql(&head.replacen(
+                        "CREATE OR ALTER",
+                        "CREATE",
+                        1,
+                    ))?
+                    .replacen("CREATE TABLE", "CREATE OR ALTER TABLE", 1),
+                    ["CREATE", "TABLE", _, ..] if head.contains(" DEFAULT ") => {
+                        let (prefix, value) = head.split_once(" DEFAULT ")?;
+                        let value = value.strip_suffix(')')?.parse::<i64>().ok()?;
+                        let plain = local_sql(&format!("{prefix})"))?;
+                        format!("{} DEFAULT {value})", plain.strip_suffix(')')?)
+                    }
+                    ["INSERT", "INTO", name, column, "VALUES", literal] => {
+                        let column = column.strip_prefix('(')?.strip_suffix(')')?;
+                        format!("INSERT INTO \"{name}\" (\"{column}\") VALUES {literal}")
+                    }
+                    [
+                        "ALTER",
+                        "TABLE",
+                        name,
+                        "ALTER",
+                        "COLUMN",
+                        column,
+                        "DROP",
+                        "DEFAULT",
+                    ] => format!("ALTER TABLE \"{name}\" ALTER COLUMN \"{column}\" DROP DEFAULT"),
                     ["CREATE" | "ALTER" | "DROP", "SEQUENCE", ..]
                     | ["CREATE", "OR", "ALTER", "SEQUENCE", ..] => {
                         if value == "NULL" {

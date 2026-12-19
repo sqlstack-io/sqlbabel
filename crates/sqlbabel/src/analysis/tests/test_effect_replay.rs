@@ -13,6 +13,26 @@ use crate::analysis::tests::test_types::{
 fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_writable() {
     let test_cases = [
         LocalScriptTestCase {
+            description: "appending a column cannot change the existing order",
+            steps: "CREATE TABLE u (z INT, a INT); CREATE OR ALTER TABLE u (a INT, z INT, x INT)",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a table copy would lose the default",
+            steps: "CREATE TABLE u (id INT, x INT DEFAULT 7); CREATE TABLE v LIKE u",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a populated destination would inflate the affected row total",
+            steps: "CREATE TABLE s (a INT, b INT); CREATE TABLE u (a INT, b INT); INSERT INTO u VALUES (7, 3); CREATE TABLE v (a INT, b INT); INSERT ALL INTO u VALUES (a, b) INTO v VALUES (b, a) SELECT a, b FROM s",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a repeated destination must not be counted twice",
+            steps: "CREATE TABLE s (a INT, b INT); CREATE TABLE u (a INT, b INT); CREATE TABLE v (a INT, b INT); INSERT ALL INTO u VALUES (a, b) INTO u VALUES (b, a) SELECT a, b FROM s",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
             description: "changing an external sequence could reset its next value",
             steps: "CREATE OR ALTER SEQUENCE items INCREMENT = 4",
             expected_converted: false,
