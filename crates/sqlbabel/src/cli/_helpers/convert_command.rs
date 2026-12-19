@@ -41,6 +41,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::analysis::main::check_dialect_source::check_dialect_source;
 use crate::analysis::main::check_source::check_source;
 use crate::analysis::main::dialect_rejections::dialect_rejections;
+use crate::analysis::main::external_view::external_view;
 use crate::analysis::main::local_script::local_script;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::python_functions::python_functions;
@@ -51,6 +52,7 @@ use crate::analysis::models::RuleDialect;
 use crate::cli::_helpers::project::{
     dialect_choices, every_policy, project_choices, refused_uses, unconfirmed_assumptions,
 };
+use crate::cli::constants::BIND_DIALECT_ERROR;
 use crate::cli::models::{
     CheckArguments, CheckDialect, CheckReport, ColorArguments, ConvertArguments, ConvertRefusal,
     ConvertReport, DialectChoices, DialectReporting, ExplainArguments, KnownDifferenceUse,
@@ -1454,4 +1456,27 @@ fn override_listings(options: &ConversionOptions) -> Vec<OverrideListing> {
             sha256: replacement.sha256.clone(),
         })
         .collect()
+}
+
+/// Interpret only a single explicit stage mapping, never a parameter substitution.
+pub(crate) fn bound_view(
+    sql: &str,
+    bindings: &[String],
+    (profile, warnings): (&str, &[String]),
+) -> Result<Option<ConvertReport>, String> {
+    let binding = match bindings {
+        [] => return Ok(None),
+        [binding] => binding,
+        _ => return Err(BIND_DIALECT_ERROR.to_owned()),
+    };
+    let view = external_view(sql, binding).ok_or_else(|| BIND_DIALECT_ERROR.to_owned())?;
+    let mut warnings = warnings.to_vec();
+    warnings.push("This view reads only the supplied Parquet snapshot. It does not track Snowflake registration, partitions or refresh.".into());
+    Ok(Some(ConvertReport {
+        converted: true,
+        profile: profile.to_owned(),
+        sql: view,
+        warnings,
+        ..empty_report()
+    }))
 }

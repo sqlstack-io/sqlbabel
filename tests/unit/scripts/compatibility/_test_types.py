@@ -30,7 +30,7 @@ class ReviewTestCase:
 class ReadTestCase:
     description: str
     expected_step: int
-    query: str
+    create_step: int
 
 
 @dataclass(frozen=True)

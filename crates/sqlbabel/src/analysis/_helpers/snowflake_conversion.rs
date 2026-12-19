@@ -723,3 +723,59 @@ pub(crate) fn alter_relation<'a>(
     }
     Some((objects, sql.to_owned()))
 }
+pub(crate) fn external_identifier(word: &str) -> bool {
+    word.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && word.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+pub(crate) fn external_name(words: &[&str]) -> Option<String> {
+    let names = match words {
+        [name] => vec![name],
+        [schema, ".", name] => vec![schema, name],
+        [database, ".", schema, ".", name] => vec![database, schema, name],
+        _ => return None,
+    };
+    names
+        .iter()
+        .all(|name| external_identifier(name))
+        .then(|| format!("\"{}\"", words.concat().replace('.', "\".\"")))
+}
+
+pub(crate) fn external_columns(words: &[&str], mut partition: Option<&str>) -> Option<String> {
+    let fields = words.strip_prefix(&["("])?.strip_suffix(&[")"])?;
+    let mut projections: Vec<String> = Vec::new();
+    let mut names: BTreeSet<&str> = BTreeSet::new();
+    for field in fields.split(|w| matches!(*w, ",")) {
+        let name = *field.first()?;
+        if !external_identifier(name) || !names.insert(name) {
+            return None;
+        }
+        projections.push(match field {
+            [_, "INT", "AS", "(", "VALUE", ":", key, "::", "INT", ")"]
+                if external_identifier(key) =>
+            {
+                format!("\"{key}\"::DECIMAL(38,0) AS \"{name}\"")
+            }
+            [
+                _,
+                "VARCHAR",
+                "AS",
+                "(",
+                "PARSE_JSON",
+                "(",
+                "METADATA$EXTERNAL_TABLE_PARTITION",
+                ")",
+                ":",
+                key,
+                "::",
+                "VARCHAR",
+                ")",
+            ] if partition == Some(name) && *key == name => {
+                partition = None;
+                format!("\"{name}\"::VARCHAR AS \"{name}\"")
+            }
+            _ => return None,
+        });
+    }
+    partition.is_none().then(|| projections.join(", "))
+}

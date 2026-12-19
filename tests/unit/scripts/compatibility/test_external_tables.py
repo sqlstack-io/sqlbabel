@@ -24,10 +24,10 @@ from tests.unit.scripts.compatibility._test_types import (
 @pytest.mark.parametrize(
     "test_case",
     (
-        ReadTestCase("add files", 16, "SELECT ID, UNITS FROM orders ORDER BY ID"),
-        ReadTestCase("refresh", 20, "SELECT ID, UNITS FROM orders ORDER BY ID"),
-        ReadTestCase("manual partition", 31, "SELECT region, ID FROM parts ORDER BY ID"),
-        ReadTestCase("inferred schema", 36, "SELECT ID, UNITS FROM inferred ORDER BY ID"),
+        ReadTestCase("add files", 16, 12),
+        ReadTestCase("refresh", 20, 12),
+        ReadTestCase("manual partition", 31, 27),
+        ReadTestCase("inferred schema", 36, 35),
     ),
     ids=lambda case: case.description,
 )
@@ -36,20 +36,26 @@ def test_given_external_tables_when_reading_parquet_then_registered_rows_match(
 ) -> None:
     root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
     external_receipt: Row = json.loads((root / EXTERNAL_RECEIPT).read_text())
-    path: Path = tmp_path / "orders.parquet"
+    path: Path = tmp_path / "REGION=west" / "customer's orders.parquet"
+    path.parent.mkdir()
     pq.write_table(pa.table(external_receipt["fixture"]["columns"]), path)
     observations: dict[int, list[list[str | None]]] = {
         s["step"]: s.get("observation", []) for s in external_receipt["steps"]
     }
+    statements: dict[int, str] = {s["step"]: s["sql"] for s in external_receipt["steps"]}
+    conversion: sqlbabel.Conversion = sqlbabel.convert(
+        sql=statements[test_case.create_step],
+        options=sqlbabel.ConvertOptions(
+            no_config=True, bindings={"@TEST_DATA.PUBLIC.LAKE": str(path)}
+        ),
+    )
+    assert conversion.converted and conversion.report["warnings"]
     with duckdb.connect() as db:
-        db.read_parquet(str(path)).create_view("inferred")
-        db.execute(
-            "CREATE VIEW orders AS SELECT ID::DECIMAL(38,0) AS ID, "
-            "UNITS::DECIMAL(38,0) AS UNITS FROM inferred"
-        )
-        db.execute("CREATE VIEW parts AS SELECT 'west' AS region, ID FROM orders")
+        db.execute("ATTACH ':memory:' AS TEST_DATA")
+        db.execute("CREATE SCHEMA TEST_DATA.PUBLIC")
+        db.execute(conversion.sql)
         rows: list[tuple[str | None, ...]] = db.execute(
-            f"SELECT COLUMNS(*)::VARCHAR FROM ({test_case.query})"
+            f"SELECT COLUMNS(*)::VARCHAR FROM ({statements[test_case.expected_step]})"
         ).fetchall()
         assert len(rows) == 3
         assert list(map(list, rows)) == observations[test_case.expected_step]

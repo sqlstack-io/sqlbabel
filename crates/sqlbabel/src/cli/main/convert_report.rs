@@ -7,7 +7,7 @@ use sqlbabel_convert::snowflake::conversion::constants::{
 };
 
 use crate::cli::_helpers::convert_command::{
-    analysis_report, bigquery_report, chosen_options, databricks_report, duckdb_report,
+    analysis_report, bigquery_report, bound_view, chosen_options, databricks_report, duckdb_report,
     postgres_report, refused_session, sqlite_report,
 };
 use crate::cli::_helpers::project::project_choices;
@@ -19,7 +19,12 @@ use sqlbabel_convert::snowflake::session::main::session_conversion_options::sess
 
 /// The report `convert` prints for `sql` under `arguments`, or why it cannot be made (exit 2); a BigQuery source converter added here must refuse `DataType::Range` with a named code.
 pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertReport, String> {
-    if !arguments.bindings.is_empty() && arguments.dialect != SourceDialect::Sqlite {
+    if !arguments.bindings.is_empty()
+        && !matches!(
+            arguments.dialect,
+            SourceDialect::Sqlite | SourceDialect::Snowflake
+        )
+    {
         return Err(BIND_DIALECT_ERROR.to_owned());
     }
     if arguments.view
@@ -57,14 +62,12 @@ fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertRe
         ),
     )?;
     let (schema, warnings, choices) = (project.schema, project.warnings, project.choices);
+    let mut verified_overrides = project.verified_overrides;
+    verified_overrides.extend_from_slice(&arguments.verified_overrides);
     let arguments = &ConvertArguments {
         session: project.session,
         overrides: project.overrides,
-        verified_overrides: project
-            .verified_overrides
-            .into_iter()
-            .chain(arguments.verified_overrides.iter().cloned())
-            .collect(),
+        verified_overrides,
         conversion: project.conversion,
         ..arguments.clone()
     };
@@ -79,6 +82,11 @@ fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertRe
         }
     };
     let options = chosen_options(arguments, options)?;
+    if let Some(view) = bound_view(sql, &arguments.bindings, (&profile, &warnings))?
+        && !choices.strict
+    {
+        return Ok(view);
+    }
     let catalogue = builtin_catalogue();
     let analysis = analyze(sql, &catalogue, (&schema, &options));
     if analysis.parsed && analysis.statements == 0 {

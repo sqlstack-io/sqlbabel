@@ -146,7 +146,7 @@ pub struct ConvertArguments {
     /// A session parameter of the caller's session, `NAME=VALUE`: a Snowflake one, or `TIMEZONE` for Databricks; repeatable.
     #[arg(long = "session", value_name = "NAME=VALUE")]
     pub session: Vec<String>,
-    /// A SQLite parameter marker and the one literal bound to it, `?1=5`, `:name='x'` or `@n=NULL`, written in place of the marker; repeatable, `--dialect sqlite` only.
+    /// SQLite: a marker and literal, e.g. `?1=5` or `@n=NULL`; repeatable. Snowflake: `@STAGE=/path/to/snapshot.parquet` for one external table read.
     #[arg(long = "bind", value_name = "MARKER=LITERAL")]
     pub bindings: Vec<String>,
     /// Print each converted statement on one line instead of one clause per line, in `--json` too.
