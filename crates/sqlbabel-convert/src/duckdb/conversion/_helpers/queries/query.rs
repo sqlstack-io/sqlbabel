@@ -1,6 +1,7 @@
 //! A query to BigQuery: the input fixture, one query block over it, and its clauses.
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::num::FpCategory;
 
 use serde_json::Value;
@@ -11,6 +12,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{
     aggregate_calls, holds_aggregate,
 };
+use crate::duckdb::conversion::_helpers::expressions::casts::{converted, target_type};
 use crate::duckdb::conversion::_helpers::expressions::datetimes::clock_sql;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
@@ -26,11 +28,11 @@ use crate::duckdb::conversion::_helpers::queries::set_operations::set_operation;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Grouping, Scope, Site, Source};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
+    Payload, bare_column, field, flag, identifier, list, node_kind, outside, refused, understood,
     unresolved_node,
 };
 use crate::duckdb::conversion::constants::{
-    ENTROPY_KEY_LIMIT, FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE,
+    CAST_RULE, ENTROPY_KEY_LIMIT, FIXTURE_RULE, FUNCTION_KIND, GROUPING_RULE, LIST_SIZE_DIVERGENCE,
     QUERY_RULE, VOLATILE_FUNCTIONS, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
@@ -1078,7 +1080,12 @@ pub(crate) fn fixture_cte(
     };
     let mut names: Vec<String> = Vec::new();
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
-    if let Some(subquery) = fixture_subquery(field(cte, "this"))? {
+    let source = field(cte, "this");
+    let wrapper = fixture_subquery(source)?;
+    let replacements = wrapper.map_or(&[][..], |(_, star)| list(star, "replace"));
+    if let Some((subquery, _)) = wrapper
+        && replacements.is_empty()
+    {
         names = list(subquery, "column_aliases")
             .iter()
             .map(identifier)
@@ -1100,7 +1107,15 @@ pub(crate) fn fixture_cte(
             rows.push(row);
         }
     } else {
-        let selects = union_rows(field(cte, "this"))?;
+        let source = if let Some((subquery, _)) = wrapper {
+            if !list(subquery, "column_aliases").is_empty() {
+                return Err(not_fixture(&name));
+            }
+            field(subquery, "this")
+        } else {
+            source
+        };
+        let selects = union_rows(source)?;
         for (index, select) in selects.iter().enumerate() {
             let select = understood(select, "select", &["expressions"])?;
             let mut row: Vec<Emitted> = Vec::new();
@@ -1123,6 +1138,9 @@ pub(crate) fn fixture_cte(
             }
             rows.push(row);
         }
+    }
+    if !replacements.is_empty() {
+        replace_decimal(replacements, &names, &mut rows, site)?;
     }
     let (sql, scope) = constant_relation(&names, &rows, &not_fixture(&name))?;
     Ok((
@@ -1252,8 +1270,51 @@ fn uniform_keys_in_column(rows: &[Vec<Emitted>], index: usize, ty: DuckdbType) -
     }
 }
 
-/// The subquery in a `SELECT * FROM (...) AS t(c1, ...)` fixture, before checking its rows.
-fn fixture_subquery(node: &Value) -> Result<Option<&Payload>, Refusal> {
+/// Apply a same-name decimal cast only after proving the union column has one integer type.
+fn replace_decimal(
+    entries: &[Value],
+    names: &[String],
+    rows: &mut [Vec<Emitted>],
+    site: Site<'_>,
+) -> Result<(), Refusal> {
+    let invalid = || {
+        refused(
+            "star",
+            "expected one decimal replacement of a unique integer column".to_owned(),
+        )
+    };
+    let [entry] = entries else {
+        return Err(invalid());
+    };
+    let alias = understood(entry, "alias", &["this", "alias"])?;
+    let name = identifier(field(alias, "alias"))?;
+    let cast = understood(&field(alias, "this")["cast"], "cast", &["this", "to"])?;
+    let target = target_type(field(cast, "to"))?;
+    let index = names
+        .iter()
+        .position(|n| n.eq_ignore_ascii_case(&name))
+        .ok_or_else(invalid)?;
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    if names.iter().any(|n| !seen.insert(n.to_ascii_lowercase()))
+        || !matches!(target, DuckdbType::Decimal { scale: 0, .. })
+        || !bare_column(field(cast, "this"))
+            .is_some_and(|column| column.eq_ignore_ascii_case(&name))
+    {
+        return Err(invalid());
+    }
+    let _rule = site.log.rule(CAST_RULE);
+    for row in rows {
+        let cell = row.get_mut(index).ok_or_else(invalid)?;
+        if cell.data_type != DuckdbType::INTEGER {
+            return Err(invalid());
+        }
+        *cell = converted(cell.clone(), target, false, site)?;
+    }
+    Ok(())
+}
+
+/// The subquery and star in a `SELECT * FROM (...) AS t(c1, ...)` fixture, before checking its rows.
+fn fixture_subquery(node: &Value) -> Result<Option<(&Payload, &Payload)>, Refusal> {
     let Some(("select", select)) = node_kind(node) else {
         return Ok(None);
     };
@@ -1264,7 +1325,7 @@ fn fixture_subquery(node: &Value) -> Result<Option<&Payload>, Refusal> {
     let Some(("star", star)) = node_kind(star) else {
         return Ok(None);
     };
-    understood(star, "star", &[])?;
+    let star = understood(star, "star", &["replace"])?;
     let from = understood(field(select, "from"), "from", &["expressions"])?;
     let [item] = list(from, "expressions") else {
         return Ok(None);
@@ -1273,7 +1334,7 @@ fn fixture_subquery(node: &Value) -> Result<Option<&Payload>, Refusal> {
         return Ok(None);
     };
     let subquery = understood(subquery, "subquery", &["this", "alias", "column_aliases"])?;
-    Ok(Some(subquery))
+    Ok(Some((subquery, star)))
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.
