@@ -9,6 +9,16 @@ from sqlbabel import ConvertOptions, Span
 
 
 @dataclass(frozen=True)
+class DuckdbSourceTestCase:
+    description: str
+    target: str
+    expected_wide: str
+    expected_limit: str
+    expected_label: str
+    expected_warning: bool
+
+
+@dataclass(frozen=True)
 class AverageTestCase:
     description: str
     tail: str

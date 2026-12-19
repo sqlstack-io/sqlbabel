@@ -7,5 +7,5 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 /// The BigQuery conversion of `sql`, which must be one DuckDB statement the parser reads whole, relying on what `options` allows.
 pub fn analyze(sql: &str, options: DuckdbOptions) -> Result<Converted, Refusal> {
-    analyze_with(sql, |statement| convert_statement(statement, options))
+    analyze_with(sql, |statement| convert_statement(statement, options, None))
 }
