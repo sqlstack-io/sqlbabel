@@ -1146,7 +1146,7 @@ pub(crate) fn fixture_cte(
         }
     }
     if !replacements.is_empty() {
-        replace_decimal(replacements, &mut names, &mut rows, site)?;
+        (names, rows) = replace_decimal(replacements, names, rows, site)?;
     }
     let (sql, scope) = constant_relation(&names, &rows, &not_fixture(&name))?;
     Ok((
@@ -1276,13 +1276,15 @@ fn uniform_keys_in_column(rows: &[Vec<Emitted>], index: usize, ty: DuckdbType) -
     }
 }
 
+type FixtureData = (Vec<String>, Vec<Vec<Emitted>>);
+
 /// Apply a same-name decimal cast only after proving the union column has one integer type.
 fn replace_decimal(
     entries: &[Value],
-    names: &mut [String],
-    rows: &mut [Vec<Emitted>],
+    mut names: Vec<String>,
+    mut rows: Vec<Vec<Emitted>>,
     site: Site<'_>,
-) -> Result<(), Refusal> {
+) -> Result<FixtureData, Refusal> {
     let invalid = || {
         refused(
             "star",
@@ -1309,7 +1311,7 @@ fn replace_decimal(
         return Err(invalid());
     }
     let _rule = site.log.rule(CAST_RULE);
-    for row in rows {
+    for row in &mut rows {
         let cell = row.get_mut(index).ok_or_else(invalid)?;
         if cell.data_type != DuckdbType::INTEGER {
             return Err(invalid());
@@ -1317,7 +1319,7 @@ fn replace_decimal(
         *cell = converted(cell.clone(), target, false, site)?;
     }
     names[index] = name;
-    Ok(())
+    Ok((names, rows))
 }
 
 /// The subquery and star in a `SELECT * FROM (...) AS t(c1, ...)` fixture, before checking its rows.
