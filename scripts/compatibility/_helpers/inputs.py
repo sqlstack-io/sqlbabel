@@ -9,6 +9,11 @@ from pathlib import Path
 
 from scripts.compatibility.constants import (
     EXCLUDED,
+    ROUTINE_DIGEST,
+    ROUTINE_RECEIPT,
+    ROUTINE_REFUSALS,
+    ROUTINE_SCRIPTS,
+    UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -16,6 +21,35 @@ from scripts.compatibility.types import Row
 
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def routine_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str, Row]:
+    path: Path = snapshot / ROUTINE_RECEIPT
+    if digest(path) != ROUTINE_DIGEST:
+        raise InputMismatch("routine observations differ from the reviewed receipt")
+    packet: Row = json.loads(path.read_text())
+    assessments: dict[str, Row] = {
+        form: {**item, "receipt": ROUTINE_RECEIPT} for form, item in packet["offline"].items()
+    }
+    for form, item in packet["observed"].items():
+        first: int = item["steps"][0]
+        script: str | None = ROUTINE_SCRIPTS.get(first)
+        assessments[form] = {
+            **item,
+            "receipt": ROUTINE_RECEIPT,
+            "outcome": "partial" if script else "refused",
+            "sql": packet["steps"][first - 1]["sql"],
+            "reason": (
+                f"{script} Only in isolated scripts with one unqualified definition. "
+                "The standalone command refuses."
+                if script
+                else ROUTINE_REFUSALS[first]
+            ),
+        }
+    for form in assessments:
+        if forms.get(form) != UNMEASURED:
+            raise InputMismatch(f"review routine evidence after the strict outcome changed: {form}")
+    return assessments
 
 
 def pinned_snapshot(*, dialect: str, pin: Row) -> Path:

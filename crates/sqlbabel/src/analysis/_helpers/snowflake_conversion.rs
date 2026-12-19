@@ -1,5 +1,9 @@
 //! Snowflake result types and isolated replay of Snowflake's local integer table and view fixtures.
 
+use crate::analysis::constants::{
+    ARGUMENT_SEPARATOR, MAX_ROUTINE_COMMENT, MAX_ROUTINE_DIGITS, MAX_ROUTINE_NAME,
+    NUMBER_SIGNATURE, SQL_NULL,
+};
 use sqlbabel_convert::snowflake::analysis::models::Analysis;
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
 use sqlbabel_evidence::constants::NO_EFFECT_RULE;
@@ -7,6 +11,9 @@ use sqlbabel_evidence::dialects::types::EvidenceProfile;
 use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
 use sqlbabel_evidence::verify::models::EffectConversion;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+use sqlbabel_syntax::Dialect;
+use sqlbabel_syntax_snowflake::tokenize;
+use sqlbabel_tokenize::TokenKind;
 
 use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
 use crate::analysis::main::local_script::local_script;
@@ -352,5 +359,197 @@ fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
         SnowflakeType::TimestampTz { .. } => "TIMESTAMP_TZ",
         SnowflakeType::TimestampLtz { .. } => "TIMESTAMP_LTZ",
         SnowflakeType::SemiStructured | SnowflakeType::Null => return None,
+    })
+}
+
+/// Keep the same literal in both dialects without interpreting escapes.
+pub(crate) fn routine_comment(text: &str) -> bool {
+    text.len() <= MAX_ROUTINE_COMMENT
+        && text
+            .strip_prefix('\'')
+            .and_then(|s| s.strip_suffix('\''))
+            .is_some_and(|s| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b' '))
+}
+
+pub(crate) fn routine_identifier(text: &str) -> Option<&str> {
+    (text.len() <= MAX_ROUTINE_NAME
+        && text.as_bytes().first()?.is_ascii_alphabetic()
+        && text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        && !matches!(
+            text,
+            "TRUE" | "FALSE" | "NULL" | "USER" | "SYSDATE" | "LOCALTIME" | "LOCALTIMESTAMP"
+        )
+        && !text.starts_with("CURRENT_"))
+    .then_some(text)
+}
+
+pub(crate) fn routine_integer(text: &str) -> Option<&str> {
+    (text.bytes().all(|b| b.is_ascii_digit())
+        && !text.is_empty()
+        && text.len() <= MAX_ROUTINE_DIGITS)
+        .then_some(text)
+}
+
+fn addition<'a>(body: &'a str, arg: &str, table: bool) -> Option<&'a str> {
+    let sql = body.strip_prefix('\'')?.strip_suffix('\'')?;
+    let words = sql.split_ascii_whitespace().collect::<Vec<_>>();
+    let arg = routine_identifier(arg)?;
+    match words.as_slice() {
+        [x, "+", n] if !table && x.eq_ignore_ascii_case(arg) => routine_integer(n),
+        [select, x, union, all, second, y, "+", n]
+            if table
+                && x.eq_ignore_ascii_case(arg)
+                && y.eq_ignore_ascii_case(arg)
+                && select.eq_ignore_ascii_case("SELECT")
+                && second.eq_ignore_ascii_case("SELECT")
+                && union.eq_ignore_ascii_case("UNION")
+                && all.eq_ignore_ascii_case("ALL") =>
+        {
+            routine_integer(n)
+        }
+        _ => None,
+    }
+}
+
+pub(crate) fn routine_calls(args: &[&str], name: &str, signature: &str) -> Option<String> {
+    let mut expressions: Vec<String> = Vec::new();
+    for call in args.split(|word| *word == ARGUMENT_SEPARATOR) {
+        let [id, "(", value, ")"] = call else {
+            return None;
+        };
+        if *id != name
+            || !(*value == SQL_NULL && signature == NUMBER_SIGNATURE
+                || routine_integer(value).is_some())
+        {
+            return None;
+        }
+        expressions.push(format!("\"{name}\"({value})"));
+    }
+    Some(format!("SELECT {}", expressions.join(", ")))
+}
+/// Match complete token sequences, keeping string bodies and comments case sensitive.
+pub(crate) fn routine_words(sql: &str) -> Option<Vec<String>> {
+    if !sql.trim_start().get(..6)?.eq_ignore_ascii_case("CREATE") {
+        return None;
+    }
+    let Ok(tokens) = tokenize(sql, Dialect::Snowflake) else {
+        return None;
+    };
+    let words: Vec<String> = tokens
+        .iter()
+        .filter(|t| matches!(t.kind, TokenKind::Significant(_)))
+        .map(|t| {
+            let text = t.text(sql);
+            if text.starts_with('\'') {
+                text.to_owned()
+            } else {
+                text.to_ascii_uppercase()
+            }
+        })
+        .collect();
+    Some(words)
+}
+
+pub(crate) fn routine_definition<'a>(
+    first: &[&'a str],
+) -> Option<(&'static str, String, Option<&'a str>)> {
+    Some(match first {
+        [
+            "CREATE",
+            "TYPE",
+            _,
+            "AS",
+            "NUMBER",
+            "(",
+            precision,
+            ",",
+            "0",
+            ")",
+        ] => {
+            let Ok(width) = routine_integer(precision)?.parse::<u8>() else {
+                return None;
+            };
+            if !(1..=38).contains(&width) {
+                return None;
+            }
+            ("", format!(" AS DECIMAL({width},0)"), None)
+        }
+        [
+            "CREATE",
+            "FUNCTION",
+            _,
+            "(",
+            arg,
+            "NUMBER",
+            ")",
+            "RETURNS",
+            "NUMBER",
+            "LANGUAGE",
+            "SQL",
+            "AS",
+            body,
+        ] => {
+            let offset = addition(body, arg, false)?;
+            (
+                "NUMBER",
+                format!("(x DECIMAL(38,0)) AS (x + {offset})::DECIMAL(38,0)"),
+                None,
+            )
+        }
+        [
+            "CREATE",
+            "FUNCTION",
+            _,
+            "(",
+            arg,
+            "NUMBER",
+            ")",
+            "RETURNS",
+            "TABLE",
+            "(",
+            col,
+            "NUMBER",
+            ")",
+            "LANGUAGE",
+            "SQL",
+            "AS",
+            body,
+        ] => {
+            let col = routine_identifier(col)?;
+            let offset = addition(body, arg, true)?;
+            (
+                "NUMBER",
+                format!(
+                    "(x DECIMAL(38,0)) AS TABLE SELECT x AS \"{col}\" UNION ALL SELECT x + {offset}"
+                ),
+                Some(col),
+            )
+        }
+        [
+            "CREATE",
+            "FUNCTION",
+            _,
+            "(",
+            arg,
+            "DOUBLE",
+            ")",
+            "RETURNS",
+            "DOUBLE",
+            "LANGUAGE",
+            "JAVASCRIPT",
+            "AS",
+            body,
+        ] => {
+            let expr = body.strip_prefix("'return ")?.strip_suffix(";'")?;
+            let factor = routine_integer(
+                expr.strip_prefix(routine_identifier(arg)?)?
+                    .strip_prefix(" * ")?,
+            )?;
+            if factor.starts_with('0') {
+                return None;
+            }
+            ("DOUBLE", format!("(x DOUBLE) AS x * {factor}"), None)
+        }
+        _ => return None,
     })
 }

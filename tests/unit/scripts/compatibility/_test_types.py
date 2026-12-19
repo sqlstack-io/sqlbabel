@@ -24,3 +24,10 @@ class ReviewTestCase:
     original: str
     replacement: str
     expected_message: str
+
+
+@dataclass(frozen=True)
+class RoutineTestCase:
+    description: str
+    strict: bool
+    expected_partial: int

@@ -10,5 +10,6 @@ pub mod local_script;
 pub mod override_macros;
 pub mod python_functions;
 pub mod refused_construct;
+pub mod routine_script;
 pub mod with_helpers;
 pub mod with_overrides;

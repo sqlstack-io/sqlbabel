@@ -11,6 +11,7 @@ from scripts.compatibility._helpers.inputs import (
     digest,
     exclusions,
     pinned_snapshot,
+    routine_assessments,
     versions,
 )
 from scripts.compatibility.constants import (
@@ -18,6 +19,7 @@ from scripts.compatibility.constants import (
     RESULTS_FORMAT,
     SNOWFLAKE,
     SYNTAX_FORMAT,
+    UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -52,6 +54,13 @@ def report(dialect: str) -> Row:
     direct: dict[str, Row] = witnesses(baseline=baseline, obligations=obligations, cases=cases)
     eligible: int = len(active) - len(baseline["not_translatable"])
     states: Counter[str] = Counter(baseline["forms"].values())
+    routines: dict[str, Row] = {}
+    if dialect == SNOWFLAKE:
+        routines = routine_assessments(snapshot=snapshot, forms=baseline["forms"])
+    assessed: Counter[str] = states.copy()
+    if routines:
+        assessed[UNMEASURED] -= len(routines)
+        assessed.update(item["outcome"] for item in routines.values())
     return {
         "format": "sqlbabel-compatibility/1",
         "source": dialect,
@@ -62,6 +71,8 @@ def report(dialect: str) -> Row:
         ),
         "reviewed_exclusions": exclusions(root=root, baseline=baseline),
         "states": dict(states),
+        "assessed_states": dict(assessed),
+        "routines": routines,
         "strict": fraction(numerator=states["matching"], denominator=eligible),
         "direct_nonempty": fraction(numerator=len(direct), denominator=eligible),
         "queries": query_counts(cases),
@@ -93,6 +104,14 @@ def render(data: Row) -> str:
             f"distinct row hashes: {queries['distinct_row_hashes']}",
         ]
     )
+    if data["routines"]:
+        lines.append(f"Assessed states (strict score unchanged): {data['assessed_states']}")
+    for form, item in data["routines"].items():
+        source: str = item.get("case_id") or f"steps {item['steps']}"
+        lines.append(
+            f"{form}: {item['outcome']} ({source}, standalone {item['refusals'][0]}): "
+            f"{item['reason']}"
+        )
     for group in data["reviewed_exclusions"]:
         lines.append(f"Excluded: {group['id']} ({len(group['forms'])}): {group['reason']}")
     return "\n".join(lines)
