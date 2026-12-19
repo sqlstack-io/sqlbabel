@@ -64,7 +64,7 @@ use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
 use crate::snowflake::conversion::constants::{
     ARRAY_AGG_RULE, ARRAY_APPEND_RULE, ARRAY_CAT_RULE, ARRAY_COMPACT_RULE,
     ARRAY_CONSTRUCT_COMPACT_RULE, ARRAY_CONSTRUCT_NAME, ARRAY_CONSTRUCT_RULE, ARRAY_CONTAINS_RULE,
-    ARRAY_EXCEPT_RULE, ARRAY_POSITION_RULE, ARRAY_POSITION_TYPE, ARRAY_SIZE_RULE,
+    ARRAY_EXCEPT_RULE, ARRAY_POSITION_RULE, ARRAY_POSITION_TYPE, ARRAY_SET_RULE, ARRAY_SIZE_RULE,
     ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, DATE_NAME, FUNCTION_KIND,
     NULL_KIND, OBJECT_CONSTRUCT_RULE, OBJECT_CONSTRUCTOR, OBJECT_KEYS_RULE, OBJECT_PICK_RULE,
     PARSE_IP_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS, SORTED_ARRAY_FUNCTION, SPLIT_RULE,
@@ -294,6 +294,61 @@ pub(crate) fn direct_kind(
     )))
 }
 
+/// Keep SQL NULL outside the JSON domain: even the string "undefined" has quotes in JSON.
+pub(super) fn scalar_slots(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
+    let (args, name, rule) = if let Some(args) = builtin(node, ARRAY_CONSTRUCT_NAME, site) {
+        (args, ARRAY_CONSTRUCT_NAME, ARRAY_CONSTRUCT_RULE)
+    } else if let Some(args) = builtin(node, "ARRAY_CONSTRUCT_COMPACT", site) {
+        (
+            args,
+            "ARRAY_CONSTRUCT_COMPACT",
+            ARRAY_CONSTRUCT_COMPACT_RULE,
+        )
+    } else {
+        return Ok(None);
+    };
+    let json_null = |arg: &Value| {
+        name == ARRAY_CONSTRUCT_NAME
+            && matches!(builtin(arg, "PARSE_JSON", site), Some([text])
+            if text.pointer("/literal/value").and_then(Value::as_str) == Some("null"))
+    };
+    if args.is_empty()
+        || !args.iter().all(|arg| {
+            matches!(node_kind(arg), Some(("column" | "literal" | NULL_KIND, _))) || json_null(arg)
+        })
+    {
+        return Ok(None);
+    }
+    let values = args
+        .iter()
+        .map(|arg| convert_held(arg, site))
+        .collect::<Result<Vec<_>, _>>()?;
+    if !values.iter().zip(args).all(|(value, arg)| {
+        matches!(
+            value.data_type,
+            SnowflakeType::Null
+                | SnowflakeType::Boolean
+                | SnowflakeType::Varchar
+                | SnowflakeType::Number { scale: 0, .. }
+        ) || json_null(arg)
+    }) {
+        return Ok(None);
+    }
+    let _rule = site.context.log.rule(rule);
+    let called = function_construct(name);
+    diverge(site.context, JSON_FIDELITY, &called)?;
+    let (values, _) = leaves(values, &called, site.context)?;
+    let slots = format!("[{}]", values.join(", "));
+    let slots = if name == ARRAY_CONSTRUCT_NAME {
+        slots
+    } else {
+        format!("list_filter({slots}, lambda v: v IS NOT NULL)")
+    };
+    Ok(Some(format!(
+        "list_transform({slots}, lambda v: coalesce(CAST(v AS VARCHAR), 'undefined'))"
+    )))
+}
+
 /// Search a direct constructor before JSON turns undefined slots into nulls and dates into text.
 fn array_search(
     (needle, array): (&Value, &Value),
@@ -309,6 +364,29 @@ fn array_search(
         SnowflakeType::Null if position => "CAST(NULL AS JSON)",
         other => return Err(refused(construct, &format!("a needle of type {other}"))),
     };
+    if needle.temporal_scalar.is_none()
+        && !needle.is_variant_held()
+        && let Some(slots) = scalar_slots(array, site)?
+    {
+        compared_by_text(context.typed.since(reads), construct, context)?;
+        let invalid = raised(&format!(
+            "{JSON_FIDELITY}: expected a scalar array search value"
+        ));
+        let key = format!(
+            "CASE WHEN json_type(pair[1]) IN ('ARRAY','OBJECT','DOUBLE') THEN {invalid} \
+            ELSE coalesce(CAST(pair[1] AS VARCHAR), 'undefined') END"
+        );
+        let result = if position {
+            format!("list_position(pair[2], {key}) - 1")
+        } else {
+            format!(
+                "CASE WHEN list_contains(pair[2], {key}) THEN TRUE WHEN pair[1] IS NOT NULL THEN FALSE END"
+            )
+        };
+        return Ok(format!(
+            "list_transform([({sql}, {slots})], lambda pair: {result})[1]"
+        ));
+    }
     let mark = context.order.mark();
     let direct_array = builtin(array, ARRAY_CONSTRUCT_NAME, site).is_some();
     let array = convert_expression(
@@ -939,6 +1017,17 @@ pub(crate) fn written_array(
 /// Count sparse positions without materialising padding or losing undefined elements.
 fn array_size(node: &Value, construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
     let log = site.context.log;
+    if let Some([array]) = builtin(node, "ARRAY_DISTINCT", site)
+        && let Some(slots) = scalar_slots(array, site)?
+    {
+        let _rule = log.rule(ARRAY_SET_RULE);
+        diverge(
+            site.context,
+            JSON_FIDELITY,
+            &function_construct("ARRAY_DISTINCT"),
+        )?;
+        return Ok(format!("CAST(list_unique({slots}) AS DECIMAL(9,0))"));
+    }
     if let Some([array, position, value]) = builtin(node, "ARRAY_INSERT", site) {
         let _rule = log.rule(ARRAY_APPEND_RULE);
         let called = function_construct("ARRAY_INSERT");

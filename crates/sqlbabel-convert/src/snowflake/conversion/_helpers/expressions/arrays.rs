@@ -30,7 +30,7 @@ use crate::snowflake::conversion::_helpers::expressions::objects::{
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
 use crate::snowflake::conversion::_helpers::expressions::variants::{
-    array_construct, counted_array, reader_array,
+    array_construct, counted_array, reader_array, scalar_slots,
 };
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::Emitted;
@@ -180,6 +180,15 @@ fn compared_arrays(
     let log = site.context.log;
     let _rule = log.rule(ARRAY_SET_RULE);
     diverge(site.context, JSON_FIDELITY, construct)?;
+    if let ("ARRAYS_OVERLAP", Some(other)) = (name, right)
+        && let Some(a) = scalar_slots(left, site)?
+        && let Some(b) = scalar_slots(other, site)?
+    {
+        return Ok(Emitted::new(
+            format!("list_has_any({a}, {b})"),
+            SnowflakeType::Boolean,
+        ));
+    }
     let reads = site.context.typed.reads();
     let (left, left_unordered) = free_variant(left, construct, site)?;
     let right = right

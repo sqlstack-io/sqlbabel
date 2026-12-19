@@ -123,6 +123,29 @@ fn given_a_star_or_a_scaled_number_when_building_an_object_then_it_converts_as_r
             expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
+            description: "a missing slot differs from JSON null and both marker strings",
+            sql: "SELECT ARRAY_SIZE(ARRAY_DISTINCT(ARRAY_CONSTRUCT(NULL, NULL, \
+                  PARSE_JSON('null'), 'null', 'undefined'))) AS v",
+            expected_outcome: Ok("4"),
+        },
+        FirstValueTestCase {
+            description: "a column named pair is bound outside the search lambda",
+            sql: "SELECT ARRAY_POSITION(pair::VARIANT, ARRAY_CONSTRUCT('undefined', \
+                  PARSE_JSON('null'), pair, pair)) AS v FROM (SELECT NULL::VARCHAR AS pair) p",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "compaction removes missing values before comparing arrays",
+            sql: "SELECT ARRAYS_OVERLAP(ARRAY_CONSTRUCT_COMPACT(NULL, 'undefined'), \
+                  ARRAY_CONSTRUCT(NULL)) AS v",
+            expected_outcome: Ok("false"),
+        },
+        FirstValueTestCase {
+            description: "a missing needle returns NULL if only JSON null is present",
+            sql: "SELECT ARRAY_CONTAINS(NULL::VARIANT, ARRAY_CONSTRUCT(PARSE_JSON('null'))) IS NULL AS v",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "an integer is not found among fractions that are not whole, as recorded",
             sql: "SELECT ARRAY_CONTAINS(PARSE_JSON('-7'), ARRAY_CONSTRUCT(87.50::NUMBER(5,2))) AS v",
             expected_outcome: Ok("false"),
