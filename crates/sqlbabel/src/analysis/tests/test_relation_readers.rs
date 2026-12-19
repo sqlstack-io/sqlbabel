@@ -5,6 +5,21 @@ use crate::analysis::tests::test_types::{BuiltFirstValueTestCase, FirstValueTest
 fn given_search_and_relation_readers_when_converting_then_boundaries_are_preserved() {
     let test_cases = [
         FirstValueTestCase {
+            description: "an average requiring a fourth decimal place cannot silently round",
+            sql: "SELECT AVG(DISTINCT column1::NUMBER(38,0)) AS v FROM VALUES (1), (2), (2), (4)",
+            expected_outcome: Err("requires an exact result at scale three"),
+        },
+        FirstValueTestCase {
+            description: "the same instant has two distinct wall clocks in offset text",
+            sql: "WITH t AS (SELECT column1 AS x FROM VALUES ('2024-03-01 00:15:01.125 -03:30'), ('2024-03-01 03:45:01.125 +00:00')) SELECT COUNT(DISTINCT TO_VARCHAR(x::TIMESTAMP_TZ(9), 'YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM')) AS v FROM t",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "epoch text changes from seconds to milliseconds at the first threshold",
+            sql: "SELECT TO_VARCHAR(TRY_TO_TIMESTAMP('31535999999'), 'YYYY-MM-DD HH24:MI:SS.FF9') || '/' || TO_VARCHAR(TRY_TO_TIMESTAMP('31536000000'), 'YYYY-MM-DD HH24:MI:SS.FF9') AS v",
+            expected_outcome: Ok("2969-05-02 23:59:59.000000000/1971-01-01 00:00:00.000000000"),
+        },
+        FirstValueTestCase {
             description: "a repeated bucket start stays repeated and generates each missing start once",
             sql: "WITH t AS (SELECT column1::INT AS k FROM VALUES (-3), (0), (0), (10)) SELECT LISTAGG(k, ',') WITHIN GROUP (ORDER BY k) AS v FROM t RESAMPLE(USING k INCREMENT BY 5)",
             expected_outcome: Ok("-5,-3,0,0,5,10"),

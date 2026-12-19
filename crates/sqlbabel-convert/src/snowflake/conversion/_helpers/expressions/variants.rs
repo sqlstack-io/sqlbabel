@@ -122,6 +122,17 @@ pub(super) fn typed_leaf(
         (SnowflakeType::Time { .. }, SnowflakeType::Varchar) => {
             time_text(&operand.sql, site.context.log)
         }
+        (SnowflakeType::TimestampTz { .. }, SnowflakeType::Varchar) => {
+            let (Some(wall), Some(text)) = (&operand.literal_clock, &operand.clock_text) else {
+                return Ok(None);
+            };
+            let invalid = raised("VARIANT timestamp text requires whole milliseconds");
+            let written = super::casts::written_clock("wall", text, false);
+            format!(
+                "list_transform([{wall}], lambda wall: CASE WHEN epoch_ns(wall) % 1000000 <> 0 THEN CAST({invalid} AS VARCHAR) ELSE {} END)[1]",
+                written.sql
+            )
+        }
         (
             SnowflakeType::Binary
             | SnowflakeType::Time { .. }
