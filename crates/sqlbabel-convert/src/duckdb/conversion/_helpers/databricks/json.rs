@@ -13,7 +13,7 @@ use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::{decimal_text_value, integer_text};
-use crate::duckdb::conversion::_helpers::expressions::json::{Spelling, spelling};
+use crate::duckdb::conversion::_helpers::expressions::json::{Spelling, spelling, standardized};
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{
     Node, document, located, quoted, tokens, written,
 };
@@ -140,15 +140,15 @@ pub(super) fn create_json(
     Ok((sql, Json))
 }
 
-/// A single-row array length observes structure, never the magnitudes of its numbers.
-pub(super) fn length_input(select: &Value) -> Option<Value> {
+/// A single-row length or type projection never observes a number's magnitude.
+pub(super) fn shape_input(select: &Value) -> Option<Value> {
     let [item] = select["expressions"].as_array()?.as_slice() else {
         return None;
     };
     let Ok((op, [doc, ..])) = scalar(&item["alias"]["this"]["function"]) else {
         return None;
     };
-    if !matches!(op.as_str(), "json_array_length")
+    if !matches!(op.as_str(), "json_array_length" | "json_type")
         || understood(
             select,
             "select",
@@ -173,19 +173,30 @@ pub(super) fn length_input(select: &Value) -> Option<Value> {
     if !matches!(cast["to"]["data_type"].as_str(), Some("json"))
         || document(text).is_some()
         || text.contains('\\')
-        || serde_json::from_str::<serde::de::IgnoredAny>(text).is_err()
     {
         return None;
     }
-    let mut shape = tokens(text);
-    for token in &mut shape {
-        if matches!(token.as_bytes().first(), Some(b'-' | b'0'..=b'9')) {
-            *token = "0".to_owned();
+    let shape = if matches!(op.as_str(), "json_type") {
+        let shape = standardized(text)?;
+        if serde_json::from_str::<Value>(&shape).is_err() {
+            return None;
         }
-    }
+        shape
+    } else {
+        if serde_json::from_str::<serde::de::IgnoredAny>(text).is_err() {
+            return None;
+        }
+        let mut parts = tokens(text);
+        for token in &mut parts {
+            if matches!(token.as_bytes().first(), Some(b'-' | b'0'..=b'9')) {
+                *token = "0".to_owned();
+            }
+        }
+        parts.join("")
+    };
     let mut normalized = select.clone();
     normalized["with"]["ctes"][0]["this"]["select"]["expressions"][index]["alias"]["this"]["cast"]
-        ["this"]["literal"]["value"] = Value::String(shape.join(""));
+        ["this"]["literal"]["value"] = Value::String(shape);
     Some(normalized)
 }
 
@@ -302,6 +313,13 @@ pub(super) fn json_call(
         {
             return Err(invalid());
         }
+        if ty == Varchar && matches!(name, "json" | "json_type") && malformed_token(text) {
+            sql.push_str(&format!(
+                " WHEN {} THEN FROM_JSON(CONCAT('{{\"v\":', `{key}`, '}}'), 'v STRING', MAP('mode', 'FAILFAST')).v",
+                string_literal(text)
+            ));
+            continue;
+        }
         let root = document(text).ok_or_else(invalid)?;
         let result = evaluate(name, root, &path, replacement.as_deref()).ok_or_else(invalid)?;
         sql.push_str(&format!(" WHEN {} THEN {result}", string_literal(text)));
@@ -311,6 +329,16 @@ pub(super) fn json_call(
         sql = format!("IF({value} IS NULL, NULL, {sql})");
     }
     Ok((sql, output))
+}
+
+/// These are invalid even in a permissive parser when a field value is required.
+fn malformed_token(text: &str) -> bool {
+    let token = text.trim_matches([' ', '\n', '\t', '\r']);
+    token.is_empty()
+        || token
+            .chars()
+            .all(|c| c.is_alphabetic() || c == ' ' || !c.is_ascii())
+            && matches!(spelling(text), Spelling::Invalid)
 }
 
 fn valid(text: &str) -> Option<bool> {

@@ -472,11 +472,33 @@ fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result
                 return Err(invalid());
             }
         }
-        if matches!(name, "try_strptime") && !value.bytes().any(|b| b.is_ascii_digit()) {
-            Ok(null.clone())
-        } else {
-            Err(invalid())
+        if value.bytes().any(|b| b.is_ascii_digit())
+            || matches!(
+                value.trim().to_ascii_lowercase().as_str(),
+                "epoch" | "infinity" | "-infinity"
+            )
+        {
+            return Err(invalid());
         }
+        if matches!(name, "try_strptime") {
+            return Ok(null.clone());
+        }
+        let attempts = formats
+            .iter()
+            .map(|format| {
+                let pattern = match *format {
+                    "%Y-%m-%d %H:%M:%S%z" => "yyyy-MM-dd HH:mm:ssXX",
+                    "%Y-%m-%d %H:%M:%S" => "yyyy-MM-dd HH:mm:ss",
+                    "%d/%m/%Y" => "dd/MM/yyyy",
+                    _ => "yyyy-MM-dd",
+                };
+                format!("TRY_TO_TIMESTAMP({}, '{pattern}')", string_literal(text))
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        Ok(format!(
+            "CAST(ELEMENT_AT(ARRAY_COMPACT(ARRAY({attempts})), 1) AS {target})"
+        ))
     };
     let Some(col) = arg.get("column") else {
         return Ok((parse(literal(arg)?)?, ty));

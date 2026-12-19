@@ -817,6 +817,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: r#"WITH `t` AS (SELECT '{"k":[null,{"z":null,"a":2}]}' AS `j`) SELECT CASE `j` WHEN '{"k":[null,{"z":null,"a":2}]}' THEN '{"k":[null,{"a":2}]}' ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
         },
         ConvertTestCase {
+            description: "strict JSON lookup requires a matching entry for the requested key",
+            query: r#"WITH t AS (SELECT '{}'::JSON AS x) SELECT from_json_strict(x, '{"a":"INTEGER"}') AS r FROM t"#,
+            expected_sql: "WITH `t` AS (SELECT '{}' AS `x`) SELECT CASE `x` WHEN NULL THEN NULL WHEN '{}' THEN NAMED_STRUCT('a', CAST(ELEMENT_AT(FILTER(MAP_ENTRIES(FROM_JSON(`x`, 'MAP<STRING,STRING>')), e -> e.key = 'a'), 1).value AS INT)) ELSE CAST(NULL AS STRUCT<`a`: INT>) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a nonfinite JSON number has double type even beside a quoted NaN",
+            query: r#"WITH t AS (SELECT '{"a":NaN,"b":"NaN"}'::JSON AS j) SELECT json_type(j,'$.a') AS r FROM t"#,
+            expected_sql: r#"WITH `t` AS (SELECT '{"a":0.0,"b":"NaN"}' AS `j`) SELECT CASE `j` WHEN '{"a":0.0,"b":"NaN"}' THEN 'DOUBLE' ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
+            description: "empty text must fail JSON parsing instead of returning null",
+            query: "WITH t AS (SELECT '' AS j) SELECT json(j) AS r FROM t",
+            expected_sql: r#"WITH `t` AS (SELECT '' AS `j`) SELECT CASE `j` WHEN '' THEN FROM_JSON(CONCAT('{"v":', `j`, '}'), 'v STRING', MAP('mode', 'FAILFAST')).v ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
             description: "overflow does not make leading zeros or an empty fraction valid JSON",
             query: "WITH t AS (SELECT '01e999' AS j UNION ALL SELECT '[00.1e999]' AS j UNION ALL SELECT '1.e999' AS j UNION ALL SELECT '-1.0e+999' AS j) SELECT json_valid(j) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT '01e999' AS `j` UNION ALL SELECT '[00.1e999]' AS `j` UNION ALL SELECT '1.e999' AS `j` UNION ALL SELECT '-1.0e+999' AS `j`) SELECT CASE `j` WHEN '01e999' THEN false WHEN '[00.1e999]' THEN false WHEN '1.e999' THEN false WHEN '-1.0e+999' THEN true ELSE CAST(NULL AS BOOLEAN) END AS `r` FROM `t`",
@@ -855,6 +870,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "the offset is subtracted before the timestamp reaches the epoch",
             query: "SELECT strptime('1970-01-01 00:00:00+0130', '%Y-%m-%d %H:%M:%S%z') AS r",
             expected_sql: "SELECT TIMESTAMP_MICROS(-5400000000) AS `r`",
+        },
+        ConvertTestCase {
+            description: "strict date parsing requires a first successful format",
+            query: "SELECT strptime('', ['%d/%m/%Y','%Y-%m-%d']) AS r",
+            expected_sql: "SELECT CAST(ELEMENT_AT(ARRAY_COMPACT(ARRAY(TRY_TO_TIMESTAMP('', 'dd/MM/yyyy'), TRY_TO_TIMESTAMP('', 'yyyy-MM-dd'))), 1) AS TIMESTAMP_NTZ) AS `r`",
         },
         ConvertTestCase {
             description: "invalid calendar days yield a typed null in try_strptime",
@@ -1131,8 +1151,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "unsupported aggregate window or frame",
         },
         RefuseTestCase {
-            description: "strict JSON conversion cannot substitute null for a missing key",
-            query: r#"WITH t AS (SELECT '{}'::JSON AS x) SELECT from_json_strict(x, '{"a":"INTEGER"}') AS r FROM t"#,
+            description: "strict JSON conversion cannot choose between duplicate keys",
+            query: r#"WITH t AS (SELECT '{"a":1,"a":2}'::JSON AS x) SELECT from_json_strict(x, '{"a":"INTEGER"}') AS r FROM t"#,
             expected_reason: "expected a flat record",
         },
         RefuseTestCase {
@@ -1751,8 +1771,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "expected a supported zone",
         },
         RefuseTestCase {
-            description: "strptime rejects invalid arguments differently from a timestamp cast",
-            query: "SELECT strptime('', '%Y-%m-%d') AS r",
+            description: "a special timestamp without digits need not fail to parse",
+            query: "SELECT strptime('epoch', '%Y-%m-%d') AS r",
             expected_reason: "expected a known timestamp",
         },
         RefuseTestCase {
