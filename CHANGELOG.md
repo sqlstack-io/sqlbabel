@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.113.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.112.0...v0.113.0) (2026-12-19)
+
+
+### Features
+
+* **databricks:** preserve bounded clock results and closed DuckDB writes ([#851](https://github.com/sqlstack-io/sqlbabel/issues/851)) ([90aef65](https://github.com/sqlstack-io/sqlbabel/commit/90aef6557ec8c45bb0507ae605478dbcbefea450))
+* **snowflake:** preserve local relation comments and verify table effects ([#852](https://github.com/sqlstack-io/sqlbabel/issues/852)) ([6c4b1a1](https://github.com/sqlstack-io/sqlbabel/commit/6c4b1a150118265fece2d762df17286b67894e4e))
+
+
+### Bug Fixes
+
+* **recorder:** preserve Snowflake flow results and expected UNSET errors ([#853](https://github.com/sqlstack-io/sqlbabel/issues/853)) ([b18f52c](https://github.com/sqlstack-io/sqlbabel/commit/b18f52c5ac7af5cee5e512e07d18f42456c78e20))
+* **snowflake:** resolve numbered relations only inside flow steps ([#854](https://github.com/sqlstack-io/sqlbabel/issues/854)) ([3347214](https://github.com/sqlstack-io/sqlbabel/commit/3347214250d62da5764c55741a38919a4f620ce3))
+
 ## [0.112.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.111.0...v0.112.0) (2026-12-18)
 
 
