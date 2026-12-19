@@ -8,8 +8,8 @@ pub(crate) fn insert_cte(statement: &Expression) -> bool {
         return false;
     };
     select.with.as_ref().is_some_and(|with| {
-        with.ctes.iter().any(|cte| {
-            matches!(&cte.this, Expression::Insert(insert) if !insert.returning.is_empty())
-        })
+        with.ctes.iter().any(
+            |cte| matches!(&cte.this, Expression::Insert(insert) if !insert.returning.is_empty()),
+        )
     })
 }
