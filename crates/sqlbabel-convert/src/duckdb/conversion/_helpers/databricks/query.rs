@@ -9,16 +9,21 @@ use crate::duckdb::conversion::_helpers::databricks::aggregates::{
     direct_aggregate, distinct_keys, grouping, projection, qualify,
 };
 use crate::duckdb::conversion::_helpers::databricks::casts::{signed_result, text_values};
-use crate::duckdb::conversion::_helpers::databricks::clock_precision::clock_precision;
+use crate::duckdb::conversion::_helpers::databricks::clock_precision::{
+    clock_precision, epoch_result,
+};
 use crate::duckdb::conversion::_helpers::databricks::collections::bounded_collection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    column, expression, name, string_literal,
+    bound_column, column, expression, name, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
+use crate::duckdb::conversion::_helpers::databricks::fixtures::{
+    clock_predicates, positional_rows,
+};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::histogram;
 use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_result;
-use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, length_input};
+use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, shape_input};
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
@@ -118,7 +123,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if let Some(result) = histogram(&node["select"], log)? {
         return Ok(result);
     }
-    if let Some(normalized) = length_input(&node["select"]) {
+    if let Some(normalized) = shape_input(&node["select"]) {
         return select_body(
             understood(
                 &normalized,
@@ -128,7 +133,8 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             log,
         );
     }
-    select_body(select, log)
+    let normalized = clock_predicates(select);
+    select_body(normalized.as_ref().unwrap_or(select), log)
 }
 
 fn statement_refusal(kind: &str, payload: &Value) -> Refusal {
@@ -170,7 +176,7 @@ fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, 
         .map(Vec::as_slice)
         && let Some(node) = key.get("column")
     {
-        input.singleton_groups = input.distinct.contains(&column(node, &input.columns)?.0);
+        input.singleton_groups = input.distinct.contains(&bound_column(node, &input)?.0);
     }
     if !list(select, "windows").is_empty() {
         let [window] = list(select, "windows") else {
@@ -201,11 +207,11 @@ fn grouped_pair_count(
     {
         return Ok(None);
     }
-    let (key, ty) = column(&key["column"], &input.columns)?;
+    let (key, ty) = bound_column(&key["column"], input)?;
     understood(alias, "alias", &["this", "alias"])?;
     let result = name(&alias["alias"])?;
     if result.eq_ignore_ascii_case(&key)
-        || !matches!(field(select, "group_by")["expressions"].as_array().map(Vec::as_slice), Some([group]) if column(&group["column"], &input.columns)?.0 == key)
+        || !matches!(field(select, "group_by")["expressions"].as_array().map(Vec::as_slice), Some([group]) if bound_column(&group["column"], input)?.0 == key)
     {
         return Err(outside(
             "group_by",
@@ -249,6 +255,12 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
         && let Some(alias) = item.get("alias")
         && let Some((value, ty)) = signed_result(&alias["this"], &input, log)?
             .or(clock_precision(&alias["this"], &input, log)?)
+            .or(epoch_result(
+                &alias["this"],
+                field(select, "with"),
+                &input,
+                log,
+            )?)
             .or(interval_result(&alias["this"], &input, log)?)
             .or(direct_aggregate(&alias["this"], &input, log)?)
             .or(bounded_collection(
@@ -1038,7 +1050,9 @@ pub(super) fn fixture_rows(
     }
     let cte = understood(cte, "cte", &["alias", "this"])?;
     let mut alias = name(field(cte, "alias"))?;
-    let (mut body, mut columns) = rows(field(cte, "this"), log)?;
+    let normalized = positional_rows(field(cte, "this"))?;
+    let input = normalized.as_ref().unwrap_or(field(cte, "this"));
+    let (mut body, mut columns) = rows(input, log)?;
     if !rest.is_empty() {
         let mut seen = vec![alias.to_ascii_lowercase()];
         for next in rest {
@@ -1086,7 +1100,7 @@ pub(super) fn fixture_rows(
             "a record name cannot also qualify the input relation".to_owned(),
         ));
     }
-    columns.distinct = distinct_keys(field(cte, "this"), &columns);
+    columns.distinct = distinct_keys(input, &columns);
     for (index, (name, ty)) in columns.columns.iter().enumerate() {
         if matches!(
             ty,
@@ -1098,19 +1112,19 @@ pub(super) fn fixture_rows(
                 | DuckdbType::Date
                 | DuckdbType::Timestamp
                 | DuckdbType::TimestampTz
-        ) && let Some(values) = text_values(field(cte, "this"), index)
+        ) && let Some(values) = text_values(input, index)
         {
             columns.text_values.push((name.clone(), values));
         }
         if matches!(ty, DuckdbType::Double | DuckdbType::Signed { .. })
-            && let Some(values) = numeric_values(field(cte, "this"), index)
+            && let Some(values) = numeric_values(input, index)
         {
             columns.numeric_values.push((name.clone(), values));
         }
         if let DuckdbType::Decimal { precision, scale } = *ty
             && precision > DOUBLE_DECIMAL_DIGITS
             && scale <= DOUBLE_DECIMAL_DIGITS
-            && let Some(values) = numeric_values(field(cte, "this"), index)
+            && let Some(values) = numeric_values(input, index)
             && values
                 .iter()
                 .flatten()
@@ -1118,7 +1132,7 @@ pub(super) fn fixture_rows(
         {
             columns.small_decimals.push(name.clone());
         }
-        if matches!(ty, DuckdbType::List(_)) && stable_column(field(cte, "this"), index) {
+        if matches!(ty, DuckdbType::List(_)) && stable_column(input, index) {
             columns.stable_grades.push(name.clone());
         }
     }
@@ -1726,7 +1740,7 @@ pub(super) fn project(
             Some(("column", payload)) if input.generated.is_some() => {
                 (name(&payload["name"])?, item)
             }
-            Some(("column", payload)) => (column(payload, &input.columns)?.0, item),
+            Some(("column", payload)) => (bound_column(payload, input)?.0, item),
             Some(("star", payload)) if items.len() == 1 && !input.columns.is_empty() => {
                 understood(payload, "star", &[])?;
                 return Ok(("*".to_owned(), input.clone()));

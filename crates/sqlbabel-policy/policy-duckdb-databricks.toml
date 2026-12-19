@@ -141,7 +141,7 @@ failure = "value"
 reason = "A direct TIMESTAMP_S or TIMESTAMP_MS result keeps its rounded value in a microsecond timestamp."
 
 [divergences.nanosecond_truncation]
-constructs = ["node:cast"]
+constructs = ["node:cast", "fn:make_timestamp_ns"]
 replay = "warn"
 default = "refuse"
 failure = "value"
@@ -153,6 +153,20 @@ replay = "warn"
 default = "refuse"
 failure = "value"
 reason = "A direct interval returns as YEAR TO MONTH or DAY TO SECOND. The months, days and microseconds must survive separately."
+
+[divergences.interval_fields]
+constructs = ["node:interval", "node:cast", "node:add", "node:sub", "fn:normalized_interval", "fn:to_microseconds", "fn:to_hours", "fn:age"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "A direct interval returns as three BIGINTs in order: months, days and microseconds. Compare each field exactly."
+
+[divergences.digest_digits]
+constructs = ["fn:md5_number"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "MD5_NUMBER returns the exact unsigned decimal digits as STRING because 39 digits can exceed DECIMAL precision."
 
 [divergences.math_last_place]
 constructs = ["fn:CBRT", "fn:LOG2", "fn:SIN"]

@@ -876,6 +876,9 @@ pub struct WorkItem {
 #[derive(Clone, Debug, Serialize)]
 pub struct ResultsReport {
     pub forms: FormTally,
+    /// Separate from scoring: named conversion refusals can explain an unmeasured form.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assessed_forms: Option<FormTally>,
     pub families: BTreeMap<String, FormTally>,
     pub statements: StatementTally,
     /// Which link files and list entries carry a current sign-off.

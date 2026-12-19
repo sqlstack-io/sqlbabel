@@ -680,8 +680,8 @@ fn parse(text: &str) -> Spelling {
     }
 }
 
-/// `text` with the spellings only DuckDB's parser reads made standard: a trailing comma dropped, and NaN, an infinity or a number past the double range as 0. `None` when it holds none.
-fn standardized(text: &str) -> Option<String> {
+/// Drop trailing commas and stand in for nonfinite doubles with a JSON double, preserving type but not value.
+pub(crate) fn standardized(text: &str) -> Option<String> {
     let mut written = String::with_capacity(text.len());
     let mut changed = false;
     let mut in_string = false;
@@ -714,7 +714,7 @@ fn standardized(text: &str) -> Option<String> {
                 }
                 match special_number(token) {
                     true => {
-                        written.push('0');
+                        written.push_str("0.0");
                         changed = true;
                     }
                     false => written.push_str(token),

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.116.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.115.0...v0.116.0) (2026-12-19)
+
+
+### Features
+
+* **databricks:** translate DuckDB functions and preserve interval fields and digest digits ([#864](https://github.com/sqlstack-io/sqlbabel/issues/864)) ([a161032](https://github.com/sqlstack-io/sqlbabel/commit/a161032ae5f053d3ec8d4d5ef7e93ac938a6b96a))
+
+## [0.115.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.114.0...v0.115.0) (2026-12-19)
+
+
+### Features
+
+* **databricks:** verify DuckDB writes, schema changes and session effects ([#857](https://github.com/sqlstack-io/sqlbabel/issues/857)) ([41c3189](https://github.com/sqlstack-io/sqlbabel/commit/41c3189235a437e734308e7222c8c058080aa488))
+* **snowflake:** convert local writes, ordered sequences and session assignments ([#859](https://github.com/sqlstack-io/sqlbabel/issues/859)) ([37ae3fc](https://github.com/sqlstack-io/sqlbabel/commit/37ae3fc67cac7a7884a8dbe896d201cb26191426))
+
 ## [0.114.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.113.0...v0.114.0) (2026-12-19)
 
 

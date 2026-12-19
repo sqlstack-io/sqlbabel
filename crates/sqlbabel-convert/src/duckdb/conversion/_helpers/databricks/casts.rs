@@ -3,12 +3,12 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_policy::policy::constants::SIGNED_INTEGER_RESULT;
+use sqlbabel_policy::policy::constants::{DIGEST_DIGITS, SIGNED_INTEGER_RESULT};
 
 use crate::duckdb::conversion::_helpers::databricks::clock_precision::{reading, time_sort_key};
 use crate::duckdb::conversion::_helpers::databricks::collections::list_set;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    cast_type, column, expression, string_literal, typed_text,
+    bound_column, cast_type, expression, string_literal, typed_text,
 };
 use crate::duckdb::conversion::_helpers::databricks::formatting::{doubles, parsed_size};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
@@ -61,7 +61,7 @@ pub(super) fn signed_result(
         let Some(source) = cast["this"].get("column") else {
             return Ok(None);
         };
-        let (key, ty) = column(source, &input.columns)?;
+        let (key, ty) = bound_column(source, input)?;
         let Some((_, values)) = input.text_values.iter().find(|(alias, _)| *alias == key) else {
             return Ok(None);
         };
@@ -120,7 +120,7 @@ pub(super) fn signed_result(
             )));
         }
         ("parse_formatted_bytes", [arg]) if arg.get("column").is_some() => {
-            let (key, ty) = column(&arg["column"], &input.columns)?;
+            let (key, ty) = bound_column(&arg["column"], input)?;
             let Some((_, values)) = input.text_values.iter().find(|(k, _)| *k == key) else {
                 return Ok(None);
             };
@@ -131,7 +131,7 @@ pub(super) fn signed_result(
             parsed_size(&key, values).map(|sql| (sql, DuckdbType::Unsigned { bits: 64 }))
         }
         ("uuid_extract_version", [arg]) if arg.get("column").is_some() => {
-            let (key, ty) = column(&arg["column"], &input.columns)?;
+            let (key, ty) = bound_column(&arg["column"], input)?;
             if ty != DuckdbType::Uuid {
                 return Ok(None);
             }
@@ -159,27 +159,10 @@ pub(super) fn signed_result(
                 DuckdbType::Unsigned { bits: 64 },
             ))
         }
-        ("md5_number_upper" | "md5_number_lower", [arg]) if arg.get("column").is_some() => {
-            let (key, ty) = column(&arg["column"], &input.columns)?;
-            if ty != DuckdbType::Varchar {
-                return Ok(None);
-            }
-            let _rule = log.rule(TEXT_RULE);
-            let start = if matches!(op.as_str(), "md5_number_upper") {
-                1
-            } else {
-                17
-            };
-            let bytes =
-                format!("REGEXP_EXTRACT_ALL(SUBSTRING(MD5(`{key}`), {start}, 16), '..', 0)");
-            log.divergence(SIGNED_INTEGER_RESULT, &format!("fn:{op}"));
-            return Ok(Some((
-                format!("CAST(CONV(ARRAY_JOIN(REVERSE({bytes}), ''), 16, 10) AS DECIMAL(38,0))"),
-                DuckdbType::Decimal {
-                    precision: 38,
-                    scale: 0,
-                },
-            )));
+        ("md5_number" | "md5_number_upper" | "md5_number_lower", [arg])
+            if arg.get("column").is_some() =>
+        {
+            return digest_result(&op, arg, input, log);
         }
         ("cardinality" | "map_extract_value", _) => map_projection(node, input, log)?,
         ("variant_array_length", _) => variant_projection(node, input, log)?,
@@ -212,6 +195,16 @@ pub(super) fn text_values(node: &Value, index: usize) -> Option<Vec<String>> {
         values.push(value["literal"]["value"].as_str()?.to_owned());
     }
     Some(values)
+}
+
+/// DuckDB checks whole digits before applying a negative exponent.
+fn oversized_mantissa(text: &str, whole: u8) -> bool {
+    let Some((digits, exponent)) = text.split_once(['e', 'E']) else {
+        return false;
+    };
+    digits.as_bytes().iter().all(u8::is_ascii_digit)
+        && digits.trim_start_matches('0').len() > usize::from(whole)
+        && exponent.parse::<i8>().is_ok_and(|power| power < 0)
 }
 
 /// An integer mantissa times a positive power of ten, provably outside INT.
@@ -353,7 +346,7 @@ pub(super) fn text_projection(
     let Some(key) = cast["this"].get("column") else {
         return Ok(None);
     };
-    let (name, source) = column(key, &input.columns)?;
+    let (name, source) = bound_column(key, input)?;
     let fields = understood(cast, "cast", &["this", "to"])?;
     let target = match target_type(field(fields, "to")) {
         Ok(target) => target,
@@ -389,6 +382,18 @@ pub(super) fn text_projection(
             return Ok(Some((sql, target)));
         }
         let invalid_word = |s: &str| s.bytes().all(|b| b.is_ascii_alphabetic());
+        if let DuckdbType::Decimal { precision, scale } = target
+            && !values.is_empty()
+            && values
+                .iter()
+                .all(|s| oversized_mantissa(s, precision - scale))
+        {
+            let _rule = log.rule(CAST_RULE);
+            return Ok(Some((
+                format!("CAST(NULL AS DECIMAL({precision},{scale}))"),
+                target,
+            )));
+        }
         let spelling = match target {
             DuckdbType::Date if values.iter().all(|s| date_or_invalid_word(s)) => "DATE".to_owned(),
             DuckdbType::INTEGER
@@ -511,4 +516,50 @@ fn converted(name: &str, values: &[String], target: DuckdbType, spelling: &str) 
         _ => return None,
     };
     valid.then(|| format!("CAST(`{name}` AS {spelling})"))
+}
+
+/// Fold little-endian bytes into two decimal limbs to avoid DECIMAL(39).
+fn digest_digits(key: &str) -> String {
+    let base = 10_i128.pow(30);
+    let next = "(acc.lo * 256 + CAST(CONV(octet, 16, 10) AS INT))";
+    format!(
+        "AGGREGATE(REVERSE(REGEXP_EXTRACT_ALL(MD5(`{key}`), '..', 0)), \
+                 NAMED_STRUCT('hi', 0L, 'lo', CAST(0 AS DECIMAL(30,0))), \
+                 (acc, octet) -> NAMED_STRUCT('hi', acc.hi * 256L + ({next} DIV {base}), \
+                 'lo', CAST({next} % {base} AS DECIMAL(30,0))), \
+                 acc -> IF(acc.hi = 0, CAST(acc.lo AS STRING), \
+                 CONCAT(CAST(acc.hi AS STRING), LPAD(CAST(acc.lo AS STRING), 30, '0'))))"
+    )
+}
+
+fn digest_result(
+    op: &str,
+    arg: &Value,
+    input: &DatabricksInput,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, DuckdbType)>, Refusal> {
+    let (key, ty) = bound_column(&arg["column"], input)?;
+    let full = matches!(op, "md5_number");
+    if ty != DuckdbType::Varchar && !(full && ty == DuckdbType::Blob) {
+        return Ok(None);
+    }
+    let _rule = log.rule(TEXT_RULE);
+    if full {
+        log.divergence(DIGEST_DIGITS, "fn:md5_number");
+        return Ok(Some((digest_digits(&key), DuckdbType::Varchar)));
+    }
+    let start = if matches!(op, "md5_number_upper") {
+        1
+    } else {
+        17
+    };
+    let bytes = format!("REGEXP_EXTRACT_ALL(SUBSTRING(MD5(`{key}`), {start}, 16), '..', 0)");
+    log.divergence(SIGNED_INTEGER_RESULT, &format!("fn:{op}"));
+    Ok(Some((
+        format!("CAST(CONV(ARRAY_JOIN(REVERSE({bytes}), ''), 16, 10) AS DECIMAL(38,0))"),
+        DuckdbType::Decimal {
+            precision: 38,
+            scale: 0,
+        },
+    )))
 }

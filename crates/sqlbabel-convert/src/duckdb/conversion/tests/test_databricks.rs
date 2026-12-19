@@ -442,6 +442,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: r#"WITH `t` AS (SELECT '{"x":[-0],"y":-1,"z":-0.0}' AS `x`) SELECT IF(COUNT(*) = 0, NULL, '{"x":["UBIGINT"],"y":"BIGINT","z":"DOUBLE"}') AS `r` FROM `t`"#,
         },
         ConvertTestCase {
+            description: "a negative exponent cannot rescue excess whole digits",
+            query: "WITH t AS (SELECT '123e-2' AS x) SELECT TRY_CAST(x AS DECIMAL(4,2)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '123e-2' AS `x`) SELECT CAST(NULL AS DECIMAL(4,2)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "adding a positive interval at the calendar floor stays in range",
+            query: "WITH t AS (SELECT '0001-01-01 00:00:00+00'::TIMESTAMPTZ AS d, '1 day'::INTERVAL AS i) SELECT d + i AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT TIMESTAMP_MICROS(-62135596800000000) AS `d`, ARRAY(0L, 1L, 0L) AS `i`) SELECT TIMESTAMPADD(MICROSECOND, `i`[2], TIMESTAMPADD(DAY, `i`[1], TIMESTAMPADD(MONTH, `i`[0], `d`))) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the first overflowing factorial keeps its final checked product",
+            query: "WITH t AS (SELECT 34 AS x) SELECT factorial(x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('34' AS INT) AS `x`) SELECT CASE WHEN `x` = 34 THEN CAST('8683317618811886495518194401280000000' AS DECIMAL(38,0)) * `x` ELSE CAST(NULL AS DECIMAL(38,0)) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "asymmetric binomial coefficients preserve argument order and integer precision",
             query: "WITH t AS (SELECT 67 AS n, 33 AS k) SELECT binom(n,k) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('67' AS INT) AS `n`, CAST('33' AS INT) AS `k`) SELECT CASE WHEN `n` = 67 AND `k` = 33 THEN CAST('14226520737620288370' AS DECIMAL(38,0)) ELSE CAST(NULL AS DECIMAL(38,0)) END AS `r` FROM `t`",
@@ -585,6 +600,26 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             description: "formatting an infinite date preserves its sign",
             query: "SELECT strftime(DATE '-infinity', '%Y-%m-%d') AS d",
             expected_sql: "SELECT '-infinity' AS `d`",
+        },
+        ConvertTestCase {
+            description: "the reserved microsecond count overflows before timestamp construction",
+            query: "WITH t AS (SELECT 9223372036854775807 AS x) SELECT make_timestamptz(x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('9223372036854775807' AS BIGINT) AS `x`) SELECT TIMESTAMP_MICROS(IF(ABS(`x`) = 9223372036854775807L, ABS(`x`) + 1L, `x`)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "millisecond overflow stays in the checked BIGINT product",
+            query: "WITH t AS (SELECT 9223372036854775807 AS x) SELECT make_timestamp_ms(x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('9223372036854775807' AS BIGINT) AS `x`) SELECT CAST(TIMESTAMP_MICROS(CAST(`x` * 1000L AS BIGINT)) AS TIMESTAMP_NTZ) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "non-finite epoch seconds narrow to a checked integer before making a timestamp",
+            query: "WITH t AS (SELECT 'NaN'::DOUBLE AS x) SELECT to_timestamp(x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('NaN' AS DOUBLE) AS `x`) SELECT TIMESTAMP_MICROS(CAST(`x` * 1000000L AS BIGINT)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "subtracting an infinite date returns a signed day count wider than INT",
+            query: "WITH t AS (SELECT CAST('-infinity' AS DATE) AS x, DATE '2020-02-29' AS y) SELECT x - y AS a, y - x AS b FROM t",
+            expected_sql: "WITH `t` AS (SELECT NULL AS `x`, DATE '2020-02-29' AS `y`) SELECT (CAST(-2147483647L AS BIGINT) - UNIX_DATE(`y`)) AS `a`, (CAST(UNIX_DATE(`y`) AS BIGINT) - -2147483647L) AS `b` FROM `t`",
         },
         ConvertTestCase {
             description: "reverse splits CRLF only in an all-ASCII value",
@@ -802,6 +837,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: r#"WITH `t` AS (SELECT '{"k":[null,{"z":null,"a":2}]}' AS `j`) SELECT CASE `j` WHEN '{"k":[null,{"z":null,"a":2}]}' THEN '{"k":[null,{"a":2}]}' ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
         },
         ConvertTestCase {
+            description: "strict JSON lookup requires a matching entry for the requested key",
+            query: r#"WITH t AS (SELECT '{}'::JSON AS x) SELECT from_json_strict(x, '{"a":"INTEGER"}') AS r FROM t"#,
+            expected_sql: "WITH `t` AS (SELECT '{}' AS `x`) SELECT CASE `x` WHEN NULL THEN NULL WHEN '{}' THEN NAMED_STRUCT('a', CAST(ELEMENT_AT(FILTER(MAP_ENTRIES(FROM_JSON(`x`, 'MAP<STRING,STRING>')), e -> e.key = 'a'), 1).value AS INT)) ELSE CAST(NULL AS STRUCT<`a`: INT>) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a nonfinite JSON number has double type even beside a quoted NaN",
+            query: r#"WITH t AS (SELECT '{"a":NaN,"b":"NaN"}'::JSON AS j) SELECT json_type(j,'$.a') AS r FROM t"#,
+            expected_sql: r#"WITH `t` AS (SELECT '{"a":0.0,"b":"NaN"}' AS `j`) SELECT CASE `j` WHEN '{"a":0.0,"b":"NaN"}' THEN 'DOUBLE' ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
+            description: "empty text must fail JSON parsing instead of returning null",
+            query: "WITH t AS (SELECT '' AS j) SELECT json(j) AS r FROM t",
+            expected_sql: r#"WITH `t` AS (SELECT '' AS `j`) SELECT CASE `j` WHEN '' THEN FROM_JSON(CONCAT('{"v":', `j`, '}'), 'v STRING', MAP('mode', 'FAILFAST')).v ELSE CAST(NULL AS STRING) END AS `r` FROM `t`"#,
+        },
+        ConvertTestCase {
             description: "overflow does not make leading zeros or an empty fraction valid JSON",
             query: "WITH t AS (SELECT '01e999' AS j UNION ALL SELECT '[00.1e999]' AS j UNION ALL SELECT '1.e999' AS j UNION ALL SELECT '-1.0e+999' AS j) SELECT json_valid(j) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT '01e999' AS `j` UNION ALL SELECT '[00.1e999]' AS `j` UNION ALL SELECT '1.e999' AS `j` UNION ALL SELECT '-1.0e+999' AS `j`) SELECT CASE `j` WHEN '01e999' THEN false WHEN '[00.1e999]' THEN false WHEN '1.e999' THEN false WHEN '-1.0e+999' THEN true ELSE CAST(NULL AS BOOLEAN) END AS `r` FROM `t`",
@@ -832,9 +882,19 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT TIMESTAMP_MICROS(0) AS `x`) SELECT CAST(FROM_UTC_TIMESTAMP(`x`, 'Asia/Kolkata') AS TIMESTAMP_NTZ) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "an empty zone name reaches the target's time zone validator",
+            query: "WITH t AS (SELECT '' AS z, '1970-01-01 00:00:00+00'::TIMESTAMPTZ AS x) SELECT timezone(z,x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '' AS `z`, TIMESTAMP_MICROS(0) AS `x`) SELECT CAST(FROM_UTC_TIMESTAMP(`x`, CASE `z` WHEN '' THEN '' END) AS TIMESTAMP_NTZ) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the offset is subtracted before the timestamp reaches the epoch",
             query: "SELECT strptime('1970-01-01 00:00:00+0130', '%Y-%m-%d %H:%M:%S%z') AS r",
             expected_sql: "SELECT TIMESTAMP_MICROS(-5400000000) AS `r`",
+        },
+        ConvertTestCase {
+            description: "strict date parsing requires a first successful format",
+            query: "SELECT strptime('', ['%d/%m/%Y','%Y-%m-%d']) AS r",
+            expected_sql: "SELECT CAST(ELEMENT_AT(ARRAY_COMPACT(ARRAY(TRY_TO_TIMESTAMP('', 'dd/MM/yyyy'), TRY_TO_TIMESTAMP('', 'yyyy-MM-dd'))), 1) AS TIMESTAMP_NTZ) AS `r`",
         },
         ConvertTestCase {
             description: "invalid calendar days yield a typed null in try_strptime",
@@ -1101,6 +1161,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks cast from Decimal",
         },
         RefuseTestCase {
+            description: "a projected interval array cannot determine the ordering",
+            query: "WITH t AS (SELECT '22 hours'::INTERVAL AS a, '-2 hours'::INTERVAL AS b) SELECT a - b AS r FROM t ORDER BY r",
+            expected_reason: "order by input columns",
+        },
+        RefuseTestCase {
             description: "subtracting a day from year one loses the era in the result transport",
             query: "WITH t AS (SELECT DATE '0001-01-01' AS d, '1 day'::INTERVAL AS i) SELECT d - i AS r FROM t",
             expected_reason: "no exact Databricks arithmetic",
@@ -1111,8 +1176,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "unsupported aggregate window or frame",
         },
         RefuseTestCase {
-            description: "strict JSON conversion cannot substitute null for a missing key",
-            query: r#"WITH t AS (SELECT '{}'::JSON AS x) SELECT from_json_strict(x, '{"a":"INTEGER"}') AS r FROM t"#,
+            description: "strict JSON conversion cannot choose between duplicate keys",
+            query: r#"WITH t AS (SELECT '{"a":1,"a":2}'::JSON AS x) SELECT from_json_strict(x, '{"a":"INTEGER"}') AS r FROM t"#,
             expected_reason: "expected a flat record",
         },
         RefuseTestCase {
@@ -1236,8 +1301,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks rule for these arguments to to_base",
         },
         RefuseTestCase {
-            description: "factorial overflow cannot become a rounded decimal",
-            query: "WITH t AS (SELECT 34 AS x) SELECT factorial(x) AS r FROM t",
+            description: "a negative factorial with a representable magnitude must not return a value",
+            query: "WITH t AS (SELECT CAST(-2147483647 AS INTEGER) AS x) SELECT factorial(x) AS r FROM t",
             expected_reason: "no Databricks rule for these arguments to factorial",
         },
         RefuseTestCase {
@@ -1406,6 +1471,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "expected at most one distinct non-null mode candidate",
         },
         RefuseTestCase {
+            description: "grouping can change the point order even with an increasing input index",
+            query: "WITH t AS (SELECT 1 AS i, 3::DOUBLE AS x, 2::DOUBLE AS y, 'a' AS g UNION ALL SELECT 2 AS i, 1::DOUBLE AS x, 4::DOUBLE AS y, 'a' AS g) SELECT g, lttb(x,y,3) AS r FROM t GROUP BY g",
+            expected_reason: "expected an ordered reduction",
+        },
+        RefuseTestCase {
+            description: "a split slope that rounds differently cannot replace fused subtraction",
+            query: "WITH t AS (SELECT 1 AS i, 3 AS y, 5 AS x UNION ALL SELECT 2 AS i, -7 AS y, 2 AS x UNION ALL SELECT 3 AS i, 0 AS y, 4 AS x) SELECT regr_intercept(y,x) AS r FROM t",
+            expected_reason: "cannot guarantee intercept rounding for complete pairs",
+        },
+        RefuseTestCase {
             description: "a later complete regression pair requires numerical agreement",
             query: "WITH t AS (SELECT 1 AS y, NULL::INT AS x UNION ALL SELECT 3 AS y, 2 AS x) SELECT regr_intercept(y,x) AS r FROM t",
             expected_reason: "cannot guarantee intercept rounding for complete pairs",
@@ -1561,9 +1636,9 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "cannot represent an infinite date",
         },
         RefuseTestCase {
-            description: "twenty-four clock hours must not normalize to a calendar day",
-            query: "WITH t AS (SELECT 24 AS x) SELECT to_hours(x) AS r FROM t",
-            expected_reason: "without carrying hours into days",
+            description: "digest digits do not have numeric ordering",
+            query: "WITH t AS (SELECT 'abc' AS x) SELECT md5_number(x) AS r FROM t ORDER BY r",
+            expected_reason: "order by input columns",
         },
         RefuseTestCase {
             description: "a valid DuckDB day count may overflow the target microsecond field",
@@ -1579,6 +1654,31 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "DuckDB rejects an explicit plus in interval text",
             query: "SELECT INTERVAL '+2 days' AS r",
             expected_reason: "one in-range integer and unit",
+        },
+        RefuseTestCase {
+            description: "DuckDB stops reading the cast operand after the clock",
+            query: "WITH t AS (SELECT '1 day 00:00:01 2 hours'::INTERVAL AS a, '1 day'::INTERVAL AS b) SELECT a+b AS r FROM t",
+            expected_reason: "no Databricks cast from Varchar to Interval",
+        },
+        RefuseTestCase {
+            description: "a cast operand with a leading plus errors before addition",
+            query: "WITH t AS (SELECT '+1 day'::INTERVAL AS a, '1 day'::INTERVAL AS b) SELECT a+b AS r FROM t",
+            expected_reason: "no Databricks cast from Varchar to Interval",
+        },
+        RefuseTestCase {
+            description: "a typed operand cannot add a second clock",
+            query: "WITH t AS (SELECT INTERVAL '1 day 00:00:01 00:00:02' AS a, INTERVAL '1 day' AS b) SELECT a+b AS r FROM t",
+            expected_reason: "unsupported interval literal",
+        },
+        RefuseTestCase {
+            description: "DuckDB reads at most two digits of clock seconds",
+            query: "WITH t AS (SELECT INTERVAL '1 day 02:03:001' AS a, INTERVAL '1 day' AS b) SELECT a+b AS r FROM t",
+            expected_reason: "unsupported interval literal",
+        },
+        RefuseTestCase {
+            description: "leading zeroes count toward DuckDB's ten clock hour digits",
+            query: "WITH t AS (SELECT INTERVAL '1 day 00000000001:02:03' AS a, INTERVAL '1 day' AS b) SELECT a+b AS r FROM t",
+            expected_reason: "unsupported interval literal",
         },
         RefuseTestCase {
             description: "two clocks cannot be folded into one interval",
@@ -1601,9 +1701,9 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no exact Databricks arithmetic for TimestampTz and TimestampTz",
         },
         RefuseTestCase {
-            description: "a mixed interval cannot collapse a calendar month into thirty days",
-            query: "SELECT INTERVAL '1 month -30 days 01:00:00' AS span",
-            expected_reason: "no native Databricks result",
+            description: "distinct intervals cannot compare the three fields independently",
+            query: "SELECT DISTINCT INTERVAL '1 month -30 days 01:00:00' AS span",
+            expected_reason: "expected exact scalar keys",
         },
         RefuseTestCase {
             description: "a star must not expose an internal interval array",
@@ -1648,6 +1748,31 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
         RefuseTestCase {
             description: "infinite input columns cannot silently become NULL",
             query: "WITH t AS (SELECT DATE 'infinity' AS x) SELECT x IS NULL AS n FROM t",
+            expected_reason: "cannot represent an infinite date",
+        },
+        RefuseTestCase {
+            description: "the minimum signed count is finite but rounding down crosses the nanosecond limit",
+            query: "WITH t AS (SELECT CAST(-9223372036854775808 AS BIGINT) AS x) SELECT make_timestamp_ns(x) AS r FROM t",
+            expected_reason: "no Databricks rule for these arguments to make_timestamp_ns",
+        },
+        RefuseTestCase {
+            description: "the minimum signed count is not DuckDB's negative infinity sentinel",
+            query: "WITH t AS (SELECT CAST(-9223372036854775808 AS BIGINT) AS x) SELECT make_timestamp(x) AS r FROM t",
+            expected_reason: "expected an exact finite epoch column",
+        },
+        RefuseTestCase {
+            description: "the microsecond count adjacent to infinity is finite but outside the target calendar",
+            query: "WITH t AS (SELECT 9223372036854775806 AS x) SELECT make_timestamp(x) AS r FROM t",
+            expected_reason: "expected an exact finite epoch column",
+        },
+        RefuseTestCase {
+            description: "the largest millisecond count still fitting BIGINT microseconds is not overflow",
+            query: "WITH t AS (SELECT 9223372036854775 AS x) SELECT make_timestamp_ms(x) AS r FROM t",
+            expected_reason: "expected an exact finite epoch column",
+        },
+        RefuseTestCase {
+            description: "opposite infinite dates cannot share a constant day number",
+            query: "WITH t AS (SELECT CAST('infinity' AS DATE) AS x, DATE '2020-02-29' AS y UNION ALL SELECT CAST('-infinity' AS DATE) AS x, DATE '2020-02-29' AS y) SELECT x - y AS d FROM t",
             expected_reason: "cannot represent an infinite date",
         },
         RefuseTestCase {
@@ -1698,12 +1823,12 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
         RefuseTestCase {
             description: "a Tuesday origin can floor the first Monday into BCE",
             query: "WITH t AS (SELECT '0001-01-01'::DATE AS d) SELECT time_bucket(INTERVAL 7 DAY, d, DATE '2000-01-04') AS r FROM t",
-            expected_reason: "expected a positive supported interval",
+            expected_reason: "flooring can cross into BC",
         },
         RefuseTestCase {
             description: "a bucket must not turn infinity into a NULL",
             query: "WITH t AS (SELECT 'infinity'::DATE AS d) SELECT time_bucket(INTERVAL 1 MONTH, d) AS r FROM t",
-            expected_reason: "cannot represent an infinite date",
+            expected_reason: "cannot represent an infinite date or timestamp bucket",
         },
         RefuseTestCase {
             description: "EST5EDT lacked New York summer time in 1965",
@@ -1721,8 +1846,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "expected a supported zone",
         },
         RefuseTestCase {
-            description: "strptime rejects invalid arguments differently from a timestamp cast",
-            query: "SELECT strptime('', '%Y-%m-%d') AS r",
+            description: "a special timestamp without digits need not fail to parse",
+            query: "SELECT strptime('epoch', '%Y-%m-%d') AS r",
             expected_reason: "expected a known timestamp",
         },
         RefuseTestCase {

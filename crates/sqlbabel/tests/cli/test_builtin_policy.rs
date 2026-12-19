@@ -110,6 +110,40 @@ fn given_no_policy_file_when_converting_or_counting_then_the_built_in_policy_app
 }
 
 #[test]
+fn given_a_nanosecond_constructor_when_converting_then_precision_loss_requires_permission() {
+    let sql = "WITH t AS (SELECT CAST(-1000000001 AS BIGINT) AS n) SELECT make_timestamp_ns(n) AS r FROM t";
+    let test_cases = [
+        ConvertTestCase {
+            description: "a nanosecond constructor cannot lose precision by default",
+            sql,
+            flags: &["--no-config", "--dialect=duckdb", "--target=databricks"],
+            mention: "`nanosecond_truncation`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "the opted-in result names the lost precision",
+            sql,
+            flags: &[
+                "--no-config",
+                "--dialect=duckdb",
+                "--target=databricks",
+                "--allow-differences",
+            ],
+            mention: "nanosecond_truncation",
+            expected_outcome: convert_outcome(0, true),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_table_with_semi_structured_columns_when_converting_then_only_reading_them_relies_on_json_fidelity()
  {
     let test_cases = [
