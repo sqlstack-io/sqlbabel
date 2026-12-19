@@ -7,6 +7,11 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "a time formatted through a nanosecond epoch retains all six fractional digits",
+            query: "WITH t AS (SELECT CAST('12:34:56.123456' AS TIME_NS) AS v) SELECT strftime(make_timestamp_ns(epoch_ns(t.v)), '%H:%M:%S.%f') AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT 45296123456L AS `v`) SELECT DATE_FORMAT(TIMESTAMP_MICROS(`t`.`v`), 'HH:mm:ss.SSSSSS') AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "count skips nulls and the unique decimal key bounds its result",
             query: "WITH t AS (SELECT CAST(1 AS DECIMAL(1,0)) AS i, 'a' AS s UNION ALL SELECT CAST(2 AS DECIMAL(1,0)), NULL::VARCHAR) SELECT CAST(count(t.s) OVER (ORDER BY t.i NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS DECIMAL(2,0)) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i`, 'a' AS `s` UNION ALL SELECT CAST(CAST('2' AS INT) AS DECIMAL(1,0)) AS `i`, CAST(NULL AS STRING) AS `s`) SELECT CAST(COUNT(`s`) OVER (ORDER BY `i` ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS DECIMAL(2,0)) AS `r` FROM `t`",

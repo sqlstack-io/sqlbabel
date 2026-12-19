@@ -18,7 +18,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::fixtures::{
-    clock_predicates, positional_rows,
+    exact_clock_inputs, positional_rows,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::histogram;
@@ -133,7 +133,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             log,
         );
     }
-    let normalized = clock_predicates(select);
+    let normalized = exact_clock_inputs(select);
     select_body(normalized.as_ref().unwrap_or(select), log)
 }
 
