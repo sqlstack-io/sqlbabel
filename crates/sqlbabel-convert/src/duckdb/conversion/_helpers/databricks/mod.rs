@@ -31,6 +31,7 @@ pub(crate) mod prepared;
 pub(crate) mod query;
 pub(crate) mod records;
 pub(crate) mod reductions;
+pub(crate) mod returning;
 pub(crate) mod series;
 pub(crate) mod subqueries;
 pub(crate) mod temporal;

@@ -115,6 +115,20 @@ fn given_a_duckdb_effect_case_when_loading_then_its_scope_is_checked_with_the_du
             expected_problem: None,
         },
         DialectLoadTestCase {
+            description: "a modifying CTE projects its own inserted rows",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nreturning = true\nstatements = [\"WITH added AS (INSERT INTO t VALUES (7) RETURNING *) SELECT a + 2 FROM added\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        DialectLoadTestCase {
+            description: "a modifying CTE cannot introduce a file source",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nreturning = true\nstatements = [\"WITH added AS (INSERT INTO t VALUES (7) RETURNING *) SELECT a FROM 'items.csv'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is a WITH statement"),
+        },
+        DialectLoadTestCase {
             description: "extension maintenance is not a table update",
             dialect: "duckdb",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",

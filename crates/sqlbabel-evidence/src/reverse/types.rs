@@ -127,7 +127,7 @@ pub trait ReverseTarget: EvidenceProfile {
             effect: Some(PendingEffect {
                 statements,
                 probes,
-                returning: false,
+                returning: case.effect.as_ref()?.returning,
                 parts,
             }),
             bindings: Vec::new(),

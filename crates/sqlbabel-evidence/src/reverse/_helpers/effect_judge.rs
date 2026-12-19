@@ -31,10 +31,10 @@ use crate::verify::types::CaseConverter;
 /// A converted effect case: its target setup, statements and probes.
 pub(crate) type ConvertedEffect<'a> = (&'a [String], &'a [String], &'a [String]);
 
-/// Whether the reverse arm replays effect case `case`: a conversion case with no clock, bindings, project functions or returned rows.
+/// Whether the reverse arm can replay this effect on one DuckDB connection.
 pub(crate) fn replayable_effect(case: &LoadedCase) -> bool {
     case.role == CaseRole::Conversion
-        && case.effect.as_ref().is_some_and(|effect| !effect.returning)
+        && case.effect.is_some()
         && case.clock.is_none()
         && case.setup_sql.is_empty()
         && case.bindings.is_empty()
@@ -223,6 +223,24 @@ pub(crate) fn reverse_effect_judge(
                 )),
             };
         }
+        if let Some(rows) = loaded.returned.get(index).and_then(Option::as_ref) {
+            let Some(source_rows) = replay.returned.get(index).and_then(Option::as_ref) else {
+                return failed(format!(
+                    "statement {}: {title} returned rows, DuckDB did not: {replayed:?}",
+                    index + 1
+                ));
+            };
+            let rows = match target.decode_rows(rows.clone()) {
+                Ok(decoded) => decoded,
+                Err(reason) => return failed(reason),
+            };
+            if let Err(mismatch) =
+                compare_with_replay(&rows, source_rows, case.order, &policy.comparator)
+            {
+                return failed(format!("statement {} returned rows: {mismatch}", index + 1));
+            }
+            continue;
+        }
         match statement_check(recorded, replayed, (target, policy)) {
             Ok(None) => {}
             Ok(Some(check)) => {
@@ -339,15 +357,14 @@ fn receipt_problem(
             effect.state.len()
         ));
     }
-    if receipt.returned_normalisation.is_some()
-        || receipt
-            .outcomes
-            .iter()
-            .any(|outcome| outcome.returned.is_some() || outcome.no_result_set)
+    if (receipt.returned_normalisation.is_some() && !effect.returning)
+        || receipt.outcomes.iter().any(|outcome| {
+            outcome.no_result_set
+                || outcome.returned.is_some()
+                    != (effect.returning && outcome.outcome == StatementResult::Done)
+        })
     {
-        return Some(
-            "the effect receipt records returned rows, which no reverse case records".to_owned(),
-        );
+        return Some("the effect receipt disagrees with the case about returned rows".to_owned());
     }
     let changed = loaded
         .probes

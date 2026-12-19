@@ -6,6 +6,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze::analyze;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
@@ -88,6 +89,15 @@ pub(crate) fn duckdb_effect_conversion(
     }
     let script = (case.setup.as_slice(), effect.statements.as_slice());
     let result = match target {
+        DuckdbTarget::Databricks if effect.returning && comments.is_none() => {
+            analyze_databricks_returning(script, &probes)
+        }
+        _ if effect.returning => {
+            return refused(
+                STATEMENT_REFUSAL.to_owned(),
+                "this target and probe cannot record returned rows".to_owned(),
+            );
+        }
         DuckdbTarget::Bigquery => analyze_effect(script, &probes, DuckdbOptions::default()),
         DuckdbTarget::Databricks => match comments {
             Some(table) => analyze_databricks_comments(script, table),

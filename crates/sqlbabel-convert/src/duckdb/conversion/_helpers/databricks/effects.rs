@@ -225,7 +225,7 @@ fn named_insert(
 }
 
 /// Use DELETE for TRUNCATE to preserve the affected-row count on a table without constraints.
-fn mutation(
+pub(super) fn mutation(
     node: &Value,
     table: &str,
     input: &Input,

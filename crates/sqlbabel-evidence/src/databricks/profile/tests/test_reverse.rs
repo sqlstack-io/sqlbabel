@@ -9,11 +9,122 @@ use sqlbabel_policy::policy::main::load_policy::load_policy;
 use crate::cases::main::load_cases::load_cases;
 use crate::databricks::journal::main::import_databricks_journal::import_databricks_journal;
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
-use crate::databricks::profile::tests::test_types::{ReverseTestCase, TargetQuery};
+use crate::databricks::profile::tests::test_types::{
+    ReturningTestCase, ReverseTestCase, TargetQuery,
+};
 use crate::results::main::content_sha256::content_sha256;
 use crate::reverse::main::verify_reverse_cases::verify_reverse_cases;
 use crate::reverse::main::write_reverse_pending::write_reverse_pending;
+use crate::reverse::types::ReverseTarget;
 use crate::verify::models::{ErrorCheck, VerifyInputs};
+
+#[test]
+fn given_returning_when_replayed_then_both_rows_and_state_must_match() {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let root = directory.path();
+    let cases = root.join("cases");
+    std::fs::create_dir_all(cases.join("translation")).expect("translation directory");
+    std::fs::write(
+        cases.join("translation/change.toml"),
+        r#"
+category = "effect"
+construct = "dd.test.change"
+session_profile = "bigquery-default-v1"
+[[case]]
+id = "e001"
+description = "Return twice the updated value."
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a INT)", "INSERT INTO t VALUES (1)"]
+tags = ["effect"]
+[case.effect]
+statements = ["UPDATE t SET a = a + 1 RETURNING a * 2 AS a2"]
+returning = true
+state = [{ table = "t" }]
+"#,
+    )
+    .expect("case file");
+    let policy = load_policy(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../sqlbabel-policy/policy-duckdb-databricks.toml"),
+    )
+    .expect("policy");
+    let cases = load_cases(&cases, &policy).expect("source case");
+    let target = databricks_evidence();
+    let query = TargetQuery("BEGIN ATOMIC UPDATE t SET a = a + 1; SELECT a * 2 AS a2 FROM t; END");
+    let case = &cases[0];
+    let request = target
+        .effect_pending(case, &query, "v2.0.0")
+        .expect("pending");
+    assert!(request.effect.expect("effect").returning);
+    let reading = |name: &str, value: &str| json!({"columns":[{"name":name,"type_name":"INT","type_text":"INT"}],"rows":[[value]],"row_count":1});
+    let test_cases = [
+        ReturningTestCase {
+            description: "both observations match",
+            returned: "4",
+            after: "2",
+            expected_verdict: "passed",
+            expected_reason: "",
+        },
+        ReturningTestCase {
+            description: "only the table matches",
+            returned: "3",
+            after: "2",
+            expected_verdict: "failed",
+            expected_reason: "returned rows",
+        },
+        ReturningTestCase {
+            description: "only returned rows match",
+            returned: "4",
+            after: "3",
+            expected_verdict: "failed",
+            expected_reason: "probe 1 after",
+        },
+    ];
+    for test_case in test_cases {
+        let (returned, after) = (test_case.returned, test_case.after);
+        let run = root.join(format!("{returned}-{after}"));
+        let (pending, results) = (run.join("pending"), run.join("results"));
+        write_reverse_pending(&cases, (target, &query), (&results, &pending), "v2.0.0")
+            .expect("pending");
+        let journal = run.join("journal.jsonl");
+        let line = json!({
+            "key": case.reference, "construct": case.construct, "kind": "effect",
+            "case_hash": "recording-tool-hash", "sql_sha256": content_sha256(query.0.as_bytes()),
+            "statement_id_sha256": "ab", "recorded_at": "2026-12-16T12:00:00Z",
+            "state": "SUCCEEDED", "connector": "databricks-sql-connector 4.2.5",
+            "effect": {"case_hash": request.case_hash,
+                "names": {"home_catalog":"workspace", "schema":"sqb_e2_r1_a0001", "created":{}},
+                "statements":[{"state":"SUCCEEDED", "command":"BEGIN", "returned":reading("a2", returned)}],
+                "before":[reading("a", "1")], "after":[reading("a", after)]}
+        });
+        std::fs::write(&journal, line.to_string()).expect("journal");
+        let summary =
+            import_databricks_journal(&[journal], (&pending, &results), "2026.48").expect("import");
+        assert!(
+            summary.not_recordable.is_empty(),
+            "{:?}",
+            summary.not_recordable
+        );
+        let judged = target
+            .judge_effect(case, (&results, None), &policy, &query)
+            .expect("verdict");
+        let actual = json!(judged.verdict);
+        assert_eq!(
+            actual["verdict"], test_case.expected_verdict,
+            "{}: {actual}",
+            test_case.description
+        );
+        assert!(
+            actual["reason"]
+                .as_str()
+                .unwrap_or_default()
+                .contains(test_case.expected_reason),
+            "{}: {actual}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_recording_when_replayed_then_rows_target_and_sql_must_match() {

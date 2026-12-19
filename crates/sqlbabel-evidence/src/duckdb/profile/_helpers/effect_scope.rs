@@ -188,7 +188,7 @@ fn statement_problem(tokens: &[Token]) -> Option<String> {
         ["USE", schema] => !schema.is_empty(),
         ["ANALYZE" | "VACUUM"] | ["VACUUM", "ANALYZE" | "FULL", ..] => true,
         ["WITH", _, "AS", _, "DELETE" | "UPDATE" | "INSERT", ..] => {
-            tokens[3].kind == TokenKind::Char('(') && returning_insert(tokens, &words)
+            tokens[3].kind == TokenKind::Char('(') && returning_consumer(tokens, &words)
         }
         _ => false,
     };
@@ -235,16 +235,32 @@ fn statement_problem(tokens: &[Token]) -> Option<String> {
     })
 }
 
-/// Only an INSERT may consume the rows returned by a single modifying CTE.
-fn returning_insert(tokens: &[Token], words: &[String]) -> bool {
+/// Allow a local INSERT or a simple projection over the returned rows, never another data source.
+fn returning_consumer(tokens: &[Token], words: &[String]) -> bool {
     let mut depth = 0;
     let mut returning = false;
     for (index, token) in tokens.iter().enumerate().skip(3) {
         match token.kind {
             TokenKind::Char('(') => depth += 1,
             TokenKind::Char(')') if depth == 1 => {
+                let tail = &words[index + 1..];
+                if matches!(tail.first().map(String::as_str), Some("INSERT")) {
+                    return returning;
+                }
+                let [select, projection @ .., from, relation] = tail else {
+                    return false;
+                };
                 return returning
-                    && matches!(words.get(index + 1).map(String::as_str), Some("INSERT"));
+                    && matches!(select.as_str(), "SELECT")
+                    && matches!(from.as_str(), "FROM")
+                    && !relation.is_empty()
+                    && relation == &words[1]
+                    && !projection.is_empty()
+                    && tokens[index + 2..tokens.len() - 2].iter().all(|item| {
+                        matches!(item.kind, TokenKind::Word | TokenKind::Number)
+                            || matches!(item.value.as_str(), "+" | "-" | "*")
+                                && item.kind == TokenKind::Op
+                    });
             }
             TokenKind::Char(')') => depth -= 1,
             _ if depth == 1 && matches!(words[index].as_str(), "RETURNING") => returning = true,

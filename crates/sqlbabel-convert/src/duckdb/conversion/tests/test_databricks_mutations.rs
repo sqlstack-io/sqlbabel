@@ -1,7 +1,79 @@
 //! Bind closed writes to their declared tables and key domains.
 
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
-use crate::duckdb::conversion::tests::test_types::{JoinedMutationTestCase, ObservedWriteTestCase};
+use crate::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
+use crate::duckdb::conversion::tests::test_types::{
+    JoinedMutationTestCase, ObservedWriteTestCase, ReturningTestCase,
+};
+
+#[test]
+fn given_returning_writes_when_converting_then_read_only_the_changed_rows() {
+    let setup = [
+        "CREATE TABLE items (id INT)".to_owned(),
+        "INSERT INTO items VALUES (12)".to_owned(),
+    ];
+    let test_cases = [
+        ReturningTestCase {
+            description: "all rows",
+            statement: "UPDATE items SET id = id + 1 RETURNING id",
+            expected_sql: Some(
+                "BEGIN ATOMIC UPDATE `items` SET `id` = (`id` + CAST('1' AS INT)); SELECT `id` FROM `items`; END",
+            ),
+        },
+        ReturningTestCase {
+            description: "only the inserted row",
+            statement: "WITH added AS (INSERT INTO items VALUES (7) RETURNING *) SELECT id + 2 FROM added",
+            expected_sql: Some(
+                "BEGIN ATOMIC INSERT INTO `items` (`id`) VALUES (CAST('7' AS INT)); SELECT (`id` + CAST('2' AS INT)) FROM VALUES (CAST('7' AS INT)) AS `added`(`id`); END",
+            ),
+        },
+        ReturningTestCase {
+            description: "a filter can omit rows",
+            statement: "UPDATE items SET id = 7 WHERE id = 12 RETURNING id",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "no projection",
+            statement: "UPDATE items SET id = 7",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "unbound projection",
+            statement: "UPDATE items SET id = 7 RETURNING missing",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "reading the whole table would include the seed",
+            statement: "WITH added AS (INSERT INTO items VALUES (7) RETURNING *) SELECT id FROM items",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "more than one row",
+            statement: "WITH added AS (INSERT INTO items VALUES (7), (9) RETURNING *) SELECT id FROM added",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "altered returning value",
+            statement: "WITH added AS (INSERT INTO items VALUES (7) RETURNING id + 1) SELECT id FROM added",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks_returning(
+            (&setup, &[test_case.statement.to_owned()]),
+            &["items".to_owned()],
+        );
+        assert_eq!(
+            result
+                .ok()
+                .map(|converted| converted.statements.join("; "))
+                .as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_closed_scripts_when_observing_writes_then_bind_the_destination_and_domain() {

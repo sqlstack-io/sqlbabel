@@ -13,6 +13,12 @@ pub(crate) struct ObservedWriteTestCase {
     pub(crate) expected_sql: Option<&'static str>,
 }
 
+pub(crate) struct ReturningTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statement: &'static str,
+    pub(crate) expected_sql: Option<&'static str>,
+}
+
 /// A setup table that collides with a generated enum lookup view.
 pub(crate) struct EnumCollisionTestCase {
     pub(crate) description: &'static str,
