@@ -164,7 +164,7 @@ fn project(
                 ),
                 _ => sum,
             };
-            let label = format!("sum({spelling})");
+            let label = sum_label(&spelling);
             if alias.is_none() && target == Dialect::BigQuery {
                 warning = Some(format!(
                     "BigQuery cannot use parentheses in column names. Renamed `{label}` to `sum_{key}`. Supply an explicit alias to choose the result name."
@@ -192,6 +192,18 @@ fn project(
         output,
         warning,
     ))
+}
+
+/// DuckDB quotes every keyword class in implicit result names, even unreserved words.
+fn sum_label(spelling: &str) -> String {
+    let parts = spelling.split('.').map(|part| {
+        if sqlbabel_parse::duckdb::classify(part) == Default::default() {
+            part.to_owned()
+        } else {
+            format!("\"{part}\"")
+        }
+    });
+    format!("sum({})", parts.collect::<Vec<_>>().join("."))
 }
 
 fn check_qualifier(fields: &Payload, qualifier: &str) -> Result<(), Refusal> {
