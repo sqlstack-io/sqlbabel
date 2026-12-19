@@ -397,6 +397,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `i`) SELECT PERCENTILE_APPROX(`i`, CAST('0.25' AS DOUBLE)) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "inline full-match flags preserve both case folding and newlines",
+            query: "SELECT regexp_full_match('A\nb', '(?is)a.b') AS r",
+            expected_sql: "SELECT ('A\nb' RLIKE DECODE(UNHEX('5C41283F3A283F6929283F7329283F6429612E62295C7A'), 'UTF-8')) AS `r`",
+        },
+        ConvertTestCase {
             description: "an open RE2 quote matches the entire remaining text literally",
             query: "WITH t AS (SELECT 'a' AS x, '\\Qa' AS p) SELECT regexp_full_match(x, p) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT 'a' AS `x`, DECODE(UNHEX('5C5161'), 'UTF-8') AS `p`) SELECT (`x` = SUBSTRING(`p`, 3)) AS `r` FROM `t`",
@@ -1869,6 +1874,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a century divisible by 100 but not 400 has no leap day",
             query: "WITH t AS (SELECT 1900 AS y, 2 AS m, 29 AS d) SELECT make_date(y,m,d) AS r FROM t",
             expected_reason: "in-range calendar fields",
+        },
+        RefuseTestCase {
+            description: "inline case folding must also guard the long s in a column",
+            query: "WITH t AS (SELECT 'ſ' AS x) SELECT regexp_full_match(x, '(?i)s') AS r FROM t",
+            expected_reason: "shared nonempty literal pattern",
         },
         RefuseTestCase {
             description: "case-insensitive matching would miss the Kelvin sign",

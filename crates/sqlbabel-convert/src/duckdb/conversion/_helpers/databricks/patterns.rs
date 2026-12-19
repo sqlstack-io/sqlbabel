@@ -156,8 +156,20 @@ pub(super) fn regex_call(
             Boolean,
         ));
     }
-    let mut body = common(literal(pattern)?).ok_or_else(invalid)?;
+    let pattern = literal(pattern)?;
+    let (inline, pattern) = if name == "regexp_full_match" && rest.is_empty() {
+        ["(?i)", "(?s)", "(?is)"]
+            .into_iter()
+            .find_map(|flag| pattern.strip_prefix(flag).map(|body| (flag, body)))
+            .unwrap_or(("", pattern))
+    } else {
+        ("", pattern)
+    };
+    let mut body = common(pattern).ok_or_else(invalid)?;
     let groups = regex_groups(&body).ok_or_else(invalid)?;
+    if inline.contains('s') {
+        body = format!("(?s){body}");
+    }
     if let ("regexp_extract_all", [names]) = (name, rest)
         && let Some(fields) = names["array"]["expressions"].as_array()
     {
@@ -198,6 +210,7 @@ pub(super) fn regex_call(
         return Err(invalid());
     }
     let flags = match options {
+        [] if inline.contains('i') => "i",
         [] => "",
         [option] => literal(option)?,
         _ => return Err(invalid()),
