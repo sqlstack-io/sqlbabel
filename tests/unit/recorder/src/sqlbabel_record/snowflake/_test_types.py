@@ -6,6 +6,20 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class UnsetReceiptTestCase:
+    description: str
+    expected_errno: int
+    expected_sqlstate: str
+
+
+@dataclass(frozen=True)
+class FlowReceiptTestCase:
+    description: str
+    sql: str
+    expected_rows: dict[str, list[int | None]]
+
+
+@dataclass(frozen=True)
 class ConnectArgumentsTestCase:
     description: str
     connection_name: str | None

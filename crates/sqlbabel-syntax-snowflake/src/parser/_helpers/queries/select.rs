@@ -689,6 +689,13 @@ impl Parser {
                 self.parse_table_brace_source()?
             } else if self.check(TokenType::Dollar) && self.check_next(TokenType::LBrace) {
                 self.parse_table_dollar_brace_source()?
+            } else if self.check(TokenType::Parameter)
+                && self
+                    .peek_text()
+                    .parse::<usize>()
+                    .is_ok_and(|index| (1..=self.flow_results).contains(&index))
+            {
+                Expression::boxed_table(TableRef::new(format!("${}", self.advance_text()?)))
             } else if self.check(TokenType::String) || self.check(TokenType::DollarString) {
                 self.parse_table_string_source()?
             } else {

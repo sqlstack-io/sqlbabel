@@ -1,7 +1,7 @@
 //! Snowflake result types and isolated replay of Snowflake's local integer table and view fixtures.
 
 use sqlbabel_convert::snowflake::analysis::models::Analysis;
-use sqlbabel_evidence::cases::models::LoadedCase;
+use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
 use sqlbabel_evidence::constants::NO_EFFECT_RULE;
 use sqlbabel_evidence::dialects::types::EvidenceProfile;
 use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
@@ -13,13 +13,21 @@ use crate::analysis::main::local_script::local_script;
 use crate::analysis::models::LocalRelation;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Resolve a local CREATE, refusing LIKE when an empty CTAS would lose a NOT NULL constraint.
+/// Resolve a local CREATE, refusing LIKE and CLONE when CTAS would lose a NOT NULL constraint.
 pub(crate) fn local_relation<'a>(
     sql: &'a str,
     words: &[&'a str],
     objects: &BTreeMap<&str, LocalRelation<'a>>,
 ) -> Option<LocalRelation<'a>> {
     match words {
+        ["CREATE", "TABLE", _, "CLONE", source] => {
+            let from = objects.get(source)?;
+            (from.view_source.is_none() && !from.not_null).then(|| LocalRelation {
+                columns: from.columns.clone(),
+                view_source: None,
+                not_null: false,
+            })
+        }
         [
             "CREATE",
             kind,
@@ -84,7 +92,13 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
     let converted = if effect.state.iter().any(|probe| probe.table.is_some()) {
         local_script(&source.join(";\n"), source.len())
     } else {
-        source.into_iter().map(local_sql).collect()
+        source
+            .into_iter()
+            .map(|sql| {
+                let sql = local_sql(sql)?;
+                (!sql.contains(" CLONE ") && !sql.contains(" SWAP WITH ")).then_some(sql)
+            })
+            .collect()
     };
     let Some(mut setup) = converted else {
         return refused();
@@ -93,7 +107,17 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
     let probes = effect
         .state
         .iter()
-        .map(|probe| SnowflakeEvidence.probe_sql(probe))
+        .map(|probe| match (probe.catalogue, probe.table.as_deref()) {
+            (Some(CatalogueKind::Comments), Some(table)) => {
+                let name = table.replace('\'', "''").to_ascii_lowercase();
+                Ok(format!(
+                    "SELECT '' AS name, comment AS description FROM duckdb_tables() WHERE schema_name = CURRENT_SCHEMA() AND LOWER(table_name) = '{name}' AND comment IS NOT NULL \
+                     UNION ALL SELECT '', comment FROM duckdb_views() WHERE schema_name = CURRENT_SCHEMA() AND LOWER(view_name) = '{name}' AND comment IS NOT NULL \
+                     UNION ALL SELECT LOWER(column_name), comment FROM duckdb_columns() WHERE schema_name = CURRENT_SCHEMA() AND LOWER(table_name) = '{name}' AND comment IS NOT NULL ORDER BY 1, 2"
+                ))
+            }
+            _ => SnowflakeEvidence.probe_sql(probe),
+        })
         .collect::<Result<Vec<_>, _>>();
     match probes {
         Ok(probes) => EffectConversion::Converted {
@@ -104,6 +128,123 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
         },
         Err(_) => refused(),
     }
+}
+
+/// Check writes against the current columns, including after a rename or swap.
+pub(crate) fn local_write(
+    sql: &str,
+    words: &[&str],
+    objects: &BTreeMap<&str, LocalRelation<'_>>,
+) -> Option<()> {
+    let table = |name: &str| objects.get(name).filter(|item| item.view_source.is_none());
+    match words {
+        ["COMMENT", "ON", "COLUMN", target, "IS", ..] => {
+            let (name, column) = target.split_once('.')?;
+            table(name)?.columns.contains(column).then_some(())
+        }
+        ["COMMENT", "ON", kind, name, "IS", ..] => {
+            ((*kind == VIEW) == objects.get(name)?.view_source.is_some()).then_some(())
+        }
+        ["INSERT", "INTO", name, ..] if sql.split(',').count() == table(name)?.columns.len() => {
+            Some(())
+        }
+        ["UPDATE", name, "SET", column, "=", _, "WHERE", key, ..]
+            if table(name)?.columns.contains(column) && table(name)?.columns.contains(key) =>
+        {
+            Some(())
+        }
+        ["DELETE", "FROM", name, "WHERE", key, ..] if table(name)?.columns.contains(key) => {
+            Some(())
+        }
+        ["TRUNCATE", "TABLE", name] if table(name).is_some() => Some(()),
+        _ => None,
+    }
+}
+
+/// Exchange two local table shapes. The grammar excludes the temporary name's leading underscore.
+pub(crate) fn swap_tables<'a>(
+    mut objects: BTreeMap<&'a str, LocalRelation<'a>>,
+    name: &'a str,
+    other: &'a str,
+) -> Option<(BTreeMap<&'a str, LocalRelation<'a>>, String)> {
+    if name == other
+        || objects.get(name)?.view_source.is_some()
+        || objects.get(other)?.view_source.is_some()
+    {
+        return None;
+    }
+    let left = objects.remove(name)?;
+    let right = objects.insert(other, left)?;
+    objects.insert(name, right);
+    Some((
+        objects,
+        format!(
+            "BEGIN TRANSACTION; ALTER TABLE {name} RENAME TO __sqlbabel_swap; ALTER TABLE {other} RENAME TO {name}; ALTER TABLE __sqlbabel_swap RENAME TO {other}; COMMIT"
+        ),
+    ))
+}
+
+/// Require the closed grammar to find the same statement boundaries as the parser.
+pub(crate) fn local_statements(sql: &str, count: usize) -> Option<Vec<String>> {
+    let mut statements = Vec::with_capacity(count);
+    let mut transaction = false;
+    for statement in sql.trim_end().trim_end_matches(';').split(';') {
+        let command = statement.trim().to_ascii_uppercase();
+        let converted = match command.as_str() {
+            "BEGIN" | "BEGIN TRANSACTION" | "START TRANSACTION"
+                if !transaction && !statements.is_empty() =>
+            {
+                transaction = true;
+                "BEGIN TRANSACTION".to_owned()
+            }
+            "COMMIT" | "ROLLBACK" if transaction => {
+                transaction = false;
+                command
+            }
+            _ if !transaction && SnowflakeEvidence::source_statement(statement.trim()) => {
+                let (head, value) = statement
+                    .trim()
+                    .split_once('\'')
+                    .map_or((statement.trim(), "NULL".to_owned()), |(head, text)| {
+                        (head, format!("'{text}"))
+                    });
+                let head = head.to_ascii_uppercase();
+                match head.split_ascii_whitespace().collect::<Vec<_>>().as_slice() {
+                    [
+                        "ALTER",
+                        kind @ ("TABLE" | "VIEW"),
+                        name,
+                        "SET",
+                        "COMMENT",
+                        "=",
+                    ]
+                    | ["ALTER", kind @ ("TABLE" | "VIEW"), name, "UNSET", "COMMENT"]
+                    | ["COMMENT", "ON", kind @ "TABLE", name, "IS"] => {
+                        format!("COMMENT ON {kind} \"{name}\" IS {value}")
+                    }
+                    ["COMMENT", "ON", "COLUMN", target, "IS"] => {
+                        let (table, column) = target.split_once('.')?;
+                        format!("COMMENT ON COLUMN \"{table}\".\"{column}\" IS {value}")
+                    }
+                    _ => local_sql(statement)?,
+                }
+            }
+            _ => {
+                let sql = local_sql(statement)?;
+                if transaction
+                    && !matches!(
+                        sql.split_ascii_whitespace().next()?,
+                        "INSERT" | "DELETE" | "UPDATE"
+                    )
+                {
+                    return None;
+                }
+                sql
+            }
+        };
+        statements.push(converted);
+    }
+    (!transaction && count > 1 && statements.len() == count).then_some(statements)
 }
 
 /// INT is NUMBER(38,0). LIKE copies the empty shape; the fixture grammar has no defaults.
@@ -119,6 +260,12 @@ pub(crate) fn local_sql(sql: &str) -> Option<String> {
         .to_ascii_uppercase();
     let words = normalized.split_ascii_whitespace().collect::<Vec<_>>();
     match words.as_slice() {
+        ["CREATE", "TABLE", name, "CLONE", source] => {
+            Some(format!("CREATE TABLE \"{name}\" CLONE \"{source}\""))
+        }
+        ["ALTER", "TABLE", name, "SWAP", "WITH", other] => {
+            Some(format!("ALTER TABLE \"{name}\" SWAP WITH \"{other}\""))
+        }
         ["CREATE", "TABLE", name, "LIKE", source] => Some(format!(
             "CREATE TABLE \"{name}\" AS SELECT * FROM \"{source}\" LIMIT 0"
         )),

@@ -3,17 +3,26 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
+from decimal import Decimal
 from functools import partial
 from importlib.metadata import version
 from typing import Any
 
-from snowflake.connector.errors import ProgrammingError
+import pyarrow as pa
+from snowflake.connector.errors import NotSupportedError, ProgrammingError
 
 from sqlbabel_record.recording.constants import (
     COUNTED_DML,
+    EXACT_CALL_TYPES,
     EXPLAIN_PREFIX,
+    FLOW_OPERATOR,
+    MISSING_VARIABLE_ERROR,
     PARAMETER_KEY_COLUMN,
     PARAMETER_VALUE_COLUMN,
+    QUERY_ID_CHARACTERS,
+    SESSION_DEPENDENT_SQLSTATES,
+    SESSION_FAILURE_SQLSTATE_CLASSES,
     SHOW_SESSION_PARAMETERS,
 )
 from sqlbabel_record.recording.exceptions import RecorderError, UnrecordableResultError
@@ -75,7 +84,9 @@ class SnowflakeSession:
             cursor.close()
         return results
 
-    def run_one(self, *, statement: str, expected_error: bool = False) -> StatementResult:
+    def run_one(
+        self, *, statement: str, expected_error: bool = False, unset_variable: str | None = None
+    ) -> StatementResult:
         """Run one statement; a recordable SQL error becomes the result."""
         cursor: Any = self._connection.cursor()
         try:
@@ -84,11 +95,23 @@ class SnowflakeSession:
                 cursor=cursor, exact=partial(sub_microsecond_counts, connection=self._connection)
             )
         except UnrecordableResultError as error:
+            if isinstance(error.__cause__, NotSupportedError) and (
+                FLOW_OPERATOR in statement or statement.lstrip().upper().startswith("CALL ")
+            ):
+                return self._call_result(query_id=cursor.sfqid, rows=cursor.fetchall())
             return StatementResult(
                 query_id=cursor.sfqid, columns=(), table=None, failure=None, refusal=str(error)
             )
         except ProgrammingError as error:
-            require_recordable(error=error, expected_error=expected_error)
+            if not (
+                unset_variable
+                and error.errno == MISSING_VARIABLE_ERROR
+                and error.sqlstate
+                and error.sqlstate not in SESSION_DEPENDENT_SQLSTATES
+                and error.sqlstate[:2] not in SESSION_FAILURE_SQLSTATE_CLASSES
+                and f"Session variable '${unset_variable}' does not exist" in str(error.msg)
+            ):
+                require_recordable(error=error, expected_error=expected_error)
             return StatementResult(
                 query_id=error.sfqid,
                 columns=(),
@@ -97,6 +120,39 @@ class SnowflakeSession:
                     errno=error.errno, sqlstate=error.sqlstate, message=error_message(error)
                 ),
             )
+        finally:
+            cursor.close()
+
+    def _call_result(self, *, query_id: str, rows: list[tuple[Any, ...]]) -> StatementResult:
+        """Read a JSON-only CALL once as Arrow, keeping the original statement's identity."""
+        if not query_id or not set(query_id) <= QUERY_ID_CHARACTERS:
+            raise RecorderError("cannot read the CALL result without a valid query ID")
+        cursor: Any = self._connection.cursor()
+        try:
+            cursor.execute(f"SELECT * FROM TABLE(RESULT_SCAN('{query_id}'))")
+            result: StatementResult = fetch_exact(
+                cursor=cursor, exact=partial(sub_microsecond_counts, connection=self._connection)
+            )
+            table: pa.Table | None = result.table
+            if table is None or table.num_rows != len(rows):
+                raise RecorderError("CALL result row count changed")
+            if len(rows) <= 1:
+                return replace(result, query_id=query_id)
+            if any(column.type_name not in EXACT_CALL_TYPES for column in result.columns):
+                raise RecorderError("cannot establish exact CALL row order")
+            positions: dict[tuple[Any, ...], list[int]] = {}
+            for index, row in enumerate(zip(*(c.to_pylist() for c in table.columns), strict=True)):
+                positions.setdefault(row, []).append(index)
+            order: list[int] = []
+            for original in rows:
+                if any(
+                    type(v) not in (int, Decimal, str, bool, type(None)) for v in original
+                ) or not positions.get(original):
+                    raise RecorderError("CALL result does not match the original rows")
+                order.append(positions[original].pop())
+            return replace(result, query_id=query_id, table=table.take(order))
+        except (ProgrammingError, UnrecordableResultError) as error:
+            raise RecorderError("could not read the CALL result exactly") from error
         finally:
             cursor.close()
 
