@@ -548,6 +548,10 @@ impl Parser {
             }),
             "DOUBLE" => self.parse_double_data_type(),
             "DECIMAL" | "NUMERIC" => self.parse_decimal_data_type(),
+            "NUMBER" if self.is_snowflake() && self.check(TokenType::LParen) => {
+                let (precision, scale) = self.decimal_parameters()?;
+                Ok(named_data_type(&name, precision, scale, None))
+            }
             "BOOLEAN" | "BOOL" => Ok(DataType::Boolean),
             "CHAR" | "CHARACTER" | "NCHAR" => self.parse_char_data_type(name),
             "VARCHAR" | "NVARCHAR" => self.parse_varchar_data_type(name),
@@ -841,19 +845,34 @@ impl Parser {
         Ok(DataType::Double { precision, scale })
     }
 
-    fn parse_decimal_data_type(&mut self) -> Result<DataType> {
-        let (precision, scale) = if self.match_token(TokenType::LParen) {
-            let p = self.expect_number()? as u32;
-            let s = if self.match_token(TokenType::Comma) {
-                Some(self.expect_number()? as u32)
-            } else {
-                None
-            };
-            self.expect_token(TokenType::RParen)?;
-            (Some(p), s)
+    fn decimal_parameters(&mut self) -> Result<(Option<u32>, Option<u32>)> {
+        if !self.match_token(TokenType::LParen) {
+            return Ok((None, None));
+        }
+        let precision = self.decimal_modifier("precision", 1, 38)?;
+        let scale = if self.match_token(TokenType::Comma) {
+            Some(self.decimal_modifier("scale", 0, precision)?)
         } else {
-            (None, None)
+            None
         };
+        self.expect_token(TokenType::RParen)?;
+        Ok((Some(precision), scale))
+    }
+
+    fn decimal_modifier(&mut self, name: &str, min: u32, max: u32) -> Result<u32> {
+        let invalid = || format!("Decimal {name} out of range");
+        let number = self
+            .expect_number()
+            .map_err(|_| self.parse_error(invalid()))?;
+        let value = u32::try_from(number).map_err(|_| self.parse_error(invalid()))?;
+        if self.is_snowflake() && !(min..=max).contains(&value) {
+            return Err(self.parse_error(invalid()));
+        }
+        Ok(value)
+    }
+
+    pub(crate) fn parse_decimal_data_type(&mut self) -> Result<DataType> {
+        let (precision, scale) = self.decimal_parameters()?;
         Ok(DataType::Decimal {
             precision,
             scale,
@@ -1430,7 +1449,7 @@ impl Parser {
         }
     }
 
-    /// Snowflake's `NUMBER(p, s)`, `DATETIME(p)`, `VARCHAR2(n)` or `NVARCHAR2(n)` with fields.
+    /// Snowflake's `DATETIME(p)`, `VARCHAR2(n)` or `NVARCHAR2(n)` with fields.
     fn snowflake_named_parameters(&self, name: &str, args: &[String]) -> Option<DataType> {
         if !self.is_snowflake() {
             return None;
@@ -1444,10 +1463,6 @@ impl Parser {
             Err(_) => return None,
         };
         match (name, numbers.as_slice()) {
-            ("NUMBER", [precision]) => Some(named_data_type(name, Some(*precision), None, None)),
-            ("NUMBER", [precision, scale]) => {
-                Some(named_data_type(name, Some(*precision), Some(*scale), None))
-            }
             ("DATETIME", [precision]) => Some(named_data_type(name, Some(*precision), None, None)),
             ("VARCHAR2" | "NVARCHAR2", [length]) => {
                 Some(named_data_type(name, None, None, Some(*length)))
