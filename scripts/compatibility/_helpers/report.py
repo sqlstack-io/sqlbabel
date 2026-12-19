@@ -13,6 +13,7 @@ from scripts.compatibility._helpers.inputs import (
     external_assessments,
     namespace_assessments,
     pinned_snapshot,
+    script_assessments,
     versions,
 )
 from scripts.compatibility.constants import (
@@ -55,13 +56,17 @@ def report(dialect: str) -> Row:
     direct: dict[str, Row] = witnesses(baseline=baseline, obligations=obligations, cases=cases)
     eligible: int = len(active) - len(baseline["not_translatable"])
     states: Counter[str] = Counter(baseline["forms"].values())
+    routines: dict[str, Row] = {}
+    managed: dict[str, Row] = {}
     external: dict[str, Row] = {}
     namespaces: dict[str, Row] = {}
     if dialect == SNOWFLAKE:
         external = external_assessments(snapshot=snapshot, forms=baseline["forms"])
         namespaces = namespace_assessments(snapshot=snapshot, forms=baseline["forms"])
+        routines = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=False)
+        managed = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=True)
     assessed: Counter[str] = states.copy()
-    for assessments in (external, namespaces):
+    for assessments in (external, namespaces, routines, managed):
         assessed[UNMEASURED] -= len(assessments)
         assessed.update(item["outcome"] for item in assessments.values())
     return {
@@ -77,6 +82,8 @@ def report(dialect: str) -> Row:
         "assessed_states": dict(assessed),
         "external_tables": external,
         "namespaces": namespaces,
+        "routines": routines,
+        "managed_tables": managed,
         "strict": fraction(numerator=states["matching"], denominator=eligible),
         "direct_nonempty": fraction(numerator=len(direct), denominator=eligible),
         "queries": query_counts(cases),
@@ -115,7 +122,7 @@ def render(data: Row) -> str:
                 f"{form}: {item['outcome']} (step {item['step']}, "
                 f"observations {item['observed_at']}): {item['reason']}"
             )
-    for form, item in data["namespaces"].items():
+    for form, item in (data["namespaces"] | data["routines"] | data["managed_tables"]).items():
         source: str = item.get("case_id") or f"steps {item['steps']}"
         lines.append(
             f"{form}: {item['outcome']} ({source}, standalone {item['refusals'][0]}): "

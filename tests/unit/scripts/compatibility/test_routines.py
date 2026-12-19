@@ -1,0 +1,97 @@
+"""Compare local routine scripts with the recorded values and catalogue changes."""
+
+import json
+import os
+from pathlib import Path
+
+import duckdb
+import pytest
+
+import sqlbabel
+from scripts.compatibility._helpers.inputs import script_assessments
+from scripts.compatibility.constants import ROUTINE_RECEIPT
+from scripts.compatibility.exceptions import InputMismatch
+from scripts.compatibility.types import Row
+from tests.unit.scripts.compatibility._test_types import ScriptTestCase
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (ScriptTestCase("default", False, 10), ScriptTestCase("strict", True, 10)),
+    ids=lambda case: case.description,
+)
+def test_given_routine_receipts_when_converting_then_only_local_scripts_match(
+    test_case: ScriptTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    baseline: Row = json.loads(Path("coverage/translation/results-baseline.json").read_text())
+    items: dict[str, Row] = script_assessments(
+        managed=False, snapshot=root, forms=baseline["forms"]
+    )
+    steps: list[Row] = json.loads((root / ROUTINE_RECEIPT).read_text())["steps"]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        strict=test_case.strict, no_config=True
+    )
+    assert len(items) == 33
+    assert (
+        sum(item["outcome"] == "partial" for item in items.values()) == test_case.expected_partial
+    )
+    for form, item in items.items():
+        conversion: sqlbabel.Conversion = sqlbabel.convert(sql=item["sql"], options=options)
+        assert not conversion.converted and not conversion.sql, form
+        assert [d.code for d in conversion.diagnostics] == item["refusals"], form
+    scripts: dict[int, list[str]] = {}
+    for sequence in ((1, 2, 5, 7, 18, 19, 21), (23, 24), (26, 27, 28), (32, 34, 36, 38)):
+        source: str = "; ".join(steps[n - 1]["sql"] for n in sequence).replace(
+            "PRODUCTS.ORDERS.", ""
+        )
+        conversion = sqlbabel.convert(sql=source, options=options)
+        assert conversion.converted, source
+        scripts[sequence[0]] = conversion.sql.split(";\n")
+    functions: str = (
+        "SELECT function_name, coalesce(comment, 'user-defined function') FROM duckdb_functions() "
+        "WHERE function_name IN ('ADD_ONE', 'NEXT_UNIT', 'DOUBLE_UNITS')"
+    )
+    with duckdb.connect() as db:
+        create, call, assign, clear, rename, renamed, drop = scripts[1]
+        db.execute(create)
+        assert db.execute(call).fetchall() == [(int(steps[1]["observation"][0][0]), None)]
+        for statement, step in ((assign, 6), (clear, 8), (rename, 20)):
+            db.execute(statement)
+            row: list[str] = steps[step - 1]["observation"]["rows"][0]
+            assert db.execute(functions).fetchall() == [(row[0], row[2])]
+        assert db.execute(renamed).fetchall() == [(int(steps[18]["observation"][0][0]),)]
+        db.execute(drop)
+        assert db.execute(functions).fetchall() == steps[21]["observation"]["rows"]
+        create, call = scripts[23]
+        db.execute(create)
+        assert db.execute(call).fetchall() == [(int(r[0]),) for r in steps[23]["observation"]]
+        create, call, assign = scripts[26]
+        db.execute(create)
+        assert db.execute(call).fetchall() == [(float(steps[26]["observation"][0][0]),)]
+        db.execute(assign)
+        row = steps[28]["observation"]["rows"][0]
+        assert db.execute(functions).fetchall() == [(row[0], row[2])]
+        for statement, step in zip(scripts[32], (33, 35, 37, 39), strict=True):
+            db.execute(statement)
+            assert db.execute(
+                "SELECT type_name, comment FROM duckdb_types() WHERE type_name = 'UNITS_TYPE'"
+            ).fetchall() == [(r[0], r[2]) for r in steps[step - 1]["observation"]["rows"]]
+    scalar: str = steps[0]["sql"].replace("PRODUCTS.ORDERS.", "")
+    javascript: str = steps[25]["sql"].replace("PRODUCTS.ORDERS.", "")
+    for sql in (
+        scalar + "; ALTER FUNCTION ADD_ONE(NUMBER) SET SECURE",
+        scalar + "; DROP FUNCTION ADD_ONE(DOUBLE)",
+        scalar + "; SELECT ADD_ONE(6), OTHER(1)",
+        scalar + "; ALTER FUNCTION ADD_ONE(NUMBER) RENAME TO F; SELECT ADD_ONE(2)",
+        scalar + "; DROP FUNCTION ADD_ONE(NUMBER); SELECT ADD_ONE(2)",
+        scalar.replace("N + 1", "N + CURRENT_DATE") + "; SELECT ADD_ONE(2)",
+        javascript.replace("return N", "return n") + "; SELECT DOUBLE_UNITS(4)",
+        javascript.replace("return N", "return\nN") + "; SELECT DOUBLE_UNITS(4)",
+        javascript + "; SELECT DOUBLE_UNITS(NULL)",
+        (steps[29]["sql"] + "; " + steps[30]["sql"]).replace("PRODUCTS.ORDERS.", ""),
+    ):
+        conversion = sqlbabel.convert(sql=sql, options=options)
+        assert not conversion.converted and not conversion.sql, sql
+    with pytest.raises(InputMismatch, match="strict outcome changed"):
+        script_assessments(managed=False, snapshot=root, forms={})

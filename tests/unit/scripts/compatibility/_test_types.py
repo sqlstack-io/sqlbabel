@@ -51,3 +51,10 @@ class NamespaceTestCase:
 class ColumnTestCase:
     description: str
     expected_converted: bool
+
+
+@dataclass(frozen=True)
+class ScriptTestCase:
+    description: str
+    strict: bool
+    expected_partial: int
