@@ -276,11 +276,42 @@ fn convert_query_kind(
             }
             Ok((sql, columns))
         }
-        other => Err(missing(
-            node_construct(other),
-            format!("no rule converts node:{other} as a query"),
-        )),
+        other => {
+            let reason = if matches!(other, "alter_table")
+                && let Some(name) = associated_metric(payload)
+            {
+                format!(
+                    "DuckDB has no metric associations or scheduler for {name}. Run the metric's SQL directly instead."
+                )
+            } else {
+                format!("no rule converts node:{other} as a query")
+            };
+            Err(missing(node_construct(other), reason))
+        }
     }
+}
+
+/// An association schedules a metric, unlike a direct call on a table projection.
+fn associated_metric(payload: &Value) -> Option<String> {
+    let action = payload.pointer("/actions/0/DataMetricFunction")?;
+    if !action.get("kind")?.as_str()?.eq_ignore_ascii_case("ADD") {
+        return None;
+    }
+    let metric = action.pointer("/items/0/name")?;
+    if identifier_name(&metric["catalog"]).as_deref() != Some("SNOWFLAKE")
+        || identifier_name(&metric["schema"]).as_deref() != Some("CORE")
+    {
+        return None;
+    }
+    let name = identifier_name(&metric["name"])?;
+    matches!(
+        name.as_str(),
+        "ACCEPTED_VALUES"
+            | "ACCEPTED_VALUES_PERCENT"
+            | "REFERENTIAL_INTEGRITY_COUNT"
+            | "ROW_COUNT_DIFFERENCE"
+    )
+    .then_some(name)
 }
 
 /// For each VALUES column, whether every row holds a non-NULL text or number literal there.
@@ -459,7 +490,7 @@ fn select_body(
         }
         scope.aliases = outputs.clone();
     }
-    super::set_operations::tag_key(output.key_only, &mut outputs)?;
+    super::set_operations::tag_key(output.key_only, &mut outputs, &context)?;
     let mut positioned: Vec<usize> = Vec::new();
     for (index, (_, emitted)) in outputs.iter_mut().enumerate() {
         let position = u64::try_from(index + 1).unwrap_or(u64::MAX);

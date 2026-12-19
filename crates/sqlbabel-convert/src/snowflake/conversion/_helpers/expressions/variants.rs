@@ -507,21 +507,24 @@ fn array_agg_size(
         return Err(refused(construct, "ARRAY_AGG takes one value"));
     };
     let value = convert_expression(value, site.placed(Placement::ROW))?;
-    if is_distinct(call) && value.data_type == SnowflakeType::SemiStructured {
+    if is_distinct(call) && value.is_variant_held() {
         return Err(refused(
             construct,
             &format!("ARRAY_AGG DISTINCT {DUPLICATE_VARIANTS}"),
         ));
     }
-    let distinct = match is_distinct(call) {
-        true => "DISTINCT ",
-        false => "",
+    let argument = if is_distinct(call) {
+        let key =
+            super::windows::partition_key(value, &function_construct("ARRAY_AGG"), site.context)?;
+        format!("DISTINCT {}", key.sql)
+    } else {
+        value.sql
     };
     let data_type = SnowflakeType::Number {
         precision: 9,
         scale: 0,
     };
-    let sql = cast(&format!("count({distinct}{})", value.sql), data_type, log)
+    let sql = cast(&format!("count({argument})"), data_type, log)
         .map_err(|reason| refused(construct, &reason))?;
     Ok(Emitted::new(sql, data_type))
 }

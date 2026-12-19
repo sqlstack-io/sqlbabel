@@ -135,10 +135,10 @@ fn given_typed_leaves_when_compared_then_direct_boxes_keep_their_types_and_ambig
             expected_outcome: Err("ARRAY_AGG DISTINCT removing duplicate VARIANT values"),
         },
         FirstValueTestCase {
-            description: "ARRAY_SIZE of ARRAY_AGG DISTINCT of a VARIANT is refused",
+            description: "a distinct array size ignores object key order",
             sql: "SELECT ARRAY_SIZE(ARRAY_AGG(DISTINCT v)) AS n FROM (SELECT PARSE_JSON('{\"a\":1,\"b\":2}') AS v \
                   UNION ALL SELECT PARSE_JSON('{\"b\":2,\"a\":1}') AS v) AS t",
-            expected_outcome: Err("ARRAY_AGG DISTINCT removing duplicate VARIANT values"),
+            expected_outcome: Ok("1"),
         },
         FirstValueTestCase {
             description: "ANY_VALUE of a VARIANT mixing a typed leaf and its text is refused",

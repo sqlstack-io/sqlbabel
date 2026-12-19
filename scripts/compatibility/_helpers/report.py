@@ -31,7 +31,6 @@ from scripts.compatibility.constants import (
     SNOWFLAKE,
     SYNTAX_FORMAT,
     TRIAL_LIMITS,
-    UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -86,7 +85,7 @@ def report(dialect: str) -> Row:
             refusals[form].update(link)
     assessed: Counter[str] = states.copy()
     for assessments in (external, namespaces, routines, managed, standalone, recorded):
-        assessed[UNMEASURED] -= len(assessments)
+        assessed.subtract(baseline["forms"][form] for form in assessments)
         assessed.update(item["outcome"] for item in assessments.values())
     limits: dict[str, str] = TRIAL_LIMITS if dialect == SNOWFLAKE else {}
     if limits:

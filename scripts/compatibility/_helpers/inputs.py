@@ -210,7 +210,10 @@ def model_refusals(snapshot: Path) -> dict[str, Row]:
                 "session": 2,
                 "steps": [row["step"]],
                 "outcome": "refused",
-                "reason": "Only attachment succeeded. No scheduling or result credit.",
+                "reason": (
+                    "Snowflake attached the metric. DuckDB has no metric associations or "
+                    "scheduler. Running the SQL directly does not install the association."
+                ),
             }
     return items
 
@@ -255,7 +258,8 @@ def standalone_refusals(*, snapshot: Path, forms: dict[str, str]) -> dict[str, R
         "reason": "The driver supplies the parameter. Standalone SQL has no bound value.",
     }
     for form in assessments:
-        if forms.get(form) != UNMEASURED:
+        expected_state: str = EXCLUDED if form in METRIC_ASSOCIATIONS.values() else UNMEASURED
+        if forms.get(form) != expected_state:
             raise InputMismatch(
                 f"review standalone evidence after the strict outcome changed: {form}"
             )

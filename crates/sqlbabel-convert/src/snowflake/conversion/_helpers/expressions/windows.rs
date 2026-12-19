@@ -1097,8 +1097,8 @@ pub(crate) fn canonical_variant(
     })
 }
 
-/// A partition key; a VARIANT partitions by Snowflake's text of it, keys in byte order.
-fn partition_key(
+/// A partition or distinct-count key; a VARIANT compares with object keys in byte order.
+pub(crate) fn partition_key(
     key: Emitted,
     construct: &Construct,
     context: &Context<'_>,

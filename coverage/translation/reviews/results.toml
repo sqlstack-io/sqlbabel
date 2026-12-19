@@ -162,3 +162,9 @@ subject = "not-translatable:xml-documents"
 sha256 = "3b5339959f150373a6578fc658c4290748e695710e828390f1a082f56619cfb3"
 scope = "full"
 reviewed_utc = "2026-12-13T12:14:59Z"
+
+[[signoff]]
+subject = "not-translatable:data-metric-associations"
+sha256 = "592c899eee084c284d36eb910c981dad17a4da27021d8a201d553b2220ea2088"
+scope = "full"
+reviewed_utc = "2026-12-19T23:26:30Z"
