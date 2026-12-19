@@ -224,7 +224,7 @@ fn conditional(
     let mut result = DuckdbType::Null;
     for (index, arg) in args.iter().enumerate() {
         let (x, ty) = scalar(arg, scope, log)?;
-        if name == "if" && index == 0 {
+        if matches!((name, index), ("if", 0)) {
             if ty != DuckdbType::Boolean {
                 return Err(unsupported(name));
             }
@@ -239,7 +239,7 @@ fn conditional(
     let target = match (name, args) {
         ("if", [_, _, _]) => "IFF",
         ("ifnull", [_, _]) | ("coalesce", [_, _, ..]) => "COALESCE",
-        ("nullif", [_, _]) if sql[0] != "NULL" => "NULLIF",
+        ("nullif", [first, _]) if first.get("null").is_none() => "NULLIF",
         ("greatest", [_, _, ..]) => "GREATEST_IGNORE_NULLS",
         ("least", [_, _, ..]) => "LEAST_IGNORE_NULLS",
         ("concat", [_, _, ..]) if result == DuckdbType::Varchar => {
@@ -278,7 +278,7 @@ fn scalar(
         "not" | "paren" => {
             let unary = understood(payload, kind, &["this"])?;
             let (x, ty) = scalar(field(unary, "this"), scope, log)?;
-            if kind == "paren" {
+            if matches!(kind, "paren") {
                 return Ok((format!("({x})"), ty));
             }
             if ty != DuckdbType::Boolean {
@@ -394,7 +394,7 @@ fn aggregate(
     let [arg] = list(call, "args") else {
         return Err(unsupported(&name));
     };
-    if name == "COUNT"
+    if matches!(name.as_str(), "COUNT")
         && distinct.is_empty()
         && let Some(star) = arg.get("star")
     {
@@ -408,6 +408,37 @@ fn aggregate(
         _ => return Err(unsupported(&name)),
     };
     Ok((format!("{name}({distinct}{x})"), result))
+}
+
+fn source(
+    with: &Value,
+    from: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, Scope, String), Refusal> {
+    if with.is_null() && from.is_null() {
+        return Ok((String::new(), Scope::default(), String::new()));
+    }
+    if with.is_null() {
+        return Err(unsupported("from"));
+    }
+    let (prefix, mut scope) = fixture(with, log)?;
+    let from = understood(from, "from", &["expressions"])?;
+    let [source] = list(from, "expressions") else {
+        return Err(unsupported("from"));
+    };
+    let table = understood(&source["table"], "table", &["name", "alias"])?;
+    let name = scope
+        .relation
+        .as_deref()
+        .ok_or_else(|| unsupported("table"))?;
+    if !identifier(field(table, "name"))?.eq_ignore_ascii_case(name) {
+        return Err(unsupported("table"));
+    }
+    if !field(table, "alias").is_null() {
+        scope.alias = Some(identifier(field(table, "alias"))?);
+    }
+    let tail = format!(" FROM {}", quoted(name)?);
+    Ok((prefix, scope, tail))
 }
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
@@ -425,27 +456,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             "distinct",
         ],
     )?;
-    let (prefix, mut scope) = match field(select, "with") {
-        Value::Null => (String::new(), Scope::default()),
-        with => fixture(with, log)?,
-    };
-    let mut tail = String::new();
-    if let Some(name) = &scope.relation {
-        let from = understood(field(select, "from"), "from", &["expressions"])?;
-        let [source] = list(from, "expressions") else {
-            return Err(unsupported("from"));
-        };
-        let table = understood(&source["table"], "table", &["name", "alias"])?;
-        if !identifier(field(table, "name"))?.eq_ignore_ascii_case(name) {
-            return Err(unsupported("table"));
-        }
-        if !field(table, "alias").is_null() {
-            scope.alias = Some(identifier(field(table, "alias"))?);
-        }
-        tail = format!(" FROM {}", quoted(name)?);
-    } else if !field(select, "from").is_null() {
-        return Err(unsupported("from"));
-    }
+    let (prefix, scope, mut tail) = source(field(select, "with"), field(select, "from"), log)?;
     let mut groups: Vec<String> = Vec::new();
     if !field(select, "group_by").is_null() {
         let group = understood(field(select, "group_by"), "group_by", &["expressions"])?;
