@@ -19,6 +19,7 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     CommandLineTestCase,
     ConfiguredAllowTestCase,
     DeepChainTestCase,
+    DuckdbJoinTestCase,
     DuckdbSourceTestCase,
     FailureTestCase,
     JoinGuardTestCase,
@@ -41,6 +42,61 @@ from tests.unit.python.src.sqlbabel.api.main.helpers import (
 CONFIG: str = str(Path(__file__).resolve().parents[7] / "sqlbabel.toml")
 HASHED: str = "SELECT HASH(order_id) AS h FROM orders"
 DATED: str = "SELECT CURRENT_DATE() AS d"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DuckdbJoinTestCase(
+            description="BigQuery equality keys", target="bigquery", expected_operator="IFNULL"
+        ),
+        DuckdbJoinTestCase(
+            description="Databricks null-safe keys", target="databricks", expected_operator="<=>"
+        ),
+        DuckdbJoinTestCase(
+            description="Snowflake null-safe keys",
+            target="snowflake",
+            expected_operator="IS NOT DISTINCT FROM",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_joined_sources_when_converting_then_bind_each_scope(
+    test_case: DuckdbJoinTestCase, tmp_path: Path
+) -> None:
+    (tmp_path / "sqlbabel.toml").write_text('[project]\nsources = "tables"\n')
+    tables: Path = tmp_path / "tables"
+    tables.mkdir()
+    (tables / "orders.yml").write_text(
+        "sources:\n  - name: orders\n    table: orders\n    columns:\n"
+        "      - name: status\n        type: VARCHAR\n"
+        "      - name: opened\n        type: DATE\n"
+        "      - name: closed\n        type: DATE\n"
+    )
+    options: ConvertOptions = ConvertOptions(
+        dialect="duckdb", target=test_case.target, project=tmp_path
+    )
+    joined: Conversion = sqlbabel.convert(
+        sql="WITH active AS (SELECT * FROM orders WHERE status <> 'cancelled'), "
+        "pairs AS (SELECT a.status AS s FROM active a LEFT JOIN "
+        "(SELECT opened, closed FROM orders) b ON a.opened >= b.opened "
+        "AND (a.opened < b.closed OR b.closed IS NULL)) "
+        "SELECT COALESCE(p.s, o.status) AS result FROM pairs p "
+        "FULL OUTER JOIN orders o ON p.s IS NOT DISTINCT FROM o.status CROSS JOIN active c",
+        options=options,
+    )
+    assert joined.converted, joined.diagnostics
+    assert test_case.expected_operator in joined.sql
+    for clause in ("LEFT OUTER JOIN", "FULL OUTER JOIN", "CROSS JOIN", "IS NULL", "COALESCE"):
+        assert clause in joined.sql
+    for sql in (
+        "SELECT status FROM orders a CROSS JOIN orders b",
+        "SELECT a.status FROM orders a CROSS JOIN orders A",
+        "SELECT a.status FROM orders a JOIN orders b ON a.status = b.closed",
+        "WITH x AS (SELECT status FROM orders) SELECT opened FROM x",
+        "SELECT o.status FROM (SELECT status FROM orders o) t",
+    ):
+        assert not sqlbabel.convert(sql=sql, options=options).converted, sql
 
 
 @pytest.mark.parametrize(
