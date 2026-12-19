@@ -36,18 +36,31 @@ def test_given_external_tables_when_reading_parquet_then_registered_rows_match(
 ) -> None:
     root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
     external_receipt: Row = json.loads((root / EXTERNAL_RECEIPT).read_text())
-    path: Path = tmp_path / "orders.parquet"
+    path: Path = tmp_path / "orders'2024.parquet"
     pq.write_table(pa.table(external_receipt["fixture"]["columns"]), path)
     observations: dict[int, list[list[str | None]]] = {
         s["step"]: s.get("observation", []) for s in external_receipt["steps"]
     }
+    steps: dict[int, str] = {s["step"]: s["sql"] for s in external_receipt["steps"]}
+    source: str = {16: steps[12], 20: steps[12], 31: steps[27] + "; " + steps[30], 36: steps[35]}[
+        test_case.expected_step
+    ]
+    config: Path = tmp_path / "sqlbabel.toml"
+    config.write_text('[bind]\n"@TEST_DATA.PUBLIC.LAKE" = "missing.parquet"\n')
+    conversion: sqlbabel.Conversion = sqlbabel.convert(
+        sql=source,
+        options=sqlbabel.ConvertOptions(
+            config=config, bindings={"@test_data.public.lake": str(path)}
+        ),
+    )
+    assert conversion.converted and not conversion.diagnostics
+    warning: str = conversion.report["warnings"][0]
+    assert "@TEST_DATA.PUBLIC.LAKE" in warning and str(path) in warning
     with duckdb.connect() as db:
-        db.read_parquet(str(path)).create_view("inferred")
         db.execute(
-            "CREATE VIEW orders AS SELECT ID::DECIMAL(38,0) AS ID, "
-            "UNITS::DECIMAL(38,0) AS UNITS FROM inferred"
+            "ATTACH ':memory:' AS test_data; CREATE SCHEMA test_data.public; USE test_data.public"
         )
-        db.execute("CREATE VIEW parts AS SELECT 'west' AS region, ID FROM orders")
+        db.execute(conversion.sql)
         rows: list[tuple[str | None, ...]] = db.execute(
             f"SELECT COLUMNS(*)::VARCHAR FROM ({test_case.query})"
         ).fetchall()
@@ -56,6 +69,42 @@ def test_given_external_tables_when_reading_parquet_then_registered_rows_match(
     assert observations[14] == observations[18] == observations[29] == observations[33] == []
     assert observations[5] == [["LAKE", "External Named"]]
     assert observations[7] == [["COPY_STAGE", "External Named"], ["LAKE", "External Named"]]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
+    ids=lambda case: case.description,
+)
+def test_given_configured_stage_when_ignoring_config_then_external_read_refuses(
+    test_case: CommandTestCase,
+    tmp_path: Path,
+) -> None:
+    config: Path = tmp_path / "sqlbabel.toml"
+    config.write_text('[bind]\n"@sales_stage" = "data/sales/*.parquet"\n')
+    source: str = (
+        "CREATE EXTERNAL TABLE orders (id INT AS (VALUE:ID::INT)) "
+        "LOCATION=@sales_stage FILE_FORMAT=(TYPE=PARQUET)"
+    )
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        config=config, strict=test_case.strict, bindings={"@other": "b.parquet"}
+    )
+    conversion: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert conversion.converted and "data/sales/*.parquet" in conversion.sql
+    conversion = sqlbabel.convert(
+        sql=source,
+        options=sqlbabel.ConvertOptions(project=tmp_path, no_config=True, strict=test_case.strict),
+    )
+    assert not conversion.converted and not conversion.sql
+    assert "--bind" in conversion.report["refusals"][0]["help"]
+    assert conversion.diagnostics[0].code == test_case.expected_code
+    for sql in (
+        source + "; DROP TABLE orders",
+        source.replace("PARQUET", "CSV"),
+        source.replace("@sales_stage", "@unbound"),
+    ):
+        conversion = sqlbabel.convert(sql=sql, options=options)
+        assert not conversion.converted and not conversion.sql
 
 
 @pytest.mark.parametrize(

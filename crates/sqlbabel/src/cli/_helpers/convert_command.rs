@@ -41,6 +41,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::analysis::main::check_dialect_source::check_dialect_source;
 use crate::analysis::main::check_source::check_source;
 use crate::analysis::main::dialect_rejections::dialect_rejections;
+use crate::analysis::main::external_view::external_view;
 use crate::analysis::main::local_script::local_script;
 use crate::analysis::main::managed_script::managed_script;
 use crate::analysis::main::namespace_script::namespace_script;
@@ -48,6 +49,7 @@ use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::python_functions::python_functions;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::routine_script::routine_script;
+use crate::analysis::main::stage_bindings::stage_bindings;
 use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
 use crate::analysis::models::RuleDialect;
@@ -1462,4 +1464,35 @@ fn override_listings(options: &ConversionOptions) -> Vec<OverrideListing> {
             sha256: replacement.sha256.clone(),
         })
         .collect()
+}
+
+/// Limit local stage reads to complete supported declarations.
+pub(crate) fn apply_external_view(
+    sql: &str,
+    options: (&BTreeMap<String, String>, &[String]),
+    mut report: ConvertReport,
+    parsed: bool,
+) -> Result<ConvertReport, String> {
+    let bindings = stage_bindings(options.0, options.1)?;
+    if !parsed || report.converted {
+        return Ok(report);
+    }
+    if let Some((view, warning)) = external_view(sql, &bindings) {
+        report.sql = view;
+        report.converted = true;
+        report.refusals.clear();
+        report.warnings.push(warning);
+    } else if sql
+        .split_whitespace()
+        .take(3)
+        .map(str::to_ascii_uppercase)
+        .eq(["CREATE", "EXTERNAL", "TABLE"].map(String::from))
+    {
+        for refusal in &mut report.refusals {
+            if let Some(diagnostic) = &mut refusal.diagnostic {
+                diagnostic.help = Some("use --bind @stage=file for supported Parquet views; manual partitions also need the matching ADD PARTITION".to_owned());
+            }
+        }
+    }
+    Ok(report)
 }

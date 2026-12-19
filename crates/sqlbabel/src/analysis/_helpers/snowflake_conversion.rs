@@ -1,7 +1,8 @@
 //! Snowflake result types and isolated replay of Snowflake's local integer table and view fixtures.
 
 use crate::analysis::constants::{
-    ARGUMENT_SEPARATOR, MAX_SCRIPT_COMMENT, MAX_SCRIPT_DIGITS, NUMBER_SIGNATURE, SQL_NULL,
+    ARGUMENT_SEPARATOR, MAX_SCRIPT_COMMENT, MAX_SCRIPT_DIGITS, MAX_STAGE_PARTS, NUMBER_SIGNATURE,
+    SQL_NULL,
 };
 use sqlbabel_convert::snowflake::analysis::models::Analysis;
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
@@ -1068,4 +1069,151 @@ pub(crate) fn routine_definition<'a>(
         }
         _ => return None,
     })
+}
+
+pub(crate) fn stage_key(name: &str) -> Option<String> {
+    let key = name.strip_prefix('@')?.to_ascii_uppercase();
+    let mut count = 0;
+    for part in key.split('.') {
+        namespace_name(part)?;
+        count += 1;
+    }
+    (count <= MAX_STAGE_PARTS).then(|| format!("@{key}"))
+}
+
+fn external_column(words: &[&str]) -> Option<String> {
+    let [
+        name,
+        "INT",
+        "AS",
+        "(",
+        "VALUE",
+        ":",
+        field,
+        "::",
+        "INT",
+        ")",
+    ] = words
+    else {
+        return None;
+    };
+    let name = namespace_name(name)?;
+    let field = namespace_name(field)?;
+    Some(format!("{field}::DECIMAL(38,0) AS {name}"))
+}
+
+pub(crate) fn external_projection(
+    words: &[&str],
+    stage: &str,
+    table: &[&str],
+    tail: &[&str],
+) -> Option<String> {
+    match words {
+        [
+            "USING",
+            "TEMPLATE",
+            "(",
+            "SELECT",
+            "ARRAY_AGG",
+            "(",
+            "OBJECT_CONSTRUCT",
+            "(",
+            "*",
+            ")",
+            ")",
+            "FROM",
+            "TABLE",
+            "(",
+            "INFER_SCHEMA",
+            "(",
+            "LOCATION",
+            "=>",
+            source,
+            ",",
+            "FILE_FORMAT",
+            "=>",
+            format,
+            ")",
+            ")",
+            ")",
+        ] => {
+            let source = source.strip_prefix('\'')?.strip_suffix('\'')?;
+            let format = format.strip_prefix('\'')?.strip_suffix('\'')?;
+            if stage_key(source)? != stage
+                || stage_key(&format!("@{format}")).is_none()
+                || !matches!(tail, [] | ["AUTO_REFRESH", "=", "FALSE"])
+            {
+                return None;
+            }
+            Some("*".to_owned())
+        }
+        [
+            "(",
+            key,
+            "VARCHAR",
+            "AS",
+            "(",
+            "PARSE_JSON",
+            "(",
+            "METADATA$EXTERNAL_TABLE_PARTITION",
+            ")",
+            ":",
+            field,
+            "::",
+            "VARCHAR",
+            ")",
+            ",",
+            rest @ ..,
+            ")",
+            "PARTITION",
+            "BY",
+            "(",
+            partition,
+            ")",
+        ] => {
+            let rest_tail = tail
+                .strip_prefix(&[";", "ALTER", "EXTERNAL", "TABLE"])?
+                .strip_prefix(table)?;
+            let [
+                "ADD",
+                "PARTITION",
+                "(",
+                name,
+                "=",
+                value,
+                ")",
+                "LOCATION",
+                folder,
+            ] = rest_tail
+            else {
+                return None;
+            };
+            if key != field
+                || key != partition
+                || key != name
+                || rest.first()? == key
+                || !script_comment(value)
+                || !script_comment(folder)
+            {
+                return None;
+            }
+            Some(format!(
+                "{value} AS {}, {}",
+                namespace_name(key)?,
+                external_column(rest)?
+            ))
+        }
+        ["(", items @ .., ")"] if tail.is_empty() => {
+            let mut columns: BTreeSet<&str> = BTreeSet::new();
+            let mut output: Vec<String> = Vec::new();
+            for item in items.split(|s| *s == ARGUMENT_SEPARATOR) {
+                if !columns.insert(*item.first()?) {
+                    return None;
+                }
+                output.push(external_column(item)?);
+            }
+            Some(output.join(", "))
+        }
+        _ => None,
+    }
 }
