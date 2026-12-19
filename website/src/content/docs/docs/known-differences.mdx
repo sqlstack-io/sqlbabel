@@ -314,7 +314,7 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 - **What differs:** Snowflake sorts VARIANT values by type, then by value. SQLBabel can compare some arrays and objects as sort keys, but ARRAY_SORT has stricter limits.
 - **Fine when:** For ORDER BY and extremes, use flat arrays of booleans, integers, strings or JSON null, or objects with one integer entry.
-- **Wrong when:** Comparing nested containers, objects with multiple keys or arrays with fractional elements can raise an error. ARRAY_SORT can also raise for two different arrays or objects, or numbers that tie as doubles.
+- **Wrong when:** Unsupported comparisons of nested values, multi-key objects or arrays with fractions, or ARRAY_SORT of distinct arrays, distinct objects or numbers tied as doubles.
 
 #### `json_fidelity`
 

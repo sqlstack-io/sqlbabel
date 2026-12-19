@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::buckets::{bucket, timezone}
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, cast_type, expression, string_literal, typed_text,
 };
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::{target_type, uuid_text};
@@ -581,7 +582,18 @@ fn calendar_text(
 ) -> Result<Scalar, Refusal> {
     use DuckdbType::{Date, Timestamp, TimestampTz, Varchar};
     let invalid = || outside("strftime", "unsupported date format".to_owned());
-    let (value, ty) = nullable(arg, input, log)?;
+    let (value, ty) = if let Ok((make, [epoch])) = scalar(&arg["function"])
+        && matches!(make.as_str(), "make_timestamp_ns")
+        && let Ok((unit, [clock])) = scalar(&epoch["function"])
+        && matches!(unit.as_str(), "epoch_ns")
+    {
+        let (sql, DuckdbType::Time) = expression(clock, input, log)? else {
+            return Err(invalid());
+        };
+        (format!("TIMESTAMP_MICROS({sql})"), Timestamp)
+    } else {
+        nullable(arg, input, log)?
+    };
     if !matches!(ty, Date | Timestamp | TimestampTz) {
         return Err(invalid());
     }

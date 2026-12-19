@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::name;
+use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -16,29 +17,37 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{MICROS_PER_DAY, NANOSECOND_DIGITS};
 use crate::duckdb::conversion::models::DuckdbType;
 
+fn clock_consumer(item: &Value) -> bool {
+    let mut value = &item["alias"]["this"];
+    while let Some(paren) = value.get("paren") {
+        value = &paren["this"];
+    }
+    if value.get("column").is_some()
+        || value["cast"]["this"].get("window_function").is_some()
+        || matches!(scalar(&value["function"]), Ok((op, _)) if matches!(op.as_str(), "strftime"))
+    {
+        return true;
+    }
+    matches!(
+        node_kind(value),
+        Some((
+            "eq" | "neq"
+                | "lt"
+                | "lte"
+                | "gt"
+                | "gte"
+                | "null_safe_eq"
+                | "null_safe_neq"
+                | "is_null"
+                | "between",
+            _
+        ))
+    )
+}
+
 /// Mixed comparisons can overflow when DuckDB promotes a regular timestamp to nanoseconds.
-pub(super) fn clock_predicates(select: &Payload) -> Option<Payload> {
-    if !list(select, "expressions").iter().all(|item| {
-        let mut value = &item["alias"]["this"];
-        while let Some(paren) = value.get("paren") {
-            value = &paren["this"];
-        }
-        matches!(
-            node_kind(value),
-            Some((
-                "eq" | "neq"
-                    | "lt"
-                    | "lte"
-                    | "gt"
-                    | "gte"
-                    | "null_safe_eq"
-                    | "null_safe_neq"
-                    | "is_null"
-                    | "between",
-                _
-            ))
-        )
-    }) {
+pub(super) fn exact_clock_inputs(select: &Payload) -> Option<Payload> {
+    if !list(select, "expressions").iter().all(clock_consumer) {
         return None;
     }
     let mut result = select.clone();
@@ -48,7 +57,7 @@ pub(super) fn clock_predicates(select: &Payload) -> Option<Payload> {
         match value {
             Value::Array(items) => stack.extend(items),
             Value::Object(fields) => {
-                if fields.contains_key("function")
+                if fields.get("function").is_some_and(|call| !matches!(scalar(call), Ok((op, _)) if matches!(op.as_str(), "strftime" | "make_timestamp_ns" | "epoch_ns" | "count")))
                     || fields.contains_key("subquery_expression")
                     || fields.contains_key("interval")
                     || fields.get("literal_type").and_then(Value::as_str) == Some("timestamp")
