@@ -8,7 +8,7 @@ use crate::translation::models::{
     CaseOutcome, CaseTranslation, FormState, FormTranslation, TranslationReport, TranslationTally,
 };
 
-/// Every catalogued form still in its source, by id with its family; only `family` when given.
+/// Every live form except documented source rejections, by id with its family.
 pub(crate) fn catalogued_forms<'a>(
     coverage: &'a SyntaxCoverage,
     family: Option<&str>,
@@ -22,6 +22,11 @@ pub(crate) fn catalogued_forms<'a>(
             if form.status != FormStatus::AbsentFromSource {
                 catalogued.insert(form.id.as_str(), name.as_str());
             }
+        }
+    }
+    for reading in &coverage.readings {
+        if !reading.source_rejections.is_empty() {
+            catalogued.remove(reading.form.as_str());
         }
     }
     catalogued

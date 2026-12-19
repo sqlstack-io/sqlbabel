@@ -30,6 +30,10 @@ def live_forms(*, catalogue: Path) -> set[str]:
         for form in tomllib.loads(path.read_text()).get("form", []):
             if form.get("status") == LIVE_STATUS:
                 forms.add(str(form["id"]))
+    limits: dict[str, Any] = tomllib.loads((catalogue.parent / "limits.toml").read_text())
+    for reading in limits["reading"]:
+        if reading.get("source_rejections"):
+            forms.remove(reading["form"])
     return forms
 
 

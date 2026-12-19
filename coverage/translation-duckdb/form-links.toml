@@ -1122,9 +1122,7 @@ reason = "The declaration node alone does not distinguish a replacement or a que
 # effect cases its own required obligations cite.
 [[cited_forms]]
 forms = [
-  "dd.ddl.alter-table.add-check",
   "dd.ddl.alter-table.add-constraint",
-  "dd.ddl.alter-table.add-foreign-key",
   "dd.ddl.alter-table.add-primary-key",
   "dd.ddl.alter-table.alter",
   "dd.ddl.alter-table.drop",
@@ -1143,7 +1141,6 @@ constructs = ["node:alter_view"]
 [[cited_forms]]
 forms = [
   "dd.ddl.create-table.as",
-  "dd.ddl.create-table.foreign-key-on-delete-cascade",
   "dd.ddl.create-table.named-check",
   "dd.ddl.text.column-compression",
 ]

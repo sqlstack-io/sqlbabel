@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::formats::_helpers::dialect::{load_dialect, set_dialect};
 use crate::formats::_helpers::sections::{Sections, load_sections};
 use crate::formats::constants::MARK_DOCUMENTED;
-use crate::formats::models::{Case, Definition, Form, SyntaxCoverage};
+use crate::formats::models::{Case, Definition, Expect, Form, Phase, SyntaxCoverage};
 
 /// Every file under `root` and `evidence`, or every format problem; sets this thread's dialect.
 pub fn load_coverage(root: &Path, evidence: Option<&Path>) -> Result<SyntaxCoverage, Vec<String>> {
@@ -14,6 +14,7 @@ pub fn load_coverage(root: &Path, evidence: Option<&Path>) -> Result<SyntaxCover
     let sections: Sections = load_sections(root, evidence.unwrap_or(root));
     let mut problems: Vec<String> = sections.problems();
     problems.extend(unmatched_marks(&sections));
+    problems.extend(unproven_rejections(&sections));
     if !problems.is_empty() {
         return Err(problems);
     }
@@ -54,6 +55,46 @@ pub fn load_coverage(root: &Path, evidence: Option<&Path>) -> Result<SyntaxCover
             .map(|mark| mark.case_id)
             .collect(),
     })
+}
+
+/// A partially supported form stays in translation, even if some spellings always fail.
+fn unproven_rejections(sections: &Sections) -> Vec<String> {
+    let mut problems: Vec<String> = Vec::new();
+    for reading in &sections.readings.records.0 {
+        if reading.source_rejections.is_empty() {
+            continue;
+        }
+        let mut remaining = reading.source_rejections.clone();
+        let mut valid = reading.grammar.is_empty();
+        for case in sections.cases.records.values().flatten() {
+            if !case.obligations.iter().any(|id| {
+                id.rsplit_once('.')
+                    .is_some_and(|(form, _)| form == reading.form)
+            }) {
+                continue;
+            }
+            let Some(index) = remaining.iter().position(|id| id == &case.case_id) else {
+                valid = false;
+                break;
+            };
+            remaining.swap_remove(index);
+            valid &= case.expect == Some(Expect::Observe)
+                && sections.receipts.records.0.iter().any(|r| {
+                    r.case_id == case.case_id
+                        && r.sql_sha256 == case.sql_sha256
+                        && r.setup_sha256 == case.setup_sha256
+                        && r.session_sha256 == case.session_sha256
+                        && matches!(r.phase, Phase::SyntaxError | Phase::UnsupportedFeature)
+                });
+        }
+        if !valid || !remaining.is_empty() {
+            problems.push(format!(
+                "{}: source rejections must cover every case with an observed error",
+                reading.form
+            ));
+        }
+    }
+    problems
 }
 
 /// Marks naming no case, or a case whose SQL or obligations differ from the mark's.
