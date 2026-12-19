@@ -849,9 +849,9 @@ impl Parser {
         if !self.match_token(TokenType::LParen) {
             return Ok((None, None));
         }
-        let precision = self.decimal_modifier("precision", 1, 38)?;
+        let precision = self.decimal_modifier("precision")?;
         let scale = if self.match_token(TokenType::Comma) {
-            Some(self.decimal_modifier("scale", 0, precision)?)
+            Some(self.decimal_modifier("scale")?)
         } else {
             None
         };
@@ -859,16 +859,13 @@ impl Parser {
         Ok((Some(precision), scale))
     }
 
-    fn decimal_modifier(&mut self, name: &str, min: u32, max: u32) -> Result<u32> {
+    // Snowflake parses NUMBER(39) and rejects it during type checking (1811).
+    fn decimal_modifier(&mut self, name: &str) -> Result<u32> {
         let invalid = || format!("Decimal {name} out of range");
         let number = self
             .expect_number()
             .map_err(|_| self.parse_error(invalid()))?;
-        let value = u32::try_from(number).map_err(|_| self.parse_error(invalid()))?;
-        if self.is_snowflake() && !(min..=max).contains(&value) {
-            return Err(self.parse_error(invalid()));
-        }
-        Ok(value)
+        u32::try_from(number).map_err(|_| self.parse_error(invalid()))
     }
 
     pub(crate) fn parse_decimal_data_type(&mut self) -> Result<DataType> {
