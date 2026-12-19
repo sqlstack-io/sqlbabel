@@ -146,8 +146,8 @@ pub struct ConvertArguments {
     /// A session parameter of the caller's session, `NAME=VALUE`: a Snowflake one, or `TIMEZONE` for Databricks; repeatable.
     #[arg(long = "session", value_name = "NAME=VALUE")]
     pub session: Vec<String>,
-    /// A SQLite parameter marker and the one literal bound to it, `?1=5`, `:name='x'` or `@n=NULL`, written in place of the marker; repeatable, `--dialect sqlite` only.
-    #[arg(long = "bind", value_name = "MARKER=LITERAL")]
+    /// A Snowflake stage and local Parquet file or glob, `@stage=data/*.parquet`, or a SQLite parameter and literal, `?1=5`, `:name='x'` or `@n=NULL`. Repeatable.
+    #[arg(long = "bind", value_name = "STAGE=FILE|MARKER=LITERAL")]
     pub bindings: Vec<String>,
     /// Print each converted statement on one line instead of one clause per line, in `--json` too.
     #[arg(long)]
@@ -755,6 +755,8 @@ pub(crate) struct Comparison {
 /// What a command reads from the project once the caller's flags are applied.
 #[derive(Debug)]
 pub struct ProjectChoices {
+    /// Stage defaults from `[bind]`, before command-line overrides.
+    pub bindings: BTreeMap<String, String>,
     /// The project's sources and functions, with any schema the caller passes in memory.
     pub schema: Schema,
     /// `[project.session]`, each parameter a `--session` flag gives replaced by the flag's value.

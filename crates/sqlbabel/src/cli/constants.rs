@@ -56,8 +56,8 @@ pub const DUCKDB_OPTIONS_ERROR: &str = "--dialect duckdb takes no project, schem
 /// Why `convert` exits 2 for a source and target no rules convert between.
 pub const TARGET_ERROR: &str =
     "--dialect duckdb takes --target bigquery, --target databricks or --target snowflake";
-/// Why `--bind` exits 2 with a dialect other than SQLite.
-pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite";
+/// Only SQLite parameters and Snowflake stages have bindings.
+pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite or --dialect snowflake";
 /// Why `--view` exits 2 with another source dialect.
 pub const VIEW_DIALECT_ERROR: &str = "--view takes --dialect duckdb --target bigquery";
 /// Why `--dialect postgres` exits 2 with a Snowflake-only option.

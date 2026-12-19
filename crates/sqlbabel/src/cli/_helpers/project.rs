@@ -101,6 +101,7 @@ pub(crate) fn project_choices(
         .map(|(name, hash)| format!("{name}={hash}"))
         .collect();
     Ok(ProjectChoices {
+        bindings: config.bind,
         schema,
         warnings,
         session,

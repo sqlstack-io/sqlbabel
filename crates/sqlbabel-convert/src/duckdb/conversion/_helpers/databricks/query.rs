@@ -18,7 +18,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::fixtures::{
-    clock_predicates, positional_rows,
+    exact_clock_inputs, positional_rows,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::histogram;
@@ -133,8 +133,21 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             log,
         );
     }
-    let normalized = clock_predicates(select);
-    select_body(normalized.as_ref().unwrap_or(select), log)
+    let Some(normalized) = exact_clock_inputs(select) else {
+        return select_body(select, log);
+    };
+    let result = select_body(&normalized, log)?;
+    if result
+        .1
+        .iter()
+        .any(|(_, ty)| matches!(ty, DuckdbType::Timestamp | DuckdbType::Time))
+    {
+        return Err(outside(
+            "cast",
+            "nanosecond clock inputs cannot lose declared precision in the result".to_owned(),
+        ));
+    }
+    Ok(result)
 }
 
 fn statement_refusal(kind: &str, payload: &Value) -> Refusal {

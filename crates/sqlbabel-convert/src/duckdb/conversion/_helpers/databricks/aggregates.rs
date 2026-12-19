@@ -26,10 +26,11 @@ use crate::duckdb::conversion::_helpers::databricks::maps::map_projection;
 use crate::duckdb::conversion::_helpers::databricks::query::order_term;
 use crate::duckdb::conversion::_helpers::databricks::unions::union_projection;
 use crate::duckdb::conversion::_helpers::databricks::variants::variant_projection;
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{AGGREGATE_RULE, WINDOW_RULE};
+use crate::duckdb::conversion::constants::{AGGREGATE_RULE, CAST_RULE, WINDOW_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
 
 /// Keep estimates and unordered choices out of downstream expressions.
@@ -143,7 +144,12 @@ pub(super) fn direct_aggregate(
     Ok(Some(result))
 }
 
-fn distinct(node: &Value, index: usize) -> bool {
+fn distinct(node: &Value, index: usize, ty: DuckdbType) -> bool {
+    let decimal = match ty {
+        DuckdbType::Signed { .. } => false,
+        DuckdbType::Decimal { scale: 0, .. } => true,
+        _ => return false,
+    };
     let mut seen: BTreeSet<i64> = BTreeSet::new();
     let mut remaining: Vec<&Value> = vec![node];
     while let Some(row) = remaining.pop() {
@@ -151,7 +157,12 @@ fn distinct(node: &Value, index: usize) -> bool {
             remaining.extend([&union["left"], &union["right"]]);
             continue;
         }
-        let cell = &row["select"]["expressions"][index]["alias"]["this"]["literal"];
+        let value = &row["select"]["expressions"][index]["alias"]["this"];
+        let cell = if decimal {
+            &value["cast"]["this"]["literal"]
+        } else {
+            &value["literal"]
+        };
         let Ok(value) = cell["value"].as_str().unwrap_or_default().parse::<i64>() else {
             return false;
         };
@@ -165,7 +176,7 @@ fn distinct(node: &Value, index: usize) -> bool {
 pub(super) fn distinct_keys(node: &Value, input: &Input) -> Vec<String> {
     let mut keys: Vec<String> = Vec::new();
     for (index, (name, ty)) in input.columns.iter().enumerate() {
-        if matches!(ty, DuckdbType::Signed { .. }) && distinct(node, index) {
+        if distinct(node, index, *ty) {
             keys.push(name.clone());
         }
     }
@@ -306,7 +317,6 @@ pub(super) fn projection(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
-    use DuckdbType::{Boolean, Double, Interval, Signed};
     if let Ok((name, args)) = scalar(&node["function"])
         && matches!(name.as_str(), "list_zip")
     {
@@ -368,6 +378,18 @@ pub(super) fn projection(
         let _rule = log.rule(WINDOW_RULE);
         return analytic(window, input, log);
     }
+    if node["cast"]["this"].get("window_function").is_some() {
+        return decimal_window(&node["cast"], input, log);
+    }
+    aggregate_projection(node, input, log)
+}
+
+fn aggregate_projection(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{Boolean, Double, Interval, Signed};
     if let Some(call) = node.get("within_group") {
         let _rule = log.rule(AGGREGATE_RULE);
         return within_group(call, input);
@@ -529,6 +551,53 @@ fn fill(
     ))
 }
 
+fn decimal_window(
+    cast: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let _cast = log.rule(CAST_RULE);
+    let _window = log.rule(WINDOW_RULE);
+    understood(cast, "cast", &["this", "to"])?;
+    let target = target_type(&cast["to"])?;
+    let window = &cast["this"]["window_function"];
+    let (sql, ty) = analytic(window, input, log)?;
+    if let DuckdbType::Decimal {
+        precision,
+        scale: 0,
+    } = target
+        && ty == DuckdbType::BIGINT
+        && bounded_position(window, input, precision)
+    {
+        return Ok((format!("CAST({sql} AS DECIMAL({precision},0))"), target));
+    }
+    Err(outside(
+        "cast",
+        "window result may exceed the decimal range".to_owned(),
+    ))
+}
+
+/// A unique DECIMAL(p,0) key bounds the row count by 2 × 10^p − 1, so p + 1 digits suffice.
+fn bounded_position(window: &Value, input: &Input, digits: u8) -> bool {
+    let Some((_, call)) = node_kind(&window["this"]) else {
+        return false;
+    };
+    let name = call["name"]
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    matches!(
+        name.as_str(),
+        "COUNT" | "ROW_NUMBER" | "RANK" | "DENSE_RANK" | "NTILE"
+    ) && input.generated.is_none()
+        && input.outer.is_none()
+        && !input.grouped
+        && input.columns.iter().any(|(key, ty)| {
+            matches!(ty, DuckdbType::Decimal { precision, scale: 0 } if *precision < digits)
+                && input.distinct.contains(key)
+        })
+}
+
 struct WindowSpec<'a> {
     frame: &'a Value,
     order: &'a [Value],
@@ -560,9 +629,21 @@ fn aggregate_window(
             DuckdbType::BIGINT,
         ));
     }
-    let (item, ty @ DuckdbType::Signed { .. }) = bound_column(&arg["column"], input)? else {
-        return Err(invalid());
+    let arg = if matches!(name, "BOOL_AND" | "BOOL_OR")
+        && let Some(cast) = arg.get("cast")
+    {
+        let cast = understood(cast, "cast", &["this", "to"])?;
+        if target_type(field(cast, "to"))? != DuckdbType::Boolean {
+            return Err(invalid());
+        }
+        field(cast, "this")
+    } else {
+        arg
     };
+    let (item, ty) = bound_column(&arg["column"], input)?;
+    if input.infinite.contains(&item) {
+        return Err(invalid());
+    }
     if !frame.is_null() {
         let fields = understood(
             frame,
@@ -588,6 +669,12 @@ fn aggregate_window(
             {
                 "ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING".to_owned()
             }
+            (Some("Rows"), None)
+                if matches!(start.as_str(), Some("UnboundedPreceding"))
+                    && matches!(end.as_str(), Some("UnboundedFollowing")) =>
+            {
+                "ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING".to_owned()
+            }
             (Some("Rows"), None) if total && matches!(end.as_str(), Some("CurrentRow")) => {
                 let n = offset(&start["Preceding"]).ok_or_else(invalid)?;
                 format!("ROWS BETWEEN {n} PRECEDING AND CURRENT ROW")
@@ -608,12 +695,40 @@ fn aggregate_window(
     }
     let suffix = format!("OVER ({})", parts.join(" "));
     match name {
-        "SUM" if exact_integer_sum(input, &item) => Ok((
-            format!("CAST(SUM(`{item}`) {suffix} AS DECIMAL(38,0))"),
-            DuckdbType::Hugeint,
-        )),
-        "MIN" | "MAX" => Ok((format!("{name}(`{item}`) {suffix}"), ty)),
+        "COUNT" => Ok((format!("COUNT(`{item}`) {suffix}"), DuckdbType::BIGINT)),
+        "SUM" if matches!(ty, DuckdbType::Signed { .. }) && exact_integer_sum(input, &item) => {
+            Ok((
+                format!("CAST(SUM(`{item}`) {suffix} AS DECIMAL(38,0))"),
+                DuckdbType::Hugeint,
+            ))
+        }
+        "BOOL_AND" | "BOOL_OR" if ty == DuckdbType::Boolean => {
+            Ok((format!("{name}(`{item}`) {suffix}"), ty))
+        }
+        "MIN" | "MAX" if ordered_window_value(input, &item, ty) => {
+            Ok((format!("{name}(`{item}`) {suffix}"), ty))
+        }
         _ => Err(invalid()),
+    }
+}
+
+/// Restrict doubles to normal values: opposite signed zeros may tie with different bits.
+fn ordered_window_value(input: &Input, item: &str, ty: DuckdbType) -> bool {
+    match ty {
+        DuckdbType::Signed { .. }
+        | DuckdbType::Decimal { .. }
+        | DuckdbType::Varchar
+        | DuckdbType::Date
+        | DuckdbType::Timestamp
+        | DuckdbType::TimestampTz
+        | DuckdbType::Boolean => true,
+        DuckdbType::Double => {
+            let Some((_, values)) = input.numeric_values.iter().find(|(key, _)| key == item) else {
+                return false;
+            };
+            values.iter().flatten().all(|v| v.is_normal())
+        }
+        _ => false,
     }
 }
 
@@ -678,6 +793,8 @@ fn analytic(
             | "LAG"
             | "LEAD"
             | "COUNT"
+            | "BOOL_AND"
+            | "BOOL_OR"
             | "SUM"
             | "MIN"
             | "MAX"
@@ -709,7 +826,10 @@ fn analytic(
         parts.push(format!("PARTITION BY {}", partitions.join(", ")));
     }
     let (ordered, total) = window_order(list(over, "order_by"), input)?;
-    let aggregate = matches!(name.as_str(), "COUNT" | "SUM" | "MIN" | "MAX");
+    let aggregate = matches!(
+        name.as_str(),
+        "COUNT" | "SUM" | "MIN" | "MAX" | "BOOL_AND" | "BOOL_OR"
+    );
     if !ordered.is_empty() {
         parts.push(format!("ORDER BY {}", ordered.join(", ")));
     } else if !aggregate {
@@ -802,15 +922,24 @@ fn analytic(
         ("LAG" | "LEAD", [x, n, default]) => {
             let (sql, ty) = expression(x, input, log)?;
             let (fallback, other) = expression(default, input, log)?;
-            if ty != DuckdbType::BIGINT
-                || other != DuckdbType::INTEGER
-                || !matches!(node_kind(default), Some(("literal" | "neg", _)))
+            let fallback = if ty == DuckdbType::BIGINT
+                && other == DuckdbType::INTEGER
+                && matches!(node_kind(default), Some(("literal" | "neg", _)))
             {
+                format!("CAST({fallback} AS BIGINT)")
+            } else if ty == other
+                && matches!(
+                    node_kind(&default["cast"]["this"]),
+                    Some(("column" | "null" | "literal" | "boolean", _))
+                )
+            {
+                fallback
+            } else {
                 return Err(invalid());
-            }
+            };
             Ok((
                 format!(
-                    "{name}({sql}, {}, CAST({fallback} AS BIGINT)){nulls} {suffix}",
+                    "{name}({sql}, {}, {fallback}){nulls} {suffix}",
                     positive(n)?
                 ),
                 ty,

@@ -47,3 +47,158 @@ NAMESPACE_REFUSALS: dict[int, str] = {
     50: "Database tags require Snowflake tag metadata and lookup.",
     52: "DuckDB has no corresponding database tag association to remove.",
 }
+
+MANAGED_RECEIPT: str = "convert/snowflake/managed_tables/receipts/observations.json"
+MANAGED_DIGEST: str = "218f0fb27e639b9aa2b3e8c0b4365b87fa9eaff8b75f834348203efdc044c1cd"
+MANAGED_SCRIPTS: dict[int, str] = {
+    3: "Materialize a downstream-only integer projection at creation without a scheduler.",
+    9: "Refresh the entire snapshot explicitly. Base writes alone leave it unchanged.",
+    11: "Set or clear the snapshot's table comment.",
+    19: "Rename the local snapshot without rereading the base.",
+    21: "Copy the current rows into an independent snapshot. Both forms cite the same clone.",
+    24: "Drop a snapshot created by the script.",
+    26: "Set a plain comment on one projected column.",
+}
+MANAGED_REFUSALS: dict[int, str] = {
+    4: "A local snapshot has no scheduling state, refresh mode or clone flag to list.",
+    5: "DuckDB column descriptions do not reproduce the dynamic table metadata.",
+    15: "There is no local background scheduler to suspend or resume.",
+    28: "Changing a lag requires a refresh policy that a snapshot does not implement.",
+}
+ROUTINE_RECEIPT: str = "convert/snowflake/routines/receipts/observations.json"
+ROUTINE_DIGEST: str = "40d847d3c2471e903d5fb5b9a353f5329f1887cb9562ac1413779bc9154849a6"
+ROUTINE_SCRIPTS: dict[int, str] = {
+    1: "A SQL scalar macro adds a nonnegative integer to a NUMBER argument.",
+    5: "A scalar macro can carry a plain comment.",
+    7: "A scalar macro can clear its comment, not remote headers.",
+    18: "Recreate a local macro under the new name and remove the old definition.",
+    21: "Drop the macro only when its declared signature matches.",
+    23: "A SQL table macro emits the argument and its offset with UNION ALL.",
+    28: "A scalar multiplication macro can carry a comment without running JavaScript.",
+    34: "Set a plain comment on a local decimal alias.",
+    36: "Clear the comment on a local decimal alias.",
+    38: "Drop the decimal alias created in this script.",
+}
+ROUTINE_REFUSALS: dict[int, str] = {
+    3: "DuckDB macro metadata does not reproduce Snowflake function descriptions.",
+    4: "The function listing includes Snowflake signatures, visibility and security flags.",
+    9: "A macro cannot enforce secure function visibility.",
+    11: "DuckDB has no matching security, log or trace settings to clear.",
+    14: "Macro comments do not implement Snowflake governance tags.",
+    16: "Removing a comment would not remove the named tag assignment.",
+    30: "JavaScript table function creation succeeded, but the read failed at step 31 "
+    "(1044, 42P13). No table rows verified. Scalar multiplication is separate.",
+    41: "DuckDB does not provide the same ordered sequence description.",
+    42: "The listing exposes the next value and ordering without advancing the sequence.",
+}
+
+SESSION_RECEIPT: str = "convert/snowflake/sessions/receipts/observations.json"
+SESSION_DIGEST: str = "8c983add53f6f05d79966f1eccbf76ae21c8edf3356562c8ff94324c41360856"
+SESSION_REFUSALS: dict[int, str] = {
+    1: "Changing the active Snowflake database also selects its default schema.",
+    3: "The target must already have the corresponding database and schema.",
+    5: "An empty source listing does not establish the user function metadata columns.",
+    7: "WEEK_START changes the observed Sunday number from 0 to 5.",
+    9: "Clearing WEEK_START restores the inherited Sunday number, here 0.",
+    13: "Clearing both variables changes the session variable listing.",
+    15: "The source runs a statement stored as text and returns its rows.",
+    17: "The statement to execute depends on the current session variable value.",
+}
+RELATION_RECEIPT: str = "convert/snowflake/relations/receipts/observations.json"
+RELATION_DIGEST: str = "d4b50a1034621b27bf225ffa58e0c55be5e637408d77f52027990849bc8d40f1"
+RELATION_REFUSALS: dict[int, str] = {
+    5: "DuckDB DESCRIBE does not return the recorded table comments and key flags.",
+    6: "DuckDB DESCRIBE does not return the recorded view metadata columns.",
+    7: "SHOW COLUMNS reports Snowflake type descriptions and nullability.",
+    8: "SHOW PRIMARY KEYS includes the source key sequence and constraint metadata.",
+    9: "Object listings distinguish Snowflake table and view kinds.",
+    10: "Table listings include the transient kind and recorded row count.",
+    11: "View listings expose secure and materialized flags.",
+    13: "The assigned column tag must be readable through SYSTEM$GET_TAG.",
+    15: "The assigned table tag must be readable through SYSTEM$GET_TAG.",
+    17: "The assigned view tag must be readable through SYSTEM$GET_TAG.",
+    20: "Dropping the masking policy would expose 7 instead of the observed 0.",
+    23: "Clearing a table metric schedule requires the Snowflake scheduling service.",
+    24: "Clearing a view metric schedule requires the Snowflake scheduling service.",
+}
+STAGE_RECEIPT: str = "convert/snowflake/stages/receipts/observations.json"
+STAGE_DIGEST: str = "cce1c8680745a29d1493e3fd13bac81c38ef3df937bc057a005cda88fb633fdb"
+STAGE_OBSERVATIONS: dict[str, str] = {
+    "convert/snowflake/stages/receipts/projections.json": (
+        "1c5a9aa01281dd790203ac6ae3048e7a95b55400a528bc2e3d068c1bf66f31aa"
+    ),
+    "convert/snowflake/stages/receipts/transfer.json": (
+        "b456536899cdea334ef00633cde80d13f1029a37afd53c0897ef96c1c8940709"
+    ),
+}
+STAGE_REFUSALS: dict[int, str] = {
+    2: "DESCRIBE returns the properties of a named file format.",
+    3: "SHOW FILE FORMATS enumerates formats in the source schema.",
+    5: "Enabling the directory makes staged paths queryable after refresh.",
+    6: "DESCRIBE exposes stage properties including directory settings.",
+    7: "SHOW STAGES includes restored objects in the source schema.",
+    9: "LIST enumerates files in the internal stage, outside the local inbox.",
+    10: "Refresh must expose rows.csv through the stage directory.",
+    13: "The directory supplies a file URL to copy under a new name.",
+    18: "The source reads the assigned stage tag as local.",
+    20: "Removing the tag changes the stage tag lookup to NULL.",
+    25: "Restoring a dropped stage requires its retained history.",
+    26: "Clearing the retention override requires a stage recovery policy.",
+}
+DRIVER_RECEIPT: str = "convert/snowflake/driver_binds/receipts/observations.json"
+DRIVER_DIGEST: str = "082b99389bc4ed966204728327b5b2534951166b344116c0e7395e19a7209baf"
+MODEL_RECEIPT: str = "convert/snowflake/models/receipts/observations.json"
+MODEL_DIGEST: str = "f2dd2dff5314a6d5e6ddc58db67e2dbc726fca1c746cd394e24379c128c32e71"
+METRIC_ASSOCIATIONS: dict[int, str] = {
+    14: "sf.functions.dmf-accepted-values",
+    15: "sf.functions.dmf-accepted-values-percent",
+    16: "sf.functions.dmf-referential-integrity-count.table",
+    17: "sf.functions.dmf-referential-integrity-count.table.syntax",
+    18: "sf.functions.dmf-row-count-difference",
+}
+REFUSED: str = "refused"
+TRIAL_LIMITS: dict[str, str] = {
+    "sf.ddl.alter-database.disable-failover": "No peer has promotion rights to revoke.",
+    "sf.ddl.alter-database.disable-replication": "No replication relationship exists to disable.",
+    "sf.ddl.alter-database.enable-failover-to-accounts": "Promotion needs a second account.",
+    "sf.ddl.alter-database.enable-replication-to-accounts": "Replication needs a peer account.",
+    "sf.ddl.alter-database.primary": "Promotion needs a secondary database.",
+    "sf.ddl.alter-database.refresh": "Refresh needs a secondary and its remote primary.",
+    "sf.ddl.create-database.create-database-as-replica": "A replica needs a remote primary.",
+    "sf.ddl.create-hybrid-table.table": "Trial accounts cannot create hybrid tables.",
+    "sf.ddl.create-hybrid-table.table-as": "The query needs a hybrid destination table.",
+    "sf.ddl.create-hybrid-table.table-like": "The copy needs a hybrid destination table.",
+    "sf.ddl.create-index": "A secondary index requires a hybrid table.",
+    "sf.ddl.drop-index": "Removal requires an existing hybrid table index.",
+}
+SOURCE_ERROR: str = "error"
+WINDOW_ERROR: str = "Snowflake rejected the window calls. Refusal does not reproduce the error."
+CASE_REFUSALS: dict[str, str] = {
+    "sf.expressions.data-types-datetime.interval-yearmonthqualifier-daytimequalifier": (
+        "The casts depend on interval field qualifiers and precision."
+    ),
+    "sf.expressions.data-types-numeric.decfloat": (
+        "A fixed decimal cannot represent the recorded DECFLOAT exponent range."
+    ),
+    "sf.expressions.data-types-period.typed-literal": (
+        "The typed period inputs need half-open date or timestamp bounds."
+    ),
+    "sf.expressions.data-types-uuid": (
+        "UUID conversions include case normalization and malformed input handling."
+    ),
+    "sf.functions.cbrt": (
+        "Rounding can change equality. Accepting cbrt_rounding does not cover DECFLOAT."
+    ),
+    "sf.functions.datasketches-hll-combine": (
+        "An estimate cannot replace the input sketches in a union."
+    ),
+    "sf.functions.hll-combine.hll-combine": (
+        "The source merges overlapping states rather than adding their estimates."
+    ),
+    "sf.functions.hll-combine.hll-combine-over": (
+        "The source merges sketch states within each partition."
+    ),
+    "sf.functions.hll-estimate.hll-estimate-over": WINDOW_ERROR,
+    "sf.functions.hll-export.hll-export-over": WINDOW_ERROR,
+    "sf.functions.hll-import.hll-import-over": WINDOW_ERROR,
+}

@@ -38,17 +38,22 @@ use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::tokens::models::SourceLocation;
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::analysis::constants::STAGE_SCHEMA;
 use crate::analysis::main::check_dialect_source::check_dialect_source;
 use crate::analysis::main::check_source::check_source;
 use crate::analysis::main::dialect_rejections::dialect_rejections;
+use crate::analysis::main::external_view::external_view;
 use crate::analysis::main::local_script::local_script;
+use crate::analysis::main::managed_script::managed_script;
 use crate::analysis::main::namespace_script::namespace_script;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::python_functions::python_functions;
 use crate::analysis::main::refused_construct::refused_construct;
+use crate::analysis::main::routine_script::routine_script;
+use crate::analysis::main::stage_script::stage_script;
 use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
-use crate::analysis::models::RuleDialect;
+use crate::analysis::models::{ExternalView, RuleDialect};
 use crate::cli::_helpers::project::{
     dialect_choices, every_policy, project_choices, refused_uses, unconfirmed_assumptions,
 };
@@ -850,8 +855,28 @@ pub(crate) fn analysis_report(
     (schema, options): (&Schema, &ConversionOptions),
     (choices, parameters, profile): (&ConversionChoices, &BTreeMap<String, String>, String),
 ) -> Result<ConvertReport, String> {
+    if analysis.parsed
+        && analysis.statements > 1
+        && let Some(statements) = stage_script(sql, analysis.statements)
+    {
+        let notice = format!(
+            "Run the whole script in a fresh file-backed DuckDB database. It creates the {STAGE_SCHEMA} schema with one persistent table per stage (for example, @inbox uses {STAGE_SCHEMA}.stage_inbox). Stop on the first error."
+        );
+        return Ok(ConvertReport {
+            converted: true,
+            profile,
+            sql: statements.join(";\n"),
+            notes: vec![notice.clone()],
+            session_notes: vec![notice],
+            ..empty_report()
+        });
+    }
     let script = (analysis.parsed && analysis.statements > 1)
-        .then(|| local_script(sql, analysis.statements))
+        .then(|| {
+            local_script(sql, analysis.statements)
+                .or_else(|| routine_script(sql, analysis.statements))
+                .or_else(|| managed_script(sql, analysis.statements))
+        })
         .flatten()
         .or_else(|| namespace_script(sql));
     if let Some(statements) = script {
@@ -1462,4 +1487,37 @@ fn override_listings(options: &ConversionOptions) -> Vec<OverrideListing> {
             sha256: replacement.sha256.clone(),
         })
         .collect()
+}
+
+/// Limit local stage reads to complete supported declarations.
+pub(crate) fn apply_external_view(
+    sql: &str,
+    options: (&BTreeMap<String, String>, &[String]),
+    mut report: ConvertReport,
+    parsed: bool,
+) -> Result<ConvertReport, String> {
+    let projected = external_view(sql, options)?;
+    if !parsed || report.converted {
+        return Ok(report);
+    }
+    if let Some(ExternalView::Parquet(view, warning)) = projected {
+        report.sql = view;
+        report.converted = true;
+        report.refusals.clear();
+        report.warnings.push(warning);
+    } else if let Some(reason) = projected {
+        for refusal in &mut report.refusals {
+            if let Some(diagnostic) = &mut refusal.diagnostic {
+                if matches!(reason, ExternalView::DeltaManualPartition) {
+                    refusal.reason = "Snowflake rejected USER_SPECIFIED partitions on a Delta external table in the trial".to_owned();
+                    diagnostic.message = "SQLBabel can't convert Delta external tables with USER_SPECIFIED partitions".to_owned();
+                    diagnostic.label.clone_from(&refusal.reason);
+                    diagnostic.help = Some("Disabling AUTO_REFRESH and REFRESH_ON_CREATE did not resolve the refusal. A local Parquet binding cannot verify Delta partition membership.".to_owned());
+                } else {
+                    diagnostic.help = Some("use --bind @stage=file for supported Parquet views; manual partitions also need the matching ADD PARTITION".to_owned());
+                }
+            }
+        }
+    }
+    Ok(report)
 }
