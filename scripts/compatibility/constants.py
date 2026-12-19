@@ -149,6 +149,20 @@ METRIC_ASSOCIATIONS: dict[int, str] = {
     18: "sf.functions.dmf-row-count-difference",
 }
 REFUSED: str = "refused"
+TRIAL_LIMITS: dict[str, str] = {
+    "sf.ddl.alter-database.disable-failover": "No peer has promotion rights to revoke.",
+    "sf.ddl.alter-database.disable-replication": "No replication relationship exists to disable.",
+    "sf.ddl.alter-database.enable-failover-to-accounts": "Promotion needs a second account.",
+    "sf.ddl.alter-database.enable-replication-to-accounts": "Replication needs a peer account.",
+    "sf.ddl.alter-database.primary": "Promotion needs a secondary database.",
+    "sf.ddl.alter-database.refresh": "Refresh needs a secondary and its remote primary.",
+    "sf.ddl.create-database.create-database-as-replica": "A replica needs a remote primary.",
+    "sf.ddl.create-hybrid-table.table": "Trial accounts cannot create hybrid tables.",
+    "sf.ddl.create-hybrid-table.table-as": "The query needs a hybrid destination table.",
+    "sf.ddl.create-hybrid-table.table-like": "The copy needs a hybrid destination table.",
+    "sf.ddl.create-index": "A secondary index requires a hybrid table.",
+    "sf.ddl.drop-index": "Removal requires an existing hybrid table index.",
+}
 SOURCE_ERROR: str = "error"
 WINDOW_ERROR: str = "Snowflake rejected the window calls. Refusal does not reproduce the error."
 CASE_REFUSALS: dict[str, str] = {

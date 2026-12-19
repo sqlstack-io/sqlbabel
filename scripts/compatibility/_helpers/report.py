@@ -25,9 +25,11 @@ from scripts.compatibility._helpers.inputs import (
 )
 from scripts.compatibility.constants import (
     ABSENT,
+    REFUSED,
     RESULTS_FORMAT,
     SNOWFLAKE,
     SYNTAX_FORMAT,
+    TRIAL_LIMITS,
     UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -80,6 +82,14 @@ def report(dialect: str) -> Row:
     for assessments in (external, namespaces, routines, managed, standalone, recorded):
         assessed[UNMEASURED] -= len(assessments)
         assessed.update(item["outcome"] for item in assessments.values())
+    limits: dict[str, str] = TRIAL_LIMITS if dialect == SNOWFLAKE else {}
+    if limits:
+        for form in limits:
+            item: Row = namespaces.get(form) or managed.get(form, {})
+            if item.get("outcome") != REFUSED or not item.get("case_id"):
+                raise InputMismatch(f"review trial limit after evidence changed: {form}")
+        assessed[REFUSED] -= len(limits)
+        assessed["not_verifiable_on_trial"] = len(limits)
     return {
         "format": "sqlbabel-compatibility/1",
         "source": dialect,
@@ -91,6 +101,7 @@ def report(dialect: str) -> Row:
         "reviewed_exclusions": exclusions(root=root, baseline=baseline),
         "states": dict(states),
         "assessed_states": dict(assessed),
+        "trial_limits": limits,
         "external_tables": external,
         "namespaces": namespaces,
         "routines": routines,
@@ -138,6 +149,11 @@ def render(data: Row) -> str:
     for form, item in (
         data["namespaces"] | data["routines"] | data["managed_tables"] | data["standalone_refusals"]
     ).items():
+        if form in data["trial_limits"]:
+            lines.append(
+                f"{form}: refused, not verifiable on the trial: {data['trial_limits'][form]}"
+            )
+            continue
         if item.get("bindings"):
             commands: str = ", ".join(f"{b['sql']}: {b['refusals'][0]}" for b in item["bindings"])
             lines.append(f"{form}: refused ({commands}): {item['reason']}")
