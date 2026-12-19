@@ -19,6 +19,7 @@ use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::direct::direct_result;
+use crate::duckdb::conversion::_helpers::queries::distinct_count::distinct_count;
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
 use crate::duckdb::conversion::_helpers::queries::ordered_mode::ordered_mode;
 use crate::duckdb::conversion::_helpers::queries::relations::{
@@ -138,6 +139,11 @@ fn select(
         with => with_clause(with, (log, options), inherited)?,
     };
     let reading = relations(select, payload, &context, (log, options))?;
+    let rewritten = distinct_count(payload, &reading, log, options)?;
+    let (select, reading) = match rewritten {
+        Some((ref outer, source)) => (outer, source),
+        None => (select, reading),
+    };
     let mut scope = grouped_scope(select, reading.scope);
     scope.windows = named_windows(select)?;
     scope.grouping = grouping(select, &scope);
@@ -182,6 +188,9 @@ fn select(
     };
     let mut sql = format!("{prefix}SELECT {distinct}{}", items.join(", "));
     sql.push_str(&reading.sql);
+    if reading.sql.is_empty() && unnested.is_none() && !field(select, "where_clause").is_null() {
+        sql.push_str(" FROM UNNEST([1])");
+    }
     sql.push_str(&unnest_from(unnested, &named, reading.sql.is_empty())?);
     let row = Site {
         log,
@@ -987,7 +996,15 @@ fn projected(item: &Value, site: Site<'_>, listed: bool) -> Result<(String, Emit
         }
         Some(("column", column)) => {
             let name = identifier(field(understood(column, "column", &["name", "table"])?, "name"))?;
-            Ok((name, expression(item, site)?))
+            let value = expression(item, site)?;
+            let bound = site.scope.columns.iter().map(|(column, _)| column)
+                .find(|column| column.eq_ignore_ascii_case(&name) && quoted(column) == value.sql)
+                .or_else(|| site.scope.sources.iter().find_map(|source| {
+                    source.columns.iter().chain(&source.hidden)
+                        .find(|(column, _, sql)| column.eq_ignore_ascii_case(&name) && *sql == value.sql)
+                        .map(|(column, _, _)| column)
+                }));
+            Ok((bound.cloned().unwrap_or(name), value))
         }
         _ if site.scope.anonymous || listed => Ok((String::new(), expression(item, site)?)),
         _ => Err(refused(
