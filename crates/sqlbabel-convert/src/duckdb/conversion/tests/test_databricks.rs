@@ -442,6 +442,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: r#"WITH `t` AS (SELECT '{"x":[-0],"y":-1,"z":-0.0}' AS `x`) SELECT IF(COUNT(*) = 0, NULL, '{"x":["UBIGINT"],"y":"BIGINT","z":"DOUBLE"}') AS `r` FROM `t`"#,
         },
         ConvertTestCase {
+            description: "the first overflowing factorial keeps its final checked product",
+            query: "WITH t AS (SELECT 34 AS x) SELECT factorial(x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('34' AS INT) AS `x`) SELECT CASE WHEN `x` = 34 THEN CAST('8683317618811886495518194401280000000' AS DECIMAL(38,0)) * `x` ELSE CAST(NULL AS DECIMAL(38,0)) END AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "asymmetric binomial coefficients preserve argument order and integer precision",
             query: "WITH t AS (SELECT 67 AS n, 33 AS k) SELECT binom(n,k) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('67' AS INT) AS `n`, CAST('33' AS INT) AS `k`) SELECT CASE WHEN `n` = 67 AND `k` = 33 THEN CAST('14226520737620288370' AS DECIMAL(38,0)) ELSE CAST(NULL AS DECIMAL(38,0)) END AS `r` FROM `t`",
@@ -1281,8 +1286,8 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks rule for these arguments to to_base",
         },
         RefuseTestCase {
-            description: "factorial overflow cannot become a rounded decimal",
-            query: "WITH t AS (SELECT 34 AS x) SELECT factorial(x) AS r FROM t",
+            description: "a negative factorial with a representable magnitude must not return a value",
+            query: "WITH t AS (SELECT CAST(-2147483647 AS INTEGER) AS x) SELECT factorial(x) AS r FROM t",
             expected_reason: "no Databricks rule for these arguments to factorial",
         },
         RefuseTestCase {
@@ -1768,12 +1773,12 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
         RefuseTestCase {
             description: "a Tuesday origin can floor the first Monday into BCE",
             query: "WITH t AS (SELECT '0001-01-01'::DATE AS d) SELECT time_bucket(INTERVAL 7 DAY, d, DATE '2000-01-04') AS r FROM t",
-            expected_reason: "expected a positive supported interval",
+            expected_reason: "flooring can cross into BC",
         },
         RefuseTestCase {
             description: "a bucket must not turn infinity into a NULL",
             query: "WITH t AS (SELECT 'infinity'::DATE AS d) SELECT time_bucket(INTERVAL 1 MONTH, d) AS r FROM t",
-            expected_reason: "cannot represent an infinite date",
+            expected_reason: "cannot represent an infinite date or timestamp bucket",
         },
         RefuseTestCase {
             description: "EST5EDT lacked New York summer time in 1965",

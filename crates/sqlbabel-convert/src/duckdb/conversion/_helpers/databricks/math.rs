@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::expressions::functions::DUCKDB_FACTORIAL_LIMIT;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::constants::{ATANH_SMALL_INPUT, MATH_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
@@ -223,7 +224,7 @@ fn power(mut base: f64, exponent: f64) -> Option<f64> {
     Some(product)
 }
 
-/// Fold only exact INTEGER inputs. DuckDB HUGEINT results must fit DECIMAL(38,0).
+/// Fold exact INTEGER inputs, leaving overflow checks in the selected branch.
 pub(super) fn integer_call(
     name: &str,
     args: &[Value],
@@ -255,6 +256,8 @@ pub(super) fn integer_call(
     } else {
         (DuckdbType::Hugeint, "DECIMAL(38,0)")
     };
+    let integer =
+        |v: f64| (v >= ZERO && v.fract() == ZERO && v <= f64::from(i32::MAX)).then_some(v as u32);
     let mut arms = String::new();
     for (i, value) in values.iter().enumerate() {
         let Some(x) = value else { continue };
@@ -262,19 +265,24 @@ pub(super) fn integer_call(
         let y = if let Some((k, ys)) = other {
             let Some(y) = ys[i] else { continue };
             condition.push_str(&format!(" AND `{k}` = {y}"));
-            Some(y)
+            Some(integer(y)?)
         } else {
             None
         };
-        let integer = |v: f64| {
-            (v >= ZERO && v.fract() == ZERO && v <= f64::from(i32::MAX)).then_some(v as u32)
-        };
+        if !matches!(name, "chr") && *x == f64::from(i32::MIN) {
+            arms.push_str(&format!(
+                " WHEN {condition} THEN CAST(ABS(`{key}`) AS {spelling})"
+            ));
+            continue;
+        }
         let n = integer(*x)?;
         let text = if matches!(name, "chr") {
             character(n)?
+        } else if y.is_none() && i128::from(n) > DUCKDB_FACTORIAL_LIMIT {
+            let last = (1..=DUCKDB_FACTORIAL_LIMIT).product::<i128>();
+            format!("CAST('{last}' AS {spelling}) * `{key}`")
         } else {
-            let result = if let Some(y) = y {
-                let k = integer(y)?;
+            let result = if let Some(k) = y {
                 if k > n {
                     0
                 } else {

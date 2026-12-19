@@ -225,6 +225,14 @@ pub(super) fn bucket(
     let [width, arg, extra @ ..] = args else {
         return Err(invalid());
     };
+    if let Ok((key, _)) = column(&arg["column"], &input.columns)
+        && input.infinite.contains(&key)
+    {
+        return Err(outside(
+            "time_bucket",
+            "Databricks cannot represent an infinite date or timestamp bucket".to_owned(),
+        ));
+    }
     let (value, ty) = expression(arg, input, log)?;
     if !matches!(
         ty,
@@ -233,11 +241,22 @@ pub(super) fn bucket(
         return Err(invalid());
     }
     let early_date = !bounded(arg, ty, input, "1960-01-01")?;
+    let at_start = early_date && known(arg, input)?.iter().any(|s| s.starts_with("0001-"));
+    let unsupported = || {
+        if at_start {
+            outside(
+                "time_bucket",
+                "cannot prove the bucket stays in the supported calendar; flooring can cross into BC".to_owned(),
+            )
+        } else {
+            invalid()
+        }
+    };
     if early_date && (ty != DuckdbType::Date || !bounded(arg, ty, input, "0001-01-01")?) {
-        return Err(invalid());
+        return Err(unsupported());
     }
     let target = cast_type(ty, ty)?;
-    let emit = |span| bucket_sql(span, (&value, ty), extra, early_date).ok_or_else(invalid);
+    let emit = |span| bucket_sql(span, (&value, ty), extra, early_date).ok_or_else(unsupported);
     let sql = if let Some(interval) = width.get("interval") {
         emit(interval_span(interval)?)?
     } else {
