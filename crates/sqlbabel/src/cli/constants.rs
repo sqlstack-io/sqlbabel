@@ -13,6 +13,7 @@ use sqlbabel_policy::databricks::main::known_difference::known_difference as dat
 use sqlbabel_policy::duckdb::constants::DATABRICKS_DIFFERENCES;
 use sqlbabel_policy::duckdb::main::duckdb_databricks_policy::duckdb_databricks_policy;
 use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
+use sqlbabel_policy::duckdb::main::duckdb_snowflake_policy::duckdb_snowflake_policy;
 use sqlbabel_policy::duckdb::main::known_difference::known_difference as duckdb_difference;
 use sqlbabel_policy::postgres::main::known_difference::known_difference as postgres_difference;
 use sqlbabel_policy::postgres::main::postgres_policy::postgres_policy;
@@ -51,9 +52,11 @@ pub const BIGQUERY_OPTIONS_ERROR: &str = "--dialect bigquery takes no project, s
 /// The session profile DuckDB → BigQuery conversions run under.
 pub const DUCKDB_PROFILE: &str = "bigquery-default-v1";
 /// Why `--dialect duckdb` exits 2 with a Snowflake-only option.
-pub const DUCKDB_OPTIONS_ERROR: &str = "--dialect duckdb takes no project, schema, override, verified-override or python-runtime option";
+pub const DUCKDB_OPTIONS_ERROR: &str =
+    "--dialect duckdb takes no schema, override, verified-override or python-runtime option";
 /// Why `convert` exits 2 for a source and target no rules convert between.
-pub const TARGET_ERROR: &str = "--dialect duckdb takes --target bigquery or --target databricks";
+pub const TARGET_ERROR: &str =
+    "--dialect duckdb takes --target bigquery, --target databricks or --target snowflake";
 /// Only SQLite parameters and Snowflake stages have bindings.
 pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite or --dialect snowflake";
 /// Why `--view` exits 2 with another source dialect.
@@ -147,6 +150,14 @@ pub(crate) const DUCKDB_DATABRICKS_REPORTING: DialectReporting = DialectReportin
             .iter()
             .find(|entry| entry.name == name)
     },
+    ..DUCKDB_REPORTING
+};
+/// Snowflake output has its own recording policy and no inherited opt-ins.
+pub(crate) const DUCKDB_SNOWFLAKE_REPORTING: DialectReporting = DialectReporting {
+    profile: "snowflake-default-v1",
+    policy: duckdb_snowflake_policy,
+    declared: &[],
+    entry: |_| None,
     ..DUCKDB_REPORTING
 };
 /// How `convert` reads SQLite, which declares no session parameter.

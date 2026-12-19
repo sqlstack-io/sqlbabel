@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.118.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.117.0...v0.118.0) (2026-12-19)
+
+
+### Features
+
+* **bigquery:** preserve decimal fixture replacements and result names ([#872](https://github.com/sqlstack-io/sqlbabel/issues/872)) ([7f5c785](https://github.com/sqlstack-io/sqlbabel/commit/7f5c78571ea082d968ad6d352641a9ac2d9703d4))
+* **databricks:** convert bounded clock fields and nested text mappings ([#870](https://github.com/sqlstack-io/sqlbabel/issues/870)) ([385ad77](https://github.com/sqlstack-io/sqlbabel/commit/385ad77e7a84de417d027a86fac80ab835963bb1))
+* **databricks:** convert bounded DuckDB windows, casts and list expressions ([#869](https://github.com/sqlstack-io/sqlbabel/issues/869)) ([c6be1d6](https://github.com/sqlstack-io/sqlbabel/commit/c6be1d6e97c60dfe95f80820132b1353b3d8e787))
+* **snowflake:** convert local routines, snapshots and stage transfers ([#865](https://github.com/sqlstack-io/sqlbabel/issues/865)) ([918cb5e](https://github.com/sqlstack-io/sqlbabel/commit/918cb5ec6d1f9848070301d4b8f79c843a9812b4))
+
+
+### Bug Fixes
+
+* **compatibility:** distinguish Snowflake lifecycle observations from conversions ([#875](https://github.com/sqlstack-io/sqlbabel/issues/875)) ([0086b94](https://github.com/sqlstack-io/sqlbabel/commit/0086b943dabbb81568883f2bb1d26216b3e80e50))
+* **duckdb:** round double text ties to even and refuse invalid decimal modifiers ([#877](https://github.com/sqlstack-io/sqlbabel/issues/877)) ([8481036](https://github.com/sqlstack-io/sqlbabel/commit/8481036f19f840bb7cd5722c9f2aea7378fc66e9))
+
 ## [0.117.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.116.0...v0.117.0) (2026-12-19)
 
 

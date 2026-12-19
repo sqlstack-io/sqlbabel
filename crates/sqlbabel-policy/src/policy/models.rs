@@ -49,6 +49,8 @@ pub enum DuckdbTarget {
     Bigquery,
     /// Databricks SQL.
     Databricks,
+    /// Snowflake SQL.
+    Snowflake,
 }
 
 /// The warehouse a policy's cases were recorded on, which fixes how a case's source SQL is written.

@@ -8,5 +8,5 @@ use crate::duckdb::conversion::models::Converted;
 
 /// Read one complete DuckDB query and check the emitted SQL with the Databricks parser.
 pub fn analyze_databricks(sql: &str) -> Result<Converted, Refusal> {
-    analyze_with(sql, convert_databricks)
+    analyze_with(sql, |statement| convert_databricks(statement, None))
 }

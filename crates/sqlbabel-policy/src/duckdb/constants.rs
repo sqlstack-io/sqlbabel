@@ -11,6 +11,8 @@ use crate::policy::models::DivergenceFailure;
 pub const POLICY_TEXT: &str = include_str!("../../policy-duckdb.toml");
 /// The DuckDB → Databricks policy, compiled in.
 pub const DATABRICKS_POLICY_TEXT: &str = include_str!("../../policy-duckdb-databricks.toml");
+/// The DuckDB → Snowflake policy, compiled in.
+pub const SNOWFLAKE_POLICY_TEXT: &str = include_str!("../../policy-duckdb-snowflake.toml");
 
 /// Direct results for the Databricks target only.
 pub const DATABRICKS_DIFFERENCES: &[KnownDifference] = &[
