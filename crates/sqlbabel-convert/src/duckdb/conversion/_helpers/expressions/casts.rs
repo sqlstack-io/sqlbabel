@@ -77,9 +77,18 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         return struct_cast(value, field(node, "to"), kind == TRY_CAST_KIND, site);
     }
     let target = target_type(field(node, "to"))?;
-    if kind != TRY_CAST_KIND
-        && let Some(message) = integer_error(field(node, "this"))?
+    let value = expression(field(node, "this"), site)?;
+    let _rule = site.log.rule(CAST_RULE);
+    converted(value, target, kind == TRY_CAST_KIND, site)
+}
+
+/// Only the selected result arm of a projected CASE is guaranteed to evaluate ERROR.
+pub(crate) fn diagnostic_arm(arm: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some(("cast", payload)) = node_kind(arm)
+        && let Some(message) = integer_error(&payload["this"])?
     {
+        let node = understood(payload, "cast", &["this", "to"])?;
+        let target = target_type(field(node, "to"))?;
         numeric_fits(target)?;
         let _rule = site.log.rule(CAST_RULE);
         let sql = format!(
@@ -89,9 +98,7 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         );
         return Ok(computed(sql, target, true));
     }
-    let value = expression(field(node, "this"), site)?;
-    let _rule = site.log.rule(CAST_RULE);
-    converted(value, target, kind == TRY_CAST_KIND, site)
+    expression(arm, site)
 }
 
 /// DuckDB's quoted NULL type in a diagnostic expression.

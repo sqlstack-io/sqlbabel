@@ -644,6 +644,16 @@ fn given_invalid_decimal_modifiers_when_converting_then_both_targets_refuse() {
 fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
+            description: "AND may skip a diagnostic in the first operand",
+            query: r#"SELECT CASE WHEN CAST(CAST(CAST('range: negative' AS INTEGER) AS "NULL") AS INTEGER) > 0 AND FALSE THEN 1 ELSE 0 END AS r"#,
+            expected_reason: "custom",
+        },
+        RefuseTestCase {
+            description: "OR may skip a selected diagnostic inside a nested CASE",
+            query: r#"SELECT (CASE WHEN TRUE THEN CAST(CAST(CAST('range: negative' AS INTEGER) AS "NULL") AS INTEGER) ELSE 1 END) > 0 OR TRUE AS r"#,
+            expected_reason: "custom",
+        },
+        RefuseTestCase {
             description: "a diagnostic branch does not establish decimal result precision",
             query: r#"SELECT CASE WHEN i < 0 THEN CAST(CAST(CAST('range: negative' AS INTEGER) AS "NULL") AS DECIMAL(9,2)) ELSE CAST(1 AS DECIMAL(9,2)) END AS r FROM input"#,
             expected_reason: "declared precision",

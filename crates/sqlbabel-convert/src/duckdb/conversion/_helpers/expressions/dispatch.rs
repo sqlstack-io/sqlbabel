@@ -90,7 +90,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "not" => not(payload, site),
         "is_null" => null_test(payload, site),
         "between" => between(payload, site),
-        CASE_KIND => case(payload, site),
+        CASE_KIND => case(payload, site, false),
         IN_KIND => in_list(payload, site),
         "bitwise_and" | "bitwise_or" => bitwise(kind, payload, site),
         "bitwise_left_shift" | "bitwise_right_shift" => shift(kind, payload, site),

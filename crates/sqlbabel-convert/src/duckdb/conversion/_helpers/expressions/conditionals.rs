@@ -3,22 +3,40 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::casts::{diagnostic_arm, null_type};
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::functions::shared_type;
 use crate::duckdb::conversion::_helpers::expressions::operators::{boolean, compare, computed};
 use crate::duckdb::conversion::_helpers::expressions::subqueries::in_subquery;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, list, outside, refused, understood,
+    field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
     CASE_KIND, CONDITIONAL_RULE, DOUBLE_ZERO, IN_KIND, MERGING_BRANCHES, ZERO_SIGN_BRANCHES_REFUSAL,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
+/// A top-level CASE with a quoted NULL cast in a result arm, never in a predicate.
+pub(crate) fn diagnostic_case(mut node: &Value) -> Result<Option<&Value>, Refusal> {
+    while let Some(("paren", inner)) = node_kind(node) {
+        node = field(understood(inner, "paren", &["this"])?, "this");
+    }
+    let Some((CASE_KIND, payload)) = node_kind(node) else {
+        return Ok(None);
+    };
+    let case = understood(payload, CASE_KIND, &["operand", "whens", "else_"])?;
+    let arms = list(case, "whens").iter().map(|pair| &pair[1]);
+    Ok(arms
+        .chain([&payload["else_"]])
+        .any(|arm| null_type(&arm["cast"]["this"]["cast"]["to"]))
+        .then_some(payload))
+}
+
 /// `CASE [operand] WHEN ... THEN ... [ELSE ...] END`: an operand's branches stay `CASE x WHEN v` where each comparison is plain `x = v`, and become `WHEN x = v` otherwise.
-pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+pub(crate) fn case(payload: &Value, site: Site<'_>, direct: bool) -> Result<Emitted, Refusal> {
     let node = understood(payload, CASE_KIND, &["operand", "whens", "else_"])?;
+    let arm = if direct { diagnostic_arm } else { expression };
     let _rule = site.log.rule(CONDITIONAL_RULE);
     let operand = match field(node, "operand") {
         Value::Null => None,
@@ -32,11 +50,11 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
                 "a WHEN branch is no condition and result".to_owned(),
             ));
         };
-        branches.push((expression(condition, site)?, expression(result, site)?));
+        branches.push((expression(condition, site)?, arm(result, site)?));
     }
     let otherwise = match field(node, "else_") {
         Value::Null => None,
-        otherwise => Some(expression(otherwise, site)?),
+        otherwise => Some(arm(otherwise, site)?),
     };
     let results: Vec<Emitted> = branches
         .iter()

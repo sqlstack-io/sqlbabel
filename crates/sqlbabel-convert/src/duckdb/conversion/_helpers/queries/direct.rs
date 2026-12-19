@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::conditionals::{case, diagnostic_case};
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
@@ -36,6 +37,12 @@ pub(crate) fn direct_result(
         return Ok(None);
     };
     let (difference, construct, result) = match kind {
+        "case" | "paren" => {
+            let Some(branches) = diagnostic_case(&alias["this"])? else {
+                return Ok(None);
+            };
+            (None, "CASE", case(branches, site, true)?)
+        }
         "function"
             if value["name"]
                 .as_str()
