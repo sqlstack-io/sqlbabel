@@ -321,6 +321,11 @@ pub const INVALID_PERIOD: SnowflakeCode = SnowflakeCode {
     errno: 100_574,
     sqlstate: "22000",
 };
+/// Equal or reversed bounds in a text cast, distinct from PERIOD_CONSTRUCT.
+pub const INVALID_PERIOD_TEXT: SnowflakeCode = SnowflakeCode {
+    errno: 100_576,
+    sqlstate: "22000",
+};
 /// An invalid Base64 sequence.
 pub const BASE64_DECODE_FAILED: SnowflakeCode = SnowflakeCode {
     errno: 100_114,
@@ -456,6 +461,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_BUCKET, ErrorKind::InvalidArgument),
     (INVALID_WEEKDAY, ErrorKind::InvalidArgument),
     (INVALID_PERIOD, ErrorKind::InvalidArgument),
+    (INVALID_PERIOD_TEXT, ErrorKind::InvalidArgument),
     (INVALID_WKT, ErrorKind::InvalidArgument),
     (INVALID_IP, ErrorKind::InvalidArgument),
     (INVALID_EXTRACTION_PATH, ErrorKind::InvalidArgument),

@@ -5,7 +5,6 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 /// A typed read of a zoned timestamp in a VARIANT.
 pub(crate) const AS_TIMESTAMP_TZ: &str = "AS_TIMESTAMP_TZ";
-/// HASH.
 pub const HASH_RULE: &str = "rule.hash";
 /// The digits of HASH's result, NUMBER(19,0), a signed 64-bit integer.
 pub const HASH_RESULT_PRECISION: u8 = 19;
@@ -160,7 +159,6 @@ pub const MINUTE_TEXT_LENGTH: usize = 16;
 pub const TEXT_POSITION: &str = "rule.text_position";
 /// REPLACE and SPLIT_PART.
 pub const TEXT_REPLACE: &str = "rule.text_replace";
-/// TRANSLATE.
 pub const TEXT_TRANSLATE: &str = "rule.text_translate";
 /// LATERAL FLATTEN.
 pub const FLATTEN_RULE: &str = "rule.flatten";
@@ -263,13 +261,9 @@ pub const PERCENTILE_EXTRA_DIGITS: u8 = 3;
 pub const PERCENTILE_MAX_PRECISION: u8 = 38;
 /// ILIKE with a non-ASCII literal pattern, by lower-casing both sides.
 pub const ILIKE_FOLDING: &str = "rule.ilike_folding";
-/// INITCAP.
 pub const TEXT_INITCAP: &str = "rule.text_initcap";
-/// CHR.
 pub const TEXT_CHR: &str = "rule.text_chr";
-/// HEX_ENCODE.
 pub const TEXT_HEX: &str = "rule.text_hex";
-/// TRY_HEX_DECODE_STRING.
 pub const TEXT_HEX_DECODE: &str = "rule.text_hex_decode";
 /// TRY_BASE64_DECODE_BINARY, its bytes read by HEX_ENCODE, TO_VARCHAR with UTF-8 and SUBSTR.
 pub const BASE64_BINARY: &str = "rule.base64_binary";
@@ -1699,6 +1693,12 @@ pub(crate) const H3_CONSTRUCTS: &[&str] = &[
 /// Scalar readers of constructed geometries and geographies.
 pub const GEOMETRY_READER: &str = "rule.geometry_reader";
 pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
+    "fn:ST_NPOINTS",
+    "fn:ST_DIMENSION",
+    "fn:ST_INTERPOLATE",
+    "fn:ST_SIMPLIFY",
+    "fn:ST_MAKELINE",
+    "fn:ST_COLLECT",
     "fn:ST_MAKEPOINT",
     "fn:TO_GEOGRAPHY",
     "fn:TRY_TO_GEOGRAPHY",

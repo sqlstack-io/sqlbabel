@@ -152,6 +152,51 @@ pub(super) fn cell_contains(
     Ok(Some(Emitted::new(sql, SnowflakeType::Boolean)))
 }
 
+/// Test nullability without exposing a shape or a NUMBER(0,0) as a scalar result.
+fn null_operand(
+    name: &str,
+    args: &[Value],
+    site: Site<'_>,
+    guard: &str,
+) -> Result<Option<Emitted>, Refusal> {
+    let (input, prefix) = match (name, args) {
+        ("ST_NPOINTS" | "ST_DIMENSION", [shape]) => {
+            return Ok(geometry(shape, site, true)?
+                .map(|sql| Emitted::new(sql, SnowflakeType::SemiStructured)));
+        }
+        ("ST_INTERPOLATE", [shape]) if direct_geography(shape) => (shape, "LINESTRING("),
+        ("ST_SIMPLIFY", [shape, tolerance])
+            if direct_geography(shape) && integer_literal(tolerance).is_some_and(|n| n > 0) =>
+        {
+            (shape, "POINT(")
+        }
+        ("ST_MAKELINE" | "ST_COLLECT", [left, right])
+            if direct_geography(left) && direct_geography(right) =>
+        {
+            let (Some(l), Some(r)) = (geometry(left, site, true)?, geometry(right, site, true)?)
+            else {
+                return Ok(None);
+            };
+            let result = if matches!(name, "ST_COLLECT") {
+                format!("CASE WHEN p[1] IS NULL AND p[2] IS NULL THEN {guard} ELSE 1 END")
+            } else {
+                format!(
+                    "CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL WHEN p[1] <> p[2] THEN 1 ELSE {guard} END"
+                )
+            };
+            let sql = format!(
+                "list_transform([[({l})['wkt'], ({r})['wkt']]], lambda p: CASE \
+                 WHEN NOT starts_with(p[1],'POINT(') OR NOT starts_with(p[2],'POINT(') THEN {guard} ELSE {result} END)[1]"
+            );
+            return Ok(Some(Emitted::new(sql, SnowflakeType::Float)));
+        }
+        _ => return Ok(None),
+    };
+    Ok(geometry(input, site, true)?.map(|shape| Emitted::new(format!(
+        "list_transform([({shape})['wkt']], lambda w: CASE WHEN w IS NULL THEN NULL WHEN starts_with(w,'{prefix}') THEN 1 ELSE {guard} END)[1]"
+    ), SnowflakeType::Float)))
+}
+
 pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
     let Some(("function", payload)) = node_kind(node) else {
         return Ok(None);
@@ -161,6 +206,11 @@ pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<
         return Ok(None);
     };
     let guard = raised("Outside the supported derived shape domain");
+    if matches!(reader, "IS_NULL")
+        && let Some(result) = null_operand(&name, args, site, &guard)?
+    {
+        return Ok(Some(result));
+    }
     let null = match (name.as_str(), reader) {
         ("ST_BUFFER" | "ST_GEOMPOINTFROMGEOHASH", "IS_NULL") => "1",
         ("ST_BUFFER" | "ST_GEOMPOINTFROMGEOHASH", _) => &guard,

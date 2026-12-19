@@ -442,7 +442,12 @@ fn direct_text(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal>
     if let Some(result) = super::structured::read(node, super::structured::Read::ArrayText, site) {
         return result.map(Some);
     }
-    for read in [uuid_text, ip_text, decfloat_text] {
+    for read in [
+        uuid_text,
+        ip_text,
+        decfloat_text,
+        super::periods::period_text,
+    ] {
         if let Some(sql) = read(node, site)? {
             return Ok(Some(Emitted::new(sql, SnowflakeType::Varchar)));
         }

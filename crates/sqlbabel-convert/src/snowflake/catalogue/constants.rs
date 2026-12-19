@@ -6,13 +6,14 @@ use sqlbabel_diagnostics::failures::constants::{
     DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO, DIVISION_FAILURES,
     FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED, HEX_DECODE_FAILURES,
     INTERPOLATION_FRAME, INVALID_ARGUMENT_VALUE, INVALID_BUCKET, INVALID_FUNCTION_PARAMETER,
-    INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD, INVALID_POWER, INVALID_UTF8_FAILURES,
-    INVALID_WEEKDAY, JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES,
-    NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE,
-    NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
-    REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_LENGTH_FAILURES,
-    STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
-    UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
+    INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD, INVALID_PERIOD_TEXT, INVALID_POWER,
+    INVALID_UTF8_FAILURES, INVALID_WEEKDAY, JSON_NOT_PARSED, KEY_EXISTS_FAILURES,
+    LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED,
+    NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM,
+    RANGE_STEP_FAILURES, REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES,
+    STRING_LENGTH_FAILURES, STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH,
+    TIMESTAMP_NOT_RECOGNIZED, UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST,
+    ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
@@ -1106,7 +1107,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: GEOMETRY_READER,
         constructs: GEOMETRY_CONSTRUCTS,
-        conditions: "Encode WKT points with up to nine decimal places in geographic coordinates or SRID 4326 at geohash precision 1 to 20. Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Two-vertex line longitude may range from -179 to 179. Geography uses a sphere of radius 6371010 metres for point distances, lengths, areas and perimeters. Bounds accept points and single arcs with equal endpoint latitudes. Predicates accept a rectangle and a point. ST_DWITHIN needs a nonnegative integer literal in metres. Guard ambiguous coordinates, negative zero and uncertain boundaries. WKB and EWKB output require points. Converting between planar and spherical points requires SRID 4326. Line vertex indices must be nonzero integer literals. Read GeoJSON fields, lowercase geohash cell bounds and centres, geography cell WKT equality and literal point containment through ten characters away from poles and edge uncertainty, and planar envelopes. Planar centroids require points, segments or rectangles. Spherical centroid coordinates accept equatorial segments and rectangles, including a rectangle followed by a segment and point in a collection. Hausdorff distance in degrees accepts point pairs or nested axial diamonds differing at one tip. Buffer areas accept positive integer radii on points or segments and noncollapsing rectangle insets. Transform points from 4326 to 3857 within 85 degrees of the equator. Read rectangular polygon loops, with clockwise oriented geography selecting the complement. Aggregate areas accept up to eight equatorial rectangles with northern latitudes 1 to 9 and nonnegative longitudes below 80 at tenths precision. Spherical overlay areas require overlapping, equal-width rectangles with a common equatorial base and equal northern latitude. Unsupported shapes raise.",
+        conditions: "Encode WKT points with up to nine decimal places in geographic coordinates or SRID 4326 at geohash precision 1 to 20. Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Two-vertex line longitude may range from -179 to 179. Geography uses a sphere of radius 6371010 metres for point distances, lengths, areas and perimeters. NULL tests accept point counts and dimensions of supported shapes, interpolated geography lines, simplified geography points with a positive integer tolerance and lines or collections of two geography points. Collections need at least one point and lines require distinct points. Bounds accept points and single arcs with equal endpoint latitudes. Predicates accept a rectangle and a point. ST_DWITHIN needs a nonnegative integer literal in metres. Guard ambiguous coordinates, negative zero and uncertain boundaries. WKB and EWKB output require points. Converting between planar and spherical points requires SRID 4326. Line vertex indices must be nonzero integer literals. Read GeoJSON fields, lowercase geohash cell bounds and centres, geography cell WKT equality and literal point containment through ten characters away from poles and edge uncertainty, and planar envelopes. Planar centroids require points, segments or rectangles. Spherical centroid coordinates accept equatorial segments and rectangles, including a rectangle followed by a segment and point in a collection. Hausdorff distance in degrees accepts point pairs or nested axial diamonds differing at one tip. Buffer areas accept positive integer radii on points or segments and noncollapsing rectangle insets. Transform points from 4326 to 3857 within 85 degrees of the equator. Read rectangular polygon loops, with clockwise oriented geography selecting the complement. Aggregate areas accept up to eight equatorial rectangles with northern latitudes 1 to 9 and nonnegative longitudes below 80 at tenths precision. Spherical overlay areas require overlapping, equal-width rectangles with a common equatorial base and equal northern latitude. Unsupported shapes raise.",
         failures: GEOMETRY_FAILURES,
     },
     RuleSpec {
@@ -1733,10 +1734,10 @@ pub const RULES: &[RuleSpec] = &[
             "fn:PERIOD_IMMEDIATELY_PRECEDES",
             "fn:PERIOD_IMMEDIATELY_SUCCEEDS",
         ],
-        conditions: "Half-open periods constructed from like DATE or TIMESTAMP_NTZ endpoints or written as PERIOD(DATE) '[YYYY-MM-DD, YYYY-MM-DD)' with increasing dates, consumed by endpoint selectors or predicates. A NULL endpoint yields a NULL period. Intersection and directional differences require overlap and return NULL for empty results.",
+        conditions: "Half-open periods constructed from like DATE or TIMESTAMP_NTZ endpoints or written as PERIOD(DATE) '[YYYY-MM-DD, YYYY-MM-DD)' with increasing dates, consumed by endpoint selectors or predicates. Canonical DATE text and whole-second TIMESTAMP_NTZ text support explicit VARCHAR reads. DATE text also supports ordering by the two bounds. A NULL endpoint yields a NULL period. Intersection and directional differences require overlap and return NULL for empty results.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
-            snowflake: &[INVALID_PERIOD],
+            snowflake: &[INVALID_PERIOD, INVALID_PERIOD_TEXT],
         }],
     },
     RuleSpec {

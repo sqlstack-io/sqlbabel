@@ -1137,6 +1137,9 @@ fn typed_order_key(
     let construct = node_construct("ordered");
     let object = payload_object(item, &construct)?;
     let node = field(object, "this", &construct)?;
+    if !window && let Some(key) = super::periods::period_text(node, site)? {
+        return Ok((key, SnowflakeType::Varchar));
+    }
     let key = (if window {
         ordering_case(node, site)
     } else {
