@@ -584,18 +584,18 @@ pub(crate) fn current_time(
         ));
     }
     diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
-    let clock = if !arguments.is_empty() {
-        format!("date_trunc('milliseconds', {DUCKDB_CURRENT_TIMESTAMP})")
-    } else {
-        DUCKDB_CURRENT_TIMESTAMP.to_owned()
-    };
     Ok(match name {
         "CURRENT_DATE" => Emitted::new(DUCKDB_CURRENT_DATE.to_owned(), SnowflakeType::Date),
         "CURRENT_TIME" | "LOCALTIME" => Emitted::new(
-            format!("CAST(CAST({clock} AT TIME ZONE 'UTC' AS TIMESTAMP_NS) AS TIME_NS)"),
+            format!(
+                "CAST(CAST({DUCKDB_CURRENT_TIMESTAMP} AT TIME ZONE 'UTC' AS TIMESTAMP_NS) AS TIME_NS)"
+            ),
             SnowflakeType::Time { precision },
         ),
-        _ => Emitted::new(clock, SnowflakeType::TimestampLtz { precision }),
+        _ => Emitted::new(
+            DUCKDB_CURRENT_TIMESTAMP.to_owned(),
+            SnowflakeType::TimestampLtz { precision },
+        ),
     })
 }
 

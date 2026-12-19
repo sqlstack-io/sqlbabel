@@ -252,6 +252,21 @@ fn given_timestamp_casts_when_converting_then_utc_text_and_naive_time_keep_their
             expected_outcome: Ok("2024-07-01 09:30:00 +05:30"),
         },
         FirstValueTestCase {
+            description: "CURRENT_TIME defaults to precision nine on the same clock",
+            sql: "SELECT TO_VARCHAR(CURRENT_TIME(), 'FF9') = TO_VARCHAR(CURRENT_TIME(9), 'FF9') AS same_clock",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "CURRENT_TIMESTAMP defaults to precision nine on the same clock",
+            sql: "SELECT TO_VARCHAR(CURRENT_TIMESTAMP(), 'FF9') = TO_VARCHAR(CURRENT_TIMESTAMP(9), 'FF9') AS same_clock",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "LOCALTIMESTAMP defaults to precision nine on the same clock",
+            sql: "SELECT TO_VARCHAR(LOCALTIMESTAMP(), 'FF9') = TO_VARCHAR(LOCALTIMESTAMP(9), 'FF9') AS same_clock",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
             description: "unproven rounding below milliseconds still raises",
             sql: "SELECT CONVERT_TIMEZONE('UTC', '2024-07-01 12:00:00.1239 +0000'::TIMESTAMP_TZ)::VARCHAR AS v",
             expected_outcome: Err("whole milliseconds"),
