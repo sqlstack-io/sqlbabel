@@ -1,5 +1,16 @@
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
+/// A created table, its final read and the counts available to the judge.
+#[derive(Clone, Copy)]
+pub(crate) struct CountTestCase<'a> {
+    pub(crate) description: &'static str,
+    pub(crate) create: &'a str,
+    pub(crate) read: &'a str,
+    pub(crate) after: u64,
+    pub(crate) count: Option<u64>,
+    pub(crate) expected_exception: bool,
+}
+
 /// A parser diagnostic and its replay with and without the date rule.
 pub(crate) struct ParserErrorTestCase {
     pub(crate) description: &'static str,
@@ -55,6 +66,14 @@ pub(crate) struct ReverseTestCase {
     pub(crate) expected_verdict: &'static str,
 }
 
+pub(crate) struct ReturningTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) returned: &'static str,
+    pub(crate) after: &'static str,
+    pub(crate) expected_verdict: &'static str,
+    pub(crate) expected_reason: &'static str,
+}
+
 /// Stand-in for a DuckDB query converted to a single Databricks statement.
 #[derive(Debug)]
 pub(crate) struct TargetQuery(pub(crate) &'static str);
@@ -67,6 +86,18 @@ impl crate::verify::types::CaseConverter for TargetQuery {
             provenance: Box::default(),
             raises: Default::default(),
             python: None,
+        }
+    }
+
+    fn convert_effect(
+        &self,
+        case: &crate::cases::models::LoadedCase,
+    ) -> crate::verify::models::EffectConversion {
+        crate::verify::models::EffectConversion::Converted {
+            setup: case.setup.clone(),
+            statements: vec![self.0.to_owned()],
+            probes: vec!["SELECT * FROM t".to_owned()],
+            provenance: Box::default(),
         }
     }
 }

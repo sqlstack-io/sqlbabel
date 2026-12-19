@@ -1,5 +1,8 @@
 //! Policy file identity.
 
+/// Statistics are specific to the optimizer that consumes them.
+pub const OPTIMIZER_STATISTICS: &str = "optimizer_statistics";
+
 /// A direct DuckDB integer result with the same value in a signed Databricks type.
 pub const SIGNED_INTEGER_RESULT: &str = "signed_integer_result";
 

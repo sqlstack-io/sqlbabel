@@ -8,6 +8,34 @@ fn given_rows_an_effect_statement_returned_when_imported_then_only_the_case_s_ow
  {
     let test_cases = [
         ReturnedImportTestCase {
+            description: "an isolated control schema imports under the same case name",
+            columns: &["databaseName"],
+            rows: &[&[Some("sqb_ctrl_0123456789abcdef0123")]],
+            names: serde_json::json!({"schema":"sqb_ctrl_0123456789abcdef0123","home_catalog":"workspace","created":{}}),
+            expected_rows: &[&["<case_schema>"]],
+            expected_refusals: &[],
+        },
+        ReturnedImportTestCase {
+            description: "a control prefix without a lowercase hexadecimal suffix cannot claim ownership",
+            columns: &["databaseName"],
+            rows: &[&[Some("sqb_ctrl_0123456789ABCDEF0123")]],
+            names: serde_json::json!({"schema":"sqb_ctrl_0123456789ABCDEF0123","home_catalog":"workspace","created":{}}),
+            expected_rows: &[],
+            expected_refusals: &[
+                "the case ran in schema `sqb_ctrl_0123456789ABCDEF0123`, not one of the recorder's",
+            ],
+        },
+        ReturnedImportTestCase {
+            description: "a different control's schema must never leak into a receipt",
+            columns: &["databaseName"],
+            rows: &[&[Some("sqb_ctrl_0123456789abcdef0123")]],
+            names: run_names(),
+            expected_rows: &[],
+            expected_refusals: &[
+                "statement 1: a returned cell `sqb_ctrl_0123456789abcdef0123` names an object of another run or case",
+            ],
+        },
+        ReturnedImportTestCase {
             description: "a schema the case created imports as its case name",
             columns: &["databaseName"],
             rows: &[&[Some("sqb_e2_r1_a0001_s1")]],

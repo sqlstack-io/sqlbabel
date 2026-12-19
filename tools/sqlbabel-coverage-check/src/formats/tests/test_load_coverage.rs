@@ -858,6 +858,18 @@ fn given_a_format_fault_when_loading_then_the_problem_is_named() {
             expected_problem: "reading sf.query.select: listed twice",
         },
         FormatFaultTestCase {
+            description: "a source exclusion cannot hide an accepted form",
+            mutate: |root| {
+                replace(
+                    root,
+                    "limits.toml",
+                    "grammar = [\"SELECT <expr>\"]",
+                    "grammar = []\nsource_rejections = [\"query.select-17\"]",
+                );
+            },
+            expected_problem: "sf.query.select: source rejections must cover every case with an observed error",
+        },
+        FormatFaultTestCase {
             description: "a misspelt table in limits.toml",
             mutate: |root| {
                 let limits = std::fs::read_to_string(root.join("limits.toml")).expect("read");

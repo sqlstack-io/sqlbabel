@@ -3536,6 +3536,17 @@ cases = ["cases/translation/functions/bitstring.bit-and.hand.toml#h001"]
 required = true
 
 [[obligation]]
+id = "dd.functions.bitstring.bit-count.t001"
+form = "dd.functions.bitstring.bit-count"
+kind = "type_combination"
+target = "VARCHAR"
+note = "bit_count(CAST(x1 AS BIT)) over VARCHAR input, returning BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-count.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.bitstring.bit-length.t001"
 form = "dd.functions.bitstring.bit-length"
 kind = "type_combination"
@@ -23036,6 +23047,39 @@ note = "Look up a sample setting through the DuckDB shell function, absent from 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/utility.getenv.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.getvariable.t001"
+form = "dd.functions.utility.getvariable"
+kind = "effect"
+target = "no input"
+note = "Read an integer through the upper-case variable name into a new row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/utility.getvariable.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.getvariable.t002"
+form = "dd.functions.utility.getvariable"
+kind = "effect"
+target = "no input"
+note = "Read the last value through the upper-case name of a reassigned text variable."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/utility.getvariable.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.getvariable.t003"
+form = "dd.functions.utility.getvariable"
+kind = "effect"
+target = "no input"
+note = "Read an upper-case name after reset and observe NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/utility.getvariable.hand.toml#h003"]
 required = true
 
 [[obligation]]

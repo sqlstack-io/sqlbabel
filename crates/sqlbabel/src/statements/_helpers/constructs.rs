@@ -20,6 +20,8 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::tokens::models::SourceLines;
 use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 
+use crate::analysis::constants::INSERT_CTE;
+use crate::analysis::main::insert_cte::insert_cte;
 use crate::statements::_helpers::clickhouse_spellings::clickhouse_token_spellings;
 use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
@@ -285,6 +287,9 @@ fn sql_constructs(
         };
         let mut replaced_keys: Vec<String> = match case.source_dialect {
             EvidenceDialect::Duckdb => {
+                if insert_cte(statement) {
+                    keys.insert(INSERT_CTE.to_owned());
+                }
                 if statement.contains(|node| {
                     matches!(node, Expression::Select(select)
                     if select.with.as_ref().is_some_and(|with| with.ctes.iter().any(|cte|

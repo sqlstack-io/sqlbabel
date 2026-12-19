@@ -73,6 +73,30 @@ fn definition(
     Ok((sql, output))
 }
 
+pub(super) fn table_projection(
+    query: &Value,
+    (table, input): (&str, &Input),
+    log: &ProvenanceLog,
+) -> Result<(String, Input), Refusal> {
+    let fields = understood(query, "select", &["expressions", "from", "where_clause"])?;
+    let from = understood(&query["from"], "from", &["expressions"])?;
+    if !matches!(list(from, "expressions"), [source] if local_table(&source["table"])?.eq_ignore_ascii_case(table))
+    {
+        return Err(unsupported("the projection must read the setup table"));
+    }
+    let (projection, output) = project(list(fields, "expressions"), Some(input), log)?;
+    let sql = format!("USING DELTA AS SELECT {projection} FROM `{table}`");
+    if query["where_clause"].is_null() {
+        return Ok((sql, output));
+    }
+    let predicate = understood(&query["where_clause"], "where", &["this"])?;
+    let (test, ty) = expression(field(predicate, "this"), input, log)?;
+    if ty != DuckdbType::Boolean {
+        return Err(unsupported("expected a Boolean table predicate"));
+    }
+    Ok((format!("{sql} WHERE {test}"), output))
+}
+
 /// Materialise a projection once, either replacing its source or feeding an insert back into it.
 pub(crate) fn table_as(
     node: &Value,
@@ -83,20 +107,11 @@ pub(crate) fn table_as(
     understood(node, "create_table", &["name", "as_select", "or_replace"])?;
     let key = local_table(&node["name"])?;
     let query = &node["as_select"]["select"];
-    let fields = understood(query, "select", &["expressions", "from", "where_clause"])?;
-    let from = understood(&query["from"], "from", &["expressions"])?;
-    if !matches!(list(from, "expressions"), [source] if local_table(&source["table"])?.eq_ignore_ascii_case(table))
-    {
-        return Err(unsupported("the projection must read the setup table"));
+    if query["where_clause"].is_null() {
+        return Err(unsupported("expected a filtered projection"));
     }
-    let (projection, output) = project(list(fields, "expressions"), Some(input), log)?;
-    let predicate = understood(&query["where_clause"], "where", &["this"])?;
-    let (test, ty) = expression(field(predicate, "this"), input, log)?;
-    if ty != DuckdbType::Boolean {
-        return Err(unsupported("expected a Boolean table predicate"));
-    }
-    let body =
-        format!("TABLE `{key}` USING DELTA AS SELECT {projection} FROM `{table}` WHERE {test}");
+    let (projection, output) = table_projection(query, (table, input), log)?;
+    let body = format!("TABLE `{key}` {projection}");
     match (
         node["or_replace"] == true,
         key.eq_ignore_ascii_case(table),
