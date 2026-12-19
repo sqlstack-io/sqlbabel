@@ -10,7 +10,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
 use crate::analysis::main::local_script::local_script;
-use crate::analysis::models::LocalRelation;
+use crate::analysis::models::{LocalRelation, LocalSequence};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Resolve a local CREATE, refusing LIKE and CLONE when CTAS would lose a NOT NULL constraint.
@@ -89,7 +89,11 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
         .chain(&effect.statements)
         .map(String::as_str)
         .collect();
-    let converted = if effect.state.iter().any(|probe| probe.table.is_some()) {
+    let converted = if effect
+        .state
+        .iter()
+        .any(|probe| probe.table.is_some() || probe.catalogue == Some(CatalogueKind::Sequences))
+    {
         local_script(&source.join(";\n"), source.len())
     } else {
         source
@@ -108,6 +112,15 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
         .state
         .iter()
         .map(|probe| match (probe.catalogue, probe.table.as_deref()) {
+            (Some(CatalogueKind::Sequences), None) => {
+                let names = probe.names.iter().map(|name| format!("'{}'", name.replace('\'', "''"))).collect::<Vec<_>>().join(", ");
+                // Only untouched ORDER sequences enter the script. Never advance one to read it.
+                Ok(format!(
+                    "SELECT LOWER(sequence_name) AS name, start_value::VARCHAR AS start_value, increment_by::VARCHAR AS increment, \
+                     CASE WHEN last_value IS NULL THEN start_value ELSE last_value + increment_by END::VARCHAR AS next_value, 'YES' AS ordered, comment \
+                     FROM duckdb_sequences() WHERE database_name = current_database() AND schema_name = current_schema() AND LOWER(sequence_name) IN ({names}) ORDER BY 1"
+                ))
+            }
             (Some(CatalogueKind::Comments), Some(table)) => {
                 let name = table.replace('\'', "''").to_ascii_lowercase();
                 Ok(format!(
@@ -210,6 +223,14 @@ pub(crate) fn local_statements(sql: &str, count: usize) -> Option<Vec<String>> {
                     });
                 let head = head.to_ascii_uppercase();
                 match head.split_ascii_whitespace().collect::<Vec<_>>().as_slice() {
+                    ["CREATE" | "ALTER" | "DROP", "SEQUENCE", ..]
+                    | ["CREATE", "OR", "ALTER", "SEQUENCE", ..] => {
+                        if value == "NULL" {
+                            head
+                        } else {
+                            format!("{head}{value}")
+                        }
+                    }
                     [
                         "ALTER",
                         kind @ ("TABLE" | "VIEW"),
@@ -353,4 +374,83 @@ fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
         SnowflakeType::TimestampLtz { .. } => "TIMESTAMP_LTZ",
         SnowflakeType::SemiStructured | SnowflakeType::Null => return None,
     })
+}
+/// DuckDB cannot rename or change the step in place. Only rebuild sequences created
+/// in this script: none of the admitted statements can advance or reference them.
+pub(crate) fn sequence_statement<'a>(
+    sequences: &mut BTreeMap<&'a str, LocalSequence<'a>>,
+    sql: &'a str,
+    words: &[&'a str],
+) -> Option<String> {
+    let positive = |value: &str| value.parse::<i64>().ok().filter(|n| *n > 0);
+    let (name, sequence, replaced) = match words {
+        [
+            "CREATE",
+            "SEQUENCE",
+            name,
+            "START",
+            "=",
+            start,
+            "INCREMENT",
+            "=",
+            step,
+            "ORDER",
+        ] => (
+            *name,
+            LocalSequence {
+                start: positive(start)?,
+                increment: positive(step)?,
+                comment: None,
+            },
+            None,
+        ),
+        ["ALTER", "SEQUENCE", old, "RENAME", "TO", name] if old != name => {
+            (*name, sequences.remove(old)?, Some(*old))
+        }
+        ["ALTER", "SEQUENCE", name, "SET", "INCREMENT", "=", step]
+        | [
+            "CREATE",
+            "OR",
+            "ALTER",
+            "SEQUENCE",
+            name,
+            "INCREMENT",
+            "=",
+            step,
+        ] => {
+            let mut sequence = sequences.remove(name)?;
+            sequence.increment = positive(step)?;
+            (*name, sequence, Some(*name))
+        }
+        ["ALTER", "SEQUENCE", name, "SET", "COMMENT", "=", ..]
+        | ["ALTER", "SEQUENCE", name, "UNSET", "COMMENT"] => {
+            let comment = sql.split_once(" = ").map(|(_, text)| text);
+            sequences.get_mut(name)?.comment = comment;
+            return Some(format!(
+                "COMMENT ON SEQUENCE \"{name}\" IS {}",
+                comment.unwrap_or("NULL")
+            ));
+        }
+        ["DROP", "SEQUENCE", name] => {
+            sequences.remove(name)?;
+            return Some(format!("DROP SEQUENCE \"{name}\""));
+        }
+        _ => return None,
+    };
+    let mut create = format!(
+        "CREATE SEQUENCE \"{name}\" START {} INCREMENT {}",
+        sequence.start, sequence.increment
+    );
+    if let Some(comment) = sequence.comment {
+        create.push_str(&format!("; COMMENT ON SEQUENCE \"{name}\" IS {comment}"));
+    }
+    if sequences.insert(name, sequence).is_some() {
+        return None;
+    }
+    if let Some(old) = replaced {
+        return Some(format!(
+            "BEGIN TRANSACTION; DROP SEQUENCE \"{old}\"; {create}; COMMIT"
+        ));
+    }
+    Some(create)
 }

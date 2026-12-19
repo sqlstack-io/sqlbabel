@@ -400,3 +400,10 @@ impl SourceDialect {
         }
     }
 }
+
+/// A script-local ordered sequence. Local expressions cannot consume sequence values.
+pub(crate) struct LocalSequence<'a> {
+    pub(crate) start: i64,
+    pub(crate) increment: i64,
+    pub(crate) comment: Option<&'a str>,
+}

@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::analysis::_helpers::case_functions::variable_script;
 use crate::analysis::_helpers::snowflake_conversion::{
-    local_relation, local_statements, local_write, swap_tables,
+    local_relation, local_statements, local_write, sequence_statement, swap_tables,
 };
 use crate::analysis::constants::VIEW;
 use crate::analysis::models::LocalRelation;
@@ -15,12 +15,18 @@ pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
         return variable_script(sql, count);
     };
     let mut objects: BTreeMap<&str, LocalRelation<'_>> = BTreeMap::new();
+    let mut sequences = BTreeMap::new();
     let mut converted = Vec::with_capacity(count);
     let mut commented = false;
     for sql in &statements {
         let words = sql.split_ascii_whitespace().collect::<Vec<_>>();
         let referenced = |name: &str| objects.values().any(|item| item.view_source == Some(name));
         match words.as_slice() {
+            ["CREATE" | "ALTER" | "DROP", "SEQUENCE", ..]
+            | ["CREATE", "OR", "ALTER", "SEQUENCE", ..] => {
+                converted.push(sequence_statement(&mut sequences, sql, &words)?);
+                continue;
+            }
             ["BEGIN", "TRANSACTION"] | ["COMMIT"] | ["ROLLBACK"] => {}
             ["COMMENT", ..] => {
                 local_write(sql, &words, &objects)?;

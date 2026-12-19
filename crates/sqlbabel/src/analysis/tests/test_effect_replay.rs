@@ -13,6 +13,26 @@ use crate::analysis::tests::test_types::{
 fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_writable() {
     let test_cases = [
         LocalScriptTestCase {
+            description: "changing an external sequence could reset its next value",
+            steps: "CREATE OR ALTER SEQUENCE items INCREMENT = 4",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a sequence cannot be renamed over another one",
+            steps: "CREATE SEQUENCE a START = 5 INCREMENT = 2 ORDER; CREATE SEQUENCE b START = 8 INCREMENT = 3 ORDER; ALTER SEQUENCE a RENAME TO b",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a script cannot consume a value before a rebuild",
+            steps: "CREATE SEQUENCE items START = 5 INCREMENT = 2 ORDER; SELECT items.NEXTVAL; ALTER SEQUENCE items SET INCREMENT = 3",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "an implicit ordering depends on the session",
+            steps: "CREATE SEQUENCE items START = 5 INCREMENT = 2",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
             description: "comments follow the renamed column owner",
             steps: "ALTER TABLE t RENAME TO u; COMMENT ON COLUMN u.id IS 'Item Number'",
             expected_converted: true,
