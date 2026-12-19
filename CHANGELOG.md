@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.116.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.115.0...v0.116.0) (2026-12-19)
+
+
+### Features
+
+* **databricks:** translate DuckDB functions and preserve interval fields and digest digits ([#864](https://github.com/sqlstack-io/sqlbabel/issues/864)) ([a161032](https://github.com/sqlstack-io/sqlbabel/commit/a161032ae5f053d3ec8d4d5ef7e93ac938a6b96a))
+
 ## [0.115.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.114.0...v0.115.0) (2026-12-19)
 
 
