@@ -160,7 +160,7 @@ pub(crate) fn json_double_sql(v: &str) -> String {
     )
 }
 
-/// The known DOUBLE `value` as DuckDB writes it as text, worked out when the query converts; `None` where Rust's scientific text does not read back.
+/// Use the shortest digit count with explicit precision for DuckDB's ties-to-even rounding, refusing text that does not round-trip.
 pub(crate) fn printed_double(value: f64) -> Option<String> {
     let sign = match value.is_sign_negative() {
         true => "-",
@@ -172,8 +172,20 @@ pub(crate) fn printed_double(value: f64) -> Option<String> {
         FpCategory::Zero => return Some(format!("{sign}0.0")),
         FpCategory::Subnormal | FpCategory::Normal => {}
     }
-    let scientific = format!("{:e}", value.abs());
-    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
+    let magnitude = value.abs();
+    let shortest = format!("{magnitude:e}");
+    let (mantissa, _) = shortest.split_once('e')?;
+    let precision = mantissa
+        .split_once('.')
+        .map_or(0, |(_, fraction)| fraction.len());
+    let scientific = format!("{magnitude:.precision$e}");
+    let Ok(rounded) = scientific.parse::<f64>() else {
+        return None;
+    };
+    if rounded.to_bits() != magnitude.to_bits() {
+        return None;
+    }
+    let (mantissa, exponent) = scientific.split_once('e')?;
     let Ok(exponent) = exponent.parse::<i32>() else {
         return None;
     };
