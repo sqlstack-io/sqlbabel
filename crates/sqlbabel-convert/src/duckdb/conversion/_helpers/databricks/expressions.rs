@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
+use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
@@ -20,7 +21,6 @@ use crate::duckdb::conversion::_helpers::databricks::temporal::{
 };
 use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type, uuid_text};
-use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::literals::number;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     naive_instant, time_micros, zoned_instant,
@@ -682,7 +682,7 @@ pub(super) fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
     match target {
         DuckdbType::Uuid => Some(string_literal(&uuid_text(text)?)),
         DuckdbType::Time => Some(format!("{}L", time_micros(text)?)),
-        DuckdbType::Interval => Some(interval_sql(interval_text(text)?)),
+        DuckdbType::Interval => Some(interval_sql(checked_interval(text)?)),
         Blob => Some(binary_literal(&blob_text(text)?)),
         Double => {
             let value = match text.to_ascii_lowercase().as_str() {

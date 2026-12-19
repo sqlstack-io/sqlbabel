@@ -10,24 +10,42 @@ use crate::duckdb::conversion::_helpers::databricks::temporal::{interval_span, i
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::support::tree::understood;
-use crate::duckdb::conversion::constants::{MICROS_PER_DAY, MICROS_PER_HOUR, TEMPORAL_RULE};
-use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+use crate::duckdb::conversion::constants::{
+    CLOCK_FIELD_DIGITS, MICROS_PER_DAY, MICROS_PER_HOUR, TEMPORAL_RULE,
+};
+use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType, Span};
 
-/// Check each term before combining it. Cancellation cannot rescue an overflowing term.
-fn literal(text: &str) -> Option<String> {
+/// Check terms before combining them. DuckDB stops at the clock even if more terms follow.
+pub(super) fn checked_interval(text: &str) -> Option<Span> {
+    if !text.is_ascii() || text.contains('+') {
+        return None;
+    }
     let mut words = text.split_ascii_whitespace();
     let mut units: Vec<String> = Vec::new();
     while let Some(amount) = words.next() {
-        if amount.contains(':') {
-            if words.next().is_some() || amount.contains('+') || amount.ends_with('.') {
+        if amount.ends_with('.') {
+            return None;
+        }
+        if let Some((hours, rest)) = amount.split_once(':') {
+            const MAX_HOUR_DIGITS: usize = 10;
+            let clock = rest.split('.').next()?;
+            if words.next().is_some()
+                || hours.trim_start_matches('-').len() > MAX_HOUR_DIGITS
+                || clock
+                    .split_once(':')
+                    .is_some_and(|(_, seconds)| seconds.len() > CLOCK_FIELD_DIGITS)
+            {
                 return None;
             }
+            interval_text(amount)?;
             break;
         }
         let unit = words.next()?.to_ascii_lowercase();
         let name = unit.trim_end_matches('s');
-        if amount.starts_with('+')
-            || amount.parse::<i32>().is_err()
+        if units.is_empty() && words.clone().next().is_none() {
+            return interval_text(text);
+        }
+        if amount.split('.').next()?.parse::<i32>().is_err()
             || !matches!(
                 name,
                 "year" | "month" | "day" | "hour" | "minute" | "second"
@@ -39,7 +57,7 @@ fn literal(text: &str) -> Option<String> {
         interval_text(&format!("{amount} {unit}"))?;
         units.push(name.to_owned());
     }
-    Some(interval_sql(interval_text(text)?))
+    interval_text(text)
 }
 
 /// Borrow a day before borrowing a month from the earlier timestamp in UTC.
@@ -81,14 +99,14 @@ pub(super) fn fields(
         (!input.infinite.contains(&key)).then(|| (format!("`{key}`"), ty))
     };
     let (sql, construct) = if let Some(payload) = node.get("interval") {
-        let Ok(_) = interval_span(payload) else {
+        let Ok(span) = interval_span(payload) else {
             return None;
         };
         let text = payload["this"]["literal"]["value"].as_str()?;
         if !payload["unit"].is_null() || !text.contains(' ') {
             return None;
         }
-        (literal(text)?, "node:interval")
+        (interval_sql(span), "node:interval")
     } else if let Some(cast) = node.get("cast") {
         let Ok(_) = understood(cast, "cast", &["this", "to"]) else {
             return None;
@@ -107,7 +125,7 @@ pub(super) fn fields(
                 cases.push_str(&format!(
                     " WHEN {} THEN {}",
                     string_literal(value),
-                    literal(value)?
+                    interval_sql(checked_interval(value)?)
                 ));
             }
             sql = format!("{cases} END");

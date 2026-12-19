@@ -1656,6 +1656,31 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "one in-range integer and unit",
         },
         RefuseTestCase {
+            description: "DuckDB stops reading the cast operand after the clock",
+            query: "WITH t AS (SELECT '1 day 00:00:01 2 hours'::INTERVAL AS a, '1 day'::INTERVAL AS b) SELECT a+b AS r FROM t",
+            expected_reason: "no Databricks cast from Varchar to Interval",
+        },
+        RefuseTestCase {
+            description: "a cast operand with a leading plus errors before addition",
+            query: "WITH t AS (SELECT '+1 day'::INTERVAL AS a, '1 day'::INTERVAL AS b) SELECT a+b AS r FROM t",
+            expected_reason: "no Databricks cast from Varchar to Interval",
+        },
+        RefuseTestCase {
+            description: "a typed operand cannot add a second clock",
+            query: "WITH t AS (SELECT INTERVAL '1 day 00:00:01 00:00:02' AS a, INTERVAL '1 day' AS b) SELECT a+b AS r FROM t",
+            expected_reason: "unsupported interval literal",
+        },
+        RefuseTestCase {
+            description: "DuckDB reads at most two digits of clock seconds",
+            query: "WITH t AS (SELECT INTERVAL '1 day 02:03:001' AS a, INTERVAL '1 day' AS b) SELECT a+b AS r FROM t",
+            expected_reason: "unsupported interval literal",
+        },
+        RefuseTestCase {
+            description: "leading zeroes count toward DuckDB's ten clock hour digits",
+            query: "WITH t AS (SELECT INTERVAL '1 day 00000000001:02:03' AS a, INTERVAL '1 day' AS b) SELECT a+b AS r FROM t",
+            expected_reason: "unsupported interval literal",
+        },
+        RefuseTestCase {
             description: "two clocks cannot be folded into one interval",
             query: "SELECT INTERVAL '1:02 0:03' AS r",
             expected_reason: "one in-range integer and unit",

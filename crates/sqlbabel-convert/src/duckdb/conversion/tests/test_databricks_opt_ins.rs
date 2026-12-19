@@ -119,6 +119,12 @@ fn given_direct_results_when_projected_then_require_the_named_opt_in() {
             expected_divergences: &["interval_fields"],
         },
         ReliedTestCase {
+            description: "a signed fractional second stays independent of the calendar day",
+            query: "WITH t AS (SELECT '1 day -0.000001 seconds'::INTERVAL AS a, INTERVAL '1 day' AS b) SELECT a+b AS r FROM t",
+            expected_sql: "ARRAY(0L, 1L, -1L)",
+            expected_divergences: &["interval_fields"],
+        },
+        ReliedTestCase {
             description: "elapsed hours never carry into the calendar field",
             query: "WITH t AS (SELECT '22 hours'::INTERVAL AS a, '-2 hours'::INTERVAL AS b) SELECT a - b AS r FROM t",
             expected_sql: "`a`[2] - `b`[2]",

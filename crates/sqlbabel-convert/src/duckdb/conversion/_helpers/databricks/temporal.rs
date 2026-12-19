@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::buckets::{bucket, timezone}
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     cast_type, column, expression, string_literal, typed_text,
 };
+use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::{target_type, uuid_text};
 use crate::duckdb::conversion::_helpers::expressions::date_functions::{
@@ -266,7 +267,7 @@ pub(super) fn interval_span(payload: &Value) -> Result<Span, Refusal> {
         }
         text = format!("{text} {word}");
     }
-    interval_text(&text)
+    checked_interval(&text)
         .ok_or_else(|| outside("interval", "unsupported interval literal".to_owned()))
 }
 
