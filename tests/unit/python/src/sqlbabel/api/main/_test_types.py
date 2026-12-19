@@ -9,6 +9,13 @@ from sqlbabel import ConvertOptions, Span
 
 
 @dataclass(frozen=True)
+class DuckdbFixtureTestCase:
+    description: str
+    subquery: str
+    expected_projection: str
+
+
+@dataclass(frozen=True)
 class DuckdbJoinTestCase:
     description: str
     target: str
