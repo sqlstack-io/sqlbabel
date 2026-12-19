@@ -257,7 +257,15 @@ pub(crate) fn reverse_effect_judge(
             }
             continue;
         }
-        match statement_check(recorded, replayed, (target, policy)) {
+        let readback = || {
+            target.count_exception(
+                (&statements, &converted_probes),
+                &loaded.receipt,
+                index,
+                replayed,
+            )
+        };
+        match statement_check(recorded, replayed, (target, policy), readback) {
             Ok(None) => {}
             Ok(Some(check)) => {
                 let rank =
@@ -312,7 +320,7 @@ fn source_probe(probe: &StateProbe) -> Option<String> {
         Some(CatalogueKind::Columns) => {
             let (db, table) = table.split_once('.')?;
             Some(format!(
-                "SELECT column_name, CAST(ordinal_position AS BIGINT) AS pos, data_type AS kind, is_nullable FROM information_schema.columns WHERE table_catalog = '{db}' AND table_schema = 'main' AND table_name = '{table}'"
+                "SELECT column_name, CAST(ordinal_position AS BIGINT) - 1 AS pos, data_type AS kind, is_nullable FROM information_schema.columns WHERE table_catalog = '{db}' AND table_schema = 'main' AND table_name = '{table}'"
             ))
         }
         Some(CatalogueKind::Comments)
@@ -416,6 +424,7 @@ fn statement_check(
     recorded: &StatementOutcome,
     replayed: &ReplayedStatement,
     (target, policy): (&(impl ReverseTarget + ?Sized), &Policy),
+    readback: impl FnOnce() -> bool,
 ) -> Result<Option<ErrorCheck>, String> {
     let title = target.dialect().title();
     match (recorded.outcome, replayed) {
@@ -440,6 +449,7 @@ fn statement_check(
                 None => uncounted(
                     recorded,
                     policy,
+                    readback,
                     &format!("{title} reports no count, DuckDB one"),
                 ),
             }
@@ -449,6 +459,7 @@ fn statement_check(
             Some(_) => uncounted(
                 recorded,
                 policy,
+                readback,
                 &format!("DuckDB reports no count, {title} one"),
             ),
         },
@@ -459,10 +470,19 @@ fn statement_check(
 fn uncounted(
     recorded: &StatementOutcome,
     policy: &Policy,
+    readback: impl FnOnce() -> bool,
     which: &str,
 ) -> Result<Option<ErrorCheck>, String> {
     match &recorded.command {
-        Some(command) if policy.uncounted_statements.contains_key(command) => Ok(None),
+        Some(command) if policy.uncounted_statements.contains_key(command) => {
+            if readback() {
+                Ok(None)
+            } else {
+                Err(format!(
+                    "{which}, and the receipt does not prove the {command} count exception"
+                ))
+            }
+        }
         Some(command) => Err(format!(
             "{which}, and the policy's uncounted_statements does not name {command}"
         )),

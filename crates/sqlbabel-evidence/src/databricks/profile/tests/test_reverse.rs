@@ -10,13 +10,91 @@ use crate::cases::main::load_cases::load_cases;
 use crate::databricks::journal::main::import_databricks_journal::import_databricks_journal;
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 use crate::databricks::profile::tests::test_types::{
-    ReturningTestCase, ReverseTestCase, TargetQuery,
+    CountTestCase, ReturningTestCase, ReverseTestCase, TargetQuery,
 };
+use crate::replay::models::ReplayedStatement;
 use crate::results::main::content_sha256::content_sha256;
+use crate::results::models::EffectReceipt;
 use crate::reverse::main::verify_reverse_cases::verify_reverse_cases;
 use crate::reverse::main::write_reverse_pending::write_reverse_pending;
 use crate::reverse::types::ReverseTarget;
 use crate::verify::models::{ErrorCheck, VerifyInputs};
+
+#[test]
+fn given_a_missing_create_count_when_replayed_then_require_a_full_ctas_read() {
+    let reading = |rows| json!({"columns":[{"name":"qty","type_name":"INT"}],"row_count":rows,"arrow_sha256":""});
+    let mut receipt: EffectReceipt = serde_json::from_value(json!({
+        "format":1,"case_hash":"","statements_sha256":"","setup_sha256":"","state_sha256":"","parameters_sha256":"",
+        "outcomes":[{"outcome":"done","command":"CREATE SCHEMA"},
+                    {"outcome":"done","command":"CREATE TABLE"},
+                    {"outcome":"done","command":"INSERT","affected_rows":2}],
+        "probes":[{"before":reading(3),"after":reading(5)}]
+    })).expect("effect receipt");
+    let create = "CREATE TABLE `s1`.`items` USING DELTA AS SELECT `qty` AS `qty` FROM `items` WHERE `qty` > 5";
+    let insert = "INSERT INTO `items` (`qty`) SELECT `qty` FROM `s1`.`items`";
+    let complete = CountTestCase {
+        description: "identity projection",
+        create,
+        read: insert,
+        after: 5,
+        count: None,
+        expected_exception: true,
+    };
+    let test_cases = [
+        CountTestCase {
+            description: "every column and row",
+            expected_exception: true,
+            ..complete
+        },
+        CountTestCase {
+            description: "plain definition",
+            create: "CREATE TABLE `s1`.`items` (`qty` INT) USING DELTA",
+            expected_exception: false,
+            ..complete
+        },
+        CountTestCase {
+            description: "limited read",
+            read: &format!("{insert} LIMIT 1"),
+            expected_exception: false,
+            ..complete
+        },
+        CountTestCase {
+            description: "omitted column",
+            create: &create.replace(" FROM", ", `code` AS `code` FROM"),
+            expected_exception: false,
+            ..complete
+        },
+        CountTestCase {
+            description: "missing row",
+            after: 4,
+            expected_exception: false,
+            ..complete
+        },
+        CountTestCase {
+            description: "reported zero",
+            count: Some(0),
+            expected_exception: false,
+            ..complete
+        },
+    ];
+    for test_case in test_cases {
+        receipt.probes[0].after.row_count = test_case.after;
+        receipt.outcomes[1].affected_rows = test_case.count;
+        let sql = ["CREATE SCHEMA `s1`", test_case.create, test_case.read].map(str::to_owned);
+        let probes = ["SELECT * FROM `items`".to_owned()];
+        let accepted = databricks_evidence().count_exception(
+            (&sql, &probes),
+            &receipt,
+            1,
+            &ReplayedStatement::Counted(2),
+        );
+        assert_eq!(
+            accepted, test_case.expected_exception,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_returning_when_replayed_then_both_rows_and_state_must_match() {

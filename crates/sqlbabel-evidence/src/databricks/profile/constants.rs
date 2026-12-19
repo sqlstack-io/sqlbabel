@@ -2,6 +2,11 @@
 
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
+/// The schema containing a new table whose rows the final statement reads back.
+pub const CREATE_PRIVATE: &str = "CREATE SCHEMA `s1`";
+/// Switch the table probe to that schema.
+pub const USE_PRIVATE: &str = "USE SCHEMA `s1`";
+
 /// A date accepted by the legacy parser but rejected by the corrected parser under EXCEPTION.
 pub const PARSER_DISAGREEMENT: &str =
     "INCONSISTENT_BEHAVIOR_CROSS_VERSION.PARSE_DATETIME_BY_NEW_PARSER";

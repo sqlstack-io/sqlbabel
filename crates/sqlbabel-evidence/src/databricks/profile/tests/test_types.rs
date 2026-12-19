@@ -1,5 +1,16 @@
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
+/// A created table, its final read and the counts available to the judge.
+#[derive(Clone, Copy)]
+pub(crate) struct CountTestCase<'a> {
+    pub(crate) description: &'static str,
+    pub(crate) create: &'a str,
+    pub(crate) read: &'a str,
+    pub(crate) after: u64,
+    pub(crate) count: Option<u64>,
+    pub(crate) expected_exception: bool,
+}
+
 /// A parser diagnostic and its replay with and without the date rule.
 pub(crate) struct ParserErrorTestCase {
     pub(crate) description: &'static str,
