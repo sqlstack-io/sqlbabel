@@ -87,6 +87,22 @@ fn left_out(source: &SourceEntry, dialect: Dialect) -> Option<String> {
     if source.columns.is_empty() {
         return Some("it lists no columns".to_owned());
     }
+    if dialect == Dialect::DuckDB {
+        let components = [
+            source.database.as_deref(),
+            source.schema.as_deref(),
+            source.table.as_deref(),
+        ];
+        if components.iter().flatten().any(|part| part.contains('.'))
+            || (source.table.is_none()
+                && source.name.contains('.')
+                && (source.name.contains('"')
+                    || source.database.is_some()
+                    || source.schema.is_some()))
+        {
+            return Some("a single identifier cannot contain a dot; use separate database, schema and table fields".to_owned());
+        }
+    }
     let log = ProvenanceLog::default();
     source
         .columns
