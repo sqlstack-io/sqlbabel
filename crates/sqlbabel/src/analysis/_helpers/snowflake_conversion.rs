@@ -7,6 +7,9 @@ use sqlbabel_evidence::dialects::types::EvidenceProfile;
 use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
 use sqlbabel_evidence::verify::models::EffectConversion;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+use sqlbabel_syntax::tokens::models::TokenType;
+use sqlbabel_syntax::{Dialect, Expression};
+use sqlbabel_syntax_snowflake::{dialect_tokens, parse_expressions};
 
 use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
 use crate::analysis::main::local_script::local_script;
@@ -769,22 +772,42 @@ pub(crate) fn exchange<'a, T>(
     }
 }
 
-/// Quote ordinary identifiers after excluding built-in namespaces and the swap destination.
+/// Quoting a literal or a bare context function would turn it into a column lookup.
 pub(crate) fn namespace_name(s: &str) -> Option<String> {
-    (s.len() <= crate::analysis::constants::IDENTIFIER_LIMIT
-        && s.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-        && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
-        && !matches!(
+    if s.len() > crate::analysis::constants::IDENTIFIER_LIMIT
+        || !s.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        || !s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        || s.starts_with("CURRENT_")
+        || matches!(
             s,
             "SYSTEM"
+                | "SYSDATE"
+                | "LOCALTIME"
+                | "LOCALTIMESTAMP"
+                | "USER"
+                | "SESSION_USER"
+                | "SYSTEM_USER"
                 | "TEMP"
                 | "MEMORY"
                 | "MAIN"
                 | "INFORMATION_SCHEMA"
                 | "PG_CATALOG"
                 | "SQLBABEL_SWAP"
-        ))
-    .then(|| format!("\"{s}\""))
+        )
+    {
+        return None;
+    }
+    let Ok(tokens) = dialect_tokens(s, Dialect::Snowflake) else {
+        return None;
+    };
+    if !matches!(tokens.as_slice(), [token] if matches!(token.token_type, TokenType::Var | TokenType::Identifier))
+    {
+        return None;
+    }
+    let Ok(expressions) = parse_expressions(tokens, Dialect::Snowflake) else {
+        return None;
+    };
+    matches!(expressions.as_slice(), [Expression::Column(_)]).then(|| format!("\"{s}\""))
 }
 
 pub(crate) fn create_or_drop_namespace<'a>(

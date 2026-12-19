@@ -13,10 +13,48 @@ from scripts.compatibility.constants import NAMESPACE_RECEIPT
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
+    ColumnTestCase,
     CommandTestCase,
     NamespaceTestCase,
     StaleTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ColumnTestCase("TRUE", False),
+        ColumnTestCase("false", False),
+        ColumnTestCase("NULL", False),
+        ColumnTestCase("CURRENT_DATE", False),
+        ColumnTestCase("Current_Timestamp", False),
+        ColumnTestCase("CURRENT_TIME", False),
+        ColumnTestCase("CURRENT_USER", False),
+        ColumnTestCase("CURRENT_ROLE", False),
+        ColumnTestCase("LOCALTIME", False),
+        ColumnTestCase("LOCALTIMESTAMP", False),
+        ColumnTestCase("SYSDATE", False),
+        ColumnTestCase("USER", False),
+        ColumnTestCase("SELECT", False),
+        ColumnTestCase("QUALIFY", False),
+        ColumnTestCase("ID", True),
+        ColumnTestCase("order_id", True),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_namespace_column_when_used_as_an_expression_then_only_names_convert(
+    test_case: ColumnTestCase,
+) -> None:
+    column: str = test_case.description
+    conversion: sqlbabel.Conversion = sqlbabel.convert(
+        sql=(
+            f"CREATE TRANSIENT DATABASE d; CREATE TABLE d.public.t ({column} INT); "
+            f"INSERT INTO d.public.t VALUES (7); SELECT {column} FROM d.public.t ORDER BY {column};"
+        ),
+        options=sqlbabel.ConvertOptions(no_config=True, strict=True),
+    )
+    assert conversion.converted == test_case.expected_converted
+    assert bool(conversion.sql) == test_case.expected_converted
 
 
 @pytest.mark.parametrize(

@@ -45,3 +45,9 @@ class NamespaceTestCase:
     description: str
     strict: bool
     expected_database: str
+
+
+@dataclass(frozen=True)
+class ColumnTestCase:
+    description: str
+    expected_converted: bool
