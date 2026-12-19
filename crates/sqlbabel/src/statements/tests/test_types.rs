@@ -107,6 +107,7 @@ pub(crate) struct RefusedStatementTestCase {
 pub(crate) struct ReverseCitationTestCase {
     pub(crate) description: &'static str,
     pub(crate) statement: &'static str,
+    pub(crate) expected_pending: Outcome,
     pub(crate) expected_cited: Option<&'static str>,
     pub(crate) expected_databricks: Option<&'static str>,
 }

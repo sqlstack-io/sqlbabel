@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::SIGNED_INTEGER_RESULT;
 
+use crate::duckdb::conversion::_helpers::databricks::clock_precision::{reading, time_sort_key};
 use crate::duckdb::conversion::_helpers::databricks::collections::list_set;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     cast_type, column, expression, string_literal, typed_text,
@@ -20,7 +21,7 @@ use crate::duckdb::conversion::_helpers::expressions::casts::{
 };
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_double;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
-use crate::duckdb::conversion::constants::{CAST_RULE, TEXT_RULE};
+use crate::duckdb::conversion::constants::{CAST_RULE, MAX_FRACTION_DIGITS, TEXT_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 
 /// Only a final result can change representation. Never feed the new type to another operation.
@@ -109,6 +110,15 @@ pub(super) fn signed_result(
         return Ok(None);
     };
     let result = match (op.as_str(), args) {
+        ("timetz_byte_comparable", [arg]) if arg.get("cast").is_some() => {
+            let key = time_sort_key(&arg["cast"])?;
+            let _rule = log.rule(CAST_RULE);
+            log.divergence(SIGNED_INTEGER_RESULT, "fn:timetz_byte_comparable");
+            return Ok(Some((
+                format!("CAST('{key}' AS BIGINT)"),
+                DuckdbType::BIGINT,
+            )));
+        }
         ("parse_formatted_bytes", [arg]) if arg.get("column").is_some() => {
             let (key, ty) = column(&arg["column"], &input.columns)?;
             let Some((_, values)) = input.text_values.iter().find(|(k, _)| *k == key) else {
@@ -323,7 +333,7 @@ pub(super) fn text_projection(
     {
         understood(cast, "cast", &["this", "to"])?;
         let target = target_type(&cast["to"])?;
-        if !numeric_path(op, input, target) {
+        if !numeric_path(op, input, target, tolerant) {
             return Ok(None);
         }
         let _rule = log.rule(CAST_RULE);
@@ -489,7 +499,11 @@ fn converted(name: &str, values: &[String], target: DuckdbType, spelling: &str) 
             }
             let mut sql = format!("CASE `{name}`");
             for text in values {
-                let value = typed_text(text, target)?;
+                let value = match typed_text(text, target) {
+                    Some(value) => value,
+                    None if target == Timestamp => reading(text, target, MAX_FRACTION_DIGITS)?,
+                    None => return None,
+                };
                 sql.push_str(&format!(" WHEN {} THEN {value}", string_literal(text)));
             }
             return Some(format!("{sql} END"));

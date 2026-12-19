@@ -1,6 +1,7 @@
 //! Row mutations targeting one unconstrained table created by the case.
 
 use crate::duckdb::conversion::_helpers::databricks::alterations::{alter_columns, rename_source};
+use crate::duckdb::conversion::_helpers::databricks::conflicts::conflict_insert;
 use crate::duckdb::conversion::_helpers::databricks::effects::{
     checked, insert, mutations, setup_table, tree, unsupported,
 };
@@ -32,6 +33,12 @@ pub(in crate::duckdb) fn convert_databricks_effect(
     let Some((first, seed)) = setup.split_first() else {
         return Err(unsupported("the case must create the table it changes"));
     };
+    if let ([initial], [write], [probe]) = (seed, statements, probes)
+        && let Some(node) = tree(write)?.get("insert")
+        && (!node["conflict_action"].is_null() || !node["on_conflict"].is_null())
+    {
+        return conflict_insert(first, initial, node, probe);
+    }
     let (table, input, sql) = setup_table(first)?;
     if let ([initial, domain], [definition, write], [probe]) = (seed, statements, probes)
         && tree(definition)?.get("create_type").is_some()
@@ -126,7 +133,16 @@ fn single_table(
         view_mutations(statements, &table, &input, &log)?
     } else if let Some(create) = first.get("create_table")
         && !create["as_select"].is_null()
-        && matches!(statements, [_] | [_, Expression::Insert(_)])
+        && matches!(
+            statements,
+            [_] | [_, Expression::Insert(_)]
+                | [
+                    _,
+                    Expression::DropTable(_),
+                    Expression::CreateTable(_),
+                    Expression::Insert(_)
+                ]
+        )
     {
         table_as(create, &statements[1..], (&table, &input), &log)?
     } else if let Some(copy) = first.get("copy")

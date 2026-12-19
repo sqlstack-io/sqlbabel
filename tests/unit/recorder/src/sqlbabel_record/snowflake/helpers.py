@@ -12,6 +12,7 @@ from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
 
 import pyarrow as pa
 import pytest
@@ -442,3 +443,35 @@ def checked_or_refused(
     assert all(field.type == microsecond_arrow_type(type_name) for field in result.table.schema)
     checked: tuple[bool, ...] = tuple(column.sub_microsecond_checked for column in result.columns)
     return checked, None, len(connection.statements)
+
+
+def record_receipt(
+    *, directory: Path, connection: Mock, statement: str, setup: tuple[str, ...] = ()
+) -> tuple[RecordSummary, dict[str, Any]]:
+    digest: str = hashlib.sha256(statement.encode()).hexdigest()
+    case: PendingCase = PendingCase(
+        digest,
+        "example.toml#one",
+        "snowflake",
+        (),
+        statement,
+        "v2.0.0",
+        setup=setup,
+        compile_error=bool(setup),
+    )
+    summary: RecordSummary = record_pending(
+        cases=[case],
+        results=directory,
+        open_session=lambda _: SnowflakeSession(connection),
+        batch_size=1,
+        clock=lambda: "2026-01-01T00:00:00Z",
+    )
+    return summary, json.loads((directory / f"{digest}.json").read_bytes())
+
+
+def context_cursor() -> Mock:
+    cursor: Mock = Mock(description=(SimpleNamespace(name="key"), SimpleNamespace(name="value")))
+    cursor.execute.return_value = cursor
+    cursor.fetchone.return_value = ("version",)
+    cursor.fetchall.return_value = []
+    return cursor

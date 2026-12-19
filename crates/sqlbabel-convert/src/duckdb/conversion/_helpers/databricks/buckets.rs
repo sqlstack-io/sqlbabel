@@ -146,7 +146,12 @@ fn offset_micros(node: &Value) -> Option<i64> {
     duration(span)
 }
 
-fn bucket_sql(width: Span, (value, ty): (&str, DuckdbType), extra: &[Value]) -> Option<String> {
+fn bucket_sql(
+    width: Span,
+    (value, ty): (&str, DuckdbType),
+    extra: &[Value],
+    early_date: bool,
+) -> Option<String> {
     let timestamp = format!("CAST({value} AS TIMESTAMP)");
     if width.months == 1 && width.days == 0 && width.micros == 0 {
         let shift = match extra {
@@ -157,7 +162,7 @@ fn bucket_sql(width: Span, (value, ty): (&str, DuckdbType), extra: &[Value]) -> 
         if shift == 0 {
             return Some(format!("DATE_TRUNC('MONTH', {timestamp})"));
         }
-        if shift.unsigned_abs() > (31 * MICROS_PER_DAY) as u64 {
+        if early_date || shift.unsigned_abs() > (31 * MICROS_PER_DAY) as u64 {
             return None;
         }
         return Some(format!(
@@ -195,6 +200,9 @@ fn bucket_sql(width: Span, (value, ty): (&str, DuckdbType), extra: &[Value]) -> 
         _ => return None,
     };
     let origin = origin.rem_euclid(step);
+    if early_date && origin != naive_instant("0001-01-01")?.rem_euclid(step) {
+        return None;
+    }
     let micros = format!("UNIX_MICROS({timestamp})");
     Some(format!(
         "TIMESTAMP_MICROS({micros} - PMOD({micros} - {origin}L, {step}L))"
@@ -219,12 +227,15 @@ pub(super) fn bucket(
     if !matches!(
         ty,
         DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
-    ) || !bounded(arg, ty, input, "1960-01-01")?
-    {
+    ) {
+        return Err(invalid());
+    }
+    let early_date = !bounded(arg, ty, input, "1960-01-01")?;
+    if early_date && (ty != DuckdbType::Date || !bounded(arg, ty, input, "0001-01-01")?) {
         return Err(invalid());
     }
     let target = cast_type(ty, ty)?;
-    let emit = |span| bucket_sql(span, (&value, ty), extra).ok_or_else(invalid);
+    let emit = |span| bucket_sql(span, (&value, ty), extra, early_date).ok_or_else(invalid);
     let sql = if let Some(interval) = width.get("interval") {
         emit(interval_span(interval)?)?
     } else {

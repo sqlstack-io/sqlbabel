@@ -92,3 +92,303 @@ reading = "Compare ordered rows, object names and kinds before and after the scr
 cases = ["cases/translation/ddl/drop-view.toml#rows001", "cases/translation/ddl/drop-view.toml#rows002", "cases/translation/ddl/drop-view.toml#rows003"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.swap-with.t001"
+form = "sf.ddl.alter-table.swap-with"
+kind = "effect"
+target = "ALTER TABLE orders SWAP WITH archived"
+note = "Swapping exchanges both sets of rows, including a new negative key."
+catches = "moving rows in only one direction"
+reading = "Compare the recorded final table rows and catalogue with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/alter-table.swap-with.toml#rows001", "cases/translation/ddl/alter-table.swap-with.toml#rows002", "cases/translation/ddl/alter-table.swap-with.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-clone.table-clone.t001"
+form = "sf.ddl.create-clone.table-clone"
+kind = "effect"
+target = "CREATE TABLE snapshot CLONE orders"
+note = "The clone keeps the original signed values independently of a later change to the source."
+catches = "reading changed values from the original table"
+reading = "Compare the recorded final table rows and catalogue with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/create-clone.table-clone.toml#rows001", "cases/translation/ddl/create-clone.table-clone.toml#rows002", "cases/translation/ddl/create-clone.table-clone.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table.create-table-as.t001"
+form = "sf.ddl.create-table.create-table-as"
+kind = "effect"
+target = "CREATE TABLE snapshot AS SELECT * FROM orders"
+note = "CTAS preserves the old values after an update and drop. The restored table also accepts a new row."
+catches = "retaining a reference to the original table"
+reading = "Compare the recorded final table rows and catalogue with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/create-table.create-table-as.toml#rows001", "cases/translation/ddl/create-table.create-table-as.toml#rows002", "cases/translation/ddl/create-table.create-table-as.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table.create-table-clone.t001"
+form = "sf.ddl.create-table.create-table-clone"
+kind = "effect"
+target = "CREATE TABLE archived CLONE orders"
+note = "Updating the clone does not change either original row. The source accepts a new row."
+catches = "allowing an update on the clone to change the original table"
+reading = "Compare the recorded final table rows and catalogue with signed, boundary and NULL inputs."
+cases = ["cases/translation/ddl/create-table.create-table-clone.toml#rows001", "cases/translation/ddl/create-table.create-table-clone.toml#rows002", "cases/translation/ddl/create-table.create-table-clone.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-sequence.sequence-rename-to.t001"
+form = "sf.ddl.alter-sequence.sequence-rename-to"
+kind = "effect"
+target = "ALTER SEQUENCE numbers RENAME TO renamed"
+note = "Only the new name remains with the original start and step."
+catches = "changing the start, step, next value, ordering, name or comment unexpectedly"
+reading = "Read the sequence catalogue without consuming a value and check the unchanged table rows."
+cases = ["cases/translation/ddl/alter-sequence.sequence-rename-to.toml#state001", "cases/translation/ddl/alter-sequence.sequence-rename-to.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-sequence.sequence-set.t001"
+form = "sf.ddl.alter-sequence.sequence-set"
+kind = "effect"
+target = "ALTER SEQUENCE numbers SET COMMENT = 'current'"
+note = "The comment changes without advancing the sequence."
+catches = "changing the start, step, next value, ordering, name or comment unexpectedly"
+reading = "Read the sequence catalogue without consuming a value and check the unchanged table rows."
+cases = ["cases/translation/ddl/alter-sequence.sequence-set.toml#state001", "cases/translation/ddl/alter-sequence.sequence-set.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-sequence.sequence-unset-comment.t001"
+form = "sf.ddl.alter-sequence.sequence-unset-comment"
+kind = "effect"
+target = "ALTER SEQUENCE numbers UNSET COMMENT"
+note = "Clear only the sequence comment."
+catches = "changing the start, step, next value, ordering, name or comment unexpectedly"
+reading = "Read the sequence catalogue without consuming a value and check the unchanged table rows."
+cases = ["cases/translation/ddl/alter-sequence.sequence-unset-comment.toml#state001", "cases/translation/ddl/alter-sequence.sequence-unset-comment.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-sequence.sequence.t001"
+form = "sf.ddl.alter-sequence.sequence"
+kind = "effect"
+target = "ALTER SEQUENCE numbers SET INCREMENT = 3"
+note = "Read the new increment without consuming a value."
+catches = "changing the start, step, next value, ordering, name or comment unexpectedly"
+reading = "Read the sequence catalogue without consuming a value and check the unchanged table rows."
+cases = ["cases/translation/ddl/alter-sequence.sequence.toml#state001", "cases/translation/ddl/alter-sequence.sequence.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table-column.drop-default-set-default.t001"
+form = "sf.ddl.alter-table-column.drop-default-set-default"
+kind = "effect"
+target = "ALTER TABLE orders ALTER COLUMN units DROP DEFAULT"
+note = "The missing value no longer receives the old default."
+catches = "applying the old default to a later insert"
+reading = "Compare the ordered rows of each recorded table before and after the script."
+cases = ["cases/translation/ddl/alter-table-column.drop-default-set-default.toml#state001", "cases/translation/ddl/alter-table-column.drop-default-set-default.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.constraintaction.t001"
+form = "sf.ddl.alter-table.constraintaction"
+kind = "effect"
+target = "ALTER TABLE orders DROP CONSTRAINT orders_key"
+note = "Drop the named constraint while preserving both rows."
+catches = "losing the constraint name or enforcing an informational constraint"
+reading = "Compare named constraints and enforcement flags together with the table catalogue or rows."
+cases = ["cases/translation/ddl/alter-table.constraintaction.toml#state001", "cases/translation/ddl/alter-table.constraintaction.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.set.t001"
+form = "sf.ddl.alter-table.set"
+kind = "effect"
+target = "ALTER TABLE orders SET COMMENT = 'current'"
+note = "Set the relation comment without changing its rows."
+catches = "changing the wrong description or altering the data"
+reading = "Compare object and column descriptions and the original table rows."
+cases = ["cases/translation/ddl/alter-table.set.toml#state001", "cases/translation/ddl/alter-table.set.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-table.unset-data-retention-time-in-days-max-data-extension-time-in-days-change-tracking.t001"
+form = "sf.ddl.alter-table.unset-data-retention-time-in-days-max-data-extension-time-in-days-change-tracking"
+kind = "effect"
+target = "ALTER TABLE orders UNSET COMMENT"
+note = "Remove the relation comment without removing its rows."
+catches = "changing the wrong description or altering the data"
+reading = "Compare object and column descriptions and the original table rows."
+cases = ["cases/translation/ddl/alter-table.unset-data-retention-time-in-days-max-data-extension-time-in-days-change-tracking.toml#state001", "cases/translation/ddl/alter-table.unset-data-retention-time-in-days-max-data-extension-time-in-days-change-tracking.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-view.set.t001"
+form = "sf.ddl.alter-view.set"
+kind = "effect"
+target = "ALTER VIEW quantities SET COMMENT = 'current'"
+note = "Set the relation comment without changing its rows."
+catches = "changing the wrong description or altering the data"
+reading = "Compare object and column descriptions and the original table rows."
+cases = ["cases/translation/ddl/alter-view.set.toml#state001", "cases/translation/ddl/alter-view.set.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.alter-view.unset.t001"
+form = "sf.ddl.alter-view.unset"
+kind = "effect"
+target = "ALTER VIEW quantities UNSET COMMENT"
+note = "Remove the relation comment without removing its rows."
+catches = "changing the wrong description or altering the data"
+reading = "Compare object and column descriptions and the original table rows."
+cases = ["cases/translation/ddl/alter-view.unset.toml#state001", "cases/translation/ddl/alter-view.unset.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.comment.column-is.t001"
+form = "sf.ddl.comment.column-is"
+kind = "effect"
+target = "COMMENT ON COLUMN orders.units IS 'current'"
+note = "Check which object carries the comment."
+catches = "changing the wrong description or altering the data"
+reading = "Compare object and column descriptions and the original table rows."
+cases = ["cases/translation/ddl/comment.column-is.toml#state001", "cases/translation/ddl/comment.column-is.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.comment.is.t001"
+form = "sf.ddl.comment.is"
+kind = "effect"
+target = "COMMENT ON TABLE orders IS 'current'"
+note = "Check which object carries the comment."
+catches = "changing the wrong description or altering the data"
+reading = "Compare object and column descriptions and the original table rows."
+cases = ["cases/translation/ddl/comment.is.toml#state001", "cases/translation/ddl/comment.is.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-sequence.create-or-alter-sequence.t001"
+form = "sf.ddl.create-sequence.create-or-alter-sequence"
+kind = "effect"
+target = "CREATE OR ALTER SEQUENCE numbers INCREMENT = 3"
+note = "Change the step without recreating the sequence."
+catches = "changing the start, step, next value, ordering, name or comment unexpectedly"
+reading = "Read the sequence catalogue without consuming a value and check the unchanged table rows."
+cases = ["cases/translation/ddl/create-sequence.create-or-alter-sequence.toml#state001", "cases/translation/ddl/create-sequence.create-or-alter-sequence.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-sequence.create-sequence.t001"
+form = "sf.ddl.create-sequence.create-sequence"
+kind = "effect"
+target = "CREATE SEQUENCE numbers START = 3 INCREMENT = 2 ORDER"
+note = "Check the initial value and increment without advancing the sequence."
+catches = "changing the start, step, next value, ordering, name or comment unexpectedly"
+reading = "Read the sequence catalogue without consuming a value and check the unchanged table rows."
+cases = ["cases/translation/ddl/create-sequence.create-sequence.toml#state001", "cases/translation/ddl/create-sequence.create-sequence.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table-constraint.alter-table-add-column.t001"
+form = "sf.ddl.create-table-constraint.alter-table-add-column"
+kind = "effect"
+target = "ALTER TABLE orders ADD COLUMN extra INT CONSTRAINT orders_key UNIQUE"
+note = "Only one new column value changes and the unique constraint is named."
+catches = "losing the constraint name or enforcing an informational constraint"
+reading = "Compare named constraints and enforcement flags together with the table catalogue or rows."
+cases = ["cases/translation/ddl/create-table-constraint.alter-table-add-column.toml#state001", "cases/translation/ddl/create-table-constraint.alter-table-add-column.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table-constraint.alter-table-add-outoflineuniquepk.t001"
+form = "sf.ddl.create-table-constraint.alter-table-add-outoflineuniquepk"
+kind = "effect"
+target = "ALTER TABLE orders ADD CONSTRAINT orders_key PRIMARY KEY (id)"
+note = "Add the named primary key to existing rows."
+catches = "losing the constraint name or enforcing an informational constraint"
+reading = "Compare named constraints and enforcement flags together with the table catalogue or rows."
+cases = ["cases/translation/ddl/create-table-constraint.alter-table-add-outoflineuniquepk.toml#state001", "cases/translation/ddl/create-table-constraint.alter-table-add-outoflineuniquepk.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk.t001"
+form = "sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk"
+kind = "effect"
+target = "CREATE TABLE orders (id INT CONSTRAINT orders_key PRIMARY KEY, units INT)"
+note = "The new table has a named primary key and receives the source rows."
+catches = "losing the constraint name or enforcing an informational constraint"
+reading = "Compare named constraints and enforcement flags together with the table catalogue or rows."
+cases = ["cases/translation/ddl/create-table-constraint.create-table-inlineuniquepk-inlinefk.toml#state001", "cases/translation/ddl/create-table-constraint.create-table-inlineuniquepk-inlinefk.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table-constraint.create-table.t001"
+form = "sf.ddl.create-table-constraint.create-table"
+kind = "effect"
+target = "CREATE TABLE orders (id INT, units INT, CONSTRAINT orders_key PRIMARY KEY (id))"
+note = "The new table has a named primary key and receives the source rows."
+catches = "losing the constraint name or enforcing an informational constraint"
+reading = "Compare named constraints and enforcement flags together with the table catalogue or rows."
+cases = ["cases/translation/ddl/create-table-constraint.create-table.toml#state001", "cases/translation/ddl/create-table-constraint.create-table.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-table.create-or-alter-table.t001"
+form = "sf.ddl.create-table.create-or-alter-table"
+kind = "effect"
+target = "CREATE OR ALTER TABLE orders (id INT, units INT, extra INT)"
+note = "Adding a column preserves both rows and permits a targeted update."
+catches = "discarding existing rows when adding the new column"
+reading = "Compare the ordered rows of each recorded table before and after the script."
+cases = ["cases/translation/ddl/create-table.create-or-alter-table.toml#state001", "cases/translation/ddl/create-table.create-or-alter-table.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-view.create-or-alter-view.t001"
+form = "sf.ddl.create-view.create-or-alter-view"
+kind = "effect"
+target = "CREATE OR ALTER VIEW quantities AS SELECT * FROM orders"
+note = "Read through the new view after its source changes."
+catches = "reading stale values after the base table changes"
+reading = "Compare the ordered rows of each recorded table before and after the script."
+cases = ["cases/translation/ddl/create-view.create-or-alter-view.toml#state001", "cases/translation/ddl/create-view.create-or-alter-view.toml#state002"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.drop-sequence.t001"
+form = "sf.ddl.drop-sequence"
+kind = "effect"
+target = "DROP SEQUENCE numbers"
+note = "Remove the sequence without disturbing the table."
+catches = "changing the start, step, next value, ordering, name or comment unexpectedly"
+reading = "Read the sequence catalogue without consuming a value and check the unchanged table rows."
+cases = ["cases/translation/ddl/drop-sequence.toml#state001", "cases/translation/ddl/drop-sequence.toml#state002"]
+required = true
+expects = "rows"

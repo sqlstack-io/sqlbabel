@@ -86,8 +86,80 @@ fn given_integer_text_when_projecting_a_signed_result_then_refuse_outside_either
 }
 
 #[test]
-fn given_direct_aggregates_when_projected_then_require_the_named_opt_in() {
+fn given_direct_results_when_projected_then_require_the_named_opt_in() {
     let test_cases = [
+        ReliedTestCase {
+            description: "whole seconds in a nanosecond clock still change declared precision",
+            query: "SELECT CAST('12:34:56' AS TIME_NS) AS r",
+            expected_sql: "CAST(TIMESTAMP_MICROS(45296000000L) AS TIME(6))",
+            expected_divergences: &["nanosecond_truncation"],
+        },
+        ReliedTestCase {
+            description: "drop fractional digits toward the past before the epoch",
+            query: "SELECT TIMESTAMP_NS '1969-12-31 23:59:59.999999999' AS r",
+            expected_sql: "CAST(TIMESTAMP_MICROS(-1L) AS TIMESTAMP_NTZ)",
+            expected_divergences: &["nanosecond_truncation"],
+        },
+        ReliedTestCase {
+            description: "round negative millisecond ties away from zero",
+            query: "SELECT TIMESTAMP_MS '1969-12-31 23:59:59.999500' AS r",
+            expected_sql: "CAST(TIMESTAMP_MICROS(-1000L) AS TIMESTAMP_NTZ)",
+            expected_divergences: &["clock_precision"],
+        },
+        ReliedTestCase {
+            description: "timestamp subtraction returns a signed day-time interval",
+            query: "WITH t AS (SELECT CAST('2000-01-01 00:00:00' AS TIMESTAMP) AS a, CAST('2000-01-02 04:00:00' AS TIMESTAMP) AS b) SELECT a - b AS r FROM t",
+            expected_sql: "(`a` - `b`)",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
+            description: "a parenthesized day column shares the calendar range checks",
+            query: "WITH t AS (SELECT 3 AS x) SELECT INTERVAL (x) DAY AS r FROM t",
+            expected_sql: "MAKE_DT_INTERVAL(CAST(`x` * 1L AS INT))",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
+            description: "months retain their calendar unit",
+            query: "WITH t AS (SELECT -3 AS x) SELECT to_quarters(x) AS r FROM t",
+            expected_sql: "MAKE_YM_INTERVAL(0, CAST(`x` * 3L AS INT))",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
+            description: "calendar overflow narrows the argument before scaling",
+            query: "WITH t AS (SELECT 2147483648::BIGINT AS x) SELECT to_weeks(x) AS r FROM t",
+            expected_sql: "MAKE_DT_INTERVAL(CAST(CAST(`x` AS INT) * 7L AS INT))",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
+            description: "a duration shorter than one day preserves the clock field",
+            query: "WITH t AS (SELECT 23 AS x) SELECT to_hours(x) AS r FROM t",
+            expected_sql: "MAKE_DT_INTERVAL(0, 0, 0, CAST(`x` * 3600000000L AS DECIMAL(11,0)) / 1000000)",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
+            description: "an overflowing number is still one array member",
+            query: r#"WITH t AS (SELECT CAST('{"a":[1e400,2]}' AS JSON) AS x) SELECT json_array_length(x,'$.a') AS r FROM t"#,
+            expected_sql: "THEN 2",
+            expected_divergences: &["signed_integer_result"],
+        },
+        ReliedTestCase {
+            description: "histogram bins retain empty intervals between occupied ones",
+            query: "WITH t AS (SELECT 0::BIGINT AS x UNION ALL SELECT 20::BIGINT AS x) SELECT * FROM histogram_values(t,x) ORDER BY ALL",
+            expected_sql: "WHERE `x` > 2L AND `x` <= 4L",
+            expected_divergences: &["signed_integer_result"],
+        },
+        ReliedTestCase {
+            description: "grouped pair counts may be ordered by the original key",
+            query: "WITH t AS (SELECT 'A' AS g, 1 AS x, NULL::INT AS y UNION ALL SELECT 'B' AS g, 2 AS x, 7 AS y) SELECT g, regr_count(y,x) AS r FROM t GROUP BY g ORDER BY g",
+            expected_sql: "COUNT(`y`, `x`) AS `r`",
+            expected_divergences: &["signed_integer_result"],
+        },
+        ReliedTestCase {
+            description: "negative offsets sort after UTC at the same wall time",
+            query: "SELECT timetz_byte_comparable(TIMETZ '00:00:00-03:30') AS r",
+            expected_sql: "CAST('1177743785984070199' AS BIGINT)",
+            expected_divergences: &["signed_integer_result"],
+        },
         ReliedTestCase {
             description: "a signed regression count skips rows missing either member",
             query: "WITH t AS (SELECT 1 AS x, NULL::INT AS y UNION ALL SELECT 2 AS x, 7 AS y) SELECT regr_count(y,x) AS r FROM t",

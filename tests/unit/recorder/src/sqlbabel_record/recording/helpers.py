@@ -107,7 +107,9 @@ class FakeSession:
         }
         return answers[self._batch_fails]
 
-    def run_one(self, *, statement: str, expected_error: bool = False) -> StatementResult:
+    def run_one(
+        self, *, statement: str, expected_error: bool = False, unset_variable: str | None = None
+    ) -> StatementResult:
         self._log.append("one")
         for _ in self.broken.intersection({statement}):
             raise StatementNotRecordableError("Snowflake error 2139 is not a case outcome")
@@ -161,7 +163,9 @@ def record_effect(directory: Path, *, stale: bool, failed: bool) -> tuple[list[s
     results: Path = directory / "results"
 
     class OrdersSession(FakeSession):
-        def run_one(self, *, statement: str, expected_error: bool = False) -> StatementResult:
+        def run_one(
+            self, *, statement: str, expected_error: bool = False, unset_variable: str | None = None
+        ) -> StatementResult:
             log.append(statement)
             inserted: bool = "insert into" in log
             rows: pa.Table = pa.table({"ID": pa.array([1][: int(inserted)], type=pa.int64())})

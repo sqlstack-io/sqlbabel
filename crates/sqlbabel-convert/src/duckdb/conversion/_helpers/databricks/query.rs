@@ -9,13 +9,16 @@ use crate::duckdb::conversion::_helpers::databricks::aggregates::{
     direct_aggregate, distinct_keys, grouping, projection, qualify,
 };
 use crate::duckdb::conversion::_helpers::databricks::casts::{signed_result, text_values};
+use crate::duckdb::conversion::_helpers::databricks::clock_precision::clock_precision;
 use crate::duckdb::conversion::_helpers::databricks::collections::bounded_collection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
-use crate::duckdb::conversion::_helpers::databricks::json::json_rows;
+use crate::duckdb::conversion::_helpers::databricks::grouped::histogram;
+use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_result;
+use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, length_input};
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
@@ -112,6 +115,19 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if let Some(result) = json_rows(&node["select"], log)? {
         return Ok(result);
     }
+    if let Some(result) = histogram(&node["select"], log)? {
+        return Ok(result);
+    }
+    if let Some(normalized) = length_input(&node["select"]) {
+        return select_body(
+            understood(
+                &normalized,
+                "select",
+                &["expressions", "with", "from", "order_by"],
+            )?,
+            log,
+        );
+    }
     select_body(select, log)
 }
 
@@ -169,6 +185,41 @@ fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, 
     Ok((sql, from, input))
 }
 
+fn grouped_pair_count(
+    select: &Payload,
+    items: &[Value],
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<(String, Columns)>, Refusal> {
+    let [key, item] = items else {
+        return Ok(None);
+    };
+    let alias = &item["alias"];
+    if !input.grouped
+        || key.get("column").is_none()
+        || !matches!(scalar(&alias["this"]["function"]), Ok((op, _)) if op == "regr_count")
+    {
+        return Ok(None);
+    }
+    let (key, ty) = column(&key["column"], &input.columns)?;
+    understood(alias, "alias", &["this", "alias"])?;
+    let result = name(&alias["alias"])?;
+    if result.eq_ignore_ascii_case(&key)
+        || !matches!(field(select, "group_by")["expressions"].as_array().map(Vec::as_slice), Some([group]) if column(&group["column"], &input.columns)?.0 == key)
+    {
+        return Err(outside(
+            "group_by",
+            "expected a single grouping key and a distinct count alias".to_owned(),
+        ));
+    }
+    let (count, output) = direct_aggregate(&alias["this"], input, log)?
+        .ok_or_else(|| outside("regr_count", "expected bounded numeric pairs".to_owned()))?;
+    Ok(Some((
+        format!("`{key}`, {count} AS `{result}`"),
+        vec![(key, ty), (result, output)],
+    )))
+}
+
 fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let (mut sql, from, input) = bind_input(select, log)?;
     let items = list(select, "expressions");
@@ -190,16 +241,23 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
     } else {
         items
     };
-    let (projected, columns) = if let [item] = items
+    let pairs = grouped_pair_count(select, items, &input, log)?;
+    let grouped_count = pairs.is_some();
+    let (projected, columns) = if let Some(pair) = pairs {
+        pair
+    } else if let [item] = items
         && let Some(alias) = item.get("alias")
         && let Some((value, ty)) = signed_result(&alias["this"], &input, log)?
+            .or(clock_precision(&alias["this"], &input, log)?)
+            .or(interval_result(&alias["this"], &input, log)?)
             .or(direct_aggregate(&alias["this"], &input, log)?)
             .or(bounded_collection(
                 &alias["this"],
                 field(select, "with"),
                 &input,
                 log,
-            )?) {
+            )?)
+    {
         understood(alias, "alias", &["alias", "this"])?;
         let key = name(&alias["alias"])?;
         (format!("{value} AS `{key}`"), vec![(key, ty)])
@@ -231,15 +289,24 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
         let invalid = || {
             outside(
                 "select",
-                "rounded results require ungrouped rows ordered only by input columns".to_owned(),
+                "order by input columns or the projected grouping key".to_owned(),
             )
         };
-        if input.grouped || !order["all"].is_null() {
+        if (input.grouped && !grouped_count) || !order["all"].is_null() {
             return Err(invalid());
         }
         if let Some(keys) = order["expressions"].as_array() {
             for key in keys {
                 let term = name(&key["this"]["column"]["name"])?;
+                if grouped_count {
+                    if !columns
+                        .first()
+                        .is_some_and(|(key, _)| key.eq_ignore_ascii_case(&term))
+                    {
+                        return Err(invalid());
+                    }
+                    continue;
+                }
                 if columns
                     .iter()
                     .any(|(alias, _)| alias.eq_ignore_ascii_case(&term))

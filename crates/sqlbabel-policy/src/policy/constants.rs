@@ -3,6 +3,15 @@
 /// A direct DuckDB integer result with the same value in a signed Databricks type.
 pub const SIGNED_INTEGER_RESULT: &str = "signed_integer_result";
 
+/// A direct DuckDB interval represented by one ANSI interval family.
+pub const INTERVAL_RESULT: &str = "interval_result";
+
+/// Seconds and milliseconds returned in a microsecond timestamp.
+pub const CLOCK_PRECISION: &str = "clock_precision";
+
+/// Sub-microsecond digits dropped from a direct clock result.
+pub const NANOSECOND_TRUNCATION: &str = "nanosecond_truncation";
+
 /// A Databricks aggregate can read its group's rows in a different order.
 pub const UNORDERED_PICK: &str = "unordered_pick";
 
