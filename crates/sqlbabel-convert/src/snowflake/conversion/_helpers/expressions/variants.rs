@@ -330,6 +330,10 @@ pub(super) fn scalar_slots(node: &Value, site: Site<'_>) -> Result<Option<String
                 | SnowflakeType::Boolean
                 | SnowflakeType::Varchar
                 | SnowflakeType::Number { scale: 0, .. }
+                | SnowflakeType::Number {
+                    precision: 1..=15,
+                    ..
+                }
         ) || json_null(arg)
     }) {
         return Ok(None);

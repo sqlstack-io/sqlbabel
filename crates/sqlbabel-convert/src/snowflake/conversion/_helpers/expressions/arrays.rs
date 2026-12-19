@@ -180,14 +180,14 @@ fn compared_arrays(
     let log = site.context.log;
     let _rule = log.rule(ARRAY_SET_RULE);
     diverge(site.context, JSON_FIDELITY, construct)?;
-    if let ("ARRAYS_OVERLAP", Some(other)) = (name, right)
+    if let Some(other) = right
         && let Some(a) = scalar_slots(left, site)?
         && let Some(b) = scalar_slots(other, site)?
     {
-        return Ok(Emitted::new(
-            format!("list_has_any({a}, {b})"),
-            SnowflakeType::Boolean,
-        ));
+        return Ok(match name {
+            "ARRAY_INTERSECTION" => semi_structured(json_array_intersection((&a, &b), true, log)),
+            _ => Emitted::new(format!("list_has_any({a}, {b})"), SnowflakeType::Boolean),
+        });
     }
     let reads = site.context.typed.reads();
     let (left, left_unordered) = free_variant(left, construct, site)?;
@@ -199,7 +199,7 @@ fn compared_arrays(
     Ok(match (name, right) {
         ("ARRAY_INTERSECTION", Some((right, _))) => Emitted {
             unordered,
-            ..semi_structured(json_array_intersection((&left, &right), log))
+            ..semi_structured(json_array_intersection((&left, &right), false, log))
         },
         (_, Some((right, _))) => Emitted::new(
             json_arrays_overlap((&left, &right), log),

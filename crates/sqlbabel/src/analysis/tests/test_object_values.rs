@@ -123,6 +123,17 @@ fn given_a_star_or_a_scaled_number_when_building_an_object_then_it_converts_as_r
             expected_outcome: Ok("true"),
         },
         FirstValueTestCase {
+            description: "intersection preserves multiplicity when only one array has a missing slot",
+            sql: "SELECT ARRAY_SIZE(ARRAY_INTERSECTION(ARRAY_CONSTRUCT(NULL, 1, 1, 1), \
+                  ARRAY_CONSTRUCT(1, 1, '1'))) AS v",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "a shared missing slot cannot be returned as JSON null",
+            sql: "SELECT ARRAY_INTERSECTION(ARRAY_CONSTRUCT(NULL, 1), ARRAY_CONSTRUCT(NULL)) AS v",
+            expected_outcome: Err("json_fidelity"),
+        },
+        FirstValueTestCase {
             description: "a missing slot differs from JSON null and both marker strings",
             sql: "SELECT ARRAY_SIZE(ARRAY_DISTINCT(ARRAY_CONSTRUCT(NULL, NULL, \
                   PARSE_JSON('null'), 'null', 'undefined'))) AS v",
