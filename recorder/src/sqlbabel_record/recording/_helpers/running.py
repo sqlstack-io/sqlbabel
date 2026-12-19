@@ -145,6 +145,10 @@ def _refused(reason: str) -> StatementResult:
 
 def _run_one(*, session: WarehouseSession, case: PendingCase) -> StatementResult:
     try:
+        if case.compile_error and case.setup:
+            match case.setup[-1].upper().split():
+                case ["UNSET", variable]:
+                    return session.run_one(statement=case.source_sql, unset_variable=variable)
         return session.run_one(statement=case.source_sql, expected_error=case.expected_error)
     except RecorderError as error:
         raise RecorderError(
