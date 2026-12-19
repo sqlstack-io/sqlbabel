@@ -121,6 +121,8 @@ RELATION_REFUSALS: dict[int, str] = {
     23: "Clearing a table metric schedule requires the Snowflake scheduling service.",
     24: "Clearing a view metric schedule requires the Snowflake scheduling service.",
 }
+RESTORE_RECEIPT: str = "convert/snowflake/managed_tables/receipts/experiment_restores.json"
+RESTORE_DIGEST: str = "2006b46883c90d99a8c493e5868152bc69649cd6e17bff39ff4d6cc8c0a5155f"
 LIFECYCLE_RECEIPT: str = "convert/snowflake/managed_tables/receipts/plan_lifecycle.json"
 LIFECYCLE_DIGEST: str = "28e88993db738c37aab285d4382e1abe7ee659f3d55fd9f6178ea45fb9355d19"
 LIFECYCLE_LIMITS: dict[str, str] = {

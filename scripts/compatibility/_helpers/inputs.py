@@ -30,6 +30,8 @@ from scripts.compatibility.constants import (
     RELATION_DIGEST,
     RELATION_RECEIPT,
     RELATION_REFUSALS,
+    RESTORE_DIGEST,
+    RESTORE_RECEIPT,
     ROUTINE_DIGEST,
     ROUTINE_RECEIPT,
     ROUTINE_REFUSALS,
@@ -162,6 +164,12 @@ def lifecycle_observations(snapshot: Path) -> dict[str, Row]:
             "source_observation": {"receipt": LIFECYCLE_RECEIPT, "steps": steps},
             "reason": LIFECYCLE_LIMITS[form],
         }
+    path = snapshot / RESTORE_RECEIPT
+    if digest(path) != RESTORE_DIGEST:
+        raise InputMismatch("experiment and restore observations differ from the reviewed receipt")
+    packet = json.loads(path.read_text())
+    for form, steps in packet["forms"].items():
+        links[form] = {"source_observation": {"receipt": RESTORE_RECEIPT, "steps": steps}}
     return links
 
 
