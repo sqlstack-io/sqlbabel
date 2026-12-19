@@ -94,11 +94,16 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     converted(value, target, kind == TRY_CAST_KIND, site)
 }
 
+/// DuckDB's quoted NULL type in a diagnostic expression.
+pub(crate) fn null_type(node: &Value) -> bool {
+    matches!(node["data_type"].as_str(), Some("custom"))
+        && matches!(node["name"].as_str(), Some("NULL"))
+}
+
 /// A diagnostic cast to INTEGER fails before the enclosing `"NULL"` cast can run.
 fn integer_error(node: &Value) -> Result<Option<&str>, Refusal> {
     if let Some(("cast", null)) = node_kind(node)
-        && matches!(null["to"]["data_type"].as_str(), Some("custom"))
-        && matches!(null["to"]["name"].as_str(), Some("NULL"))
+        && null_type(&null["to"])
         && let Some(("cast", integer)) = node_kind(&null["this"])
         && matches!(integer["to"]["data_type"].as_str(), Some("int"))
         && let Some(("literal", text)) = node_kind(&integer["this"])

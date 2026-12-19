@@ -12,7 +12,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{
     aggregate_calls, holds_aggregate,
 };
-use crate::duckdb::conversion::_helpers::expressions::casts::{converted, target_type, wide_whole};
+use crate::duckdb::conversion::_helpers::expressions::casts::{
+    converted, null_type, target_type, wide_whole,
+};
 use crate::duckdb::conversion::_helpers::expressions::datetimes::clock_sql;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
@@ -91,11 +93,12 @@ pub(crate) fn statement(
     Ok((sql, columns))
 }
 
-/// A folded wide decimal or a synthetic one-row input preserves values but cannot establish the original result precision.
+/// Folding a wide decimal, replacing a diagnostic cast or synthesizing a row cannot establish result precision.
 fn needs_precision_check(node: &Value) -> bool {
     match node {
         Value::Object(fields) => {
             (node["from"].is_null() && !node["where_clause"].is_null())
+                || null_type(node)
                 || (matches!(node["data_type"].as_str(), Some("decimal"))
                     && target_type(node).is_ok_and(wide_whole))
                 || fields.values().any(needs_precision_check)

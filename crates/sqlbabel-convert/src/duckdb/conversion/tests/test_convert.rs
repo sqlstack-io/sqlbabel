@@ -644,6 +644,11 @@ fn given_invalid_decimal_modifiers_when_converting_then_both_targets_refuse() {
 fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
+            description: "a diagnostic branch does not establish decimal result precision",
+            query: r#"SELECT CASE WHEN i < 0 THEN CAST(CAST(CAST('range: negative' AS INTEGER) AS "NULL") AS DECIMAL(9,2)) ELSE CAST(1 AS DECIMAL(9,2)) END AS r FROM input"#,
+            expected_reason: "declared precision",
+        },
+        RefuseTestCase {
             description: "a numeric string reaches the custom type cast",
             query: r#"SELECT CAST(CAST(CAST('1' AS INTEGER) AS "NULL") AS DOUBLE) AS r FROM input"#,
             expected_reason: "custom",
