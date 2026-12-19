@@ -855,7 +855,7 @@ pub(crate) fn analysis_report(
         && let Some(statements) = stage_script(sql, analysis.statements)
     {
         let notice = format!(
-            "Run the whole script in a fresh file-backed DuckDB database. It creates the {STAGE_SCHEMA} schema to store internal stage files across connections. Stop on the first error."
+            "Run the whole script in a fresh file-backed DuckDB database. It creates the {STAGE_SCHEMA} schema with one persistent table per stage (for example, @inbox uses {STAGE_SCHEMA}.stage_inbox). Stop on the first error."
         );
         return Ok(ConvertReport {
             converted: true,

@@ -95,7 +95,7 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
                     stage_rows(&stage_name(name)?, false)
                 )),
                 (None, Some(name)) => {
-                    Some(format!("SELECT * FROM {} ORDER BY 1", stage_name(name)?))
+                    Some(format!("SELECT * FROM {} ORDER BY 1", local_name(name)?))
                 }
                 _ => None,
             })
@@ -268,11 +268,19 @@ pub(crate) fn stage_table(sql: &str) -> Option<(String, String)> {
 }
 
 /// Only unqualified names. The schema keeps stage files outside the local table grammar.
-pub(crate) fn stage_name(name: &str) -> Option<String> {
+fn simple_name(name: &str) -> Option<&str> {
     (name.starts_with(|c: char| c.is_ascii_alphabetic())
         && name.len() <= MAX_STAGE_NAME
         && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_'))
-    .then(|| format!("\"{}\"", name.to_ascii_uppercase()))
+    .then_some(name)
+}
+
+fn local_name(name: &str) -> Option<String> {
+    Some(format!("\"{}\"", simple_name(name)?.to_ascii_uppercase()))
+}
+
+pub(crate) fn stage_name(name: &str) -> Option<String> {
+    Some(format!("stage_{}", simple_name(name)?.to_ascii_lowercase()))
 }
 
 /// Normalize only the statement head. A literal comment must have no escapes or expressions.
@@ -292,11 +300,11 @@ pub(crate) fn stage_head(sql: &str) -> Option<(String, Option<&str>)> {
 fn stage_probe(names: &[String]) -> String {
     let stores = names
         .iter()
-        .map(|name| format!("'{}'", name.to_ascii_uppercase().replace('\'', "''")))
+        .map(|name| format!("'stage_{}'", name.to_ascii_lowercase().replace('\'', "''")))
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "SELECT lower(table_name) AS name, 'Internal Named' AS stage_type, comment FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = '{STAGE_SCHEMA}' AND table_name IN ({stores}) ORDER BY 1"
+        "SELECT substr(table_name, 7) AS name, 'Internal Named' AS stage_type, comment FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = '{STAGE_SCHEMA}' AND table_name IN ({stores}) ORDER BY 1"
     )
 }
 
@@ -376,7 +384,7 @@ pub(crate) fn stage_transfer(
 ) -> Option<(StageCatalog, String)> {
     let change = match words {
         ["INSERT", "INTO", table, ..] => {
-            let state = catalog.tables.get_mut(&stage_name(table)?)?;
+            let state = catalog.tables.get_mut(&local_name(table)?)?;
             if *state == StageTable::Loaded {
                 return None;
             }
@@ -384,7 +392,7 @@ pub(crate) fn stage_transfer(
             return Some((catalog, pair_insert(statement)?));
         }
         ["TRUNCATE", "TABLE", table] => {
-            let state = catalog.tables.get_mut(&stage_name(table)?)?;
+            let state = catalog.tables.get_mut(&local_name(table)?)?;
             if *state != StageTable::Populated {
                 return None;
             }
@@ -410,7 +418,7 @@ pub(crate) fn stage_transfer(
             "TRUE",
         ] => {
             let name = rows_file(statement, path)?;
-            let table = stage_name(table)?;
+            let table = local_name(table)?;
             if catalog.tables.get(&table)? != &StageTable::Populated
                 || catalog.stages.insert(name.clone(), StageFile::Written) != Some(StageFile::Empty)
             {
@@ -451,7 +459,7 @@ pub(crate) fn stage_transfer(
                 source
             };
             let name = stage_name(source.strip_prefix('@')?)?;
-            let table = stage_name(table)?;
+            let table = local_name(table)?;
             if catalog.stages.get(&name)? != &StageFile::Written
                 || catalog.tables.insert(table.clone(), StageTable::Loaded)
                     != Some(StageTable::Empty)

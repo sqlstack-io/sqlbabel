@@ -108,7 +108,7 @@ fn given_a_stage_when_reopened_then_the_second_connection_can_load_and_remove_th
     open().execute_batch(&write.join("; ")).expect("stage file");
     let second = open();
     let listing = format!(
-        "SELECT path || ':' || size_bytes || ':' || comment FROM {STAGE_SCHEMA}.archive CROSS JOIN duckdb_tables() WHERE schema_name = '{STAGE_SCHEMA}' AND table_name = 'ARCHIVE'"
+        "SELECT path || ':' || size_bytes || ':' || comment FROM {STAGE_SCHEMA}.stage_archive CROSS JOIN duckdb_tables() WHERE schema_name = '{STAGE_SCHEMA}' AND table_name = 'stage_archive'"
     );
     let file: String = second
         .query_row(&listing, [], |row| row.get(0))
@@ -120,7 +120,7 @@ fn given_a_stage_when_reopened_then_the_second_connection_can_load_and_remove_th
     let reopened = open();
     let remaining: i64 = reopened
         .query_row(
-            &format!("SELECT count(*) FROM {STAGE_SCHEMA}.archive"),
+            &format!("SELECT count(*) FROM {STAGE_SCHEMA}.stage_archive"),
             [],
             |row| row.get(0),
         )
@@ -148,7 +148,7 @@ fn given_a_stage_schema_when_it_exists_then_no_statement_mutates_the_database() 
         },
         StageReplayTestCase {
             description: "the existing store remains intact",
-            probe: "SELECT marker FROM inbox",
+            probe: "SELECT marker FROM stage_inbox",
             expected_value: "original",
         },
     ];
@@ -158,7 +158,7 @@ fn given_a_stage_schema_when_it_exists_then_no_statement_mutates_the_database() 
     )
     .expect("stage script");
     let db = duckdb::Connection::open_in_memory().expect("database");
-    db.execute_batch(&format!("CREATE SCHEMA {STAGE_SCHEMA}; CREATE TABLE {STAGE_SCHEMA}.inbox AS SELECT 'original' AS marker")).expect("existing store");
+    db.execute_batch(&format!("CREATE SCHEMA {STAGE_SCHEMA}; CREATE TABLE {STAGE_SCHEMA}.stage_inbox AS SELECT 'original' AS marker")).expect("existing store");
     db.execute_batch(&script.join("; "))
         .expect_err("schema collision");
     db.execute_batch(&format!("SET schema = '{STAGE_SCHEMA}'"))

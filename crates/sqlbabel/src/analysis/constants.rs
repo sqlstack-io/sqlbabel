@@ -1,7 +1,7 @@
 //! Pipeline constants.
 
 /// A closed stage script claims a fresh schema before it touches any user table.
-pub(crate) const STAGE_SCHEMA: &str = "sqlbabel_stages";
+pub(crate) const STAGE_SCHEMA: &str = "_sqlbabel";
 
 /// The supported CSV shape has two Snowflake INT fields.
 pub(crate) const STAGE_FIELDS: usize = 2;
