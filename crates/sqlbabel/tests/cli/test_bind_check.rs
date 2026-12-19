@@ -5,6 +5,26 @@ use crate::test_types::BindCheckTestCase;
 fn given_the_bind_check_off_when_converting_then_the_output_is_the_same() {
     let test_cases = [
         BindCheckTestCase {
+            description: "a flow relation reads the result of the preceding SELECT",
+            sql: "WITH seed AS (SELECT 8 AS k) SELECT 19 AS n ->> SELECT n FROM $1",
+            expected_converted: true,
+        },
+        BindCheckTestCase {
+            description: "a quoted table name is not a flow result",
+            sql: "SELECT 19 AS n ->> SELECT n FROM \"$1\"",
+            expected_converted: false,
+        },
+        BindCheckTestCase {
+            description: "the generated name is not a source qualifier",
+            sql: "SELECT 19 AS n ->> SELECT flow_0.n FROM $1",
+            expected_converted: false,
+        },
+        BindCheckTestCase {
+            description: "an unused flow column can still raise an error in Snowflake",
+            sql: "SELECT 19 AS n, 1 / 0 AS bad ->> SELECT n FROM $1",
+            expected_converted: false,
+        },
+        BindCheckTestCase {
             description: "a converted query",
             sql: "WITH orders AS (SELECT 1 AS a UNION ALL SELECT 2) SELECT a + 1 AS b FROM orders",
             expected_converted: true,

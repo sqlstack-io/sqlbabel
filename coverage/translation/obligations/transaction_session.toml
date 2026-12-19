@@ -45,3 +45,39 @@ reading = "Compare the ordered rows of each recorded table before and after the 
 cases = ["cases/translation/transaction_session/rollback.toml#rows001", "cases/translation/transaction_session/rollback.toml#rows002", "cases/translation/transaction_session/rollback.toml#rows003"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.transaction_session.set.set.syntax.t001"
+form = "sf.transaction_session.set.set.syntax"
+kind = "type_combination"
+target = "SET (item, units) = (2, -13)"
+note = "Read two variables in reverse assignment order."
+catches = "swapping the two variable values"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/transaction_session/set.set.syntax.toml#t001_pair"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.transaction_session.set.set.t001"
+form = "sf.transaction_session.set.set"
+kind = "type_combination"
+target = "SET amount = -17"
+note = "Observe the signed value of a scalar assignment."
+catches = "losing the sign of the assigned number"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/transaction_session/set.set.toml#t001_scalar"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.transaction_session.unset.unset.t001"
+form = "sf.transaction_session.unset.unset"
+kind = "error_parity"
+target = "UNSET amount"
+note = "The removed variable is no longer defined."
+catches = "returning the old value after removal"
+reading = "Compare the direct Snowflake rejection."
+cases = ["cases/translation/transaction_session/unset.unset.toml#t001_removed"]
+required = true
+expects = "rejection"
