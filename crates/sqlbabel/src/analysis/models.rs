@@ -403,6 +403,7 @@ impl SourceDialect {
 }
 
 /// A script-local ordered sequence. Local expressions cannot consume sequence values.
+#[derive(Debug)]
 pub(crate) struct LocalSequence<'a> {
     pub(crate) start: i64,
     pub(crate) increment: i64,

@@ -11,7 +11,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
 use crate::analysis::main::local_script::local_script;
 use crate::analysis::models::{LocalRelation, LocalSequence};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Resolve a local CREATE, refusing LIKE and CLONE when CTAS would lose a NOT NULL constraint.
 pub(crate) fn local_relation<'a>(
@@ -57,7 +57,7 @@ pub(crate) fn local_relation<'a>(
         }
         ["CREATE", "TABLE", _, ..] | ["CREATE", "OR", "ALTER", "TABLE", _, ..] => {
             let (_, definitions) = sql.split_once(" (")?;
-            let mut columns = Vec::new();
+            let mut columns: Vec<&str> = Vec::new();
             let mut default_column = None;
             for definition in definitions.split(", ") {
                 let (column, details) = definition.split_once(' ')?;
@@ -126,8 +126,11 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
         .iter()
         .map(|probe| match (probe.catalogue, probe.table.as_deref()) {
             (Some(CatalogueKind::Sequences), None) => {
-                let names = probe.names.iter().map(|name| format!("'{}'", name.replace('\'', "''"))).collect::<Vec<_>>().join(", ");
-                // Only untouched ORDER sequences enter the script. Never advance one to read it.
+                let mut names: Vec<String> = Vec::new();
+                for name in &probe.names {
+                    names.push(format!("'{}'", name.replace('\'', "''")));
+                }
+                let names = names.join(", ");
                 Ok(format!(
                     "SELECT LOWER(sequence_name) AS name, start_value::VARCHAR AS start_value, increment_by::VARCHAR AS increment, \
                      CASE WHEN last_value IS NULL THEN start_value ELSE last_value + increment_by END::VARCHAR AS next_value, 'YES' AS ordered, comment \
@@ -193,7 +196,7 @@ pub(crate) fn local_write(
 }
 
 /// Exchange two local table shapes. The grammar excludes the temporary name's leading underscore.
-pub(crate) fn swap_tables<'a>(
+fn swap_tables<'a>(
     mut objects: BTreeMap<&'a str, LocalRelation<'a>>,
     name: &'a str,
     other: &'a str,
@@ -253,7 +256,9 @@ pub(crate) fn local_statements(sql: &str, count: usize) -> Option<Vec<String>> {
                     .replacen("CREATE TABLE", "CREATE OR ALTER TABLE", 1),
                     ["CREATE", "TABLE", _, ..] if head.contains(" DEFAULT ") => {
                         let (prefix, value) = head.split_once(" DEFAULT ")?;
-                        let value = value.strip_suffix(')')?.parse::<i64>().ok()?;
+                        let Ok(value) = value.strip_suffix(')')?.parse::<i64>() else {
+                            return None;
+                        };
                         let plain = local_sql(&format!("{prefix})"))?;
                         format!("{} DEFAULT {value})", plain.strip_suffix(')')?)
                     }
@@ -273,7 +278,7 @@ pub(crate) fn local_statements(sql: &str, count: usize) -> Option<Vec<String>> {
                     ] => format!("ALTER TABLE \"{name}\" ALTER COLUMN \"{column}\" DROP DEFAULT"),
                     ["CREATE" | "ALTER" | "DROP", "SEQUENCE", ..]
                     | ["CREATE", "OR", "ALTER", "SEQUENCE", ..] => {
-                        if value == "NULL" {
+                        if matches!(value.as_str(), "NULL") {
                             head
                         } else {
                             format!("{head}{value}")
@@ -423,14 +428,37 @@ fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
         SnowflakeType::SemiStructured | SnowflakeType::Null => return None,
     })
 }
-/// DuckDB cannot rename or change the step in place. Only rebuild sequences created
-/// in this script: none of the admitted statements can advance or reference them.
+
+/// A replacement shape must preserve all existing columns in order.
+fn appended_column<'a>(object: &LocalRelation<'a>, shape: LocalRelation<'a>) -> Option<&'a str> {
+    let (new, previous) = shape.columns.split_last()?;
+    (previous == object.columns
+        && !object.columns.contains(new)
+        && !object.not_null
+        && object.default_column.is_none()
+        && object.view_source.is_none())
+    .then_some(*new)
+}
+
+fn signed_integer(text: &str) -> Option<i128> {
+    let Ok(value) = text.parse() else {
+        return None;
+    };
+    Some(value)
+}
+
+/// Rebuild only ordered sequences created here, which no admitted expression can advance.
 pub(crate) fn sequence_statement<'a>(
-    sequences: &mut BTreeMap<&'a str, LocalSequence<'a>>,
+    mut sequences: BTreeMap<&'a str, LocalSequence<'a>>,
     sql: &'a str,
     words: &[&'a str],
-) -> Option<String> {
-    let positive = |value: &str| value.parse::<i64>().ok().filter(|n| *n > 0);
+) -> Option<(BTreeMap<&'a str, LocalSequence<'a>>, String)> {
+    let positive = |value: &str| {
+        let Ok(n) = value.parse::<i64>() else {
+            return None;
+        };
+        (n > 0).then_some(n)
+    };
     let (name, sequence, replaced) = match words {
         [
             "CREATE",
@@ -474,14 +502,17 @@ pub(crate) fn sequence_statement<'a>(
         | ["ALTER", "SEQUENCE", name, "UNSET", "COMMENT"] => {
             let comment = sql.split_once(" = ").map(|(_, text)| text);
             sequences.get_mut(name)?.comment = comment;
-            return Some(format!(
-                "COMMENT ON SEQUENCE \"{name}\" IS {}",
-                comment.unwrap_or("NULL")
+            return Some((
+                sequences,
+                format!(
+                    "COMMENT ON SEQUENCE \"{name}\" IS {}",
+                    comment.unwrap_or("NULL")
+                ),
             ));
         }
         ["DROP", "SEQUENCE", name] => {
             sequences.remove(name)?;
-            return Some(format!("DROP SEQUENCE \"{name}\""));
+            return Some((sequences, format!("DROP SEQUENCE \"{name}\"")));
         }
         _ => return None,
     };
@@ -496,9 +527,199 @@ pub(crate) fn sequence_statement<'a>(
         return None;
     }
     if let Some(old) = replaced {
-        return Some(format!(
-            "BEGIN TRANSACTION; DROP SEQUENCE \"{old}\"; {create}; COMMIT"
+        return Some((
+            sequences,
+            format!("BEGIN TRANSACTION; DROP SEQUENCE \"{old}\"; {create}; COMMIT"),
         ));
     }
-    Some(create)
+    Some((sequences, create))
+}
+
+/// Prove uniqueness from the literal first column, before any other kind of write.
+fn unique_source(prior: &[String], source: &str, key: &str) -> Option<()> {
+    let mut keys: BTreeSet<i128> = BTreeSet::new();
+    let mut declared = false;
+    for statement in prior {
+        if let Some(columns) = statement.strip_prefix(&format!("CREATE TABLE {source} (")) {
+            declared = columns.split_once(' ')?.0 == key;
+        } else if let Some(row) = statement.strip_prefix(&format!("INSERT INTO {source} VALUES ("))
+        {
+            let key = signed_integer(row.split_once(',')?.0.trim())?;
+            if !keys.insert(key) {
+                return None;
+            }
+        } else if statement.starts_with(&format!("INSERT INTO {source} "))
+            || (!statement.starts_with("CREATE TABLE ") && !statement.starts_with("INSERT INTO "))
+        {
+            return None;
+        }
+    }
+    declared.then_some(())
+}
+
+/// Only newly created destinations let us measure the rows written by both branches, including duplicates.
+pub(crate) fn routed_write(
+    sql: &str,
+    objects: &BTreeMap<&str, LocalRelation<'_>>,
+    prior: &[String],
+) -> Option<String> {
+    let table = |name: &str| {
+        let quoted = format!("\"{name}\"");
+        let relation = objects.get(quoted.as_str())?;
+        (relation.view_source.is_none() && matches!(relation.columns.as_slice(), [_, _]))
+            .then_some(quoted)
+    };
+    if let Some(merge) = sql.strip_prefix("MERGE INTO ") {
+        let (target, rest) = merge.split_once(" USING ")?;
+        let (source, _) = rest.split_once(" ON ")?;
+        let (key, value) = merge
+            .split_once(" INSERT (")?
+            .1
+            .split_once(") VALUES ")?
+            .0
+            .split_once(", ")?;
+        let render = |target: &str, source: &str, key: &str, value: &str| {
+            format!(
+                "MERGE INTO {target} USING {source} ON {target}.{key} = {source}.{key} WHEN MATCHED THEN UPDATE SET {value} = {source}.{value} WHEN NOT MATCHED THEN INSERT ({key}, {value}) VALUES ({source}.{key}, {source}.{value})"
+            )
+        };
+        if target == source || key == value || sql != render(target, source, key, value) {
+            return None;
+        }
+        let (source, target) = (table(source)?, table(target)?);
+        let (key, value) = (format!("\"{key}\""), format!("\"{value}\""));
+        for name in [&source, &target] {
+            let columns = &objects.get(name.as_str())?.columns;
+            if !columns.contains(&key.as_str()) || !columns.contains(&value.as_str()) {
+                return None;
+            }
+        }
+        unique_source(prior, &source, &key)?;
+        return Some(render(&target, &source, &key, &value));
+    }
+    let (branches, selection) = sql.split_once(" SELECT ")?;
+    let (projection, source) = selection.split_once(" FROM ")?;
+    let source = table(source)?;
+    let (x, y) = projection.split_once(", ")?;
+    let column = |name: &str| {
+        let quoted = format!("\"{name}\"");
+        objects
+            .get(source.as_str())?
+            .columns
+            .contains(&quoted.as_str())
+            .then_some(quoted)
+    };
+    column(x)?;
+    column(y)?;
+    if x == y {
+        return None;
+    }
+    let [.., left, right] = prior else {
+        return None;
+    };
+    let created = |sql: &String| {
+        sql.strip_prefix("CREATE TABLE ")?
+            .split_once(" (")
+            .map(|(name, _)| name.to_owned())
+    };
+    let (left, right) = (created(left)?, created(right)?);
+    let mut targets = [left.as_str(), right.as_str()]
+        .into_iter()
+        .collect::<BTreeSet<_>>();
+    let mut insert = |branch: &str| {
+        let (name, pair) = branch.split_once(" VALUES (")?;
+        let name = table(name)?;
+        let (a, b) = pair.strip_suffix(')')?.split_once(", ")?;
+        (name != source && targets.remove(name.as_str())).then_some(format!(
+            "INSERT INTO {name} SELECT {}, {} FROM {source}",
+            column(a)?,
+            column(b)?
+        ))
+    };
+    let (first, second) = if let Some(all) = branches.strip_prefix("INSERT ALL INTO ") {
+        let (a, b) = all.split_once(" INTO ")?;
+        (insert(a)?, insert(b)?)
+    } else {
+        let (a, b) = branches
+            .strip_prefix("INSERT FIRST WHEN ")?
+            .split_once(" WHEN ")?;
+        let (left, a) = a.split_once(" THEN INTO ")?;
+        let (right, b) = b.split_once(" THEN INTO ")?;
+        let (key, eq) = left.split_once(" = ")?;
+        let (other, gt) = right.split_once(" > ")?;
+        let first = format!("{} = {}", column(key)?, signed_integer(eq)?);
+        let second = format!("{} > {}", column(other)?, signed_integer(gt)?);
+        (
+            format!("{} WHERE {first}", insert(a)?),
+            format!("{} WHERE ({first}) IS NOT TRUE AND {second}", insert(b)?),
+        )
+    };
+    Some(format!(
+        "BEGIN TRANSACTION; {first}; {second}; COMMIT; SELECT (SELECT count(*) FROM {left}) + (SELECT count(*) FROM {right}) AS \"Count\""
+    ))
+}
+
+/// Apply a schema change only while no local view depends on the old shape.
+pub(crate) fn alter_relation<'a>(
+    mut objects: BTreeMap<&'a str, LocalRelation<'a>>,
+    sql: &'a str,
+    words: &[&'a str],
+) -> Option<(BTreeMap<&'a str, LocalRelation<'a>>, String)> {
+    let referenced = |name: &str| objects.values().any(|item| item.view_source == Some(name));
+    match words {
+        ["CREATE", "OR", "ALTER", "TABLE", name, ..] => {
+            let shape = local_relation(sql, words, &objects)?;
+            if referenced(name) {
+                return None;
+            }
+            let object = objects.get_mut(name)?;
+            let new = appended_column(object, shape)?;
+            object.columns.push(new);
+            return Some((
+                objects,
+                format!("ALTER TABLE {name} ADD COLUMN {new} DECIMAL(38,0)"),
+            ));
+        }
+        [
+            "ALTER",
+            "TABLE",
+            name,
+            "ALTER",
+            "COLUMN",
+            column,
+            "DROP",
+            "DEFAULT",
+        ] if !referenced(name) && objects.get(name)?.default_column == Some(*column) => {
+            objects.get_mut(name)?.default_column = None;
+        }
+        ["ALTER", "TABLE", name, "SWAP", "WITH", other] => {
+            if referenced(name) || referenced(other) {
+                return None;
+            }
+            return swap_tables(objects, name, other);
+        }
+        ["ALTER", kind, name, "RENAME", "TO", _] | ["DROP", kind, name] => {
+            if referenced(name) {
+                return None;
+            }
+            let object = objects.remove(name)?;
+            if (*kind == VIEW) != object.view_source.is_some() {
+                return None;
+            }
+            if let ["ALTER", _, _, "RENAME", "TO", new] = words
+                && objects.insert(new, object).is_some()
+            {
+                return None;
+            }
+        }
+        ["ALTER", "TABLE", name, "ADD", "COLUMN", column, _]
+            if !referenced(name)
+                && objects.get(name)?.view_source.is_none()
+                && !objects.get(name)?.columns.contains(column) =>
+        {
+            objects.get_mut(name)?.columns.push(column);
+        }
+        _ => return None,
+    }
+    Some((objects, sql.to_owned()))
 }
