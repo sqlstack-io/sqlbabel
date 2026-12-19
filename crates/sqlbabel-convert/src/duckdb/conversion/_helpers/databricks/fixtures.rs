@@ -5,9 +5,86 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::name;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
-use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
+use crate::duckdb::conversion::_helpers::expressions::temporal::{
+    naive_instant, time_micros, unit_type,
+};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    Payload, field, list, node_kind, outside, understood,
+};
+use crate::duckdb::conversion::constants::{MICROS_PER_DAY, NANOSECOND_DIGITS};
 use crate::duckdb::conversion::models::DuckdbType;
+
+/// Only comparisons can forget the declared clock precision. Keep direct results on the opt-in path.
+pub(super) fn clock_predicates(select: &Payload) -> Option<Payload> {
+    if !list(select, "expressions").iter().all(|item| {
+        let mut value = &item["alias"]["this"];
+        while let Some(paren) = value.get("paren") {
+            value = &paren["this"];
+        }
+        matches!(
+            node_kind(value),
+            Some((
+                "eq" | "neq"
+                    | "lt"
+                    | "lte"
+                    | "gt"
+                    | "gte"
+                    | "null_safe_eq"
+                    | "null_safe_neq"
+                    | "is_null"
+                    | "between",
+                _
+            ))
+        )
+    }) {
+        return None;
+    }
+    let mut result = select.clone();
+    let mut stack = result.values_mut().collect::<Vec<_>>();
+    let mut changed = false;
+    while let Some(value) = stack.pop() {
+        match value {
+            Value::Array(items) => stack.extend(items),
+            Value::Object(fields) => {
+                if fields.contains_key("function") || fields.contains_key("subquery_expression") {
+                    return None;
+                }
+                if let Some(cast) = fields.get_mut("cast")
+                    && let Some((ty, NANOSECOND_DIGITS)) = unit_type(&cast["to"])
+                {
+                    let Ok(_) = understood(&cast["to"], "type", &["data_type", "name", "spelling"])
+                    else {
+                        return None;
+                    };
+                    let source = &cast["this"];
+                    if source.get("null").is_none() {
+                        let Ok(text) = literal(source) else {
+                            return None;
+                        };
+                        match ty {
+                            DuckdbType::Timestamp => {
+                                naive_instant(text)?.checked_mul(1_000)?;
+                            }
+                            DuckdbType::Time if time_micros(text)? < MICROS_PER_DAY => {}
+                            _ => return None,
+                        }
+                    }
+                    cast["to"] = match ty {
+                        DuckdbType::Time => json!({"data_type":"time"}),
+                        DuckdbType::Timestamp => json!({"data_type":"timestamp"}),
+                        _ => return None,
+                    };
+                    changed = true;
+                }
+                stack.extend(fields.values_mut());
+            }
+            _ => {}
+        }
+    }
+    changed.then_some(result)
+}
 
 /// Give positional rows the first branch's names and distribute exact decimal casts over integer literals.
 pub(super) fn positional_rows(node: &Value) -> Result<Option<Value>, Refusal> {

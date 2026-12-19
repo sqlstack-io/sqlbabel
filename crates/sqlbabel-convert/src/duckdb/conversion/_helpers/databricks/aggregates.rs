@@ -13,7 +13,7 @@ use crate::duckdb::conversion::_helpers::databricks::bits::bit_projection;
 use crate::duckdb::conversion::_helpers::databricks::casts::text_projection;
 use crate::duckdb::conversion::_helpers::databricks::collections::zipped;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    column, expression, name as identifier,
+    bound_column, expression, name as identifier,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::geometry::point_projection;
@@ -45,8 +45,8 @@ pub(super) fn direct_aggregate(
         && input.generated.is_none()
         && let [other] = rest
     {
-        let (y, left) = column(&arg["column"], &input.columns)?;
-        let (x, right) = column(&other["column"], &input.columns)?;
+        let (y, left) = bound_column(&arg["column"], input)?;
+        let (x, right) = bound_column(&other["column"], input)?;
         if ![left, right]
             .iter()
             .all(|ty| matches!(ty, DuckdbType::Double | DuckdbType::Signed { .. }))
@@ -68,7 +68,7 @@ pub(super) fn direct_aggregate(
         _ => None,
     };
     if let Some((function, skip_null)) = pick {
-        let (key, ty) = column(&arg["column"], &input.columns)?;
+        let (key, ty) = bound_column(&arg["column"], input)?;
         if !matches!(
             ty,
             DuckdbType::Signed { .. } | DuckdbType::Varchar | DuckdbType::Boolean
@@ -85,7 +85,7 @@ pub(super) fn direct_aggregate(
     ) {
         return Ok(None);
     }
-    let (key, ty) = column(&arg["column"], &input.columns)?;
+    let (key, ty) = bound_column(&arg["column"], input)?;
     let invalid = || {
         outside(
             "aggregate",
@@ -185,7 +185,7 @@ pub(super) fn key(item: &Value, input: &Input) -> Result<String, Refusal> {
             ));
         }
     }
-    let (name, ty) = column(&item["column"], &input.columns)?;
+    let (name, ty) = bound_column(&item["column"], input)?;
     if input.infinite.contains(&name) || matches!(ty, DuckdbType::Interval | DuckdbType::Double) {
         return Err(outside(
             "column",
@@ -287,7 +287,7 @@ fn distinct_aggregate(call: &Value, input: &Input) -> Result<(String, DuckdbType
         {
             return group_median(arg, true, input);
         }
-        let (item, ty) = column(&arg["column"], &input.columns)?;
+        let (item, ty) = bound_column(&arg["column"], input)?;
         if matches!(
             ty,
             DuckdbType::Signed { .. } | DuckdbType::Varchar | DuckdbType::Double
@@ -461,10 +461,10 @@ pub(super) fn qualify(node: &Value, input: &Input, log: &ProvenanceLog) -> Resul
         let fields = understood(window, "window_function", &["this", "over"])?;
         understood(field(fields, "over"), "over", &[])?;
         let (op, args) = scalar(&field(fields, "this")["function"])?;
-        let (key, ty) = column(&left["column"], &input.columns)?;
+        let (key, ty) = bound_column(&left["column"], input)?;
         if matches!(op.as_str(), "avg")
             && let [arg] = args
-            && column(&arg["column"], &input.columns)?.0 == key
+            && bound_column(&arg["column"], input)?.0 == key
             && matches!(ty, DuckdbType::Signed { .. })
             && exact_integer_sum(input, &key)
         {
@@ -491,8 +491,8 @@ fn fill(
                 .to_owned(),
         )
     };
-    let (order, kind) = column(&term["this"]["column"], &input.columns)?;
-    let (value, ty) = column(&arg["column"], &input.columns)?;
+    let (order, kind) = bound_column(&term["this"]["column"], input)?;
+    let (value, ty) = bound_column(&arg["column"], input)?;
     let rows = |key: &str| {
         input
             .numeric_values
@@ -560,7 +560,7 @@ fn aggregate_window(
             DuckdbType::BIGINT,
         ));
     }
-    let (item, ty @ DuckdbType::Signed { .. }) = column(&arg["column"], &input.columns)? else {
+    let (item, ty @ DuckdbType::Signed { .. }) = bound_column(&arg["column"], input)? else {
         return Err(invalid());
     };
     if !frame.is_null() {
@@ -595,7 +595,7 @@ fn aggregate_window(
             (Some("Range"), None)
                 if let [term] = order
                     && let (key, DuckdbType::BIGINT) =
-                        column(&term["this"]["column"], &input.columns)?
+                        bound_column(&term["this"]["column"], input)?
                     && exact_integer_sum(input, &key) =>
             {
                 let before = offset(&start["Preceding"]).ok_or_else(invalid)?;

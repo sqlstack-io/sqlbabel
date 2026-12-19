@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::SIGNED_INTEGER_RESULT;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    column, expression, name, string_literal,
+    bound_column, expression, name, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::json::group_structure;
@@ -69,7 +69,7 @@ pub(super) fn histogram(
         return Err(invalid());
     };
     let (alias, body, input) = fixture_rows(with, log)?;
-    let (key, ty) = column(&arg["column"], &input.columns)?;
+    let (key, ty) = bound_column(&arg["column"], &input)?;
     if list(from, "expressions").len() != 1
         || !name(&table["column"]["name"])?.eq_ignore_ascii_case(&alias)
         || ty != DuckdbType::BIGINT
@@ -153,7 +153,7 @@ pub(super) fn filtered_sum(
     let [arg] = list(fields, "args") else {
         return Err(unsupported());
     };
-    let (item, ty) = column(&arg["column"], &input.columns)?;
+    let (item, ty) = bound_column(&arg["column"], input)?;
     if !matches!(field(fields, "set_quantifier").as_str(), Some("none")) {
         return Err(unsupported());
     }
@@ -190,8 +190,8 @@ pub(super) fn ordered_list(call: &Value, input: &Input) -> Result<ResultColumn, 
         .unwrap_or_default()
         .to_ascii_lowercase();
     let term = understood(term, "order_by", &["this", "explicit_asc"])?;
-    let (key, order) = column(&field(term, "this")["column"], &input.columns)?;
-    let (item, ty) = column(&arg["column"], &input.columns)?;
+    let (key, order) = bound_column(&field(term, "this")["column"], input)?;
+    let (item, ty) = bound_column(&arg["column"], input)?;
     if !matches!(field(fields, "set_quantifier").as_str(), Some("none"))
         || !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Varchar)
         || !matches!(order, DuckdbType::Signed { .. } | DuckdbType::Varchar)
@@ -241,7 +241,7 @@ pub(super) fn within_group(call: &Value, input: &Input) -> Result<ResultColumn, 
         return Err(unsupported());
     };
     let term = understood(term, "order_by", &["this", "explicit_asc", "desc"])?;
-    let (item, ty) = column(&field(term, "this")["column"], &input.columns)?;
+    let (item, ty) = bound_column(&field(term, "this")["column"], input)?;
     let (op, args) = scalar(&field(fields, "this")["function"])?;
     let desc = field(term, "desc").as_bool().unwrap_or_default();
     match (op.as_str(), args, desc) {
@@ -343,8 +343,7 @@ pub(super) fn group_median(
     use DuckdbType::{Decimal, Double, Signed};
     let (value, ty) = if let Some(cast) = arg.get("cast") {
         let fields = understood(cast, "cast", &["this", "to"])?;
-        let (key, Decimal { scale, .. }) = column(&fields["this"]["column"], &input.columns)?
-        else {
+        let (key, Decimal { scale, .. }) = bound_column(&fields["this"]["column"], input)? else {
             return Err(unsupported());
         };
         let target = target_type(&fields["to"])?;
@@ -353,7 +352,7 @@ pub(super) fn group_median(
         }
         (format!("CAST(`{key}` AS {})", target.name()), target)
     } else {
-        let (key, ty) = column(&arg["column"], &input.columns)?;
+        let (key, ty) = bound_column(&arg["column"], input)?;
         if matches!(ty, Signed { .. } | Double) && !finite(input, &key) {
             return Err(unsupported());
         }
@@ -485,7 +484,7 @@ pub(super) fn reduction(
     if matches!(name, "MIN" | "MAX") && arg.get("column").is_none() {
         return Ok(None);
     }
-    let (item, ty) = column(&arg["column"], &input.columns)?;
+    let (item, ty) = bound_column(&arg["column"], input)?;
     if matches!(name, "MIN" | "MAX") && ty != Double {
         return Ok(None);
     }
@@ -493,7 +492,7 @@ pub(super) fn reduction(
         let [value] = rest else {
             return Err(unsupported());
         };
-        let (value, Signed { .. }) = column(&value["column"], &input.columns)? else {
+        let (value, Signed { .. }) = bound_column(&value["column"], input)? else {
             return Err(unsupported());
         };
         let (_, keys) = input
@@ -684,7 +683,7 @@ fn triangle(args: &[Value], input: &Input) -> Result<ResultColumn, Refusal> {
         ));
     }
     let axis = |arg: &Value| {
-        let (key, DuckdbType::Double) = column(&arg["column"], &input.columns)? else {
+        let (key, DuckdbType::Double) = bound_column(&arg["column"], input)? else {
             return Err(unsupported());
         };
         for value in numbers(input, &key)?.iter().flatten() {
@@ -722,7 +721,7 @@ fn paired(
     let [arg] = rest else {
         return Err(unsupported());
     };
-    let (x, other) = column(&arg["column"], &input.columns)?;
+    let (x, other) = bound_column(&arg["column"], input)?;
     if ty != other
         || !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Double)
         || !finite(input, y)
@@ -832,7 +831,7 @@ fn extreme(
     let [arg, extra @ ..] = rest else {
         return Err(unsupported());
     };
-    let (key, order) = column(&arg["column"], &input.columns)?;
+    let (key, order) = bound_column(&arg["column"], input)?;
     if !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Varchar)
         || !order.is_numeric()
         || !finite(input, &key)

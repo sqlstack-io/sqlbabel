@@ -7,6 +7,16 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "qualified grouping keys bind to the visible alias",
+            query: "WITH t AS (SELECT 'a' AS g, 1 AS i UNION ALL SELECT 'a', 2) SELECT p.g AS g, max(p.i) AS r FROM t AS p GROUP BY p.g",
+            expected_sql: "WITH `t` AS (SELECT 'a' AS `g`, CAST('1' AS INT) AS `i` UNION ALL SELECT 'a' AS `g`, CAST('2' AS INT) AS `i`) SELECT `p`.`g` AS `g`, MAX(`p`.`i`) AS `r` FROM `t` AS `p` GROUP BY `g`",
+        },
+        ConvertTestCase {
+            description: "an exact timestamp comparison retains the last microsecond before the epoch",
+            query: "WITH t AS (SELECT CAST('1969-12-31 23:59:59.999999' AS TIMESTAMP_NS) AS d) SELECT t.d < CAST('1970-01-01' AS TIMESTAMP_NS) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `d`) SELECT (`t`.`d` < CAST(TIMESTAMP_MICROS(0) AS TIMESTAMP_NTZ)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "positional union rows inherit the first row's names",
             query: "WITH t AS (SELECT 1 AS i, 'x' AS s UNION ALL SELECT 2, 'y' UNION ALL SELECT 3, 'z') SELECT t.s AS r FROM t ORDER BY t.i NULLS LAST",
             expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `i`, 'x' AS `s` UNION ALL SELECT CAST('2' AS INT) AS `i`, 'y' AS `s` UNION ALL SELECT CAST('3' AS INT) AS `i`, 'z' AS `s`) SELECT `t`.`s` AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
@@ -30,6 +40,21 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a table alias hides the original name",
+            query: "WITH t AS (SELECT 1 AS i) SELECT max(t.i) AS r FROM t AS p",
+            expected_reason: "no input named t",
+        },
+        RefuseTestCase {
+            description: "one nanosecond must not round to zero in a comparison",
+            query: "WITH t AS (SELECT CAST('1970-01-01 00:00:00.000000001' AS TIMESTAMP_NS) AS d) SELECT t.d = CAST('1970-01-01' AS TIMESTAMP_NS) AS r FROM t",
+            expected_reason: "custom cast",
+        },
+        RefuseTestCase {
+            description: "a timestamp outside the signed nanosecond range must still fail",
+            query: "WITH t AS (SELECT CAST('2400-01-01' AS TIMESTAMP_NS) AS d) SELECT t.d IS NULL AS r FROM t",
+            expected_reason: "custom cast",
+        },
         RefuseTestCase {
             description: "a later row cannot change the type of a positional column",
             query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT '2') SELECT i FROM t",

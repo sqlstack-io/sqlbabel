@@ -14,10 +14,12 @@ use crate::duckdb::conversion::_helpers::databricks::clock_precision::{
 };
 use crate::duckdb::conversion::_helpers::databricks::collections::bounded_collection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    column, expression, name, string_literal,
+    bound_column, column, expression, name, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
-use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
+use crate::duckdb::conversion::_helpers::databricks::fixtures::{
+    clock_predicates, positional_rows,
+};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::histogram;
 use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_result;
@@ -131,7 +133,8 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
             log,
         );
     }
-    select_body(select, log)
+    let normalized = clock_predicates(select);
+    select_body(normalized.as_ref().unwrap_or(select), log)
 }
 
 fn statement_refusal(kind: &str, payload: &Value) -> Refusal {
@@ -173,7 +176,7 @@ fn bind_input(select: &Payload, log: &ProvenanceLog) -> Result<(String, String, 
         .map(Vec::as_slice)
         && let Some(node) = key.get("column")
     {
-        input.singleton_groups = input.distinct.contains(&column(node, &input.columns)?.0);
+        input.singleton_groups = input.distinct.contains(&bound_column(node, &input)?.0);
     }
     if !list(select, "windows").is_empty() {
         let [window] = list(select, "windows") else {
@@ -204,11 +207,11 @@ fn grouped_pair_count(
     {
         return Ok(None);
     }
-    let (key, ty) = column(&key["column"], &input.columns)?;
+    let (key, ty) = bound_column(&key["column"], input)?;
     understood(alias, "alias", &["this", "alias"])?;
     let result = name(&alias["alias"])?;
     if result.eq_ignore_ascii_case(&key)
-        || !matches!(field(select, "group_by")["expressions"].as_array().map(Vec::as_slice), Some([group]) if column(&group["column"], &input.columns)?.0 == key)
+        || !matches!(field(select, "group_by")["expressions"].as_array().map(Vec::as_slice), Some([group]) if bound_column(&group["column"], input)?.0 == key)
     {
         return Err(outside(
             "group_by",
@@ -1737,7 +1740,7 @@ pub(super) fn project(
             Some(("column", payload)) if input.generated.is_some() => {
                 (name(&payload["name"])?, item)
             }
-            Some(("column", payload)) => (column(payload, &input.columns)?.0, item),
+            Some(("column", payload)) => (bound_column(payload, input)?.0, item),
             Some(("star", payload)) if items.len() == 1 && !input.columns.is_empty() => {
                 understood(payload, "star", &[])?;
                 return Ok(("*".to_owned(), input.clone()));

@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::buckets::{bucket, timezone};
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    cast_type, column, expression, string_literal, typed_text,
+    bound_column, cast_type, expression, string_literal, typed_text,
 };
 use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
@@ -67,7 +67,7 @@ pub(super) fn infinite_literal(node: &Value) -> Result<Option<DuckdbType>, Refus
 
 fn infinity(node: &Value, input: &Input) -> Result<Option<DuckdbType>, Refusal> {
     if let Some(payload) = node.get("column") {
-        let (name, ty) = column(payload, &input.columns)?;
+        let (name, ty) = bound_column(payload, input)?;
         return Ok(input.infinite.contains(&name).then_some(ty));
     }
     infinite_literal(node)
@@ -105,7 +105,7 @@ pub(super) fn time_result(node: &Value, input: &Input, log: &ProvenanceLog) -> O
         } else if let Ok(text) = literal(source) {
             valid(text).then(|| string_literal(text))?
         } else {
-            let Ok((key, DuckdbType::Varchar)) = column(&source["column"], &input.columns) else {
+            let Ok((key, DuckdbType::Varchar)) = bound_column(&source["column"], input) else {
                 return None;
             };
             times(&key)?;
@@ -133,13 +133,12 @@ pub(super) fn time_result(node: &Value, input: &Input, log: &ProvenanceLog) -> O
         let Ok(fields) = understood(pair, "time shift", &["left", "right"]) else {
             return None;
         };
-        let Ok((clock, DuckdbType::Time)) =
-            column(&field(fields, "left")["column"], &input.columns)
+        let Ok((clock, DuckdbType::Time)) = bound_column(&field(fields, "left")["column"], input)
         else {
             return None;
         };
         let Ok((span, DuckdbType::Interval)) =
-            column(&field(fields, "right")["column"], &input.columns)
+            bound_column(&field(fields, "right")["column"], input)
         else {
             return None;
         };
@@ -344,7 +343,7 @@ fn construct(name: &str, args: &[Value], input: &Input) -> Result<Scalar, Refusa
     let mut columns: Vec<&[Option<f64>]> = Vec::new();
     let mut sql: Vec<String> = Vec::new();
     for arg in args {
-        let (key, ty) = column(&arg["column"], &input.columns)?;
+        let (key, ty) = bound_column(&arg["column"], input)?;
         let (_, values) = input
             .numeric_values
             .iter()
@@ -511,7 +510,7 @@ fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result
     let Some(col) = arg.get("column") else {
         return Ok((parse(literal(arg)?)?, ty));
     };
-    let (key, source) = column(col, &input.columns)?;
+    let (key, source) = bound_column(col, input)?;
     if source != DuckdbType::Varchar {
         return Err(invalid());
     }
@@ -539,7 +538,7 @@ fn epoch_stamp(name: &str, arg: &Value, input: &Input) -> Result<Scalar, Refusal
     const ZERO: f64 = 0.0;
     const EXACT_MICROS: f64 = 9_007_199_254_740_991.0;
     let invalid = || outside(name, "expected an exact finite epoch column".to_owned());
-    let (key, ty) = column(&arg["column"], &input.columns)?;
+    let (key, ty) = bound_column(&arg["column"], input)?;
     let (_, values) = input
         .numeric_values
         .iter()
@@ -646,7 +645,7 @@ fn calendar_text(
     }
     if infinity(arg, input)?.is_some() {
         let sign = if let Some(key) = arg.get("column") {
-            let (name, _) = column(key, &input.columns)?;
+            let (name, _) = bound_column(key, input)?;
             let (_, values) = input
                 .text_values
                 .iter()
@@ -685,7 +684,7 @@ fn uuid_stamp(arg: &Value, input: &Input) -> Result<Scalar, Refusal> {
             "expected version 7 UUIDs with representable timestamps".to_owned(),
         )
     };
-    let (key, DuckdbType::Uuid) = column(arg.get("column").ok_or_else(invalid)?, &input.columns)?
+    let (key, DuckdbType::Uuid) = bound_column(arg.get("column").ok_or_else(invalid)?, input)?
     else {
         return Err(invalid());
     };
@@ -720,8 +719,8 @@ pub(super) fn temporal_call(
     let result = match (name, args) {
         ("least" | "greatest", [a, b]) if !input.infinite.is_empty() => {
             let (Ok(left), Ok(right)) = (
-                column(&a["column"], &input.columns),
-                column(&b["column"], &input.columns),
+                bound_column(&a["column"], input),
+                bound_column(&b["column"], input),
             ) else {
                 return Ok(None);
             };
