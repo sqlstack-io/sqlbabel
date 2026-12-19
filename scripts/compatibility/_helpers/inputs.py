@@ -9,6 +9,13 @@ from pathlib import Path
 
 from scripts.compatibility.constants import (
     EXCLUDED,
+    EXTERNAL_DIGEST,
+    EXTERNAL_RECEIPT,
+    NAMESPACE_DIGEST,
+    NAMESPACE_RECEIPT,
+    NAMESPACE_REFUSALS,
+    NAMESPACE_SCRIPTS,
+    UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -16,6 +23,63 @@ from scripts.compatibility.types import Row
 
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def external_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str, Row]:
+    """Keep partial reads and named refusals outside the strict translation score."""
+    path: Path = snapshot / EXTERNAL_RECEIPT
+    if digest(path) != EXTERNAL_DIGEST:
+        raise InputMismatch("external table observations differ from the reviewed receipt")
+    assessments: dict[str, Row] = {}
+    for step in json.loads(path.read_text())["steps"]:
+        form: str | None = step.get("form")
+        if form is None:
+            continue
+        if forms.get(form) != UNMEASURED:
+            raise InputMismatch(
+                f"review external evidence after the strict outcome changed: {form}"
+            )
+        assessments[form] = {
+            "outcome": step["outcome"],
+            "reason": step["reason"],
+            "receipt": EXTERNAL_RECEIPT,
+            "step": step["step"],
+            "observed_at": step["observed_at"],
+            "command_refusals": step["refusals"],
+        }
+    return assessments
+
+
+def namespace_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str, Row]:
+    """A syntax receipt identifies a refusal, never a successful catalogue change."""
+    path: Path = snapshot / NAMESPACE_RECEIPT
+    if digest(path) != NAMESPACE_DIGEST:
+        raise InputMismatch("namespace observations differ from the reviewed receipt")
+    packet: Row = json.loads(path.read_text())
+    assessments: dict[str, Row] = {}
+    for form, item in packet["offline"].items():
+        assessments[form] = {**item, "receipt": NAMESPACE_RECEIPT}
+    for form, item in packet["observed"].items():
+        first: int = item["steps"][0]
+        script: str | None = NAMESPACE_SCRIPTS.get(first)
+        assessments[form] = {
+            **item,
+            "receipt": NAMESPACE_RECEIPT,
+            "outcome": "partial" if script else "refused",
+            "sql": packet["steps"][first - 1]["sql"],
+            "reason": (
+                f"{script} Only in isolated transient integer scripts without comments or "
+                "service metadata. The standalone command refuses."
+                if script
+                else NAMESPACE_REFUSALS[first]
+            ),
+        }
+    for form in assessments:
+        if forms.get(form) != UNMEASURED:
+            raise InputMismatch(
+                f"review namespace evidence after the strict outcome changed: {form}"
+            )
+    return assessments
 
 
 def pinned_snapshot(*, dialect: str, pin: Row) -> Path:

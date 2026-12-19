@@ -24,8 +24,8 @@ commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"
 content_sha256 = "5b14f812b396e114d7b2f833aaf64d30b1c2dc3c9aa190651d0b4b9d373474f7"
 
 [pins.snowflake]
-commit = "4a40bb25183f2ef100f504749bd4155fc2097d56"
-content_sha256 = "7cbac0e2ef492522bbeab70187bc184f3ab7dcf8291e7f652fc7f63ffb307a75"
+commit = "90ba90bc010d4e03083e1da5c30bb288c74d4989"
+content_sha256 = "bf4ba9334eaec46441368dc9f15f9fe38885c689783fdd03b2f458fc0060dc3c"
 
 [pins.sqlite]
 commit = "63517d41343ff2ab900ca92de5eead7314748022"
