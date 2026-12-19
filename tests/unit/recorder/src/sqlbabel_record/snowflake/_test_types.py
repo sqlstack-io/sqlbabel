@@ -6,6 +6,16 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class MergeCountTestCase:
+    description: str
+    columns: tuple[str, ...]
+    counts: tuple[int, ...]
+    rowcount: int
+    expected_count: int | None
+    expected_error: str = ""
+
+
+@dataclass(frozen=True)
 class UnsetReceiptTestCase:
     description: str
     expected_errno: int

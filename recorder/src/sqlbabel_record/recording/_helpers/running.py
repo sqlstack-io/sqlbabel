@@ -11,6 +11,7 @@ from sqlbabel_record.recording._helpers.precheck import compile_failure
 from sqlbabel_record.recording.constants import (
     COUNTED_DML,
     CREATE_TABLE,
+    MERGE,
     PLACEHOLDER_OPENING,
     SCRATCH_NONCE_BYTES,
     TABLE_COPIES,
@@ -122,8 +123,9 @@ def _mutation(*, session: WarehouseSession, statement: str) -> dict[str, str | i
     if words[0] in COUNTED_DML:
         if count is None or count < 0:
             raise RecorderError("missing affected row count")
-        return {"outcome": "done", "command": words[0], "affected_rows": count}
-    command: str = " ".join(words[:2])
+        command: str = "MERGE INTO" if words[0] == MERGE else words[0]
+        return {"outcome": "done", "command": command, "affected_rows": count}
+    command = " ".join(words[:2])
     if command == CREATE_TABLE and words[3] in TABLE_COPIES:
         command += " " + words[3]
     return {"outcome": "done", "command": command}
