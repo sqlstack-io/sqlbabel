@@ -5,12 +5,16 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_parse::parse_strict;
 use sqlbabel_syntax::{Dialect, Expression, ExpressionWalk, ParseOptions};
 
+use crate::duckdb::conversion::_helpers::queries::declared::declared_query;
 use crate::duckdb::conversion::_helpers::queries::snowflake::query;
 use crate::duckdb::conversion::_helpers::support::tree::refused;
 use crate::duckdb::conversion::constants::MAX_TREE_DEPTH;
 use crate::duckdb::conversion::models::Converted;
 
-pub(in crate::duckdb) fn convert_snowflake(tree: &Expression) -> Result<Converted, Refusal> {
+pub(in crate::duckdb) fn convert_snowflake(
+    tree: &Expression,
+    tables: Option<&serde_json::Map<String, serde_json::Value>>,
+) -> Result<Converted, Refusal> {
     if tree.tree_depth() > MAX_TREE_DEPTH {
         return Err(refused(
             "statement",
@@ -20,7 +24,11 @@ pub(in crate::duckdb) fn convert_snowflake(tree: &Expression) -> Result<Converte
     let node =
         serde_json::to_value(tree).map_err(|error| refused("statement", error.to_string()))?;
     let log = ProvenanceLog::default();
-    let (sql, columns) = query(&node, &log)?;
+    let (sql, columns) =
+        match tables.and_then(|tables| declared_query(&node, tables, (&log, Dialect::Snowflake))) {
+            Some(result) => result?,
+            None => query(&node, &log)?,
+        };
     if !parse_strict(&sql, Dialect::Snowflake, &ParseOptions::default())
         .is_ok_and(|statements| statements.len() == 1)
     {

@@ -8,5 +8,5 @@ use crate::duckdb::conversion::models::Converted;
 
 /// Read one complete DuckDB query and check the emitted SQL with the Snowflake parser.
 pub fn analyze_snowflake(sql: &str) -> Result<Converted, Refusal> {
-    analyze_with(sql, convert_snowflake)
+    analyze_with(sql, |statement| convert_snowflake(statement, None))
 }

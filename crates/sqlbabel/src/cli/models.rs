@@ -128,7 +128,7 @@ pub struct CheckArguments {
 pub struct ConvertArguments {
     /// The SQL file; standard input when absent or `-`.
     pub path: Option<PathBuf>,
-    /// The source dialect. Every dialect but Snowflake is partial: each converts only what its recorded results prove and refuses the rest, and takes no project, schema, override or Python runtime.
+    /// The source dialect. Snowflake and DuckDB read project sources. Only Snowflake accepts a schema, overrides or a Python runtime.
     #[arg(long, value_enum, default_value_t = SourceDialect::Snowflake)]
     pub dialect: SourceDialect,
     /// The dialect to write: DuckDB, or BigQuery, Databricks or Snowflake from `--dialect duckdb`.
@@ -800,6 +800,8 @@ pub(crate) struct DeclaredSetting {
 /// The known differences a caller refuses, and the assumptions its session confirms, for one conversion.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct DialectChoices {
+    /// Project settings from the same configuration as the allowances.
+    pub(crate) project: sqlbabel_policy::config::models::ProjectConfig,
     /// Known differences a conversion may not rely on.
     pub(crate) refused: BTreeSet<String>,
     /// Assumptions the caller's session settings confirm.

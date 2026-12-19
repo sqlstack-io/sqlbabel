@@ -4,6 +4,7 @@ use crate::snowflake::typing::main::cast_target::cast_target;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_syntax::tokens::models::Dialect;
 
 use crate::snowflake::types::_helpers::yaml_value::yaml_value;
 use crate::snowflake::types::models::SourceTables;
@@ -45,8 +46,8 @@ struct SourceColumn {
     typed_leaves: bool,
 }
 
-/// Each table `text` declares, its names folded as Snowflake folds them, and warnings.
-pub(crate) fn source_relations(text: &str) -> Result<SourceTables, String> {
+/// Each table declared in YAML, preserving DuckDB spelling and folding Snowflake names.
+pub(crate) fn source_relations(text: &str, dialect: Dialect) -> Result<SourceTables, String> {
     let value = yaml_value(text)?;
     if value.is_null() {
         return Ok(SourceTables::default());
@@ -55,30 +56,31 @@ pub(crate) fn source_relations(text: &str) -> Result<SourceTables, String> {
         serde_json::from_value(value).map_err(|error| format!("is not a source file: {error}"))?;
     let mut found = SourceTables::default();
     for source in file.sources {
-        match left_out(&source) {
+        match left_out(&source, dialect) {
             Some(reason) => found.warnings.push(format!(
                 "the source {} is left out, because {reason}",
                 source.name
             )),
-            None => found.tables.extend(table(source)),
+            None => found.tables.extend(table(source, dialect)),
         }
     }
     Ok(found)
 }
 
 /// `name` as Snowflake resolves it: upper case, or as written inside double quotes.
-fn folded_name(name: &str) -> String {
+fn folded_name(name: &str, dialect: Dialect) -> String {
     match name
         .strip_prefix('"')
         .and_then(|inner| inner.strip_suffix('"'))
     {
         Some(quoted) => quoted.replace("\"\"", "\""),
+        None if dialect == Dialect::DuckDB => name.to_owned(),
         None => name.to_ascii_uppercase(),
     }
 }
 
 /// Why a table source is left out: it lists no columns, or a column has no type SQLBabel reads.
-fn left_out(source: &SourceEntry) -> Option<String> {
+fn left_out(source: &SourceEntry, dialect: Dialect) -> Option<String> {
     if source.expression.is_some() {
         return None;
     }
@@ -89,14 +91,17 @@ fn left_out(source: &SourceEntry) -> Option<String> {
     source
         .columns
         .iter()
-        .find_map(|column| untyped(column, &log))
+        .find_map(|column| untyped(column, &log, dialect))
 }
 
 /// Why `column` has no type SQLBabel reads: none is given, or the one given does not parse.
-fn untyped(column: &SourceColumn, log: &ProvenanceLog) -> Option<String> {
+fn untyped(column: &SourceColumn, log: &ProvenanceLog, dialect: Dialect) -> Option<String> {
     let Some(Value::String(type_name)) = &column.type_name else {
         return Some(format!("its column {} has no type", column.name));
     };
+    if dialect == Dialect::DuckDB {
+        return None;
+    }
     let error = cast_target(type_name, log).err()?;
     Some(format!(
         "its column {} has no type SQLBabel reads: {error}",
@@ -105,7 +110,7 @@ fn untyped(column: &SourceColumn, log: &ProvenanceLog) -> Option<String> {
 }
 
 /// A source as a table name and its columns; None for an inline query or an untyped column.
-fn table(source: SourceEntry) -> Option<(String, Value)> {
+fn table(source: SourceEntry, dialect: Dialect) -> Option<(String, Value)> {
     if source.expression.is_some() || source.columns.is_empty() {
         return None;
     }
@@ -116,19 +121,23 @@ fn table(source: SourceEntry) -> Option<(String, Value)> {
     ]
     .into_iter()
     .flatten()
-    .map(folded_name)
+    .map(|part| folded_name(part, dialect))
     .collect::<Vec<String>>()
     .join(".");
-    let columns: Option<Vec<Value>> = source.columns.into_iter().map(typed_column).collect();
+    let columns: Option<Vec<Value>> = source
+        .columns
+        .into_iter()
+        .map(|column| typed_column(column, dialect))
+        .collect();
     Some((name, Value::Array(columns?)))
 }
 
 /// A column as its folded name and type, with its offset and typed leaves when it has them.
-fn typed_column(column: SourceColumn) -> Option<Value> {
+fn typed_column(column: SourceColumn, dialect: Dialect) -> Option<Value> {
     let Some(Value::String(type_name)) = column.type_name else {
         return None;
     };
-    let name = folded_name(&column.name);
+    let name = folded_name(&column.name, dialect);
     if column.offset.is_none() && !column.typed_leaves {
         return Some(json!([name, type_name]));
     }

@@ -7,6 +7,26 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_typed_queries_when_converting_then_preserve_names_and_order() {
     let test_cases = [
         ConvertTestCase {
+            description: "a DOUBLE tie rounds down to the even digit",
+            query: "SELECT CAST(1000000000000000.25e0 AS VARCHAR) AS n",
+            expected_sql: "'1000000000000000.2'",
+        },
+        ConvertTestCase {
+            description: "a nested DOUBLE tie rounds up to the even digit",
+            query: "SELECT CAST(CAST(1000000000000000.75e0 AS DOUBLE) AS VARCHAR) AS n",
+            expected_sql: "'1000000000000000.8'",
+        },
+        ConvertTestCase {
+            description: "an omitted decimal scale is zero",
+            query: "SELECT CAST(1.23 AS DECIMAL(8)) AS n",
+            expected_sql: "CAST(1 AS NUMBER(8,0))",
+        },
+        ConvertTestCase {
+            description: "an explicit decimal scale survives",
+            query: "SELECT CAST(1.23 AS DECIMAL(8,2)) AS n",
+            expected_sql: "CAST(1.23 AS NUMBER(8,2))",
+        },
+        ConvertTestCase {
             description: "a pre-epoch timestamp keeps its last microsecond",
             query: "SELECT extract(year FROM TIMESTAMP '1969-12-31 23:59:59.999999') AS y",
             expected_sql: "YEAR(CAST(TO_TIMESTAMP_NTZ(-1, 6) AS TIMESTAMP_NTZ(6)))",
@@ -125,6 +145,26 @@ fn given_typed_queries_when_converting_then_preserve_names_and_order() {
 #[test]
 fn given_unsafe_queries_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a negative scale fails binding",
+            query: "SELECT CAST(1.23 AS DECIMAL(8,-1)) AS n",
+            expected_reason: "literal",
+        },
+        RefuseTestCase {
+            description: "a third decimal modifier cannot be dropped",
+            query: "SELECT CAST(1.23 AS DECIMAL(8,2,2)) AS n",
+            expected_reason: "literal",
+        },
+        RefuseTestCase {
+            description: "an outer cast cannot hide a malformed decimal",
+            query: "SELECT CAST(CAST(1.23 AS NUMERIC(8,2,2)) AS VARCHAR) AS n",
+            expected_reason: "literal",
+        },
+        RefuseTestCase {
+            description: "a large binary power has no proven text representation",
+            query: "SELECT CAST(2.4178516392292583e24 AS VARCHAR) AS n",
+            expected_reason: "literal",
+        },
         RefuseTestCase {
             description: "infinite dates have no finite calendar representation",
             query: "SELECT year(DATE 'infinity') AS y",

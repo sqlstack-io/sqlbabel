@@ -26,7 +26,7 @@ fn unsupported(kind: &str) -> Refusal {
     )
 }
 
-fn quoted(name: &str) -> Result<String, Refusal> {
+pub(super) fn quoted(name: &str) -> Result<String, Refusal> {
     if name.is_empty()
         || name.chars().count() > SNOWFLAKE_IDENTIFIER_LIMIT
         || name.chars().any(char::is_control)
