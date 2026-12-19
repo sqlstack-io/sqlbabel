@@ -9,9 +9,46 @@ import pytest
 
 import sqlbabel
 from scripts.compatibility._helpers.inputs import script_assessments
-from scripts.compatibility.constants import MANAGED_RECEIPT
+from scripts.compatibility.constants import LIFECYCLE_RECEIPT, MANAGED_RECEIPT, RESTORE_RECEIPT
 from scripts.compatibility.types import Row
-from tests.unit.scripts.compatibility._test_types import ScriptTestCase
+from tests.unit.scripts.compatibility._test_types import CommandTestCase, ScriptTestCase
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
+    ids=lambda case: case.description,
+)
+def test_given_lifecycle_observations_when_converting_then_standalone_commands_are_refused(
+    test_case: CommandTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    packet: Row = json.loads((root / LIFECYCLE_RECEIPT).read_text())
+    steps: list[Row] = packet["steps"]
+    assert steps[1]["rows"] == [["0"]] and steps[2]["errno"] == 3005
+    assert [steps[i]["rows"] for i in (5, 7, 10, 12)] == [
+        [["SAMPLES", "NEVER_EXPIRE"]],
+        [],
+        [["TOTALS", "NEVER_EXPIRE"]],
+        [],
+    ]
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        strict=test_case.strict, no_config=True
+    )
+    statements: list[str] = packet["plan"]["definitions"] + [
+        steps[i]["sql"] for i in (2, 4, 6, 9, 11)
+    ]
+    restores: Row = json.loads((root / RESTORE_RECEIPT).read_text())
+    steps = restores["steps"]
+    assert [step["errno"] for step in steps[:2]] == [904, 2003]
+    assert steps[9]["rows"] == [["EXAMPLE_RUN", "unit", "box"]]
+    assert steps[10]["rows"] == [["EXAMPLE_RUN", "quantity", "0", "7.5"]]
+    assert [steps[i]["rows"] for i in (21, 26, 31, 37)] == [[["ID", "NUMBER(38,0)"]]] * 4
+    statements.extend(steps[positions[0] - 1]["sql"] for positions in restores["forms"].values())
+    for sql in statements:
+        conversion: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+        assert not conversion.converted and not conversion.sql, sql
+        assert [d.code for d in conversion.diagnostics] == [test_case.expected_code], sql
 
 
 @pytest.mark.parametrize(

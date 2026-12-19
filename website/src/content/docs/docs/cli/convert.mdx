@@ -209,6 +209,21 @@ Run the entire conversion in a fresh file-backed DuckDB database and stop on the
 The files persist in the database after you disconnect. For example, `@inbox` uses the table
 `_sqlbabel.stage_inbox`. The script doesn't read or change files in Snowflake.
 
+## Keeping Snowflake lifecycle operations in Snowflake
+
+Run `DEFINE` statements together in a Snowflake project plan. SQLBabel refuses to turn them
+into `CREATE` statements because that would apply changes before you deploy the plan.
+
+Keep storage lifecycle policies and archive restores in Snowflake too. Even a policy that
+always returns `FALSE` changes the policy references on an empty table. SQLBabel refuses
+`CREATE TABLE … FROM ARCHIVE OF` with `SBL0002`. Snowflake returned error 3005 for an empty
+table without an archive. That result says nothing about restoring a populated archive.
+
+Restore backups in Snowflake before you copy the data to DuckDB. A backup identifier selects
+a Snowflake restore point. Creating an empty local table with matching columns would lose
+that choice. SQLBabel also refuses database imports from shares and listings, database feature
+policy changes, and reads of experiment run parameters and metrics.
+
 ## Binding SQLite parameters
 
 With `--dialect sqlite`, a parameter marker (`?`, `?N`, `:name`, `@name` or `$name`) converts only

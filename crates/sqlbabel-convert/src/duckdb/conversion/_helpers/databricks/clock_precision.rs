@@ -215,7 +215,22 @@ pub(super) fn clock_precision(
     let source = &cast["this"];
     let convert = |text: &str| reading(text, ty, digits).ok_or_else(invalid);
     let sql = if let Ok(text) = literal(source) {
-        convert(text)?
+        let sql = convert(text)?;
+        if ty == DuckdbType::Timestamp
+            && digits == NANOSECOND_DIGITS
+            && !text.split_once('.').is_some_and(|(_, fraction)| {
+                fraction
+                    .bytes()
+                    .skip(MAX_FRACTION_DIGITS)
+                    .any(|b| b != b'0')
+            })
+        {
+            return Err(outside(
+                "cast",
+                "nanosecond_truncation cannot preserve the declared TIMESTAMP_NS precision when no value digits are truncated".to_owned(),
+            ));
+        }
+        sql
     } else {
         let (key, source_type) = column(&source["column"], &input.columns)?;
         if source_type != DuckdbType::Varchar {
