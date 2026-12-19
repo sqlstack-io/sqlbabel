@@ -659,6 +659,16 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "NUMERIC results",
         },
         RefuseTestCase {
+            description: "a list cannot hide a change to the element scale",
+            query: "SELECT [CAST(1 AS DECIMAL(38,0))] AS r FROM input",
+            expected_reason: "precision of nested fields or elements",
+        },
+        RefuseTestCase {
+            description: "a struct cannot hide a change to the field scale",
+            query: "SELECT struct_pack(x:=CAST(1 AS DECIMAL(38,0))) AS r FROM input",
+            expected_reason: "precision of nested fields or elements",
+        },
+        RefuseTestCase {
             description: "a wide decimal predicate cannot establish the time precision",
             query: "SELECT TIME '12:00:00' AS r FROM input WHERE i > CAST(1 AS DECIMAL(38,0))",
             expected_reason: "microsecond precision",

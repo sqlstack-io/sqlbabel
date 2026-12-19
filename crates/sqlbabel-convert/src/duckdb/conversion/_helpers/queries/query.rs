@@ -74,6 +74,10 @@ pub(crate) fn statement(
                 DuckdbType::Time | DuckdbType::Timestamp | DuckdbType::TimestampTz => {
                     "time results have only microsecond precision"
                 }
+                DuckdbType::List(_)
+                | DuckdbType::Array { .. }
+                | DuckdbType::Pairs(..)
+                | DuckdbType::Struct => "no rule proves the precision of nested fields or elements",
                 _ => continue,
             };
             return Err(outside(
