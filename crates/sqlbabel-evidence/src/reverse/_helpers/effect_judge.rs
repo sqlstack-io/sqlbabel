@@ -285,6 +285,11 @@ pub(crate) fn reverse_effect_judge(
 }
 
 fn source_probe(probe: &StateProbe) -> Option<String> {
+    if matches!(probe.catalogue, Some(CatalogueKind::Session))
+        && matches!(probe.names.as_slice(), [name] if matches!(name.as_str(), "timezone"))
+    {
+        return Some("SELECT 'timezone' AS name, current_setting('TimeZone') AS value".to_owned());
+    }
     let table = probe.table.as_deref()?;
     match probe.catalogue {
         None => Some(format!("SELECT * FROM {table}")),

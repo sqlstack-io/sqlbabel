@@ -76,6 +76,49 @@ fn given_returning_writes_when_converting_then_read_only_the_changed_rows() {
 }
 
 #[test]
+fn given_named_checks_when_inserting_then_allow_unknown_only_for_nullable_inputs() {
+    let test_cases = [
+        ObservedWriteTestCase {
+            description: "a null value passes the named check",
+            setup: &["CREATE TABLE items (qty INT, CONSTRAINT minimum CHECK (qty > 3))"],
+            statements: &["INSERT INTO items VALUES (NULL), (4)"],
+            probe: "items",
+            expected_sql: Some(
+                "ALTER TABLE `items` ADD CONSTRAINT `minimum` CHECK (`qty` IS NULL OR `qty` > 3)",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "a second constraint cannot be discarded",
+            setup: &[
+                "CREATE TABLE items (qty INT, CONSTRAINT minimum CHECK (qty > 3), UNIQUE(qty))",
+            ],
+            statements: &["INSERT INTO items VALUES (4)"],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "an expression can return null for a non-null input",
+            setup: &["CREATE TABLE items (qty INT, CONSTRAINT minimum CHECK (NULLIF(qty, 1) > 3))"],
+            statements: &["INSERT INTO items VALUES (1)"],
+            probe: "items",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case.setup.iter().map(|s| s.to_string()).collect();
+        let statements: Vec<String> = test_case.statements.iter().map(|s| s.to_string()).collect();
+        let result =
+            analyze_databricks_effect((&setup, &statements), &[test_case.probe.to_owned()]);
+        assert_eq!(
+            result.as_ref().ok().map(|effect| effect.setup[1].as_str()),
+            test_case.expected_sql,
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_closed_scripts_when_observing_writes_then_bind_the_destination_and_domain() {
     let test_cases = [
         ObservedWriteTestCase {

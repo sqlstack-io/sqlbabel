@@ -10,6 +10,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_returning::anal
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
+use sqlbabel_evidence::databricks::profile::constants::{SESSION_PROBE_SQL, TIME_ZONE_SETTING};
 use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
 use sqlbabel_policy::policy::models::DuckdbTarget;
 
@@ -74,6 +75,37 @@ pub(crate) fn duckdb_effect_conversion(
     for probe in &effect.state {
         match (probe.catalogue, &probe.table) {
             (None, Some(table)) => probes.push(table.clone()),
+            (Some(CatalogueKind::Session), None)
+                if target == DuckdbTarget::Databricks
+                    && effect.state.len() == 1
+                    && probe.names == [TIME_ZONE_SETTING]
+                    && !effect.returning =>
+            {
+                let mut sql: Vec<String> = Vec::new();
+                for command in case.setup.iter().chain(&effect.statements) {
+                    match analyze_databricks(command) {
+                        Ok(converted)
+                            if converted.sql.starts_with("SET TIME ZONE ")
+                                || matches!(converted.sql.as_str(), "RESET TIMEZONE") =>
+                        {
+                            sql.push(converted.sql)
+                        }
+                        _ => {
+                            return refused(
+                                STATEMENT_REFUSAL.to_owned(),
+                                "the time zone probe requires only session time zone commands"
+                                    .to_owned(),
+                            );
+                        }
+                    }
+                }
+                return EffectConversion::Converted {
+                    statements: sql.split_off(case.setup.len()),
+                    setup: sql,
+                    probes: vec![SESSION_PROBE_SQL.to_owned()],
+                    provenance: Box::default(),
+                };
+            }
             (Some(CatalogueKind::Comments), Some(table))
                 if target == DuckdbTarget::Databricks && effect.state.len() == 1 =>
             {

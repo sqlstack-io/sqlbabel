@@ -1,7 +1,7 @@
-//! Row mutations targeting one unconstrained table created by the case.
+//! Row mutations targeting a private table created by the case.
 
 use crate::duckdb::conversion::_helpers::databricks::alterations::{alter_columns, rename_source};
-use crate::duckdb::conversion::_helpers::databricks::conflicts::conflict_insert;
+use crate::duckdb::conversion::_helpers::databricks::checks::constrained;
 use crate::duckdb::conversion::_helpers::databricks::effects::{
     checked, insert, mutations, setup_table, tree, unsupported,
 };
@@ -33,11 +33,8 @@ pub(in crate::duckdb) fn convert_databricks_effect(
     let Some((first, seed)) = setup.split_first() else {
         return Err(unsupported("the case must create the table it changes"));
     };
-    if let ([initial], [write], [probe]) = (seed, statements, probes)
-        && let Some(node) = tree(write)?.get("insert")
-        && (!node["conflict_action"].is_null() || !node["on_conflict"].is_null())
-    {
-        return conflict_insert(first, initial, node, probe);
+    if let Some(effect) = constrained(first, seed, statements, probes)? {
+        return Ok(effect);
     }
     let (table, input, sql) = setup_table(first)?;
     if let ([initial, domain], [definition, write], [probe]) = (seed, statements, probes)

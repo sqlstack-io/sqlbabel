@@ -174,7 +174,13 @@ fn statement_problem(tokens: &[Token]) -> Option<String> {
             return Some("updates extensions outside the case".to_owned());
         }
         ["COMMENT", "ON", "COLUMN" | "TABLE" | "SCHEMA", ..] => true,
-        ["CHECKPOINT"] | ["RESET", "DEFAULT_ORDER"] => return None,
+        ["CHECKPOINT"] | ["RESET", "DEFAULT_ORDER" | "TIMEZONE"] => return None,
+        ["PRAGMA" | "SET", "TIMEZONE", _, _]
+            if matches!(tokens[2].value.to_ascii_uppercase().as_str(), "TO" | "=")
+                && matches!(tokens[3].kind, TokenKind::String(StringPrefix::Plain)) =>
+        {
+            return None;
+        }
         ["PRAGMA" | "SET", "DEFAULT_ORDER", _, _]
             if matches!(tokens[2].value.to_ascii_uppercase().as_str(), "TO" | "=")
                 && matches!(tokens[3].kind, TokenKind::String(_))
