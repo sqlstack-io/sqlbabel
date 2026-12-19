@@ -98,6 +98,11 @@ fn given_decoded_or_parsed_values_when_converting_then_they_read_as_recorded() {
             expected_outcome: Err("date_text_spelling"),
         },
         FirstValueTestCase {
+            description: "TO_DATE validates the clock before dropping it",
+            sql: "SELECT TO_DATE('2024-02-29 21:60:01', 'YYYY-MM-DD HH24:MI:SS') AS v",
+            expected_outcome: Err("date_text_spelling"),
+        },
+        FirstValueTestCase {
             description: "DD MON YYYY reads a full month name, any case, without spaces",
             sql: "SELECT TRY_TO_DATE('05MARCH2024', 'DD MON YYYY')::VARCHAR AS v",
             expected_outcome: Ok("2024-03-05"),

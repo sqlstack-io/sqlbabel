@@ -5,8 +5,34 @@ use crate::temporal::models::{DateFormat, TimestampField};
 /// Unmatched text a numeric format reads as NULL, as recorded: a letter but ISO `T`/`Z`, or digits.
 pub const NUMERIC_DATE_NULL_PATTERN: &str = "^[ -~]*[A-SU-Ya-su-y][ -~]*$|^[0-9.:/-]+( [0-9:]+)?$";
 
-/// Each supported format; month-name formats match only as written.
+/// Supported date formats, matched without regard to ASCII case.
 pub const DATE_FORMATS: &[DateFormat] = &[
+    DateFormat {
+        snowflake: "DD-MON-YYYY",
+        pattern: r"(?i)^ ?(\d{1,2})-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)-(\d{4}) ?$",
+        groups: (3, 2, 1),
+        two_digit_year: false,
+        named_month: true,
+        null_pattern: Some(r"(?i)^\d{2}-[a-z]{3}-\d{4}[a-z]$"),
+    },
+    DateFormat {
+        snowflake: "MON DD, YYYY",
+        pattern: r"(?i)^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec) (\d{1,2}), (\d{4})$",
+        groups: (3, 1, 2),
+        two_digit_year: false,
+        named_month: true,
+        null_pattern: Some(r"(?i)^( [a-z]{3} \d{2}, \d{4} |[a-z]{3} \d{2}, \d{4}[a-z])$"),
+    },
+    DateFormat {
+        snowflake: "YYYY-MM-DD HH24:MI:SS",
+        pattern: r"^(\d{4})-(\d{1,2})-(\d{1,2}) (?:[01]?\d|2[0-3]):[0-5]?\d:[0-5]?\d$",
+        groups: (1, 2, 3),
+        two_digit_year: false,
+        named_month: false,
+        null_pattern: Some(
+            r"^( \d{4}-\d\d-\d\d \d\d:\d\d:\d\d |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[a-zA-Z])$",
+        ),
+    },
     DateFormat {
         snowflake: "YYYYMMDD",
         pattern: "^([0-9]{4})([0-9]{2})([0-9]{2})$",

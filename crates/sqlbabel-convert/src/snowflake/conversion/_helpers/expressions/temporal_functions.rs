@@ -1386,11 +1386,6 @@ fn formatted_date(
             operand.data_type
         )));
     }
-    if known.named_month && !trying {
-        return Err(refuse(format!(
-            "TO_DATE with format '{written}', recorded only under TRY_TO_DATE"
-        )));
-    }
     diverge(site.context, DATE_TEXT_SPELLING, construct)?;
     let date = formatted_text_to_date(&operand.sql, (known, trying), site.context.log);
     let sql = if dynamic {
