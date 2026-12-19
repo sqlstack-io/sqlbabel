@@ -9,6 +9,9 @@ from pathlib import Path
 
 from scripts.compatibility.constants import (
     EXCLUDED,
+    EXTERNAL_DIGEST,
+    EXTERNAL_RECEIPT,
+    UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -16,6 +19,31 @@ from scripts.compatibility.types import Row
 
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def external_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str, Row]:
+    """Keep partial reads and named refusals outside the strict translation score."""
+    path: Path = snapshot / EXTERNAL_RECEIPT
+    if digest(path) != EXTERNAL_DIGEST:
+        raise InputMismatch("external table observations differ from the reviewed receipt")
+    assessments: dict[str, Row] = {}
+    for step in json.loads(path.read_text())["steps"]:
+        form: str | None = step.get("form")
+        if form is None:
+            continue
+        if forms.get(form) != UNMEASURED:
+            raise InputMismatch(
+                f"review external evidence after the strict outcome changed: {form}"
+            )
+        assessments[form] = {
+            "outcome": step["outcome"],
+            "reason": step["reason"],
+            "receipt": EXTERNAL_RECEIPT,
+            "step": step["step"],
+            "observed_at": step["observed_at"],
+            "command_refusals": step["refusals"],
+        }
+    return assessments
 
 
 def pinned_snapshot(*, dialect: str, pin: Row) -> Path:
