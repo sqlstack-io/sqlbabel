@@ -854,6 +854,166 @@ forms = ["sf.ddl.drop-view"]
 constructs = ["node:drop_view"]
 reason = "Dropping a view releases its name for a table and leaves its base rows intact. Only the cited scripts check this effect."
 
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.swap-with"]
+constructs = ["node:alter_table"]
+reason = "Swapping exchanges both sets of rows, including a new negative key. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-clone.table-clone"]
+constructs = ["node:create_table"]
+reason = "The clone keeps the original signed values independently of a later change to the source. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table-as"]
+constructs = ["node:create_table"]
+reason = "CTAS preserves the old values after an update and drop. The restored table also accepts a new row. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-table-clone"]
+constructs = ["node:create_table"]
+reason = "Updating the clone does not change either original row. The source accepts a new row. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-sequence.sequence-rename-to"]
+constructs = ["node:alter_object"]
+reason = "Only the new name remains with the original start and step. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-sequence.sequence-set"]
+constructs = ["node:alter_object"]
+reason = "The comment changes without advancing the sequence. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-sequence.sequence-unset-comment"]
+constructs = ["node:alter_object"]
+reason = "Clear only the sequence comment. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-sequence.sequence"]
+constructs = ["node:alter_object"]
+reason = "Read the new increment without consuming a value. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table-column.drop-default-set-default"]
+constructs = ["node:alter_table"]
+reason = "The missing value no longer receives the old default. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.constraintaction"]
+constructs = ["node:alter_table"]
+reason = "Drop the named constraint while preserving both rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.set"]
+constructs = ["node:alter_table"]
+reason = "Set the relation comment without changing its rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-table.unset-data-retention-time-in-days-max-data-extension-time-in-days-change-tracking"]
+constructs = ["node:alter_table"]
+reason = "Remove the relation comment without removing its rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-view.set"]
+constructs = ["node:alter_object"]
+reason = "Set the relation comment without changing its rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.alter-view.unset"]
+constructs = ["node:alter_object"]
+reason = "Remove the relation comment without removing its rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.comment.column-is"]
+constructs = ["node:comment"]
+reason = "Check which object carries the comment. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.comment.is"]
+constructs = ["node:comment"]
+reason = "Check which object carries the comment. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-sequence.create-or-alter-sequence"]
+constructs = ["node:create_sequence"]
+reason = "Change the step without recreating the sequence. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-sequence.create-sequence"]
+constructs = ["node:create_sequence"]
+reason = "Check the initial value and increment without advancing the sequence. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table-constraint.alter-table-add-column"]
+constructs = ["node:alter_table"]
+reason = "Only one new column value changes and the unique constraint is named. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table-constraint.alter-table-add-outoflineuniquepk"]
+constructs = ["node:alter_table"]
+reason = "Add the named primary key to existing rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk"]
+constructs = ["node:create_table"]
+reason = "The new table has a named primary key and receives the source rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table-constraint.create-table"]
+constructs = ["node:create_table"]
+reason = "The new table has a named primary key and receives the source rows. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-table.create-or-alter-table"]
+constructs = ["node:create_object"]
+reason = "Adding a column preserves both rows and permits a targeted update. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-view.create-or-alter-view"]
+constructs = ["node:create_view"]
+reason = "Read through the new view after its source changes. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.ddl.drop-sequence"]
+constructs = ["node:drop_sequence"]
+reason = "Remove the sequence without disturbing the table. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.insert-multi-table.all-intoclause"]
+constructs = ["node:multitable_inserts"]
+reason = "Both destinations receive each row with different column orders. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.insert-multi-table.first-all-when-then"]
+constructs = ["node:multitable_inserts"]
+reason = "The first matching branch wins for the row satisfying both conditions. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.dml.merge"]
+constructs = ["node:merge"]
+reason = "Update a matched row and insert a missing row without removing an unrelated row. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.begin.begin"]
+constructs = ["node:transaction"]
+reason = "Rolling back an update restores the first row. The following insert remains visible. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.begin.start-transaction"]
+constructs = ["node:transaction"]
+reason = "A single transaction changes the first row and removes the second. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.commit"]
+constructs = ["node:commit"]
+reason = "The committed insert survives a second transaction that rolls back a delete. Only the cited scripts check this effect."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.rollback"]
+constructs = ["node:rollback"]
+reason = "Both the insert and delete roll back. The later update remains visible. Only the cited scripts check this effect."
+
 [[no_form]]
 constructs = ["node:alter_object", "node:create_table", "node:create_view", "node:drop_table", "node:drop_view"]
 reason = "The catalogue probes establish names and kinds only. They cannot establish the object definitions or data."
@@ -861,3 +1021,15 @@ reason = "The catalogue probes establish names and kinds only. They cannot estab
 [[no_form]]
 constructs = ["node:alter_table", "node:delete", "node:insert", "node:truncate", "node:update"]
 reason = "The statement nodes alone do not prove the effect. Only the cases cited above count, so a rename cannot establish ADD COLUMN."
+
+[[no_form]]
+constructs = ["node:commit", "node:rollback", "node:transaction"]
+reason = "A transaction control may be setup for another write. Only the cited scripts check which rows survive the boundary."
+
+[[no_form]]
+constructs = ["node:column_def", "node:comment", "node:create_object", "node:create_sequence", "node:drop_sequence", "node:identifier"]
+reason = "These nodes do not establish the resulting object metadata. Only the cited scripts compare the recorded catalogue or table state."
+
+[[no_form]]
+constructs = ["node:conditional_insert", "node:merge", "node:merge_action", "node:multitable_inserts", "node:when", "node:whens"]
+reason = "A branch alone cannot show which rows reached each destination. Only the cited scripts check row routing."

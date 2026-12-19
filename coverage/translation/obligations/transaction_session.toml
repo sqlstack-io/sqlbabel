@@ -1,0 +1,47 @@
+[[obligation]]
+id = "sf.transaction_session.begin.begin.t001"
+form = "sf.transaction_session.begin.begin"
+kind = "effect"
+target = "BEGIN"
+note = "Rolling back an update restores the first row. The following insert remains visible."
+catches = "committing a rolled-back write or losing a committed write"
+reading = "Compare the ordered rows of each recorded table before and after the script."
+cases = ["cases/translation/transaction_session/begin.begin.toml#rows001", "cases/translation/transaction_session/begin.begin.toml#rows002", "cases/translation/transaction_session/begin.begin.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.transaction_session.begin.start-transaction.t001"
+form = "sf.transaction_session.begin.start-transaction"
+kind = "effect"
+target = "START TRANSACTION"
+note = "A single transaction changes the first row and removes the second."
+catches = "committing a rolled-back write or losing a committed write"
+reading = "Compare the ordered rows of each recorded table before and after the script."
+cases = ["cases/translation/transaction_session/begin.start-transaction.toml#rows001", "cases/translation/transaction_session/begin.start-transaction.toml#rows002", "cases/translation/transaction_session/begin.start-transaction.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.transaction_session.commit.t001"
+form = "sf.transaction_session.commit"
+kind = "effect"
+target = "COMMIT"
+note = "The committed insert survives a second transaction that rolls back a delete."
+catches = "rolling back an earlier committed insert"
+reading = "Compare the ordered rows of each recorded table before and after the script."
+cases = ["cases/translation/transaction_session/commit.toml#rows001", "cases/translation/transaction_session/commit.toml#rows002", "cases/translation/transaction_session/commit.toml#rows003"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.transaction_session.rollback.t001"
+form = "sf.transaction_session.rollback"
+kind = "effect"
+target = "ROLLBACK"
+note = "Both the insert and delete roll back. The later update remains visible."
+catches = "keeping a deleted row absent after rollback"
+reading = "Compare the ordered rows of each recorded table before and after the script."
+cases = ["cases/translation/transaction_session/rollback.toml#rows001", "cases/translation/transaction_session/rollback.toml#rows002", "cases/translation/transaction_session/rollback.toml#rows003"]
+required = true
+expects = "rows"
