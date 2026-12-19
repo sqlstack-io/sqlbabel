@@ -38,6 +38,11 @@ duckdb = "DECIMAL(p,s)"
 reason = "Fixed-point precision and scale must agree."
 
 [[comparator.type_equality]]
+snowflake = "FLOAT"
+duckdb = "DOUBLE"
+reason = "Both use 64-bit IEEE 754 floating point. Compare with zero ULP tolerance."
+
+[[comparator.type_equality]]
 snowflake = "VARCHAR(n)"
 duckdb = "VARCHAR"
 reason = "Both hold UTF-8 text, compared bytewise."

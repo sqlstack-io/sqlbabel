@@ -7,6 +7,41 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_typed_queries_when_converting_then_preserve_names_and_order() {
     let test_cases = [
         ConvertTestCase {
+            description: "position takes the needle first and counts characters",
+            query: "SELECT instr('aé', 'é') AS n",
+            expected_sql: "POSITION(CAST('é' AS VARCHAR), CAST('aé' AS VARCHAR)) AS NUMBER(19,0)",
+        },
+        ConvertTestCase {
+            description: "translate deletes the character without a replacement",
+            query: "SELECT translate('éabc', 'éa', 'x') AS s",
+            expected_sql: "TRANSLATE(CAST('éabc' AS VARCHAR), CAST('éa' AS VARCHAR), CAST('x' AS VARCHAR))",
+        },
+        ConvertTestCase {
+            description: "unicode returns minus one on an empty string",
+            query: "SELECT ord('') AS n",
+            expected_sql: "= '', -1, UNICODE(",
+        },
+        ConvertTestCase {
+            description: "default trim includes nonbreaking space and excludes tab",
+            query: "SELECT trim(' a ') AS x",
+            expected_sql: "TRIM(CAST(' a ' AS VARCHAR), ' \u{a0}\u{1680}",
+        },
+        ConvertTestCase {
+            description: "decimal floor keeps precision and drops scale",
+            query: "SELECT floor(CAST(-2.75 AS DECIMAL(6,2))) AS n",
+            expected_sql: "FLOOR(CAST(-2.75 AS NUMBER(6,2))) AS NUMBER(6,0)",
+        },
+        ConvertTestCase {
+            description: "integer ceiling returns DOUBLE unlike integer truncation",
+            query: "SELECT ceiling(-8) AS n, trunc(-8) AS t",
+            expected_sql: "AS FLOAT) AS FLOAT) AS \"n\"",
+        },
+        ConvertTestCase {
+            description: "the sign of a double is a signed byte",
+            query: "SELECT sign(CAST(-2.5 AS DOUBLE)) AS n",
+            expected_sql: "SIGN(CAST('-2.5e0' AS FLOAT)) AS NUMBER(3,0)",
+        },
+        ConvertTestCase {
             description: "grouped distinct count keeps the signed result width",
             query: "WITH t(g,x) AS (VALUES (1,2), (1,2), (2,NULL)) SELECT g, count(DISTINCT x) AS n FROM t GROUP BY g ORDER BY g",
             expected_sql: "CAST(COUNT(DISTINCT \"x\") AS NUMBER(19,0))",
@@ -70,6 +105,21 @@ fn given_typed_queries_when_converting_then_preserve_names_and_order() {
 #[test]
 fn given_unsafe_queries_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "infinite DOUBLE values need separate comparison rules",
+            query: "SELECT sign(CAST('Infinity' AS DOUBLE)) AS n",
+            expected_reason: "literal",
+        },
+        RefuseTestCase {
+            description: "position must not silently coerce numeric input to text",
+            query: "SELECT instr('123', 2) AS n",
+            expected_reason: "instr",
+        },
+        RefuseTestCase {
+            description: "Snowflake rejects excess replacement characters",
+            query: "SELECT translate('é', 'é', 'xy') AS s",
+            expected_reason: "translate",
+        },
         RefuseTestCase {
             description: "a non-grouping column cannot accompany a count",
             query: "WITH t(x) AS (VALUES (1)) SELECT x, count(*) AS n FROM t",

@@ -12,7 +12,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
-    AGGREGATE_RULE, FIXTURE_RULE, QUERY_RULE, SNOWFLAKE_IDENTIFIER_LIMIT,
+    AGGREGATE_RULE, FIXTURE_RULE, QUERY_RULE, SNOWFLAKE_IDENTIFIER_LIMIT, SPACE_SEPARATORS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -39,6 +39,7 @@ fn typed(sql: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::Signed { bits: 16 } => "NUMBER(5,0)".to_owned(),
         DuckdbType::INTEGER => "NUMBER(10,0)".to_owned(),
         DuckdbType::BIGINT => "NUMBER(19,0)".to_owned(),
+        DuckdbType::Double => "FLOAT".to_owned(),
         DuckdbType::Decimal { precision, scale } => format!("NUMBER({precision},{scale})"),
         DuckdbType::Varchar => "VARCHAR".to_owned(),
         DuckdbType::Boolean => "BOOLEAN".to_owned(),
@@ -69,6 +70,9 @@ fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
         (Some(Constant::Null), _) => "NULL".to_owned(),
         (Some(Constant::Bool(b)), DuckdbType::Boolean) => b.to_string().to_ascii_uppercase(),
         (Some(Constant::Int(n)), DuckdbType::Signed { .. }) => n.to_string(),
+        (Some(Constant::Double(n)), DuckdbType::Double) if n.is_finite() && !n.is_subnormal() => {
+            format!("'{n:e}'")
+        }
         (Some(Constant::Decimal(n)), DuckdbType::Decimal { scale, .. }) => decimal_text(*n, scale),
         (Some(Constant::Text(s)), DuckdbType::Varchar) if !s.contains('\0') => {
             format!("'{}'", s.replace('\\', "\\\\").replace('\'', "''"))
@@ -214,7 +218,44 @@ fn column<'a>(node: &Value, scope: &'a Scope) -> Result<&'a (String, DuckdbType)
         .ok_or_else(|| unsupported("column"))
 }
 
-fn conditional(
+fn text_call(name: &str, args: &[String]) -> Result<(String, DuckdbType), Refusal> {
+    use DuckdbType::{Boolean, Varchar};
+
+    let call = match (name, args) {
+        ("length" | "char_length" | "character_length", [x]) => {
+            (format!("LENGTH({x})"), DuckdbType::BIGINT)
+        }
+        ("strlen", [x]) => (format!("OCTET_LENGTH({x})"), DuckdbType::BIGINT),
+        ("bit_length", [x]) => (format!("BIT_LENGTH({x})"), DuckdbType::BIGINT),
+        ("ascii", [x]) => (format!("UNICODE({x})"), DuckdbType::INTEGER),
+        ("unicode" | "ord", [x]) => (
+            format!("IFF({x} = '', -1, UNICODE({x}))"),
+            DuckdbType::INTEGER,
+        ),
+        ("md5", [x]) => (format!("MD5({x})"), Varchar),
+        ("sha1", [x]) => (format!("SHA1({x})"), Varchar),
+        ("sha256", [x]) => (format!("SHA2({x}, 256)"), Varchar),
+        ("ltrim" | "rtrim" | "trim", [x]) => (
+            format!("{}({x}, '{SPACE_SEPARATORS}')", name.to_ascii_uppercase()),
+            Varchar,
+        ),
+        ("ltrim" | "rtrim" | "trim", [x, chars]) => (
+            format!("{}({x}, {chars})", name.to_ascii_uppercase()),
+            Varchar,
+        ),
+        ("prefix" | "starts_with", [x, y]) => (format!("STARTSWITH({x}, {y})"), Boolean),
+        ("suffix" | "ends_with", [x, y]) => (format!("ENDSWITH({x}, {y})"), Boolean),
+        ("contains", [x, y]) => (format!("CONTAINS({x}, {y})"), Boolean),
+        ("instr" | "strpos", [x, y]) => (format!("POSITION({y}, {x})"), DuckdbType::BIGINT),
+        ("replace", [x, pattern, replacement]) => {
+            (format!("REPLACE({x}, {pattern}, {replacement})"), Varchar)
+        }
+        _ => return Err(unsupported(name)),
+    };
+    Ok(call)
+}
+
+fn multi_arg(
     name: &str,
     args: &[Value],
     scope: &Scope,
@@ -245,10 +286,24 @@ fn conditional(
         ("nullif", [_, _]) => "NULLIF",
         ("greatest", [_, _, ..]) => "GREATEST_IGNORE_NULLS",
         ("least", [_, _, ..]) => "LEAST_IGNORE_NULLS",
+        ("xor", [_, _]) if result.is_integer() => "BITXOR",
+        ("translate", [_, from, to]) if result == DuckdbType::Varchar => {
+            let (Some(Constant::Text(from)), Some(Constant::Text(to))) =
+                (literal(from, log)?.constant, literal(to, log)?.constant)
+            else {
+                return Err(unsupported(name));
+            };
+            let keys = from.chars().collect::<std::collections::BTreeSet<_>>();
+            if keys.len() != from.chars().count() || to.chars().count() > keys.len() {
+                return Err(unsupported(name));
+            }
+            "TRANSLATE"
+        }
         ("concat", [_, _, ..]) if result == DuckdbType::Varchar => {
             let parts: Vec<String> = sql.iter().map(|x| format!("COALESCE({x}, '')")).collect();
             return Ok((format!("CONCAT({})", parts.join(", ")), result));
         }
+        _ if result == DuckdbType::Varchar => return text_call(name, &sql),
         _ => return Err(unsupported(name)),
     };
     if result == DuckdbType::Null {
@@ -339,19 +394,39 @@ fn scalar(
                 .to_ascii_lowercase();
             let args = list(call, "args");
             let [arg] = args else {
-                return conditional(&name, args, scope, log);
+                return multi_arg(&name, args, scope, log);
             };
             let (x, ty) = scalar(arg, scope, log)?;
             match (name.as_str(), ty) {
-                ("length" | "char_length" | "character_length" | "strlen", DuckdbType::Varchar) => {
-                    let op = if matches!(name.as_str(), "strlen") {
-                        "OCTET_LENGTH"
-                    } else {
-                        "LENGTH"
-                    };
-                    Ok((format!("{op}({x})"), DuckdbType::BIGINT))
+                (_, DuckdbType::Varchar) => text_call(&name, &[x]),
+                ("sign", _) if ty.is_numeric() => {
+                    Ok((format!("SIGN({x})"), DuckdbType::Signed { bits: 8 }))
                 }
-                ("abs", DuckdbType::Decimal { .. }) => Ok((format!("ABS({x})"), ty)),
+                ("trunc", DuckdbType::Signed { .. }) => Ok((x, ty)),
+                ("ceil" | "ceiling" | "floor", DuckdbType::Signed { .. }) => {
+                    Ok((typed(&x, DuckdbType::Double)?, DuckdbType::Double))
+                }
+                (
+                    "ceil" | "ceiling" | "floor" | "trunc",
+                    DuckdbType::Decimal { .. } | DuckdbType::Double,
+                ) => {
+                    let result = match ty {
+                        DuckdbType::Decimal { precision, .. } => DuckdbType::Decimal {
+                            precision,
+                            scale: 0,
+                        },
+                        _ => ty,
+                    };
+                    let op = match name.as_str() {
+                        "floor" => "FLOOR",
+                        "trunc" => "TRUNC",
+                        _ => "CEIL",
+                    };
+                    Ok((format!("{op}({x})"), result))
+                }
+                ("abs", DuckdbType::Decimal { .. } | DuckdbType::Double) => {
+                    Ok((format!("ABS({x})"), ty))
+                }
                 ("abs", DuckdbType::Signed { .. }) => {
                     let value = literal(arg, log)?;
                     if let (Some(Constant::Int(n)), Some((low, _))) =
