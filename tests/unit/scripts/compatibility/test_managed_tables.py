@@ -30,6 +30,13 @@ def test_given_downstream_leaf_when_refreshing_then_only_the_leaf_changes(
         strict=test_case.strict, no_config=True
     )
     assert len(items) == 32
+    receipt: Path = root / "convert/snowflake/models/receipts/numeric_snapshot.json"
+    history: list[Row] = json.loads(receipt.read_text())["sessions"][0]["steps"]
+    current, historical = history[-2:]
+    assert current["rows"] != historical["rows"]
+    version: sqlbabel.Conversion = sqlbabel.convert(sql=historical["sql"], options=options)
+    assert not version.converted and not version.sql
+    assert [d.code for d in version.diagnostics] == historical["refusals"]
     assert (
         sum(item["outcome"] == "partial" for item in items.values()) == test_case.expected_partial
     )

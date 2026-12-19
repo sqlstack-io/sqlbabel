@@ -43,6 +43,7 @@ use crate::analysis::main::check_source::check_source;
 use crate::analysis::main::dialect_rejections::dialect_rejections;
 use crate::analysis::main::local_script::local_script;
 use crate::analysis::main::managed_script::managed_script;
+use crate::analysis::main::metric_script::metric_script;
 use crate::analysis::main::namespace_script::namespace_script;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::python_functions::python_functions;
@@ -856,6 +857,7 @@ pub(crate) fn analysis_report(
             local_script(sql, analysis.statements)
                 .or_else(|| routine_script(sql, analysis.statements))
                 .or_else(|| managed_script(sql, analysis.statements))
+                .or_else(|| metric_script(sql, analysis.statements))
         })
         .flatten()
         .or_else(|| namespace_script(sql));

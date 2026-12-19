@@ -12,7 +12,7 @@ from scripts.compatibility._helpers.inputs import script_assessments
 from scripts.compatibility.constants import ROUTINE_RECEIPT
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
-from tests.unit.scripts.compatibility._test_types import ScriptTestCase
+from tests.unit.scripts.compatibility._test_types import MetricTestCase, ScriptTestCase
 
 
 @pytest.mark.parametrize(
@@ -95,3 +95,47 @@ def test_given_routine_receipts_when_converting_then_only_local_scripts_match(
         assert not conversion.converted and not conversion.sql, sql
     with pytest.raises(InputMismatch, match="strict outcome changed"):
         script_assessments(managed=False, snapshot=root, forms={})
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (MetricTestCase("default", False, 6), MetricTestCase("strict", True, 6)),
+    ids=lambda case: case.description,
+)
+def test_given_local_table_metrics_when_inlined_then_only_declared_projections_run(
+    test_case: MetricTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    receipt: Path = root / "convert/snowflake/models/receipts/table_metrics.json"
+    steps: list[Row] = json.loads(receipt.read_text())["sessions"][0]["steps"]
+    source: str = "; ".join(step["sql"] for step in steps)
+    expected: list[str] = [steps[i]["rows"][0][0] for i in (2, 4, 6, 8, 10, 12)]
+    changed: str = source.replace("(1,1,-1,NULL)", "(3,1,8,'D')").replace("(2,2), ", "")
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        strict=test_case.strict, no_config=True
+    )
+    for sql, values in ((source, expected), (changed, ["1", "1", "20.000000", "3", "3", "3"])):
+        result: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
+        assert result.converted, result.diagnostics
+        actual: list[str] = []
+        with duckdb.connect() as db:
+            statements: list[str] = result.sql.split(";\n")
+            db.execute(";\n".join(statements[:4]))
+            for statement in statements[4:]:
+                db.execute(statement)
+                actual.extend(str(row[0]) for row in db.fetchall())
+        assert len(actual) == test_case.expected_reads
+        assert actual == values
+    for invalid in (
+        source.replace("SELECT SCORE", "SELECT LABEL"),
+        source.replace("SELECT LABEL", "SELECT SCORE"),
+        source.replace("X <= 0", "X < 0"),
+        source.replace("Y NUMBER", "Y VARCHAR"),
+        source.replace("(2,2)", "(NULL,2)"),
+        source.replace("FROM PRODUCTS.INVENTORY.PARENTS", "FROM PRODUCTS.OTHER.PARENTS"),
+        source.replace("NONPOSITIVE(SELECT", "OTHER(SELECT"),
+        source.replace("COLUMN2::NUMBER", "COLUMN1::NUMBER"),
+        source + "; SELECT * FROM PRODUCTS.INVENTORY.SAMPLES",
+    ):
+        result = sqlbabel.convert(sql=invalid, options=options)
+        assert not result.converted and not result.sql, invalid

@@ -10,6 +10,7 @@ pub(crate) const TYPE_KIND: &str = "TYPE";
 pub(crate) const ARGUMENT_SEPARATOR: &str = ",";
 pub(crate) const SQL_NULL: &str = "NULL";
 pub(crate) const NUMBER_SIGNATURE: &str = "NUMBER";
+pub(crate) const TEXT_SIGNATURE: &str = "VARCHAR";
 pub(crate) const MAX_SCRIPT_DIGITS: usize = 9;
 pub(crate) const MAX_SCRIPT_COMMENT: usize = 256;
 

@@ -8,6 +8,7 @@ pub mod collect_all_refusals;
 pub mod dialect_rejections;
 pub mod local_script;
 pub mod managed_script;
+pub mod metric_script;
 pub mod namespace_script;
 pub mod override_macros;
 pub mod python_functions;
