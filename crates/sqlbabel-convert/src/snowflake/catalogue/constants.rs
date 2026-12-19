@@ -5,15 +5,15 @@ use sqlbabel_diagnostics::failures::constants::{
     ARGUMENT_OUT_OF_RANGE, BASE64_DECODE_FAILED, CHARACTER_CODE_FAILURES, CLOCK_ARGUMENT_FAILURES,
     DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO, DIVISION_FAILURES,
     FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED, HEX_DECODE_FAILURES,
-    INTERPOLATION_FRAME, INVALID_ARGUMENT_VALUE, INVALID_BUCKET, INVALID_FUNCTION_PARAMETER,
-    INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD, INVALID_PERIOD_TEXT, INVALID_POWER,
-    INVALID_UTF8_FAILURES, INVALID_WEEKDAY, JSON_NOT_PARSED, KEY_EXISTS_FAILURES,
-    LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED,
-    NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM,
-    RANGE_STEP_FAILURES, REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES,
-    STRING_LENGTH_FAILURES, STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH,
-    TIMESTAMP_NOT_RECOGNIZED, UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST,
-    ZONE_FAILURES,
+    INTERPOLATION_FRAME, INVALID_ARGUMENT_VALUE, INVALID_BUCKET, INVALID_COMPRESSED_DATA,
+    INVALID_FUNCTION_PARAMETER, INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD,
+    INVALID_PERIOD_TEXT, INVALID_POWER, INVALID_UTF8_FAILURES, INVALID_WEEKDAY, JSON_NOT_PARSED,
+    KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES,
+    NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS,
+    ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
+    REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_LENGTH_FAILURES,
+    STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
+    UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
@@ -915,6 +915,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ENCODING_RULE,
         constructs: &[
+            "fn:UUID_STRING",
             "fn:MD5_HEX",
             "fn:MD5_NUMBER_LOWER64",
             "fn:MD5_NUMBER_UPPER64",
@@ -936,11 +937,12 @@ pub const RULES: &[RuleSpec] = &[
             "fn:DECOMPRESS_BINARY",
             "fn:DECOMPRESS_STRING",
         ],
-        conditions: "TRY_TO_BINARY with the invalid OCTAL format returns NULL. Text digests and unsigned MD5 halves. SHA2 only at 256 bits. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8. DECOMPRESS_STRING and DECOMPRESS_BINARY read a direct COMPRESS of text with matching literal ZLIB, ZSTD or BZ2 methods, including ZLIB(1) read with ZLIB. Compressed bytes alone are not converted.",
+        conditions: "TRY_TO_BINARY with the invalid OCTAL format returns NULL. Text digests and unsigned MD5 halves. SHA2 only at 256 bits. UUID_STRING with a canonical namespace and a UTF-8 name uses version 5, treating a NULL name as empty. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8. DECOMPRESS_STRING and DECOMPRESS_BINARY read an empty raw Snappy block or one literal up to 60 bytes, or a direct COMPRESS of text with matching literal ZLIB, ZSTD or BZ2 methods, including ZLIB(1) read with ZLIB. Compressed bytes alone are not converted.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
             snowflake: &[
                 BASE64_DECODE_FAILED,
+                INVALID_COMPRESSED_DATA,
                 HEX_DECODE_FAILED,
                 INVALID_PARAMETER_VALUE,
             ],

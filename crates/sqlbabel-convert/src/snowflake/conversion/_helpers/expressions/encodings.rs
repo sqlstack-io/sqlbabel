@@ -6,7 +6,9 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::text::constants::HEX_PAIRS_PATTERN;
 use sqlbabel_blocks::text::main::base64_bytes::base64_bytes;
 use sqlbabel_diagnostics::classification::models::Construct;
-use sqlbabel_diagnostics::failures::constants::{BASE64_DECODE_FAILED, HEX_DECODE_FAILED};
+use sqlbabel_diagnostics::failures::constants::{
+    BASE64_DECODE_FAILED, HEX_DECODE_FAILED, INVALID_COMPRESSED_DATA,
+};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -24,6 +26,59 @@ use crate::snowflake::conversion::constants::{ENCODING_RULE, HEX_DECODE_MESSAGE}
 
 const STANDARD: &str = "+/=";
 
+/// UUIDv5 uses the namespace's network-order bytes. A NULL name hashes as empty text.
+fn named_uuid(
+    namespace: &Value,
+    text: &Value,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let namespace = convert_expression(namespace, site)?;
+    let text = convert_expression(text, site)?;
+    if namespace.data_type != SnowflakeType::Varchar
+        || !matches!(text.data_type, SnowflakeType::Varchar | SnowflakeType::Null)
+    {
+        return Err(outside_conditions(
+            construct.clone(),
+            "expected a UUID namespace and name as text".to_owned(),
+        ));
+    }
+    let invalid = raised("Expected a canonical UUID namespace");
+    let sql = format!(
+        "list_transform([struct_pack(ns := {}, nm := {})], lambda p: CASE \
+         WHEN regexp_full_match(p['ns'], '[0-9a-fA-F]{{8}}(-[0-9a-fA-F]{{4}}){{3}}-[0-9a-fA-F]{{12}}') THEN \
+         list_transform([sha1(unhex(replace(p['ns'],'-','')) || encode(coalesce(p['nm'],'')))], lambda h: \
+         (h[1:12] || '5' || h[14:16] || '89ab'[1 + (('0x' || h[17])::INTEGER & 3)] || h[18:32])::UUID::VARCHAR)[1] \
+         ELSE CAST({invalid} AS VARCHAR) END)[1]",
+        namespace.sql, text.sql
+    );
+    Ok(Emitted::new(sql, SnowflakeType::Varchar))
+}
+
+/// A short raw Snappy literal has a one-byte length and a tag of (length - 1) * 4.
+fn literal_block(name: &str, bytes: &str, method: &str) -> Emitted {
+    let invalid = raised(&tagged_message(
+        INVALID_COMPRESSED_DATA,
+        "Invalid Snappy block",
+    ));
+    let unsupported = raised("Expected one unframed Snappy literal of at most 60 bytes");
+    let sql = format!(
+        "list_transform([struct_pack(h := hex({bytes}), m := upper({method}))], lambda p: CASE \
+         WHEN p['m'] IS NULL OR p['h'] IS NULL THEN NULL \
+         WHEN NOT regexp_full_match(p['m'],'SNAPPY([(][0-9]+[)])?') THEN {unsupported} \
+         WHEN p['h'] = '00' THEN '' \
+         WHEN length(p['h']) < 6 OR (length(p['h']) < 8 AND p['h'][1:2] >= '80') THEN {invalid} \
+         WHEN length(p['h']) <= 124 AND ('0x' || p['h'][1:2])::INTEGER * 2 = length(p['h']) - 4 \
+         AND ('0x' || p['h'][3:4])::INTEGER = (length(p['h']) - 6) * 2 THEN p['h'][5:] \
+         ELSE {unsupported} END)[1]"
+    );
+    if matches!(name, "DECOMPRESS_BINARY") {
+        Emitted::new(format!("unhex({sql})"), SnowflakeType::Binary)
+    } else {
+        Emitted::new(format!("decode(unhex({sql}))"), SnowflakeType::Varchar)
+    }
+}
+
 /// Eliminate a matching codec pair only when no compressed bytes are observable.
 pub(super) fn decompress(
     name: &str,
@@ -35,7 +90,9 @@ pub(super) fn decompress(
     let unsupported = || {
         outside_conditions(
             construct.clone(),
-            format!("{name} needs a direct COMPRESS of text with a matching recorded method"),
+            format!(
+                "{name} needs a short Snappy literal block or a direct COMPRESS of text with a matching recorded method"
+            ),
         )
     };
     let [compressed, method] = arguments else {
@@ -43,7 +100,15 @@ pub(super) fn decompress(
     };
     let Some([input, codec]) = super::temporal_functions::builtin(compressed, "COMPRESS", site)
     else {
-        return Err(unsupported());
+        let value = convert_expression(compressed, site)?;
+        let codec = convert_expression(method, site)?;
+        if value.data_type != SnowflakeType::Binary
+            || codec.data_type != SnowflakeType::Varchar
+            || matches!(codec.literal, Some(Literal::Text(ref text)) if !snappy_method(text))
+        {
+            return Err(unsupported());
+        }
+        return Ok(literal_block(name, &value.sql, &codec.sql));
     };
     let literal = |node| match convert_expression(node, site)?.literal {
         Some(Literal::Text(text)) => Ok(text.to_ascii_uppercase()),
@@ -64,6 +129,15 @@ pub(super) fn decompress(
     })
 }
 
+fn snappy_method(text: &str) -> bool {
+    let method = text.to_ascii_uppercase();
+    matches!(method.as_str(), "SNAPPY")
+        || method
+            .strip_prefix("SNAPPY(")
+            .and_then(|s| s.strip_suffix(')'))
+            .is_some_and(|level| !level.is_empty() && level.bytes().all(|b| b.is_ascii_digit()))
+}
+
 /// Encodings with a text or numeric result. Never expose binary as a text column.
 pub(crate) fn encoding(
     name: &str,
@@ -76,6 +150,7 @@ pub(crate) fn encoding(
         return Err(invalid());
     };
     let digits = match name {
+        "UUID_STRING" => return named_uuid(input, &rest[0], construct, site),
         "MD5_HEX" | "MD5_NUMBER_LOWER64" | "MD5_NUMBER_UPPER64" => {
             text_md5(arguments, construct, site)?
         }

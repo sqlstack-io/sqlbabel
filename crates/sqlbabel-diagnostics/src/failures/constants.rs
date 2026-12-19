@@ -201,6 +201,11 @@ pub const INVALID_WEEKDAY: SnowflakeCode = SnowflakeCode {
     errno: 100_059,
     sqlstate: "22007",
 };
+/// A truncated compressed block.
+pub const INVALID_COMPRESSED_DATA: SnowflakeCode = SnowflakeCode {
+    errno: 100_195,
+    sqlstate: "22000",
+};
 /// Invalid address text.
 pub const INVALID_IP: SnowflakeCode = SnowflakeCode {
     errno: 260_026,
@@ -462,6 +467,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     (INVALID_WEEKDAY, ErrorKind::InvalidArgument),
     (INVALID_PERIOD, ErrorKind::InvalidArgument),
     (INVALID_PERIOD_TEXT, ErrorKind::InvalidArgument),
+    (INVALID_COMPRESSED_DATA, ErrorKind::InvalidArgument),
     (INVALID_WKT, ErrorKind::InvalidArgument),
     (INVALID_IP, ErrorKind::InvalidArgument),
     (INVALID_EXTRACTION_PATH, ErrorKind::InvalidArgument),
