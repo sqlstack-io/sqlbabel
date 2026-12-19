@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
+use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::{target_type, uuid_text};
 use crate::duckdb::conversion::_helpers::expressions::date_functions::{
@@ -534,11 +535,58 @@ fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result
     Ok((format!("{sql} ELSE {null} END"), ty))
 }
 
+/// A microsecond timestamp has zero nanosecond remainder, including before 1970.
+fn floored_epoch(arg: &Value, input: &Input) -> Option<Scalar> {
+    const NANOS_PER_MICRO: i64 = 1_000;
+    let diff = &arg["paren"]["this"]["sub"];
+    let div = &diff["left"]["operator"];
+    let case = &diff["right"]["paren"]["this"]["case"];
+    let [pair] = case["whens"].as_array()?.as_slice() else {
+        return None;
+    };
+    let check = &pair[0]["lt"];
+    let rem = &check["left"]["mod"];
+    if !matches!(div["operator"]["var"]["this"].as_str(), Some("//"))
+        || integer(&div["expression"])? != NANOS_PER_MICRO
+        || !case["operand"].is_null()
+        || integer(&rem["right"])? != NANOS_PER_MICRO
+        || integer(&check["right"])? != 0
+        || integer(&pair[1])? != 1
+        || integer(&case["else_"])? != 0
+    {
+        return None;
+    }
+    let epoch = |node: &Value| {
+        let Ok((op, [value])) = scalar(&node["function"]) else {
+            return None;
+        };
+        let Ok((key, DuckdbType::Timestamp)) = bound_column(&value["column"], input) else {
+            return None;
+        };
+        matches!(op.as_str(), "epoch_ns").then_some(key)
+    };
+    let key = epoch(&div["this"])?;
+    if key != epoch(&rem["left"])? || input.infinite.contains(&key) {
+        return None;
+    }
+    Some((
+        format!(
+            "CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(`{key}` AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ)"
+        ),
+        DuckdbType::Timestamp,
+    ))
+}
+
 /// Keep exact microseconds or let checked BIGINT arithmetic and casts reproduce overflow.
 fn epoch_stamp(name: &str, arg: &Value, input: &Input) -> Result<Scalar, Refusal> {
     const ZERO: f64 = 0.0;
     const EXACT_MICROS: f64 = 9_007_199_254_740_991.0;
     let invalid = || outside(name, "expected an exact finite epoch column".to_owned());
+    if matches!(name, "make_timestamp")
+        && let Some(result) = floored_epoch(arg, input)
+    {
+        return Ok(result);
+    }
     let (key, ty) = bound_column(&arg["column"], input)?;
     let (_, values) = input
         .numeric_values
