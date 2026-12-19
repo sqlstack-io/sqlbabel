@@ -7,8 +7,8 @@ use crate::blocks::models::TextFailure;
 use crate::macros::_helpers::ordering::order_body;
 use crate::macros::_helpers::reading::{
     checked_body, checked_body_v2, checked_body_v3, checked_body_v4, checked_body_v5,
-    databricks_array_checked_body, databricks_array_read_body, databricks_checked_body,
-    databricks_read_body, exponent_body, read_body, read_body_v2,
+    checked_body_v6, databricks_array_checked_body, databricks_array_read_body,
+    databricks_checked_body, databricks_read_body, exponent_body, read_body, read_body_v2,
 };
 use crate::macros::_helpers::scalars::{number_body, quotient_body, scalar_body};
 use crate::macros::_helpers::temporal::{
@@ -21,10 +21,10 @@ use crate::macros::constants::{
     COMPARE_PARAMETER, DATABRICKS_JSON_CHECKED_V1, DATABRICKS_JSON_CHECKED_V2,
     DATABRICKS_JSON_READ_V1, DATABRICKS_JSON_READ_V2, DATE_TEXT_V1, DECIMAL_QUOTIENT_V1,
     DIVIDEND_PARAMETER, DIVISOR_PARAMETER, HELPER_CALL_PREFIX, JSON_CHECKED_V1, JSON_CHECKED_V2,
-    JSON_CHECKED_V3, JSON_CHECKED_V4, JSON_CHECKED_V5, JSON_ESCAPED_V1, JSON_EXPONENT_V1,
-    JSON_READ_V1, JSON_READ_V2, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER, NUMBER_TYPE_PARAMETER,
-    OBJECTS_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER,
-    TIME_ZONE_V1, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1,
+    JSON_CHECKED_V3, JSON_CHECKED_V4, JSON_CHECKED_V5, JSON_CHECKED_V6, JSON_ESCAPED_V1,
+    JSON_EXPONENT_V1, JSON_READ_V1, JSON_READ_V2, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER,
+    NUMBER_TYPE_PARAMETER, OBJECTS_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SITE_PARAMETER,
+    TEXT_PARAMETER, TIME_ZONE_V1, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1,
     TRY_UTC_ZONED_TEXT_V1, TRY_ZONED_TEXT_V1, TRYING_PARAMETER, UTC_ZONED_TEXT_V1, VALUE_PARAMETER,
     VALUES_PARAMETER, VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V1,
     VARIANT_JSON_TEXT_V2, VARIANT_NUMBER_V1, VARIANT_ORDER_V1, VARIANT_TEXT_V1, VARIANT_TEXT_V2,
@@ -33,7 +33,7 @@ use crate::macros::constants::{
 use crate::macros::models::HelperMacro;
 
 /// The helper macros, dependencies first.
-pub(crate) fn helper_macros() -> [HelperMacro; 34] {
+pub(crate) fn helper_macros() -> [HelperMacro; 35] {
     [
         HelperMacro {
             name: VARIANT_ORDER_V1,
@@ -136,6 +136,18 @@ pub(crate) fn helper_macros() -> [HelperMacro; 34] {
             ],
             body: checked_body_v5,
             explain: "When trying, read a single unquoted identifier key with an integer value. Otherwise use json_checked_v4.",
+        },
+        HelperMacro {
+            name: JSON_CHECKED_V6,
+            parameters: &[
+                SITE_PARAMETER,
+                TEXT_PARAMETER,
+                TRYING_PARAMETER,
+                OBJECTS_PARAMETER,
+                VALUES_PARAMETER,
+            ],
+            body: checked_body_v6,
+            explain: "Read whole boolean and null tokens without regard to case, undefined as SQL NULL, simple numbers and single-entry objects. Other text goes through json_checked_v4.",
         },
         HelperMacro {
             name: DATABRICKS_JSON_READ_V1,

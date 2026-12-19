@@ -68,6 +68,8 @@ pub const JSON_CHECKED_V3: &str = "json_checked_v3";
 pub const JSON_CHECKED_V4: &str = "json_checked_v4";
 /// The fast read check for a single bare key with an integer value.
 pub const JSON_CHECKED_V5: &str = "json_checked_v5";
+/// A guarded read after normalizing whole Snowflake tokens and single-entry objects.
+pub const JSON_CHECKED_V6: &str = "json_checked_v6";
 /// The full read check of JSON text for Databricks's reader.
 pub const DATABRICKS_JSON_READ_V1: &str = "databricks_json_read_v1";
 /// The fast read check of JSON text, falling back to `databricks_json_read_v1`.

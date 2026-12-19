@@ -19,6 +19,9 @@ use crate::semi_structured::constants::{
 
 /// JSON whitespace.
 const WHITESPACE: &str = r"[ \t\n\r]*";
+const BARE_KEY_INTEGER: &str =
+    r"^\s*\{\s*([A-Za-z_][A-Za-z_0-9]*)\s*:\s*(0|-?[1-9][0-9]{0,17})\s*\}\s*$";
+
 /// A string without a raw control character or a UTF-16 surrogate escape.
 const PLAIN_STRING: &str = r#""(?:[^"\\\x00-\x1f]|\\["/bfnrt]|\\u(?:[0-9a-cA-CefEF][0-9a-fA-F]{3}|[dD][0-7][0-9a-fA-F]{2}))*""#;
 /// An integer of up to 18 digits but -0, or a decimal of up to 9 + 5 digits not all zero after the point.
@@ -105,15 +108,37 @@ pub(crate) fn checked_body_v4() -> String {
 
 /// Quote only a complete single-key object, never a substring inside a JSON string.
 pub(crate) fn checked_body_v5() -> String {
-    let pattern = r"^\s*\{\s*([A-Za-z_][A-Za-z_0-9]*)\s*:\s*(0|-?[1-9][0-9]{0,17})\s*\}\s*$";
     let text = format!(
-        r#"CASE WHEN {TRYING_PARAMETER} THEN regexp_replace({TEXT_PARAMETER}, '{pattern}', '{{"\1":\2}}') ELSE {TEXT_PARAMETER} END"#
+        r#"CASE WHEN {TRYING_PARAMETER} THEN regexp_replace({TEXT_PARAMETER}, '{BARE_KEY_INTEGER}', '{{"\1":\2}}') ELSE {TEXT_PARAMETER} END"#
     );
+    checked_token(&text)
+}
+
+/// Only rewrite a complete input: an array's undefined slot, for example, is not SQL NULL.
+pub(crate) fn checked_body_v6() -> String {
+    let text = bound(
+        TEXT_PARAMETER,
+        "token",
+        &format!(
+            r#"CASE WHEN token = 'undefined' THEN NULL
+            WHEN regexp_full_match(token, '(?i:true|false|null)') THEN lower(token)
+            WHEN regexp_full_match(token, '\+[1-9][0-9]{{0,17}}') THEN token[2:]
+            WHEN regexp_full_match(token, '[1-9][0-9]{{0,17}}\.') THEN token[:-2]
+            WHEN regexp_full_match(token, '\.[0-9]{{0,4}}[1-9]') THEN '0' || token
+            WHEN regexp_full_match(token, '\{{''[A-Za-z_][A-Za-z_0-9]*'':''[A-Za-z_0-9 ]*''\}}')
+                THEN replace(token, '''', '"')
+            ELSE regexp_replace(token, '{BARE_KEY_INTEGER}', '{{"\1":\2}}') END"#
+        ),
+    );
+    checked_token(&text)
+}
+
+fn checked_token(text: &str) -> String {
     helper_call(
         JSON_CHECKED_V4,
         &[
             SITE_PARAMETER,
-            &text,
+            text,
             TRYING_PARAMETER,
             OBJECTS_PARAMETER,
             VALUES_PARAMETER,
