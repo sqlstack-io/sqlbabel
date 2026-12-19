@@ -17,7 +17,7 @@ use crate::duckdb::conversion::models::DuckdbType;
 
 /// Target SQL, ordered result columns and any warning about a changed label.
 type Projection = (String, Columns, Option<String>);
-type ColumnsByName = [(String, Columns)];
+type ColumnsByName = [(String, Columns, Option<String>)];
 
 /// Keep self-contained fixtures and file readers on their original conversion paths.
 pub(crate) fn declared_query(
@@ -50,6 +50,7 @@ struct Input {
     qualifier: String,
     path: Option<String>,
     columns: Columns,
+    unique_key: Option<String>,
 }
 
 struct BoundColumn {
@@ -97,6 +98,7 @@ impl Project<'_> {
                     qualifier,
                     columns,
                     path: None,
+                    unique_key: None,
                 },
             ));
         }
@@ -112,10 +114,11 @@ impl Project<'_> {
             .map(name)
             .collect::<Result<Vec<_>, _>>()?
             .join(".");
-        let (declared, columns) = if let Some((key, columns)) =
-            ctes.iter().find(|(key, _)| key.eq_ignore_ascii_case(&path))
+        let (declared, columns, unique_key) = if let Some((key, columns, unique_key)) = ctes
+            .iter()
+            .find(|(key, ..)| key.eq_ignore_ascii_case(&path))
         {
-            (key, columns.clone())
+            (key, columns.clone(), unique_key.clone())
         } else {
             let (declared, columns) = self
                 .tables
@@ -127,7 +130,7 @@ impl Project<'_> {
                         format!("`{path}` is not declared in the project's sources"),
                     )
                 })?;
-            (declared, declared_columns(columns)?)
+            (declared, declared_columns(columns)?, None)
         };
         let qualifier = match field(table, "alias") {
             Value::Null => name(field(table, "name"))?,
@@ -145,6 +148,7 @@ impl Project<'_> {
                 qualifier,
                 path: field(table, "alias").is_null().then_some(path),
                 columns,
+                unique_key,
             },
         ))
     }
@@ -168,6 +172,7 @@ impl Project<'_> {
                 "joins",
                 "where_clause",
                 "group_by",
+                "distinct",
             ],
         )?;
         let mut ctes = inherited.to_vec();
@@ -179,13 +184,14 @@ impl Project<'_> {
                 let key = name(field(cte, "alias"))?;
                 if ctes
                     .iter()
-                    .any(|(prior, _)| prior.eq_ignore_ascii_case(&key))
+                    .any(|(prior, ..)| prior.eq_ignore_ascii_case(&key))
                 {
                     return Err(outside("cte", format!("repeated CTE `{key}`")));
                 }
                 let (body, columns) = self.nested(field(cte, "this"), &ctes)?;
                 definitions.push(format!("{} AS ({body})", self.quote(&key)?));
-                ctes.push((key, columns));
+                let unique_key = grouped_key(&field(cte, "this")["select"], &columns);
+                ctes.push((key, columns, unique_key));
             }
         }
         let prefix = if definitions.is_empty() {
@@ -271,8 +277,13 @@ impl Project<'_> {
             list(select, "expressions"),
             (&inputs, !group.is_null(), &mut relation),
         )?;
+        let distinct = if field(select, "distinct") == true {
+            "DISTINCT "
+        } else {
+            ""
+        };
         Ok((
-            format!("{prefix}SELECT {values} FROM {relation}"),
+            format!("{prefix}SELECT {distinct}{values} FROM {relation}"),
             output,
             warning,
         ))
@@ -387,7 +398,10 @@ impl Project<'_> {
                 let (value, ty) = self.aggregate(call, inputs)?;
                 (value, key.clone(), ty)
             } else if let Some(key) = &alias {
-                let (sql, ty) = self.expression(expr, inputs)?;
+                let (sql, ty) = match expr.get("window_function") {
+                    Some(window) if !grouped => self.window(window, inputs)?,
+                    _ => self.expression(expr, inputs)?,
+                };
                 if reads_input(expr) {
                     keys.push((output.len() + 1).to_string());
                 }
@@ -493,6 +507,92 @@ impl Project<'_> {
                 ))
             }
             _ => Err(outside("aggregate", format!("unsupported {op} input"))),
+        }
+    }
+
+    fn window(&self, body: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+        let [input] = inputs else {
+            return Err(outside("window", "expected one grouped input".to_owned()));
+        };
+        understood(body, "window_function", &["this", "over"])?;
+        let call = understood(
+            &body["this"]["function"],
+            "function",
+            &["name", "args", "set_quantifier"],
+        )?;
+        let over = understood(
+            &body["over"],
+            "over",
+            &["partition_by", "order_by", "frame"],
+        )?;
+        let frame = field(over, "frame");
+        understood(frame, "frame", &["kind", "kind_text", "start", "end"])?;
+        if !matches!(
+            (
+                frame["kind"].as_str(),
+                frame["start"].as_str(),
+                frame["end"].as_str()
+            ),
+            (
+                Some("Rows"),
+                Some("UnboundedPreceding"),
+                Some("UnboundedFollowing")
+            )
+        ) || !matches!(field(call, "set_quantifier").as_str(), Some("none"))
+        {
+            return Err(outside(
+                "window",
+                "expected an explicit full-partition ROWS frame".to_owned(),
+            ));
+        }
+        let ([arg], [partition], [order]) = (
+            list(call, "args"),
+            list(over, "partition_by"),
+            list(over, "order_by"),
+        ) else {
+            return Err(outside(
+                "window",
+                "expected one value, partition and ordering key".to_owned(),
+            ));
+        };
+        let sort = understood(order, "order_by", &["this"])?;
+        if !field(sort, "nulls_first").is_null() {
+            return Err(outside(
+                "window",
+                "expected default null ordering".to_owned(),
+            ));
+        }
+        let key = self.column(field(sort, "this"), inputs)?;
+        if input.unique_key.as_ref() != Some(&key.key) {
+            return Err(outside("window", "ordering key is not unique".to_owned()));
+        }
+        let (partition, _) = self.expression(partition, inputs)?;
+        let value = self.column(arg, inputs)?;
+        let spec = format!(
+            "OVER (PARTITION BY {partition} ORDER BY {} ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)",
+            key.sql
+        );
+        let name = field(call, "name")
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_uppercase();
+        match name.as_str() {
+            "FIRST_VALUE" => Ok((format!("FIRST_VALUE({}) {spec}", value.sql), value.ty)),
+            "AVG" if matches!(value.ty, DuckdbType::Signed { .. }) => {
+                let (wide, float) = match self.target {
+                    Dialect::BigQuery => ("BIGNUMERIC", "FLOAT64"),
+                    Dialect::Snowflake => ("NUMBER(38,0)", "DOUBLE"),
+                    _ => ("DECIMAL(38,0)", "DOUBLE"),
+                };
+                Ok((
+                    format!(
+                        "CAST(SUM(CAST({0} AS {wide})) {spec} AS {float}) / NULLIF(COUNT({0}) {spec}, 0)",
+                        value.sql
+                    ),
+                    DuckdbType::Double,
+                ))
+            }
+            _ => Err(outside("window", format!("unsupported window {name}"))),
         }
     }
 
@@ -811,6 +911,13 @@ impl Project<'_> {
                 let mut args = vec![sql];
                 for arg in rest {
                     let (value, other) = self.expression(arg, inputs)?;
+                    if matches!(ty,DuckdbType::Decimal{precision:MAX_DECIMAL_PRECISION,scale} if scale < MAX_DECIMAL_PRECISION)
+                        && matches!(arg["literal"]["value"].as_str(), Some("0"))
+                        && other == DuckdbType::INTEGER
+                    {
+                        args.push(value);
+                        continue;
+                    }
                     if ty != other {
                         return Err(outside(kind, "COALESCE needs matching types".to_owned()));
                     }
@@ -966,6 +1073,26 @@ fn reads_input(node: &Value) -> bool {
         }
         Value::Array(items) => items.iter().any(reads_input),
         _ => false,
+    }
+}
+
+/// A sole GROUP BY ALL dimension gives the next query a deterministic window order.
+fn grouped_key(select: &Value, columns: &Columns) -> Option<String> {
+    if select["group_by"]["all"] != true {
+        return None;
+    }
+    let items = select["expressions"].as_array()?;
+    let [dimension, measure] = items.as_slice() else {
+        return None;
+    };
+    dimension.get("column")?;
+    let expr = &measure["alias"]["this"];
+    let function = expr
+        .get("function")
+        .or_else(|| expr.get("aggregate_function"))?;
+    match function["name"].as_str()?.to_ascii_uppercase().as_str() {
+        "SUM" | "COUNT" | "AVG" | "MAX" => Some(columns.first()?.0.clone()),
+        _ => None,
     }
 }
 
