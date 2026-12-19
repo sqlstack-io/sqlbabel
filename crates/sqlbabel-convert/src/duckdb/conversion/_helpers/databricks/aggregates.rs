@@ -143,7 +143,12 @@ pub(super) fn direct_aggregate(
     Ok(Some(result))
 }
 
-fn distinct(node: &Value, index: usize) -> bool {
+fn distinct(node: &Value, index: usize, ty: DuckdbType) -> bool {
+    let decimal = match ty {
+        DuckdbType::Signed { .. } => false,
+        DuckdbType::Decimal { scale: 0, .. } => true,
+        _ => return false,
+    };
     let mut seen: BTreeSet<i64> = BTreeSet::new();
     let mut remaining: Vec<&Value> = vec![node];
     while let Some(row) = remaining.pop() {
@@ -151,7 +156,12 @@ fn distinct(node: &Value, index: usize) -> bool {
             remaining.extend([&union["left"], &union["right"]]);
             continue;
         }
-        let cell = &row["select"]["expressions"][index]["alias"]["this"]["literal"];
+        let value = &row["select"]["expressions"][index]["alias"]["this"];
+        let cell = if decimal {
+            &value["cast"]["this"]["literal"]
+        } else {
+            &value["literal"]
+        };
         let Ok(value) = cell["value"].as_str().unwrap_or_default().parse::<i64>() else {
             return false;
         };
@@ -165,7 +175,7 @@ fn distinct(node: &Value, index: usize) -> bool {
 pub(super) fn distinct_keys(node: &Value, input: &Input) -> Vec<String> {
     let mut keys: Vec<String> = Vec::new();
     for (index, (name, ty)) in input.columns.iter().enumerate() {
-        if matches!(ty, DuckdbType::Signed { .. }) && distinct(node, index) {
+        if distinct(node, index, *ty) {
             keys.push(name.clone());
         }
     }
@@ -802,15 +812,24 @@ fn analytic(
         ("LAG" | "LEAD", [x, n, default]) => {
             let (sql, ty) = expression(x, input, log)?;
             let (fallback, other) = expression(default, input, log)?;
-            if ty != DuckdbType::BIGINT
-                || other != DuckdbType::INTEGER
-                || !matches!(node_kind(default), Some(("literal" | "neg", _)))
+            let fallback = if ty == DuckdbType::BIGINT
+                && other == DuckdbType::INTEGER
+                && matches!(node_kind(default), Some(("literal" | "neg", _)))
             {
+                format!("CAST({fallback} AS BIGINT)")
+            } else if ty == other
+                && matches!(
+                    node_kind(&default["cast"]["this"]),
+                    Some(("column" | "null" | "literal" | "boolean", _))
+                )
+            {
+                fallback
+            } else {
                 return Err(invalid());
-            }
+            };
             Ok((
                 format!(
-                    "{name}({sql}, {}, CAST({fallback} AS BIGINT)){nulls} {suffix}",
+                    "{name}({sql}, {}, {fallback}){nulls} {suffix}",
                     positive(n)?
                 ),
                 ty,

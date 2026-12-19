@@ -7,6 +7,26 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "an explicit decimal holds all 38 digits without a floating point intermediate",
+            query: "SELECT CAST(-99999999999999999999999999999999999999 AS DECIMAL(38,0)) AS a, CAST(0.1234567891 AS DECIMAL(38,10)) AS b",
+            expected_sql: "SELECT CAST('-99999999999999999999999999999999999999' AS DECIMAL(38,0)) AS `a`, CAST('0.1234567891' AS DECIMAL(38,10)) AS `b`",
+        },
+        ConvertTestCase {
+            description: "the UTC session supplies the missing offset without overriding explicit offsets",
+            query: "SELECT CAST('1969-12-31 23:59:59.999999' AS TIMESTAMPTZ) AS a, CAST('1970-01-01 01:00:00+01:00' AS TIMESTAMPTZ) AS b",
+            expected_sql: "SELECT TIMESTAMP_MICROS(-1) AS `a`, TIMESTAMP_MICROS(0) AS `b`",
+        },
+        ConvertTestCase {
+            description: "a closed column of small decimal integers converts exactly to double",
+            query: "WITH t AS (SELECT CAST(12 AS DECIMAL(38,0)) AS i) SELECT CAST(t.i AS DOUBLE) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('12' AS INT) AS DECIMAL(38,0)) AS `i`) SELECT CAST(`t`.`i` AS DOUBLE) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "a unique decimal ordinal orders lag with a row-dependent default",
+            query: "WITH t AS (SELECT CAST(2 AS DECIMAL(2,0)) AS i, 'a' AS s, 'x' AS d UNION ALL SELECT CAST(1 AS DECIMAL(2,0)), 'b', 'y') SELECT lag(t.s, 1, CAST(t.d AS VARCHAR)) OVER (ORDER BY t.i NULLS LAST) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('2' AS INT) AS DECIMAL(2,0)) AS `i`, 'a' AS `s`, 'x' AS `d` UNION ALL SELECT CAST(CAST('1' AS INT) AS DECIMAL(2,0)) AS `i`, 'b' AS `s`, 'y' AS `d`) SELECT LAG(`t`.`s`, 1, CAST(`t`.`d` AS STRING)) OVER (ORDER BY `i` ASC NULLS LAST) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "qualified grouping keys bind to the visible alias",
             query: "WITH t AS (SELECT 'a' AS g, 1 AS i UNION ALL SELECT 'a', 2) SELECT p.g AS g, max(p.i) AS r FROM t AS p GROUP BY p.g",
             expected_sql: "WITH `t` AS (SELECT 'a' AS `g`, CAST('1' AS INT) AS `i` UNION ALL SELECT 'a' AS `g`, CAST('2' AS INT) AS `i`) SELECT `p`.`g` AS `g`, MAX(`p`.`i`) AS `r` FROM `t` AS `p` GROUP BY `g`",
@@ -40,6 +60,26 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a wide integer cannot overflow the declared decimal",
+            query: "SELECT CAST(99999999999999999999999999999999999999 AS DECIMAL(37,0)) AS r",
+            expected_reason: "numeric literal",
+        },
+        RefuseTestCase {
+            description: "even one large decimal invalidates an exact double cast",
+            query: "WITH t AS (SELECT CAST(12 AS DECIMAL(38,0)) AS i UNION ALL SELECT CAST(9007199254740993 AS DECIMAL(38,0))) SELECT CAST(t.i AS DOUBLE) AS r FROM t",
+            expected_reason: "to Double",
+        },
+        RefuseTestCase {
+            description: "a repeated decimal key leaves lag ambiguous",
+            query: "WITH t AS (SELECT CAST(1 AS DECIMAL(2,0)) AS i, 'a' AS s UNION ALL SELECT CAST(1 AS DECIMAL(2,0)), 'b') SELECT lag(t.s) OVER (ORDER BY t.i) AS r FROM t",
+            expected_reason: "ties",
+        },
+        RefuseTestCase {
+            description: "a nullable decimal key does not prove a total order",
+            query: "WITH t AS (SELECT CAST(NULL AS DECIMAL(2,0)) AS i, 'a' AS s UNION ALL SELECT CAST(NULL AS DECIMAL(2,0)), 'b') SELECT lead(t.s) OVER (ORDER BY t.i) AS r FROM t",
+            expected_reason: "ties",
+        },
         RefuseTestCase {
             description: "a table alias hides the original name",
             query: "WITH t AS (SELECT 1 AS i) SELECT max(t.i) AS r FROM t AS p",
