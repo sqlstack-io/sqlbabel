@@ -108,6 +108,35 @@ fn binary(
 ) -> Result<(String, DuckdbType), Refusal> {
     let emit = |item: &Value| expression(item, columns, log);
     let pair = understood(payload, kind, &["left", "right"])?;
+    if matches!(kind, "sub") && !columns.infinite.is_empty() {
+        let day = |side| {
+            let Ok((key, DuckdbType::Date)) =
+                column(&field(pair, side)["column"], &columns.columns)
+            else {
+                return None;
+            };
+            if !columns.infinite.contains(&key) {
+                return Some(format!("UNIX_DATE(`{key}`)"));
+            }
+            let (_, values) = columns.text_values.iter().find(|(name, _)| *name == key)?;
+            let first = values.first()?;
+            if !values.iter().all(|v| v.eq_ignore_ascii_case(first)) {
+                return None;
+            }
+            match first.to_ascii_lowercase().as_str() {
+                "infinity" => Some(format!("{}L", i32::MAX)),
+                "-infinity" => Some(format!("-{}L", i32::MAX)),
+                _ => None,
+            }
+        };
+        if let (Some(left), Some(right)) = (day("left"), day("right")) {
+            let _rule = log.rule(TEMPORAL_RULE);
+            return Ok((
+                format!("(CAST({left} AS BIGINT) - {right})"),
+                DuckdbType::BIGINT,
+            ));
+        }
+    }
     let left = emit(field(pair, "left"))?;
     let right = emit(field(pair, "right"))?;
     if matches!(kind, "div") && !columns.small_decimals.is_empty() {

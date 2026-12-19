@@ -587,6 +587,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "SELECT '-infinity' AS `d`",
         },
         ConvertTestCase {
+            description: "millisecond overflow stays in the checked BIGINT product",
+            query: "WITH t AS (SELECT 9223372036854775807 AS x) SELECT make_timestamp_ms(x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('9223372036854775807' AS BIGINT) AS `x`) SELECT CAST(TIMESTAMP_MICROS(CAST(`x` * 1000L AS BIGINT)) AS TIMESTAMP_NTZ) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "non-finite epoch seconds narrow to a checked integer before making a timestamp",
+            query: "WITH t AS (SELECT 'NaN'::DOUBLE AS x) SELECT to_timestamp(x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST('NaN' AS DOUBLE) AS `x`) SELECT TIMESTAMP_MICROS(CAST(`x` * 1000000L AS BIGINT)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "subtracting an infinite date returns a signed day count wider than INT",
+            query: "WITH t AS (SELECT CAST('-infinity' AS DATE) AS x, DATE '2020-02-29' AS y) SELECT x - y AS a, y - x AS b FROM t",
+            expected_sql: "WITH `t` AS (SELECT NULL AS `x`, DATE '2020-02-29' AS `y`) SELECT (CAST(-2147483647L AS BIGINT) - UNIX_DATE(`y`)) AS `a`, (CAST(UNIX_DATE(`y`) AS BIGINT) - -2147483647L) AS `b` FROM `t`",
+        },
+        ConvertTestCase {
             description: "reverse splits CRLF only in an all-ASCII value",
             query: "SELECT reverse('a\r\n') AS a, reverse('é\r\n') AS b",
             expected_sql: "SELECT CASE 'a\r\n' WHEN 'a\r\n' THEN '\n\ra' END AS `a`, CASE 'é\r\n' WHEN 'é\r\n' THEN '\r\né' END AS `b`",
@@ -1648,6 +1663,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
         RefuseTestCase {
             description: "infinite input columns cannot silently become NULL",
             query: "WITH t AS (SELECT DATE 'infinity' AS x) SELECT x IS NULL AS n FROM t",
+            expected_reason: "cannot represent an infinite date",
+        },
+        RefuseTestCase {
+            description: "the largest millisecond count still fitting BIGINT microseconds is not overflow",
+            query: "WITH t AS (SELECT 9223372036854775 AS x) SELECT make_timestamp_ms(x) AS r FROM t",
+            expected_reason: "expected an exact finite epoch column",
+        },
+        RefuseTestCase {
+            description: "opposite infinite dates cannot share a constant day number",
+            query: "WITH t AS (SELECT CAST('infinity' AS DATE) AS x, DATE '2020-02-29' AS y UNION ALL SELECT CAST('-infinity' AS DATE) AS x, DATE '2020-02-29' AS y) SELECT x - y AS d FROM t",
             expected_reason: "cannot represent an infinite date",
         },
         RefuseTestCase {

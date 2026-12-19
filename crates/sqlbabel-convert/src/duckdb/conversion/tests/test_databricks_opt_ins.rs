@@ -119,6 +119,12 @@ fn given_direct_results_when_projected_then_require_the_named_opt_in() {
             expected_divergences: &["interval_result"],
         },
         ReliedTestCase {
+            description: "non-finite durations narrow to integer microseconds before the decimal cast",
+            query: "WITH t AS (SELECT '-inf'::DOUBLE AS x) SELECT to_milliseconds(x) AS r FROM t",
+            expected_sql: "MAKE_DT_INTERVAL(0, 0, 0, CAST(CAST(`x` * 1000L AS BIGINT) AS DECIMAL(11,0)) / 1000000)",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
             description: "months retain their calendar unit",
             query: "WITH t AS (SELECT -3 AS x) SELECT to_quarters(x) AS r FROM t",
             expected_sql: "MAKE_YM_INTERVAL(0, CAST(`x` * 3L AS INT))",

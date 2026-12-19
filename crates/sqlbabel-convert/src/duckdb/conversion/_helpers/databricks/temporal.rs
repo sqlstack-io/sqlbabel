@@ -504,7 +504,7 @@ fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result
     Ok((format!("{sql} ELSE {null} END"), ty))
 }
 
-/// Limit epoch constructors to finite inputs whose microsecond counts fit exactly in DOUBLE.
+/// Keep exact microseconds or let checked BIGINT arithmetic and casts reproduce overflow.
 fn epoch_stamp(name: &str, arg: &Value, input: &Input) -> Result<Scalar, Refusal> {
     const ZERO: f64 = 0.0;
     const EXACT_MICROS: f64 = 9_007_199_254_740_991.0;
@@ -522,6 +522,12 @@ fn epoch_stamp(name: &str, arg: &Value, input: &Input) -> Result<Scalar, Refusal
         _ => return Err(invalid()),
     };
     for value in values.iter().flatten() {
+        if scale == MICROS_PER_MILLISECOND
+            && value.abs() > (i64::MAX / MICROS_PER_MILLISECOND) as f64
+            || ty == DuckdbType::Double && !value.is_finite()
+        {
+            continue;
+        }
         let micros = *value * scale as f64;
         if !(-EXACT_MICROS..=EXACT_MICROS).contains(&micros) || micros.fract() != ZERO {
             return Err(invalid());

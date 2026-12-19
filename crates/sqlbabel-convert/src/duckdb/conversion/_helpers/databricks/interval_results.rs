@@ -17,7 +17,7 @@ use crate::duckdb::conversion::constants::{
 };
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType, Span};
 
-/// Preserve native overflow when narrowing calendar inputs or scaling clock units.
+/// Preserve native overflow with integer casts before a decimal cast can silently return NULL.
 fn native(unit: Span, amount: &str, values: &[Option<f64>], signed: bool) -> Option<String> {
     let calendar = unit.months != 0 || unit.days != 0;
     let narrows = |x: f64| x < f64::from(i32::MIN) || x > f64::from(i32::MAX);
@@ -25,8 +25,12 @@ fn native(unit: Span, amount: &str, values: &[Option<f64>], signed: bool) -> Opt
     if signed && calendar && values.iter().flatten().copied().any(narrows) {
         amount = format!("CAST({amount} AS INT)");
     }
+    let checked_micros = !signed && !calendar && values.iter().flatten().any(|v| !v.is_finite());
     let fits = |factor: i64, limit: i64| {
         values.iter().flatten().all(|value| {
+            if checked_micros && !value.is_finite() {
+                return true;
+            }
             if signed {
                 if value.fract() != DOUBLE_ZERO {
                     return false;
@@ -50,9 +54,15 @@ fn native(unit: Span, amount: &str, values: &[Option<f64>], signed: bool) -> Opt
         (0, days, 0) if fits(days, MAX_INTERVAL_MICROS / MICROS_PER_DAY) => {
             Some(format!("MAKE_DT_INTERVAL(CAST({amount} * {days}L AS INT))"))
         }
-        (0, 0, micros) if fits(micros, MICROS_PER_DAY - 1) => Some(format!(
-            "MAKE_DT_INTERVAL(0, 0, 0, CAST({amount} * {micros}L AS DECIMAL(11,0)) / 1000000)"
-        )),
+        (0, 0, micros) if fits(micros, MICROS_PER_DAY - 1) => {
+            let mut scaled = format!("{amount} * {micros}L");
+            if checked_micros {
+                scaled = format!("CAST({scaled} AS BIGINT)");
+            }
+            Some(format!(
+                "MAKE_DT_INTERVAL(0, 0, 0, CAST({scaled} AS DECIMAL(11,0)) / 1000000)"
+            ))
+        }
         _ => None,
     }
 }
