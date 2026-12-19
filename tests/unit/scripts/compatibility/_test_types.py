@@ -34,6 +34,13 @@ class ReadTestCase:
 
 
 @dataclass(frozen=True)
+class FieldTestCase:
+    description: str
+    strict: bool
+    expected_error: str
+
+
+@dataclass(frozen=True)
 class CommandTestCase:
     description: str
     strict: bool
@@ -51,3 +58,17 @@ class NamespaceTestCase:
 class ColumnTestCase:
     description: str
     expected_converted: bool
+
+
+@dataclass(frozen=True)
+class MetricTestCase:
+    description: str
+    strict: bool
+    expected_reads: int
+
+
+@dataclass(frozen=True)
+class ScriptTestCase:
+    description: str
+    strict: bool
+    expected_partial: int

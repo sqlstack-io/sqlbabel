@@ -11,6 +11,7 @@ from tests.unit.recorder.src.sqlbabel_record.pending.helpers import (
     CASE_HASH,
     CONSTRAINT_EFFECT,
     PENDING_FILE,
+    STORAGE_EFFECT,
     references,
 )
 
@@ -31,6 +32,20 @@ from tests.unit.recorder.src.sqlbabel_record.pending.helpers import (
             replace='"source_sql": "SELECT 1 AS ordinal"',
             with_text=CONSTRAINT_EFFECT,
             expected_references=("numeric/addition.toml#mixed_scales",),
+        ),
+        LoadPendingTestCase(
+            description="the builder binds format metadata, stage metadata and staged rows in order",
+            file_name=f"{CASE_HASH}.json",
+            replace='"source_sql": "SELECT 1 AS ordinal"',
+            with_text=STORAGE_EFFECT,
+            expected_references=("numeric/addition.toml#mixed_scales",),
+        ),
+        LoadPendingTestCase(
+            description="a changed stage invalidates the row probe even with the same metadata",
+            file_name=f"{CASE_HASH}.json",
+            replace='"source_sql": "SELECT 1 AS ordinal"',
+            with_text=STORAGE_EFFECT.replace("@inbox", "@archive"),
+            expected_references=None,
         ),
         LoadPendingTestCase(
             description="a different key invalidates the state hash",

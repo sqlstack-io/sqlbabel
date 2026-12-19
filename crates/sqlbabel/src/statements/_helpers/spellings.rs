@@ -623,6 +623,25 @@ fn node_key(node: &Expression, windowed: bool) -> Option<String> {
 /// Distinguish shapes at the expression that owns them, even in a mixed query.
 fn snowflake_spelling(node: &Expression) -> Option<&'static str> {
     match node {
+        Expression::And(op)
+            if matches!(
+                (&op.left, &op.right),
+                (Expression::Column(_), Expression::Boolean(_))
+                    | (Expression::Boolean(_), Expression::Column(_))
+            ) =>
+        {
+            Some("column_and_boolean")
+        }
+        Expression::Concat(op)
+            if [&op.left, &op.right].into_iter().any(|mut part| {
+                while let Expression::Paren(paren) = part {
+                    part = &paren.this;
+                }
+                matches!(part, Expression::Eq(_))
+            }) =>
+        {
+            Some("concat_equality")
+        }
         Expression::Interval(interval) => interval_qualifier(interval),
         Expression::In(test) if test.query.is_some() => Some("in_subquery"),
         Expression::Like(like) => match like.quantifier.as_deref() {

@@ -7,6 +7,12 @@ pub(crate) struct LocalScriptTestCase {
     pub(crate) expected_converted: bool,
 }
 
+pub(crate) struct StageReplayTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) probe: &'static str,
+    pub(crate) expected_value: &'static str,
+}
+
 pub(crate) struct JsonReaderTestCase {
     pub(crate) description: &'static str,
     pub(crate) document: &'static str,

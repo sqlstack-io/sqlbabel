@@ -2,14 +2,6 @@
 # only shrink: adding an entry fails, and so does an entry whose case now reaches its form.
 
 [[citation]]
-obligation = "sf.expressions.data-types-logical.t005"
-case = "cases/translation/expressions/data-types-logical.toml#t005_implicit_from_text"
-
-[[citation]]
-obligation = "sf.expressions.data-types-logical.t006"
-case = "cases/translation/expressions/data-types-logical.toml#t006_implicit_from_number"
-
-[[citation]]
 obligation = "sf.expressions.data-types-period.typed-literal.t001"
 case = "cases/translation/expressions/data-types-period.typed-literal.toml#t001_date"
 

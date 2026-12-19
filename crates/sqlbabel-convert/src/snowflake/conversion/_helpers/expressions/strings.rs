@@ -465,6 +465,22 @@ pub(crate) fn concat_operator(payload: &Value, site: Site<'_>) -> Result<Emitted
         field(payload, "left", &construct)?,
         field(payload, "right", &construct)?,
     ];
+    for mut part in parts {
+        while let Some(inner) = part.pointer("/paren/this") {
+            part = inner;
+        }
+        let rejected = match node_kind(part) {
+            Some(("eq" | "neq" | "lt" | "lte" | "gt" | "gte", _)) => true,
+            Some(("is_null", test)) => test.get("not") == Some(&Value::Bool(false)),
+            _ => false,
+        };
+        if rejected {
+            return Err(outside_conditions(
+                construct,
+                "a comparison or IS NULL result used directly with ||".to_owned(),
+            ));
+        }
+    }
     concatenate(&parts, &construct, site)
 }
 

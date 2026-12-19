@@ -5,7 +5,13 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
-from scripts.compatibility._helpers.counts import fraction, query_counts, read_cases, witnesses
+from scripts.compatibility._helpers.counts import (
+    case_refusals,
+    fraction,
+    query_counts,
+    read_cases,
+    witnesses,
+)
 from scripts.compatibility._helpers.inputs import (
     case_index,
     digest,
@@ -13,13 +19,17 @@ from scripts.compatibility._helpers.inputs import (
     external_assessments,
     namespace_assessments,
     pinned_snapshot,
+    script_assessments,
+    standalone_refusals,
     versions,
 )
 from scripts.compatibility.constants import (
     ABSENT,
+    REFUSED,
     RESULTS_FORMAT,
     SNOWFLAKE,
     SYNTAX_FORMAT,
+    TRIAL_LIMITS,
     UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -55,15 +65,31 @@ def report(dialect: str) -> Row:
     direct: dict[str, Row] = witnesses(baseline=baseline, obligations=obligations, cases=cases)
     eligible: int = len(active) - len(baseline["not_translatable"])
     states: Counter[str] = Counter(baseline["forms"].values())
+    routines: dict[str, Row] = {}
+    managed: dict[str, Row] = {}
     external: dict[str, Row] = {}
     namespaces: dict[str, Row] = {}
+    standalone: dict[str, Row] = {}
+    recorded: dict[str, Row] = {}
     if dialect == SNOWFLAKE:
+        recorded = case_refusals(baseline=baseline, obligations=obligations, cases=cases)
         external = external_assessments(snapshot=snapshot, forms=baseline["forms"])
         namespaces = namespace_assessments(snapshot=snapshot, forms=baseline["forms"])
+        routines = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=False)
+        managed = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=True)
+        standalone = standalone_refusals(snapshot=snapshot, forms=baseline["forms"])
     assessed: Counter[str] = states.copy()
-    for assessments in (external, namespaces):
+    for assessments in (external, namespaces, routines, managed, standalone, recorded):
         assessed[UNMEASURED] -= len(assessments)
         assessed.update(item["outcome"] for item in assessments.values())
+    limits: dict[str, str] = TRIAL_LIMITS if dialect == SNOWFLAKE else {}
+    if limits:
+        for form in limits:
+            item: Row = namespaces.get(form) or managed.get(form, {})
+            if item.get("outcome") != REFUSED or not item.get("case_id"):
+                raise InputMismatch(f"review trial limit after evidence changed: {form}")
+        assessed[REFUSED] -= len(limits)
+        assessed["not_verifiable_on_trial"] = len(limits)
     return {
         "format": "sqlbabel-compatibility/1",
         "source": dialect,
@@ -75,8 +101,13 @@ def report(dialect: str) -> Row:
         "reviewed_exclusions": exclusions(root=root, baseline=baseline),
         "states": dict(states),
         "assessed_states": dict(assessed),
+        "trial_limits": limits,
         "external_tables": external,
         "namespaces": namespaces,
+        "routines": routines,
+        "managed_tables": managed,
+        "standalone_refusals": standalone,
+        "case_refusals": recorded,
         "strict": fraction(numerator=states["matching"], denominator=eligible),
         "direct_nonempty": fraction(numerator=len(direct), denominator=eligible),
         "queries": query_counts(cases),
@@ -115,12 +146,27 @@ def render(data: Row) -> str:
                 f"{form}: {item['outcome']} (step {item['step']}, "
                 f"observations {item['observed_at']}): {item['reason']}"
             )
-    for form, item in data["namespaces"].items():
+    for form, item in (
+        data["namespaces"] | data["routines"] | data["managed_tables"] | data["standalone_refusals"]
+    ).items():
+        if form in data["trial_limits"]:
+            lines.append(
+                f"{form}: refused, not verifiable on the trial: {data['trial_limits'][form]}"
+            )
+            continue
+        if item.get("bindings"):
+            commands: str = ", ".join(f"{b['sql']}: {b['refusals'][0]}" for b in item["bindings"])
+            lines.append(f"{form}: refused ({commands}): {item['reason']}")
+            continue
         source: str = item.get("case_id") or f"steps {item['steps']}"
+        if item.get("session"):
+            source = f"session {item['session']}, {source}"
         lines.append(
             f"{form}: {item['outcome']} ({source}, standalone {item['refusals'][0]}): "
             f"{item['reason']}"
         )
+    for form, item in data["case_refusals"].items():
+        lines.append(f"{form}: required examples refused ({item['sources']}): {item['reason']}")
     for group in data["reviewed_exclusions"]:
         lines.append(f"Excluded: {group['id']} ({len(group['forms'])}): {group['reason']}")
     return "\n".join(lines)
