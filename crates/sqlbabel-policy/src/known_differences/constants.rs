@@ -38,20 +38,20 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {
         name: "array_sort_order",
         title: "Sorting mixed VARIANT values can raise an error",
-        differs: "Snowflake sorts VARIANT values by type, then by value. How it orders two \
-                  different objects, two different arrays, or numbers such as 1 and 1.0 has not \
-                  been checked against Snowflake.",
+        differs: "Snowflake sorts VARIANT values by type, then by value. SQLBabel can compare \
+                  some arrays and objects as sort keys, but ARRAY_SORT has stricter limits.",
         details: Some(
             "ARRAY_SORT puts booleans first, then numbers by value, strings by their \
                        bytes, objects, arrays, and JSON nulls last; ARRAY_MAX and ARRAY_MIN take \
-                       its last and first elements. MAX of VARIANT takes the largest number or \
-                       the bytewise largest string, ranks a string above a number, and raises an \
-                       error for other mixes.",
+                       its last and first elements. For ORDER BY and extremes, empty containers \
+                       come first within their type. Single-key integer objects sort by descending \
+                       key, then ascending value. Arrays compare element by element, so [2] comes before [10].",
         ),
-        fine_when: "Arrays without such pairs, and MAX of VARIANT numbers or strings.",
-        wrong_when: "An array holding such a pair, or MAX of another mix of VARIANT values: \
-                     DuckDB raises an error where Snowflake returns a value, never a different \
-                     value.",
+        fine_when: "For ORDER BY and extremes, use flat arrays of booleans, integers, strings \
+                    or JSON null, or objects with one integer entry.",
+        wrong_when: "Comparing nested containers, objects with multiple keys or arrays with \
+                     fractional elements can raise an error. ARRAY_SORT can also raise for two \
+                     different arrays or objects, or numbers that tie as doubles.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

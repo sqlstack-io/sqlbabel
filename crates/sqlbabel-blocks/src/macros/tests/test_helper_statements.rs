@@ -300,6 +300,11 @@ fn given_a_released_helper_when_defined_then_its_definition_is_unchanged() {
             name: "variant_written_v1",
             expected_md5: Some("ef8366e88b3de5df9a6eb67ed8921286"),
         },
+        PinnedDefinitionTestCase {
+            description: "variant_order_v1's definition is unchanged; a change takes a new version",
+            name: "variant_order_v1",
+            expected_md5: Some("702e4f7686e115d159b1c7df448e3586"),
+        },
     ];
     for test_case in test_cases {
         let opening = format!("CREATE OR REPLACE MACRO sqlbabel.{}(", test_case.name);

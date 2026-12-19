@@ -1165,7 +1165,7 @@ pub(crate) fn variant_order_key(
     diverge(context, ARRAY_SORT_ORDER, construct)?;
     compared_by_text((key.untainted, key.sourced), construct, context)?;
     Ok(Emitted::new(
-        json_order_key(&key.sql, false, context.log),
+        json_order_key(&key.sql, "true", context.log),
         SnowflakeType::SemiStructured,
     ))
 }

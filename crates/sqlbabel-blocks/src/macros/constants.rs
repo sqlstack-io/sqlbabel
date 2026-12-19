@@ -6,6 +6,10 @@ pub const HELPER_SCHEMA: &str = "sqlbabel";
 pub const HELPER_CALL_PREFIX: &str = "sqlbabel.";
 /// The parameter holding a raising helper's raise site, its first.
 pub const SITE_PARAMETER: &str = "babel_site";
+/// A JSON-held VARIANT's ordering key.
+pub const VARIANT_ORDER_V1: &str = "variant_order_v1";
+/// Whether values of this container kind need comparison within their kind.
+pub const COMPARE_PARAMETER: &str = "babel_compare";
 /// JSON text with Snowflake's escapes.
 pub const JSON_ESCAPED_V1: &str = "json_escaped_v1";
 /// A VARIANT cast to VARCHAR, as Snowflake writes it.

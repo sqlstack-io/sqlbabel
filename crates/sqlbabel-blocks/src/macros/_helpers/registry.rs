@@ -4,6 +4,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::blocks::models::TextFailure;
 
+use crate::macros::_helpers::ordering::order_body;
 use crate::macros::_helpers::reading::{
     checked_body, checked_body_v2, checked_body_v3, checked_body_v4, checked_body_v5,
     databricks_array_checked_body, databricks_array_read_body, databricks_checked_body,
@@ -17,23 +18,29 @@ use crate::macros::_helpers::writing::{
     escaped_body, held_written_body, json_text_body, json_text_body_v2, text_body, text_body_v2,
 };
 use crate::macros::constants::{
-    DATABRICKS_JSON_CHECKED_V1, DATABRICKS_JSON_CHECKED_V2, DATABRICKS_JSON_READ_V1,
-    DATABRICKS_JSON_READ_V2, DATE_TEXT_V1, DECIMAL_QUOTIENT_V1, DIVIDEND_PARAMETER,
-    DIVISOR_PARAMETER, HELPER_CALL_PREFIX, JSON_CHECKED_V1, JSON_CHECKED_V2, JSON_CHECKED_V3,
-    JSON_CHECKED_V4, JSON_CHECKED_V5, JSON_ESCAPED_V1, JSON_EXPONENT_V1, JSON_READ_V1,
-    JSON_READ_V2, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER, NUMBER_TYPE_PARAMETER,
+    COMPARE_PARAMETER, DATABRICKS_JSON_CHECKED_V1, DATABRICKS_JSON_CHECKED_V2,
+    DATABRICKS_JSON_READ_V1, DATABRICKS_JSON_READ_V2, DATE_TEXT_V1, DECIMAL_QUOTIENT_V1,
+    DIVIDEND_PARAMETER, DIVISOR_PARAMETER, HELPER_CALL_PREFIX, JSON_CHECKED_V1, JSON_CHECKED_V2,
+    JSON_CHECKED_V3, JSON_CHECKED_V4, JSON_CHECKED_V5, JSON_ESCAPED_V1, JSON_EXPONENT_V1,
+    JSON_READ_V1, JSON_READ_V2, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER, NUMBER_TYPE_PARAMETER,
     OBJECTS_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER,
     TIME_ZONE_V1, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1,
     TRY_UTC_ZONED_TEXT_V1, TRY_ZONED_TEXT_V1, TRYING_PARAMETER, UTC_ZONED_TEXT_V1, VALUE_PARAMETER,
     VALUES_PARAMETER, VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V1,
-    VARIANT_JSON_TEXT_V2, VARIANT_NUMBER_V1, VARIANT_TEXT_V1, VARIANT_TEXT_V2,
+    VARIANT_JSON_TEXT_V2, VARIANT_NUMBER_V1, VARIANT_ORDER_V1, VARIANT_TEXT_V1, VARIANT_TEXT_V2,
     VARIANT_TIMESTAMP_NTZ_V1, VARIANT_WRITTEN_V1, ZONED_TEXT_V1,
 };
 use crate::macros::models::HelperMacro;
 
 /// The helper macros, dependencies first.
-pub(crate) fn helper_macros() -> [HelperMacro; 33] {
+pub(crate) fn helper_macros() -> [HelperMacro; 34] {
     [
+        HelperMacro {
+            name: VARIANT_ORDER_V1,
+            parameters: &[SITE_PARAMETER, VALUE_PARAMETER, COMPARE_PARAMETER],
+            body: order_body,
+            explain: "Sort a VARIANT by kind and value. When the third argument is true, compare flat arrays by their elements and single-key integer objects by descending key then value. Raises array_sort_order for unsupported comparisons.",
+        },
         HelperMacro {
             name: JSON_EXPONENT_V1,
             parameters: &[TEXT_PARAMETER],

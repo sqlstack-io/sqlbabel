@@ -312,9 +312,9 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 
 **Sorting mixed VARIANT values can raise an error.** Allowed by default.
 
-- **What differs:** Snowflake sorts VARIANT values by type, then by value. How it orders two different objects, two different arrays, or numbers such as 1 and 1.0 has not been checked against Snowflake.
-- **Fine when:** Arrays without such pairs, and MAX of VARIANT numbers or strings.
-- **Wrong when:** An array holding such a pair, or MAX of another mix of VARIANT values.
+- **What differs:** Snowflake sorts VARIANT values by type, then by value. SQLBabel can compare some arrays and objects as sort keys, but ARRAY_SORT has stricter limits.
+- **Fine when:** For ORDER BY and extremes, use flat arrays of booleans, integers, strings or JSON null, or objects with one integer entry.
+- **Wrong when:** Comparing nested containers, objects with multiple keys or arrays with fractional elements can raise an error. ARRAY_SORT can also raise for two different arrays or objects, or numbers that tie as doubles.
 
 #### `json_fidelity`
 
