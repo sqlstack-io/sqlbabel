@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    binary_literal, column, typed_text,
+    binary_literal, bound_column, typed_text,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
@@ -64,7 +64,7 @@ pub(super) fn exact_result(
 ) -> Result<String, Refusal> {
     let invalid = || refused_function(op, "expected literal numeric columns".to_owned());
     let lookup = |arg: &Value| {
-        let (key, _) = column(arg.get("column").ok_or_else(invalid)?, &input.columns)?;
+        let (key, _) = bound_column(arg.get("column").ok_or_else(invalid)?, input)?;
         input
             .numeric_values
             .iter()
@@ -135,7 +135,7 @@ pub(super) fn rounded_result(
     let (op, args) = scalar(call)?;
     let invalid = || refused_function(&op, "expected a literal numeric column".to_owned());
     let [arg] = args else { return Err(invalid()) };
-    let (key, _) = column(arg.get("column").ok_or_else(invalid)?, &input.columns)?;
+    let (key, _) = bound_column(arg.get("column").ok_or_else(invalid)?, input)?;
     let (_, values) = input
         .numeric_values
         .iter()
@@ -241,7 +241,7 @@ pub(super) fn integer_call(
         return Some((character(code)?, DuckdbType::Varchar));
     }
     let lookup = |arg: &Value| {
-        let Ok((key, _)) = column(arg.get("column")?, &input.columns) else {
+        let Ok((key, _)) = bound_column(arg.get("column")?, input) else {
             return None;
         };
         input.numeric_values.iter().find(|(k, _)| *k == key)
@@ -326,7 +326,7 @@ pub(super) fn math_call(
         )
     };
     let lookup = |arg: &Value| {
-        let (key, ty) = column(arg.get("column").ok_or_else(invalid)?, &input.columns)?;
+        let (key, ty) = bound_column(arg.get("column").ok_or_else(invalid)?, input)?;
         if ty != Double && !matches!(name, "pow" | "power") {
             return Err(invalid());
         }

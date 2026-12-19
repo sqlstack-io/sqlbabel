@@ -7,6 +7,21 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "the inner transform reads the outer element before binding its own parameter",
+            query: "SELECT list_transform(['41'], lambda src: list_transform([src], lambda v: CASE WHEN regexp_full_match(v, '(?:[0-9A-Fa-f]{2})*') THEN upper(v) END)[1]) AS r",
+            expected_sql: "SELECT TRANSFORM(CAST(ARRAY('41') AS ARRAY<STRING>), src -> TRY_ELEMENT_AT(TRANSFORM(CAST(ARRAY(`src`) AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END), CASE WHEN CAST('1' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('1' AS INT) AS INT), 0) END)) AS `r`",
+        },
+        ConvertTestCase {
+            description: "the last microsecond before 1970 stays in the preceding year",
+            query: "WITH t AS (SELECT '1969-12-31 23:59:59.999999'::TIMESTAMP_NS AS d) SELECT CAST(year(make_timestamp((epoch_ns(t.d) // 1000 - (CASE WHEN epoch_ns(t.d) % 1000 < 0 THEN 1 ELSE 0 END)))) AS DECIMAL(4,0)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(CAST(YEAR(CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(`d` AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ)) AS BIGINT) AS DECIMAL(4,0)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "the sign takes no decimal digit and the scale counts against the double bound",
+            query: "WITH t AS (SELECT 1.25::DECIMAL(38,10) AS d) SELECT t.d::DOUBLE AS r, CAST(-12 AS DECIMAL(2,0)) AS n FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1.25' AS DECIMAL(3,2)) AS DECIMAL(38,10)) AS `d`) SELECT CAST(`t`.`d` AS DOUBLE) AS `r`, CAST(CAST('-12' AS INT) AS DECIMAL(2,0)) AS `n` FROM `t`",
+        },
+        ConvertTestCase {
             description: "an ordered minimum and a boolean reduction keep their scalar types",
             query: "WITH t AS (SELECT 'b' AS s, TRUE AS b, 1.25::DECIMAL(3,2) AS d) SELECT min(t.d) OVER (ORDER BY t.s NULLS LAST) AS m, bool_and(CAST(t.b AS BOOLEAN)) OVER () AS a FROM t",
             expected_sql: "WITH `t` AS (SELECT 'b' AS `s`, true AS `b`, CAST(CAST('1.25' AS DECIMAL(3,2)) AS DECIMAL(3,2)) AS `d`) SELECT MIN(`d`) OVER (ORDER BY `s` ASC NULLS LAST) AS `m`, BOOL_AND(`b`) OVER () AS `a` FROM `t`",
@@ -100,6 +115,21 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
 #[test]
 fn given_incompatible_rows_when_converting_then_refuse_the_union() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a different correction cannot be folded away",
+            query: "WITH t AS (SELECT '1969-12-31 23:59:59.999999'::TIMESTAMP_NS AS d) SELECT CAST(year(make_timestamp((epoch_ns(t.d) // 1000 - (CASE WHEN epoch_ns(t.d) % 1000 < 0 THEN 1 ELSE 1 END)))) AS DECIMAL(4,0)) AS r FROM t",
+            expected_reason: "column node",
+        },
+        RefuseTestCase {
+            description: "a year requires four digits",
+            query: "WITH t AS (SELECT '1969-12-31'::TIMESTAMP_NS AS d) SELECT CAST(year(t.d) AS DECIMAL(3,0)) AS r FROM t",
+            expected_reason: "to Decimal",
+        },
+        RefuseTestCase {
+            description: "the scale counts against the double bound for a qualified column",
+            query: "WITH t AS (SELECT 1000000.00::DECIMAL(38,10) AS d) SELECT t.d::DOUBLE AS r FROM t",
+            expected_reason: "to Double",
+        },
         RefuseTestCase {
             description: "signed zeros may tie with distinct bits in a maximum",
             query: "WITH t AS (SELECT '0.0'::DOUBLE AS x UNION ALL SELECT '-0.0'::DOUBLE) SELECT max(t.x) OVER () AS r FROM t",

@@ -635,7 +635,7 @@ fn cast(
     }
     let (sql, source) = expression(value, columns, log)?;
     if target == DuckdbType::Double
-        && matches!(source, DuckdbType::Decimal { scale: 0, .. })
+        && matches!(source, DuckdbType::Decimal { .. })
         && let Ok((key, _)) = bound_column(&value["column"], columns)
         && columns.small_decimals.contains(&key)
     {
@@ -643,8 +643,7 @@ fn cast(
     }
     if let DuckdbType::Decimal { precision, scale } = target
         && matches!(source, DuckdbType::Signed { .. })
-        && let Some(digits) = value["literal"]["value"].as_str()
-        && digits.len() <= usize::from(precision - scale)
+        && decimal_integer_fits(value, precision - scale, columns)
     {
         return Ok((
             format!("CAST({sql} AS DECIMAL({precision},{scale}))"),
@@ -659,6 +658,40 @@ fn cast(
     }
     let spelling = cast_type(source, target)?;
     Ok((format!("CAST({sql} AS {spelling})"), target))
+}
+
+/// Calendar fields and the magnitude of a signed literal can fit narrower decimals than BIGINT.
+fn decimal_integer_fits(value: &Value, digits: u8, columns: &Input) -> bool {
+    let magnitude = value.get("neg").map_or(value, |neg| &neg["this"]);
+    if let Some(text) = magnitude["literal"]["value"].as_str() {
+        return text.len() <= usize::from(digits) && text.bytes().all(|b| b.is_ascii_digit());
+    }
+    let Ok((name, [arg])) = scalar(&value["function"]) else {
+        return false;
+    };
+    let required = match name.as_str() {
+        "year" | "day" | "hour"
+            if matches!(
+                bound_column(&arg["column"], columns),
+                Ok((
+                    _,
+                    DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz
+                ))
+            ) || matches!(scalar(&arg["function"]), Ok((op, [_])) if op == "make_timestamp") =>
+        {
+            if matches!(name.as_str(), "year") {
+                4
+            } else {
+                2
+            }
+        }
+        "month" | "minute" | "second" | "dayofweek" | "dow" | "isodow" | "week" | "weekofyear"
+        | "dayofmonth" | "days_in_month" => 2,
+        "dayofyear" => 3,
+        "length" | "char_length" | "octet_length" => 10,
+        _ => return false,
+    };
+    digits >= required
 }
 
 /// A typed decimal literal can exceed the standalone numeric range without passing through DOUBLE.

@@ -180,10 +180,24 @@ fn mapped(
     if !filter
         && let [parameter] = params
         && ty == DuckdbType::list_of(DuckdbType::Varchar)
-        && body.get("case").is_some()
     {
-        let mapped = encoded_text(body, parameter)?;
-        return Ok((format!("TRANSFORM({sql}, x -> {mapped})"), ty));
+        if body.get("case").is_some() {
+            let mapped = encoded_text(body, parameter)?;
+            return Ok((format!("TRANSFORM({sql}, x -> {mapped})"), ty));
+        }
+        if parameter.starts_with(|c: char| c.is_ascii_alphabetic())
+            && !parameter.contains(' ')
+            && matches!(scalar(&body["subscript"]["this"]["function"]), Ok((op, _)) if op == "list_transform")
+        {
+            let local = Input {
+                columns: vec![(parameter.clone(), element)],
+                ..Input::default()
+            };
+            let (mapped, result) = expression(body, &local, log)?;
+            if result == element {
+                return Ok((format!("TRANSFORM({sql}, {parameter} -> {mapped})"), ty));
+            }
+        }
     }
     if filter
         && let [parameter] = params
