@@ -2,15 +2,18 @@
 
 use std::collections::BTreeMap;
 
+use crate::analysis::_helpers::case_functions::variable_script;
 use crate::analysis::_helpers::snowflake_conversion::{
     local_relation, local_statements, local_write, swap_tables,
 };
 use crate::analysis::constants::VIEW;
 use crate::analysis::models::LocalRelation;
 
-/// Convert a complete integer table script. Never infer the type of an existing table.
+/// Convert a complete integer script. Never infer an existing table or session variable's type.
 pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
-    let statements = local_statements(sql, count)?;
+    let Some(statements) = local_statements(sql, count) else {
+        return variable_script(sql, count);
+    };
     let mut objects: BTreeMap<&str, LocalRelation<'_>> = BTreeMap::new();
     let mut converted = Vec::with_capacity(count);
     let mut commented = false;

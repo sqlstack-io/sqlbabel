@@ -1,5 +1,8 @@
 //! Pipeline constants.
 
+/// Snowflake limits unquoted variable names to the identifier length.
+pub(crate) const MAX_VARIABLE_LENGTH: usize = 255;
+
 /// The normalized object kind of a view in a local script.
 pub(crate) const VIEW: &str = "VIEW";
 
