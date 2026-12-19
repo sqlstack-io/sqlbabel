@@ -342,6 +342,20 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
             expected_rows=(("<x>1</x>", "<x>1</x>"),),
         ),
         QualifiedCallTestCase(
+            description="TO_XML escapes generated text and keeps parsed child markup",
+            sql="""SELECT TO_XML(PARSE_JSON('{"k":[2,"a&b"]}')) AS generated_doc,
+                          TO_XML(PARSE_XML('<root><child/></root>')) AS parsed_doc""",
+            session={},
+            bind_check=True,
+            expected_rows=(
+                (
+                    '<SnowflakeData type="OBJECT"><k type="ARRAY"><e type="INTEGER">2</e>'
+                    '<e type="VARCHAR">a&amp;b</e></k></SnowflakeData>',
+                    "<root><child></child></root>",
+                ),
+            ),
+        ),
+        QualifiedCallTestCase(
             description="XML results retain decimal scale while TO_JSON normalizes it",
             sql="""SELECT XMLGET(PARSE_XML(STR => '<a><b>1.50</b></a>'), 'b') AS child,
                           TO_JSON(PARSE_XML('<b>1.50</b>')) AS doc""",
@@ -379,6 +393,37 @@ def test_given_a_qualified_call_to_a_project_function_when_converted_and_registe
 
     assert conversion.converted, conversion.report["refusals"]
     assert tuple(connection.execute(conversion.sql).fetchall()) == test_case.expected_rows
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        QualifiedRefusalTestCase(
+            description="generated markup needs the XML writer",
+            sql="SELECT TO_XML(PARSE_JSON('5')) AS doc",
+            expected_refusal="__SQLBABEL_XML_GENERATE",
+        ),
+        QualifiedRefusalTestCase(
+            description="round trips need the XML parser first",
+            sql="SELECT TO_XML(PARSE_XML('<r/>')) AS doc",
+            expected_refusal="__SQLBABEL_PARSE_XML",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_no_python_runtime_when_converting_to_xml_then_refuse_without_sql(
+    test_case: QualifiedRefusalTestCase,
+) -> None:
+    conversion: sqlbabel.Conversion = sqlbabel.convert(
+        sql=test_case.sql,
+        options=sqlbabel.ConvertOptions(no_config=True),
+    )
+
+    assert not conversion.converted
+    assert not conversion.sql
+    assert conversion.report["refusals"][0]["code"] == "SBL0008"
+    assert test_case.expected_refusal in conversion.report["refusals"][0]["reason"]
+    assert not conversion.report["python_functions"]
 
 
 @pytest.mark.parametrize(

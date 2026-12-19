@@ -9,6 +9,7 @@ from sqlbabel.python_runtime._helpers.crossing import wrapped
 from sqlbabel.python_runtime._helpers.xml_values import (
     check_xml,
     parse_xml,
+    xml_generate,
     xml_get,
     xml_json,
     xml_text,
@@ -39,6 +40,7 @@ def register_functions(
         "__SQLBABEL_XMLGET": lambda doc, tag, index: xml_get(document=doc, tag=tag, instance=index),
         "__SQLBABEL_XML_TEXT": xml_text,
         "__SQLBABEL_XML_JSON": xml_json,
+        "__SQLBABEL_XML_GENERATE": xml_generate,
     }
 
     if duckdb.__version__ != PINNED_DUCKDB_VERSION:
