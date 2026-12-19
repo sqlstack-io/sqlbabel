@@ -537,9 +537,6 @@ impl Project<'_> {
             .is_some_and(|n| n.eq_ignore_ascii_case("percentile_cont"))
             || !matches!(field(call, "set_quantifier").as_str(), Some("none"))
             || !matches!(arg["literal"]["literal_type"].as_str(), Some("number"))
-            || !fraction
-                .parse::<f64>()
-                .is_ok_and(|q| (0.0..=1.0).contains(&q))
         {
             return Err(outside(
                 "within_group",
@@ -553,13 +550,18 @@ impl Project<'_> {
                 "expected a decimal ordering key".to_owned(),
             ));
         };
-        if precision > DOUBLE_DECIMAL_DIGITS {
+        if precision > DOUBLE_DECIMAL_DIGITS
+            || !matches!(fraction.trim_end_matches('0'), "0.5" | ".5")
+        {
             return Err(outside(
                 "within_group",
-                "scaled values must fit exactly in DOUBLE".to_owned(),
+                format!(
+                    "{:?} cannot guarantee DuckDB 2.0.0 decimal PERCENTILE_CONT rounding for this fraction or precision. For a median, use PERCENTILE_CONT(0.5) on a DECIMAL with at most 15 digits.",
+                    self.target
+                ),
             ));
         }
-        let sql = decimal_percentile(self.target, &col.sql, fraction, scale);
+        let sql = decimal_median(self.target, &col.sql, scale);
         Ok((sql, col.ty))
     }
 
@@ -1141,14 +1143,14 @@ impl Project<'_> {
     }
 }
 
-/// DuckDB interpolates the stored integers in DOUBLE, then truncates toward zero before rescaling.
-fn decimal_percentile(target: Dialect, value: &str, fraction: &str, scale: u8) -> String {
-    let float = if target == Dialect::BigQuery {
-        "FLOAT64"
+/// At half rank DuckDB 2.0.0’s fused interpolation is exact for 15-digit scaled integers before truncation.
+fn decimal_median(target: Dialect, value: &str, scale: u8) -> String {
+    let (integer, half) = if target == Dialect::BigQuery {
+        ("BIGNUMERIC", "NUMERIC '0.5'")
     } else {
-        "DOUBLE"
+        ("DECIMAL(15, 0)", "0.5")
     };
-    let rank = format!("(GREATEST(COUNT({value}) - 1, 0) * CAST({fraction} AS {float}))");
+    let rank = format!("(GREATEST(COUNT({value}) - 1, 0) * {half})");
     let factor = 10_u64.pow(u32::from(scale));
     let unit = if scale == 0 {
         "1".to_owned()
@@ -1166,11 +1168,11 @@ fn decimal_percentile(target: Dialect, value: &str, fraction: &str, scale: u8) -
             ),
             _ => format!("GET(SORT_ARRAY(COLLECT_LIST({value} * {factor})), CAST({index} AS INT))"),
         };
-        format!("CAST({item} AS {float})")
+        format!("CAST({item} AS {integer})")
     };
     let low = at("FLOOR");
     let high = at("CEIL");
-    let raw = format!("({low} + ({high} - {low}) * ({rank} - FLOOR({rank})))");
+    let raw = format!("(({low} + {high}) * {half})");
     match target {
         Dialect::BigQuery => format!("(CAST(TRUNC({raw}) AS BIGNUMERIC) * BIGNUMERIC '{unit}')"),
         Dialect::Snowflake => format!("(CAST(TRUNC({raw}) AS NUMBER(15, 0)) * {unit})"),

@@ -17,6 +17,15 @@ class DuckdbJoinTestCase:
 
 
 @dataclass(frozen=True)
+class DuckdbPercentileTestCase:
+    description: str
+    fraction: str
+    values: str
+    expected_value: str
+    precision: int = 12
+
+
+@dataclass(frozen=True)
 class DuckdbScaleTestCase:
     description: str
     scale: int
