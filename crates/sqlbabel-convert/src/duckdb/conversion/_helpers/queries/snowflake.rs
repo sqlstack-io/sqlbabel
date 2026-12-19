@@ -4,7 +4,9 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
+use crate::duckdb::conversion::_helpers::expressions::temporal::naive_instant;
 use crate::duckdb::conversion::_helpers::queries::query::union_rows;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
@@ -41,6 +43,8 @@ fn typed(sql: &str, ty: DuckdbType) -> Result<String, Refusal> {
         DuckdbType::INTEGER => "NUMBER(10,0)".to_owned(),
         DuckdbType::BIGINT => "NUMBER(19,0)".to_owned(),
         DuckdbType::Double => "FLOAT".to_owned(),
+        DuckdbType::Date => "DATE".to_owned(),
+        DuckdbType::Timestamp => "TIMESTAMP_NTZ(6)".to_owned(),
         DuckdbType::Decimal { precision, scale } => format!("NUMBER({precision},{scale})"),
         DuckdbType::Varchar => "VARCHAR".to_owned(),
         DuckdbType::Boolean => "BOOLEAN".to_owned(),
@@ -71,6 +75,19 @@ fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
         (Some(Constant::Null), _) => "NULL".to_owned(),
         (Some(Constant::Bool(b)), DuckdbType::Boolean) => b.to_string().to_ascii_uppercase(),
         (Some(Constant::Int(n)), DuckdbType::Signed { .. }) => n.to_string(),
+        (Some(Constant::Temporal(_)), DuckdbType::Date | DuckdbType::Timestamp) => {
+            if node != inner
+                && (node["cast"]["this"] != *inner
+                    || target_type(&node["cast"]["to"])? != value.data_type)
+            {
+                return Err(unsupported("literal"));
+            }
+            let text = inner["literal"]["value"]
+                .as_str()
+                .ok_or_else(|| unsupported("literal"))?;
+            let micros = naive_instant(text).ok_or_else(|| unsupported("literal"))?;
+            format!("TO_TIMESTAMP_NTZ({micros}, 6)")
+        }
         (Some(Constant::Double(n)), DuckdbType::Double) if n.is_finite() && !n.is_subnormal() => {
             format!("'{n:e}'")
         }
@@ -326,6 +343,30 @@ fn multi_arg(
     Ok((format!("{target}({})", sql.join(", ")), result))
 }
 
+/// ISO fields ignore the session's WEEK_START and WEEK_OF_YEAR_POLICY.
+fn calendar_part(name: &str, x: &str, ty: DuckdbType) -> Result<(String, DuckdbType), Refusal> {
+    if !matches!(ty, DuckdbType::Date | DuckdbType::Timestamp) {
+        return Err(unsupported(name));
+    }
+    let sql = match name {
+        "year" => format!("YEAR({x})"),
+        "month" => format!("MONTH({x})"),
+        "quarter" => format!("QUARTER({x})"),
+        "day" | "dayofmonth" => format!("DAYOFMONTH({x})"),
+        "dayofyear" | "doy" => format!("DAYOFYEAR({x})"),
+        "week" | "weekofyear" => format!("WEEKISO({x})"),
+        "isoyear" => format!("YEAROFWEEKISO({x})"),
+        "yearweek" => format!("(100 * YEAROFWEEKISO({x}) + WEEKISO({x}))"),
+        "isodow" => format!("DAYOFWEEKISO({x})"),
+        "dayofweek" | "weekday" | "dow" => format!("MOD(DAYOFWEEKISO({x}), 7)"),
+        "hour" | "minute" | "second" if ty == DuckdbType::Timestamp => {
+            format!("{}({x})", name.to_ascii_uppercase())
+        }
+        _ => return Err(unsupported(name)),
+    };
+    Ok((sql, DuckdbType::BIGINT))
+}
+
 fn scalar(
     node: &Value,
     scope: &Scope,
@@ -336,6 +377,17 @@ fn scalar(
         "column" => {
             let (name, ty) = column(node, scope)?;
             Ok((quoted(name)?, *ty))
+        }
+        "extract" => {
+            let fields = understood(payload, kind, &["field", "this"])?;
+            let key = field(fields, "field");
+            let name = key
+                .as_str()
+                .or_else(|| key["Custom"].as_str())
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            let (x, ty) = scalar(field(fields, "this"), scope, log)?;
+            calendar_part(&name, &x, ty)
         }
         "is_null" => {
             let test = understood(payload, kind, &["this", "not"])?;
@@ -407,12 +459,21 @@ fn scalar(
                 .unwrap_or_default()
                 .to_ascii_lowercase();
             let args = list(call, "args");
+            if let ("date_part" | "datepart", [part, arg]) = (name.as_str(), args) {
+                let Some(Constant::Text(unit)) = literal(part, log)?.constant else {
+                    return Err(unsupported(&name));
+                };
+                let (x, ty) = scalar(arg, scope, log)?;
+                return calendar_part(&unit.to_ascii_lowercase(), &x, ty);
+            }
             let [arg] = args else {
                 return multi_arg(&name, args, scope, log);
             };
             let (x, ty) = scalar(arg, scope, log)?;
             match (name.as_str(), ty) {
                 (_, DuckdbType::Varchar) => text_call(&name, &[x]),
+                ("dow" | "doy", _) => Err(unsupported(&name)),
+                (_, DuckdbType::Date | DuckdbType::Timestamp) => calendar_part(&name, &x, ty),
                 ("sign", _) if ty.is_numeric() => {
                     Ok((format!("SIGN({x})"), DuckdbType::Signed { bits: 8 }))
                 }
@@ -589,6 +650,9 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
         };
         if value.get("column").is_some() && column(value, &scope)?.0 == name {
             direct.push(name.clone());
+        }
+        if matches!(ty, DuckdbType::Date | DuckdbType::Timestamp) {
+            return Err(unsupported("type"));
         }
         items.push(format!("{} AS {}", typed(&sql, ty)?, quoted(&name)?));
         columns.push((name, ty));

@@ -7,6 +7,26 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_typed_queries_when_converting_then_preserve_names_and_order() {
     let test_cases = [
         ConvertTestCase {
+            description: "a pre-epoch timestamp keeps its last microsecond",
+            query: "SELECT extract(year FROM TIMESTAMP '1969-12-31 23:59:59.999999') AS y",
+            expected_sql: "YEAR(CAST(TO_TIMESTAMP_NTZ(-1, 6) AS TIMESTAMP_NTZ(6)))",
+        },
+        ConvertTestCase {
+            description: "Sunday is zero regardless of the Snowflake week start",
+            query: "WITH t(x) AS (VALUES (CAST('2021-01-03' AS DATE)), (NULL)) SELECT weekday(x) AS n FROM t",
+            expected_sql: "MOD(DAYOFWEEKISO(\"x\"), 7)",
+        },
+        ConvertTestCase {
+            description: "week one can start in the previous calendar year",
+            query: "WITH t(x) AS (VALUES (DATE '2024-12-31')) SELECT yearweek(x) AS n FROM t",
+            expected_sql: "100 * YEAROFWEEKISO(\"x\") + WEEKISO(\"x\")",
+        },
+        ConvertTestCase {
+            description: "the date part names an ISO year rather than a calendar year",
+            query: "SELECT date_part('ISOYEAR', DATE '2021-01-03') AS y",
+            expected_sql: "YEAROFWEEKISO(",
+        },
+        ConvertTestCase {
             description: "position takes the needle first and counts characters",
             query: "SELECT instr('aé', 'é') AS n",
             expected_sql: "POSITION(CAST('é' AS VARCHAR), CAST('aé' AS VARCHAR)) AS NUMBER(19,0)",
@@ -105,6 +125,21 @@ fn given_typed_queries_when_converting_then_preserve_names_and_order() {
 #[test]
 fn given_unsafe_queries_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "infinite dates have no finite calendar representation",
+            query: "SELECT year(DATE 'infinity') AS y",
+            expected_reason: "literal",
+        },
+        RefuseTestCase {
+            description: "returning a timestamp needs a separate type policy",
+            query: "SELECT TIMESTAMP '2024-02-29 12:00:00' AS t",
+            expected_reason: "type",
+        },
+        RefuseTestCase {
+            description: "a row cannot choose the field to extract",
+            query: "WITH t(x) AS (VALUES ('month')) SELECT date_part(x, DATE '2024-02-29') AS n FROM t",
+            expected_reason: "literal",
+        },
         RefuseTestCase {
             description: "equal zeros can return different signs from a minimum",
             query: "WITH t(x) AS (VALUES (CAST('-0.0' AS DOUBLE)), (CAST(0 AS DOUBLE))) SELECT min(x) AS v FROM t",
