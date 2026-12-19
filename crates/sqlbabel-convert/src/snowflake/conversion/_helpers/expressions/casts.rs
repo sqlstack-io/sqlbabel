@@ -471,9 +471,10 @@ pub(super) fn decfloat_text(node: &Value, site: Site<'_>) -> Result<Option<Strin
             let invalid = if trying { "NULL".to_owned() } else {
                 raised(&tagged_message(sqlbabel_diagnostics::failures::constants::NUMBER_NOT_RECOGNIZED, "Invalid decimal text"))
             };
-            format!("WHEN regexp_full_match(s, '[a-zA-Z]+') THEN {invalid} \
+            format!("WHEN regexp_full_match(s, '[eE][+-]?[0-9]*') THEN '0' \
+                WHEN regexp_full_match(s, '[a-zA-Z]*|[+-]?[iI][nN][fF]') THEN {invalid} \
                 WHEN regexp_full_match(s, '-?(0|[1-9][0-9]*)([.][0-9]+)?') \
-                AND len(replace(ltrim(s, '-0'), '.', '')) <= 38 THEN \
+                AND len(replace(ltrim(s, '-'), '.', '')) <= 38 THEN \
                 CASE WHEN regexp_full_match(s, '-?0([.]0+)?') THEN '0' \
                 WHEN contains(s, '.') THEN rtrim(rtrim(s, '0'), '.') ELSE s END \
                 WHEN regexp_full_match(s, '-?[1-9][0-9]{{0,16}}[.][0-9][eE][1-9]') THEN \

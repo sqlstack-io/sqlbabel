@@ -1503,6 +1503,9 @@ pub(crate) fn temporal_text(
             };
             return Ok(super::casts::written_clock(&sql, text, true));
         }
+        if let Some([input]) = builtin(value, "TRY_TO_TIMESTAMP_TZ", site) {
+            return super::temporal::written_try_clock(input, site);
+        }
         if truncation.is_none()
             && (builtin(source, "AS_TIMESTAMP_LTZ", site).is_some()
                 || (operand.utc_offset && builtin(source, "AS_TIMESTAMP_TZ", site).is_some()))

@@ -1406,6 +1406,7 @@ dependencies = [
 name = "sqlbabel-convert"
 version = "0.117.0"
 dependencies = [
+ "num-bigint",
  "percent-encoding",
  "serde",
  "serde_json",

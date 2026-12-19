@@ -584,9 +584,8 @@ pub(crate) fn current_time(
         ));
     }
     diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
-    let clock = if precision < MICROSECOND_DIGITS {
-        let unit = 10_u64.pow(u32::from(MICROSECOND_DIGITS - precision));
-        format!("make_timestamptz(epoch_us({DUCKDB_CURRENT_TIMESTAMP}) // {unit} * {unit})")
+    let clock = if !arguments.is_empty() {
+        format!("date_trunc('milliseconds', {DUCKDB_CURRENT_TIMESTAMP})")
     } else {
         DUCKDB_CURRENT_TIMESTAMP.to_owned()
     };
@@ -600,31 +599,34 @@ pub(crate) fn current_time(
     })
 }
 
-/// FF9 pads the truncated statement clock to nine places.
+/// Explicit FF9 reads the statement's milliseconds even at precision zero. Bare FF uses the width.
 pub(super) fn clock_fraction(
     value: &Value,
     written: &str,
     operand: &Emitted,
     site: Site<'_>,
 ) -> Option<Emitted> {
-    if written == crate::snowflake::text_formats::constants::CLOCK_FRACTION
-        && !matches!(
-            operand.data_type,
-            SnowflakeType::Time { precision: 0 } | SnowflakeType::TimestampLtz { precision: 0 }
-        )
-        && ["CURRENT_TIME", "CURRENT_TIMESTAMP", "LOCALTIMESTAMP"]
-            .iter()
-            .any(|name| builtin(value, name, site).is_some())
+    use crate::snowflake::text_formats::constants::{BARE_FRACTION, CLOCK_FRACTION};
+    if !["CURRENT_TIME", "CURRENT_TIMESTAMP", "LOCALTIMESTAMP"]
+        .iter()
+        .any(|name| builtin(value, name, site).is_some())
     {
-        return Some(Emitted::new(
-            format!(
-                "strftime(make_timestamp_ns(epoch_ns({})), '%n')",
-                operand.sql
-            ),
-            SnowflakeType::Varchar,
-        ));
+        return None;
     }
-    None
+    let precision = match operand.data_type {
+        SnowflakeType::Time { precision } | SnowflakeType::TimestampLtz { precision } => precision,
+        _ => return None,
+    };
+    let fraction = format!(
+        "strftime(make_timestamp_ns(epoch_ns({})), '%n')",
+        operand.sql
+    );
+    let sql = match written {
+        CLOCK_FRACTION => fraction,
+        BARE_FRACTION => format!("left({fraction}, {precision})"),
+        _ => return None,
+    };
+    Some(Emitted::new(sql, SnowflakeType::Varchar))
 }
 /// A missing IANA area or a case mismatch is distinct from an unrecorded city.
 pub(super) fn invalid_region(zone: &str) -> bool {
@@ -666,4 +668,23 @@ pub(super) fn small_integer(digits: &str) -> Option<u8> {
         b'0'..=b'9' => value.checked_mul(10)?.checked_add(byte - b'0'),
         _ => None,
     })
+}
+
+/// Render the local clock before the instant conversion discards its offset.
+pub(super) fn written_try_clock(input: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
+    let text = convert_expression(input, site)?;
+    let wall = text_to_timestamp("stamp", (TextFailure::Null, false), site.context.log);
+    let formatted = super::casts::written_clock(&wall, "stamp", true);
+    let unsupported = raised("Expected a timestamp with an explicit numeric offset");
+    Ok(Emitted::new(
+        format!(
+            "list_transform([CAST({} AS VARCHAR)], lambda stamp: CASE \
+                     WHEN stamp IS NULL THEN NULL \
+                     WHEN regexp_full_match(stamp, '[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}} [0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}}([.][0-9]{{1,9}})? [+-]([01][0-9]|2[0-5]):?[0-5][0-9]') \
+                     THEN {} ELSE {unsupported} END)[1]",
+            text.sql, formatted.sql
+        ),
+        SnowflakeType::Varchar,
+    ))
 }
