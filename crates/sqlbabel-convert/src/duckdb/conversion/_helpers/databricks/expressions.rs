@@ -33,7 +33,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
     DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, MAX_DECIMAL_PRECISION,
-    MEDIAN_BIGINT_DIGITS, TEMPORAL_RULE, TEXT_RULE,
+    MEDIAN_BIGINT_DIGITS, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE, TEMPORAL_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
@@ -627,7 +627,20 @@ fn cast(
             return Ok((sql, target));
         }
     }
+    if let DuckdbType::Decimal { precision, scale } = target
+        && let Some(sql) = wide_decimal(value, precision, scale)
+    {
+        let _literal = log.rule(LITERAL_RULE);
+        return Ok((sql, target));
+    }
     let (sql, source) = expression(value, columns, log)?;
+    if target == DuckdbType::Double
+        && matches!(source, DuckdbType::Decimal { scale: 0, .. })
+        && let Ok((key, _)) = bound_column(&value["column"], columns)
+        && columns.small_decimals.contains(&key)
+    {
+        return Ok((format!("CAST({sql} AS DOUBLE)"), target));
+    }
     if let DuckdbType::Decimal { precision, scale } = target
         && matches!(source, DuckdbType::Signed { .. })
         && let Some(digits) = value["literal"]["value"].as_str()
@@ -646,6 +659,43 @@ fn cast(
     }
     let spelling = cast_type(source, target)?;
     Ok((format!("CAST({sql} AS {spelling})"), target))
+}
+
+/// A typed decimal literal can exceed the standalone numeric range without passing through DOUBLE.
+fn wide_decimal(value: &Value, precision: u8, scale: u8) -> Option<String> {
+    let (negative, node) = match value.get("neg") {
+        Some(neg) => (true, &neg["this"]),
+        None => (false, value),
+    };
+    let literal = &node["literal"];
+    let text = literal["value"].as_str()?;
+    let (whole, fraction) = text.split_once('.').unwrap_or((text, ""));
+    if !matches!(literal["literal_type"].as_str(), Some("number"))
+        || whole.len() > usize::from(precision - scale)
+        || fraction.len() > usize::from(scale)
+        || whole.is_empty()
+        || !whole
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    if text.contains('.') {
+        if whole.len() <= usize::from(NUMERIC_INTEGER_DIGITS)
+            && fraction.len() <= usize::from(NUMERIC_SCALE)
+        {
+            return None;
+        }
+    } else if let Ok(magnitude) = whole.parse::<u64>()
+        && magnitude <= i64::MAX as u64 + u64::from(negative)
+    {
+        return None;
+    }
+    let sign = if negative { "-" } else { "" };
+    Some(format!(
+        "CAST('{sign}{text}' AS DECIMAL({precision},{scale}))"
+    ))
 }
 
 /// Rounding a large BIGINT cannot cross a DOUBLE strictly inside the exact integer range.
@@ -724,7 +774,10 @@ pub(super) fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
             "CAST(TIMESTAMP_MICROS({}) AS TIMESTAMP_NTZ)",
             naive_instant(text)?
         )),
-        TimestampTz => Some(format!("TIMESTAMP_MICROS({})", zoned_instant(text)?)),
+        TimestampTz => Some(format!(
+            "TIMESTAMP_MICROS({})",
+            zoned_instant(text).or_else(|| naive_instant(text))?
+        )),
         _ => None,
     }
 }
