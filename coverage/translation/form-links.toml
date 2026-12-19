@@ -561,6 +561,14 @@ constructs = ["cast:BOOLEAN"]
 forms = ["sf.expressions.data-types-logical"]
 
 [[link]]
+constructs = ["spelling:column_and_boolean"]
+forms = ["sf.expressions.data-types-logical"]
+
+[[link]]
+constructs = ["spelling:concat_equality"]
+forms = ["sf.expressions.data-types-logical"]
+
+[[link]]
 constructs = ["cast:DATE"]
 forms = ["sf.expressions.data-types-datetime.date"]
 

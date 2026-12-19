@@ -465,6 +465,17 @@ pub(crate) fn concat_operator(payload: &Value, site: Site<'_>) -> Result<Emitted
         field(payload, "left", &construct)?,
         field(payload, "right", &construct)?,
     ];
+    for mut part in parts {
+        while let Some(inner) = part.pointer("/paren/this") {
+            part = inner;
+        }
+        if matches!(node_kind(part), Some(("eq", _))) {
+            return Err(outside_conditions(
+                construct,
+                "an equality result used directly with ||".to_owned(),
+            ));
+        }
+    }
     concatenate(&parts, &construct, site)
 }
 

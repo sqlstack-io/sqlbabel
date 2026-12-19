@@ -451,7 +451,7 @@ target = "a BOOLEAN column or literal with ||"
 note = "The page: a BOOLEAN column or literal concatenated with || converts to 'true' or 'false'."
 catches = "upper-case TRUE, 't' or 1 in the text"
 reading = "the logical data types page: BOOLEAN is TRUE, FALSE or NULL (unknown); CAST and TO_BOOLEAN convert the strings 'true', 't', 'yes', 'y', 'on', '1' to TRUE and 'false', 'f', 'no', 'n', 'off', '0' to FALSE, case-insensitively, and no other string; 0 converts to FALSE and any other number to TRUE; TRUE casts to 'true' and 1, FALSE to 'false' and 0"
-cases = ["cases/translation/expressions/data-types-logical.toml#t007_implicit_to_text"]
+cases = ["cases/translation/expressions/data-types-logical.toml#t007_implicit_to_text", "cases/translation/expressions/data-types-logical.concat.toml#t010_column_and_literal"]
 required = true
 
 [[obligation]]
@@ -462,9 +462,8 @@ target = "a computed BOOLEAN with ||"
 note = "The page: 'A' || (0 = 1) raises 001044 (42P13), as a computed BOOLEAN expression is not converted."
 catches = "the comparison concatenated as 'false'"
 reading = "the logical data types page: BOOLEAN is TRUE, FALSE or NULL (unknown); CAST and TO_BOOLEAN convert the strings 'true', 't', 'yes', 'y', 'on', '1' to TRUE and 'false', 'f', 'no', 'n', 'off', '0' to FALSE, case-insensitively, and no other string; 0 converts to FALSE and any other number to TRUE; TRUE casts to 'true' and 1, FALSE to 'false' and 0"
-cases = []
+cases = ["cases/translation/expressions/data-types-logical.concat.toml#t008_comparison"]
 required = true
-held = "differs from Snowflake: SQLBabel translates 'A' || (0 = 1), which Snowflake refuses at compile time (001044, 42P13); reported for a fix"
 
 [[obligation]]
 id = "sf.expressions.data-types-logical.t009"
