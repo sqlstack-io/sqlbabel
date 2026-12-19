@@ -8,9 +8,15 @@ fn given_dialect_corpus_when_formatting_then_output_layout_and_refusals_are_stab
     let test_cases = [test_types::FormatCorpusTestCase {
         description: "Snowflake identity corpus",
         dialect: "snowflake",
-        expected_formatted: 426,
-        expected_refused: 9,
+        expected_formatted: 425,
+        expected_refused: 10,
         departures: &[
+            Departure {
+                sql: "SELECT * FROM table AT (TIMESTAMP => '2024-07-24') UNPIVOT(a FOR b IN (c)) AS pivot_table",
+                formatted: None,
+                reason: "Snowflake reserves TABLE, so the relation name before AT needs quotes",
+                receipt: None,
+            },
             Departure {
                 sql: "WITH t (SELECT 1 AS c) SELECT c FROM t",
                 formatted: None,

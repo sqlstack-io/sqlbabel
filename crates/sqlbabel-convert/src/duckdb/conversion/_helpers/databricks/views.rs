@@ -103,6 +103,30 @@ pub(crate) fn table_as(
         rest,
     ) {
         (true, true, []) => Ok(vec![checked(format!("CREATE OR REPLACE {body}"))?]),
+        (false, false, [drop, recreate, write]) => {
+            let drop = tree(drop)?;
+            let fields = understood(&drop["drop_table"], "drop_table", &["names"])?;
+            let next = tree(recreate)?;
+            let next = &next["create_table"];
+            if !matches!(list(fields, "names"), [name] if local_table(name)?.eq_ignore_ascii_case(&key))
+                || !local_table(&next["name"])?.eq_ignore_ascii_case(&key)
+            {
+                return Err(unsupported(
+                    "only the new projection may be dropped and recreated",
+                ));
+            }
+            let mut sql = vec![
+                checked(format!("CREATE {body}"))?,
+                checked(format!("DROP TABLE `{key}`"))?,
+            ];
+            sql.extend(table_as(
+                next,
+                std::slice::from_ref(write),
+                (table, input),
+                log,
+            )?);
+            Ok(sql)
+        }
         (false, false, [write]) => Ok(vec![
             checked(format!("CREATE {body}"))?,
             insert_from(

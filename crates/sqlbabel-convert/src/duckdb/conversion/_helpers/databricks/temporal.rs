@@ -19,8 +19,8 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{
 };
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::{
-    MAX_YEAR, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND, MICROS_PER_MINUTE,
-    MICROS_PER_SECOND, TEMPORAL_RULE,
+    DOUBLE_ZERO, MAX_YEAR, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND,
+    MICROS_PER_MINUTE, MICROS_PER_SECOND, TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{DuckdbType, Span};
@@ -142,7 +142,6 @@ pub(super) fn time_result(node: &Value, input: &Input, log: &ProvenanceLog) -> O
         else {
             return None;
         };
-        times(&clock)?;
         format!("PMOD(`{clock}` {op} (`{span}`[2] % {MICROS_PER_DAY}L), {MICROS_PER_DAY}L)")
     };
     Some(format!("CAST(TIMESTAMP_MICROS({micros}) AS TIME(6))"))
@@ -296,6 +295,23 @@ fn date_part(name: &str, value: Scalar) -> Result<Scalar, Refusal> {
     part(name, value)
 }
 
+/// A carried minute is representable, but TIME cannot retain DuckDB's 24:00:00.
+fn clock_seconds(hour: f64, minute: f64, seconds: f64) -> bool {
+    if !(0.0..=60.0).contains(&seconds) {
+        return false;
+    }
+    let micros = seconds * MICROS_PER_SECOND as f64;
+    let whole = micros.fract() == DOUBLE_ZERO;
+    let half = (0.0..1.0).contains(&seconds)
+        && matches!(micros.fract(), 0.5)
+        && seconds.to_string() == format!("{seconds:.7}");
+    (whole || half)
+        && (hour as i64 * MICROS_PER_HOUR
+            + minute as i64 * MICROS_PER_MINUTE
+            + micros.round() as i64)
+            < MICROS_PER_DAY
+}
+
 /// Check the input rows before narrowing BIGINT calendar fields to INT or seconds to DECIMAL.
 fn construct(name: &str, args: &[Value], input: &Input) -> Result<Scalar, Refusal> {
     use DuckdbType::{Date, Double, Signed, Time, Timestamp, TimestampTz};
@@ -328,7 +344,13 @@ fn construct(name: &str, args: &[Value], input: &Input) -> Result<Scalar, Refusa
             .ok_or_else(invalid)?;
         columns.push(values);
         sql.push(match ty {
-            Signed { .. } => format!("CAST(`{key}` AS INT)"),
+            Signed { .. } => {
+                if matches!(name, "make_time") && values.iter().flatten().any(|v| v.fract() != ZERO)
+                {
+                    return Err(invalid());
+                }
+                format!("CAST(`{key}` AS INT)")
+            }
             Double if columns.len() == args.len() && !matches!(name, "make_date") => {
                 format!("CAST(`{key}` AS DECIMAL(8,6))")
             }
@@ -337,15 +359,14 @@ fn construct(name: &str, args: &[Value], input: &Input) -> Result<Scalar, Refusa
     }
     for (row, _) in columns[0].iter().enumerate() {
         let field = |i: usize| columns[i][row].unwrap_or(1.0);
-        if !matches!(name, "make_time")
-            && !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&field(0))
-        {
+        if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&field(0)) {
             if columns.iter().any(|values| values[row].is_none()) {
                 return Err(invalid());
             }
             continue;
         }
         if !matches!(zone, "UTC")
+            && columns.iter().all(|values| values[row].is_some())
             && (!MODERN_YEARS.contains(&field(0))
                 || matches!(zone, "America/New_York") && (1.0..3.0).contains(&field(3)))
         {
@@ -366,11 +387,17 @@ fn construct(name: &str, args: &[Value], input: &Input) -> Result<Scalar, Refusa
         };
         if !matches!(name, "make_date") {
             let seconds = field(offset + 2);
-            if !(0.0..24.0).contains(&field(offset))
-                || !(0.0..60.0).contains(&field(offset + 1))
-                || !(0.0..60.0).contains(&seconds)
-                || (seconds * 1e6).fract() != ZERO
-            {
+            let hour = field(offset);
+            let minute = field(offset + 1);
+            if !(0.0..24.0).contains(&hour) || !(0.0..60.0).contains(&minute) {
+                return Err(invalid());
+            }
+            let valid = if matches!(name, "make_time") {
+                clock_seconds(hour, minute, seconds)
+            } else {
+                (0.0..60.0).contains(&seconds) && (seconds * 1e6).fract() == ZERO
+            };
+            if !valid {
                 return Err(invalid());
             }
         }

@@ -644,7 +644,7 @@ fn typed_call(
             let _rule = log.rule(MATH_RULE);
             (format!("(CAST({value} AS STRING) LIKE '-%')"), Boolean)
         }
-        ("signbit", [_]) => math_call(&name, (&raw[0], None), columns, log)?,
+        ("signbit" | "gamma" | "lgamma", [_]) => math_call(&name, (&raw[0], None), columns, log)?,
         ("atan2", [(_, Double), (_, Double)]) => (
             exact_result(&name, raw, columns, format!("ATAN2({sql})"))?,
             Double,

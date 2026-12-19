@@ -3,13 +3,14 @@
 use std::sync::Arc;
 
 use arrow::array::{
-    Array, ArrayRef, AsArray, BinaryArray, BooleanArray, ListArray, NullArray, StringArray,
-    StructArray, TimestampMicrosecondArray, TimestampMillisecondArray,
+    Array, ArrayRef, AsArray, BinaryArray, BooleanArray, IntervalMonthDayNanoArray, ListArray,
+    NullArray, StringArray, StructArray, TimestampMicrosecondArray, TimestampMillisecondArray,
 };
 use arrow::buffer::{NullBuffer, OffsetBuffer};
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
 use arrow::datatypes::{
-    DataType, Field, Schema, TimeUnit, TimestampMicrosecondType, TimestampMillisecondType,
+    DataType, Field, IntervalMonthDayNano, IntervalUnit, Schema, TimeUnit,
+    TimestampMicrosecondType, TimestampMillisecondType,
 };
 use arrow::record_batch::RecordBatch;
 use base64::Engine;
@@ -89,9 +90,83 @@ fn records(
     })
 }
 
-/// DuckDB returns native lists and records. Forward comparisons still use rendered text.
+/// The sign precedes the entire payload, including negative intervals shorter than a day.
+fn interval(text: &str, qualifier: &str) -> Option<IntervalMonthDayNano> {
+    let value = text
+        .strip_prefix("INTERVAL '")?
+        .strip_suffix(qualifier)?
+        .strip_suffix("' ")?;
+    let (sign, body) = value.strip_prefix('-').map_or((1_i64, value), |v| (-1, v));
+    let unsigned = |s: &str| {
+        if !s.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        let Ok(value) = s.parse::<i64>() else {
+            return None;
+        };
+        Some(value)
+    };
+    if matches!(qualifier, "YEAR TO MONTH") {
+        const MONTHS_PER_YEAR: i64 = 12;
+        let (years, months) = body.split_once('-')?;
+        let months = unsigned(months)?;
+        if months >= MONTHS_PER_YEAR {
+            return None;
+        }
+        let total = unsigned(years)?
+            .checked_mul(MONTHS_PER_YEAR)?
+            .checked_add(months)?;
+        let Ok(months) = i32::try_from(sign * total) else {
+            return None;
+        };
+        return Some(IntervalMonthDayNano::new(months, 0, 0));
+    }
+    let (days, time) = body.split_once(' ')?;
+    let (clock, fraction) = time.split_once('.').unwrap_or((time, ""));
+    let [h, m, s] = clock.split(':').collect::<Vec<_>>()[..] else {
+        return None;
+    };
+    let (h, m, s) = (unsigned(h)?, unsigned(m)?, unsigned(s)?);
+    if h > LAST_HOUR
+        || m > LAST_MINUTE
+        || s > LAST_SECOND
+        || fraction.len() > usize::from(MICROSECOND_DIGITS)
+        || time.ends_with('.')
+    {
+        return None;
+    }
+    let micros = ((h * 60 + m) * 60 + s) * 1_000_000 + unsigned(&format!("{fraction:0<6}"))?;
+    let Ok(days) = i32::try_from(sign * unsigned(days)?) else {
+        return None;
+    };
+    Some(IntervalMonthDayNano::new(0, days, sign * micros * 1000))
+}
+
+/// DuckDB returns native intervals, lists and records. Forward comparisons still use rendered text.
 pub(crate) fn decode_nested(mut result: RecordedResult) -> Result<RecordedResult, String> {
     for (index, column) in result.columns.iter_mut().enumerate() {
+        if let Some(qualifier @ ("DAY TO SECOND" | "YEAR TO MONTH")) =
+            column.snowflake_type.strip_prefix("INTERVAL ")
+        {
+            let mut fields = result.rows.schema.fields().to_vec();
+            fields[index] = Arc::new(Field::new(
+                &column.name,
+                DataType::Interval(IntervalUnit::MonthDayNano),
+                true,
+            ));
+            let schema = Arc::new(Schema::new(fields));
+            for batch in &mut result.rows.batches {
+                let mut arrays = batch.columns().to_vec();
+                let values = each(arrays[index].as_string::<i32>(), |text| {
+                    interval(text, qualifier)
+                        .ok_or_else(|| format!("invalid {}: {text}", column.snowflake_type))
+                })?;
+                arrays[index] = Arc::new(IntervalMonthDayNanoArray::from(values));
+                *batch = RecordBatch::try_new(schema.clone(), arrays).map_err(|e| e.to_string())?;
+            }
+            result.rows.schema = schema;
+            continue;
+        }
         let element = column
             .snowflake_type
             .strip_prefix("ARRAY<")

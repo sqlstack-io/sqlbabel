@@ -18,6 +18,10 @@ pub(crate) fn setup_table(first: &Expression) -> Result<(String, Input, String),
     let Some(table_node) = create.get("create_table") else {
         return Err(unsupported("the setup must start with CREATE TABLE"));
     };
+    table_definition(table_node)
+}
+
+pub(super) fn table_definition(table_node: &Value) -> Result<(String, Input, String), Refusal> {
     let fields = understood(table_node, "create_table", &["name", "columns"])?;
     let table = local_table(field(fields, "name"))?;
     let mut input = Input::default();
@@ -91,7 +95,7 @@ pub(super) fn destination(node: &Value, input: &Input) -> Result<(String, Duckdb
         .ok_or_else(|| unsupported("unknown destination column"))
 }
 
-fn value(
+pub(super) fn value(
     node: &Value,
     ty: DuckdbType,
     input: &Input,
@@ -168,10 +172,16 @@ pub(super) fn insert_from(
                 "INSERT SELECT requires the setup table or its declared source",
             ));
         }
-        format!(
-            "SELECT {} FROM `{reader}`",
-            project(list(fields, "expressions"), columns_input)?
-        )
+        let items = list(fields, "expressions");
+        if let [item] = items
+            && let Some(star) = item.get("star")
+            && columns_input.columns == columns
+        {
+            understood(star, "star", &[])?;
+            format!("SELECT * FROM `{reader}`")
+        } else {
+            format!("SELECT {} FROM `{reader}`", project(items, columns_input)?)
+        }
     } else {
         let fields = understood(&query["values"], "values", &["expressions"])?;
         let mut rows: Vec<String> = Vec::new();

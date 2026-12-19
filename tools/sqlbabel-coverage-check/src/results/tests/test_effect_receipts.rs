@@ -1,3 +1,4 @@
+use crate::results::models::StatementOutcome;
 use crate::results::tests::helpers::{
     DML_EFFECT_OBLIGATION, dml_form_statements, effect_receipt_problems_after, parameters_restated,
     probe_dropped, probe_file_changed, probes_restated, receipt_dry_run_held, receipt_executed,
@@ -98,27 +99,37 @@ fn given_a_statement_form_when_measuring_then_only_an_effect_statement_counts_wh
  {
     let test_cases = [
         EffectFormTestCase {
+            description: "a pending INSERT without a receipt cannot prove the effect",
+            effect: false,
+            outcome: StatementOutcome::UnrecordedTranslates,
+            obligations: DML_EFFECT_OBLIGATION,
+            expected_statements: 0,
+        },
+        EffectFormTestCase {
             description: "an effect statement linked to a form declaring effects counts",
             effect: true,
+            outcome: StatementOutcome::Matching,
             obligations: DML_EFFECT_OBLIGATION,
             expected_statements: 1,
         },
         EffectFormTestCase {
             description: "a query statement linked to a form declaring effects leaves it unmeasured",
             effect: false,
+            outcome: StatementOutcome::Matching,
             obligations: DML_EFFECT_OBLIGATION,
             expected_statements: 0,
         },
         EffectFormTestCase {
             description: "a query statement linked to a form declaring no effects counts as before",
             effect: false,
+            outcome: StatementOutcome::Matching,
             obligations: "",
             expected_statements: 1,
         },
     ];
     for test_case in test_cases {
         assert_eq!(
-            dml_form_statements(test_case.effect, test_case.obligations),
+            dml_form_statements(test_case.effect, test_case.outcome, test_case.obligations),
             test_case.expected_statements,
             "{}",
             test_case.description

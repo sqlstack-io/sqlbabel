@@ -17,8 +17,8 @@ use crate::results::tests::test_types::{
     EnvironmentFaultTestCase, EstimateFormTestCase, FixtureRefusalTestCase, FormStateTestCase,
     LinkTestCase, ListedMatchTestCase, NotTranslatableBaselineTestCase, PendingRefusalTestCase,
     PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase, RefusedStatementTestCase,
-    RetiredStatementBaselineTestCase, ToleranceProblemTestCase, ToleranceTestCase,
-    TypedCallTestCase, UnfittedCaseTestCase,
+    RetiredStatementBaselineTestCase, SignedFunctionTestCase, ToleranceProblemTestCase,
+    ToleranceTestCase, TypedCallTestCase, UnfittedCaseTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
@@ -805,6 +805,62 @@ fn given_a_refusal_on_a_key_naming_no_form_when_measuring_then_the_statement_it_
         );
         assert_eq!(
             report.statements.refused_in_setup, test_case.expected_refused_in_setup,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_signed_result_when_measuring_then_only_a_linked_function_can_own_the_opt_in() {
+    let test_cases = [
+        SignedFunctionTestCase {
+            description: "a signed result does not charge the grouping clause",
+            function: Some("COUNT_IF"),
+            constructs: &["fn:COUNT_IF", "clause:group_by"],
+            expected_grouped: 0,
+        },
+        SignedFunctionTestCase {
+            description: "multiple functions retain the full attribution",
+            function: Some("COUNT_IF"),
+            constructs: &["fn:IFF", "fn:COUNT_IF", "clause:group_by"],
+            expected_grouped: 1,
+        },
+        SignedFunctionTestCase {
+            description: "an absent function cannot narrow the statement",
+            function: Some("UNKNOWN"),
+            constructs: &["fn:COUNT_IF", "clause:group_by"],
+            expected_grouped: 1,
+        },
+        SignedFunctionTestCase {
+            description: "older statements without attribution charge every linked form",
+            function: None,
+            constructs: &["fn:COUNT_IF", "clause:group_by"],
+            expected_grouped: 1,
+        },
+    ];
+    for test_case in test_cases {
+        let mut signed = statement(
+            WITHIN_ULPS,
+            StatementOutcome::MatchingWithOptIn,
+            test_case.constructs,
+        );
+        signed.signed_result_function = test_case.function.map(str::to_owned);
+        let exact = statement(COUNT_IF_CASE, StatementOutcome::Matching, &["fn:COUNT_IF"]);
+        let obligations = obligation(1, &citing(COUNT_IF_CASE));
+        let links = LINKS.replace("node:select", "clause:group_by");
+        let report = measure_tolerant(vec![exact, signed], (&links, &obligations, ""), &[])
+            .expect(test_case.description);
+        let found = |id: &str| {
+            report
+                .form_results
+                .iter()
+                .find(|form| form.id == id)
+                .expect("form")
+        };
+        assert_eq!(
+            (found(COUNT_IF).state, found(SELECT).statements),
+            (ResultState::MatchingWithOptIn, test_case.expected_grouped),
             "{}",
             test_case.description
         );

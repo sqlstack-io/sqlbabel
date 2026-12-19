@@ -19,6 +19,7 @@ use crate::reverse::constants::{STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
 use crate::reverse::models::ReverseJudged;
 use crate::reverse::types::ReverseTarget;
 use crate::verify::main::case_comparator::case_comparator;
+use crate::verify::main::case_precision::case_precision;
 use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::main::session_check::session_check;
 use crate::verify::models::SessionCheck;
@@ -201,6 +202,10 @@ fn recorded_verdict(
         }
         (Some(recorded), Ok(rows)) => {
             let comparator = case_comparator(policy, conversion.1, case);
+            let rows = match case_precision(policy, conversion.1, rows) {
+                Ok(rows) => rows,
+                Err(reason) => return (Verdict::Failed { reason }, None),
+            };
             match compare_with_replay(recorded, &rows, case.order, &comparator) {
                 Ok(()) if case.expected_divergence.is_some() => {
                     let reason =

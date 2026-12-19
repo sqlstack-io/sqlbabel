@@ -170,6 +170,14 @@ pub(crate) struct PendingRefusalTestCase {
     pub(crate) expected_state: ResultState,
 }
 
+/// A signed aggregate result and the grouping clause surrounding it.
+pub(crate) struct SignedFunctionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) function: Option<&'static str>,
+    pub(crate) constructs: &'static [&'static str],
+    pub(crate) expected_grouped: usize,
+}
+
 /// The constructs a policy lets differ within ULPs, those of a statement matching only within ULPs beside COUNT_IF's exactly matching cited case, and what COUNT_IF and IFF show.
 pub(crate) struct ToleranceTestCase {
     pub(crate) description: &'static str,
@@ -439,6 +447,7 @@ pub(crate) struct EffectReceiptTestCase {
 pub(crate) struct EffectFormTestCase {
     pub(crate) description: &'static str,
     pub(crate) effect: bool,
+    pub(crate) outcome: StatementOutcome,
     /// The DML obligations file: one declaring an effect obligation of the form, or none.
     pub(crate) obligations: &'static str,
     pub(crate) expected_statements: usize,

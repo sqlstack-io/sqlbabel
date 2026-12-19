@@ -64,6 +64,8 @@ pub const CONVERT_REFUSAL_HASH_PREFIX: &str = "convert-refusal:";
 pub const DIVERGENCE_CODE_PREFIX: &str = "divergence:";
 /// The construct key prefix of a function call.
 pub const FUNCTION_PREFIX: &str = "fn:";
+/// The grouping clause does not choose the signedness of an aggregate's output.
+pub const GROUP_BY: &str = "clause:group_by";
 /// The SQLSTATE of PostgreSQL's no-matching-function error, the only one a `[[no_overload]]` group may name.
 pub const NO_OVERLOAD_SQLSTATE: &str = "42883";
 /// The prefix of a cast target's key; a link holding one, and type keys alone, names a type's forms.

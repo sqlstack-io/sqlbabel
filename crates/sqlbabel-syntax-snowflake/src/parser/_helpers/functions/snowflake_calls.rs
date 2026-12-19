@@ -186,17 +186,15 @@ impl Parser {
         }
     }
 
-    /// Refuses an unquoted Snowflake reserved word as a later part of a dotted name, as in `a . SELECT`.
+    /// Refuses an unquoted reserved word at the start of a name or after a dot.
     pub(crate) fn refuse_snowflake_reserved_part(&self) -> Result<()> {
-        let word = self.peek_text().to_ascii_uppercase();
-        let reserved = !self.check(TokenType::QuotedIdentifier)
-            && crate::parser::constants::SNOWFLAKE_REFUSED_NAME_PARTS.contains(&word.as_str());
-        match self.is_snowflake() && reserved {
-            true => Err(self.parse_error(format!(
-                "Reserved word {word} cannot be an unquoted name part"
-            ))),
-            false => Ok(()),
+        if self.is_snowflake_reserved_keyword() {
+            return Err(self.parse_error(format!(
+                "Reserved word {} cannot be an unquoted name part",
+                self.peek_text().to_ascii_uppercase()
+            )));
         }
+        Ok(())
     }
 
     /// Snowflake's `<database>..<function>( ... )`: a qualified call whose omitted schema is a null part.
