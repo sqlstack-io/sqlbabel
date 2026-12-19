@@ -392,3 +392,15 @@ reading = "Read the sequence catalogue without consuming a value and check the u
 cases = ["cases/translation/ddl/drop-sequence.toml#state001", "cases/translation/ddl/drop-sequence.toml#state002"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.ddl.create-type.t001"
+form = "sf.ddl.create-type"
+kind = "type_combination"
+target = "CREATE TYPE cost_type AS NUMBER(12,2)"
+note = "Observe the scale of the new local decimal type."
+catches = "rounding a fixed-point value to the wrong scale"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/ddl/create-type.toml#t001_cost"]
+required = true
+expects = "rows"
