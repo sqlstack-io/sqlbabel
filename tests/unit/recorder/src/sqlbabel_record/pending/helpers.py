@@ -25,6 +25,27 @@ PENDING_FILE: str = """{
 }
 """
 
+STORAGE_EFFECT: str = """
+  "setup": ["CREATE FILE FORMAT csv_in TYPE = CSV", "CREATE STAGE inbox"],
+  "source_sql": "ALTER FILE FORMAT csv_in SET FIELD_DELIMITER = '|'",
+  "effect": {
+    "statements": ["ALTER FILE FORMAT csv_in SET FIELD_DELIMITER = '|'"],
+    "probes": [
+      "SELECT LOWER(file_format_name) AS name, file_format_type, field_delimiter, skip_header, \
+comment FROM information_schema.file_formats WHERE file_format_schema = CURRENT_SCHEMA() \
+AND LOWER(file_format_name) IN ('csv_in', 'bar_in') ORDER BY 1",
+      "SELECT LOWER(stage_name) AS name, stage_type, comment FROM information_schema.stages \
+WHERE stage_schema = CURRENT_SCHEMA() AND LOWER(stage_name) IN ('inbox') ORDER BY 1",
+      "SELECT $1::INT AS id, $2::INT AS units FROM @inbox ORDER BY 1, 2"
+    ],
+    "parts": {
+      "statements_sha256": "dc4c5ccced05777deee555e0cd06b46d23b0a388fe099af321206fe1a9c06481",
+      "setup_sha256": "00d8c74bc0b1085675bde19abbf37c4bb77c2d94736afc8a1ccc2ac1dfbac60d",
+      "state_sha256": "8fd74898a8c4a94ca29681f07fac99606db0a6dbe61d1b4cbf9bd894b44840f5",
+      "parameters_sha256": "36fc486c60c75074e924b789b2169463612777f76bdb79b3f4ee5d4e4a6ada86"
+    }
+  }"""
+
 CONSTRAINT_EFFECT: str = """
   "setup": ["CREATE TABLE orders (id INT, units INT)",
             "INSERT INTO orders VALUES (1, 4)", "INSERT INTO orders VALUES (2, -2)"],

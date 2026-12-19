@@ -1,16 +1,31 @@
 //! Snowflake result types and isolated replay of Snowflake's local integer table and view fixtures.
 
+use crate::analysis::constants::{
+    ARGUMENT_SEPARATOR, MAX_SCRIPT_COMMENT, MAX_SCRIPT_DIGITS, MAX_STAGE_PARTS, NUMBER_SIGNATURE,
+    SNOWFLAKE_FUNCTIONS, SQL_NULL, TEXT_SIGNATURE,
+};
+use crate::analysis::types::{MetricTable, MetricTables};
 use sqlbabel_convert::snowflake::analysis::models::Analysis;
+use sqlbabel_convert::snowflake::catalogue::constants::RULES;
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
 use sqlbabel_evidence::constants::NO_EFFECT_RULE;
 use sqlbabel_evidence::dialects::types::EvidenceProfile;
 use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
 use sqlbabel_evidence::verify::models::EffectConversion;
+use sqlbabel_semantics::duckdb::profile::main::duckdb_builtin_function::duckdb_builtin_function;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+use sqlbabel_syntax::tokens::models::TokenType;
+use sqlbabel_syntax::{Dialect, Expression};
+use sqlbabel_syntax_snowflake::tokenize;
+use sqlbabel_syntax_snowflake::{dialect_tokens, parse_expressions};
+use sqlbabel_tokenize::TokenKind;
 
-use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
+use crate::analysis::constants::{
+    INTEGER_DIGITS, MAX_STAGE_NAME, STAGE_FIELDS, STAGE_SCHEMA, STATEMENT_REFUSAL, VIEW,
+};
 use crate::analysis::main::local_script::local_script;
-use crate::analysis::models::{LocalRelation, LocalSequence};
+use crate::analysis::main::stage_script::stage_script;
+use crate::analysis::models::{LocalRelation, LocalSequence, StageCatalog, StageFile, StageTable};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Resolve a local CREATE, refusing LIKE and CLONE when CTAS would lose a NOT NULL constraint.
@@ -102,6 +117,33 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
         .chain(&effect.statements)
         .map(String::as_str)
         .collect();
+    if let Some(mut setup) = stage_script(&source.join(";\n"), source.len()) {
+        let probes = effect
+            .state
+            .iter()
+            .map(|probe| match (probe.catalogue, probe.table.as_deref()) {
+                (Some(CatalogueKind::Stages), None) => Some(stage_probe(&probe.names)),
+                (Some(CatalogueKind::StageRows), Some(name)) => Some(format!(
+                    "{} ORDER BY 1, 2",
+                    stage_rows(&stage_name(name)?, false)
+                )),
+                (None, Some(name)) => {
+                    Some(format!("SELECT * FROM {} ORDER BY 1", local_name(name)?))
+                }
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>();
+        let Some(probes) = probes else {
+            return refused();
+        };
+        let statements = setup.split_off(case.setup.len());
+        return EffectConversion::Converted {
+            setup,
+            statements,
+            probes,
+            provenance: Box::default(),
+        };
+    }
     let converted = if effect
         .state
         .iter()
@@ -722,4 +764,954 @@ pub(crate) fn alter_relation<'a>(
         _ => return None,
     }
     Some((objects, sql.to_owned()))
+}
+
+/// Only unquoted names and numeric data are eligible, so case folding cannot alter literals.
+pub(crate) fn namespace_source(sql: &str) -> Option<String> {
+    let sql = sql.trim();
+    let sql = sql.strip_suffix(';').unwrap_or(sql);
+    if !sql.get(..6)?.eq_ignore_ascii_case("create")
+        || !sql.contains(';')
+        || sql.matches(';').count() >= crate::analysis::constants::NAMESPACE_STATEMENT_LIMIT
+    {
+        return None;
+    }
+    Some(sql.to_ascii_uppercase())
+}
+
+/// Ignore only whitespace. Strings, quoted names and comments must never become commands.
+pub(crate) fn namespace_words(sql: &str) -> Option<Vec<&str>> {
+    let Ok(tokens) = sqlbabel_syntax_snowflake::tokenize(sql, sqlbabel_syntax::Dialect::Snowflake)
+    else {
+        return None;
+    };
+    let words = tokens
+        .iter()
+        .filter(|token| token.kind != sqlbabel_tokenize::TokenKind::Whitespace)
+        .map(|token| token.text(sql))
+        .collect::<Vec<_>>();
+    (matches!(words.as_slice(), ["CREATE", "TRANSIENT", "DATABASE", ..]) && words.contains(&";"))
+        .then_some(words)
+}
+
+/// Move only to a fresh name, or exchange two distinct, known objects.
+pub(crate) fn exchange<'a, T>(
+    mut objects: BTreeMap<&'a str, T>,
+    (old, new): (&'a str, &'a str),
+    (action, prep): (&str, &str),
+) -> Option<(BTreeMap<&'a str, T>, bool)> {
+    let value = objects.remove(old)?;
+    match (action, prep, objects.insert(new, value)) {
+        ("RENAME", "TO", None) if old != new => Some((objects, false)),
+        ("SWAP", "WITH", Some(other)) => {
+            objects.insert(old, other);
+            Some((objects, true))
+        }
+        _ => None,
+    }
+}
+
+/// Quoting a literal or a bare context function would turn it into a column lookup.
+pub(crate) fn namespace_name(s: &str) -> Option<String> {
+    if s.len() > crate::analysis::constants::IDENTIFIER_LIMIT
+        || !s.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        || !s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        || s.starts_with("CURRENT_")
+        || matches!(
+            s,
+            "SYSTEM"
+                | "SYSDATE"
+                | "LOCALTIME"
+                | "LOCALTIMESTAMP"
+                | "USER"
+                | "SESSION_USER"
+                | "SYSTEM_USER"
+                | "TEMP"
+                | "MEMORY"
+                | "MAIN"
+                | "INFORMATION_SCHEMA"
+                | "PG_CATALOG"
+                | "SQLBABEL_SWAP"
+        )
+    {
+        return None;
+    }
+    let Ok(tokens) = dialect_tokens(s, Dialect::Snowflake) else {
+        return None;
+    };
+    if !matches!(tokens.as_slice(), [token] if matches!(token.token_type, TokenType::Var | TokenType::Identifier))
+    {
+        return None;
+    }
+    let Ok(expressions) = parse_expressions(tokens, Dialect::Snowflake) else {
+        return None;
+    };
+    matches!(expressions.as_slice(), [Expression::Column(_)]).then(|| format!("\"{s}\""))
+}
+
+pub(crate) fn create_or_drop_namespace<'a>(
+    mut databases: crate::analysis::types::LocalDatabases<'a>,
+    mut output: Vec<String>,
+    statement: &[&'a str],
+) -> Option<(crate::analysis::types::LocalDatabases<'a>, Vec<String>)> {
+    match statement {
+        ["CREATE", "TRANSIENT", "DATABASE", db, options @ ..] => {
+            let options = options
+                .strip_suffix(&["DATA_RETENTION_TIME_IN_DAYS", "=", "0"])
+                .unwrap_or(options);
+            let target = namespace_name(db)?;
+            output.push(format!("ATTACH ':memory:' AS {target}"));
+            let schemas = match options {
+                [] => {
+                    output.push(format!("CREATE SCHEMA {target}.\"PUBLIC\""));
+                    BTreeMap::from([("PUBLIC", BTreeMap::new())])
+                }
+                ["CLONE", source] => {
+                    output.push(format!(
+                        "COPY FROM DATABASE {} TO {target}",
+                        namespace_name(source)?
+                    ));
+                    databases.get(source).cloned()?
+                }
+                _ => return None,
+            };
+            if databases.insert(*db, schemas).is_some() {
+                return None;
+            }
+        }
+        [
+            "CREATE",
+            "TRANSIENT",
+            "SCHEMA",
+            db,
+            ".",
+            schema,
+            options @ ..,
+        ] => {
+            let schemas = databases.get_mut(db)?;
+            let target = format!("{}.{}", namespace_name(db)?, namespace_name(schema)?);
+            output.push(format!("CREATE SCHEMA {target}"));
+            let tables = match options {
+                [] | ["DATA_RETENTION_TIME_IN_DAYS", "=", "0"] => BTreeMap::new(),
+                ["CLONE", source_db, ".", source] if source_db == db => {
+                    let tables = schemas.get(source)?;
+                    for table in tables.keys() {
+                        output.push(format!("CREATE TABLE {target}.{table} AS SELECT * FROM \"{db}\".\"{source}\".{table}"));
+                    }
+                    tables.clone()
+                }
+                _ => return None,
+            };
+            if schemas.insert(*schema, tables).is_some() {
+                return None;
+            }
+        }
+        ["DROP", "SCHEMA", db, ".", schema] => {
+            databases.get_mut(db)?.remove(schema)?;
+            output.push(format!("DROP SCHEMA \"{db}\".\"{schema}\" CASCADE"));
+        }
+        ["DROP", "DATABASE", db] => {
+            databases.remove(db)?;
+            output.push(format!("DETACH \"{db}\""));
+        }
+        _ => return None,
+    }
+    Some((databases, output))
+}
+
+/// Keep the same literal in both dialects without interpreting escapes.
+pub(crate) fn script_comment(text: &str) -> bool {
+    text.len() <= MAX_SCRIPT_COMMENT
+        && text
+            .strip_prefix('\'')
+            .and_then(|s| s.strip_suffix('\''))
+            .is_some_and(|s| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b' '))
+}
+
+pub(crate) fn script_identifier(text: &str) -> Option<&str> {
+    namespace_name(text)?;
+    Some(text)
+}
+
+/// Quoting does not prevent DuckDB from treating a call like TRY(x) as a special form.
+pub(crate) fn routine_name<'a>(text: &'a str, signature: &str) -> Option<&'a str> {
+    let name = script_identifier(text)?;
+    if !signature.is_empty() {
+        let function = format!("fn:{name}");
+        if duckdb_builtin_function(name)
+            || SNOWFLAKE_FUNCTIONS.lines().any(|builtin| builtin == name)
+            || RULES
+                .iter()
+                .any(|rule| rule.constructs.contains(&function.as_str()))
+        {
+            return None;
+        }
+    }
+    Some(name)
+}
+
+pub(crate) fn script_integer(text: &str) -> Option<&str> {
+    (text.bytes().all(|b| b.is_ascii_digit())
+        && !text.is_empty()
+        && text.len() <= MAX_SCRIPT_DIGITS)
+        .then_some(text)
+}
+
+fn addition<'a>(body: &'a str, arg: &str, table: bool) -> Option<&'a str> {
+    let sql = body.strip_prefix('\'')?.strip_suffix('\'')?;
+    let words = sql.split_ascii_whitespace().collect::<Vec<_>>();
+    let arg = script_identifier(arg)?;
+    match words.as_slice() {
+        [x, "+", n] if !table && x.eq_ignore_ascii_case(arg) => script_integer(n),
+        [select, x, union, all, second, y, "+", n]
+            if table
+                && x.eq_ignore_ascii_case(arg)
+                && y.eq_ignore_ascii_case(arg)
+                && select.eq_ignore_ascii_case("SELECT")
+                && second.eq_ignore_ascii_case("SELECT")
+                && union.eq_ignore_ascii_case("UNION")
+                && all.eq_ignore_ascii_case("ALL") =>
+        {
+            script_integer(n)
+        }
+        _ => None,
+    }
+}
+
+pub(crate) fn routine_calls(args: &[&str], name: &str, signature: &str) -> Option<String> {
+    let mut expressions: Vec<String> = Vec::new();
+    for call in args.split(|word| *word == ARGUMENT_SEPARATOR) {
+        let [id, "(", value, ")"] = call else {
+            return None;
+        };
+        if *id != name
+            || !(*value == SQL_NULL && signature == NUMBER_SIGNATURE
+                || script_integer(value).is_some())
+        {
+            return None;
+        }
+        expressions.push(format!("\"{name}\"({value})"));
+    }
+    Some(format!("SELECT {}", expressions.join(", ")))
+}
+/// Match complete token sequences, keeping string bodies, comments and VALUE keys case sensitive.
+pub(crate) fn script_words(sql: &str) -> Option<Vec<String>> {
+    if !sql.trim_start().get(..6)?.eq_ignore_ascii_case("CREATE") {
+        return None;
+    }
+    let Ok(tokens) = tokenize(sql, Dialect::Snowflake) else {
+        return None;
+    };
+    let mut words: Vec<String> = Vec::new();
+    for token in tokens
+        .iter()
+        .filter(|t| matches!(t.kind, TokenKind::Significant(_)))
+    {
+        let text = token.text(sql);
+        let key =
+            matches!(words.as_slice(), [.., value, colon] if value == "VALUE" && colon == ":");
+        words.push(if text.starts_with('\'') || key {
+            text.to_owned()
+        } else {
+            text.to_ascii_uppercase()
+        });
+    }
+    Some(words)
+}
+
+pub(crate) fn routine_definition<'a>(
+    first: &[&'a str],
+) -> Option<(&'static str, String, Option<&'a str>)> {
+    Some(match first {
+        [
+            "CREATE",
+            "TYPE",
+            _,
+            "AS",
+            "NUMBER",
+            "(",
+            precision,
+            ",",
+            "0",
+            ")",
+        ] => {
+            let Ok(width) = script_integer(precision)?.parse::<u8>() else {
+                return None;
+            };
+            if !(1..=38).contains(&width) {
+                return None;
+            }
+            ("", format!(" AS DECIMAL({width},0)"), None)
+        }
+        [
+            "CREATE",
+            "FUNCTION",
+            _,
+            "(",
+            arg,
+            "NUMBER",
+            ")",
+            "RETURNS",
+            "NUMBER",
+            "LANGUAGE",
+            "SQL",
+            "AS",
+            body,
+        ] => {
+            let offset = addition(body, arg, false)?;
+            (
+                "NUMBER",
+                format!("(x DECIMAL(38,0)) AS (x + {offset})::DECIMAL(38,0)"),
+                None,
+            )
+        }
+        [
+            "CREATE",
+            "FUNCTION",
+            _,
+            "(",
+            arg,
+            "NUMBER",
+            ")",
+            "RETURNS",
+            "TABLE",
+            "(",
+            col,
+            "NUMBER",
+            ")",
+            "LANGUAGE",
+            "SQL",
+            "AS",
+            body,
+        ] => {
+            let col = script_identifier(col)?;
+            let offset = addition(body, arg, true)?;
+            (
+                "NUMBER",
+                format!(
+                    "(x DECIMAL(38,0)) AS TABLE SELECT x AS \"{col}\" UNION ALL SELECT x + {offset}"
+                ),
+                Some(col),
+            )
+        }
+        [
+            "CREATE",
+            "FUNCTION",
+            _,
+            "(",
+            arg,
+            "DOUBLE",
+            ")",
+            "RETURNS",
+            "DOUBLE",
+            "LANGUAGE",
+            "JAVASCRIPT",
+            "AS",
+            body,
+        ] => {
+            let expr = body.strip_prefix("'return ")?.strip_suffix(";'")?;
+            let factor = script_integer(
+                expr.strip_prefix(script_identifier(arg)?)?
+                    .strip_prefix(" * ")?,
+            )?;
+            if factor.starts_with('0') {
+                return None;
+            }
+            ("DOUBLE", format!("(x DOUBLE) AS x * {factor}"), None)
+        }
+        _ => return None,
+    })
+}
+
+pub(crate) fn custom_metric(
+    def: &[&str],
+    args: &[&str],
+    scope: &[&str],
+    tables: &MetricTables<'_>,
+) -> Option<String> {
+    let [
+        signature @ ..,
+        "RETURNS",
+        "NUMBER",
+        "COMMENT",
+        "=",
+        comment,
+        "AS",
+        body,
+    ] = def
+    else {
+        return None;
+    };
+    if !script_comment(comment) {
+        return None;
+    }
+    let body = body.to_ascii_uppercase();
+    if signature == ["(", "T", "TABLE", "(", "X", "NUMBER", ")", ")"] {
+        let t = metric_projection(args, scope, tables, (NUMBER_SIGNATURE, false))?;
+        return Some(match body.as_str() {
+            "'SELECT COUNT(*) FROM T WHERE X <= 0'" => {
+                format!("SELECT count(*) FROM {t} t(x) WHERE x <= 0")
+            }
+            "'SELECT 100 * COUNT_IF(X <= 0) / COUNT(*) FROM T'" => format!(
+                "SELECT CAST(100 * count_if(x <= 0) / count(*) AS DECIMAL(38,6)) FROM {t} t(x)"
+            ),
+            _ => return None,
+        });
+    }
+    let pair = match signature {
+        [
+            "(",
+            "T",
+            "TABLE",
+            "(",
+            "X",
+            "NUMBER",
+            ")",
+            ",",
+            "U",
+            "TABLE",
+            "(",
+            "Y",
+            "NUMBER",
+            ")",
+            ")",
+        ] => false,
+        [
+            "(",
+            "T",
+            "TABLE",
+            "(",
+            "X",
+            "NUMBER",
+            ",",
+            "A",
+            "NUMBER",
+            ")",
+            ",",
+            "U",
+            "TABLE",
+            "(",
+            "Y",
+            "NUMBER",
+            ",",
+            "B",
+            "NUMBER",
+            ")",
+            ")",
+        ] => true,
+        _ => return None,
+    };
+    let split = args.iter().position(|w| matches!(*w, ")"))?;
+    let left = args.get(1..split)?;
+    args.strip_prefix(&["("])?;
+    let right = args
+        .get(split..)?
+        .strip_prefix(&[")", ",", "("])?
+        .strip_suffix(&[")"])?;
+    let t = metric_projection(left, scope, tables, (NUMBER_SIGNATURE, pair))?;
+    let u = metric_projection(right, scope, tables, (NUMBER_SIGNATURE, pair))?;
+    Some(match (pair, body.as_str()) {
+        (false, "'SELECT COUNT(*) FROM T WHERE X NOT IN (SELECT Y FROM U)'") => {
+            format!("SELECT count(*) FROM {t} t(x) WHERE x NOT IN {u}")
+        }
+        (true, "'SELECT COUNT(*) FROM T WHERE (X, A) NOT IN (SELECT Y, B FROM U)'") => {
+            format!("SELECT count(*) FROM {t} t(x,a) WHERE (x,a) NOT IN {u}")
+        }
+        (false, "'SELECT (SELECT COUNT(*) FROM T) - (SELECT COUNT(*) FROM U)'") => {
+            format!("SELECT (SELECT count(*) FROM {t}) - (SELECT count(*) FROM {u})")
+        }
+        _ => return None,
+    })
+}
+
+fn literal_rows(mut rest: &[&str], types: &[&str]) -> Option<String> {
+    let mut rows: Vec<String> = Vec::new();
+    loop {
+        rest = rest.strip_prefix(&["("])?;
+        let mut row: Vec<String> = Vec::new();
+        for &kind in types {
+            if !row.is_empty() {
+                rest = rest.strip_prefix(&[","])?;
+            }
+            let (value, tail) = match rest {
+                ["NULL", tail @ ..] if kind == TEXT_SIGNATURE => (SQL_NULL.to_owned(), tail),
+                [text, tail @ ..] if kind == TEXT_SIGNATURE && script_comment(text) => {
+                    (text.to_string(), tail)
+                }
+                ["-", n, tail @ ..] if kind == NUMBER_SIGNATURE => {
+                    (format!("-{}", script_integer(n)?), tail)
+                }
+                [n, tail @ ..] if kind == NUMBER_SIGNATURE => (script_integer(n)?.to_owned(), tail),
+                _ => return None,
+            };
+            row.push(value);
+            rest = tail;
+        }
+        rows.push(format!("({})", row.join(", ")));
+        rest = rest.strip_prefix(&[")"])?;
+        if rest.is_empty() {
+            return Some(rows.join(", "));
+        }
+        rest = rest.strip_prefix(&[","])?;
+    }
+}
+
+pub(crate) fn metric_table<'a>(
+    statement: &[&'a str],
+    scope: &[&'a str],
+) -> Option<MetricTable<'a>> {
+    let [id, "COMMENT", "=", comment, "AS", "SELECT", rest @ ..] = statement
+        .strip_prefix(&["CREATE", "TRANSIENT", "TABLE"])?
+        .strip_prefix(scope)?
+    else {
+        return None;
+    };
+    let id = script_identifier(id)?;
+    let mut rest = rest;
+    if !script_comment(comment) {
+        return None;
+    }
+    let mut columns: BTreeMap<&str, &str> = BTreeMap::new();
+    let mut types: Vec<&str> = Vec::new();
+    let mut projection: Vec<String> = Vec::new();
+    loop {
+        let [source, "::", kind, "AS", col, tail @ ..] = rest else {
+            return None;
+        };
+        let col = script_identifier(col)?;
+        let index = types.len() + 1;
+        if *source != format!("COLUMN{index}") || columns.insert(col, *kind).is_some() {
+            return None;
+        }
+        let cast = match *kind {
+            "NUMBER" => "DECIMAL(38,0)",
+            "VARCHAR" => "VARCHAR",
+            _ => return None,
+        };
+        projection.push(format!("col{}::{cast} AS \"{col}\"", index - 1));
+        types.push(*kind);
+        if let Some(rows) = tail.strip_prefix(&["FROM", "VALUES"]) {
+            let rows = literal_rows(rows, &types)?;
+
+            return Some((
+                id,
+                columns,
+                format!(
+                    "CREATE TABLE \"{id}\" AS SELECT {} FROM (VALUES {rows});\nCOMMENT ON TABLE \"{id}\" IS {comment}",
+                    projection.join(", ")
+                ),
+            ));
+        }
+        rest = tail.strip_prefix(&[","])?;
+    }
+}
+
+pub(crate) fn metric_projection(
+    query: &[&str],
+    scope: &[&str],
+    tables: &MetricTables<'_>,
+    (kind, pair): (&str, bool),
+) -> Option<String> {
+    let ["SELECT", cols @ .., "FROM", _, _, _, _, id] = query else {
+        return None;
+    };
+    query.strip_suffix(&[*id])?.strip_suffix(scope)?;
+    let columns = tables.get(id)?;
+    let valid = |col: &str| columns.get(col).copied() == Some(kind);
+    match cols {
+        [x] if !pair && valid(x) => Some(format!("(SELECT \"{x}\" FROM \"{id}\")")),
+        [x, ",", a] if pair && valid(x) && valid(a) => {
+            Some(format!("(SELECT \"{x}\", \"{a}\" FROM \"{id}\")"))
+        }
+        _ => None,
+    }
+}
+
+pub(crate) fn stage_key(name: &str) -> Option<String> {
+    let key = name.strip_prefix('@')?.to_ascii_uppercase();
+    let mut count = 0;
+    for part in key.split('.') {
+        namespace_name(part)?;
+        count += 1;
+    }
+    (count <= MAX_STAGE_PARTS).then(|| format!("@{key}"))
+}
+
+fn external_column(words: &[&str]) -> Option<String> {
+    let [
+        name,
+        "INT",
+        "AS",
+        "(",
+        "VALUE",
+        ":",
+        field,
+        "::",
+        "INT",
+        ")",
+    ] = words
+    else {
+        return None;
+    };
+    let name = namespace_name(name)?;
+    let field = namespace_name(field)?;
+    Some(format!("{field}::DECIMAL(38,0) AS {name}"))
+}
+
+pub(crate) fn external_projection(
+    words: &[&str],
+    stage: &str,
+    table: &[&str],
+    tail: &[&str],
+) -> Option<String> {
+    match words {
+        [
+            "USING",
+            "TEMPLATE",
+            "(",
+            "SELECT",
+            "ARRAY_AGG",
+            "(",
+            "OBJECT_CONSTRUCT",
+            "(",
+            "*",
+            ")",
+            ")",
+            "FROM",
+            "TABLE",
+            "(",
+            "INFER_SCHEMA",
+            "(",
+            "LOCATION",
+            "=>",
+            source,
+            ",",
+            "FILE_FORMAT",
+            "=>",
+            format,
+            ")",
+            ")",
+            ")",
+        ] => {
+            let source = source.strip_prefix('\'')?.strip_suffix('\'')?;
+            let format = format.strip_prefix('\'')?.strip_suffix('\'')?;
+            if stage_key(source)? != stage
+                || stage_key(&format!("@{format}")).is_none()
+                || !matches!(tail, [] | ["AUTO_REFRESH", "=", "FALSE"])
+            {
+                return None;
+            }
+            Some("*".to_owned())
+        }
+        [
+            "(",
+            key,
+            "VARCHAR",
+            "AS",
+            "(",
+            "PARSE_JSON",
+            "(",
+            "METADATA$EXTERNAL_TABLE_PARTITION",
+            ")",
+            ":",
+            field,
+            "::",
+            "VARCHAR",
+            ")",
+            ",",
+            rest @ ..,
+            ")",
+            "PARTITION",
+            "BY",
+            "(",
+            partition,
+            ")",
+        ] => {
+            let rest_tail = tail
+                .strip_prefix(&[";", "ALTER", "EXTERNAL", "TABLE"])?
+                .strip_prefix(table)?;
+            let [
+                "ADD",
+                "PARTITION",
+                "(",
+                name,
+                "=",
+                value,
+                ")",
+                "LOCATION",
+                folder,
+            ] = rest_tail
+            else {
+                return None;
+            };
+            if key != field
+                || key != partition
+                || key != name
+                || rest.first()? == key
+                || !script_comment(value)
+                || !script_comment(folder)
+            {
+                return None;
+            }
+            Some(format!(
+                "{value} AS {}, {}",
+                namespace_name(key)?,
+                external_column(rest)?
+            ))
+        }
+        ["(", items @ .., ")"] if tail.is_empty() => {
+            let mut columns: BTreeSet<&str> = BTreeSet::new();
+            let mut output: Vec<String> = Vec::new();
+            for item in items.split(|s| *s == ARGUMENT_SEPARATOR) {
+                if !columns.insert(*item.first()?) {
+                    return None;
+                }
+                output.push(external_column(item)?);
+            }
+            Some(output.join(", "))
+        }
+        _ => None,
+    }
+}
+
+/// Accept only complete scripts. The literal grammar rules out embedded separators.
+pub(crate) fn stage_statements(sql: &str, count: usize) -> Option<Vec<&str>> {
+    if count <= 1
+        || !sql
+            .split_ascii_whitespace()
+            .any(|word| word.eq_ignore_ascii_case("stage"))
+    {
+        return None;
+    }
+    let statements = sql
+        .trim_end()
+        .trim_end_matches(';')
+        .split(';')
+        .map(str::trim)
+        .collect::<Vec<_>>();
+    (statements.len() == count).then_some(statements)
+}
+
+/// The accompanying table must declare its own columns without reading an existing object.
+pub(crate) fn stage_table(sql: &str) -> Option<(String, String)> {
+    let table = local_sql(sql)?;
+    let parts = table.split_ascii_whitespace().collect::<Vec<_>>();
+    let relation = local_relation(&table, &parts, &BTreeMap::new())?;
+    if relation.columns.len() != STAGE_FIELDS || relation.not_null {
+        return None;
+    }
+    Some((parts.get(2)?.to_string(), table))
+}
+
+/// Only unqualified names. The schema keeps stage files outside the local table grammar.
+fn simple_name(name: &str) -> Option<&str> {
+    (name.starts_with(|c: char| c.is_ascii_alphabetic())
+        && name.len() <= MAX_STAGE_NAME
+        && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_'))
+    .then_some(name)
+}
+
+fn local_name(name: &str) -> Option<String> {
+    Some(format!("\"{}\"", simple_name(name)?.to_ascii_uppercase()))
+}
+
+pub(crate) fn stage_name(name: &str) -> Option<String> {
+    Some(format!("stage_{}", simple_name(name)?.to_ascii_lowercase()))
+}
+
+/// Normalize only the statement head. A literal comment must have no escapes or expressions.
+pub(crate) fn stage_head(sql: &str) -> Option<(String, Option<&str>)> {
+    let Some((head, text)) = sql.split_once('\'') else {
+        return Some((sql.to_ascii_uppercase(), None));
+    };
+    let value = text.strip_suffix('\'')?;
+    (!value.is_empty()
+        && value
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b' ')))
+    .then(|| (head.to_ascii_uppercase(), Some(value)))
+}
+
+/// Read the actual file stores and their comments, including absence after a rename or drop.
+fn stage_probe(names: &[String]) -> String {
+    let stores = names
+        .iter()
+        .map(|name| format!("'stage_{}'", name.to_ascii_lowercase().replace('\'', "''")))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "SELECT substr(table_name, 7) AS name, 'Internal Named' AS stage_type, comment FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = '{STAGE_SCHEMA}' AND table_name IN ({stores}) ORDER BY 1"
+    )
+}
+
+/// The only accepted file contains two non-null signed decimal integers per line.
+fn stage_rows(name: &str, swap: bool) -> String {
+    let (first, second) = if swap { (2, 1) } else { (1, 2) };
+    format!(
+        "SELECT split_part(line, ',', {first})::DECIMAL(38,0) AS id, split_part(line, ',', {second})::DECIMAL(38,0) AS units FROM (SELECT unnest(string_split(rtrim(decode(content), chr(10)), chr(10))) AS line FROM {STAGE_SCHEMA}.{name})"
+    )
+}
+
+/// Stage paths are case sensitive even though their unquoted stage names are not.
+fn rows_file(statement: &str, path: &str) -> Option<String> {
+    if !statement.contains("/rows") {
+        return None;
+    }
+    stage_name(path.strip_prefix('@')?.strip_suffix("/ROWS")?)
+}
+
+/// Accept literal integer pairs only. A NULL or a third column would need a different CSV codec.
+fn pair_insert(statement: &str) -> Option<String> {
+    let sql = local_sql(statement)?;
+    let (_, values) = sql.split_once('(')?;
+    let (left, right) = values.strip_suffix(')')?.split_once(',')?;
+    for value in [left, right] {
+        let digits = value.trim().trim_start_matches('-');
+        if !digits.bytes().all(|c| c.is_ascii_digit()) || digits.len() > INTEGER_DIGITS {
+            return None;
+        }
+    }
+    Some(sql)
+}
+
+/// Check all destination names before the first mutation. A schema collision must never reuse files.
+pub(crate) fn stage_preflight(catalog: &StageCatalog) -> String {
+    let names = catalog
+        .tables
+        .keys()
+        .map(|key| format!("'{}'", key.trim_matches('"')))
+        .collect::<Vec<_>>();
+    let tables = if names.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " OR EXISTS (SELECT 1 FROM information_schema.tables WHERE upper(table_name) IN ({}))",
+            names.join(", ")
+        )
+    };
+    format!(
+        "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '{STAGE_SCHEMA}'){tables}; CREATE SCHEMA {STAGE_SCHEMA}"
+    )
+}
+
+/// The file bytes, not the directory projection, own the file size.
+pub(crate) fn create_stage(name: &str, directory: bool, comment: Option<&str>) -> String {
+    let size = if directory {
+        ", size_bytes BIGINT GENERATED ALWAYS AS (octet_length(content))"
+    } else {
+        ""
+    };
+    let create = format!(
+        "CREATE TABLE {STAGE_SCHEMA}.{name} (path VARCHAR PRIMARY KEY, content BLOB NOT NULL, written_at TIMESTAMPTZ DEFAULT current_timestamp{size})"
+    );
+    match comment {
+        Some(value) => format!(
+            "BEGIN TRANSACTION; {create}; COMMENT ON TABLE {STAGE_SCHEMA}.{name} IS '{value}'; COMMIT"
+        ),
+        None => create,
+    }
+}
+
+/// Track the file and destination separately: Snowflake may skip a file already loaded into a table.
+pub(crate) fn stage_transfer(
+    statement: &str,
+    words: &[&str],
+    mut catalog: StageCatalog,
+) -> Option<(StageCatalog, String)> {
+    let change = match words {
+        ["INSERT", "INTO", table, ..] => {
+            let state = catalog.tables.get_mut(&local_name(table)?)?;
+            if *state == StageTable::Loaded {
+                return None;
+            }
+            *state = StageTable::Populated;
+            return Some((catalog, pair_insert(statement)?));
+        }
+        ["TRUNCATE", "TABLE", table] => {
+            let state = catalog.tables.get_mut(&local_name(table)?)?;
+            if *state != StageTable::Populated {
+                return None;
+            }
+            *state = StageTable::Empty;
+            return Some((catalog, local_sql(statement)?));
+        }
+        [
+            "COPY",
+            "INTO",
+            path,
+            "FROM",
+            table,
+            "FILE_FORMAT",
+            "=",
+            "(TYPE",
+            "=",
+            "CSV",
+            "COMPRESSION",
+            "=",
+            "NONE)",
+            "SINGLE",
+            "=",
+            "TRUE",
+        ] => {
+            let name = rows_file(statement, path)?;
+            let table = local_name(table)?;
+            if catalog.tables.get(&table)? != &StageTable::Populated
+                || catalog.stages.insert(name.clone(), StageFile::Written) != Some(StageFile::Empty)
+            {
+                return None;
+            }
+            format!(
+                "INSERT INTO {STAGE_SCHEMA}.{name} (path, content) SELECT 'rows', encode(string_agg(a::VARCHAR || ',' || b::VARCHAR || chr(10), '')) FROM {table} AS source(a, b)"
+            )
+        }
+        ["COPY", "FILES", "INTO", target, "FROM", source] => {
+            let from = stage_name(source.strip_prefix('@')?)?;
+            let to = stage_name(target.strip_prefix('@')?)?;
+            if catalog.stages.get(&from)? != &StageFile::Written
+                || catalog.stages.insert(to.clone(), StageFile::Written) != Some(StageFile::Empty)
+            {
+                return None;
+            }
+            format!(
+                "INSERT INTO {STAGE_SCHEMA}.{to} (path, content) SELECT path, content FROM {STAGE_SCHEMA}.{from}"
+            )
+        }
+        ["COPY", "INTO", table, "FROM", source]
+        | [
+            "COPY",
+            "INTO",
+            table,
+            "FROM",
+            "(SELECT",
+            "$2::INT,",
+            "$1::INT",
+            "FROM",
+            source,
+        ] => {
+            let swap = words.contains(&"(SELECT");
+            let source = if swap {
+                source.strip_suffix(')')?
+            } else {
+                source
+            };
+            let name = stage_name(source.strip_prefix('@')?)?;
+            let table = local_name(table)?;
+            if catalog.stages.get(&name)? != &StageFile::Written
+                || catalog.tables.insert(table.clone(), StageTable::Loaded)
+                    != Some(StageTable::Empty)
+            {
+                return None;
+            }
+            format!("INSERT INTO {table} {}", stage_rows(&name, swap))
+        }
+        ["REMOVE", path] => {
+            let name = rows_file(statement, path)?;
+            if catalog.stages.insert(name.clone(), StageFile::Removed) != Some(StageFile::Written) {
+                return None;
+            }
+            format!("DELETE FROM {STAGE_SCHEMA}.{name} WHERE path = 'rows'")
+        }
+        _ => return None,
+    };
+    Some((catalog, format!("BEGIN TRANSACTION; {change}; COMMIT")))
 }

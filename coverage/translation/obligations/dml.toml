@@ -77,3 +77,63 @@ reading = "Compare the ordered rows of each recorded table before and after the 
 cases = ["cases/translation/dml/merge.toml#state001", "cases/translation/dml/merge.toml#state002"]
 required = true
 expects = "rows"
+
+[[obligation]]
+id = "sf.dml.copy-files.from.t001"
+form = "sf.dml.copy-files.from"
+kind = "effect"
+target = "COPY FILES INTO @archive FROM @inbox"
+note = "Check that both rows arrive at the second internal stage."
+catches = "swapping the two fields, losing a negative value or retaining a removed row"
+reading = "Read the two signed integer columns before and after the statement in deterministic order."
+cases = ["cases/translation/dml/copy-files.from.toml#internal001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.dml.copy-into-location.t001"
+form = "sf.dml.copy-into-location"
+kind = "effect"
+target = "COPY INTO @inbox/rows FROM orders FILE_FORMAT = (TYPE = CSV COMPRESSION = NONE) SINGLE = TRUE"
+note = "Read the signed integer pairs from the newly written CSV file."
+catches = "swapping the two fields, losing a negative value or retaining a removed row"
+reading = "Read the two signed integer columns before and after the statement in deterministic order."
+cases = ["cases/translation/dml/copy-into-location.toml#internal001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.dml.copy-into-table.internalstage-externalstage-externallocation.t001"
+form = "sf.dml.copy-into-table.internalstage-externalstage-externallocation"
+kind = "effect"
+target = "COPY INTO orders FROM @inbox"
+note = "Check that a direct CSV load restores both original integer pairs."
+catches = "swapping the two fields, losing a negative value or retaining a removed row"
+reading = "Read the two signed integer columns before and after the statement in deterministic order."
+cases = ["cases/translation/dml/copy-into-table.internalstage-externalstage-externallocation.toml#internal001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.dml.copy-into-table.select-from-internalstage-externalstage.t001"
+form = "sf.dml.copy-into-table.select-from-internalstage-externalstage"
+kind = "effect"
+target = "COPY INTO orders FROM (SELECT $2::INT, $1::INT FROM @inbox)"
+note = "Check that the projection exchanges the two columns during loading."
+catches = "swapping the two fields, losing a negative value or retaining a removed row"
+reading = "Read the two signed integer columns before and after the statement in deterministic order."
+cases = ["cases/translation/dml/copy-into-table.select-from-internalstage-externalstage.toml#internal001"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.dml.remove.t001"
+form = "sf.dml.remove"
+kind = "effect"
+target = "REMOVE @inbox/rows"
+note = "Check that the staged pairs disappear after removal."
+catches = "swapping the two fields, losing a negative value or retaining a removed row"
+reading = "Read the two signed integer columns before and after the statement in deterministic order."
+cases = ["cases/translation/dml/remove.toml#internal001"]
+required = true
+expects = "rows"

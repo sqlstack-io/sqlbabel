@@ -1555,7 +1555,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CONCAT,
         constructs: &["node:concat", "fn:CONCAT"],
-        conditions: "VARCHAR, NUMBER, FLOAT, BOOLEAN or DATE operands; NUMBER, BOOLEAN and DATE are formatted as Snowflake does, FLOAT as its ::VARCHAR text, recorded over many rows; JSON-held VARIANTs as ::VARCHAR writes them, relying on json_fidelity. Text constants concatenate to a text constant.",
+        conditions: "VARCHAR, NUMBER, FLOAT, BOOLEAN or DATE operands; NUMBER, BOOLEAN and DATE are formatted as Snowflake does, FLOAT as its ::VARCHAR text, recorded over many rows; JSON-held VARIANTs as ::VARCHAR writes them, relying on json_fidelity. The || operator accepts BOOLEAN columns, literals and AND, OR or NOT results but refuses direct comparison and IS NULL results. Text constants concatenate to a text constant.",
         failures: &[],
     },
     RuleSpec {
@@ -1834,7 +1834,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: INTERVAL_ARITHMETIC,
         constructs: &["node:add", "node:sub", "node:interval"],
-        conditions: "A DATE or TIMESTAMP_NTZ plus or minus an INTERVAL literal of one whole number of months, days, hours, minutes or seconds, written '<n> <unit>' with the unit singular or plural in any case: DATEADD of n or -n of that unit. A DATE takes days or months: months and quoted days ('7 days') keep a DATE, and with DAY outside the quotes (INTERVAL '3' DAY) it becomes a TIMESTAMP_NTZ(9) at midnight, as recorded, relying on timestamp_range; a TIMESTAMP_NTZ of any precision becomes a TIMESTAMP_NTZ(9), relying on timestamp_range. Other intervals and operands stay refused.",
+        conditions: "A DATE or TIMESTAMP_NTZ plus or minus whole months, days, hours, minutes or seconds, or a signed YEAR TO MONTH literal counted in months. A DATE takes days or months: months and quoted days ('7 days') keep a DATE, and with DAY outside the quotes (INTERVAL '3' DAY) it becomes a TIMESTAMP_NTZ(9) at midnight. TIMESTAMP_NTZ also accepts signed DAY TO SECOND literals with up to six fractional digits. Timestamp results rely on timestamp_range and have precision 9. Other intervals and operands stay refused.",
         failures: &[],
     },
     RuleSpec {
