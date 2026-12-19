@@ -89,12 +89,22 @@ fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_ke
         ConvertTestCase {
             description: "HAVING reads the input column hidden by the sum",
             query: "SELECT g, sum(x) AS x FROM input GROUP BY g HAVING max(x) > 2",
-            expected_sql: "SELECT input.g, SUM(input.x) AS x FROM input GROUP BY input.g HAVING MAX(input.x) > 2",
+            expected_sql: "SELECT g, SUM(input.x) AS x FROM input GROUP BY g HAVING MAX(input.x) > 2",
+        },
+        ConvertTestCase {
+            description: "a bare HAVING alias and an aggregate operand refer to different values",
+            query: "SELECT g, min(x) AS x FROM input AS t GROUP BY g HAVING x > 1 AND max(x) > 1",
+            expected_sql: "SELECT g, MIN(t.x) AS x FROM input AS t GROUP BY g HAVING (x > 1) AND (MAX(t.x) > 1)",
         },
         ConvertTestCase {
             description: "a repeated aggregate in ORDER BY keeps the relation alias",
             query: "SELECT t.g, sum(t.x) AS x FROM input AS t GROUP BY t.g ORDER BY sum(t.x)",
-            expected_sql: "SELECT t.g, SUM(t.x) AS x FROM input AS t GROUP BY t.g ORDER BY SUM(t.x) NULLS LAST",
+            expected_sql: "SELECT g, SUM(t.x) AS x FROM input AS t GROUP BY g ORDER BY SUM(t.x) NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "expanding a sort alias preserves the aggregate input",
+            query: "SELECT g, sum(x) AS x FROM input GROUP BY g ORDER BY x",
+            expected_sql: "SELECT g, SUM(input.x) AS x FROM input GROUP BY g ORDER BY SUM(input.x) NULLS LAST",
         },
         ConvertTestCase {
             description: "distinct keys stay uniform in each group after filtering",

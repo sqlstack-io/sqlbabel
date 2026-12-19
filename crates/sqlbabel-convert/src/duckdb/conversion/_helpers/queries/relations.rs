@@ -297,14 +297,11 @@ pub(crate) fn relations(
     if let ([source], []) = (sources, joins)
         && let Some(mut scope) = one_relation(source, &block)?
     {
-        if (holds_aggregate(field(select, "having")) || holds_aggregate(field(select, "order_by")))
-            && hiding_alias(select, &scope)?.is_some()
-        {
-            let qualifier = scope.alias.as_ref().or(scope.relation.as_ref()).cloned();
-            scope
-                .sources
-                .push(sourced(qualifier, &scope.columns, scope.structs.clone()));
-        }
+        let order = field(select, "order_by");
+        let aggregate_key = !order.is_null()
+            && (holds_aggregate(order) || holds_aggregate(field(select, "expressions")));
+        scope.qualify_aggregates = (aggregate_key || holds_aggregate(field(select, "having")))
+            && hiding_alias(select, &scope)?.is_some();
         let sql = if sample.is_null() {
             from_clause(&scope, payload)
         } else {
@@ -507,7 +504,7 @@ fn one_relation(source: &Value, block: &Scope) -> Result<Option<Scope>, Refusal>
 fn from_clause(scope: &Scope, payload: &Value) -> String {
     match (&scope.relation, &scope.alias) {
         (None, _) => String::new(),
-        (Some(relation), Some(alias)) if !scope.sources.is_empty() || holds_subquery(payload) => {
+        (Some(relation), Some(alias)) if scope.qualify_aggregates || holds_subquery(payload) => {
             format!(" FROM {} AS {}", scope.path(relation), quoted(alias))
         }
         (Some(relation), _) => format!(" FROM {}", scope.path(relation)),

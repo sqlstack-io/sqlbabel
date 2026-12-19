@@ -19,6 +19,8 @@ pub(crate) struct Scope {
     pub(crate) relation: Option<String>,
     /// The alias `FROM` gives the relation, the only name that then qualifies a column.
     pub(crate) alias: Option<String>,
+    /// Whether an aggregate needs qualified inputs to distinguish them from result aliases.
+    pub(crate) qualify_aggregates: bool,
     /// The block's own output names and expressions, which `ORDER BY` may name.
     pub(crate) outputs: Vec<(String, Emitted)>,
     /// The columns whose every value is known and none NULL.
