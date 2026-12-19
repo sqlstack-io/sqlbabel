@@ -9,7 +9,7 @@ use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    column, expression, string_literal,
+    bound_column, expression, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
@@ -23,7 +23,7 @@ const WINKLER_THRESHOLD: f64 = 0.7;
 
 pub(super) fn texts<'a>(node: &'a Value, input: &'a DatabricksInput) -> Option<BTreeSet<&'a str>> {
     if let Some(col) = node.get("column") {
-        let Ok((key, DuckdbType::Varchar)) = column(col, &input.columns) else {
+        let Ok((key, DuckdbType::Varchar)) = bound_column(col, input) else {
             return None;
         };
         let (_, values) = input.text_values.iter().find(|(k, _)| *k == key)?;
@@ -193,7 +193,7 @@ pub(super) fn map_text(
 
 fn cutoffs(node: &Value, input: &DatabricksInput) -> Option<Vec<f64>> {
     let values = if let Some(col) = node.get("column") {
-        let Ok((key, DuckdbType::Double)) = column(col, &input.columns) else {
+        let Ok((key, DuckdbType::Double)) = bound_column(col, input) else {
             return None;
         };
         let (_, rows) = input.numeric_values.iter().find(|(k, _)| *k == key)?;

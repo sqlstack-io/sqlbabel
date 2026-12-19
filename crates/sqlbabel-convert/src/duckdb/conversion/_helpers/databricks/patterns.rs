@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    column, expression, string_literal,
+    bound_column, expression, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::patterns::regex_groups;
@@ -118,7 +118,7 @@ pub(super) fn regex_call(
         && rest.is_empty()
         && let Some(node) = pattern.get("column")
     {
-        let (key, ty) = column(node, &input.columns)?;
+        let (key, ty) = bound_column(node, input)?;
         let Some((_, values)) = input.text_values.iter().find(|(k, _)| *k == key) else {
             return Err(invalid());
         };
@@ -138,7 +138,7 @@ pub(super) fn regex_call(
             .any(|part| part.contains(['(', ')', ':']) || common(part).is_none())
         {
             if let Some(col) = arg.get("column") {
-                let (subject, _) = column(col, &input.columns)?;
+                let (subject, _) = bound_column(col, input)?;
                 if input
                     .text_values
                     .iter()
@@ -208,7 +208,7 @@ pub(super) fn regex_call(
         "i" => {
             let safe = |s: &str| !s.contains(['K', 'ſ']);
             if let Some(col) = arg.get("column") {
-                let (key, _) = column(col, &input.columns)?;
+                let (key, _) = bound_column(col, input)?;
                 let (_, values) = input
                     .text_values
                     .iter()
