@@ -17,6 +17,11 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
             expected_sql: "WITH `t` AS (SELECT CAST(TIMESTAMP_MICROS(-1) AS TIMESTAMP_NTZ) AS `d`) SELECT CAST(CAST(YEAR(CAST(TIMESTAMP_MICROS((UNIX_MICROS(CAST(`d` AS TIMESTAMP)) * 1000L) DIV 1000L) AS TIMESTAMP_NTZ)) AS BIGINT) AS DECIMAL(4,0)) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "direct double casts preserve extra fractional and significant digits",
+            query: "SELECT CAST(0.30000000000000004 AS DOUBLE) AS x, CAST(123456789.12345678 AS DOUBLE) AS y, CAST(0.0000000001 AS DOUBLE) AS z",
+            expected_sql: "SELECT CAST('0.30000000000000004' AS DOUBLE) AS `x`, CAST('123456789.12345678' AS DOUBLE) AS `y`, CAST('0.0000000001' AS DOUBLE) AS `z`",
+        },
+        ConvertTestCase {
             description: "the sign takes no decimal digit and the scale counts against the double bound",
             query: "WITH t AS (SELECT 1.25::DECIMAL(38,10) AS d) SELECT t.d::DOUBLE AS r, CAST(-12 AS DECIMAL(2,0)) AS n FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST(CAST('1.25' AS DECIMAL(3,2)) AS DECIMAL(38,10)) AS `d`) SELECT CAST(`t`.`d` AS DOUBLE) AS `r`, CAST(CAST('-12' AS INT) AS DECIMAL(2,0)) AS `n` FROM `t`",
@@ -124,6 +129,11 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             description: "a year requires four digits",
             query: "WITH t AS (SELECT '1969-12-31'::TIMESTAMP_NS AS d) SELECT CAST(year(t.d) AS DECIMAL(3,0)) AS r FROM t",
             expected_reason: "to Decimal",
+        },
+        RefuseTestCase {
+            description: "double casts of decimals wider than the 64-bit representation remain unproven",
+            query: "SELECT CAST(0.123456789012345678 AS DOUBLE) AS r",
+            expected_reason: "no exact Databricks conversion for numeric literal",
         },
         RefuseTestCase {
             description: "the scale counts against the double bound for a qualified column",
