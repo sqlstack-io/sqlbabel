@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::databricks::buckets::timezone;
 use crate::duckdb::conversion::_helpers::databricks::clocks;
 use crate::duckdb::conversion::_helpers::databricks::collections::{list_operator, stepped_slice};
 use crate::duckdb::conversion::_helpers::databricks::functions::{call, scalar};
+use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
 use crate::duckdb::conversion::_helpers::databricks::json::json_call;
 use crate::duckdb::conversion::_helpers::databricks::lambdas::comprehension;
 use crate::duckdb::conversion::_helpers::databricks::lists::{array, element_at, element_type};
@@ -20,7 +21,6 @@ use crate::duckdb::conversion::_helpers::databricks::temporal::{
 };
 use crate::duckdb::conversion::_helpers::databricks::text::{text_index, text_operator};
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type, uuid_text};
-use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::literals::number;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     naive_instant, time_micros, zoned_instant,
@@ -108,6 +108,35 @@ fn binary(
 ) -> Result<(String, DuckdbType), Refusal> {
     let emit = |item: &Value| expression(item, columns, log);
     let pair = understood(payload, kind, &["left", "right"])?;
+    if matches!(kind, "sub") && !columns.infinite.is_empty() {
+        let day = |side| {
+            let Ok((key, DuckdbType::Date)) =
+                column(&field(pair, side)["column"], &columns.columns)
+            else {
+                return None;
+            };
+            if !columns.infinite.contains(&key) {
+                return Some(format!("UNIX_DATE(`{key}`)"));
+            }
+            let (_, values) = columns.text_values.iter().find(|(name, _)| *name == key)?;
+            let first = values.first()?;
+            if !values.iter().all(|v| v.eq_ignore_ascii_case(first)) {
+                return None;
+            }
+            match first.to_ascii_lowercase().as_str() {
+                "infinity" => Some(format!("{}L", i32::MAX)),
+                "-infinity" => Some(format!("-{}L", i32::MAX)),
+                _ => None,
+            }
+        };
+        if let (Some(left), Some(right)) = (day("left"), day("right")) {
+            let _rule = log.rule(TEMPORAL_RULE);
+            return Ok((
+                format!("(CAST({left} AS BIGINT) - {right})"),
+                DuckdbType::BIGINT,
+            ));
+        }
+    }
     let left = emit(field(pair, "left"))?;
     let right = emit(field(pair, "right"))?;
     if matches!(kind, "div") && !columns.small_decimals.is_empty() {
@@ -653,7 +682,7 @@ pub(super) fn typed_text(text: &str, target: DuckdbType) -> Option<String> {
     match target {
         DuckdbType::Uuid => Some(string_literal(&uuid_text(text)?)),
         DuckdbType::Time => Some(format!("{}L", time_micros(text)?)),
-        DuckdbType::Interval => Some(interval_sql(interval_text(text)?)),
+        DuckdbType::Interval => Some(interval_sql(checked_interval(text)?)),
         Blob => Some(binary_literal(&blob_text(text)?)),
         Double => {
             let value = match text.to_ascii_lowercase().as_str() {

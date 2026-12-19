@@ -534,6 +534,7 @@ pub(crate) fn assemble(
     }
     ResultsReport {
         forms,
+        assessed_forms: None,
         families,
         statements: statement_tally(statements, &with_forms),
         signed_off: named(true),

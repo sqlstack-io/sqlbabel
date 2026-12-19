@@ -66,7 +66,7 @@ const MAX_EXACT_POWER: i128 = 22;
 /// The largest `x` whose factorial fits in INT64: 20! = 2432902008176640000.
 const FACTORIAL_LIMIT: i128 = 20;
 /// The largest `x` whose factorial DuckDB returns, 33!, the last below HUGEINT's limit.
-const DUCKDB_FACTORIAL_LIMIT: i128 = 33;
+pub(crate) const DUCKDB_FACTORIAL_LIMIT: i128 = 33;
 /// The doubles DuckDB's `degrees` and `radians` multiply by: 180 / pi and pi / 180.
 const DEGREES_PER_RADIAN: f64 = 180.0 / std::f64::consts::PI;
 const RADIANS_PER_DEGREE: f64 = std::f64::consts::PI / 180.0;

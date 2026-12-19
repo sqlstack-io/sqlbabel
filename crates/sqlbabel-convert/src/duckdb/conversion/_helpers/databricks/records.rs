@@ -394,6 +394,14 @@ fn json_record(
             return Err(unsupported());
         }
         let value = match located(&root, &format!("$.{key}")).ok_or_else(unsupported)? {
+            None if strict && matches!(root, Node::Object(_)) => {
+                serde_json::from_str::<Value>(text).map_err(|_| unsupported())?;
+                let map = format!("FROM_JSON(`{alias}`, 'MAP<STRING,STRING>')");
+                format!(
+                    "CAST(ELEMENT_AT(FILTER(MAP_ENTRIES({map}), e -> e.key = '{key}'), 1).value AS {})",
+                    cast_type(ty, ty)?
+                )
+            }
             None if strict => return Err(unsupported()),
             None => "NULL".to_owned(),
             Some(Node::Scalar(s)) if s == JSON_NULL => "NULL".to_owned(),

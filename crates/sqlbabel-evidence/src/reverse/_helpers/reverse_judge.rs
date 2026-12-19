@@ -6,7 +6,8 @@ use sqlbabel_compare::comparison::main::compare_with_members::compare_with_membe
 use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
 use sqlbabel_diagnostics::failures::main::engine_failure::engine_failure;
 use sqlbabel_diagnostics::provenance::models::Provenance;
-use sqlbabel_policy::policy::models::{DivergenceFailure, Policy};
+use sqlbabel_policy::policy::constants::{DIGEST_DIGITS, INTERVAL_FIELDS};
+use sqlbabel_policy::policy::models::{DivergenceFailure, DuckdbTarget, Policy};
 
 use crate::cases::models::{CaseRole, LoadedCase};
 use crate::replay::main::replay_on_engine::replay_on_engine;
@@ -167,7 +168,31 @@ fn recorded_verdict(
             .map_or_else(String::new, |profile| profile.duckdb_time_zone.clone()),
         null_order: policy.comparator.null_order.duckdb_setting().to_owned(),
     };
-    let replayed = replay_on_engine((&[], source), None, &settings);
+    let declared = |id: &str| {
+        policy.duckdb_target == DuckdbTarget::Databricks
+            && policy.divergences.contains_key(id)
+            && conversion.1.divergences.contains_key(id)
+    };
+    let projection = if declared(INTERVAL_FIELDS) {
+        Some(
+            "IF(COLUMNS(*) IS NULL, NULL, [(year(COLUMNS(*))*12+month(COLUMNS(*)))::BIGINT, day(COLUMNS(*))::BIGINT, (hour(COLUMNS(*))::HUGEINT*3600000000+minute(COLUMNS(*))*60000000+microsecond(COLUMNS(*)))::BIGINT])",
+        )
+    } else if declared(DIGEST_DIGITS) {
+        Some("CAST(COLUMNS(*) AS VARCHAR)")
+    } else {
+        None
+    };
+    let projected = projection.map(|expr| {
+        format!(
+            r#"SELECT {expr} AS "\0" FROM ({})"#,
+            source.trim_end().trim_end_matches(';')
+        )
+    });
+    let replayed = replay_on_engine(
+        (&[], projected.as_deref().unwrap_or(source)),
+        None,
+        &settings,
+    );
     let target_message = stored
         .metadata
         .error

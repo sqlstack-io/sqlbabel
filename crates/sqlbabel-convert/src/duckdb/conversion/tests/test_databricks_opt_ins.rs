@@ -89,6 +89,12 @@ fn given_integer_text_when_projecting_a_signed_result_then_refuse_outside_either
 fn given_direct_results_when_projected_then_require_the_named_opt_in() {
     let test_cases = [
         ReliedTestCase {
+            description: "a negative nanosecond count rounds down before the epoch only with permission",
+            query: "WITH t AS (SELECT CAST(-1000000001 AS BIGINT) AS n) SELECT make_timestamp_ns(n) AS r FROM t",
+            expected_sql: "FLOOR(CAST(IF(ABS(`n`) = 9223372036854775807L, ABS(`n`) + 1L, `n`) AS DECIMAL(20,0)) / 1000)",
+            expected_divergences: &["nanosecond_truncation"],
+        },
+        ReliedTestCase {
             description: "whole seconds in a nanosecond clock still change declared precision",
             query: "SELECT CAST('12:34:56' AS TIME_NS) AS r",
             expected_sql: "CAST(TIMESTAMP_MICROS(45296000000L) AS TIME(6))",
@@ -107,6 +113,54 @@ fn given_direct_results_when_projected_then_require_the_named_opt_in() {
             expected_divergences: &["clock_precision"],
         },
         ReliedTestCase {
+            description: "a mixed interval keeps all three fields",
+            query: "SELECT INTERVAL '1 month -30 days 01:00:00' AS span",
+            expected_sql: "ARRAY(1L, -30L, 3600000000L)",
+            expected_divergences: &["interval_fields"],
+        },
+        ReliedTestCase {
+            description: "a signed fractional second stays independent of the calendar day",
+            query: "WITH t AS (SELECT '1 day -0.000001 seconds'::INTERVAL AS a, INTERVAL '1 day' AS b) SELECT a+b AS r FROM t",
+            expected_sql: "ARRAY(0L, 1L, -1L)",
+            expected_divergences: &["interval_fields"],
+        },
+        ReliedTestCase {
+            description: "elapsed hours never carry into the calendar field",
+            query: "WITH t AS (SELECT '22 hours'::INTERVAL AS a, '-2 hours'::INTERVAL AS b) SELECT a - b AS r FROM t",
+            expected_sql: "`a`[2] - `b`[2]",
+            expected_divergences: &["interval_fields"],
+        },
+        ReliedTestCase {
+            description: "twenty-four hours stay in the clock field",
+            query: "WITH t AS (SELECT 24 AS x) SELECT to_hours(x) AS r FROM t",
+            expected_sql: "ARRAY(0L, 0L, `x` * 3600000000L)",
+            expected_divergences: &["interval_fields"],
+        },
+        ReliedTestCase {
+            description: "age borrows days from the earlier month",
+            query: "WITH t AS (SELECT TIMESTAMP '2024-02-29' AS a, TIMESTAMP '2024-03-01' AS b) SELECT age(a,b) AS r FROM t",
+            expected_sql: "DAY(LAST_DAY(LEAST(`a`, `b`)))",
+            expected_divergences: &["interval_fields"],
+        },
+        ReliedTestCase {
+            description: "full unsigned digest uses decimal digits in little-endian byte order",
+            query: "WITH t AS (SELECT 'abc' AS x) SELECT md5_number(x) AS r FROM t",
+            expected_sql: "AGGREGATE(REVERSE(REGEXP_EXTRACT_ALL(MD5(`x`)",
+            expected_divergences: &["digest_digits"],
+        },
+        ReliedTestCase {
+            description: "sub-day subtraction keeps the signed microsecond remainder",
+            query: "WITH t AS (SELECT '-0.000001 seconds'::INTERVAL AS a, '3 hours'::INTERVAL AS b) SELECT a - b AS r FROM t",
+            expected_sql: "MAKE_DT_INTERVAL(0, 0, 0, CAST(`a`[2] - `b`[2] AS DECIMAL(11,0)) / 1000000)",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
+            description: "a null interval difference needs no calendar normalization",
+            query: "WITH t AS (SELECT '1 day'::INTERVAL AS a, NULL::INTERVAL AS b) SELECT a - b AS r FROM t",
+            expected_sql: "CAST(NULL AS INTERVAL DAY TO SECOND)",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
             description: "timestamp subtraction returns a signed day-time interval",
             query: "WITH t AS (SELECT CAST('2000-01-01 00:00:00' AS TIMESTAMP) AS a, CAST('2000-01-02 04:00:00' AS TIMESTAMP) AS b) SELECT a - b AS r FROM t",
             expected_sql: "(`a` - `b`)",
@@ -116,6 +170,12 @@ fn given_direct_results_when_projected_then_require_the_named_opt_in() {
             description: "a parenthesized day column shares the calendar range checks",
             query: "WITH t AS (SELECT 3 AS x) SELECT INTERVAL (x) DAY AS r FROM t",
             expected_sql: "MAKE_DT_INTERVAL(CAST(`x` * 1L AS INT))",
+            expected_divergences: &["interval_result"],
+        },
+        ReliedTestCase {
+            description: "non-finite durations narrow to integer microseconds before the decimal cast",
+            query: "WITH t AS (SELECT '-inf'::DOUBLE AS x) SELECT to_milliseconds(x) AS r FROM t",
+            expected_sql: "MAKE_DT_INTERVAL(0, 0, 0, CAST(CAST(`x` * 1000L AS BIGINT) AS DECIMAL(11,0)) / 1000000)",
             expected_divergences: &["interval_result"],
         },
         ReliedTestCase {

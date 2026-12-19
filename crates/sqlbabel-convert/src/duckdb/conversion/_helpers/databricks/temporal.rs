@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::buckets::{bucket, timezone}
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     cast_type, column, expression, string_literal, typed_text,
 };
+use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::{target_type, uuid_text};
 use crate::duckdb::conversion::_helpers::expressions::date_functions::{
@@ -166,15 +167,20 @@ pub(super) fn calendar_operator(
     };
     let subtract = matches!(kind, "sub");
     let day = i128::from(MICROS_PER_DAY);
-    let mut reach = 0;
+    let (mut backward, mut forward) = (0, 0);
+    let direction = if subtract { -1 } else { 1 };
     let result = match (*ty, *unit) {
         (Date | Timestamp | TimestampTz, Interval) => {
             const MAX_MONTH_DAYS: i128 = 31;
             for value in values(amount)? {
                 let span = interval_text(value)?;
-                let days =
-                    i128::from(span.months).abs() * MAX_MONTH_DAYS + i128::from(span.days).abs();
-                reach = reach.max(days * day + i128::from(span.micros).abs());
+                let fields = [
+                    direction * i128::from(span.months) * MAX_MONTH_DAYS * day,
+                    direction * i128::from(span.days) * day,
+                    direction * i128::from(span.micros),
+                ];
+                backward = backward.min(fields.iter().copied().filter(|n| *n < 0).sum());
+                forward = forward.max(fields.iter().copied().filter(|n| *n > 0).sum());
             }
             shift_calendar(x, *ty, amount, subtract)
         }
@@ -184,7 +190,9 @@ pub(super) fn calendar_operator(
                 .iter()
                 .find(|(key, _)| format!("`{key}`") == *amount)?;
             for offset in offsets.iter().flatten() {
-                reach = reach.max((*offset as i128).abs() * day);
+                let shift = direction * (*offset as i128) * day;
+                backward = backward.min(shift);
+                forward = forward.max(shift);
             }
             let op = if subtract { "-" } else { "+" };
             (
@@ -193,7 +201,7 @@ pub(super) fn calendar_operator(
             )
         }
         (Date, Time) if !subtract => {
-            reach = day;
+            forward = day;
             (
                 format!("CAST(TIMESTAMPADD(MICROSECOND, {amount}, {x}) AS TIMESTAMP_NTZ)"),
                 Timestamp,
@@ -207,8 +215,8 @@ pub(super) fn calendar_operator(
         } else {
             naive_instant(value)?
         });
-        if instant - reach < i128::from(EPOCH_MICROS_RANGE.0)
-            || instant + reach > i128::from(EPOCH_MICROS_RANGE.1)
+        if instant + backward < i128::from(EPOCH_MICROS_RANGE.0)
+            || instant + forward > i128::from(EPOCH_MICROS_RANGE.1)
         {
             return None;
         }
@@ -259,7 +267,7 @@ pub(super) fn interval_span(payload: &Value) -> Result<Span, Refusal> {
         }
         text = format!("{text} {word}");
     }
-    interval_text(&text)
+    checked_interval(&text)
         .ok_or_else(|| outside("interval", "unsupported interval literal".to_owned()))
 }
 
@@ -472,11 +480,33 @@ fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result
                 return Err(invalid());
             }
         }
-        if matches!(name, "try_strptime") && !value.bytes().any(|b| b.is_ascii_digit()) {
-            Ok(null.clone())
-        } else {
-            Err(invalid())
+        if value.bytes().any(|b| b.is_ascii_digit())
+            || matches!(
+                value.trim().to_ascii_lowercase().as_str(),
+                "epoch" | "infinity" | "-infinity"
+            )
+        {
+            return Err(invalid());
         }
+        if matches!(name, "try_strptime") {
+            return Ok(null.clone());
+        }
+        let attempts = formats
+            .iter()
+            .map(|format| {
+                let pattern = match *format {
+                    "%Y-%m-%d %H:%M:%S%z" => "yyyy-MM-dd HH:mm:ssXX",
+                    "%Y-%m-%d %H:%M:%S" => "yyyy-MM-dd HH:mm:ss",
+                    "%d/%m/%Y" => "dd/MM/yyyy",
+                    _ => "yyyy-MM-dd",
+                };
+                format!("TRY_TO_TIMESTAMP({}, '{pattern}')", string_literal(text))
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        Ok(format!(
+            "CAST(ELEMENT_AT(ARRAY_COMPACT(ARRAY({attempts})), 1) AS {target})"
+        ))
     };
     let Some(col) = arg.get("column") else {
         return Ok((parse(literal(arg)?)?, ty));
@@ -504,7 +534,7 @@ fn parse_time(name: &str, arg: &Value, pattern: &Value, input: &Input) -> Result
     Ok((format!("{sql} ELSE {null} END"), ty))
 }
 
-/// Limit epoch constructors to finite inputs whose microsecond counts fit exactly in DOUBLE.
+/// Keep exact microseconds or let checked BIGINT arithmetic and casts reproduce overflow.
 fn epoch_stamp(name: &str, arg: &Value, input: &Input) -> Result<Scalar, Refusal> {
     const ZERO: f64 = 0.0;
     const EXACT_MICROS: f64 = 9_007_199_254_740_991.0;
@@ -522,6 +552,12 @@ fn epoch_stamp(name: &str, arg: &Value, input: &Input) -> Result<Scalar, Refusal
         _ => return Err(invalid()),
     };
     for value in values.iter().flatten() {
+        if scale == MICROS_PER_MILLISECOND
+            && value.abs() > (i64::MAX / MICROS_PER_MILLISECOND) as f64
+            || ty == DuckdbType::Double && !value.is_finite()
+        {
+            continue;
+        }
         let micros = *value * scale as f64;
         if !(-EXACT_MICROS..=EXACT_MICROS).contains(&micros) || micros.fract() != ZERO {
             return Err(invalid());

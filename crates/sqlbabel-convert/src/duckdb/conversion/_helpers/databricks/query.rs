@@ -9,7 +9,9 @@ use crate::duckdb::conversion::_helpers::databricks::aggregates::{
     direct_aggregate, distinct_keys, grouping, projection, qualify,
 };
 use crate::duckdb::conversion::_helpers::databricks::casts::{signed_result, text_values};
-use crate::duckdb::conversion::_helpers::databricks::clock_precision::clock_precision;
+use crate::duckdb::conversion::_helpers::databricks::clock_precision::{
+    clock_precision, epoch_result,
+};
 use crate::duckdb::conversion::_helpers::databricks::collections::bounded_collection;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name, string_literal,
@@ -18,7 +20,7 @@ use crate::duckdb::conversion::_helpers::databricks::files::file_query;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::histogram;
 use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_result;
-use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, length_input};
+use crate::duckdb::conversion::_helpers::databricks::json::{json_rows, shape_input};
 use crate::duckdb::conversion::_helpers::databricks::lists::{element_type, stable_column};
 use crate::duckdb::conversion::_helpers::databricks::math::{numeric_values, rounded_result};
 use crate::duckdb::conversion::_helpers::databricks::pivots::rotated;
@@ -118,7 +120,7 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if let Some(result) = histogram(&node["select"], log)? {
         return Ok(result);
     }
-    if let Some(normalized) = length_input(&node["select"]) {
+    if let Some(normalized) = shape_input(&node["select"]) {
         return select_body(
             understood(
                 &normalized,
@@ -249,6 +251,12 @@ fn select_body(select: &Payload, log: &ProvenanceLog) -> Result<(String, Columns
         && let Some(alias) = item.get("alias")
         && let Some((value, ty)) = signed_result(&alias["this"], &input, log)?
             .or(clock_precision(&alias["this"], &input, log)?)
+            .or(epoch_result(
+                &alias["this"],
+                field(select, "with"),
+                &input,
+                log,
+            )?)
             .or(interval_result(&alias["this"], &input, log)?)
             .or(direct_aggregate(&alias["this"], &input, log)?)
             .or(bounded_collection(
