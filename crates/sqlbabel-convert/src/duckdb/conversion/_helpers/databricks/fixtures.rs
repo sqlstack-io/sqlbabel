@@ -16,7 +16,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{MICROS_PER_DAY, NANOSECOND_DIGITS};
 use crate::duckdb::conversion::models::DuckdbType;
 
-/// Only comparisons can forget the declared clock precision. Keep direct results on the opt-in path.
+/// Mixed comparisons can overflow when DuckDB promotes a regular timestamp to nanoseconds.
 pub(super) fn clock_predicates(select: &Payload) -> Option<Payload> {
     if !list(select, "expressions").iter().all(|item| {
         let mut value = &item["alias"]["this"];
@@ -48,7 +48,16 @@ pub(super) fn clock_predicates(select: &Payload) -> Option<Payload> {
         match value {
             Value::Array(items) => stack.extend(items),
             Value::Object(fields) => {
-                if fields.contains_key("function") || fields.contains_key("subquery_expression") {
+                if fields.contains_key("function")
+                    || fields.contains_key("subquery_expression")
+                    || fields.contains_key("interval")
+                    || fields.get("literal_type").and_then(Value::as_str) == Some("timestamp")
+                    || ["cast", "try_cast"].iter().any(|key| {
+                        fields.get(*key).is_some_and(|cast| {
+                            matches!(cast["to"]["data_type"].as_str(), Some("timestamp"))
+                        })
+                    })
+                {
                     return None;
                 }
                 if let Some(cast) = fields.get_mut("cast")

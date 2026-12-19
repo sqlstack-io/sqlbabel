@@ -51,6 +51,16 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             expected_reason: "custom cast",
         },
         RefuseTestCase {
+            description: "promoting an ordinary timestamp to nanoseconds can overflow",
+            query: "WITH t AS (SELECT '1970-01-01'::TIMESTAMP_NS AS d) SELECT d < '2400-01-01'::TIMESTAMP AS r FROM t",
+            expected_reason: "custom cast",
+        },
+        RefuseTestCase {
+            description: "a typed timestamp literal can also overflow during promotion",
+            query: "WITH t AS (SELECT '1970-01-01'::TIMESTAMP_NS AS d) SELECT TIMESTAMP '1500-01-01' < d AS r FROM t",
+            expected_reason: "custom cast",
+        },
+        RefuseTestCase {
             description: "a timestamp outside the signed nanosecond range must still fail",
             query: "WITH t AS (SELECT CAST('2400-01-01' AS TIMESTAMP_NS) AS d) SELECT t.d IS NULL AS r FROM t",
             expected_reason: "custom cast",
