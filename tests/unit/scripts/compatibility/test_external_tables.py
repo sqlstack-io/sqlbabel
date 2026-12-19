@@ -16,6 +16,7 @@ from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
     CommandTestCase,
+    FieldTestCase,
     ReadTestCase,
     StaleTestCase,
 )
@@ -69,6 +70,44 @@ def test_given_external_tables_when_reading_parquet_then_registered_rows_match(
     assert observations[14] == observations[18] == observations[29] == observations[33] == []
     assert observations[5] == [["LAKE", "External Named"]]
     assert observations[7] == [["COPY_STAGE", "External Named"], ["LAKE", "External Named"]]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FieldTestCase("default", False, "exact field names"),
+        FieldTestCase("strict", True, "exact field names"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_case_sensitive_keys_when_files_change_then_the_view_rejects_aliases(
+    test_case: FieldTestCase,
+    tmp_path: Path,
+) -> None:
+    for key, other, expected in (("ID", "id", 7), ("id", "ID", 29)):
+        source: str = (
+            f"CREATE EXTERNAL TABLE orders (item INT AS (VALUE:{key}::INT)) "
+            "LOCATION=@sales_stage FILE_FORMAT=(TYPE=PARQUET)"
+        )
+        path: Path = tmp_path / "orders.parquet"
+        extra: Path = tmp_path / "extra.parquet"
+        pq.write_table(pa.table({key: [expected]}), path)
+        conversion: sqlbabel.Conversion = sqlbabel.convert(
+            sql=source,
+            options=sqlbabel.ConvertOptions(
+                strict=test_case.strict,
+                no_config=True,
+                bindings={"@sales_stage": str(tmp_path / "*.parquet")},
+            ),
+        )
+        with duckdb.connect() as db:
+            db.execute(conversion.sql)
+            assert db.execute("SELECT item FROM orders").fetchall() == [(expected,)]
+            for columns in ({other: [11]}, {"ID": [7], "id": [29]}):
+                pq.write_table(pa.table(columns), extra)
+                with pytest.raises(duckdb.InvalidInputException, match=test_case.expected_error):
+                    db.execute("SELECT item FROM orders").fetchall()
+                extra.unlink()
 
 
 @pytest.mark.parametrize(

@@ -80,9 +80,18 @@ fn projection(sql: &str, bindings: &BTreeMap<String, String>) -> Option<(String,
     let tail = options.strip_prefix(&["FILE_FORMAT", "=", "(", "TYPE", "=", "PARQUET", ")"])?;
     let select = external_projection(definition, &stage, table, tail)?;
     let literal = path.replace('\'', "''");
+    let keys = definition
+        .windows(3)
+        .filter(|parts| parts[..2] == ["VALUE", ":"])
+        .map(|parts| format!("'{}'", parts[2]))
+        .collect::<Vec<_>>()
+        .join(", ");
     Some((
         format!(
-            "CREATE VIEW {target} AS SELECT {select} FROM read_parquet('{literal}', hive_partitioning = false)"
+            "CREATE VIEW {target} AS SELECT {select} FROM read_parquet('{literal}', hive_partitioning = false) \
+             WHERE IF(EXISTS (SELECT 1 FROM parquet_schema('{literal}') WHERE column_id > 0 GROUP BY file_name \
+             HAVING count(num_children) > 0 OR count(*) <> count(DISTINCT lower(name)) \
+             OR NOT list_has_all(list(name), [{keys}])), error('Expected flat Parquet files with unique, exact field names'), true)"
         ),
         format!(
             "{stage} reads {path} directly; the file selection replaces Snowflake registration and refresh"

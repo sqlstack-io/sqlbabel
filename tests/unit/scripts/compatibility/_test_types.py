@@ -34,6 +34,13 @@ class ReadTestCase:
 
 
 @dataclass(frozen=True)
+class FieldTestCase:
+    description: str
+    strict: bool
+    expected_error: str
+
+
+@dataclass(frozen=True)
 class CommandTestCase:
     description: str
     strict: bool

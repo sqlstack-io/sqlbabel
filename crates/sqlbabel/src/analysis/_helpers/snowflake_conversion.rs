@@ -994,7 +994,7 @@ pub(crate) fn routine_calls(args: &[&str], name: &str, signature: &str) -> Optio
     }
     Some(format!("SELECT {}", expressions.join(", ")))
 }
-/// Match complete token sequences, keeping string bodies and comments case sensitive.
+/// Match complete token sequences, keeping string bodies, comments and VALUE keys case sensitive.
 pub(crate) fn script_words(sql: &str) -> Option<Vec<String>> {
     if !sql.trim_start().get(..6)?.eq_ignore_ascii_case("CREATE") {
         return None;
@@ -1002,18 +1002,20 @@ pub(crate) fn script_words(sql: &str) -> Option<Vec<String>> {
     let Ok(tokens) = tokenize(sql, Dialect::Snowflake) else {
         return None;
     };
-    let words: Vec<String> = tokens
+    let mut words: Vec<String> = Vec::new();
+    for token in tokens
         .iter()
         .filter(|t| matches!(t.kind, TokenKind::Significant(_)))
-        .map(|t| {
-            let text = t.text(sql);
-            if text.starts_with('\'') {
-                text.to_owned()
-            } else {
-                text.to_ascii_uppercase()
-            }
-        })
-        .collect();
+    {
+        let text = token.text(sql);
+        let key =
+            matches!(words.as_slice(), [.., value, colon] if value == "VALUE" && colon == ":");
+        words.push(if text.starts_with('\'') || key {
+            text.to_owned()
+        } else {
+            text.to_ascii_uppercase()
+        });
+    }
     Some(words)
 }
 

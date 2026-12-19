@@ -189,6 +189,10 @@ Repeat `--bind` for more stages. Each flag overrides just that stage. `--no-conf
 the configured mappings. Use the same unquoted stage name and qualification as the SQL.
 Without a matching binding, conversion refuses the declaration.
 
+Use flat Parquet files with distinct column names. Every file must contain the exact keys
+you reference. For example, a view that reads `VALUE:id` raises an error if a file has only
+`ID` or has both `ID` and `id`, because DuckDB treats those names alike.
+
 DuckDB resolves relative paths from its working directory. Choose files that contain exactly
 the rows you want: the view reads them directly without tracking Snowflake registration or
 refresh. A Parquet `INFER_SCHEMA` template uses the file columns. For a manual partition,
