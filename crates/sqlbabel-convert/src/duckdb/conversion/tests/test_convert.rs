@@ -31,6 +31,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT '5.426657103235053e-166' AS r FROM input",
         },
         ConvertTestCase {
+            description: "a failing diagnostic stays inside the conditional branch",
+            query: r#"SELECT CASE WHEN i < 0 THEN CAST(CAST(CAST('range: negative' AS INTEGER) AS "NULL") AS INTEGER) ELSE i END AS r FROM input"#,
+            expected_sql: "SELECT CASE WHEN i < 0 THEN IFNULL(CAST(NULL AS INT64), ERROR('range: negative')) ELSE i END AS r FROM input",
+        },
+        ConvertTestCase {
             description: "a known whole value and a typed NULL fit even when the declared decimal is wider",
             query: "SELECT CAST(-2 AS DECIMAL(38,0)) AS r, CAST(NULL AS DECIMAL(38,0)) AS s FROM input",
             expected_sql: "SELECT NUMERIC '-2' AS r, CAST(NULL AS NUMERIC) AS s FROM input",
@@ -633,6 +638,16 @@ fn given_invalid_decimal_modifiers_when_converting_then_both_targets_refuse() {
 #[test]
 fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a numeric string reaches the custom type cast",
+            query: r#"SELECT CAST(CAST(CAST('1' AS INTEGER) AS "NULL") AS DOUBLE) AS r FROM input"#,
+            expected_reason: "custom",
+        },
+        RefuseTestCase {
+            description: "a failed safe cast returns NULL instead of raising",
+            query: r#"SELECT CAST(CAST(TRY_CAST('range: negative' AS INTEGER) AS "NULL") AS DOUBLE) AS r FROM input"#,
+            expected_reason: "custom",
+        },
         RefuseTestCase {
             description: "the first negative integer beyond NUMERIC cannot be folded, even by TRY_CAST",
             query: "SELECT TRY_CAST('-100000000000000000000000000000' AS DECIMAL(38,0)) AS r FROM input",

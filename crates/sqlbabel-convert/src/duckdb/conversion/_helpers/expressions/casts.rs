@@ -72,9 +72,43 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         return struct_cast(value, field(node, "to"), kind == TRY_CAST_KIND, site);
     }
     let target = target_type(field(node, "to"))?;
+    if kind != TRY_CAST_KIND
+        && let Some(message) = integer_error(field(node, "this"))?
+    {
+        numeric_fits(target)?;
+        let _rule = site.log.rule(CAST_RULE);
+        let sql = format!(
+            "IFNULL(CAST(NULL AS {}), ERROR({}))",
+            target.bigquery_name(),
+            string_literal(message)
+        );
+        return Ok(computed(sql, target, true));
+    }
     let value = expression(field(node, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
     converted(value, target, kind == TRY_CAST_KIND, site)
+}
+
+/// A diagnostic cast to INTEGER fails before the enclosing `"NULL"` cast can run.
+fn integer_error(node: &Value) -> Result<Option<&str>, Refusal> {
+    if let Some(("cast", null)) = node_kind(node)
+        && matches!(null["to"]["data_type"].as_str(), Some("custom"))
+        && matches!(null["to"]["name"].as_str(), Some("NULL"))
+        && let Some(("cast", integer)) = node_kind(&null["this"])
+        && matches!(integer["to"]["data_type"].as_str(), Some("int"))
+        && let Some(("literal", text)) = node_kind(&integer["this"])
+        && matches!(text["literal_type"].as_str(), Some("string"))
+        && let Some(message) = text["value"].as_str()
+        && message.starts_with(|c: char| c.is_ascii_alphabetic())
+        && message.contains(':')
+    {
+        understood(null, "cast", &["this", "to"])?;
+        understood(integer, "cast", &["this", "to"])?;
+        understood(text, "literal", &["literal_type", "value"])?;
+        target_type(&integer["to"])?;
+        return Ok(Some(message));
+    }
+    Ok(None)
 }
 
 /// `TRY(expr)`, where the errors DuckDB turns into NULL are known to be the ones the BigQuery form turns into NULL: a cast of a column or literal to a scalar type other than a date or time, converted as `TRY_CAST` (a list, array or struct cast would turn each bad element into NULL, where TRY makes the whole value NULL); or an integer division of columns and literals, folded when both are known, else in BIGINT as `SAFE.DIV`, which returns NULL for a zero divisor and for the one quotient past BIGINT, the two DuckDB raises on.
