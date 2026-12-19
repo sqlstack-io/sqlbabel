@@ -149,3 +149,8 @@ pub const BOUND_STATEMENT: &str = "bound";
 
 /// How the execution of a bound case's prepared statement starts.
 pub const BOUND_EXECUTE: &str = "EXECUTE bound(";
+
+pub(crate) const IDENTIFIER_LIMIT: usize = 255;
+pub(crate) const TERMINATOR: &str = ";";
+/// Bound the catalogue and SQL expansion from nested clones and swaps.
+pub(crate) const NAMESPACE_STATEMENT_LIMIT: usize = 64;

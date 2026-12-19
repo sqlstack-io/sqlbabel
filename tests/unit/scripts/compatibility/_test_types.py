@@ -38,3 +38,10 @@ class CommandTestCase:
     description: str
     strict: bool
     expected_code: str
+
+
+@dataclass(frozen=True)
+class NamespaceTestCase:
+    description: str
+    strict: bool
+    expected_database: str

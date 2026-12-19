@@ -1,0 +1,173 @@
+"""A single command cannot inherit the state of a recorded namespace session."""
+
+import json
+import os
+from pathlib import Path
+
+import duckdb
+import pytest
+
+import sqlbabel
+from scripts.compatibility._helpers.inputs import namespace_assessments
+from scripts.compatibility.constants import NAMESPACE_RECEIPT
+from scripts.compatibility.exceptions import InputMismatch
+from scripts.compatibility.types import Row
+from tests.unit.scripts.compatibility._test_types import (
+    CommandTestCase,
+    NamespaceTestCase,
+    StaleTestCase,
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
+    ids=lambda case: case.description,
+)
+def test_given_namespace_commands_when_converting_alone_then_refusals_match(
+    test_case: CommandTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    baseline: Row = json.loads(Path("coverage/translation/results-baseline.json").read_text())
+    items: dict[str, Row] = namespace_assessments(snapshot=root, forms=baseline["forms"])
+    packet: Row = json.loads((root / NAMESPACE_RECEIPT).read_text())
+    assert len(items) == 41
+    assert sum(item["outcome"] == "partial" for item in items.values()) == 11
+    assert len(packet["offline"]) == 15
+    for form in packet["offline"]:
+        assert items[form]["case_id"] and items[form]["reason"]
+        assert items[form]["refusals"] == [test_case.expected_code]
+    for form, item in items.items():
+        conversion: sqlbabel.Conversion = sqlbabel.convert(
+            sql=item["sql"],
+            options=sqlbabel.ConvertOptions(strict=test_case.strict, no_config=True),
+        )
+        assert not conversion.converted and not conversion.sql, form
+        assert [d.code for d in conversion.diagnostics] == item["refusals"], form
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        NamespaceTestCase("default", False, "ARCHIVE_DB"),
+        NamespaceTestCase("strict", True, "ARCHIVE_DB"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_local_namespaces_when_cloned_and_swapped_then_recorded_rows_match(
+    test_case: NamespaceTestCase,
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    packet: Row = json.loads((root / NAMESPACE_RECEIPT).read_text())
+    steps: dict[int, Row] = {s["step"]: s for s in packet["steps"]}
+    # Project out service settings, comments and metadata reads. Compare only table contents
+    # and the presence of user-created objects, never Snowflake's system schemas.
+    script: tuple[int, ...] = (
+        1,
+        4,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        16,
+        17,
+        18,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        42,
+        43,
+        44,
+        54,
+        56,
+    )
+    sql: str = ";\n".join(steps[i]["sql"].partition(" COMMENT =")[0] for i in script)
+    conversion: sqlbabel.Conversion = sqlbabel.convert(
+        sql=sql, options=sqlbabel.ConvertOptions(no_config=True, strict=test_case.strict)
+    )
+    assert conversion.converted and conversion.sql
+    statements: list[duckdb.Statement] = duckdb.extract_statements(conversion.sql)
+    by_type: dict[duckdb.StatementType, list[list[list[str]]]] = {}
+    with duckdb.connect() as db:
+        for statement in statements[:-1]:
+            db.execute(statement)
+            results: list[list[str]] = [[str(row[0])] for row in db.fetchall()]
+            by_type.setdefault(statement.type, []).append(results)
+        assert by_type[duckdb.StatementType.SELECT] == [
+            steps[i]["observation"] for i in (9, 12, 13, 17, 18, 36, 38, 39, 43, 44)
+        ]
+        schemas: list[tuple[str]] = db.execute(
+            "SELECT schema_name FROM duckdb_schemas() WHERE database_name='PRODUCTS' "
+            "AND schema_name <> 'main' ORDER BY 1"
+        ).fetchall()
+        assert [s[0] for s in schemas] == [s[0] for s in steps[55]["observation"]["rows"][1:]]
+        db.execute(statements[-1])
+        assert db.execute(
+            "SELECT database_name FROM duckdb_databases() WHERE NOT internal"
+            " AND database_name <> 'memory'"
+        ).fetchall() == [(test_case.expected_database,)]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
+    ids=lambda case: case.description,
+)
+def test_given_untracked_or_unsupported_namespace_effects_when_converting_then_refuse_all(
+    test_case: CommandTestCase,
+) -> None:
+    for tail in (
+        "DROP DATABASE OTHER",
+        "CREATE TRANSIENT DATABASE ARCHIVE CLONE OTHER",
+        "CREATE TRANSIENT SCHEMA PRODUCTS.ORDERS COMMENT = 'important'",
+        "ALTER SCHEMA PRODUCTS.PUBLIC ENABLE MANAGED ACCESS",
+        "ALTER DATABASE PRODUCTS SWAP WITH OTHER",
+        "ALTER DATABASE PRODUCTS RENAME TO PRODUCTS",
+        "ALTER DATABASE PRODUCTS RENAME TO ARCHIVE; DROP DATABASE PRODUCTS",
+        "CREATE TRANSIENT SCHEMA PRODUCTS.PUBLIC",
+        "CREATE TRANSIENT SCHEMA PRODUCTS.SQLBABEL_SWAP",
+        "CREATE TABLE PRODUCTS.PUBLIC.ITEMS (ID INT NOT NULL)",
+        "DROP DATABASE PRODUCTS; CREATE TRANSIENT SCHEMA PRODUCTS.ORDERS",
+    ):
+        conversion: sqlbabel.Conversion = sqlbabel.convert(
+            sql=f"CREATE TRANSIENT DATABASE PRODUCTS; {tail}",
+            options=sqlbabel.ConvertOptions(no_config=True, strict=test_case.strict),
+        )
+        assert not conversion.converted and not conversion.sql, tail
+        assert test_case.expected_code in [d.code for d in conversion.diagnostics], tail
+    foreign: sqlbabel.Conversion = sqlbabel.convert(
+        sql="CREATE TRANSIENT DATABASE PRODUCTS; DROP SCHEMA OTHER.PUBLIC",
+        options=sqlbabel.ConvertOptions(no_config=True, strict=test_case.strict),
+    )
+    assert not foreign.converted and not foreign.sql
+    assert [d.code for d in foreign.diagnostics] == ["SBL0001"]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        StaleTestCase("strict result", "matching", "strict outcome changed"),
+        StaleTestCase("strict refusal", "refused", "strict outcome changed"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_namespace_evidence_when_inputs_change_then_stale_counts_are_rejected(
+    test_case: StaleTestCase, tmp_path: Path
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+    baseline: Row = json.loads(Path("coverage/translation/results-baseline.json").read_text())
+    baseline["forms"]["sf.ddl.alter-database.primary"] = test_case.outcome
+    with pytest.raises(InputMismatch, match=test_case.expected_message):
+        namespace_assessments(snapshot=root, forms=baseline["forms"])
+    path: Path = tmp_path / NAMESPACE_RECEIPT
+    path.parent.mkdir(parents=True)
+    path.write_text("{}")
+    with pytest.raises(InputMismatch, match="reviewed receipt"):
+        namespace_assessments(snapshot=tmp_path, forms=baseline["forms"])

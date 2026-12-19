@@ -11,6 +11,7 @@ from scripts.compatibility._helpers.inputs import (
     digest,
     exclusions,
     external_assessments,
+    namespace_assessments,
     pinned_snapshot,
     versions,
 )
@@ -54,13 +55,13 @@ def report(dialect: str) -> Row:
     direct: dict[str, Row] = witnesses(baseline=baseline, obligations=obligations, cases=cases)
     eligible: int = len(active) - len(baseline["not_translatable"])
     states: Counter[str] = Counter(baseline["forms"].values())
-    assessments: dict[str, Row] = (
-        external_assessments(snapshot=snapshot, forms=baseline["forms"])
-        if dialect == SNOWFLAKE
-        else {}
-    )
+    external: dict[str, Row] = {}
+    namespaces: dict[str, Row] = {}
+    if dialect == SNOWFLAKE:
+        external = external_assessments(snapshot=snapshot, forms=baseline["forms"])
+        namespaces = namespace_assessments(snapshot=snapshot, forms=baseline["forms"])
     assessed: Counter[str] = states.copy()
-    if assessments:
+    for assessments in (external, namespaces):
         assessed[UNMEASURED] -= len(assessments)
         assessed.update(item["outcome"] for item in assessments.values())
     return {
@@ -74,7 +75,8 @@ def report(dialect: str) -> Row:
         "reviewed_exclusions": exclusions(root=root, baseline=baseline),
         "states": dict(states),
         "assessed_states": dict(assessed),
-        "external_tables": assessments,
+        "external_tables": external,
+        "namespaces": namespaces,
         "strict": fraction(numerator=states["matching"], denominator=eligible),
         "direct_nonempty": fraction(numerator=len(direct), denominator=eligible),
         "queries": query_counts(cases),
@@ -107,14 +109,18 @@ def render(data: Row) -> str:
         ]
     )
     if data["external_tables"]:
-        lines.append(
-            f"Form states including external table observations: {data['assessed_states']}"
-        )
+        lines.append(f"Form states including supplemental evidence: {data['assessed_states']}")
         for form, item in data["external_tables"].items():
             lines.append(
                 f"{form}: {item['outcome']} (step {item['step']}, "
                 f"observations {item['observed_at']}): {item['reason']}"
             )
+    for form, item in data["namespaces"].items():
+        source: str = item.get("case_id") or f"steps {item['steps']}"
+        lines.append(
+            f"{form}: {item['outcome']} ({source}, standalone {item['refusals'][0]}): "
+            f"{item['reason']}"
+        )
     for group in data["reviewed_exclusions"]:
         lines.append(f"Excluded: {group['id']} ({len(group['forms'])}): {group['reason']}")
     return "\n".join(lines)
