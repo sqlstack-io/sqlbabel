@@ -1,8 +1,8 @@
 //! Snowflake result types and isolated replay of Snowflake's local integer table and view fixtures.
 
 use crate::analysis::constants::{
-    ARGUMENT_SEPARATOR, MAX_ROUTINE_COMMENT, MAX_ROUTINE_DIGITS, MAX_ROUTINE_NAME,
-    NUMBER_SIGNATURE, SQL_NULL,
+    ARGUMENT_SEPARATOR, MAX_SCRIPT_COMMENT, MAX_SCRIPT_DIGITS, MAX_SCRIPT_NAME, NUMBER_SIGNATURE,
+    SQL_NULL,
 };
 use sqlbabel_convert::snowflake::analysis::models::Analysis;
 use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
@@ -363,16 +363,16 @@ fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
 }
 
 /// Keep the same literal in both dialects without interpreting escapes.
-pub(crate) fn routine_comment(text: &str) -> bool {
-    text.len() <= MAX_ROUTINE_COMMENT
+pub(crate) fn script_comment(text: &str) -> bool {
+    text.len() <= MAX_SCRIPT_COMMENT
         && text
             .strip_prefix('\'')
             .and_then(|s| s.strip_suffix('\''))
             .is_some_and(|s| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b' '))
 }
 
-pub(crate) fn routine_identifier(text: &str) -> Option<&str> {
-    (text.len() <= MAX_ROUTINE_NAME
+pub(crate) fn script_identifier(text: &str) -> Option<&str> {
+    (text.len() <= MAX_SCRIPT_NAME
         && text.as_bytes().first()?.is_ascii_alphabetic()
         && text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
         && !matches!(
@@ -383,19 +383,19 @@ pub(crate) fn routine_identifier(text: &str) -> Option<&str> {
     .then_some(text)
 }
 
-pub(crate) fn routine_integer(text: &str) -> Option<&str> {
+pub(crate) fn script_integer(text: &str) -> Option<&str> {
     (text.bytes().all(|b| b.is_ascii_digit())
         && !text.is_empty()
-        && text.len() <= MAX_ROUTINE_DIGITS)
+        && text.len() <= MAX_SCRIPT_DIGITS)
         .then_some(text)
 }
 
 fn addition<'a>(body: &'a str, arg: &str, table: bool) -> Option<&'a str> {
     let sql = body.strip_prefix('\'')?.strip_suffix('\'')?;
     let words = sql.split_ascii_whitespace().collect::<Vec<_>>();
-    let arg = routine_identifier(arg)?;
+    let arg = script_identifier(arg)?;
     match words.as_slice() {
-        [x, "+", n] if !table && x.eq_ignore_ascii_case(arg) => routine_integer(n),
+        [x, "+", n] if !table && x.eq_ignore_ascii_case(arg) => script_integer(n),
         [select, x, union, all, second, y, "+", n]
             if table
                 && x.eq_ignore_ascii_case(arg)
@@ -405,7 +405,7 @@ fn addition<'a>(body: &'a str, arg: &str, table: bool) -> Option<&'a str> {
                 && union.eq_ignore_ascii_case("UNION")
                 && all.eq_ignore_ascii_case("ALL") =>
         {
-            routine_integer(n)
+            script_integer(n)
         }
         _ => None,
     }
@@ -419,7 +419,7 @@ pub(crate) fn routine_calls(args: &[&str], name: &str, signature: &str) -> Optio
         };
         if *id != name
             || !(*value == SQL_NULL && signature == NUMBER_SIGNATURE
-                || routine_integer(value).is_some())
+                || script_integer(value).is_some())
         {
             return None;
         }
@@ -428,7 +428,7 @@ pub(crate) fn routine_calls(args: &[&str], name: &str, signature: &str) -> Optio
     Some(format!("SELECT {}", expressions.join(", ")))
 }
 /// Match complete token sequences, keeping string bodies and comments case sensitive.
-pub(crate) fn routine_words(sql: &str) -> Option<Vec<String>> {
+pub(crate) fn script_words(sql: &str) -> Option<Vec<String>> {
     if !sql.trim_start().get(..6)?.eq_ignore_ascii_case("CREATE") {
         return None;
     }
@@ -466,7 +466,7 @@ pub(crate) fn routine_definition<'a>(
             "0",
             ")",
         ] => {
-            let Ok(width) = routine_integer(precision)?.parse::<u8>() else {
+            let Ok(width) = script_integer(precision)?.parse::<u8>() else {
                 return None;
             };
             if !(1..=38).contains(&width) {
@@ -515,7 +515,7 @@ pub(crate) fn routine_definition<'a>(
             "AS",
             body,
         ] => {
-            let col = routine_identifier(col)?;
+            let col = script_identifier(col)?;
             let offset = addition(body, arg, true)?;
             (
                 "NUMBER",
@@ -541,8 +541,8 @@ pub(crate) fn routine_definition<'a>(
             body,
         ] => {
             let expr = body.strip_prefix("'return ")?.strip_suffix(";'")?;
-            let factor = routine_integer(
-                expr.strip_prefix(routine_identifier(arg)?)?
+            let factor = script_integer(
+                expr.strip_prefix(script_identifier(arg)?)?
                     .strip_prefix(" * ")?,
             )?;
             if factor.starts_with('0') {

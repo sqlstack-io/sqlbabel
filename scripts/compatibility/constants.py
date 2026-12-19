@@ -13,6 +13,23 @@ SNOWFLAKE: str = "snowflake"
 SYNTAX_FORMAT: str = "sqlbabel-syntax-coverage-snapshot/1"
 RESULTS_FORMAT: str = "sqlbabel-translation-results/1"
 UNMEASURED: str = "unmeasured"
+MANAGED_RECEIPT: str = "convert/snowflake/managed_tables/receipts/observations.json"
+MANAGED_DIGEST: str = "218f0fb27e639b9aa2b3e8c0b4365b87fa9eaff8b75f834348203efdc044c1cd"
+MANAGED_SCRIPTS: dict[int, str] = {
+    3: "Materialize a downstream-only integer projection at creation without a scheduler.",
+    9: "Refresh the entire snapshot explicitly. Base writes alone leave it unchanged.",
+    11: "Set or clear the snapshot's table comment.",
+    19: "Rename the local snapshot without rereading the base.",
+    21: "Copy the current rows into an independent snapshot. Both forms cite the same clone.",
+    24: "Drop a snapshot created by the script.",
+    26: "Set a plain comment on one projected column.",
+}
+MANAGED_REFUSALS: dict[int, str] = {
+    4: "A local snapshot has no scheduling state, refresh mode or clone flag to list.",
+    5: "DuckDB column descriptions do not reproduce the dynamic table metadata.",
+    15: "There is no local background scheduler to suspend or resume.",
+    28: "Changing a lag requires a refresh policy that a snapshot does not implement.",
+}
 ROUTINE_RECEIPT: str = "convert/snowflake/routines/receipts/observations.json"
 ROUTINE_DIGEST: str = "40d847d3c2471e903d5fb5b9a353f5329f1887cb9562ac1413779bc9154849a6"
 ROUTINE_SCRIPTS: dict[int, str] = {

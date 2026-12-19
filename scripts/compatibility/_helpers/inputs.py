@@ -9,6 +9,10 @@ from pathlib import Path
 
 from scripts.compatibility.constants import (
     EXCLUDED,
+    MANAGED_DIGEST,
+    MANAGED_RECEIPT,
+    MANAGED_REFUSALS,
+    MANAGED_SCRIPTS,
     ROUTINE_DIGEST,
     ROUTINE_RECEIPT,
     ROUTINE_REFUSALS,
@@ -23,32 +27,37 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def routine_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str, Row]:
-    path: Path = snapshot / ROUTINE_RECEIPT
-    if digest(path) != ROUTINE_DIGEST:
-        raise InputMismatch("routine observations differ from the reviewed receipt")
+def script_assessments(*, snapshot: Path, forms: dict[str, str], managed: bool) -> dict[str, Row]:
+    receipt, expected, scripts, refusals = (
+        (MANAGED_RECEIPT, MANAGED_DIGEST, MANAGED_SCRIPTS, MANAGED_REFUSALS)
+        if managed
+        else (ROUTINE_RECEIPT, ROUTINE_DIGEST, ROUTINE_SCRIPTS, ROUTINE_REFUSALS)
+    )
+    path: Path = snapshot / receipt
+    if digest(path) != expected:
+        raise InputMismatch(f"observations differ from the reviewed receipt: {receipt}")
     packet: Row = json.loads(path.read_text())
     assessments: dict[str, Row] = {
-        form: {**item, "receipt": ROUTINE_RECEIPT} for form, item in packet["offline"].items()
+        form: {**item, "receipt": receipt} for form, item in packet["offline"].items()
     }
     for form, item in packet["observed"].items():
         first: int = item["steps"][0]
-        script: str | None = ROUTINE_SCRIPTS.get(first)
+        script: str | None = scripts.get(first)
         assessments[form] = {
             **item,
-            "receipt": ROUTINE_RECEIPT,
+            "receipt": receipt,
             "outcome": "partial" if script else "refused",
             "sql": packet["steps"][first - 1]["sql"],
             "reason": (
-                f"{script} Only in isolated scripts with one unqualified definition. "
+                f"{script} Only in isolated scripts with unqualified names. "
                 "The standalone command refuses."
                 if script
-                else ROUTINE_REFUSALS[first]
+                else refusals[first]
             ),
         }
     for form in assessments:
         if forms.get(form) != UNMEASURED:
-            raise InputMismatch(f"review routine evidence after the strict outcome changed: {form}")
+            raise InputMismatch(f"review script evidence after the strict outcome changed: {form}")
     return assessments
 
 

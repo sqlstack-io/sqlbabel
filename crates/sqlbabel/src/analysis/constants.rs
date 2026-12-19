@@ -8,9 +8,9 @@ pub(crate) const ARGUMENT_SEPARATOR: &str = ",";
 pub(crate) const TERMINATOR: &str = ";";
 pub(crate) const SQL_NULL: &str = "NULL";
 pub(crate) const NUMBER_SIGNATURE: &str = "NUMBER";
-pub(crate) const MAX_ROUTINE_NAME: usize = 255;
-pub(crate) const MAX_ROUTINE_DIGITS: usize = 9;
-pub(crate) const MAX_ROUTINE_COMMENT: usize = 256;
+pub(crate) const MAX_SCRIPT_NAME: usize = 255;
+pub(crate) const MAX_SCRIPT_DIGITS: usize = 9;
+pub(crate) const MAX_SCRIPT_COMMENT: usize = 256;
 
 /// The key recorded for a refusal that names no construct.
 pub const STATEMENT_REFUSAL: &str = "statement";

@@ -27,7 +27,7 @@ class ReviewTestCase:
 
 
 @dataclass(frozen=True)
-class RoutineTestCase:
+class ScriptTestCase:
     description: str
     strict: bool
     expected_partial: int

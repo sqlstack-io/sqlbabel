@@ -8,24 +8,26 @@ import duckdb
 import pytest
 
 import sqlbabel
-from scripts.compatibility._helpers.inputs import routine_assessments
+from scripts.compatibility._helpers.inputs import script_assessments
 from scripts.compatibility.constants import ROUTINE_RECEIPT
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
-from tests.unit.scripts.compatibility._test_types import RoutineTestCase
+from tests.unit.scripts.compatibility._test_types import ScriptTestCase
 
 
 @pytest.mark.parametrize(
     "test_case",
-    (RoutineTestCase("default", False, 10), RoutineTestCase("strict", True, 10)),
+    (ScriptTestCase("default", False, 10), ScriptTestCase("strict", True, 10)),
     ids=lambda case: case.description,
 )
 def test_given_routine_receipts_when_converting_then_only_local_scripts_match(
-    test_case: RoutineTestCase,
+    test_case: ScriptTestCase,
 ) -> None:
     root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
     baseline: Row = json.loads(Path("coverage/translation/results-baseline.json").read_text())
-    items: dict[str, Row] = routine_assessments(snapshot=root, forms=baseline["forms"])
+    items: dict[str, Row] = script_assessments(
+        managed=False, snapshot=root, forms=baseline["forms"]
+    )
     steps: list[Row] = json.loads((root / ROUTINE_RECEIPT).read_text())["steps"]
     options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
         strict=test_case.strict, no_config=True
@@ -92,4 +94,4 @@ def test_given_routine_receipts_when_converting_then_only_local_scripts_match(
         conversion = sqlbabel.convert(sql=sql, options=options)
         assert not conversion.converted and not conversion.sql, sql
     with pytest.raises(InputMismatch, match="strict outcome changed"):
-        routine_assessments(snapshot=root, forms={})
+        script_assessments(managed=False, snapshot=root, forms={})

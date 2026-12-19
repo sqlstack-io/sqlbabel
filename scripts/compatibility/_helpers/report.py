@@ -11,7 +11,7 @@ from scripts.compatibility._helpers.inputs import (
     digest,
     exclusions,
     pinned_snapshot,
-    routine_assessments,
+    script_assessments,
     versions,
 )
 from scripts.compatibility.constants import (
@@ -55,12 +55,14 @@ def report(dialect: str) -> Row:
     eligible: int = len(active) - len(baseline["not_translatable"])
     states: Counter[str] = Counter(baseline["forms"].values())
     routines: dict[str, Row] = {}
+    managed: dict[str, Row] = {}
     if dialect == SNOWFLAKE:
-        routines = routine_assessments(snapshot=snapshot, forms=baseline["forms"])
+        routines = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=False)
+        managed = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=True)
     assessed: Counter[str] = states.copy()
-    if routines:
-        assessed[UNMEASURED] -= len(routines)
-        assessed.update(item["outcome"] for item in routines.values())
+    for assessments in (routines, managed):
+        assessed[UNMEASURED] -= len(assessments)
+        assessed.update(item["outcome"] for item in assessments.values())
     return {
         "format": "sqlbabel-compatibility/1",
         "source": dialect,
@@ -73,6 +75,7 @@ def report(dialect: str) -> Row:
         "states": dict(states),
         "assessed_states": dict(assessed),
         "routines": routines,
+        "managed_tables": managed,
         "strict": fraction(numerator=states["matching"], denominator=eligible),
         "direct_nonempty": fraction(numerator=len(direct), denominator=eligible),
         "queries": query_counts(cases),
@@ -106,7 +109,7 @@ def render(data: Row) -> str:
     )
     if data["routines"]:
         lines.append(f"Assessed states (strict score unchanged): {data['assessed_states']}")
-    for form, item in data["routines"].items():
+    for form, item in (data["routines"] | data["managed_tables"]).items():
         source: str = item.get("case_id") or f"steps {item['steps']}"
         lines.append(
             f"{form}: {item['outcome']} ({source}, standalone {item['refusals'][0]}): "
