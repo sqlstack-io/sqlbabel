@@ -288,12 +288,14 @@ fn convert_join(
             .map(|flattened| (flattened.sql, flattened.relation));
         return recovered(flattened, source, (before, earlier.len()));
     }
-    let converted = match lateral_subquery(source) {
-        true => Err(missing(
+    let converted = match (lateral_subquery(source), kind, on, using.is_empty(), matching) {
+        (false, ..) | (true, "Implicit" | "Cross", None, true, None) => {
+            convert_source(source, (earlier, outer), context)
+        }
+        _ => Err(missing(
             node_construct("subquery"),
-            "a LATERAL subquery after JOIN ... ON clauses".to_owned(),
+            "a LATERAL subquery requires a comma or CROSS JOIN".to_owned(),
         )),
-        false => convert_source(source, (earlier, outer), context),
     };
     let (source_sql, relation) = recovered(converted, source, (before, earlier.len()))?;
     if let [left] = earlier

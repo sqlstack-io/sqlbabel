@@ -5,6 +5,26 @@ use crate::analysis::tests::test_types::{BuiltFirstValueTestCase, FirstValueTest
 fn given_search_and_relation_readers_when_converting_then_boundaries_are_preserved() {
     let test_cases = [
         FirstValueTestCase {
+            description: "a lateral cross join reads both sides of the preceding join",
+            sql: "WITH t AS (SELECT column1 AS k FROM VALUES (1),(2)) SELECT SUM(x.n) AS v FROM t a JOIN t b ON b.k > a.k CROSS JOIN LATERAL (SELECT a.k + b.k AS n) x",
+            expected_outcome: Ok("3"),
+        },
+        FirstValueTestCase {
+            description: "a lateral outer join cannot drop unmatched rows",
+            sql: "SELECT x.n AS v FROM orders o LEFT JOIN LATERAL (SELECT o.customer_id AS n) x ON TRUE",
+            expected_outcome: Err("requires a comma or CROSS JOIN"),
+        },
+        FirstValueTestCase {
+            description: "a duplicate key takes its last value without moving another key's value",
+            sql: r#"SELECT TO_JSON(PARSE_JSON('{"b":1,"a":2,"b":3,"a":null}', 'd')) AS v"#,
+            expected_outcome: Ok(r#"{"a":null,"b":3}"#),
+        },
+        FirstValueTestCase {
+            description: "a filtered integer union ignores the right NULL but drops a NULL probe",
+            sql: "WITH t AS (SELECT column1 AS x FROM VALUES (1),(2),(NULL)) SELECT COUNT(*) AS v FROM t WHERE x NOT IN (SELECT 1 UNION ALL SELECT NULL)",
+            expected_outcome: Ok("1"),
+        },
+        FirstValueTestCase {
             description: "a literal table alias preserves numeric ordering and displayed scale",
             sql: "WITH t AS (SELECT column1::NUMBER(6,2) AS x FROM VALUES (10),(2),(NULL)) SELECT LISTAGG(a.x, '|') WITHIN GROUP (ORDER BY a.x) AS v FROM TABLE('t') a",
             expected_outcome: Ok("2.00|10.00"),
