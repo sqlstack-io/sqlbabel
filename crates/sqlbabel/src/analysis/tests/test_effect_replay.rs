@@ -13,6 +13,51 @@ use crate::analysis::tests::test_types::{
 fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_writable() {
     let test_cases = [
         LocalScriptTestCase {
+            description: "numeric spellings of the same source key make a merge ambiguous",
+            steps: "CREATE TABLE s (id INT, n INT); INSERT INTO s VALUES (1, 3); INSERT INTO s VALUES (01, 7); CREATE TABLE u (id INT, n INT); INSERT INTO u VALUES (1, 0); MERGE INTO u USING s ON u.id = s.id WHEN MATCHED THEN UPDATE SET n = s.n WHEN NOT MATCHED THEN INSERT (id, n) VALUES (s.id, s.n)",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "appending a column cannot change the existing order",
+            steps: "CREATE TABLE u (z INT, a INT); CREATE OR ALTER TABLE u (a INT, z INT, x INT)",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a table copy would lose the default",
+            steps: "CREATE TABLE u (id INT, x INT DEFAULT 7); CREATE TABLE v LIKE u",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a populated destination would inflate the affected row total",
+            steps: "CREATE TABLE s (a INT, b INT); CREATE TABLE u (a INT, b INT); INSERT INTO u VALUES (7, 3); CREATE TABLE v (a INT, b INT); INSERT ALL INTO u VALUES (a, b) INTO v VALUES (b, a) SELECT a, b FROM s",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a repeated destination must not be counted twice",
+            steps: "CREATE TABLE s (a INT, b INT); CREATE TABLE u (a INT, b INT); CREATE TABLE v (a INT, b INT); INSERT ALL INTO u VALUES (a, b) INTO u VALUES (b, a) SELECT a, b FROM s",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "changing an external sequence could reset its next value",
+            steps: "CREATE OR ALTER SEQUENCE items INCREMENT = 4",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a sequence cannot be renamed over another one",
+            steps: "CREATE SEQUENCE a START = 5 INCREMENT = 2 ORDER; CREATE SEQUENCE b START = 8 INCREMENT = 3 ORDER; ALTER SEQUENCE a RENAME TO b",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a script cannot consume a value before a rebuild",
+            steps: "CREATE SEQUENCE items START = 5 INCREMENT = 2 ORDER; SELECT items.NEXTVAL; ALTER SEQUENCE items SET INCREMENT = 3",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "an implicit ordering depends on the session",
+            steps: "CREATE SEQUENCE items START = 5 INCREMENT = 2",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
             description: "comments follow the renamed column owner",
             steps: "ALTER TABLE t RENAME TO u; COMMENT ON COLUMN u.id IS 'Item Number'",
             expected_converted: true,

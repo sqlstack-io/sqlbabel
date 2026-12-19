@@ -35,6 +35,16 @@ fn given_the_bind_check_off_when_converting_then_the_output_is_the_same() {
             expected_converted: false,
         },
         BindCheckTestCase {
+            description: "the two reads reverse assignment order",
+            sql: "SET (item, units) = (2, -13); SELECT $units AS units, $item AS item",
+            expected_converted: true,
+        },
+        BindCheckTestCase {
+            description: "an unset variable must not silently read as NULL",
+            sql: "SET item = 2; UNSET item; SELECT $item AS item",
+            expected_converted: false,
+        },
+        BindCheckTestCase {
             description: "a query refused for a function SQLBabel cannot convert",
             sql: "SELECT DATE_PART('epoch_second', 'x') AS a",
             expected_converted: false,

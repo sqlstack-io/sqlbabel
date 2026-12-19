@@ -2,22 +2,36 @@
 
 use std::collections::BTreeMap;
 
+use crate::analysis::_helpers::case_functions::variable_script;
 use crate::analysis::_helpers::snowflake_conversion::{
-    local_relation, local_statements, local_write, swap_tables,
+    alter_relation, local_relation, local_statements, local_write, routed_write, sequence_statement,
 };
-use crate::analysis::constants::VIEW;
 use crate::analysis::models::LocalRelation;
 
-/// Convert a complete integer table script. Never infer the type of an existing table.
+/// Convert a complete integer script. Never infer an existing table or session variable's type.
 pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
-    let statements = local_statements(sql, count)?;
+    let Some(statements) = local_statements(sql, count) else {
+        return variable_script(sql, count);
+    };
     let mut objects: BTreeMap<&str, LocalRelation<'_>> = BTreeMap::new();
+    let mut sequences: BTreeMap<&str, crate::analysis::models::LocalSequence<'_>> = BTreeMap::new();
     let mut converted = Vec::with_capacity(count);
     let mut commented = false;
     for sql in &statements {
         let words = sql.split_ascii_whitespace().collect::<Vec<_>>();
-        let referenced = |name: &str| objects.values().any(|item| item.view_source == Some(name));
         match words.as_slice() {
+            ["INSERT", "ALL" | "FIRST", ..] | ["MERGE", ..] => {
+                let write = routed_write(sql, &objects, &converted)?;
+                converted.push(write);
+                continue;
+            }
+            ["CREATE" | "ALTER" | "DROP", "SEQUENCE", ..]
+            | ["CREATE", "OR", "ALTER", "SEQUENCE", ..] => {
+                let (updated, statement) = sequence_statement(sequences, sql, &words)?;
+                sequences = updated;
+                converted.push(statement);
+                continue;
+            }
             ["BEGIN", "TRANSACTION"] | ["COMMIT"] | ["ROLLBACK"] => {}
             ["COMMENT", ..] => {
                 local_write(sql, &words, &objects)?;
@@ -25,12 +39,9 @@ pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
             }
             ["CREATE", "TABLE", _, "CLONE", _] if commented => return None,
             ["CREATE", "TABLE", _, "AS", .., "LIMIT", "0"] if commented => return None,
-            ["ALTER", "TABLE", name, "SWAP", "WITH", other] => {
-                if referenced(name) || referenced(other) {
-                    return None;
-                }
-                let (swapped, statement) = swap_tables(objects, name, other)?;
-                objects = swapped;
+            ["ALTER" | "DROP", ..] | ["CREATE", "OR", "ALTER", "TABLE", ..] => {
+                let (updated, statement) = alter_relation(objects, sql, &words)?;
+                objects = updated;
                 converted.push(statement);
                 continue;
             }
@@ -46,24 +57,6 @@ pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
                     continue;
                 }
             }
-            ["ALTER", kind, name, "RENAME", "TO", _] | ["DROP", kind, name] => {
-                if referenced(name) {
-                    return None;
-                }
-                let object = objects.remove(name)?;
-                if (*kind == VIEW) != object.view_source.is_some() {
-                    return None;
-                }
-                if let ["ALTER", _, _, "RENAME", "TO", new] = words.as_slice()
-                    && objects.insert(new, object).is_some()
-                {
-                    return None;
-                }
-            }
-            ["ALTER", "TABLE", name, "ADD", "COLUMN", column, _]
-                if !referenced(name)
-                    && objects.get(name)?.view_source.is_none()
-                    && objects.get_mut(name)?.columns.insert(column) => {}
             _ => local_write(sql, &words, &objects)?,
         }
         converted.push(sql.clone());
