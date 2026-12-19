@@ -8,14 +8,11 @@ reason = "Macros, indexes, comments and table-altering DDL beyond BigQuery's ALT
 forms = [
   "dd.ddl.alter-database",
   "dd.ddl.comment-on",
-  "dd.ddl.comment-on.schema-or-database",
   "dd.ddl.create-index.create-index-on",
   "dd.ddl.create-index.drop-index",
   "dd.ddl.create-macro",
   "dd.ddl.create-trigger.create-trigger-before-after",
   "dd.ddl.create-trigger.drop-trigger-on",
-  "dd.ddl.create-trigger.instead-of",
-  "dd.ddl.create-trigger.temporary",
   "dd.ddl.create-type",
   "dd.ddl.create-type.or-replace",
   "dd.functions.create-sequence.setval",
@@ -222,7 +219,6 @@ forms = [
   "dd.utility.show.show-schemas",
   "dd.utility.summarize",
   "dd.utility.vacuum",
-  "dd.utility.vacuum.vacuum-full",
 ]
 
 [[group]]
@@ -304,14 +300,10 @@ forms = [
 ]
 
 [[group]]
-id = "constraint-spellings-duckdb-rejects"
-reason = "DuckDB 2.0 runs none of these spellings: it raises 'No support for adding CHECK constraints with ALTER TABLE', 'No support for adding FOREIGN_KEY constraints with ALTER TABLE' and 'No support for that ALTER TABLE option yet!' for ALTER TABLE ... DROP CONSTRAINT, 'SET (<options>) is not supported for DuckDB tables' for ALTER TABLE ... SET, and rejects a foreign key's ON DELETE CASCADE when it parses it; with no DuckDB result there is nothing for a BigQuery statement to match. A DuckDB release that runs one reopens it."
+id = "ducklake-table-options"
+reason = "DuckLake SET and RESET change table-scoped storage options such as target_file_size. BigQuery has no equivalent DuckLake table metadata to update."
 forms = [
-  "dd.ddl.alter-table.add-check",
-  "dd.ddl.alter-table.add-foreign-key",
-  "dd.ddl.alter-table.drop-constraint",
   "dd.ddl.alter-table.table-options",
-  "dd.ddl.create-table.foreign-key-on-delete-cascade",
 ]
 
 [[group]]

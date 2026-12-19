@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::databricks::journal::constants::{MESSAGE_MASKS, RUN_SCHEMA_PREFIX};
+use crate::databricks::journal::constants::{MESSAGE_MASKS, SCHEMA_PREFIXES};
 
 /// `MESSAGE_MASKS` compiled, or why a pattern does not compile.
 static MASKS: LazyLock<Result<Vec<(Regex, &'static str)>, String>> = LazyLock::new(|| {
@@ -21,7 +21,10 @@ static MASKS: LazyLock<Result<Vec<(Regex, &'static str)>, String>> = LazyLock::n
 /// `message` as a receipt stores it: each name in `names` written as what it maps to, then what is not public masked; or why it cannot be stored, a name of another run or case remaining before anything is masked.
 pub(crate) fn published_message(message: &str, names: &[(&str, &str)]) -> Result<String, String> {
     let renamed = with_run_names(message, names)?;
-    match renamed.contains(RUN_SCHEMA_PREFIX) {
+    match SCHEMA_PREFIXES
+        .iter()
+        .any(|prefix| renamed.contains(prefix))
+    {
         true => Err("the error message names an object of another run or case".to_owned()),
         false => masked(&renamed),
     }
@@ -39,7 +42,11 @@ pub(crate) fn masked(text: &str) -> Result<String, String> {
 
 /// `message` with each name in `names` written as what it maps to: a schema the recorder named, `sqb_e2_…`, wherever it stands as a whole word, and the home catalog only as a quoted identifier, a dot-separated part or a part of a volume path, also unquoted at a word's start before a dot, so the same word in the message's prose stays.
 fn with_run_names(message: &str, names: &[(&str, &str)]) -> Result<String, String> {
-    let recorder_named = |name: &&(&str, &str)| name.0.starts_with(RUN_SCHEMA_PREFIX);
+    let recorder_named = |name: &&(&str, &str)| {
+        SCHEMA_PREFIXES
+            .iter()
+            .any(|prefix| name.0.starts_with(prefix))
+    };
     let run: Vec<&(&str, &str)> = names.iter().filter(recorder_named).collect();
     let home: Vec<&(&str, &str)> = names.iter().filter(|name| !recorder_named(name)).collect();
     let words = alternatives(&run).map(|names| format!(r"\b(?:{names})\b"));

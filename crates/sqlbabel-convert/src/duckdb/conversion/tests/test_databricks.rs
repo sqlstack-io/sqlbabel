@@ -362,6 +362,31 @@ fn given_unbound_or_unsupported_mutations_when_converting_then_refuse_the_entire
 fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls() {
     let test_cases = [
         ConvertTestCase {
+            description: "explicit session setting",
+            query: "SET SESSION timezone TO 'America/New_York'",
+            expected_sql: "SET TIME ZONE 'America/New_York'",
+        },
+        ConvertTestCase {
+            description: "time zone spelling",
+            query: "SET TIME ZONE 'UTC'",
+            expected_sql: "SET TIME ZONE 'UTC'",
+        },
+        ConvertTestCase {
+            description: "session reset",
+            query: "RESET timezone",
+            expected_sql: "RESET TIMEZONE",
+        },
+        ConvertTestCase {
+            description: "pragma assignment",
+            query: "PRAGMA timezone='Asia/Kolkata'",
+            expected_sql: "SET TIME ZONE 'Asia/Kolkata'",
+        },
+        ConvertTestCase {
+            description: "explicit catalog and schema",
+            query: "USE inventory.sales",
+            expected_sql: "USE SCHEMA `inventory`.`sales`",
+        },
+        ConvertTestCase {
             description: "any_value skips NULLs",
             query: "WITH t AS (SELECT 2 AS x1) SELECT any_value(x1) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('2' AS INT) AS `x1`) SELECT FIRST(`x1`, true) AS `r` FROM `t`",
@@ -1045,6 +1070,21 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
 #[test]
 fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a global change is not session local",
+            query: "SET GLOBAL timezone='UTC'",
+            expected_reason: "changes the source session",
+        },
+        RefuseTestCase {
+            description: "a database name can also name a schema",
+            query: "USE inventory",
+            expected_reason: "changes the source session",
+        },
+        RefuseTestCase {
+            description: "an alias can differ historically",
+            query: "SET timezone='EST5EDT'",
+            expected_reason: "canonical time zone",
+        },
         RefuseTestCase {
             description: "quoted queries must not silently drop a second statement",
             query: "SELECT x FROM query('SELECT 1 AS x; SELECT 2 AS x')",

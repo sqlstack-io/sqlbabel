@@ -12,7 +12,7 @@
     "catalogue/utility.toml": "65e41037a8ec039baf88c8601075f64209b955aa69576fb8c95fa4ebe6012c3e",
     "sources.toml": "23e7bef14c3cf299b539fdfb997a4d31f7307b8f8690dbab8afbd5b30336c677"
   },
-  "parser_tree": "55e2aa6aa150928bc10763ceee28871e0d1ea1fb",
+  "parser_tree": "3b14d9eae1fb49c7a8eb72440832f764f221486d",
   "forms": {
     "dd.ddl.alter-database": "unverified",
     "dd.ddl.alter-table.add-check": "unverified",
@@ -1010,6 +1010,15 @@
     "dd.utility.vacuum.vacuum-full": "unverified"
   },
   "satisfied_obligations": [
+    "dd.ddl.alter-database.o006",
+    "dd.ddl.alter-database.o008",
+    "dd.ddl.alter-database.o009",
+    "dd.ddl.alter-database.o011",
+    "dd.ddl.alter-database.o012",
+    "dd.ddl.alter-database.o013",
+    "dd.ddl.alter-database.o014",
+    "dd.ddl.alter-database.o015",
+    "dd.ddl.alter-database.o016",
     "dd.ddl.alter-table.add-constraint.o001",
     "dd.ddl.alter-table.add-constraint.o002",
     "dd.ddl.alter-table.add-constraint.o003",
@@ -9973,6 +9982,12 @@
     "dd.utility.vacuum.o018"
   ],
   "parsed_cases": [
+    "dd.ddl.alter-database.k2fa2c73b7595",
+    "dd.ddl.alter-database.k4a2e81906749",
+    "dd.ddl.alter-database.k4b60b0fd6b8b",
+    "dd.ddl.alter-database.kb86f4af5d43c",
+    "dd.ddl.alter-database.kbb6da16eb57a",
+    "dd.ddl.alter-database.kd419276c249d",
     "dd.ddl.alter-table.add-check.k81e32f849433",
     "dd.ddl.alter-table.add-check.ka257194bfed5",
     "dd.ddl.alter-table.add-constraint.k17e5c80bcacb",
@@ -12482,8 +12497,19 @@
     "dd.transaction_session.set.set-to.k773cc02e3ae7"
   ],
   "syntax_error_cases_rejected": [
+    "dd.ddl.alter-database.k02c89be7cc14",
+    "dd.ddl.alter-database.k17776b062772",
+    "dd.ddl.alter-database.k254df1ada90e",
+    "dd.ddl.alter-database.k4550b9a5d95b",
+    "dd.ddl.alter-database.k7bb740fa22dc",
+    "dd.ddl.alter-database.k9590335c10f1",
     "dd.ddl.alter-database.ka202dae8a4eb",
+    "dd.ddl.alter-database.kad3b2644c73b",
     "dd.ddl.alter-database.kb43ef826933e",
+    "dd.ddl.alter-database.kbd2b1bc66bca",
+    "dd.ddl.alter-database.kcf1510fb5272",
+    "dd.ddl.alter-database.kddef7cb01890",
+    "dd.ddl.alter-database.ke3666cbe8224",
     "dd.ddl.alter-table.add-constraint.k029a618379ed",
     "dd.ddl.alter-table.add-constraint.k0a457e8c1106",
     "dd.ddl.alter-table.add-constraint.k3e33156b17b3",

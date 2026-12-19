@@ -6,6 +6,7 @@ pub mod check_equivalence_cases;
 pub mod check_source;
 pub mod collect_all_refusals;
 pub mod dialect_rejections;
+pub(crate) mod insert_cte;
 pub mod local_script;
 pub mod override_macros;
 pub mod python_functions;

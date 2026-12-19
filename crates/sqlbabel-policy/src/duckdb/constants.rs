@@ -3,7 +3,7 @@
 use crate::known_differences::models::KnownDifference;
 use crate::policy::constants::{
     APPROXIMATE_RESULT, CLOCK_PRECISION, INTERVAL_RESULT, NANOSECOND_TRUNCATION,
-    SIGNED_INTEGER_RESULT, UNORDERED_PICK,
+    OPTIMIZER_STATISTICS, SIGNED_INTEGER_RESULT, UNORDERED_PICK,
 };
 use crate::policy::models::DivergenceFailure;
 
@@ -14,6 +14,17 @@ pub const DATABRICKS_POLICY_TEXT: &str = include_str!("../../policy-duckdb-datab
 
 /// Direct results for the Databricks target only.
 pub const DATABRICKS_DIFFERENCES: &[KnownDifference] = &[
+    KnownDifference {
+        name: OPTIMIZER_STATISTICS,
+        title: "Optimizer statistics can differ",
+        differs: "Databricks computes its own column statistics. DuckDB can leave estimates unchanged even when Databricks refreshes them.",
+        details: Some(
+            "Table VACUUM becomes ANALYZE TABLE. Databricks VACUUM deletes old files and is never used to refresh statistics.",
+        ),
+        fine_when: "You want the target optimizer to collect statistics for the same columns.",
+        wrong_when: "You depend on identical estimates or execution plans.",
+        failure: DivergenceFailure::Value,
+    },
     KnownDifference {
         name: CLOCK_PRECISION,
         title: "The timestamp type has finer precision",
