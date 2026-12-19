@@ -40,7 +40,7 @@ OTHER_ERROR: Row = {"reason": "invalidQuery", "message": "Division by zero: 1 / 
 LEAKING_ERROR: Row = {
     "reason": "invalidQuery",
     "message": (
-        f"Job sqlquack_{'0' * 32} of recorder@{PROJECT}.iam.gserviceaccount.com"
+        f"Job sqlbabel_{'1' * 32} after sqlquack_{'0' * 32} of recorder@{PROJECT}.iam.gserviceaccount.com"
         " failed on job_category_id"
     ),
 }
@@ -71,7 +71,7 @@ LEAKING_ERROR: Row = {
             dry_errors=[],
             job_errors=[LEAKING_ERROR],
             expected_state=FAILED,
-            expected_message="Job <job> of <email> failed on job_category_id",
+            expected_message="Job <job> after <job> of <email> failed on job_category_id",
         ),
     ],
     ids=lambda case: case.description,
@@ -84,6 +84,7 @@ def test_given_a_query_case_when_recorded_then_one_unbilled_uncached_job_runs(
     )
     row: Row = query_row(engine=engine_of(api), case=case_of(test_case.sql))
     assert api.caps() == [("0", False)]
+    assert str(row_of(api.executed[0]["jobReference"])["jobId"]).startswith("sqlbabel_")
     assert api.defaults() == [""]
     assert api.created == api.dropped == []
     assert row["state"] == test_case.expected_state
