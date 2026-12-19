@@ -1,0 +1,451 @@
+[limits."dd.ddl.alter-database.o001"]
+syntax_case = "dd.ddl.alter-database.ka202dae8a4eb"
+hash = "a202dae8a4ebdd8f70113352a58cd35a4cb41eed882cfd974a760f7d9aca533c"
+reason = "dd.ddl.alter-database: SBL0001 statement: the SQL does not parse: Syntax error at or near 'RENAME'"
+
+[limits."dd.ddl.alter-table.add-constraint.t001"]
+hash = "4851d1df85d7aeca5ad09b0ae83f8b15940f29ea7eac5417e89a691d669a9c4d"
+reason = "translation/ddl/alter-table.add-constraint.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.alter-table.add-primary-key.t001"]
+hash = "6a03c363c6bff5112abe857e0f8bbdbe87e6982c908737303e5c7a517faf0db9"
+reason = "translation/ddl/alter-table.add-primary-key.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.alter-table.alter.t004"]
+hash = "d45332469855bbdc473ca195798f1d61ab62dbf02e73fe9aa444a5c53c8a9b99"
+reason = "translation/ddl/alter-table.alter.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.alter-table.alter.t001"]
+hash = "a3cf95a78c041384a3f91844505a0cd1de0df1272768a2c027850a617c98e49c"
+reason = "translation/ddl/alter-table.alter.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.alter-table.alter.t002"]
+hash = "c02f093b38815e659a1e55ebc518c2f5b927eb6f87b5cd2830985dd237e3f10b"
+reason = "translation/ddl/alter-table.alter.toml#e002: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.alter-table.alter.t003"]
+hash = "95a106ae1e6416ea57988659ef048515bc04ec128f1f2067b1a7f2a97548d7ed"
+reason = "translation/ddl/alter-table.alter.toml#e003: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.alter-table.drop.t001"]
+hash = "ae519eefe870cfb439f53e1b1cb7c42202c28171d0fbe0a55dd353d0071ed664"
+reason = "translation/ddl/alter-table.drop.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.alter-table.rename-to.t001"]
+hash = "55dbceb566a2cfc9f9fd2d47393e639389b595d68b58d04d7e624573d0590540"
+reason = "translation/ddl/alter-table.rename-to.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.alter-table.rename-to.t002"]
+hash = "6876c04c79fffb229b75866fd4db0c3c10e3b3499a2863d55f8e7eb73682baab"
+reason = "translation/ddl/alter-table.rename-to.toml#e002: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.alter-table.rename-to.syntax.t001"]
+hash = "2149ab6187c6ff14236d3877b88a7b245c779a3c74bfefe5986db20b9192bde2"
+reason = "translation/ddl/alter-table.rename-to.syntax.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.alter-table.table-options.t001"]
+hash = "409ac954b0fcb1cb5eb684c80c4d9a938ca4cef84ca97591a3521d8781a91c50"
+reason = "translation/ddl/alter-table.table-options.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.alter-view.t001"]
+hash = "ae2f6971e78f8b4622d3473594196dc89de180493aed4471a1c9f936672cca3b"
+reason = "translation/ddl/alter-view.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.comment-on.t001"]
+hash = "f30432f12dd3159be4653c5b88f16c2aad9a8d5302709ea215cb3ab1d462e28e"
+reason = "translation/ddl/comment-on.hand.toml#h001: unsupported catalogue observation for this target"
+
+[limits."dd.ddl.constraints.t001"]
+hash = "7466bd0eb4e2b109f39e3b5f65961eabbc3ab3e2d2e5b99463d54ea6ff39b293"
+reason = "translation/ddl/constraints.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-index.create-index-on.o001"]
+syntax_case = "dd.ddl.create-index.create-index-on.k7fb034ff2cba"
+hash = "7fb034ff2cbad5d3800db3254e05faec6222b592da795784dae969d149201c61"
+reason = "dd.ddl.create-index.create-index-on: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.ddl.create-index.drop-index.o001"]
+syntax_case = "dd.ddl.create-index.drop-index.k5af829361a05"
+hash = "5af829361a0571c6895f71452f1e935a5eccf510acae7bfde1b2dca545d8d5e1"
+reason = "dd.ddl.create-index.drop-index: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.ddl.create-macro.t001"]
+hash = "33f614d46918797fff3d02b6cb378c1f4e7e76a1297f9db239e3a8f8d740634b"
+reason = "translation/ddl/create-macro.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-schema.t001"]
+hash = "5c46228693001d29153f79510b56caf7b2633020bbcf315d0cc0d70ab1c42270"
+reason = "translation/ddl/create-schema.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-schema.t002"]
+hash = "36d020b0b7309346c8125030b65ca99b3d249e1c04919c0badc7bdcdab88c9da"
+reason = "translation/ddl/create-schema.toml#e002: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-schema.nested.t001"]
+hash = "281e37babe9d0be5379efaa0b9af9503256329c9d9aad60d6b736e07f5744b2d"
+reason = "translation/ddl/create-schema.nested.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-sequence.if-not-exists.t001"]
+hash = "f06ee8d2499216de7e85cbaab798e4f7e915a5c09f434637fcff7c511fe78192"
+reason = "translation/ddl/create-sequence.if-not-exists.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-sequence.sequence.t001"]
+hash = "fffce216d6289454d51105fad4833df0eb6ef8ac1b8c538cc7ba0ce7609ce78c"
+reason = "translation/ddl/create-sequence.sequence.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-table.as.t001"]
+hash = "1d10ab266da65db83b965334e8802536393905e14a59537268a2e89e8650bcc5"
+reason = "translation/ddl/create-table.as.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-table.as.t002"]
+hash = "36cb47f8ccaa6cf9b7f827413ba0f95f9a880c6a33f5d596612187c706001c6e"
+reason = "translation/ddl/create-table.as.toml#e002: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-table.named-check.t002"]
+hash = "42e7217927bfa3c77b3c40d8dfac67f48ef7d2cacf3b6a67eb12d3aa62e98650"
+reason = "translation/ddl/create-table.named-check.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-table.named-check.t001"]
+hash = "7276e322c0c52121af06545879c6411040548ad84c8917c64fde3fe3756215b6"
+reason = "translation/ddl/create-table.named-check.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-trigger.create-trigger-before-after.o081"]
+syntax_case = "dd.ddl.create-trigger.create-trigger-before-after.k29123d382d18"
+hash = "29123d382d18e1cf8536a7a835bf452b584921774c38bae041ad75b988fe1b83"
+reason = "dd.ddl.create-trigger.create-trigger-before-after: SBL0002 node:statement: a conversion reads one statement, not 2"
+
+[limits."dd.ddl.create-trigger.drop-trigger-on.o001"]
+syntax_case = "dd.ddl.create-trigger.drop-trigger-on.k30ad4edad0f7"
+hash = "30ad4edad0f768b7b7d03100c59e7630355c6ca7532ef20c07c1a8ac3b64e770"
+reason = "dd.ddl.create-trigger.drop-trigger-on: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.ddl.create-type.t001"]
+hash = "1e4667fbcfdf5e9dbdfccac1e1fd6bd49fd3f69cf97b3274abaa4a30263ed472"
+reason = "translation/ddl/create-type.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-type.or-replace.t001"]
+hash = "f33e452d9e934e0a6c731b0a06d1d30244c59aec4c89949fc0aa173117e638b7"
+reason = "translation/ddl/create-type.or-replace.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-view.secure.t001"]
+hash = "e588f1796654785055d0b547f1a9aca4c01b9076ffaec14df03f4f0e81123976"
+reason = "translation/ddl/create-view.secure.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-view.view-as.t001"]
+hash = "2c103b1b439e2fc53f4715238840d9df2265770b26b427cf0f83ddf7f06663ba"
+reason = "translation/ddl/create-view.view-as.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.create-view.view-as.t002"]
+hash = "30d5bcca826004ca0ffed63d82327f6a7d76e41e89afdea52c57d205f76bed1c"
+reason = "translation/ddl/create-view.view-as.toml#e002: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.drop.t001"]
+hash = "bfead2530d82f588d93a5c05a861203981db401f50d3c4f087d36c9c2ad01bda"
+reason = "translation/ddl/drop.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.drop.t002"]
+hash = "3d3de0a03b3e10afc3a41e51f06c0fc8aca48d7d5b08a9ffc70994de69c7dc23"
+reason = "translation/ddl/drop.toml#e002: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.drop.t003"]
+hash = "40cbc7621a17de55c6775374705b7e71a8c3fd3fb43374a36c36a1497cc7dba6"
+reason = "translation/ddl/drop.toml#e003: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.enum.enum-from-select.t001"]
+hash = "194d324f4bb22b1939b3a83d9c6ea598c918926787f3b8b6e8ce7ffad6f77706"
+reason = "translation/ddl/enum.enum-from-select.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.ddl.text.column-compression.t001"]
+hash = "0f6d7fa7e2accf134ca430f6e914d01dadcc3d2ce187e14b174ee6ef3c965074"
+reason = "translation/ddl/text.column-compression.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.copy.from.t001"]
+hash = "0e72aa19034e93b40f5b5e3febd2f0a93085d8a588f884ce54de2b10289f61d5"
+reason = "translation/dml/copy.from.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.copy.from-database-to-schema.t001"]
+hash = "50de078081befd40ef65656de81c6eae825bd730d1564a2e60421cf5fc37c0ff"
+reason = "translation/dml/copy.from-database-to-schema.hand.toml#h001: unsupported catalogue observation for this target"
+
+[limits."dd.dml.copy.legacy-options.t001"]
+hash = "237faa4bb34027161dd9003c52ab9594cdc69ca9a74e97de269c8c8ddb5c4f53"
+reason = "translation/dml/copy.legacy-options.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.copy.to.o001"]
+syntax_case = "dd.dml.copy.to.kb19067bfb6e1"
+hash = "b19067bfb6e1fb3987f5c01370f1041b757a1111ba38b1ad60d5334328480064"
+reason = "dd.dml.copy.to: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.dml.delete.delete-from.t001"]
+hash = "2dd4d1f008a5b0a756400f819383089ecbb72adec42e544531d848fe825d8656"
+reason = "translation/dml/delete.delete-from.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.delete.delete-from.t002"]
+hash = "c71e621c1346781676a2544150903b6732ba13e5f0f58723795cf40035b9b380"
+reason = "translation/dml/delete.delete-from.toml#e002: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.delete.delete-from.t003"]
+hash = "2befe5615a708fa7727016ac24336005e21a8a6a87f63947574eef3ce95d2423"
+reason = "translation/dml/delete.delete-from.toml#e003: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.delete.truncate.t001"]
+hash = "2e9943dd8e978ab9ff75757213f5418215337b94c7545ff52fdd6d2559a4d1ae"
+reason = "translation/dml/delete.truncate.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.delete.truncate.t002"]
+hash = "41856e9a3882d78513a791f67ce4f9a78a092958d53efa6eb2b0ee9657dce281"
+reason = "translation/dml/delete.truncate.toml#e002: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.insert.t001"]
+hash = "e27bd228f30657fb4da87b5ac6d73ccaab1e912d88eb1167f050801b9e018277"
+reason = "translation/dml/insert.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.insert.t002"]
+hash = "074297c07de7645b4fad235cea1d45099ab9e735cfdfcbc5addd2b4cccf3c4ea"
+reason = "translation/dml/insert.toml#e002: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.insert.t003"]
+hash = "bae593dbfbf2d856bdf7ba04707ba1305285c3228aa3942064160a3e950baa38"
+reason = "translation/dml/insert.toml#e003: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.insert.t004"]
+hash = "35610b60de6dfa4e41820a3feea97a89bc45a865ed039221180baf34069cb81a"
+reason = "translation/dml/insert.toml#e004: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.insert.t005"]
+hash = "56f1c5d131fbf79c6ec6b8ac2f84b783a7da45e6eb697492700ecad3df95a385"
+reason = "translation/dml/insert.toml#e005: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.insert.t006"]
+hash = "61a60aed2f8731d9553f372ef3e37d79fa38005564213ffb2dc72c4d1f367d76"
+reason = "translation/dml/insert.toml#e006: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.merge-into.t001"]
+hash = "ae6db068b9cfd7add38e8abf8ec01b01d8417a51647c7e21afef8d617fca05bc"
+reason = "translation/dml/merge-into.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.merge-into.t002"]
+hash = "8c2a9be7e0f3c97718b139f13eaf987ee5913c9a14045da6d1c223a7aa4289d0"
+reason = "translation/dml/merge-into.toml#e002: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.merge-into.t003"]
+hash = "ac65149865b6823aca70c4237eec31ad3531d3044dd73dddbe35723b2cec8658"
+reason = "translation/dml/merge-into.toml#e003: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.merge-into.using-columns.t001"]
+hash = "0c25a164703515d2c9d9beb0aeec63651b110dde9b489ec1ec474b9134418c16"
+reason = "translation/dml/merge-into.using-columns.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.update.t001"]
+hash = "df84cb8a96a2b0c61b6f4f663392630509b0564ca93254bc991a965dd48ac7ea"
+reason = "translation/dml/update.toml#e001: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.update.t002"]
+hash = "cd966158e6c6f1de31f900f169ba0538a8178a7dcadca6c5df4de8fb4357b17b"
+reason = "translation/dml/update.toml#e002: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.update.t003"]
+hash = "9dbfd67a4efb05e20389a2c1d98a4f480627ec162673a7f69229a8e4cb59117f"
+reason = "translation/dml/update.toml#e003: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.update.t004"]
+hash = "162e1e0b9110a64ec3bd7025f5649e651c2f3a4302d230a53a526c519741f245"
+reason = "translation/dml/update.toml#e004: Snowflake conversion accepts queries only"
+
+[limits."dd.dml.update.returning.t001"]
+hash = "664811cf526d0b015637613fe51f1853e03b7fb8995e65be5730c25cd70ebb73"
+reason = "translation/dml/update.returning.toml#e001: this target and probe cannot record returned rows"
+
+[limits."dd.dml.update.returning.t002"]
+hash = "0952eef59f28b7c05c8c189a8f0c0bd596e0c11628784b11d3703b2c4a97411d"
+reason = "translation/dml/update.returning.toml#e002: this target and probe cannot record returned rows"
+
+[limits."dd.expressions.prepared-statements.auto-parameter.t001"]
+hash = "0a3e8d6ea70d7222cf8dff7ae848920146a05e3279bc4242f3b58ee503075c4c"
+reason = "translation/expressions/prepared-statements.auto-parameter.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.expressions.prepared-statements.named-parameter.t001"]
+hash = "c0ca093b587614d6c6973db9ffc1e706495a50ac1627ed5b1c63e977f35c1f14"
+reason = "translation/expressions/prepared-statements.named-parameter.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.expressions.prepared-statements.positional-parameter.t001"]
+hash = "cc90d0e7ae49dde9d49678f41adc86d9f83c01bb3b172587d467d30c5b587038"
+reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.expressions.prepared-statements.positional-parameter.t002"]
+hash = "dcff43931fe8c918656007baa3d242550bbebc6ff29c250d1178d9b6540718bf"
+reason = "translation/expressions/prepared-statements.positional-parameter.hand.toml#h002: Snowflake conversion accepts queries only"
+
+[limits."dd.functions.utility.getvariable.t001"]
+hash = "c279ca66a453902562395f13ef7d2960e661f1c3df685c7dc427a1cb66062204"
+reason = "translation/functions/utility.getvariable.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.functions.utility.getvariable.t002"]
+hash = "883ea136a78bbdea9c8c8ef70b23ce6184b3d57ca291f5b749f6f9cf3c2bd19f"
+reason = "translation/functions/utility.getvariable.hand.toml#h002: Snowflake conversion accepts queries only"
+
+[limits."dd.functions.utility.getvariable.t003"]
+hash = "5cc0d2269dd86f56b18cc5e263e29bf33bc617e0b4d69c00c9f5a8baefe9d32c"
+reason = "translation/functions/utility.getvariable.hand.toml#h003: Snowflake conversion accepts queries only"
+
+[limits."dd.query.with.data-modifying.t001"]
+hash = "ffdf00a4a31420a59b53a3ecd1156cf238fe0fc6424af652e00d10ff3a5848f2"
+reason = "translation/query/with.data-modifying.toml#e001: this target cannot record rows returned by an INSERT in a CTE"
+
+[limits."dd.query.with.data-modifying.t002"]
+hash = "717544db17f5c08ff744e7ee2373bdc87f78d21544171db15155de7b5ff143d7"
+reason = "translation/query/with.data-modifying.toml#e002: this target cannot record rows returned by an INSERT in a CTE"
+
+[limits."dd.security_admin.create-secret.create-secret-type.o001"]
+syntax_case = "dd.security_admin.create-secret.create-secret-type.k977d7a212ddf"
+hash = "977d7a212ddf784cb979cf027c248e05b074996cf9cba0b298602bf7209d2121"
+reason = "dd.security_admin.create-secret.create-secret-type: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.security_admin.create-secret.drop-secret.o001"]
+syntax_case = "dd.security_admin.create-secret.drop-secret.kc95aaa9fff0f"
+hash = "c95aaa9fff0fa80277d48c34364228d2be29ef730bbe279be2c899f3ac3bc9b7"
+reason = "dd.security_admin.create-secret.drop-secret: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.transaction_session.indexes.begin.t001"]
+hash = "9ecf46e4118fdae423eee24144fb1ed7d254b33b3cf2f244fd1de1de2da50e28"
+reason = "translation/transaction_session/indexes.begin.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.transaction_session.set-variable.reset-variable.t001"]
+hash = "f51f1b8a9c20b84e396c9753111c70c2d28c3927d1710a163c5ef050c66187b2"
+reason = "translation/transaction_session/set-variable.reset-variable.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.transaction_session.set-variable.set-variable-to.t001"]
+hash = "c4d1334fc6be356bcf989ed6be74f32cd14df8ba33891d167539e3421d98e921"
+reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.transaction_session.set-variable.set-variable-to.t002"]
+hash = "c0fa9e2b18d460ffcde4bc479f09283ee01ed173d772237c9bc37bb60196178f"
+reason = "translation/transaction_session/set-variable.set-variable-to.hand.toml#h002: Snowflake conversion accepts queries only"
+
+[limits."dd.transaction_session.set.reset.t001"]
+hash = "1e803a3f8d53b8385deeee87e429832380a1db29408f82f7a4ff447c0aa538ea"
+reason = "translation/transaction_session/set.reset.hand.toml#h001: unsupported catalogue observation for this target"
+
+[limits."dd.transaction_session.set.set-to.t001"]
+hash = "ca1b1e3a5080fe9f9b2cd9aa0070d704bb7eaa0495dd4650f127f4711e294a57"
+reason = "translation/transaction_session/set.set-to.hand.toml#h001: unsupported catalogue observation for this target"
+
+[limits."dd.transaction_session.transactions.abort.t001"]
+hash = "7bf2dc3c856e2e87fe169fcada15975a2c900fe514f947c9ad1f63dbc4739f07"
+reason = "translation/transaction_session/transactions.abort.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.transaction_session.transactions.begin.t001"]
+hash = "4f7c7d74e27cc0c530001018a58ede01794fad8ec00076f3669948eb5c4d119c"
+reason = "translation/transaction_session/transactions.begin.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.transaction_session.transactions.commit.t001"]
+hash = "2d0fde648e7f73ab97b49f59935b0309336a882fed2af24c6f56cffdb86ddfde"
+reason = "translation/transaction_session/transactions.commit.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.transaction_session.transactions.rollback.t001"]
+hash = "346958d3eebc81da93fa5a2ca23faf1c4f676f971dfe6acb56a5b6ad8effadd8"
+reason = "translation/transaction_session/transactions.rollback.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.transaction_session.use.t001"]
+hash = "cc71767b77fef131733e5fd89118aba0766801002bdc577501b53424adab6182"
+reason = "translation/transaction_session/use.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.utility.analyze.t001"]
+hash = "94b7a70f22ee0d32f2027e10de16894d5760d4ea4c24cf898b3cdafa2f9bfa43"
+reason = "translation/utility/analyze.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.utility.attach.attach.o001"]
+syntax_case = "dd.utility.attach.attach.k4907b63f1b02"
+hash = "4907b63f1b02ec1375526ac29b03b917c16ffc66d1fc0a4c356fd18b5a8033b5"
+reason = "dd.utility.attach.attach: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.attach.detach.o001"]
+syntax_case = "dd.utility.attach.detach.k327b2832afa1"
+hash = "327b2832afa14704a6c13b3964c35aceca9980ce5557853ae5ca02d57f30d06c"
+reason = "dd.utility.attach.detach: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.attach.options.o001"]
+syntax_case = "dd.utility.attach.options.k08bfaee8bdb3"
+hash = "08bfaee8bdb3b7675eecfcd9ddc4573ed3eca85ba68b686c3cf8f7c9927826fe"
+reason = "dd.utility.attach.options: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.checkpoint.o001"]
+syntax_case = "dd.utility.checkpoint.k0de324280814"
+hash = "0de324280814aebfe0ff6d40bf52007b858b565bbb9191ae31619347a669a1d5"
+reason = "dd.utility.checkpoint: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.connect.connect.o001"]
+syntax_case = "dd.utility.connect.connect.ka7218e833726"
+hash = "a7218e83372671ac4dea29f367f46eca0d445b9339c406af41b93e5d7f777521"
+reason = "dd.utility.connect.connect: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.connect.disconnect.o001"]
+syntax_case = "dd.utility.connect.disconnect.k6ab06dcfaa51"
+hash = "6ab06dcfaa51790dd7c96d52d3be8ae0a193daa13c0f14d45b7452d43d58f643"
+reason = "dd.utility.connect.disconnect: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.export.export-database.o001"]
+syntax_case = "dd.utility.export.export-database.ka922ecce7826"
+hash = "a922ecce782663f77b0d5ad06c5681337f1f120f521b2c5870c1a4dd958a8809"
+reason = "dd.utility.export.export-database: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.export.import-database.o001"]
+syntax_case = "dd.utility.export.import-database.kf9dd029a505b"
+hash = "f9dd029a505bbfe989fdd0753b1d16caa6b045476a4b96a3a658d69e6b5a4a2a"
+reason = "dd.utility.export.import-database: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.extension-repositories.create.o001"]
+syntax_case = "dd.utility.extension-repositories.create.k45439475cd02"
+hash = "45439475cd022fe8bb53e0c07a32dc97ccea790d45bba7e47be479509278eda4"
+reason = "dd.utility.extension-repositories.create: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.extension-repositories.drop.o001"]
+syntax_case = "dd.utility.extension-repositories.drop.k2146fa36d034"
+hash = "2146fa36d0347a8b92d3787b8e9c1e4ea1fed297ed39ecc97549d317b6115902"
+reason = "dd.utility.extension-repositories.drop: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.extension-repositories.install-from.o001"]
+syntax_case = "dd.utility.extension-repositories.install-from.k9cc36f0ffc9a"
+hash = "9cc36f0ffc9aa1476598800bfe643ddb10ca3054242945df0e030c4d644dee25"
+reason = "dd.utility.extension-repositories.install-from: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.extension-repositories.install-path.o001"]
+syntax_case = "dd.utility.extension-repositories.install-path.ka2bfa1013a70"
+hash = "a2bfa1013a70a18d9480ded63cc1b40d3617274a2cb90a0eeb6bcf9e84a0cc59"
+reason = "dd.utility.extension-repositories.install-path: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.load-and-install.install.o001"]
+syntax_case = "dd.utility.load-and-install.install.k904449160478"
+hash = "904449160478340826bfd1009e65fffc4a86ecc7e132a2939fef9e734a41f7e4"
+reason = "dd.utility.load-and-install.install: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.load-and-install.load.o001"]
+syntax_case = "dd.utility.load-and-install.load.kd2fa49b4f551"
+hash = "d2fa49b4f551b24cb03fb706671a67f385198b1f5e1354fc24ca50d104661b3a"
+reason = "dd.utility.load-and-install.load: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.pragmas.pragma-assign.t001"]
+hash = "2502b547eab38cc1e97b28bec1977c480dd9b3849579c94bae20489c5a07e631"
+reason = "translation/utility/pragmas.pragma-assign.hand.toml#h001: unsupported catalogue observation for this target"
+
+[limits."dd.utility.prepare.deallocate.o001"]
+syntax_case = "dd.utility.prepare.deallocate.k765056f7191b"
+hash = "765056f7191b683e376a8259eb8ec69f91910e22b61e90f9b85903fa09721028"
+reason = "dd.utility.prepare.deallocate: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.prepare.execute.t001"]
+hash = "9a608a1fc24c5d8e3b5365dd892b250e0deef4f89eef9ef4e13023d1267da494"
+reason = "translation/utility/prepare.execute.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.utility.prepare.prepare-as.t001"]
+hash = "9f3a9ac2316e60bcc8b644e0f8c9f0422b848673a09de30944b997d3ff0270ac"
+reason = "translation/utility/prepare.prepare-as.hand.toml#h001: Snowflake conversion accepts queries only"
+
+[limits."dd.utility.update-extensions.o001"]
+syntax_case = "dd.utility.update-extensions.k093d630f1bf0"
+hash = "093d630f1bf031f51e593f5a4257f8c53204566a2ae4fb9fd4b67c0fba3735e6"
+reason = "dd.utility.update-extensions: SBL0002 node:select: the select node has no fields"
+
+[limits."dd.utility.vacuum.t001"]
+hash = "58c9b8916f879115ea81a70740e359f0561a812fdc53892db5f370e9362b651c"
+reason = "translation/utility/vacuum.hand.toml#h001: Snowflake conversion accepts queries only"

@@ -1,4 +1,4 @@
-"""Check the DuckDB examples cited by Databricks refusals."""
+"""Check the DuckDB examples cited by target-specific refusals."""
 
 from scripts.duckdb_databricks.main.check import check_controls
 
