@@ -7,6 +7,11 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
     let test_cases = [
         ConvertTestCase {
+            description: "a unique one-digit key bounds both the row count and the distinct count",
+            query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS i UNION ALL SELECT 2::DECIMAL(1,0)) SELECT CAST(count(*) AS DECIMAL(2,0)) AS n, CAST(count(distinct t.i) AS DECIMAL(2,0)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT CAST(CAST('1' AS INT) AS DECIMAL(1,0)) AS `i` UNION ALL SELECT CAST(CAST('2' AS INT) AS DECIMAL(1,0)) AS `i`) SELECT CAST(COUNT(*) AS DECIMAL(2,0)) AS `n`, CAST(COUNT(DISTINCT `i`) AS DECIMAL(2,0)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the inner transform reads the outer element before binding its own parameter",
             query: "SELECT list_transform(['41'], lambda src: list_transform([src], lambda v: CASE WHEN regexp_full_match(v, '(?:[0-9A-Fa-f]{2})*') THEN upper(v) END)[1]) AS r",
             expected_sql: "SELECT TRANSFORM(CAST(ARRAY('41') AS ARRAY<STRING>), src -> TRY_ELEMENT_AT(TRANSFORM(CAST(ARRAY(`src`) AS ARRAY<STRING>), x -> CASE WHEN LENGTH(x) % 2 = 0 AND NOT (x RLIKE '[^0-9A-Fa-f]') THEN UPPER(x) END), CASE WHEN CAST('1' AS INT) BETWEEN -2147483647 AND 2147483647 THEN NULLIF(CAST(CAST('1' AS INT) AS INT), 0) END)) AS `r`",
@@ -194,6 +199,16 @@ fn given_incompatible_rows_when_converting_then_refuse_the_union() {
             description: "one nanosecond must not round to zero in a comparison",
             query: "WITH t AS (SELECT CAST('1970-01-01 00:00:00.000000001' AS TIMESTAMP_NS) AS d) SELECT t.d = CAST('1970-01-01' AS TIMESTAMP_NS) AS r FROM t",
             expected_reason: "custom cast",
+        },
+        RefuseTestCase {
+            description: "a signed one-digit key can have more than nine distinct values",
+            query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS i UNION ALL SELECT 2::DECIMAL(1,0)) SELECT CAST(count(distinct t.i) AS DECIMAL(1,0)) AS r FROM t",
+            expected_reason: "aggregate_function",
+        },
+        RefuseTestCase {
+            description: "a repeated key cannot bound the row count",
+            query: "WITH t AS (SELECT 1::DECIMAL(1,0) AS i UNION ALL SELECT 1::DECIMAL(1,0)) SELECT CAST(count(*) AS DECIMAL(2,0)) AS r FROM t",
+            expected_reason: "star",
         },
         RefuseTestCase {
             description: "promoting an ordinary timestamp to nanoseconds can overflow",
