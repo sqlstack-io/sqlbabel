@@ -1146,7 +1146,7 @@ pub(crate) fn fixture_cte(
         }
     }
     if !replacements.is_empty() {
-        replace_decimal(replacements, &names, &mut rows, site)?;
+        replace_decimal(replacements, &mut names, &mut rows, site)?;
     }
     let (sql, scope) = constant_relation(&names, &rows, &not_fixture(&name))?;
     Ok((
@@ -1279,7 +1279,7 @@ fn uniform_keys_in_column(rows: &[Vec<Emitted>], index: usize, ty: DuckdbType) -
 /// Apply a same-name decimal cast only after proving the union column has one integer type.
 fn replace_decimal(
     entries: &[Value],
-    names: &[String],
+    names: &mut [String],
     rows: &mut [Vec<Emitted>],
     site: Site<'_>,
 ) -> Result<(), Refusal> {
@@ -1316,6 +1316,7 @@ fn replace_decimal(
         }
         *cell = converted(cell.clone(), target, false, site)?;
     }
+    names[index] = name;
     Ok(())
 }
 

@@ -908,11 +908,18 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
 
 #[test]
 fn given_a_fixture_replacement_when_converted_then_each_row_has_the_decimal_type() {
-    let test_cases = [ConvertTestCase {
-        description: "the replacement stays in its original position in every row",
-        query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 'a' AS s, -9 AS i UNION ALL SELECT 'b', 3)) SELECT t.s, t.i FROM t ORDER BY t.i",
-        expected_sql: "WITH t AS (SELECT * FROM UNNEST([STRUCT('a' AS s, NUMERIC '-9' AS i), STRUCT('b', NUMERIC '3')])) SELECT s, i FROM t ORDER BY i",
-    }];
+    let test_cases = [
+        ConvertTestCase {
+            description: "the replacement stays in its original position in every row",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 'a' AS s, -9 AS i UNION ALL SELECT 'b', 3)) SELECT t.s, t.i FROM t ORDER BY t.i",
+            expected_sql: "WITH t AS (SELECT * FROM UNNEST([STRUCT('a' AS s, NUMERIC '-9' AS i), STRUCT('b', NUMERIC '3')])) SELECT s, i FROM t ORDER BY i",
+        },
+        ConvertTestCase {
+            description: "the star returns the replacement alias with its own spelling",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS I UNION ALL SELECT 2)) SELECT * FROM t",
+            expected_sql: "WITH t AS (SELECT * FROM UNNEST([STRUCT(NUMERIC '1' AS i), STRUCT(NUMERIC '2')])) SELECT i FROM t",
+        },
+    ];
     for test_case in test_cases {
         let result =
             analyze(test_case.query, DuckdbOptions::default()).expect("integer replacement");
