@@ -18,9 +18,15 @@ import pyarrow as pa
 import pytest
 from snowflake.connector.errors import NotSupportedError, ProgrammingError
 
+from sqlbabel_record.recording._helpers.running import run_with_setup
 from sqlbabel_record.recording.exceptions import RecorderError, UnrecordableResultError
 from sqlbabel_record.recording.main.record_pending import record_pending
-from sqlbabel_record.recording.models import PendingCase, RecordSummary, StatementResult
+from sqlbabel_record.recording.models import (
+    PendingCase,
+    PendingEffect,
+    RecordSummary,
+    StatementResult,
+)
 from sqlbabel_record.recording.types import (
     SessionParameters,
     SubMicrosecondCheck,
@@ -31,6 +37,7 @@ from sqlbabel_record.snowflake._helpers.connections import connect_arguments
 from sqlbabel_record.snowflake._helpers.cursors import fetch_exact, sub_microsecond_counts
 from sqlbabel_record.snowflake.classes.snowflake_session import SnowflakeSession
 from sqlbabel_record.snowflake.models import ConnectionSettings
+from tests.unit.recorder.src.sqlbabel_record.snowflake._test_types import MergeCountTestCase
 
 FAKE_CONFIGURATION: dict[str, Any] = {
     "default_connection_name": "shop",
@@ -475,3 +482,26 @@ def context_cursor() -> Mock:
     cursor.fetchone.return_value = ("version",)
     cursor.fetchall.return_value = []
     return cursor
+
+
+def record_merge(test_case: MergeCountTestCase, sql: str) -> StatementResult:
+    connection: Mock = Mock()
+    cursor: Mock = connection.cursor.return_value
+    cursor.description = tuple(SimpleNamespace(name=name) for name in test_case.columns)
+    cursor.fetchone.side_effect = [test_case.counts, None]
+    cursor.rowcount = test_case.rowcount
+    case: PendingCase = PendingCase(
+        "0" * 64,
+        "merge.toml#one",
+        "snowflake",
+        (),
+        sql,
+        "v2.0.0",
+        effect=PendingEffect((sql,), (), {}),
+    )
+    session: SnowflakeSession = SnowflakeSession(connection)
+    try:
+        return run_with_setup(session=session, case=case)
+    finally:
+        cursor.execute.assert_called_once_with(sql)
+        cursor.close.assert_called_once_with()
