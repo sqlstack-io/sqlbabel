@@ -79,6 +79,25 @@ def test_given_routine_receipts_when_converting_then_only_local_scripts_match(
             ).fetchall() == [(r[0], r[2]) for r in steps[step - 1]["observation"]["rows"]]
     scalar: str = steps[0]["sql"].replace("PRODUCTS.ORDERS.", "")
     javascript: str = steps[25]["sql"].replace("PRODUCTS.ORDERS.", "")
+    table: str = steps[22]["sql"].replace("PRODUCTS.ORDERS.", "")
+    for name in ("TrY", "UNNEST", "UNPACK", "ABS", "ZEROIFNULL", "GET_DDL", "TO_TIMESTAMP_NTZ"):
+        for sql in (
+            scalar.replace("ADD_ONE", name) + f"; SELECT {name}(7)",
+            scalar + f"; ALTER FUNCTION ADD_ONE(NUMBER) RENAME TO {name}; SELECT {name}(7)",
+            javascript.replace("DOUBLE_UNITS", name) + f"; SELECT {name}(7)",
+            table.replace("UNIT_PAIR", name)
+            + f"; SELECT UNITS FROM TABLE({name}(7)) ORDER BY UNITS",
+        ):
+            conversion = sqlbabel.convert(sql=sql, options=options)
+            assert not conversion.converted and not conversion.sql, sql
+    for sql in (
+        scalar.replace("ADD_ONE", "F") + "; SELECT F(7)",
+        scalar + "; ALTER FUNCTION ADD_ONE(NUMBER) RENAME TO TRY_LOCAL; SELECT TRY_LOCAL(7)",
+    ):
+        conversion = sqlbabel.convert(sql=sql, options=options)
+        assert conversion.converted, sql
+        with duckdb.connect() as db:
+            assert db.execute(conversion.sql).fetchall() == [(8,)]
     for sql in (
         scalar + "; ALTER FUNCTION ADD_ONE(NUMBER) SET SECURE",
         scalar + "; DROP FUNCTION ADD_ONE(DOUBLE)",
