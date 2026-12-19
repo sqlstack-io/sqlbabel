@@ -13,6 +13,11 @@ use crate::analysis::tests::test_types::{
 fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_writable() {
     let test_cases = [
         LocalScriptTestCase {
+            description: "numeric spellings of the same source key make a merge ambiguous",
+            steps: "CREATE TABLE s (id INT, n INT); INSERT INTO s VALUES (1, 3); INSERT INTO s VALUES (01, 7); CREATE TABLE u (id INT, n INT); INSERT INTO u VALUES (1, 0); MERGE INTO u USING s ON u.id = s.id WHEN MATCHED THEN UPDATE SET n = s.n WHEN NOT MATCHED THEN INSERT (id, n) VALUES (s.id, s.n)",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
             description: "appending a column cannot change the existing order",
             steps: "CREATE TABLE u (z INT, a INT); CREATE OR ALTER TABLE u (a INT, z INT, x INT)",
             expected_converted: false,

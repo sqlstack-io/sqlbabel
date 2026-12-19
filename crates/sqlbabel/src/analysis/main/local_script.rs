@@ -54,7 +54,7 @@ pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
             ] if !referenced(name) && objects.get(name)?.default_column == Some(*column) => {
                 objects.get_mut(name)?.default_column = None;
             }
-            ["INSERT", "ALL" | "FIRST", ..] => {
+            ["INSERT", "ALL" | "FIRST", ..] | ["MERGE", ..] => {
                 let write = routed_write(sql, &objects, &converted)?;
                 converted.push(write);
                 continue;

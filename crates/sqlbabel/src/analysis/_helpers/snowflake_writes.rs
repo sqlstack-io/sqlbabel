@@ -1,8 +1,30 @@
 //! Row routing in the closed Snowflake integer script grammar.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::analysis::models::LocalRelation;
+
+/// A second source row matching the same target can make MERGE nondeterministic.
+/// Prove uniqueness from the literal first column, before any other kind of write.
+fn unique_source(prior: &[String], source: &str, key: &str) -> Option<()> {
+    let mut keys = BTreeSet::new();
+    let mut declared = false;
+    for statement in prior {
+        if let Some(columns) = statement.strip_prefix(&format!("CREATE TABLE {source} (")) {
+            declared = columns.split_once(' ')?.0 == key;
+        } else if let Some(row) = statement.strip_prefix(&format!("INSERT INTO {source} VALUES ("))
+        {
+            if !keys.insert(row.split_once(',')?.0.trim().parse::<i128>().ok()?) {
+                return None;
+            }
+        } else if statement.starts_with(&format!("INSERT INTO {source} "))
+            || (!statement.starts_with("CREATE TABLE ") && !statement.starts_with("INSERT INTO "))
+        {
+            return None;
+        }
+    }
+    declared.then_some(())
+}
 
 /// The source grammar already fixes the operators, separators and number of destinations.
 pub(crate) fn routed_write(
@@ -15,6 +37,34 @@ pub(crate) fn routed_write(
         let relation = objects.get(quoted.as_str())?;
         (relation.view_source.is_none() && relation.columns.len() == 2).then_some(quoted)
     };
+    if let Some(merge) = sql.strip_prefix("MERGE INTO ") {
+        let (target, rest) = merge.split_once(" USING ")?;
+        let (source, _) = rest.split_once(" ON ")?;
+        let (key, value) = merge
+            .split_once(" INSERT (")?
+            .1
+            .split_once(") VALUES ")?
+            .0
+            .split_once(", ")?;
+        let render = |target: &str, source: &str, key: &str, value: &str| {
+            format!(
+                "MERGE INTO {target} USING {source} ON {target}.{key} = {source}.{key} WHEN MATCHED THEN UPDATE SET {value} = {source}.{value} WHEN NOT MATCHED THEN INSERT ({key}, {value}) VALUES ({source}.{key}, {source}.{value})"
+            )
+        };
+        if target == source || key == value || sql != render(target, source, key, value) {
+            return None;
+        }
+        let (source, target) = (table(source)?, table(target)?);
+        let (key, value) = (format!("\"{key}\""), format!("\"{value}\""));
+        for name in [&source, &target] {
+            let columns = &objects.get(name.as_str())?.columns;
+            if !columns.contains(&key.as_str()) || !columns.contains(&value.as_str()) {
+                return None;
+            }
+        }
+        unique_source(prior, &source, &key)?;
+        return Some(render(&target, &source, &key, &value));
+    }
     let (branches, selection) = sql.split_once(" SELECT ")?;
     let (projection, source) = selection.split_once(" FROM ")?;
     let source = table(source)?;

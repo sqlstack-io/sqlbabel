@@ -241,7 +241,7 @@ pub(crate) fn local_statements(sql: &str, count: usize) -> Option<Vec<String>> {
                     });
                 let head = head.to_ascii_uppercase();
                 match head.split_ascii_whitespace().collect::<Vec<_>>().as_slice() {
-                    ["INSERT", "ALL" | "FIRST", ..] => head,
+                    ["INSERT", "ALL" | "FIRST", ..] | ["MERGE", ..] => head,
                     ["CREATE", "OR", "ALTER", "VIEW", ..] => {
                         local_sql(&head.replacen("CREATE OR ALTER", "CREATE", 1))?
                     }
