@@ -8,7 +8,7 @@ use sqlbabel_policy::policy::constants::{DIGEST_DIGITS, SIGNED_INTEGER_RESULT};
 use crate::duckdb::conversion::_helpers::databricks::clock_precision::{reading, time_sort_key};
 use crate::duckdb::conversion::_helpers::databricks::collections::list_set;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    cast_type, column, expression, string_literal, typed_text,
+    bound_column, cast_type, expression, string_literal, typed_text,
 };
 use crate::duckdb::conversion::_helpers::databricks::formatting::{doubles, parsed_size};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
@@ -61,7 +61,7 @@ pub(super) fn signed_result(
         let Some(source) = cast["this"].get("column") else {
             return Ok(None);
         };
-        let (key, ty) = column(source, &input.columns)?;
+        let (key, ty) = bound_column(source, input)?;
         let Some((_, values)) = input.text_values.iter().find(|(alias, _)| *alias == key) else {
             return Ok(None);
         };
@@ -120,7 +120,7 @@ pub(super) fn signed_result(
             )));
         }
         ("parse_formatted_bytes", [arg]) if arg.get("column").is_some() => {
-            let (key, ty) = column(&arg["column"], &input.columns)?;
+            let (key, ty) = bound_column(&arg["column"], input)?;
             let Some((_, values)) = input.text_values.iter().find(|(k, _)| *k == key) else {
                 return Ok(None);
             };
@@ -131,7 +131,7 @@ pub(super) fn signed_result(
             parsed_size(&key, values).map(|sql| (sql, DuckdbType::Unsigned { bits: 64 }))
         }
         ("uuid_extract_version", [arg]) if arg.get("column").is_some() => {
-            let (key, ty) = column(&arg["column"], &input.columns)?;
+            let (key, ty) = bound_column(&arg["column"], input)?;
             if ty != DuckdbType::Uuid {
                 return Ok(None);
             }
@@ -346,7 +346,7 @@ pub(super) fn text_projection(
     let Some(key) = cast["this"].get("column") else {
         return Ok(None);
     };
-    let (name, source) = column(key, &input.columns)?;
+    let (name, source) = bound_column(key, input)?;
     let fields = understood(cast, "cast", &["this", "to"])?;
     let target = match target_type(field(fields, "to")) {
         Ok(target) => target,
@@ -538,7 +538,7 @@ fn digest_result(
     input: &DatabricksInput,
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
-    let (key, ty) = column(&arg["column"], &input.columns)?;
+    let (key, ty) = bound_column(&arg["column"], input)?;
     let full = matches!(op, "md5_number");
     if ty != DuckdbType::Varchar && !(full && ty == DuckdbType::Blob) {
         return Ok(None);
