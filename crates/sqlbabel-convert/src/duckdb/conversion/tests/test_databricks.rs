@@ -847,6 +847,11 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: "WITH `t` AS (SELECT TIMESTAMP_MICROS(0) AS `x`) SELECT CAST(FROM_UTC_TIMESTAMP(`x`, 'Asia/Kolkata') AS TIMESTAMP_NTZ) AS `r` FROM `t`",
         },
         ConvertTestCase {
+            description: "an empty zone name reaches the target's time zone validator",
+            query: "WITH t AS (SELECT '' AS z, '1970-01-01 00:00:00+00'::TIMESTAMPTZ AS x) SELECT timezone(z,x) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '' AS `z`, TIMESTAMP_MICROS(0) AS `x`) SELECT CAST(FROM_UTC_TIMESTAMP(`x`, CASE `z` WHEN '' THEN '' END) AS TIMESTAMP_NTZ) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the offset is subtracted before the timestamp reaches the epoch",
             query: "SELECT strptime('1970-01-01 00:00:00+0130', '%Y-%m-%d %H:%M:%S%z') AS r",
             expected_sql: "SELECT TIMESTAMP_MICROS(-5400000000) AS `r`",

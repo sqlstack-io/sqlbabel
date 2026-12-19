@@ -99,11 +99,13 @@ pub(super) fn timezone(
         }
         let mut case = format!("CASE {key}");
         for value in values {
-            case.push_str(&format!(
-                " WHEN {} THEN '{}'",
-                string_literal(value),
-                resolve(value)?
-            ));
+            let literal = string_literal(value);
+            let zone = if ty == DuckdbType::TimestampTz && (value.is_empty() || !value.is_ascii()) {
+                &literal
+            } else {
+                &string_literal(resolve(value)?)
+            };
+            case.push_str(&format!(" WHEN {literal} THEN {zone}"));
         }
         format!("{case} END")
     } else {
