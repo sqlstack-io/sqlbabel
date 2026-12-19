@@ -93,7 +93,7 @@ pub(crate) fn folded(document: &str, path: &str, read: Read) -> Option<Option<St
 }
 
 /// The tokens of JSON text: strings, numbers, words and punctuation.
-fn tokens(text: &str) -> Vec<String> {
+pub(crate) fn tokens(text: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let mut characters = text.chars().peekable();
     while let Some(character) = characters.next() {

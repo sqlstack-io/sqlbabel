@@ -99,10 +99,6 @@ reason = "dd.ddl.create-trigger.temporary: SBL0001 statement: the SQL does not p
 hash = "2d159bf55ed8dd796c2f793132df861326b3a3a72c672e8c0df476a94aeb8ac1"
 reason = "translation/ddl/create-view.secure.toml#e001: missing rule: no rule handles `secure` set on create_view"
 
-[limits."dd.ddl.drop.t001"]
-hash = "e14b77185feb770106cb365118f9d4caa1bd16e1c4cbe8b939a5a9525b3375cc"
-reason = "translation/ddl/drop.toml#e001: missing rule: create_table is outside single-table row mutations"
-
 [limits."dd.ddl.drop.t002"]
 hash = "8aafc4fc113eca7beaa73529f88a5824b6e36b0c37a81e433c9468de2b69f558"
 reason = "translation/ddl/drop.toml#e002: missing rule: drop_table is outside single-table row mutations"
@@ -130,18 +126,6 @@ reason = "dd.dml.copy.legacy-options: SBL0002 node:copy: COPY requires a source 
 syntax_case = "dd.dml.copy.to.kb19067bfb6e1"
 hash = "b19067bfb6e1fb3987f5c01370f1041b757a1111ba38b1ad60d5334328480064"
 reason = "dd.dml.copy.to: SBL0002 node:copy: COPY requires a source file or catalog operation"
-
-[limits."dd.dml.insert.t005"]
-hash = "d35171869be942a7e0bfc4946899299747f9ec9f27f4580ea4ad7bfdf0ffd183"
-reason = "translation/dml/insert.toml#e005: missing rule: no rule handles `constraints`, `primary_key` set on column"
-
-[limits."dd.dml.insert.t006"]
-hash = "4ac422449722473b4583dccfa81c56e7917e149497e5c81f4e33922485fd006a"
-reason = "translation/dml/insert.toml#e006: missing rule: no rule handles `constraints`, `primary_key` set on column"
-
-[limits."dd.dml.merge-into.t003"]
-hash = "b20e3051c912d081e085d00bc35490466f2bf77fcfd581e3bfea912fe3d3fa1f"
-reason = "translation/dml/merge-into.toml#e003: missing rule: the source key must contain distinct integers"
 
 [limits."dd.dml.update.returning.t001"]
 hash = "8b067d58902efecbaf45360a17725d4c288c500bfb551b1f2c628a8d2fdd98e4"

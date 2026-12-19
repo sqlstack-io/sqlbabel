@@ -25,8 +25,18 @@ fn column(node: &Value, (table, input): Relation<'_>) -> Result<(String, DuckdbT
     destination(&field["name"], input)
 }
 
+pub(super) fn integer_key(node: &Value) -> Result<i32, Refusal> {
+    let value = &node["literal"];
+    let (Some("number"), Some(text)) = (value["literal_type"].as_str(), value["value"].as_str())
+    else {
+        return Err(unsupported("the source key must be a literal integer"));
+    };
+    text.parse::<i32>()
+        .map_err(|_| unsupported("expected a 32-bit source key"))
+}
+
 /// Duplicate source matches can update one row in DuckDB but raise in Delta.
-fn unique_key(seed: &Value, input: &Input, key: &str) -> Result<(), Refusal> {
+pub(super) fn unique_key(seed: &Value, input: &Input, key: &str) -> Result<(), Refusal> {
     let fields = understood(seed, "insert", &["table", "query"])?;
     let values = understood(&fields["query"]["values"], "values", &["expressions"])?;
     let index = input
@@ -36,15 +46,7 @@ fn unique_key(seed: &Value, input: &Input, key: &str) -> Result<(), Refusal> {
         .ok_or_else(|| unsupported("unknown source key"))?;
     let mut seen: BTreeSet<i32> = BTreeSet::new();
     for row in list(values, "expressions") {
-        let value = &row["expressions"][index]["literal"];
-        let (Some("number"), Some(text)) =
-            (value["literal_type"].as_str(), value["value"].as_str())
-        else {
-            return Err(unsupported("the source key must be a literal integer"));
-        };
-        let number = text
-            .parse::<i32>()
-            .map_err(|_| unsupported("expected a 32-bit source key"))?;
+        let number = integer_key(&row["expressions"][index])?;
         if !seen.insert(number) {
             return Err(unsupported("the source key must contain distinct integers"));
         }
@@ -68,9 +70,10 @@ fn assignment(set: &[Value], target: &Input, source: Relation<'_>) -> Result<Str
     ))
 }
 
-fn clauses(node: &Value, target: &Input, source: Relation<'_>) -> Result<String, Refusal> {
+fn clauses(node: &Value, target: &Input, source: Relation<'_>) -> Result<(String, bool), Refusal> {
     let fields = understood(&node["whens"], "whens", &["expressions"])?;
     let mut result: Vec<String> = Vec::new();
+    let mut update = false;
     for clause in list(fields, "expressions") {
         let when = &clause["when"];
         understood(when, "when", &["matched", "then"])?;
@@ -83,6 +86,7 @@ fn clauses(node: &Value, target: &Input, source: Relation<'_>) -> Result<String,
             }
             (Some(true), Some("UPDATE")) => {
                 let fields = understood(action, "merge_action", &["kind", "set"])?;
+                update = true;
                 assignment(list(fields, "set"), target, source)?
             }
             (Some(false), Some("INSERT")) => {
@@ -114,7 +118,7 @@ fn clauses(node: &Value, target: &Input, source: Relation<'_>) -> Result<String,
         };
         result.push(sql);
     }
-    Ok(result.join(" "))
+    Ok((result.join(" "), update && result.len() == 1))
 }
 
 pub(crate) fn joined_mutation(
@@ -125,7 +129,7 @@ pub(crate) fn joined_mutation(
 ) -> Result<String, Refusal> {
     let (kind, node) =
         node_kind(statement).ok_or_else(|| unsupported("expected a joined mutation"))?;
-    let (left, right, predicate, actions) = match kind {
+    let (left, right, predicate, (actions, native_update)) = match kind {
         "merge" => {
             understood(node, kind, &["this", "using", "on", "using_cond", "whens"])?;
             (
@@ -159,7 +163,7 @@ pub(crate) fn joined_mutation(
                 &node["table"],
                 other,
                 &node["where_clause"]["this"],
-                actions,
+                (actions, false),
             )
         }
         _ => return Err(unsupported("expected MERGE, UPDATE FROM or DELETE USING")),
@@ -191,7 +195,9 @@ pub(crate) fn joined_mutation(
     if ty != other || ty != (DuckdbType::Signed { bits: 32 }) {
         return Err(unsupported("expected INTEGER join keys"));
     }
-    unique_key(seed, source.1, &rhs)?;
+    if !native_update {
+        unique_key(seed, source.1, &rhs)?;
+    }
     let (t, s) = (target.0, source.0);
     checked(format!(
         "MERGE INTO `{t}` USING `{s}` ON `{t}`.`{lhs}` = `{s}`.`{rhs}` {actions}"

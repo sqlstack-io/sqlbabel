@@ -1,0 +1,240 @@
+//! Bind closed writes to their declared tables and key domains.
+
+use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
+use crate::duckdb::conversion::tests::test_types::{JoinedMutationTestCase, ObservedWriteTestCase};
+
+#[test]
+fn given_closed_scripts_when_observing_writes_then_bind_the_destination_and_domain() {
+    let test_cases = [
+        ObservedWriteTestCase {
+            description: "the last sequence value exceeds the column range",
+            setup: &[
+                "CREATE TABLE items (id INTEGER, label VARCHAR)",
+                "INSERT INTO items VALUES (1, NULL)",
+            ],
+            statements: &[
+                "CREATE SEQUENCE s START 2147483647",
+                "INSERT INTO items VALUES (nextval('s'), 'a')",
+                "INSERT INTO items VALUES (nextval('s'), 'b')",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "nextval must reference the private sequence",
+            setup: &[
+                "CREATE TABLE items (id INTEGER, label VARCHAR)",
+                "INSERT INTO items VALUES (1, NULL)",
+            ],
+            statements: &[
+                "CREATE SEQUENCE s START 7",
+                "INSERT INTO items VALUES (nextval('other'), 'a')",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "commit terminates a catalog-managed transaction",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "DELETE FROM items", "COMMIT"],
+            probe: "items",
+            expected_sql: Some("BEGIN TRANSACTION; DELETE FROM `items`; COMMIT"),
+        },
+        ObservedWriteTestCase {
+            description: "abort rolls the deletion back",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "DELETE FROM items", "ABORT"],
+            probe: "items",
+            expected_sql: Some("BEGIN TRANSACTION; DELETE FROM `items`; ROLLBACK"),
+        },
+        ObservedWriteTestCase {
+            description: "truncate cannot run inside the transaction",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "TRUNCATE items", "COMMIT"],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "the script must close the transaction",
+            setup: &["CREATE TABLE items (id INTEGER)"],
+            statements: &["BEGIN", "DELETE FROM items"],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "the second materialization cannot drop the input",
+            setup: &["CREATE TABLE t (a INTEGER)"],
+            statements: &[
+                "CREATE TABLE u AS SELECT * FROM t WHERE a = 1",
+                "DROP TABLE t",
+                "CREATE TABLE u AS SELECT * FROM t WHERE a = 2",
+                "INSERT INTO t SELECT * FROM u",
+            ],
+            probe: "t",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "only the second projection supplies the appended rows",
+            setup: &["CREATE TABLE t (a INTEGER)"],
+            statements: &[
+                "CREATE TABLE u AS SELECT * FROM t WHERE a = 1",
+                "DROP TABLE u",
+                "CREATE TABLE u AS SELECT * FROM t WHERE a = 2",
+                "INSERT INTO t SELECT * FROM u",
+            ],
+            probe: "t",
+            expected_sql: Some(
+                "CREATE TABLE `u` USING DELTA AS SELECT * FROM `t` WHERE (`a` = CAST('1' AS INT)); DROP TABLE `u`; CREATE TABLE `u` USING DELTA AS SELECT * FROM `t` WHERE (`a` = CAST('2' AS INT)); INSERT INTO `t` (`a`) SELECT * FROM `u`",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "a conflict can skip an existing row without updating it",
+            setup: &[
+                "CREATE TABLE t (a INTEGER PRIMARY KEY, b VARCHAR)",
+                "INSERT INTO t VALUES (2, 'y')",
+            ],
+            statements: &["INSERT INTO t VALUES (2, 'n') ON CONFLICT DO NOTHING"],
+            probe: "t",
+            expected_sql: Some(
+                "MERGE INTO `t` AS `t` USING (SELECT 2 AS `k`, 'n' AS `v`) AS `s` ON `t`.`a` = `s`.`k` WHEN NOT MATCHED THEN INSERT (`a`, `b`) VALUES (`s`.`k`, `s`.`v`)",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "a conflicting write cannot ignore a duplicate in the initial data",
+            setup: &[
+                "CREATE TABLE t (a INTEGER PRIMARY KEY, b VARCHAR)",
+                "INSERT INTO t VALUES (1, 'x'), (1, 'y')",
+            ],
+            statements: &["INSERT OR REPLACE INTO t VALUES (1, 'n')"],
+            probe: "t",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a keyed write must not replace the entire table",
+            setup: &[
+                "CREATE TABLE t (a INTEGER PRIMARY KEY, b VARCHAR)",
+                "INSERT INTO t VALUES (1, 'x'), (2, 'y')",
+            ],
+            statements: &["INSERT OR REPLACE INTO t VALUES (2, 'n')"],
+            probe: "t",
+            expected_sql: Some(
+                "MERGE INTO `t` AS `t` USING (SELECT 2 AS `k`, 'n' AS `v`) AS `s` ON `t`.`a` = `s`.`k` WHEN MATCHED THEN UPDATE SET `b` = `s`.`v` WHEN NOT MATCHED THEN INSERT (`a`, `b`) VALUES (`s`.`k`, `s`.`v`)",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "a projection cannot replace an unrelated table",
+            setup: &["CREATE TABLE t (a INTEGER, b VARCHAR)"],
+            statements: &["CREATE OR REPLACE TABLE other AS SELECT a FROM t WHERE a < 3"],
+            probe: "t",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a removed label cannot silently skip the insert",
+            setup: &[
+                "CREATE TABLE items (id INTEGER, label VARCHAR)",
+                "INSERT INTO items VALUES (1, NULL)",
+                "CREATE TYPE shade AS ENUM ('red')",
+            ],
+            statements: &[
+                "CREATE OR REPLACE TYPE shade AS ENUM ('blue')",
+                "INSERT INTO items VALUES (4, 'red'::shade::VARCHAR)",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a derived enum cannot read an unrelated source",
+            setup: &[
+                "CREATE TABLE items (label VARCHAR)",
+                "INSERT INTO items VALUES ('blue'), ('blue'), (NULL)",
+                "CREATE TABLE observed (value_text VARCHAR)",
+            ],
+            statements: &[
+                "CREATE TYPE shade AS ENUM (SELECT label FROM other WHERE label IS NOT NULL ORDER BY label)",
+                "INSERT INTO observed SELECT unnest(enum_range(NULL::shade))::VARCHAR",
+            ],
+            probe: "observed",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup = test_case
+            .setup
+            .iter()
+            .copied()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let statements = test_case
+            .statements
+            .iter()
+            .copied()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let result =
+            analyze_databricks_effect((&setup, &statements), &[test_case.probe.to_owned()]);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|s| s.statements.join("; "))
+                .as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_joined_mutations_when_converting_then_require_distinct_source_keys() {
+    let test_cases = [
+        JoinedMutationTestCase {
+            description: "the source key is the second column",
+            rows: "('blue', 7), ('blue', 8)",
+            statement: "UPDATE items SET label = changes.color FROM changes WHERE items.id = changes.item_id",
+            expected_sql: Ok(
+                "MERGE INTO `items` USING `changes` ON `items`.`id` = `changes`.`item_id` WHEN MATCHED THEN UPDATE SET `label` = `changes`.`color`",
+            ),
+        },
+        JoinedMutationTestCase {
+            description: "native matched update keeps the multiple-match error",
+            rows: "('blue', 7), ('green', 7)",
+            statement: "MERGE INTO items USING changes ON items.id = changes.item_id WHEN MATCHED THEN UPDATE SET label = changes.color",
+            expected_sql: Ok(
+                "MERGE INTO `items` USING `changes` ON `items`.`id` = `changes`.`item_id` WHEN MATCHED THEN UPDATE SET `label` = `changes`.`color`",
+            ),
+        },
+        JoinedMutationTestCase {
+            description: "duplicate keys cannot silently pick a new value",
+            rows: "('blue', 7), ('green', 7)",
+            statement: "UPDATE items SET label = changes.color FROM changes WHERE items.id = changes.item_id",
+            expected_sql: Err("the source key must contain distinct integers"),
+        },
+        JoinedMutationTestCase {
+            description: "an external DELETE source is not the declared fixture",
+            rows: "('blue', 7)",
+            statement: "DELETE FROM items USING other WHERE items.id = other.item_id",
+            expected_sql: Err("expected two distinct fixture tables in the join"),
+        },
+    ];
+    for test_case in test_cases {
+        let setup = [
+            "CREATE TABLE items (id INTEGER, label VARCHAR)".to_owned(),
+            "INSERT INTO items VALUES (7, 'red')".to_owned(),
+            "CREATE TABLE changes (color VARCHAR, item_id INTEGER)".to_owned(),
+            format!("INSERT INTO changes VALUES {}", test_case.rows),
+        ];
+        let result = analyze_databricks_effect(
+            (&setup, &[test_case.statement.to_owned()]),
+            &["items".to_owned()],
+        )
+        .map(|converted| converted.statements.join("; "))
+        .map_err(|refusal| refusal.reason);
+        assert_eq!(
+            result.as_deref().map_err(String::as_str),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}

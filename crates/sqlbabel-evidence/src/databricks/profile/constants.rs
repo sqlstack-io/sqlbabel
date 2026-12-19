@@ -91,6 +91,8 @@ pub const UNCLASSED_OPENING_KINDS: &[(&str, ErrorKind)] = &[
 ];
 /// What precedes the error class in the bracket opening a Unity Catalog message, after its request's id.
 pub const ERROR_CLASS_FIELD: &str = "ErrorClass=";
+/// Only this exact condition identifies competing writes to a single target row.
+pub const MULTIPLE_MERGE_MATCHES: &str = "DELTA_MULTIPLE_SOURCE_ROW_MATCHING_TARGET_ROW_IN_MERGE";
 /// The kinds of the Databricks error classes a conversion may meet.
 pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("DIVIDE_BY_ZERO", ErrorKind::DivisionByZero),

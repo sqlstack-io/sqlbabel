@@ -191,6 +191,7 @@ pub(crate) fn statement(
         reference: reference.to_owned(),
         hash: sha256(reference),
         outcome,
+        signed_result_function: None,
         codes: vec!["SBL0003".to_owned()],
         refused: Vec::new(),
         constructs: with_call_shapes(constructs),
@@ -1163,7 +1164,11 @@ pub(crate) const DML_EFFECT_OBLIGATION: &str = "[[obligation]]\nid = \"sf.dml.in
      cases = []\nrequired = false\nreason = \"r\"\n";
 
 /// How many statements count for the DML form when its one INSERT statement carries a citation or not.
-pub(crate) fn dml_form_statements(effect: bool, obligations: &str) -> usize {
+pub(crate) fn dml_form_statements(
+    effect: bool,
+    outcome: StatementOutcome,
+    obligations: &str,
+) -> usize {
     let directory = tempfile::tempdir().expect("directory");
     let root = tree(directory.path());
     write(
@@ -1188,7 +1193,7 @@ pub(crate) fn dml_form_statements(effect: bool, obligations: &str) -> usize {
     let coverage = load_coverage(&root, None).expect("coverage loads");
     let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)
         .expect("files load");
-    let mut inserting = statement("f.toml#e001", StatementOutcome::Matching, &["node:insert"]);
+    let mut inserting = statement("f.toml#e001", outcome, &["node:insert"]);
     inserting.effect = effect.then(effect_citation);
     let report = measure_results(
         &coverage,
