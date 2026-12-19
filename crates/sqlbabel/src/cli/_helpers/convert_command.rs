@@ -67,7 +67,7 @@ use sqlbabel_convert::snowflake::session::main::configured_options::configured_o
 
 use crate::cli::constants::{
     BIGQUERY_REPORTING, DATABRICKS_REPORTING, DUCKDB_DATABRICKS_REPORTING, DUCKDB_REPORTING,
-    POSTGRES_REPORTING, SQLITE_REPORTING,
+    DUCKDB_SNOWFLAKE_REPORTING, POSTGRES_REPORTING, SQLITE_REPORTING,
 };
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
@@ -85,6 +85,7 @@ use sqlbabel_convert::databricks::zones::main::with_zone_rules::with_zone_rules;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks as duckdb_to_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
+use sqlbabel_convert::duckdb::analysis::main::analyze_snowflake::analyze_snowflake as duckdb_to_snowflake;
 use sqlbabel_convert::duckdb::conversion::constants::{
     BIT_AS_TEXT, CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
     JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, SAMPLE_DIFFERENT_ROWS,
@@ -1062,6 +1063,11 @@ pub(crate) fn duckdb_report(
     arguments: &ConvertArguments,
     sql: &str,
 ) -> Result<ConvertReport, String> {
+    if arguments.target == TargetDialect::Snowflake {
+        return dialect_report(arguments, sql, &DUCKDB_SNOWFLAKE_REPORTING, || {
+            Ok(duckdb_to_snowflake(sql).map(|converted| (converted.sql, converted.provenance)))
+        });
+    }
     if arguments.target == TargetDialect::Databricks {
         return dialect_report(arguments, sql, &DUCKDB_DATABRICKS_REPORTING, || {
             Ok(duckdb_to_databricks(sql).map(|converted| (converted.sql, converted.provenance)))

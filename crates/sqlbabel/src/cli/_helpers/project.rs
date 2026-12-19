@@ -15,6 +15,7 @@ use sqlbabel_policy::config::models::UserConfig;
 use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::duckdb::main::duckdb_databricks_policy::duckdb_databricks_policy;
 use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
+use sqlbabel_policy::duckdb::main::duckdb_snowflake_policy::duckdb_snowflake_policy;
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 use sqlbabel_policy::policy::models::{BuiltinDefault, Policy};
 use sqlbabel_policy::postgres::main::postgres_policy::postgres_policy;
@@ -111,7 +112,7 @@ pub(crate) fn project_choices(
 }
 
 /// The policy of every dialect, whose known differences one `[allow]` may name.
-pub(crate) fn every_policy() -> [&'static Policy; 7] {
+pub(crate) fn every_policy() -> [&'static Policy; 8] {
     [
         evidence_policy(),
         databricks_policy(),
@@ -120,6 +121,7 @@ pub(crate) fn every_policy() -> [&'static Policy; 7] {
         bigquery_policy(),
         duckdb_policy(),
         duckdb_databricks_policy(),
+        duckdb_snowflake_policy(),
     ]
 }
 

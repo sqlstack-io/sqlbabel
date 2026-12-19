@@ -1,0 +1,92 @@
+//! Self-contained queries must keep DuckDB result names, types and NULL placement.
+
+use crate::duckdb::analysis::main::analyze_snowflake::analyze_snowflake;
+use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+
+#[test]
+fn given_typed_queries_when_converting_then_preserve_names_and_order() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "signed integer magnitude",
+            query: "SELECT abs(-7) AS n",
+            expected_sql: "ABS(CAST(-7 AS NUMBER(10,0)))",
+        },
+        ConvertTestCase {
+            description: "descending still defaults to NULLs last",
+            query: "WITH t(Id, x) AS (VALUES (2, 'é'), (NULL, 'ab')) SELECT Id, strlen(x) AS bytes FROM t WHERE id > 0 ORDER BY id DESC",
+            expected_sql: "ORDER BY \"Id\" DESC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "qualified alias and explicit NULL placement",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT 2) SELECT a.i FROM t a ORDER BY i NULLS FIRST",
+            expected_sql: "ORDER BY \"i\" ASC NULLS FIRST",
+        },
+        ConvertTestCase {
+            description: "character length over a named VALUES fixture",
+            query: "WITH t AS (SELECT * FROM (VALUES ('é')) AS v(x)) SELECT length(x) AS n FROM t",
+            expected_sql: "LENGTH(\"x\")",
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_snowflake(test_case.query);
+        assert!(
+            matches!(&result, Ok(c) if c.sql.contains(test_case.expected_sql)),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_unsafe_queries_when_converting_then_refuse() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "DuckDB reverses grapheme clusters rather than individual code points",
+            query: "SELECT reverse('a\u{301}b') AS x",
+            expected_reason: "reverse",
+        },
+        RefuseTestCase {
+            description: "signed minimum overflows",
+            query: "SELECT abs(CAST(-128 AS TINYINT)) AS n",
+            expected_reason: "abs",
+        },
+        RefuseTestCase {
+            description: "mixed column",
+            query: "WITH t(x) AS (VALUES (1), ('2')) SELECT x FROM t",
+            expected_reason: "fixture",
+        },
+        RefuseTestCase {
+            description: "unknown qualifier",
+            query: "WITH t(x) AS (VALUES (1)) SELECT z.x FROM t",
+            expected_reason: "qualifier",
+        },
+        RefuseTestCase {
+            description: "shadowed order key",
+            query: "WITH t(x) AS (VALUES (1)) SELECT 2 AS x FROM t ORDER BY x",
+            expected_reason: "order_by",
+        },
+        RefuseTestCase {
+            description: "ambiguous names",
+            query: "SELECT 1 AS x, 2 AS X",
+            expected_reason: "duplicate result name",
+        },
+        RefuseTestCase {
+            description: "external relation",
+            query: "SELECT x FROM items",
+            expected_reason: "from",
+        },
+        RefuseTestCase {
+            description: "effects",
+            query: "DELETE FROM items",
+            expected_reason: "select",
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_snowflake(test_case.query);
+        assert!(
+            matches!(&result, Err(error) if error.reason.contains(test_case.expected_reason)),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}

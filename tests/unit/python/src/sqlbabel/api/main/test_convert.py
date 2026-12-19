@@ -169,6 +169,13 @@ DATED: str = "SELECT CURRENT_DATE() AS d"
             expected_converted=False,
         ),
         CommandLineTestCase(
+            description="a typed DuckDB projection for Snowflake",
+            sql='SELECT abs(-7) AS "Magnitude"',
+            arguments=("--no-config", "--dialect", "duckdb", "--target", "snowflake"),
+            options=ConvertOptions(no_config=True, dialect="duckdb", target="snowflake"),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
             description="a DuckDB query for BigQuery that needs no temporary function",
             sql="SELECT abs(-7) AS r",
             arguments=("--no-config", "--dialect", "duckdb", "--target", "bigquery"),

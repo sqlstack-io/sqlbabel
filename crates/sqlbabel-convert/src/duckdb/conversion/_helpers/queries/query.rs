@@ -1277,7 +1277,7 @@ fn fixture_subquery(node: &Value) -> Result<Option<&Payload>, Refusal> {
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.
-fn union_rows(node: &Value) -> Result<Vec<&Value>, Refusal> {
+pub(crate) fn union_rows(node: &Value) -> Result<Vec<&Value>, Refusal> {
     match node_kind(node) {
         Some(("select", select)) => Ok(vec![select]),
         Some(("union", union)) => {

@@ -8,11 +8,23 @@ use crate::cases::models::{CaseDefinition, CatalogueKind, StateProbe};
 use crate::constants::ERROR_TAG;
 use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
+use crate::reverse::types::ReverseTarget;
 use crate::snowflake::profile::constants::{LOCAL_STATEMENTS, SOURCE_STATEMENTS, TABLES_PROBE};
+use sqlbabel_policy::policy::models::EvidenceDialect;
 
 /// Typed Arrow results, including both readings of each local state probe.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SnowflakeEvidence;
+
+impl ReverseTarget for SnowflakeEvidence {
+    fn dialect(&self) -> EvidenceDialect {
+        EvidenceDialect::Snowflake
+    }
+
+    fn key_format(&self) -> &'static str {
+        "sqlbabel-reverse/snowflake/1"
+    }
+}
 
 impl SnowflakeEvidence {
     /// Whether a fixture statement belongs to the local grammar shared with replay.
