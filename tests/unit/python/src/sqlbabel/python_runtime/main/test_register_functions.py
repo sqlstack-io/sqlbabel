@@ -342,6 +342,20 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
             expected_rows=(("<x>1</x>", "<x>1</x>"),),
         ),
         QualifiedCallTestCase(
+            description="TO_XML escapes generated text and keeps parsed child markup",
+            sql="""SELECT TO_XML(PARSE_JSON('{"k":[2,"a&b"]}')) AS generated_doc,
+                          TO_XML(PARSE_XML('<root><child/></root>')) AS parsed_doc""",
+            session={},
+            bind_check=True,
+            expected_rows=(
+                (
+                    '<SnowflakeData type="OBJECT"><k type="ARRAY"><e type="INTEGER">2</e>'
+                    '<e type="VARCHAR">a&amp;b</e></k></SnowflakeData>',
+                    "<root><child></child></root>",
+                ),
+            ),
+        ),
+        QualifiedCallTestCase(
             description="XML results retain decimal scale while TO_JSON normalizes it",
             sql="""SELECT XMLGET(PARSE_XML(STR => '<a><b>1.50</b></a>'), 'b') AS child,
                           TO_JSON(PARSE_XML('<b>1.50</b>')) AS doc""",

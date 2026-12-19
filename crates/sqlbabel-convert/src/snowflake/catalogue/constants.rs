@@ -6,13 +6,14 @@ use sqlbabel_diagnostics::failures::constants::{
     DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO, DIVISION_FAILURES,
     FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED, HEX_DECODE_FAILURES,
     INTERPOLATION_FRAME, INVALID_ARGUMENT_VALUE, INVALID_BUCKET, INVALID_FUNCTION_PARAMETER,
-    INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD, INVALID_POWER, INVALID_UTF8_FAILURES,
-    INVALID_WEEKDAY, JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES,
-    NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE,
-    NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
-    REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_LENGTH_FAILURES,
-    STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
-    UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
+    INVALID_IP, INVALID_PARAMETER_VALUE, INVALID_PERIOD, INVALID_PERIOD_TEXT, INVALID_POWER,
+    INVALID_UTF8_FAILURES, INVALID_WEEKDAY, JSON_NOT_PARSED, KEY_EXISTS_FAILURES,
+    LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NUMBER_NOT_RECOGNIZED,
+    NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM,
+    RANGE_STEP_FAILURES, REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES,
+    STRING_LENGTH_FAILURES, STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH,
+    TIMESTAMP_NOT_RECOGNIZED, UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST,
+    ZONE_FAILURES,
 };
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_semantics::snowflake::typing::constants::VARIANT_COMMON_TYPE;
@@ -1733,10 +1734,10 @@ pub const RULES: &[RuleSpec] = &[
             "fn:PERIOD_IMMEDIATELY_PRECEDES",
             "fn:PERIOD_IMMEDIATELY_SUCCEEDS",
         ],
-        conditions: "Half-open periods constructed from like DATE or TIMESTAMP_NTZ endpoints or written as PERIOD(DATE) '[YYYY-MM-DD, YYYY-MM-DD)' with increasing dates, consumed by endpoint selectors or predicates. A NULL endpoint yields a NULL period. Intersection and directional differences require overlap and return NULL for empty results.",
+        conditions: "Half-open periods constructed from like DATE or TIMESTAMP_NTZ endpoints or written as PERIOD(DATE) '[YYYY-MM-DD, YYYY-MM-DD)' with increasing dates, consumed by endpoint selectors or predicates. Canonical DATE text and whole-second TIMESTAMP_NTZ text support explicit VARCHAR reads. DATE text also supports ordering by the two bounds. A NULL endpoint yields a NULL period. Intersection and directional differences require overlap and return NULL for empty results.",
         failures: &[FailureMode {
             kind: ErrorKind::InvalidArgument,
-            snowflake: &[INVALID_PERIOD],
+            snowflake: &[INVALID_PERIOD, INVALID_PERIOD_TEXT],
         }],
     },
     RuleSpec {

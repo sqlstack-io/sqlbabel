@@ -552,6 +552,11 @@ fn given_a_parquet_fixture_when_running_then_its_columns_fill_the_declared_table
 fn given_half_open_periods_when_reading_then_touching_is_not_overlap() {
     let test_cases = [
         ValueTestCase {
+            description: "a period spanning midnight retains the date and milliseconds on both bounds",
+            sql: "SELECT PERIOD(TIMESTAMP_NTZ) '[2024-02-29 23:59:59, 2024-03-01 00:00:00)'::VARCHAR AS r",
+            expected_value: "[2024-02-29 23:59:59.000, 2024-03-01 00:00:00.000)",
+        },
+        ValueTestCase {
             description: "a right endpoint is not contained",
             sql: "SELECT PERIOD_CONTAINS(PERIOD(DATE) '[2024-02-28, 2024-02-29)', DATE '2024-02-29')::VARCHAR AS r",
             expected_value: "false",

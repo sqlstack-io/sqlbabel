@@ -184,3 +184,24 @@ def _markup(value: Any) -> str:
 
 def xml_text(document: str) -> str:
     return _markup(json.loads(document, parse_float=_number))
+
+
+def _generated(*, tag: str, value: Any) -> str:
+    if isinstance(value, dict) and len(value) == 1:
+        key, child = next(iter(value.items()))
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+            raise XmlError("unsupported XML element name")
+        kind, content = "OBJECT", _generated(tag=key, value=child)
+    elif isinstance(value, list) and value:
+        kind, content = "ARRAY", "".join(_generated(tag="e", value=item) for item in value)
+    elif isinstance(value, str) and not re.search(r"[\x00-\x1f]", value):
+        kind, content = "VARCHAR", escape(value)
+    elif isinstance(value, int) and not isinstance(value, bool):
+        kind, content = "INTEGER", str(value)
+    else:
+        raise XmlError("unsupported JSON value for TO_XML")
+    return f'<{tag} type="{kind}">{content}</{tag}>'
+
+
+def xml_generate(document: str) -> str:
+    return _generated(tag="SnowflakeData", value=json.loads(document, parse_float=_number))

@@ -628,14 +628,12 @@ pub const NOTIFICATION_SPEC: crate::snowflake::conversion::models::RuleSpec =
         conditions: "Read a literal notification as JSON, or check the envelope for NULL. SANITIZE_WEBHOOK_CONTENT redacts the recorded webhook secret placeholder and raises for unknown webhook placeholders.",
         failures: &[],
     };
-/// Python runtime XML functions, returning text in DuckDB.
 pub const XML_RULE: &str = "rule.xml";
-/// XML parsing is the only XML operation that raises for malformed documents.
 pub const XML_SPEC: crate::snowflake::conversion::models::RuleSpec =
     crate::snowflake::conversion::models::RuleSpec {
         id: XML_RULE,
-        constructs: &["fn:CHECK_XML", "fn:PARSE_XML", "fn:XMLGET"],
-        conditions: "Python runtime. An XML document in text, with optional auto-conversion disabled, or a child element by tag and zero-based instance. A direct colon path, GET with a literal key or GET_PATH with a single plain key retains the XML type of a field in an object constructed solely from XML values. GET_IGNORE_CASE does not retain it. Document type declarations are unsupported.",
+        constructs: &["fn:CHECK_XML", "fn:PARSE_XML", "fn:XMLGET", "fn:TO_XML"],
+        conditions: "Python runtime. An XML document in text, with optional auto-conversion disabled, or a child element by tag and zero-based instance. TO_XML writes XML elements or direct PARSE_JSON values containing integers, strings, arrays and single-key objects with simple names. A direct colon path, GET with a literal key or GET_PATH with a single plain key retains the XML type of a field in an object constructed solely from XML values. GET_IGNORE_CASE does not retain it. Document type declarations are unsupported.",
         failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
             kind: sqlbabel_diagnostics::failures::models::ErrorKind::XmlParse,
             snowflake: &[sqlbabel_diagnostics::failures::constants::XML_NOT_PARSED],
@@ -646,7 +644,9 @@ pub const XML_PARSE: &str = "__SQLBABEL_PARSE_XML";
 pub const XML_GET: &str = "__SQLBABEL_XMLGET";
 pub const XML_TEXT: &str = "__SQLBABEL_XML_TEXT";
 pub const XML_JSON: &str = "__SQLBABEL_XML_JSON";
+pub const XML_GENERATE: &str = "__SQLBABEL_XML_GENERATE";
 pub const XML_SIGNATURES: &[(&str, &[&str])] = &[
+    (XML_GENERATE, &["VARCHAR"]),
     (XML_CHECK, &["VARCHAR"]),
     (XML_PARSE, &["VARCHAR", "BOOLEAN"]),
     (XML_GET, &["VARCHAR", "VARCHAR", "BIGINT"]),
