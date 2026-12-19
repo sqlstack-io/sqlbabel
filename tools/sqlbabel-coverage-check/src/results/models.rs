@@ -12,7 +12,7 @@ pub struct ResultsPolicy {
     pub constructs: BTreeSet<String>,
     pub estimates: BTreeSet<String>,
     pub digest: String,
-    pub databricks_target: bool,
+    pub target_directory: Option<&'static str>,
 }
 
 /// `sqlbabel verify --translation-statements`: every recorded case's outcome and constructs.

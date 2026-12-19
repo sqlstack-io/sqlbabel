@@ -19,6 +19,10 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     CommandLineTestCase,
     ConfiguredAllowTestCase,
     DeepChainTestCase,
+    DuckdbFixtureTestCase,
+    DuckdbJoinTestCase,
+    DuckdbScaleTestCase,
+    DuckdbSourceTestCase,
     FailureTestCase,
     JoinGuardTestCase,
     JoinKeyTestCase,
@@ -40,6 +44,267 @@ from tests.unit.python.src.sqlbabel.api.main.helpers import (
 CONFIG: str = str(Path(__file__).resolve().parents[7] / "sqlbabel.toml")
 HASHED: str = "SELECT HASH(order_id) AS h FROM orders"
 DATED: str = "SELECT CURRENT_DATE() AS d"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DuckdbFixtureTestCase(
+            description="FROM first with an explicit projection",
+            subquery="FROM orders SELECT ordinal, qty",
+            expected_projection="ordinal, qty",
+        ),
+        DuckdbFixtureTestCase(
+            description="FROM first with an implicit projection",
+            subquery="FROM orders",
+            expected_projection="ordinal, qty, item",
+        ),
+        DuckdbFixtureTestCase(
+            description="TABLE shorthand",
+            subquery="TABLE orders",
+            expected_projection="ordinal, qty, item",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_shadowing_fixture_when_read_in_a_subquery_then_use_its_rows(
+    test_case: DuckdbFixtureTestCase, tmp_path: Path
+) -> None:
+    (tmp_path / "sqlbabel.toml").write_text('[project]\nsources = "tables"\n')
+    tables: Path = tmp_path / "tables"
+    tables.mkdir()
+    (tables / "orders.yml").write_text(
+        "sources:\n  - name: orders\n    table: orders\n    columns:\n"
+        "      - name: status\n        type: VARCHAR\n"
+    )
+    result: Conversion = sqlbabel.convert(
+        sql="WITH orders AS (SELECT 1 AS ordinal, 3 AS qty, 5 AS item UNION ALL SELECT 2, -7, 6) "
+        f"SELECT * FROM ({test_case.subquery}) ORDER BY ordinal",
+        options=ConvertOptions(dialect="duckdb", target="bigquery", strict=True, project=tmp_path),
+    )
+    assert result.converted, result.diagnostics
+    assert "UNNEST([STRUCT(1 AS ordinal, 3 AS qty, 5 AS item), STRUCT(2, -7, 6)])" in result.sql
+    assert f"SELECT {test_case.expected_projection} FROM (" in result.sql
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DuckdbJoinTestCase(
+            description="BigQuery equality keys",
+            target="bigquery",
+            expected_operator="IFNULL",
+            expected_week="ISOWEEK",
+        ),
+        DuckdbJoinTestCase(
+            description="Databricks null-safe keys",
+            target="databricks",
+            expected_operator="<=>",
+            expected_week="DATE_TRUNC('WEEK'",
+        ),
+        DuckdbJoinTestCase(
+            description="Snowflake null-safe keys",
+            target="snowflake",
+            expected_operator="IS NOT DISTINCT FROM",
+            expected_week="DAYOFWEEKISO",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_joined_sources_when_converting_then_bind_each_scope(
+    test_case: DuckdbJoinTestCase, tmp_path: Path
+) -> None:
+    (tmp_path / "sqlbabel.toml").write_text('[project]\nsources = "tables"\n')
+    tables: Path = tmp_path / "tables"
+    tables.mkdir()
+    (tables / "orders.yml").write_text(
+        "sources:\n  - name: orders\n    table: orders\n    columns:\n"
+        "      - name: status\n        type: VARCHAR\n"
+        "      - name: opened\n        type: DATE\n"
+        "      - name: closed\n        type: DATE\n"
+    )
+    options: ConvertOptions = ConvertOptions(
+        dialect="duckdb", target=test_case.target, project=tmp_path
+    )
+    joined: Conversion = sqlbabel.convert(
+        sql="WITH active AS (SELECT * FROM orders WHERE status <> 'cancelled'), "
+        "pairs AS (SELECT a.status AS s FROM active a LEFT JOIN "
+        "(SELECT opened, closed FROM orders) b ON a.opened >= b.opened "
+        "AND (a.opened < b.closed OR b.closed IS NULL)) "
+        "SELECT COALESCE(p.s, o.status) AS result FROM pairs p "
+        "FULL OUTER JOIN orders o ON p.s IS NOT DISTINCT FROM o.status CROSS JOIN active c",
+        options=options,
+    )
+    assert joined.converted, joined.diagnostics
+    assert test_case.expected_operator in joined.sql
+    for clause in ("LEFT OUTER JOIN", "FULL OUTER JOIN", "CROSS JOIN", "IS NULL", "COALESCE"):
+        assert clause in joined.sql
+    grouped: Conversion = sqlbabel.convert(
+        sql="WITH totals AS (SELECT DATE_TRUNC('week', opened) AS period, "
+        "TRUE AS present, status, COUNT(DISTINCT opened) AS days, "
+        "SUM(CASE WHEN closed IS NOT NULL THEN 1 ELSE 0 END) AS completed "
+        "FROM orders WHERE CAST(opened AS TIMESTAMP) >= CAST('2024-02-29' AS TIMESTAMP) "
+        "GROUP BY ALL) SELECT period, status, CASE WHEN present THEN "
+        "CAST(completed AS DOUBLE) / CAST(NULLIF(days, 0) AS DOUBLE) END AS ratio FROM totals",
+        options=options,
+    )
+    assert grouped.converted, grouped.diagnostics
+    assert test_case.expected_week in grouped.sql
+    assert "GROUP BY 1, 3" in grouped.sql
+    assert "COUNT(DISTINCT" in grouped.sql
+    assert "NULLIF(" in grouped.sql
+    with duckdb.connect() as connection:
+        connection.execute("CREATE TABLE orders AS SELECT 'open' AS status FROM range(5)")
+        for query in (
+            "SELECT (1) AS k, COUNT(*) AS n FROM orders WHERE status = 'closed' GROUP BY ALL",
+            "SELECT COALESCE(1, 2) AS k FROM orders GROUP BY ALL",
+            "SELECT COALESCE(status, 'closed') AS k FROM orders GROUP BY ALL",
+        ):
+            result: Conversion = sqlbabel.convert(sql=query, options=options)
+            assert result.converted, result.diagnostics
+            assert (
+                connection.execute(result.sql.replace("`", '"')).fetchall()
+                == connection.execute(query).fetchall()
+            )
+    for sql in (
+        "SELECT status, COUNT(*) AS n FROM orders",
+        "SELECT status, COUNT(*) AS n FROM orders GROUP BY opened",
+        "SELECT CAST('2025-02-29' AS TIMESTAMP) AS d FROM orders",
+        "SELECT CAST(1 AS DOUBLE) / CAST(0 AS DOUBLE) AS ratio FROM orders",
+        "SELECT status FROM orders a CROSS JOIN orders b",
+        "SELECT a.status FROM orders a CROSS JOIN orders A",
+        "SELECT a.status FROM orders a JOIN orders b ON a.status = b.closed",
+        "WITH x AS (SELECT status FROM orders) SELECT opened FROM x",
+        "SELECT o.status FROM (SELECT status FROM orders o) t",
+    ):
+        assert not sqlbabel.convert(sql=sql, options=options).converted, sql
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DuckdbScaleTestCase(
+            description="maximum Snowflake scale", scale=37, expected_converted=True
+        ),
+        DuckdbScaleTestCase(
+            description="unsupported scale cannot round down", scale=38, expected_converted=False
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_snowflake_sum_when_widening_then_respect_the_scale_limit(
+    test_case: DuckdbScaleTestCase,
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "sqlbabel.toml").write_text('[project]\nsources = "tables"\n')
+    tables: Path = tmp_path / "tables"
+    tables.mkdir()
+    (tables / "orders.yml").write_text(
+        "sources:\n  - name: orders\n    table: orders\n    columns:\n"
+        f"      - name: fine\n        type: DECIMAL(38,{test_case.scale})\n"
+    )
+    options: ConvertOptions = ConvertOptions(dialect="duckdb", target="snowflake", project=tmp_path)
+    fine: Conversion = sqlbabel.convert(sql="SELECT SUM(fine) AS s FROM orders", options=options)
+    assert fine.converted == test_case.expected_converted
+    assert bool(fine.sql) == test_case.expected_converted
+    assert (f"NUMBER(38, {test_case.scale})" in fine.sql) == test_case.expected_converted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DuckdbSourceTestCase(
+            description="BigQuery widens the input",
+            target="bigquery",
+            expected_wide="BIGNUMERIC",
+            expected_limit="BIGNUMERIC '1e36'",
+            expected_label="sum_Net",
+            expected_warning=True,
+        ),
+        DuckdbSourceTestCase(
+            description="Databricks keeps the scale",
+            target="databricks",
+            expected_wide="DECIMAL(38, 2)",
+            expected_limit="DECIMAL(38, 2)",
+            expected_label="sum(o.NET)",
+            expected_warning=False,
+        ),
+        DuckdbSourceTestCase(
+            description="Snowflake preserves declared case",
+            target="snowflake",
+            expected_wide="NUMBER(38, 2)",
+            expected_limit="NUMBER(38, 2)",
+            expected_label="sum(o.NET)",
+            expected_warning=False,
+            quote='"',
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
+    test_case: DuckdbSourceTestCase, tmp_path: Path
+) -> None:
+    config: Path = tmp_path / "sqlbabel.toml"
+    config.write_text('[project]\nsources = "tables"\n')
+    tables: Path = tmp_path / "tables"
+    tables.mkdir()
+    (tables / "orders.yml").write_text(
+        "sources:\n  - name: orders\n    schema: marts\n    table: Orders\n"
+        "    columns:\n      - name: Net\n        type: DECIMAL(12,2)\n"
+        "      - name: status\n        type: VARCHAR\n"
+    )
+    options: ConvertOptions = ConvertOptions(
+        dialect="duckdb", target=test_case.target, project=tmp_path
+    )
+    total: Conversion = sqlbabel.convert(
+        sql="SELECT SUM(o.net) AS total FROM marts.orders o", options=options
+    )
+    assert total.converted, total.diagnostics
+    assert (
+        f"SUM(CAST(`o`.`Net` AS {test_case.expected_wide}))".replace("`", test_case.quote)
+        in total.sql
+    )
+    assert " AS `total`".replace("`", test_case.quote) in total.sql
+    assert "`marts`.`Orders` AS `o`".replace("`", test_case.quote) in total.sql
+    unnamed: Conversion = sqlbabel.convert(
+        sql="SELECT SUM(o.NET) FROM marts.orders o",
+        options=ConvertOptions(dialect="duckdb", target=test_case.target, config=config),
+    )
+    assert unnamed.converted
+    assert test_case.expected_limit in total.sql
+    assert f"{test_case.quote}{test_case.expected_label}{test_case.quote}" in unnamed.sql
+    assert ("sum(o.NET)" in str(unnamed.report["warnings"])) == test_case.expected_warning
+    keyword: Conversion = sqlbabel.convert(
+        sql='SELECT SUM("order"."Net") FROM marts.orders "order"', options=options
+    )
+    assert keyword.converted, keyword.diagnostics
+    assert ('sum("order".Net)' in str(keyword.report["warnings"])) == test_case.expected_warning
+    label: str = 'sum("order".Net)'.replace(test_case.quote, test_case.quote * 2)
+    assert (
+        f"{test_case.quote}{label}{test_case.quote}" in keyword.sql
+    ) != test_case.expected_warning
+    assert sqlbabel.convert(
+        sql="SELECT marts.orders.net FROM marts.orders", options=options
+    ).converted
+    bad: Conversion = sqlbabel.convert(
+        sql="SELECT bad.orders.net FROM marts.orders", options=options
+    )
+    assert "bad.orders" in bad.diagnostics[0].label
+    for sql in (
+        "SELECT SUM(status) FROM marts.orders",
+        "SELECT SUM(net) FROM marts.orders WHERE net > 0",
+        "SELECT SUM(DISTINCT net) FROM marts.orders",
+        "SELECT orders.net FROM marts.orders o",
+        "SELECT missing FROM marts.orders",
+        "SELECT net FROM orders",
+    ):
+        refused: Conversion = sqlbabel.convert(sql=sql, options=options)
+        assert not refused.converted and not refused.sql, sql
+    (tables / "orders.yml").write_text(
+        "sources:\n  - name: orders\n    table: '\"marts.orders\"'\n"
+        "    columns:\n      - name: Net\n        type: DECIMAL(12,2)\n"
+    )
+    assert not sqlbabel.convert(sql="SELECT net FROM marts.orders", options=options).converted
 
 
 @pytest.mark.parametrize(
@@ -167,6 +432,13 @@ DATED: str = "SELECT CURRENT_DATE() AS d"
                 no_config=True, dialect="sqlite", bindings={"?1": "1; DROP TABLE t"}
             ),
             expected_converted=False,
+        ),
+        CommandLineTestCase(
+            description="a typed DuckDB projection for Snowflake",
+            sql='SELECT abs(-7) AS "Magnitude"',
+            arguments=("--no-config", "--dialect", "duckdb", "--target", "snowflake"),
+            options=ConvertOptions(no_config=True, dialect="duckdb", target="snowflake"),
+            expected_converted=True,
         ),
         CommandLineTestCase(
             description="a DuckDB query for BigQuery that needs no temporary function",

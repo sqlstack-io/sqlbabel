@@ -19,7 +19,11 @@ pub fn project_schema(
     project: &ProjectConfig,
     given: Option<&Schema>,
 ) -> Result<(Schema, Vec<String>), String> {
-    let ((tables, mut declarations), warnings) = source_tables(root, project)?;
+    let ((tables, mut declarations), warnings) = source_tables(
+        root,
+        project,
+        sqlbabel_syntax::tokens::models::Dialect::Snowflake,
+    )?;
     let (functions, function_declarations) = project_functions(root, project)?;
     declarations.extend(function_declarations);
     let declared = json!({ "relations": tables, "functions": functions }).to_string();

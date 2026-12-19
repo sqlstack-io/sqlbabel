@@ -24,6 +24,8 @@ mod test_effects;
 mod test_lists;
 #[path = "tests/test_queries.rs"]
 mod test_queries;
+#[path = "tests/test_snowflake.rs"]
+mod test_snowflake;
 #[path = "tests/test_structs.rs"]
 mod test_structs;
 #[path = "tests/test_types.rs"]
