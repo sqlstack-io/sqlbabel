@@ -4,6 +4,7 @@ use serde_json::{Map, Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::aggregates::holds_aggregate;
+use crate::duckdb::conversion::_helpers::expressions::casts::wide_whole;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::operators::{compare, computed};
 use crate::duckdb::conversion::_helpers::queries::query::query;
@@ -45,6 +46,13 @@ pub(crate) fn in_subquery(
 ) -> Result<Emitted, Refusal> {
     let (sql, columns) = inner(body, site)?;
     let data_type = one_column("in", &columns)?;
+    if negated && wide_whole(data_type) {
+        return Err(outside(
+            "in",
+            "NOT IN with a wide decimal subquery needs a proof that its result excludes NULL"
+                .to_owned(),
+        ));
+    }
     plain("eq", x, data_type, site)?;
     let not = match negated {
         true => "NOT ",

@@ -12,7 +12,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{
     aggregate_calls, holds_aggregate,
 };
-use crate::duckdb::conversion::_helpers::expressions::casts::{converted, target_type};
+use crate::duckdb::conversion::_helpers::expressions::casts::{converted, target_type, wide_whole};
 use crate::duckdb::conversion::_helpers::expressions::datetimes::clock_sql;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
@@ -62,7 +62,48 @@ pub(crate) fn statement(
             format!("BigQuery does not preserve a dollar sign in the result column name {name:?}"),
         ));
     }
+    if let Some((name, _)) = columns.iter().find(|(name, _)| name.contains('.')) {
+        return Err(outside(
+            "alias",
+            format!("BigQuery does not preserve a period in the result column name {name:?}"),
+        ));
+    }
+    if needs_precision_check(node) {
+        for (name, data_type) in &columns {
+            let reason = match data_type {
+                DuckdbType::Decimal { .. } => "NUMERIC results have precision 38 and scale 9",
+                DuckdbType::Time | DuckdbType::Timestamp | DuckdbType::TimestampTz => {
+                    "time results have only microsecond precision"
+                }
+                DuckdbType::List(_)
+                | DuckdbType::Array { .. }
+                | DuckdbType::Pairs(..)
+                | DuckdbType::Struct => "no rule proves the precision of nested fields or elements",
+                _ => continue,
+            };
+            return Err(outside(
+                "cast",
+                format!(
+                    "BigQuery cannot guarantee the declared precision of result {name:?}: {reason}"
+                ),
+            ));
+        }
+    }
     Ok((sql, columns))
+}
+
+/// A folded wide decimal or a synthetic one-row input preserves values but cannot establish the original result precision.
+fn needs_precision_check(node: &Value) -> bool {
+    match node {
+        Value::Object(fields) => {
+            (node["from"].is_null() && !node["where_clause"].is_null())
+                || (matches!(node["data_type"].as_str(), Some("decimal"))
+                    && target_type(node).is_ok_and(wide_whole))
+                || fields.values().any(needs_precision_check)
+        }
+        Value::Array(items) => items.iter().any(needs_precision_check),
+        _ => false,
+    }
 }
 
 /// A query as BigQuery SQL with its result columns: one block, or a set operation over two queries, reading the input fixture its own `WITH` defines or else `fixture`.
@@ -188,9 +229,7 @@ fn select(
     };
     let mut sql = format!("{prefix}SELECT {distinct}{}", items.join(", "));
     sql.push_str(&reading.sql);
-    if reading.sql.is_empty() && unnested.is_none() && !field(select, "where_clause").is_null() {
-        sql.push_str(" FROM UNNEST([1])");
-    }
+    let without_from = reading.sql.is_empty() && unnested.is_none();
     sql.push_str(&unnest_from(unnested, &named, reading.sql.is_empty())?);
     let row = Site {
         log,
@@ -219,6 +258,9 @@ fn select(
         }
     }
     if !filters.is_empty() {
+        if without_from {
+            sql.push_str(" FROM (SELECT 1)");
+        }
         sql.push_str(&format!(" WHERE {}", filters.join(" AND ")));
     }
     if let Some(keys) = select.get("group_by").filter(|keys| !keys.is_null()) {
@@ -1503,7 +1545,14 @@ fn group_by(
         let sql: Vec<String> = plain.into_iter().map(key_sql).collect::<Result<_, _>>()?;
         return Ok(sql.join(", "));
     }
-    let items: Vec<String> = list(keys, "expressions")
+    let expressions = list(keys, "expressions");
+    if expressions.len() > 1 && expressions.iter().any(|item| item.get("cube").is_some()) {
+        return Err(outside(
+            "group_by",
+            "BigQuery requires CUBE to be the only grouping element".to_owned(),
+        ));
+    }
+    let items: Vec<String> = expressions
         .iter()
         .map(|key| group_item(key, outputs, site))
         .collect::<Result<_, _>>()?;
@@ -1801,6 +1850,12 @@ fn every_output(scope: &Scope) -> Result<String, Refusal> {
 
 /// A key BigQuery groups as DuckDB does: not a DOUBLE, whose zeros and NaNs DuckDB groups under whichever value comes first.
 pub(crate) fn grouping_key(key: Emitted) -> Result<Emitted, Refusal> {
+    if key.sql.starts_with("WITH(") {
+        return Err(outside(
+            "group_by",
+            "BigQuery cannot match a repeated WITH expression to its grouping key".to_owned(),
+        ));
+    }
     match key.data_type {
         DuckdbType::Double => Err(outside(
             "group_by",

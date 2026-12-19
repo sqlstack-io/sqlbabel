@@ -324,12 +324,12 @@ fn given_duckdb_subqueries_when_converted_to_bigquery_then_they_answer_as_in_duc
         ConvertTestCase {
             description: "an empty subquery excludes nothing, even a NULL",
             query: "SELECT x FROM input WHERE x NOT IN (SELECT 1 AS v WHERE FALSE)",
-            expected_sql: "SELECT x FROM input WHERE x NOT IN (SELECT 1 AS v FROM UNNEST([1]) WHERE FALSE)",
+            expected_sql: "SELECT x FROM input WHERE x NOT IN (SELECT 1 AS v FROM (SELECT 1) WHERE FALSE)",
         },
         ConvertTestCase {
             description: "the anonymous row does not shadow a correlated column",
             query: "SELECT (SELECT 1 WHERE o.x IS NULL) AS r FROM input o",
-            expected_sql: "SELECT (SELECT 1 FROM UNNEST([1]) WHERE o.x IS NULL) AS r FROM input AS o",
+            expected_sql: "SELECT (SELECT 1 FROM (SELECT 1) WHERE o.x IS NULL) AS r FROM input AS o",
         },
         ConvertTestCase {
             description: "the bound column sets the spelling unless an explicit alias overrides it",
