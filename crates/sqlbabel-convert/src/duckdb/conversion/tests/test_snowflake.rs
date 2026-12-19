@@ -106,6 +106,11 @@ fn given_typed_queries_when_converting_then_preserve_names_and_order() {
 fn given_unsafe_queries_when_converting_then_refuse() {
     let test_cases = [
         RefuseTestCase {
+            description: "equal zeros can return different signs from a minimum",
+            query: "WITH t(x) AS (VALUES (CAST('-0.0' AS DOUBLE)), (CAST(0 AS DOUBLE))) SELECT min(x) AS v FROM t",
+            expected_reason: "mixed signed zeros",
+        },
+        RefuseTestCase {
             description: "infinite DOUBLE values need separate comparison rules",
             query: "SELECT sign(CAST('Infinity' AS DOUBLE)) AS n",
             expected_reason: "literal",

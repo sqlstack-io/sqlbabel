@@ -12,7 +12,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
-    AGGREGATE_RULE, FIXTURE_RULE, QUERY_RULE, SNOWFLAKE_IDENTIFIER_LIMIT, SPACE_SEPARATORS,
+    AGGREGATE_RULE, DOUBLE_ZERO, FIXTURE_RULE, QUERY_RULE, SNOWFLAKE_IDENTIFIER_LIMIT,
+    SPACE_SEPARATORS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -161,6 +162,19 @@ fn fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, Scope), Refusal
             .map(|row| row[index].data_type)
             .filter(|ty| *ty != DuckdbType::Null);
         let ty = types.next().ok_or_else(|| unsupported("type"))?;
+        if ty == DuckdbType::Double {
+            let mut signs = rows.iter().filter_map(|row| match row[index].constant {
+                Some(Constant::Double(value)) if value == DOUBLE_ZERO => {
+                    Some(value.is_sign_negative())
+                }
+                _ => None,
+            });
+            if let Some(first) = signs.next()
+                && signs.any(|sign| sign != first)
+            {
+                return Err(unsupported("mixed signed zeros"));
+            }
+        }
         if types.any(|other| other != ty)
             || names[..index]
                 .iter()
@@ -482,6 +496,9 @@ fn aggregate(
     let (x, ty) = scalar(arg, scope, log)?;
     let result = match name.as_str() {
         "COUNT" => DuckdbType::BIGINT,
+        "MIN" | "MAX" if ty == DuckdbType::Double && arg.get("column").is_none() => {
+            return Err(unsupported("computed floating-point extrema"));
+        }
         "MIN" | "MAX" if ty != DuckdbType::Null => ty,
         _ => return Err(unsupported(&name)),
     };
