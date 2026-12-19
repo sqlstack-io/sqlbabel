@@ -128,12 +128,6 @@ ZONED_OFFSET_LITERALS: frozenset[str] = frozenset({"iso_t_offset"})
 LOCAL_ZONE_MARK: str = "LTZ"
 VARIANT_ORDER_DIVERGENCES: dict[str, str] = {
     "numbers": "json_fidelity",
-    "containers": "array_sort_order",
-    "mixed": "array_sort_order",
-}
-VARIANT_EXTREME_DIVERGENCES: dict[str, str] = {
-    "numbers": "json_fidelity",
-    "containers": "array_sort_order",
 }
 VARIANT_SPELLING_DIVERGENCE: str = "json_fidelity"
 VARIANT_AGGREGATED_DIVERGENCES: dict[str, str] = {
