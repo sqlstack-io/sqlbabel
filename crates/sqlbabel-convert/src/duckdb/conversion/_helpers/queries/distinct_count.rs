@@ -42,6 +42,17 @@ pub(crate) fn distinct_count(
         }) else {
             return Ok(None);
         };
+        for item in list(select, "expressions") {
+            if item["alias"]["alias"]["name"]
+                .as_str()
+                .is_some_and(|alias| alias.eq_ignore_ascii_case(name))
+                && !item["alias"]["this"]["column"]["name"]["name"]
+                    .as_str()
+                    .is_some_and(|column| column.eq_ignore_ascii_case(name))
+            {
+                return Ok(None);
+            }
+        }
         columns.push((name.clone(), key.data_type));
         items.push(key.sql);
     }

@@ -286,6 +286,16 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "refuses an aggregate inside UNNEST",
         },
         RefuseTestCase {
+            description: "swapped aliases must not capture a qualified sort key",
+            query: "SELECT g AS x, x AS g, count(DISTINCT (x,g)) AS n FROM input GROUP BY g,x ORDER BY input.g",
+            expected_reason: "separate distinct projection",
+        },
+        RefuseTestCase {
+            description: "a count alias must not capture a qualified group key",
+            query: "SELECT t.g AS k, count(DISTINCT (x,g)) AS G FROM input t GROUP BY t.g ORDER BY t.g",
+            expected_reason: "separate distinct projection",
+        },
+        RefuseTestCase {
             description: "deduplicating before a sibling count would lose rows",
             query: "SELECT count(*) AS n, count(DISTINCT (x, g)) AS r FROM input",
             expected_reason: "separate distinct projection",
