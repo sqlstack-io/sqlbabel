@@ -481,9 +481,8 @@ verify-duckdb-databricks verify-duckdb-snowflake: verify-duckdb-%: python-module
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify --strict-errors \
 	  $(DUCKDB_TARGET_PATHS) --translation-statements target/translation-statements-duckdb-$*.json \
 	  --json > target/verify-duckdb-$*.json
-	@if test "$*" = databricks; then \
-	  LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel audit --compare $(DUCKDB_TARGET_PATHS) \
-	    --audit-results $(call convert_dir,duckdb,$*/repeats) > target/audit-duckdb-$*.txt; fi
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel audit --compare $(DUCKDB_TARGET_PATHS) \
+	  --audit-results $(call convert_dir,duckdb,$*/repeats) > target/audit-duckdb-$*.txt
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) uv run python -m scripts.check_duckdb_refusals $* \
 	  $(GATE_DIR)/sqlbabel $(call syntax_evidence_dir,duckdb) target/verify-duckdb-$*.json
 	@if git show $(RESULTS_BASE):coverage/translation-duckdb/$*/results-baseline.json > target/base-duckdb-$*.json 2>/dev/null; \
