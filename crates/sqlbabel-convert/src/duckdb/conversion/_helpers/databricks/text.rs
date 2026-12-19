@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::databricks::collections::list_slice;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
-    binary_literal, column, expression, string_literal,
+    binary_literal, bound_column, expression, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::{map_text, similarity};
@@ -87,7 +87,7 @@ pub(super) fn text_operator(
         let safe =
             |s: &str| s.is_ascii() || (matches!(kind, "operator") && !s.contains(['K', 'ſ']));
         let proven = if let Some(key) = node.get("column") {
-            let (name, _) = column(key, &input.columns)?;
+            let (name, _) = bound_column(key, input)?;
             matches!(input.text_values.iter().find(|(alias, _)| *alias == name), Some((_, values)) if values.iter().all(|v| safe(v)))
         } else {
             safe(literal(node)?)
@@ -286,7 +286,7 @@ fn simple_text(node: &Value, input: &DatabricksInput) -> Result<bool, Refusal> {
                 .all(|c| matches!(c, '\0'..='\u{ff}' | '\u{1f600}'..='\u{1f64f}'))
     };
     if let Some(col) = node.get("column") {
-        let (key, _) = column(col, &input.columns)?;
+        let (key, _) = bound_column(col, input)?;
         Ok(input
             .text_values
             .iter()

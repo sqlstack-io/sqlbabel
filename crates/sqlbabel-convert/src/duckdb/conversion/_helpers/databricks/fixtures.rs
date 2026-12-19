@@ -17,6 +17,23 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{MICROS_PER_DAY, NANOSECOND_DIGITS};
 use crate::duckdb::conversion::models::DuckdbType;
 
+fn calendar_part(op: &str) -> bool {
+    matches!(
+        op,
+        "year"
+            | "month"
+            | "day"
+            | "hour"
+            | "minute"
+            | "second"
+            | "dayofyear"
+            | "dayofweek"
+            | "quarter"
+            | "week"
+            | "isodow"
+    )
+}
+
 fn clock_consumer(item: &Value) -> bool {
     let mut value = &item["alias"]["this"];
     while let Some(paren) = value.get("paren") {
@@ -24,7 +41,12 @@ fn clock_consumer(item: &Value) -> bool {
     }
     if value.get("column").is_some()
         || value["cast"]["this"].get("window_function").is_some()
-        || matches!(scalar(&value["function"]), Ok((op, _)) if matches!(op.as_str(), "strftime"))
+        || matches!(scalar(&value["function"]), Ok((op, _)) if op == "strftime" || calendar_part(&op))
+        || matches!(scalar(&value["cast"]["this"]["function"]), Ok((op, _)) if calendar_part(&op))
+        || matches!(target_type(&value["cast"]["to"]), Ok(DuckdbType::Date))
+        || value["case"]["whens"].as_array().is_some_and(|pairs| {
+            pairs.iter().all(|p| p[1].get("boolean").is_some()) && value["case"]["else_"].is_null()
+        })
     {
         return true;
     }
@@ -57,8 +79,16 @@ pub(super) fn exact_clock_inputs(select: &Payload) -> Option<Payload> {
         match value {
             Value::Array(items) => stack.extend(items),
             Value::Object(fields) => {
-                if fields.get("function").is_some_and(|call| !matches!(scalar(call), Ok((op, _)) if matches!(op.as_str(), "strftime" | "make_timestamp_ns" | "epoch_ns" | "count")))
-                    || fields.contains_key("subquery_expression")
+                if fields.get("function").is_some_and(|call| {
+                    let Ok((op, args)) = scalar(call) else {
+                        return true;
+                    };
+                    match op.as_str() {
+                        "strftime" | "make_timestamp_ns" | "epoch_ns" | "count" => false,
+                        "make_timestamp" => !matches!(args, [arg] if arg.get("paren").is_some()),
+                        _ => !calendar_part(&op),
+                    }
+                }) || fields.contains_key("subquery_expression")
                     || fields.contains_key("interval")
                     || fields.get("literal_type").and_then(Value::as_str) == Some("timestamp")
                     || ["cast", "try_cast"].iter().any(|key| {
