@@ -3,14 +3,34 @@
 use crate::analysis::_helpers::snowflake_conversion::{
     external_projection, namespace_name, script_words, stage_key,
 };
+use crate::analysis::models::ExternalView;
 use std::collections::BTreeMap;
 
 pub(crate) fn external_view(
     sql: &str,
     options: (&BTreeMap<String, String>, &[String]),
-) -> Result<Option<(String, String)>, String> {
+) -> Result<Option<ExternalView>, String> {
     let bindings = stage_bindings(options.0, options.1)?;
-    Ok(projection(sql, &bindings))
+    let Some(words) = script_words(sql) else {
+        return Ok(None);
+    };
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    let words = words.strip_suffix(&[";"]).unwrap_or(&words);
+    let Some(rest) = words.strip_prefix(&["CREATE", "EXTERNAL", "TABLE"]) else {
+        return Ok(None);
+    };
+    if !rest.contains(&";")
+        && rest.windows(3).any(|p| p == ["TABLE_FORMAT", "=", "DELTA"])
+        && rest
+            .windows(3)
+            .any(|p| p == ["PARTITION_TYPE", "=", "USER_SPECIFIED"])
+    {
+        return Ok(Some(ExternalView::DeltaManualPartition));
+    }
+    Ok(Some(match projection(rest, &bindings) {
+        Some((view, warning)) => ExternalView::Parquet(view, warning),
+        None => ExternalView::Unresolved,
+    }))
 }
 
 /// Resolve names like Snowflake unquoted identifiers, independently for each binding source.
@@ -39,11 +59,7 @@ fn stage_bindings(
 }
 
 /// A manual partition's value comes only from a matching ADD in the same input.
-fn projection(sql: &str, bindings: &BTreeMap<String, String>) -> Option<(String, String)> {
-    let words = script_words(sql)?;
-    let words: Vec<&str> = words.iter().map(String::as_str).collect();
-    let words = words.strip_suffix(&[";"]).unwrap_or(&words);
-    let rest = words.strip_prefix(&["CREATE", "EXTERNAL", "TABLE"])?;
+fn projection(rest: &[&str], bindings: &BTreeMap<String, String>) -> Option<(String, String)> {
     let start = rest.iter().position(|s| matches!(*s, "(" | "USING"))?;
     let (table, rest) = rest.split_at(start);
     let target = match table {

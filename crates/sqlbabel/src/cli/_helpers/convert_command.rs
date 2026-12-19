@@ -53,7 +53,7 @@ use crate::analysis::main::routine_script::routine_script;
 use crate::analysis::main::stage_script::stage_script;
 use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
-use crate::analysis::models::RuleDialect;
+use crate::analysis::models::{ExternalView, RuleDialect};
 use crate::cli::_helpers::project::{
     dialect_choices, every_policy, project_choices, refused_uses, unconfirmed_assumptions,
 };
@@ -1494,20 +1494,22 @@ pub(crate) fn apply_external_view(
     if !parsed || report.converted {
         return Ok(report);
     }
-    if let Some((view, warning)) = projected {
+    if let Some(ExternalView::Parquet(view, warning)) = projected {
         report.sql = view;
         report.converted = true;
         report.refusals.clear();
         report.warnings.push(warning);
-    } else if sql
-        .split_whitespace()
-        .take(3)
-        .map(str::to_ascii_uppercase)
-        .eq(["CREATE", "EXTERNAL", "TABLE"].map(String::from))
-    {
+    } else if let Some(reason) = projected {
         for refusal in &mut report.refusals {
             if let Some(diagnostic) = &mut refusal.diagnostic {
-                diagnostic.help = Some("use --bind @stage=file for supported Parquet views; manual partitions also need the matching ADD PARTITION".to_owned());
+                if matches!(reason, ExternalView::DeltaManualPartition) {
+                    refusal.reason = "Snowflake rejected USER_SPECIFIED partitions on a Delta external table in the trial".to_owned();
+                    diagnostic.message = "SQLBabel can't convert Delta external tables with USER_SPECIFIED partitions".to_owned();
+                    diagnostic.label.clone_from(&refusal.reason);
+                    diagnostic.help = Some("Disabling AUTO_REFRESH and REFRESH_ON_CREATE did not resolve the refusal. A local Parquet binding cannot verify Delta partition membership.".to_owned());
+                } else {
+                    diagnostic.help = Some("use --bind @stage=file for supported Parquet views; manual partitions also need the matching ADD PARTITION".to_owned());
+                }
             }
         }
     }

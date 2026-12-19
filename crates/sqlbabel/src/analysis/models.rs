@@ -367,6 +367,13 @@ pub struct PythonSignature {
     pub null_input: String,
 }
 
+/// A local external table projection or the reason to keep its refusal.
+pub(crate) enum ExternalView {
+    Parquet(String, String),
+    DeltaManualPartition,
+    Unresolved,
+}
+
 /// A dialect whose own rules `check` and `convert` report before any schema or conversion.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RuleDialect {
