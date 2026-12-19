@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, refused, understood, unresolved_node,
 };
-use crate::duckdb::conversion::constants::QUERY_RULE;
+use crate::duckdb::conversion::constants::{MAX_DECIMAL_PRECISION, QUERY_RULE};
 use crate::duckdb::conversion::models::DuckdbType;
 
 /// Target SQL, ordered result columns and any warning about a changed label.
@@ -148,6 +148,12 @@ fn project(
             };
             let wide = match target {
                 Dialect::BigQuery => "BIGNUMERIC".to_owned(),
+                Dialect::Snowflake if scale == MAX_DECIMAL_PRECISION => {
+                    return Err(outside(
+                        "sum",
+                        "Snowflake NUMBER supports at most 37 fractional digits".to_owned(),
+                    ));
+                }
                 Dialect::Snowflake => format!("NUMBER(38, {scale})"),
                 _ => format!("DECIMAL(38, {scale})"),
             };

@@ -19,6 +19,7 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     CommandLineTestCase,
     ConfiguredAllowTestCase,
     DeepChainTestCase,
+    DuckdbScaleTestCase,
     DuckdbSourceTestCase,
     FailureTestCase,
     JoinGuardTestCase,
@@ -41,6 +42,36 @@ from tests.unit.python.src.sqlbabel.api.main.helpers import (
 CONFIG: str = str(Path(__file__).resolve().parents[7] / "sqlbabel.toml")
 HASHED: str = "SELECT HASH(order_id) AS h FROM orders"
 DATED: str = "SELECT CURRENT_DATE() AS d"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DuckdbScaleTestCase(
+            description="maximum Snowflake scale", scale=37, expected_converted=True
+        ),
+        DuckdbScaleTestCase(
+            description="unsupported scale cannot round down", scale=38, expected_converted=False
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_snowflake_sum_when_widening_then_respect_the_scale_limit(
+    test_case: DuckdbScaleTestCase,
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "sqlbabel.toml").write_text('[project]\nsources = "tables"\n')
+    tables: Path = tmp_path / "tables"
+    tables.mkdir()
+    (tables / "orders.yml").write_text(
+        "sources:\n  - name: orders\n    table: orders\n    columns:\n"
+        f"      - name: fine\n        type: DECIMAL(38,{test_case.scale})\n"
+    )
+    options: ConvertOptions = ConvertOptions(dialect="duckdb", target="snowflake", project=tmp_path)
+    fine: Conversion = sqlbabel.convert(sql="SELECT SUM(fine) AS s FROM orders", options=options)
+    assert fine.converted == test_case.expected_converted
+    assert bool(fine.sql) == test_case.expected_converted
+    assert (f"NUMBER(38, {test_case.scale})" in fine.sql) == test_case.expected_converted
 
 
 @pytest.mark.parametrize(
@@ -112,7 +143,10 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
     )
     assert keyword.converted, keyword.diagnostics
     assert ('sum("order".Net)' in str(keyword.report["warnings"])) == test_case.expected_warning
-    assert ('`sum("order".Net)`' in keyword.sql) != test_case.expected_warning
+    label: str = 'sum("order".Net)'.replace(test_case.quote, test_case.quote * 2)
+    assert (
+        f"{test_case.quote}{label}{test_case.quote}" in keyword.sql
+    ) != test_case.expected_warning
     assert sqlbabel.convert(
         sql="SELECT marts.orders.net FROM marts.orders", options=options
     ).converted
