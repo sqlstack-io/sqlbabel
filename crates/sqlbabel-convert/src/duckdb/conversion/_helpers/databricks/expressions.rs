@@ -32,8 +32,9 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, CASE_KIND, CAST_RULE, COMPARISON_RULE, CONDITIONAL_RULE,
-    DOUBLE_DECIMAL_DIGITS, LIST_RULE, LITERAL_RULE, LOGIC_RULE, MAX_DECIMAL_PRECISION,
-    MEDIAN_BIGINT_DIGITS, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE, TEMPORAL_RULE, TEXT_RULE,
+    DOUBLE_DECIMAL_DIGITS, INT64_DECIMAL_WIDTH, LIST_RULE, LITERAL_RULE, LOGIC_RULE,
+    MAX_DECIMAL_PRECISION, MEDIAN_BIGINT_DIGITS, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE,
+    TEMPORAL_RULE, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
@@ -621,7 +622,7 @@ fn cast(
             && (kind == Some("string")
                 || (target == DuckdbType::Double
                     && kind == Some("number")
-                    && text.contains(['e', 'E'])))
+                    && (text.contains(['e', 'E']) || wide_double_literal(text))))
             && let Some(sql) = typed_text(text, target)
         {
             return Ok((sql, target));
@@ -692,6 +693,23 @@ fn decimal_integer_fits(value: &Value, digits: u8, columns: &Input) -> bool {
         _ => return false,
     };
     digits >= required
+}
+
+/// Keep the original digits for a direct DOUBLE cast rather than rounding through a target DECIMAL.
+fn wide_double_literal(text: &str) -> bool {
+    let Some((whole, fraction)) = text.split_once('.') else {
+        return false;
+    };
+    let precision = whole.len() + fraction.len();
+    precision <= usize::from(INT64_DECIMAL_WIDTH)
+        && (precision > usize::from(DOUBLE_DECIMAL_DIGITS)
+            || fraction.len() > usize::from(NUMERIC_SCALE))
+        && !whole.is_empty()
+        && !fraction.is_empty()
+        && whole
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|b| b.is_ascii_digit())
 }
 
 /// A typed decimal literal can exceed the standalone numeric range without passing through DOUBLE.
