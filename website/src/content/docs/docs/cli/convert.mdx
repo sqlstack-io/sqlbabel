@@ -6,7 +6,7 @@ sidebar:
 ---
 
 By default, `sqlbabel convert` converts Snowflake SQL to DuckDB SQL and checks that DuckDB can
-parse and bind the result. To convert a DuckDB query, choose BigQuery or Databricks as the target.
+parse and bind the result. To convert a DuckDB query, choose BigQuery, Databricks or Snowflake as the target.
 
 ## Usage
 
@@ -19,6 +19,16 @@ sqlbabel convert query.sql --no-config
 echo "SELECT 1 AS total" | sqlbabel convert --no-config --json
 echo "SELECT x FROM (VALUES (1), (2)) t(x) WHERE x >= 2" | sqlbabel convert --dialect duckdb --target databricks
 ```
+
+To convert DuckDB SQL to Snowflake, use a single `SELECT` with typed literals or inline rows.
+Give computed columns aliases. SQLBabel quotes the names so Snowflake keeps their case.
+Run the result with `TIMEZONE = 'UTC'` and `QUOTED_IDENTIFIERS_IGNORE_CASE = FALSE`.
+
+```bash
+echo "SELECT instr('aé', 'é') AS positionValue" | sqlbabel convert --dialect duckdb --target snowflake
+```
+
+The result uses Snowflake's `POSITION` function and returns `2` in `positionValue`.
 
 To convert DuckDB SQL to Databricks, use a single `SELECT` with typed literals or inline rows.
 Give each computed column an alias. Run the result in ANSI mode with UTC and binary collation.
@@ -265,7 +275,7 @@ SQL that does not parse, or that Snowflake rejects, is refused with the same cod
 | `--verified-override NAME=SHA256` | An override verified for the body with that hash, as `convert --json` reports. |
 | `--bind @STAGE=FILE` | A local Parquet file or glob for a [Snowflake stage](#binding-snowflake-stages). Repeatable. |
 | `--bind MARKER=LITERAL` | A [SQLite parameter's value](#binding-sqlite-parameters), written in place of its marker. Repeatable. |
-| `--target duckdb\|bigquery\|databricks` | The dialect to write. Default `duckdb`. With `--dialect duckdb`, specify `bigquery` or `databricks`. |
+| `--target duckdb\|bigquery\|databricks\|snowflake` | The dialect to write. Default `duckdb`. With `--dialect duckdb`, specify `bigquery`, `databricks` or `snowflake`. |
 | `--view` | The SQL becomes a view's body. A view cannot call a temporary function, so conversion refuses what needs one. `--dialect duckdb --target bigquery` only. |
 | `--compact` | Print each statement on one line instead, in the JSON report too. |
 | `--no-bind-check` | Skip DuckDB's parse and bind of the converted SQL, often the larger part of the conversion time, for callers that run the SQL and handle DuckDB's errors. The check only catches SQLBabel bugs, converted SQL that DuckDB cannot bind; without it, such SQL is reported as converted and fails when run. The other checks and refusals are unchanged. |

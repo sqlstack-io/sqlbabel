@@ -7,6 +7,7 @@ use serde::de::DeserializeOwned;
 use sqlbabel_semantics::duckdb::profile::main::duckdb_builtin_function::duckdb_builtin_function;
 
 use crate::formats::constants::SHA256_LENGTH;
+use crate::formats::constants::SNOWFLAKE_DIALECT;
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::{case_forms, load_obligations};
@@ -370,7 +371,9 @@ pub(crate) fn load_files(
     let catalogued: &BTreeSet<&str> = &families.keys().copied().collect();
     let shared = directory
         .parent()
-        .filter(|_| directory.ends_with(DATABRICKS_TARGET))
+        .filter(|_| {
+            directory.ends_with(DATABRICKS_TARGET) || directory.ends_with(SNOWFLAKE_DIALECT)
+        })
         .unwrap_or(directory);
     let read = |name: &str| {
         let path = if name == LINKS_FILE {
@@ -424,7 +427,7 @@ pub(crate) fn load_files(
         .any(|limit| limit.syntax_case.is_some())
     {
         return Err(vec![
-            "syntax refusal controls require the Databricks replay".to_owned(),
+            "syntax refusal controls require a target-specific replay".to_owned(),
         ]);
     }
     let problems: Vec<String> = [
@@ -437,7 +440,14 @@ pub(crate) fn load_files(
     if !problems.is_empty() {
         return Err(problems);
     }
-    let argument_types = load_argument_types(directory, families)?;
+    let argument_types = load_argument_types(
+        if directory.ends_with(SNOWFLAKE_DIALECT) {
+            shared
+        } else {
+            directory
+        },
+        families,
+    )?;
     let (obligations, retired) = load_obligations((shared, cases), families)?;
     let unreached = load_unreached(directory, &obligations)?;
     let unfitted = load_unfitted(directory)?;
