@@ -140,7 +140,12 @@ pub(crate) fn convert_cast(
         && target.max_length.is_none()
         && matches!(
             target.data_type,
-            SnowflakeType::Binary | SnowflakeType::Varchar | SnowflakeType::Time { .. }
+            SnowflakeType::Binary
+                | SnowflakeType::Varchar
+                | SnowflakeType::Time { .. }
+                | SnowflakeType::TimestampNtz { .. }
+                | SnowflakeType::TimestampLtz { .. }
+                | SnowflakeType::TimestampTz { .. }
         )
         && let Some(leaf) = super::variants::typed_leaf(operand_node, target.data_type, site)?
     {

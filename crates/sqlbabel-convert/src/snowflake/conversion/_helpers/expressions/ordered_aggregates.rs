@@ -1,6 +1,7 @@
 //! WITHIN GROUP aggregates: LISTAGG, ARRAY_AGG, PERCENTILE_CONT and PERCENTILE_DISC.
 
 use serde_json::Value;
+use sqlbabel_blocks::aggregates::main::list_median::list_median;
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::raises::main::raised::raised;
@@ -342,6 +343,15 @@ impl Ordered<'_> {
         let ordered = payload_object(item, &node_construct("ordered"))?;
         let key = convert_expression(field(ordered, "this", &construct)?, self.site)?;
         let descending = flag(ordered, "desc");
+        if continuous
+            && key.data_type == SnowflakeType::Float
+            && fraction == PERCENTILE_DECIMALS / 2
+        {
+            return Ok(Emitted::new(
+                list_median(&key.sql, ("DOUBLE", None, None), &self.over, log),
+                SnowflakeType::Float,
+            ));
+        }
         if !continuous && key.data_type == SnowflakeType::Float {
             let direction = if descending { "DESC" } else { "ASC" };
             return Ok(Emitted::new(

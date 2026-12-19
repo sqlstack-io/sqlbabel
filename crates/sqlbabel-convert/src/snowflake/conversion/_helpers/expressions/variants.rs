@@ -122,8 +122,18 @@ pub(super) fn typed_leaf(
         (SnowflakeType::Time { .. }, SnowflakeType::Varchar) => {
             time_text(&operand.sql, site.context.log)
         }
-        (SnowflakeType::Binary | SnowflakeType::Time { .. }, to) if operand.data_type == to => {
-            operand.sql
+        (
+            SnowflakeType::Binary
+            | SnowflakeType::Time { .. }
+            | SnowflakeType::Date
+            | SnowflakeType::TimestampNtz { .. }
+            | SnowflakeType::TimestampLtz { .. }
+            | SnowflakeType::TimestampTz { .. }
+            | SnowflakeType::Number { .. },
+            to,
+        ) if operand.data_type == to => {
+            record_wrapper(value, site);
+            return Ok(Some(operand));
         }
         _ => return Ok(None),
     };
@@ -242,17 +252,6 @@ pub(crate) fn direct_kind(
         return Ok(None);
     }
     let operand = convert_expression(column, site)?;
-    if value.get("j_s_o_n_extract").is_some()
-        && !matches!(
-            operand.data_type,
-            SnowflakeType::Binary
-                | SnowflakeType::Time { .. }
-                | SnowflakeType::Number { .. }
-                | SnowflakeType::Float
-        )
-    {
-        return Ok(None);
-    }
     let kind = match operand.data_type {
         SnowflakeType::Date => "DATE",
         SnowflakeType::Time { .. } => "TIME",

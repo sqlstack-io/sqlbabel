@@ -5,6 +5,16 @@ use crate::analysis::tests::test_types::{BuiltFirstValueTestCase, FirstValueTest
 fn given_search_and_relation_readers_when_converting_then_boundaries_are_preserved() {
     let test_cases = [
         FirstValueTestCase {
+            description: "a repeated bucket start stays repeated and generates each missing start once",
+            sql: "WITH t AS (SELECT column1::INT AS k FROM VALUES (-3), (0), (0), (10)) SELECT LISTAGG(k, ',') WITHIN GROUP (ORDER BY k) AS v FROM t RESAMPLE(USING k INCREMENT BY 5)",
+            expected_outcome: Ok("-5,-3,0,0,5,10"),
+        },
+        FirstValueTestCase {
+            description: "descending JSON order moves JSON null with the other values",
+            sql: "SELECT TO_JSON(ARRAY_SORT(PARSE_JSON('[2,null,1]'), FALSE, FALSE)) AS v",
+            expected_outcome: Ok("[null,2,1]"),
+        },
+        FirstValueTestCase {
             description: "a lateral cross join reads both sides of the preceding join",
             sql: "WITH t AS (SELECT column1 AS k FROM VALUES (1),(2)) SELECT SUM(x.n) AS v FROM t a JOIN t b ON b.k > a.k CROSS JOIN LATERAL (SELECT a.k + b.k AS n) x",
             expected_outcome: Ok("3"),

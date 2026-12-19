@@ -288,7 +288,13 @@ fn convert_join(
             .map(|flattened| (flattened.sql, flattened.relation));
         return recovered(flattened, source, (before, earlier.len()));
     }
-    let converted = match (lateral_subquery(source), kind, on, using.is_empty(), matching) {
+    let converted = match (
+        lateral_subquery(source),
+        kind,
+        on,
+        using.is_empty(),
+        matching,
+    ) {
         (false, ..) | (true, "Implicit" | "Cross", None, true, None) => {
             convert_source(source, (earlier, outer), context)
         }
@@ -798,6 +804,21 @@ fn convert_source_kind(
         Some(("function", _)) => table_function_source(source, None, context),
         Some(("alias", payload)) => aliased_source(payload, context),
         Some(("pivot", payload)) => pivot_source(payload, earlier, context),
+        Some(("resample", payload)) => {
+            let construct = node_construct("resample");
+            let clause = payload_object(payload, &construct)?;
+            let source = field(clause, "this", &construct)?;
+            if let Some(table) = source.get("table")
+                && let Some(output) =
+                    super::resample::fill(clause, table_source(table, context)?, context)
+            {
+                return Ok(output);
+            }
+            Err(outside_conditions(
+                construct,
+                "expected a table with a whole-number step or a daily DATE series".to_owned(),
+            ))
+        }
         Some(("match_recognize", payload)) => {
             let construct = node_construct("match_recognize");
             let clause = payload_object(payload, &construct)?;

@@ -1053,6 +1053,7 @@ VARIANT_TYPED_VALUES: str = "variant_typed_values"
 CONVERTED_TYPED_SOURCES: frozenset[str] = frozenset({"date", "ntz0", "ntz9", "ltz9"})
 RAISING_TYPED_SOURCES: frozenset[str] = frozenset({"ntz9_submilli"})
 RAISING_TYPED_READS: frozenset[str] = frozenset({"typeof", "is_type"})
+DIRECT_TYPED_READS: frozenset[str] = frozenset({"typeof", "is_type", "as_type", "equals"})
 FLOAT_TEXT_TYPED_READS: frozenset[tuple[str, str]] = frozenset(
     {("float", "as_varchar"), ("float", "to_varchar")}
 )

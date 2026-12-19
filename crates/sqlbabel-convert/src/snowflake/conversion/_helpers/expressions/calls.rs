@@ -231,7 +231,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
     {
         return result;
     }
-    if name != SORTED_ARRAY_FUNCTION
+    if (name != SORTED_ARRAY_FUNCTION || arguments.len() != 1)
         && let Some(converted) = array_function(&name, arguments, &construct, site)
     {
         return converted;

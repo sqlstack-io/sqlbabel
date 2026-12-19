@@ -1,7 +1,6 @@
 //! The conversion rules, each with the constructs it converts and its type conditions.
 
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
-
 use crate::snowflake::conversion::models::{CallShape, SpellingPair, SpellingRule};
 
 /// A typed read of a zoned timestamp in a VARIANT.
@@ -199,6 +198,8 @@ pub(crate) const HIERARCHY_NESTED_QUERIES: &[&str] = &[
 pub const PIVOT_RULE: &str = "rule.pivot";
 /// Greedy runs and ordered spans of classified rows.
 pub const MATCH_RUNS: &str = "rule.match_runs";
+/// Filling gaps in a series within each partition.
+pub const RESAMPLE_RULE: &str = "rule.resample";
 /// Similarity endpoints without exporting Snowflake's sketch representation.
 pub const MINHASH_RULE: &str = "rule.minhash_endpoints";
 /// The aggregates a PIVOT converts, each as itself over the rows of one key.
