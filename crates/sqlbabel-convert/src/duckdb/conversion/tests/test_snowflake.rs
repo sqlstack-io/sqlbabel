@@ -7,6 +7,36 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 fn given_typed_queries_when_converting_then_preserve_names_and_order() {
     let test_cases = [
         ConvertTestCase {
+            description: "grouped distinct count keeps the signed result width",
+            query: "WITH t(g,x) AS (VALUES (1,2), (1,2), (2,NULL)) SELECT g, count(DISTINCT x) AS n FROM t GROUP BY g ORDER BY g",
+            expected_sql: "CAST(COUNT(DISTINCT \"x\") AS NUMBER(19,0))",
+        },
+        ConvertTestCase {
+            description: "count all rows including nulls",
+            query: "WITH t(x) AS (VALUES (3), (NULL)) SELECT count(*) AS n, min(x) AS lo FROM t",
+            expected_sql: "COUNT(*)",
+        },
+        ConvertTestCase {
+            description: "greatest ignores a missing argument",
+            query: "SELECT greatest(1, CAST(NULL AS INTEGER), 4) AS result",
+            expected_sql: "GREATEST_IGNORE_NULLS(",
+        },
+        ConvertTestCase {
+            description: "concat skips nulls unlike double pipe",
+            query: "SELECT concat('a', NULL, 'b') AS result",
+            expected_sql: "COALESCE(NULL, '')",
+        },
+        ConvertTestCase {
+            description: "typed comparison with no unknown outcome",
+            query: "SELECT 2 IS DISTINCT FROM CAST(NULL AS INTEGER) AS result",
+            expected_sql: "IS DISTINCT FROM",
+        },
+        ConvertTestCase {
+            description: "both boolean operands preserve the range negation",
+            query: "SELECT true AND (2 NOT BETWEEN 1 AND 3) AS result",
+            expected_sql: "NOT BETWEEN",
+        },
+        ConvertTestCase {
             description: "signed integer magnitude",
             query: "SELECT abs(-7) AS n",
             expected_sql: "ABS(CAST(-7 AS NUMBER(10,0)))",
@@ -40,6 +70,16 @@ fn given_typed_queries_when_converting_then_preserve_names_and_order() {
 #[test]
 fn given_unsafe_queries_when_converting_then_refuse() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a non-grouping column cannot accompany a count",
+            query: "WITH t(x) AS (VALUES (1)) SELECT x, count(*) AS n FROM t",
+            expected_reason: "aggregate",
+        },
+        RefuseTestCase {
+            description: "text and numeric arguments need different coercions",
+            query: "SELECT coalesce(3, '2') AS result",
+            expected_reason: "coalesce",
+        },
         RefuseTestCase {
             description: "DuckDB reverses grapheme clusters rather than individual code points",
             query: "SELECT reverse('a\u{301}b') AS x",
