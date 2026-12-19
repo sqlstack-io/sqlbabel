@@ -162,6 +162,49 @@ fn given_unquoted_keys_when_trying_json_then_only_a_single_integer_field_is_norm
 }
 
 #[test]
+fn given_lenient_json_when_normalizing_then_quoted_and_nested_tokens_are_not_rewritten() {
+    let test_cases = [
+        JsonReadTestCase {
+            description: "a leading decimal point gains the zero",
+            text: ".25",
+            expected_outcome: Ok(Some("0.25")),
+        },
+        JsonReadTestCase {
+            description: "a quoted token stays text",
+            text: r#""undefined""#,
+            expected_outcome: Ok(Some(r#""undefined""#)),
+        },
+        JsonReadTestCase {
+            description: "only the complete token becomes SQL NULL",
+            text: "undefined",
+            expected_outcome: Ok(None),
+        },
+        JsonReadTestCase {
+            description: "an undefined slot is not JSON null",
+            text: "[undefined]",
+            expected_outcome: Err(
+                "json_fidelity#s: text DuckDB does not read as JSON, which Snowflake may read",
+            ),
+        },
+    ];
+    let connection = helpers();
+    for call in [
+        "sqlbabel.json_checked_v6('#s', ?, true, []::VARCHAR[], []::VARCHAR[])",
+        "sqlbabel.json_checked_v6('#s', ?, false, []::VARCHAR[], []::VARCHAR[])",
+    ] {
+        for test_case in &test_cases {
+            let outcome = read(&connection, (call, test_case.text));
+            assert_eq!(
+                shown(&[outcome]),
+                [test_case.expected_outcome],
+                "{}",
+                test_case.description
+            );
+        }
+    }
+}
+
+#[test]
 fn given_json_numbers_when_read_for_databricks_then_exponents_and_zero_fractions_read_as_duckdb_reads_them()
  {
     let snowflake_numbers = "json_fidelity#s: JSON with a number, word or comma DuckDB may read differently from Snowflake";

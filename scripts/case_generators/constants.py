@@ -452,6 +452,9 @@ INVALID_JSON_TEXTS: tuple[str, ...] = (
 )
 BARE_UNDEFINED: str = "undefined"
 BARE_KEY_OBJECT: str = "{a:1}"
+NORMALIZED_JSON_TEXTS: frozenset[str] = frozenset(
+    {BARE_UNDEFINED, BARE_KEY_OBJECT, "{'a':'x'}", "+1", ".5", "5.", "TRUE", "Null"}
+)
 LENIENT_JSON_TEXTS: tuple[str, ...] = (
     "{'a':'x'}",
     BARE_KEY_OBJECT,

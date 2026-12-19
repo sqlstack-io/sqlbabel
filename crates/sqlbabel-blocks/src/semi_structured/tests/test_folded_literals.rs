@@ -1,6 +1,6 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
-use crate::macros::constants::JSON_CHECKED_V2;
+use crate::macros::constants::JSON_CHECKED_V6;
 use crate::semi_structured::main::json_guarded::json_guarded;
 use crate::semi_structured::models::JsonCheck;
 use crate::semi_structured::tests::helpers::evaluated;
@@ -102,7 +102,7 @@ fn given_json_literals_when_guarding_then_only_text_the_fast_check_clears_folds_
             &log,
         );
         assert_eq!(
-            !folded.contains(JSON_CHECKED_V2),
+            !folded.contains(JSON_CHECKED_V6),
             test_case.expected_folded,
             "{}: {folded}",
             test_case.description

@@ -196,6 +196,11 @@ fn given_a_released_helper_when_defined_then_its_definition_is_unchanged() {
             expected_md5: Some("429e44821d26f1b14f37332637796af9"),
         },
         PinnedDefinitionTestCase {
+            description: "json_checked_v6's definition is unchanged; a change takes a new version",
+            name: "json_checked_v6",
+            expected_md5: Some("21a4d043da41274cfa7a1c24f7ebe8c5"),
+        },
+        PinnedDefinitionTestCase {
             description: "json_escaped_v1's released definition is unchanged; a change takes a new version",
             name: "json_escaped_v1",
             expected_md5: Some("27cc44a9e1e289c447b597db64904cc5"),
@@ -299,6 +304,11 @@ fn given_a_released_helper_when_defined_then_its_definition_is_unchanged() {
             description: "variant_written_v1's released definition is unchanged; a change takes a new version",
             name: "variant_written_v1",
             expected_md5: Some("ef8366e88b3de5df9a6eb67ed8921286"),
+        },
+        PinnedDefinitionTestCase {
+            description: "variant_order_v1's definition is unchanged; a change takes a new version",
+            name: "variant_order_v1",
+            expected_md5: Some("702e4f7686e115d159b1c7df448e3586"),
         },
     ];
     for test_case in test_cases {

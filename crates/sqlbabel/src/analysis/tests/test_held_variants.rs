@@ -67,6 +67,43 @@ fn given_a_conditional_object_when_flattened_then_float_keys_keep_their_exact_te
 }
 
 #[test]
+fn given_variant_containers_when_ordered_then_only_recorded_comparisons_succeed() {
+    let test_cases = [
+        FirstValueTestCase {
+            description: "integer array prefixes compare numerically",
+            sql: "WITH t AS (SELECT PARSE_JSON('[1,10]') AS v UNION ALL SELECT PARSE_JSON('[1,2]')) SELECT TO_JSON(MIN(v)) AS result FROM t",
+            expected_outcome: Ok("[1,2]"),
+        },
+        FirstValueTestCase {
+            description: "a lone nested array needs only its kind even beside distinct objects",
+            sql: r#"WITH t AS (SELECT PARSE_JSON('[[1]]') AS v UNION ALL SELECT PARSE_JSON('{"a":1}') UNION ALL SELECT PARSE_JSON('{}')) SELECT TO_JSON(MAX(v)) AS result FROM t"#,
+            expected_outcome: Ok("[[1]]"),
+        },
+        FirstValueTestCase {
+            description: "distinct nested arrays cannot rely on JSON spelling",
+            sql: "WITH t AS (SELECT PARSE_JSON('[[1]]') AS v UNION ALL SELECT PARSE_JSON('[[2]]')) SELECT TO_JSON(MAX(v)) AS result FROM t",
+            expected_outcome: Err("array_sort_order"),
+        },
+        FirstValueTestCase {
+            description: "an object with several keys cannot sort by its first key alone",
+            sql: r#"WITH t AS (SELECT PARSE_JSON('{"a":1,"b":2}') AS v UNION ALL SELECT PARSE_JSON('{}')) SELECT TO_JSON(v) AS result FROM t ORDER BY v"#,
+            expected_outcome: Err("array_sort_order"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_first_outcome(test_case.sql, test_case.expected_outcome),
+            test_case
+                .expected_outcome
+                .map(str::to_owned)
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snowflake_json() {
     let test_cases = [
         FirstValueTestCase {
