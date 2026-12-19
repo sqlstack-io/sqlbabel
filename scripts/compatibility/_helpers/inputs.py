@@ -8,6 +8,8 @@ import tomllib
 from pathlib import Path
 
 from scripts.compatibility.constants import (
+    DRIVER_DIGEST,
+    DRIVER_RECEIPT,
     EXCLUDED,
     EXTERNAL_DIGEST,
     EXTERNAL_RECEIPT,
@@ -15,14 +17,23 @@ from scripts.compatibility.constants import (
     MANAGED_RECEIPT,
     MANAGED_REFUSALS,
     MANAGED_SCRIPTS,
+    METRIC_ASSOCIATIONS,
+    MODEL_DIGEST,
+    MODEL_RECEIPT,
     NAMESPACE_DIGEST,
     NAMESPACE_RECEIPT,
     NAMESPACE_REFUSALS,
     NAMESPACE_SCRIPTS,
+    RELATION_DIGEST,
+    RELATION_RECEIPT,
+    RELATION_REFUSALS,
     ROUTINE_DIGEST,
     ROUTINE_RECEIPT,
     ROUTINE_REFUSALS,
     ROUTINE_SCRIPTS,
+    SESSION_DIGEST,
+    SESSION_RECEIPT,
+    SESSION_REFUSALS,
     UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -121,6 +132,87 @@ def script_assessments(*, snapshot: Path, forms: dict[str, str], managed: bool) 
     for form in assessments:
         if forms.get(form) != UNMEASURED:
             raise InputMismatch(f"review script evidence after the strict outcome changed: {form}")
+    return assessments
+
+
+def model_refusals(snapshot: Path) -> dict[str, Row]:
+    """Cite successful source reads and associations, never invalid controls."""
+    path: Path = snapshot / MODEL_RECEIPT
+    if digest(path) != MODEL_DIGEST:
+        raise InputMismatch("model observations differ from the reviewed receipt")
+    reads, associations = json.loads(path.read_text())["sessions"]
+    items: dict[str, Row] = {}
+    for form, steps, reason in (
+        (
+            "sf.query.semantic-view",
+            [4, 5, 6, 7, 8],
+            "The grouped totals and facts depend on the named semantic model.",
+        ),
+        (
+            "sf.query.at-before.iceberg-version",
+            [16, 17],
+            "The tag and reference read 7, whereas the current table also contains 13.",
+        ),
+    ):
+        commands: list[Row] = [row for row in reads["steps"] if row["step"] in steps]
+        items[form] = {
+            "receipt": MODEL_RECEIPT,
+            "session": 1,
+            "steps": steps,
+            "commands": commands,
+            "refusals": commands[0]["refusals"],
+            "outcome": "refused",
+            "reason": reason,
+        }
+    for row in associations["steps"]:
+        if row["step"] in METRIC_ASSOCIATIONS:
+            items[METRIC_ASSOCIATIONS[row["step"]]] = {
+                **row,
+                "receipt": MODEL_RECEIPT,
+                "session": 2,
+                "steps": [row["step"]],
+                "outcome": "refused",
+                "reason": "Only attachment succeeded. No scheduling or result credit.",
+            }
+    return items
+
+
+def standalone_refusals(*, snapshot: Path, forms: dict[str, str]) -> dict[str, Row]:
+    """Distinguish observed commands from offline examples and driver-bound statements."""
+    assessments: dict[str, Row] = model_refusals(snapshot)
+    for receipt, expected, reasons in (
+        (SESSION_RECEIPT, SESSION_DIGEST, SESSION_REFUSALS),
+        (RELATION_RECEIPT, RELATION_DIGEST, RELATION_REFUSALS),
+    ):
+        path: Path = snapshot / receipt
+        if digest(path) != expected:
+            raise InputMismatch(f"observations differ from the reviewed receipt: {receipt}")
+        packet: Row = json.loads(path.read_text())
+        for form, item in packet["offline"].items():
+            assessments[form] = {**item, "receipt": receipt}
+        for form, item in packet["observed"].items():
+            first: int = item["steps"][0]
+            assessments[form] = {
+                **item,
+                "receipt": receipt,
+                "outcome": "refused",
+                "sql": packet["steps"][first - 1]["sql"],
+                "reason": reasons[first],
+            }
+    if digest(snapshot / DRIVER_RECEIPT) != DRIVER_DIGEST:
+        raise InputMismatch("driver bindings differ from the reviewed receipt")
+    driver: Row = json.loads((snapshot / DRIVER_RECEIPT).read_text())
+    assessments[driver["form"]] = {
+        "receipt": DRIVER_RECEIPT,
+        "outcome": "refused",
+        "bindings": driver["steps"],
+        "reason": "The driver supplies the parameter. Standalone SQL has no bound value.",
+    }
+    for form in assessments:
+        if forms.get(form) != UNMEASURED:
+            raise InputMismatch(
+                f"review standalone evidence after the strict outcome changed: {form}"
+            )
     return assessments
 
 
