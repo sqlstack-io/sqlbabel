@@ -1,5 +1,7 @@
 //! A SELECT's scope rules: structure, aggregate and window placement, grouping and ordering.
 
+use std::cell::RefCell;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::{Map, Value};
 use sqlbabel_syntax::Expression;
@@ -1116,13 +1118,26 @@ fn grouping(
         })
         .collect();
     let same = |left: &str, right: &str| level.context.profile.same_identifier(left, right);
+    // An unqualified key only sources with unknown columns can hold is one relation's column: the
+    // first read that names a relation for it claims it, and a read naming another stays ungrouped.
+    let claims: RefCell<FxHashMap<String, String>> = RefCell::new(FxHashMap::default());
     let grouped = |(table, name): &(Option<String>, String)| {
         grouped_columns.iter().any(|(grouped_table, grouped_name)| {
             same(grouped_name, name)
                 && match (grouped_table, table) {
                     (Some(left), Some(right)) => same(left, right),
                     (None, None) => true,
-                    _ => held_unseen(name, level),
+                    (None, Some(read)) => {
+                        held_unseen(name, level)
+                            && same(
+                                claims
+                                    .borrow_mut()
+                                    .entry(grouped_name.clone())
+                                    .or_insert_with(|| read.clone()),
+                                read,
+                            )
+                    }
+                    (Some(_), None) => held_unseen(name, level),
                 }
         })
     };

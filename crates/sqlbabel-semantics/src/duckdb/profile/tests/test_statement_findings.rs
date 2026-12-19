@@ -131,6 +131,15 @@ fn given_a_duckdb_name_not_definitely_unresolved_when_resolving_names_then_nothi
 fn given_a_duckdb_query_when_a_name_is_definitely_unresolved_then_it_is_still_found() {
     let test_cases = [
         QueryFindingsTestCase {
+            description: "an unqualified GROUP BY key groups one of two sources with unknown columns, not both",
+            sql: "SELECT u.x, w.x, count(*) AS n FROM undeclared u JOIN other_undeclared w ON TRUE GROUP BY x",
+            expected_findings: &[(
+                "E230",
+                "Column must be grouped or used in an aggregate function",
+                12,
+            )],
+        },
+        QueryFindingsTestCase {
             description: "an unqualified GROUP BY key two sources with known columns both offer groups neither's column",
             sql: "SELECT o.id, count(*) AS n FROM orders o JOIN customers c ON o.customer_id = c.id GROUP BY id",
             expected_findings: &[
