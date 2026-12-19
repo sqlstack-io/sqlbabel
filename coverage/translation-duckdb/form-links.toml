@@ -1099,9 +1099,9 @@ forms = ["dd.ddl.comment-on"]
 constructs = ["node:comment"]
 
 [[cited_forms]]
-forms = ["dd.dml.copy.from", "dd.dml.copy.legacy-options"]
+forms = ["dd.dml.copy.from", "dd.dml.copy.legacy-options", "dd.dml.copy.from-database-to-schema"]
 constructs = ["node:copy"]
-reason = "The COPY node covers both option spellings. Each import exercises only the spelling in its own script."
+reason = "File imports and a schema-only copy share the COPY node. Each script exercises only its own form."
 
 [[cited_forms]]
 forms = ["dd.ddl.create-sequence.if-not-exists", "dd.ddl.create-sequence.sequence"]
@@ -1178,8 +1178,8 @@ reason = "An effect case's TRUNCATE."
 constructs = ["node:truncate"]
 
 [[cited_forms]]
-forms = ["dd.dml.insert"]
-reason = "An effect case's INSERT, which most effect cases' setup also writes."
+forms = ["dd.dml.insert", "dd.query.with.data-modifying"]
+reason = "An INSERT and a data-modifying CTE both write rows. Each needs its own case."
 constructs = ["node:insert"]
 
 [[cited_forms]]
@@ -1258,19 +1258,24 @@ forms = ["dd.transaction_session.transactions.rollback", "dd.transaction_session
 reason = "ROLLBACK and ABORT share node:rollback."
 constructs = ["node:rollback"]
 
+[[cited_forms]]
+forms = ["dd.transaction_session.use"]
+reason = "The probe reads the same table name before and after changing schemas."
+constructs = ["node:use"]
+
 # SET and RESET of a variable.
 [[cited_forms]]
-forms = ["dd.transaction_session.set-variable.set-variable-to"]
-reason = "An effect case's SET VARIABLE; SET of a setting, which shares node:set_statement, converts to a refusal."
+forms = ["dd.transaction_session.set-variable.set-variable-to", "dd.transaction_session.set.set-to"]
+reason = "SET VARIABLE and SET of a session setting share the same statement node."
 constructs = ["node:set_statement"]
 
 [[cited_forms]]
-forms = ["dd.transaction_session.set-variable.reset-variable"]
-reason = "An effect case's RESET VARIABLE; RESET of a setting, which shares node:reset_statement, converts to a refusal."
+forms = ["dd.transaction_session.set-variable.reset-variable", "dd.transaction_session.set.reset"]
+reason = "RESET VARIABLE and RESET of a session setting share the same statement node."
 constructs = ["node:reset_statement"]
 
 [[no_form]]
-constructs = ["node:transaction", "node:commit", "node:rollback", "node:set_statement", "node:reset_statement"]
+constructs = ["node:transaction", "node:commit", "node:rollback", "node:set_statement", "node:reset_statement", "node:use"]
 reason = "Each names a statement whose documented forms are listed under [[cited_forms]], which count only through their own cited cases."
 
 # Prepared-statement parameters, told apart by their spelling: ?, $1 and $name.
@@ -1398,8 +1403,8 @@ reason = "These commands share node:describe. Only a case that writes the comman
 constructs = ["node:describe"]
 
 [[cited_forms]]
-forms = ["dd.utility.pragmas.pragma", "dd.utility.pragmas.pragma-call"]
-reason = "A bare PRAGMA and a PRAGMA with arguments return different metadata. Each needs its own case."
+forms = ["dd.utility.pragmas.pragma", "dd.utility.pragmas.pragma-call", "dd.utility.pragmas.pragma-assign"]
+reason = "PRAGMA reads and assignments share a node. Each needs its own case."
 constructs = ["node:pragma"]
 
 [[cited_forms]]
@@ -1417,6 +1422,11 @@ forms = ["dd.utility.prepare.execute"]
 reason = "Repeated executions of the same prepared insert must each bind their own arguments."
 constructs = ["node:execute"]
 
+[[cited_forms]]
+forms = ["dd.utility.analyze", "dd.utility.vacuum"]
+reason = "Statistics commands share a utility node. Each needs its own column scope and observation."
+constructs = ["node:utility_statement"]
+
 [[no_form]]
-constructs = ["node:describe", "node:show", "node:pragma", "node:call", "node:property"]
+constructs = ["node:describe", "node:show", "node:pragma", "node:call", "node:property", "node:utility_statement"]
 reason = "The command and option nodes count only through their cited cases. A property alone does not identify EXPLAIN (SQL)."

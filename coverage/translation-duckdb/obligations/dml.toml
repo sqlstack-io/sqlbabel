@@ -16,6 +16,17 @@ cases = ["cases/translation/dml/copy.from.hand.toml#h001"]
 required = true
 
 [[obligation]]
+id = "dd.dml.copy.from-database-to-schema.t001"
+form = "dd.dml.copy.from-database-to-schema"
+kind = "effect"
+target = "no input"
+note = "Copy the quantity and label definitions with their nullability but leave the new table empty."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/copy.from-database-to-schema.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.dml.copy.legacy-options.t001"
 form = "dd.dml.copy.legacy-options"
 kind = "effect"
@@ -244,4 +255,15 @@ note = "UPDATE t SET a = a + 1 RETURNING a, b"
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/dml/update.returning.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.dml.update.returning.t002"
+form = "dd.dml.update.returning"
+kind = "effect"
+target = "no input"
+note = "Overflow on the second update must leave the first row untouched."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.returning.toml#e002"]
 required = true

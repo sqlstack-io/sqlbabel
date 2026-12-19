@@ -341,9 +341,17 @@ hash = "118853839c248974cfacbf281f8474691fcf72fc93d4966799bb94f0fd8cc4c6"
 reason = "ON CONFLICT DO NOTHING depends on duplicate detection. Conversion stops at the primary key in setup before it can test the skipped insert."
 
 [limits."dd.dml.update.returning.t001"]
-hash = "8b067d58902efecbaf45360a17725d4c288c500bfb551b1f2c628a8d2fdd98e4"
+hash = "c1065db28b548aeeaa2c9e5701475766c72272b9507a26e6e9968013e67413d1"
 reason = "BigQuery UPDATE does not return the modified rows as a result relation. A later SELECT would read a different snapshot."
 
-[limits."dd.query.with.data-modifying.o001"]
-hash = "3e04a5fef4ef4e5ce5a303cfb593906e53ca3841d79720306a39d32c58e834c0"
+[limits."dd.dml.update.returning.t002"]
+hash = "4cf66181f19417d27375d81fc97ee614963db9b8fc937e1b868f9a37a9151ab8"
+reason = "BigQuery UPDATE cannot return the changed rows, so this script cannot compare rollback on overflow."
+
+[limits."dd.query.with.data-modifying.t001"]
+hash = "4d71c5e2ad7999fa9a6280368c5caad16c0a09e7fdfbf9635765cb18562da6de"
 reason = "The CTE inserts a row and returns it to the outer query. GoogleSQL requires a query expression as the CTE body."
+
+[limits."dd.query.with.data-modifying.t002"]
+hash = "0cd403c58839613a89e9b6734e08b768439ceac50efaeca97dcf255c37daddbf"
+reason = "GoogleSQL does not allow an INSERT in a CTE, so the outer projection cannot test rollback of that write."
