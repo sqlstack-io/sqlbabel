@@ -162,6 +162,53 @@ error[SBL0002]: SQLBabel can't convert TABLE yet
 sqlbabel convert: refused, 1 refusal
 ```
 
+## Binding Snowflake stages
+
+To read a Snowflake external table from local Parquet files, bind its stage to a file or glob.
+SQLBabel emits a DuckDB view and warns you which stage and path it used.
+
+```sh
+sqlbabel convert --bind '@sales_stage=data/sales/*.parquet' orders.sql
+```
+
+For example, `orders.sql` can declare an integer column:
+
+```sql
+CREATE EXTERNAL TABLE orders (id INT AS (VALUE:ID::INT))
+  LOCATION = @sales_stage FILE_FORMAT = (TYPE = PARQUET);
+```
+
+To reuse the mapping, put it in `sqlbabel.toml`:
+
+```toml
+[bind]
+"@sales_stage" = "data/sales/*.parquet"
+```
+
+Repeat `--bind` for more stages. Each flag overrides just that stage. `--no-config` ignores
+the configured mappings. Use the same unquoted stage name and qualification as the SQL.
+Without a matching binding, conversion refuses the declaration.
+
+Use flat Parquet files with distinct column names. Every file must contain the exact keys
+you reference. For example, a view that reads `VALUE:id` raises an error if a file has only
+`ID` or has both `ID` and `id`, because DuckDB treats those names alike.
+
+DuckDB resolves relative paths from its working directory. Choose files that contain exactly
+the rows you want: the view reads them directly without tracking Snowflake registration or
+refresh. A Parquet `INFER_SCHEMA` template uses the file columns. For a manual partition,
+include its matching `ADD PARTITION` immediately after the declaration and bind only that
+partition's files. The view assigns its partition value to every row.
+
+## Running internal stage scripts
+
+For an internal stage, include `CREATE STAGE` and all the transfers in one script. You don't
+need `--bind`. SQLBabel can copy pairs of integers through a single uncompressed CSV file
+at `@inbox/rows`, copy the file to another stage, load the pairs or remove the file.
+
+Run the entire conversion in a fresh file-backed DuckDB database and stop on the first error.
+The files persist in the database after you disconnect. For example, `@inbox` uses the table
+`_sqlbabel.stage_inbox`. The script doesn't read or change files in Snowflake.
+
 ## Binding SQLite parameters
 
 With `--dialect sqlite`, a parameter marker (`?`, `?N`, `:name`, `@name` or `$name`) converts only
@@ -216,7 +263,8 @@ SQL that does not parse, or that Snowflake rejects, is refused with the same cod
 | `--session NAME=VALUE` | A session parameter of your session: a Snowflake one, replacing the project's, or `TIMEZONE` with `--dialect databricks`. Repeatable. See [Sessions](/docs/sessions/). |
 | `--overrides <path>` | [Replacements](/docs/policy/#replace): a `FUNCTION()` file, or a directory of them, each with `replaces` and `dialect duckdb`. Replaces the project's `overrides/` folder. |
 | `--verified-override NAME=SHA256` | An override verified for the body with that hash, as `convert --json` reports. |
-| `--bind MARKER=LITERAL` | A SQLite parameter's value, written in place of its marker. Repeatable; `--dialect sqlite` only. See [Binding SQLite parameters](#binding-sqlite-parameters). |
+| `--bind @STAGE=FILE` | A local Parquet file or glob for a [Snowflake stage](#binding-snowflake-stages). Repeatable. |
+| `--bind MARKER=LITERAL` | A [SQLite parameter's value](#binding-sqlite-parameters), written in place of its marker. Repeatable. |
 | `--target duckdb\|bigquery\|databricks` | The dialect to write. Default `duckdb`. With `--dialect duckdb`, specify `bigquery` or `databricks`. |
 | `--view` | The SQL becomes a view's body. A view cannot call a temporary function, so conversion refuses what needs one. `--dialect duckdb --target bigquery` only. |
 | `--compact` | Print each statement on one line instead, in the JSON report too. |

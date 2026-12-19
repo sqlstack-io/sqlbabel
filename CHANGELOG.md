@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.117.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.116.0...v0.117.0) (2026-12-19)
+
+
+### Features
+
+* **databricks:** convert positional DuckDB rows and qualified expressions ([#867](https://github.com/sqlstack-io/sqlbabel/issues/867)) ([722353d](https://github.com/sqlstack-io/sqlbabel/commit/722353d887357d46c3f24b81c5d865b3823f38cc))
+* **snowflake:** convert isolated transient database and schema scripts ([#861](https://github.com/sqlstack-io/sqlbabel/issues/861)) ([d023d13](https://github.com/sqlstack-io/sqlbabel/commit/d023d13c9dfd827803ad1de130ae20a81320c7d9))
+
+
+### Bug Fixes
+
+* **semantics:** accept an unqualified GROUP BY key that only a source with unknown columns can hold ([#868](https://github.com/sqlstack-io/sqlbabel/issues/868)) ([08d798b](https://github.com/sqlstack-io/sqlbabel/commit/08d798b4fcc00306d4c1deabb76595f6d22c8512))
+
+## [0.116.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.115.0...v0.116.0) (2026-12-19)
+
+
+### Features
+
+* **databricks:** translate DuckDB functions and preserve interval fields and digest digits ([#864](https://github.com/sqlstack-io/sqlbabel/issues/864)) ([a161032](https://github.com/sqlstack-io/sqlbabel/commit/a161032ae5f053d3ec8d4d5ef7e93ac938a6b96a))
+
 ## [0.115.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.114.0...v0.115.0) (2026-12-19)
 
 

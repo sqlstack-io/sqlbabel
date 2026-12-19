@@ -880,6 +880,11 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
             expected_reason: "parentheses in the result column name",
         },
         RefuseTestCase {
+            description: "BigQuery substitutes a generated name for a quoted positional alias",
+            query: r#"SELECT g AS "$2" FROM input"#,
+            expected_reason: "dollar sign in the result column name",
+        },
+        RefuseTestCase {
             description: "a table function no rule reads",
             query: "SELECT * FROM read_csv('f.csv')",
             expected_reason: "no rule reads the table function read_csv",
@@ -892,6 +897,72 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
         )
         .map(|converted| converted.sql)
         .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_a_fixture_replacement_when_converted_then_each_row_has_the_decimal_type() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "the replacement stays in its original position in every row",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 'a' AS s, -9 AS i UNION ALL SELECT 'b', 3)) SELECT t.s, t.i FROM t ORDER BY t.i",
+            expected_sql: "WITH t AS (SELECT * FROM UNNEST([STRUCT('a' AS s, NUMERIC '-9' AS i), STRUCT('b', NUMERIC '3')])) SELECT s, i FROM t ORDER BY i",
+        },
+        ConvertTestCase {
+            description: "the star returns the replacement alias with its own spelling",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS I UNION ALL SELECT 2)) SELECT * FROM t",
+            expected_sql: "WITH t AS (SELECT * FROM UNNEST([STRUCT(NUMERIC '1' AS i), STRUCT(NUMERIC '2')])) SELECT i FROM t",
+        },
+    ];
+    for test_case in test_cases {
+        let result =
+            analyze(test_case.query, DuckdbOptions::default()).expect("integer replacement");
+        assert_eq!(
+            result.sql, test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_unsafe_fixture_replacement_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "a later row overflows",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i UNION ALL SELECT 10)) SELECT i FROM t",
+            expected_reason: "outside DECIMAL(1,0)",
+        },
+        RefuseTestCase {
+            description: "a later row changes the union type",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i UNION ALL SELECT 0.1)) SELECT i FROM t",
+            expected_reason: "integer column",
+        },
+        RefuseTestCase {
+            description: "a different column supplies the value",
+            query: "WITH t AS (SELECT * REPLACE (CAST(j AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, 2 AS j)) SELECT i FROM t",
+            expected_reason: "integer column",
+        },
+        RefuseTestCase {
+            description: "the source would rename a duplicate column",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i, 2 AS I)) SELECT i FROM t",
+            expected_reason: "integer column",
+        },
+        RefuseTestCase {
+            description: "the wrapper cannot discard a filter",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i) WHERE i > 0) SELECT i FROM t",
+            expected_reason: "where_clause",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal =
+            analyze(test_case.query, DuckdbOptions::default()).expect_err("unsafe replacement");
         assert!(
             refusal.reason.contains(test_case.expected_reason),
             "{}: {}",

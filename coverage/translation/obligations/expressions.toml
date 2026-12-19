@@ -130,6 +130,30 @@ cases = ["cases/translation/expressions/data-types-datetime.interval.toml#t004_n
 required = true
 
 [[obligation]]
+id = "sf.expressions.data-types-datetime.interval.t005"
+form = "sf.expressions.data-types-datetime.interval"
+kind = "type_combination"
+target = "DATE minus YEAR TO MONTH"
+note = "Subtract negative thirteen months from leap day and one month from March 31."
+catches = "clamping after the year step or applying the sign to the years alone"
+reading = "A year-month interval is a single count of calendar months."
+cases = ["cases/translation/expressions/data-types-datetime.interval-spans.toml#t005_signed_months"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.data-types-datetime.interval.t006"
+form = "sf.expressions.data-types-datetime.interval"
+kind = "type_combination"
+target = "TIMESTAMP_NTZ(9) with negative DAY TO SECOND"
+note = "Move across midnight and the epoch with fractional seconds."
+catches = "truncating the original nanoseconds or reversing only the day field"
+reading = "The leading sign applies to the entire day-time span, including fractional seconds."
+cases = ["cases/translation/expressions/data-types-datetime.interval-spans.toml#t006_fractional_seconds"]
+required = true
+expects = "rows"
+
+[[obligation]]
 id = "sf.expressions.data-types-datetime.interval-yearmonthqualifier-daytimequalifier.t001"
 form = "sf.expressions.data-types-datetime.interval-yearmonthqualifier-daytimequalifier"
 kind = "type_combination"
@@ -427,7 +451,7 @@ target = "a BOOLEAN column or literal with ||"
 note = "The page: a BOOLEAN column or literal concatenated with || converts to 'true' or 'false'."
 catches = "upper-case TRUE, 't' or 1 in the text"
 reading = "the logical data types page: BOOLEAN is TRUE, FALSE or NULL (unknown); CAST and TO_BOOLEAN convert the strings 'true', 't', 'yes', 'y', 'on', '1' to TRUE and 'false', 'f', 'no', 'n', 'off', '0' to FALSE, case-insensitively, and no other string; 0 converts to FALSE and any other number to TRUE; TRUE casts to 'true' and 1, FALSE to 'false' and 0"
-cases = ["cases/translation/expressions/data-types-logical.toml#t007_implicit_to_text"]
+cases = ["cases/translation/expressions/data-types-logical.toml#t007_implicit_to_text", "cases/translation/expressions/data-types-logical.concat.toml#t010_column_and_literal"]
 required = true
 
 [[obligation]]
@@ -438,9 +462,8 @@ target = "a computed BOOLEAN with ||"
 note = "The page: 'A' || (0 = 1) raises 001044 (42P13), as a computed BOOLEAN expression is not converted."
 catches = "the comparison concatenated as 'false'"
 reading = "the logical data types page: BOOLEAN is TRUE, FALSE or NULL (unknown); CAST and TO_BOOLEAN convert the strings 'true', 't', 'yes', 'y', 'on', '1' to TRUE and 'false', 'f', 'no', 'n', 'off', '0' to FALSE, case-insensitively, and no other string; 0 converts to FALSE and any other number to TRUE; TRUE casts to 'true' and 1, FALSE to 'false' and 0"
-cases = []
+cases = ["cases/translation/expressions/data-types-logical.concat.toml#t008_comparison"]
 required = true
-held = "differs from Snowflake: SQLBabel translates 'A' || (0 = 1), which Snowflake refuses at compile time (001044, 42P13); reported for a fix"
 
 [[obligation]]
 id = "sf.expressions.data-types-logical.t009"
@@ -3019,5 +3042,53 @@ note = "Read the later value of a replaced session variable."
 catches = "changing a direct result that a wrapping expression could hide"
 reading = "Check the recorded result directly, including its type and NULL values."
 cases = ["cases/translation/expressions/session-variables.toml#t001_use"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.data-types-semistructured.variant.t001"
+form = "sf.expressions.data-types-semistructured.variant"
+kind = "type_combination"
+target = "VARCHAR to VARIANT"
+note = "Read the type, JSON serialization and text of strings resembling JSON scalars."
+catches = "parsing text as a boolean, number or JSON null"
+reading = "VARIANT retains the input value and its type. SQL NULL remains NULL."
+cases = ["cases/translation/expressions/data-types-semistructured.variant.toml#t001_text"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.data-types-semistructured.variant.t002"
+form = "sf.expressions.data-types-semistructured.variant"
+kind = "type_combination"
+target = "NUMBER(38,0) to VARIANT"
+note = "Check the stored type and read back signed integers just beyond exact double precision."
+catches = "rounding an integer through floating point"
+reading = "An integer in VARIANT keeps its integer type and digits."
+cases = ["cases/translation/expressions/data-types-semistructured.variant.toml#t002_integer"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.data-types-text.string.t001"
+form = "sf.expressions.data-types-text.string"
+kind = "type_combination"
+target = "NUMBER(8,2) to STRING"
+note = "Format negative, zero and maximum values with two fractional digits."
+catches = "losing the sign or dropping trailing zeros"
+reading = "STRING is a synonym for VARCHAR. The recorded text preserves the decimal scale."
+cases = ["cases/translation/expressions/data-types-text.string.toml#t001_number"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.data-types-text.string.t002"
+form = "sf.expressions.data-types-text.string"
+kind = "null_argument"
+target = "VARCHAR to STRING"
+note = "Keep NULL distinct from empty text, whitespace and accented text."
+catches = "substituting empty text for NULL or trimming blanks"
+reading = "Casting VARCHAR to STRING preserves its contents and nullability."
+cases = ["cases/translation/expressions/data-types-text.string.toml#t002_text"]
 required = true
 expects = "rows"

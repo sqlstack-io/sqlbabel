@@ -17848,9 +17848,8 @@ target = "expr1"
 note = "NULL first argument against NULL and a value."
 catches = "a value instead of NULL"
 reading = "the page: NULLIF(expr1, expr2) is NULL when they are equal, otherwise expr1, in expr1's type"
-cases = []
+cases = ["cases/translation/functions/nullif.first-null.toml#t003_first_null"]
 required = true
-held = "differs from Snowflake: SQLBabel's result for a NULL first argument does not match the receipt; a fix is planned after launch"
 
 [[obligation]]
 id = "sf.functions.nullif.t004"

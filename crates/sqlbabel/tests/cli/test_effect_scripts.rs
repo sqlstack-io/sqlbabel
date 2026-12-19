@@ -1,7 +1,39 @@
-//! BigQuery, Databricks and DuckDB DDL, DML and transaction scripts converted by `sqlbabel convert` with the effect rules.
+//! DDL, DML and transaction scripts converted by `sqlbabel convert` with the effect rules.
 
-use crate::helpers::{convert_streams, script_rows};
-use crate::test_types::{RunErrorTestCase, ScriptTestCase, ZoneScriptTestCase};
+use crate::helpers::{convert_outcome, convert_streams, run_convert, script_rows};
+use crate::test_types::{ConvertTestCase, RunErrorTestCase, ScriptTestCase, ZoneScriptTestCase};
+
+#[test]
+fn given_manual_partitions_when_binding_parquet_then_only_delta_names_the_trial_limit() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "a Parquet binding cannot establish Delta partition membership",
+            sql: "CREATE EXTERNAL TABLE parts (region VARCHAR AS (PARSE_JSON(METADATA$EXTERNAL_TABLE_PARTITION):region::VARCHAR), \
+                  id INT AS (VALUE:id::INT)) PARTITION BY (region) LOCATION=@lake PARTITION_TYPE=USER_SPECIFIED \
+                  AUTO_REFRESH=FALSE REFRESH_ON_CREATE=FALSE FILE_FORMAT=(TYPE=PARQUET) TABLE_FORMAT=DELTA",
+            flags: &["--bind", "@lake=parts.parquet"],
+            mention: "Snowflake rejected USER_SPECIFIED partitions on a Delta external table in the trial",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "ordinary Parquet still needs a matching partition registration",
+            sql: "CREATE EXTERNAL TABLE parts (region VARCHAR AS (PARSE_JSON(METADATA$EXTERNAL_TABLE_PARTITION):region::VARCHAR), \
+                  id INT AS (VALUE:id::INT)) PARTITION BY (region) LOCATION=@lake PARTITION_TYPE=USER_SPECIFIED \
+                  FILE_FORMAT=(TYPE=PARQUET) /* TABLE_FORMAT=DELTA */",
+            flags: &["--bind", "@lake=parts.parquet"],
+            mention: "matching ADD PARTITION",
+            expected_outcome: convert_outcome(1, false),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_bigquery_script_of_ddl_dml_and_session_statements_when_converted_and_run_on_duckdb_then_the_tables_hold_what_bigquery_leaves()

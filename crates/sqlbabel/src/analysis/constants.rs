@@ -2,9 +2,28 @@
 
 /// Keep variable names within the identifier length supported by this conversion.
 pub(crate) const MAX_VARIABLE_LENGTH: usize = 255;
+/// A closed stage script claims a fresh schema before it touches any user table.
+pub(crate) const STAGE_SCHEMA: &str = "_sqlbabel";
+
+/// The supported CSV shape has two Snowflake INT fields.
+pub(crate) const STAGE_FIELDS: usize = 2;
+pub(crate) const INTEGER_DIGITS: usize = 38;
+
+/// Snowflake's identifier limit, in bytes for the unquoted ASCII subset.
+pub(crate) const MAX_STAGE_NAME: usize = 255;
 
 /// The normalized object kind of a view in a local script.
 pub(crate) const VIEW: &str = "VIEW";
+pub(crate) const MACRO_KIND: &str = "MACRO";
+pub(crate) const TYPE_KIND: &str = "TYPE";
+pub(crate) const MAX_STAGE_PARTS: usize = 3;
+pub(crate) const ARGUMENT_SEPARATOR: &str = ",";
+pub(crate) const SQL_NULL: &str = "NULL";
+pub(crate) const NUMBER_SIGNATURE: &str = "NUMBER";
+pub(crate) const TEXT_SIGNATURE: &str = "VARCHAR";
+pub(crate) const SNOWFLAKE_FUNCTIONS: &str = include_str!("snowflake_functions.txt");
+pub(crate) const MAX_SCRIPT_DIGITS: usize = 9;
+pub(crate) const MAX_SCRIPT_COMMENT: usize = 256;
 
 /// The key recorded for a refusal that names no construct.
 pub const STATEMENT_REFUSAL: &str = "statement";
@@ -152,3 +171,8 @@ pub const BOUND_STATEMENT: &str = "bound";
 
 /// How the execution of a bound case's prepared statement starts.
 pub const BOUND_EXECUTE: &str = "EXECUTE bound(";
+
+pub(crate) const IDENTIFIER_LIMIT: usize = 255;
+pub(crate) const TERMINATOR: &str = ";";
+/// Bound the catalogue and SQL expansion from nested clones and swaps.
+pub(crate) const NAMESPACE_STATEMENT_LIMIT: usize = 64;

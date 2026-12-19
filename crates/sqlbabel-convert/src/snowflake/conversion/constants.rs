@@ -324,7 +324,7 @@ pub const GROUP_BY_ALL_REFUSED_KINDS: &[&str] = &["window_function", "subquery",
 /// The node kind of a star.
 pub const STAR_KIND: &str = "star";
 /// Why an interval is refused.
-pub const INTERVAL_REFUSAL: &str = "an INTERVAL other than a literal of one whole number of months, days, hours, minutes or seconds";
+pub const INTERVAL_REFUSAL: &str = "an INTERVAL outside whole months, days, hours, minutes or seconds, YEAR TO MONTH or microsecond-exact DAY TO SECOND";
 /// The fields an interval literal the conversion reads may set.
 pub const INTERVAL_FIELDS: &[&str] = &["this", "unit"];
 /// The parser's kind of an interval unit written as one word, such as `DAY`.
