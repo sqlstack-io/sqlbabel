@@ -87,6 +87,16 @@ fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contr
 fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_keep_duckdbs_rows() {
     let test_cases = [
         ConvertTestCase {
+            description: "a NULL tuple keeps its group without contributing to the count",
+            query: "SELECT input.g AS g, count(DISTINCT CASE WHEN x IS NOT NULL THEN (x, d) END) AS n FROM input GROUP BY input.g ORDER BY input.g",
+            expected_sql: "SELECT g, COUNT(pair) AS n FROM (SELECT DISTINCT g, CASE WHEN x IS NOT NULL THEN (x, d) END AS pair FROM input) GROUP BY g ORDER BY g NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "an unguarded tuple containing a NULL is still a value",
+            query: "SELECT count(DISTINCT (x, g)) AS n FROM input",
+            expected_sql: "SELECT COUNT(pair) AS n FROM (SELECT DISTINCT (x, g) AS pair FROM input)",
+        },
+        ConvertTestCase {
             description: "distinct keys stay uniform in each group after filtering",
             query: "SELECT g, entropy(ordinal) FILTER (WHERE x IS NOT NULL) AS r FROM input GROUP BY g",
             expected_sql: "SELECT g, [0.0, 0.0, 1.0, 1.584962500721156][OFFSET(COUNT(DISTINCT IF(x IS NOT NULL, ordinal, NULL)))] AS r FROM input GROUP BY g",
@@ -274,6 +284,11 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             description: "mad stays refused without the rounding opt-in",
             query: "SELECT mad(d) AS b FROM input",
             expected_reason: "refuses an aggregate inside UNNEST",
+        },
+        RefuseTestCase {
+            description: "deduplicating before a sibling count would lose rows",
+            query: "SELECT count(*) AS n, count(DISTINCT (x, g)) AS r FROM input",
+            expected_reason: "separate distinct projection",
         },
         RefuseTestCase {
             description: "a second aggregate still needs the original rows",
