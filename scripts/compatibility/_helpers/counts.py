@@ -102,14 +102,11 @@ def case_refusals(
     """The required examples refuse, even where another construct blocked them first."""
     found: dict[str, Row] = {}
     for form, reason in CASE_REFUSALS.items():
-        refs: list[str] = sorted(
-            {
-                ref.removeprefix("cases/")
-                for item in obligations
-                if item["form"] == form and item["required"]
-                for ref in item["cases"]
-            }
-        )
+        required: set[str] = set()
+        for item in obligations:
+            if item["form"] == form and item["required"]:
+                required.update(ref.removeprefix("cases/") for ref in item["cases"])
+        refs: list[str] = sorted(required)
         if (
             baseline["forms"].get(form) != UNMEASURED
             or not refs

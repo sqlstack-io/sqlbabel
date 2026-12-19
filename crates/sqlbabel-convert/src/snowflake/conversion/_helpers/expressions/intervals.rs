@@ -17,7 +17,8 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::constants::{
     HOURS_PER_DAY, INTERVAL_ARITHMETIC, INTERVAL_DATE_UNITS, INTERVAL_FIELDS, INTERVAL_KIND,
     INTERVAL_MAX_DIGITS, INTERVAL_REFUSAL, INTERVAL_SIMPLE_UNIT, INTERVAL_SPAN,
-    INTERVAL_TIMESTAMP_PRECISION, INTERVAL_UNITS, MINUTES_PER_HOUR, MONTHS_PER_YEAR,
+    INTERVAL_TIMESTAMP_PRECISION, INTERVAL_UNITS, MICROSECOND_DIGITS, MINUTES_PER_HOUR,
+    MONTHS_PER_YEAR,
 };
 use sqlbabel_policy::policy::constants::TIMESTAMP_RANGE;
 /// Calendar months keep the DATE type even with a trailing unit.
@@ -123,7 +124,13 @@ fn span_amount(text: &str, spec: &Value) -> Option<(i64, &'static str)> {
             let minutes = hours * i64::from(MINUTES_PER_HOUR) + part("MINUTE")?;
             let seconds = minutes * 60 + part("SECOND")?;
             let fraction = match digits.split_once('.') {
-                Some((_, tail)) if tail.len() <= 6 => format!("{tail:0<6}").parse::<i64>().ok()?,
+                Some((_, tail)) if tail.len() <= usize::from(MICROSECOND_DIGITS) => {
+                    let width = usize::from(MICROSECOND_DIGITS);
+                    let Ok(value) = format!("{tail:0<width$}").parse::<i64>() else {
+                        return None;
+                    };
+                    value
+                }
                 Some(_) => return None,
                 None => 0,
             };
