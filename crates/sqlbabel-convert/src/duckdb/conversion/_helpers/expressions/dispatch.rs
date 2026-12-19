@@ -262,6 +262,14 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         Value::Null => {}
         table => {
             let qualifier = identifier(table)?;
+            if site.outputs && site.scope.output(&qualifier).is_some() {
+                return Err(unresolved_node(
+                    "column",
+                    format!(
+                        "an ORDER BY output alias hides the relation {qualifier:?} in BigQuery"
+                    ),
+                ));
+            }
             if let Some(read) = site.scope.qualified(&qualifier, &name) {
                 return read.map_err(|reason| unresolved_node("column", reason));
             }

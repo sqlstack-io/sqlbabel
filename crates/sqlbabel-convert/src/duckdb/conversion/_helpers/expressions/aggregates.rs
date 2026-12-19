@@ -1242,6 +1242,12 @@ fn plain(
         .integer_range()
         .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
     let (bigquery, data_type) = match (name, x.data_type) {
+        ("count", DuckdbType::Struct) if modifiers.distinct => {
+            return Err(refused_function(
+                name,
+                "BigQuery does not accept COUNT(DISTINCT STRUCT)".to_owned(),
+            ));
+        }
         ("count", _) => ("COUNT", DuckdbType::BIGINT),
         ("min" | "max", DuckdbType::Double) => return Ok(double_extreme(name, x, modifiers, site)),
         ("min" | "max", DuckdbType::Interval | DuckdbType::Json) => {

@@ -50,6 +50,11 @@ const NUMERIC_SCALE: u8 = 9;
 /// The most digits before the point a NUMERIC holds.
 const NUMERIC_WHOLE_DIGITS: u8 = 29;
 
+/// A whole decimal whose declared range does not fit NUMERIC.
+pub(crate) fn wide_whole(data_type: DuckdbType) -> bool {
+    matches!(data_type, DuckdbType::Decimal { precision, scale: 0 } if precision > NUMERIC_WHOLE_DIGITS)
+}
+
 /// A regular expression for number text DuckDB may read where BigQuery's BIGNUMERIC cannot, or can only by rounding twice: underscores between digits, a binary prefix for integers, 30 digits in a row, or an exponent: of two digits for integers, and any after a number for a DECIMAL, which DuckDB reads by rules of its own: it checks the width on the digits before the exponent applies, and can return a value past the width.
 fn unread_text_pattern(integer: bool) -> &'static str {
     match integer {
@@ -303,12 +308,7 @@ pub(crate) fn converted(
     try_cast: bool,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    if let DuckdbType::Decimal {
-        precision,
-        scale: 0,
-    } = target
-        && precision > NUMERIC_WHOLE_DIGITS
-    {
+    if wide_whole(target) {
         let whole = match &value.constant {
             Some(Constant::Null) => return Ok(constant(Constant::Null, target)),
             Some(Constant::Int(n)) => Some(*n),

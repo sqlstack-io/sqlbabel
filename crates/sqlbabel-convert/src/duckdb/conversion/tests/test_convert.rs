@@ -37,13 +37,18 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
         },
         ConvertTestCase {
             description: "a known whole value and a typed NULL fit even when the declared decimal is wider",
-            query: "SELECT CAST(-2 AS DECIMAL(38,0)) AS r, CAST(NULL AS DECIMAL(38,0)) AS s FROM input",
-            expected_sql: "SELECT NUMERIC '-2' AS r, CAST(NULL AS NUMERIC) AS s FROM input",
+            query: "SELECT CAST(-2 AS DECIMAL(38,0)) < i AS r, CAST(NULL AS DECIMAL(38,0)) IS NULL AS s FROM input",
+            expected_sql: "SELECT NUMERIC '-2' < i AS r, TRUE AS s FROM input",
         },
         ConvertTestCase {
             description: "the largest whole NUMERIC remains exact in a wider decimal",
-            query: "SELECT CAST('99999999999999999999999999999' AS DECIMAL(38,0)) AS r FROM input",
-            expected_sql: "SELECT NUMERIC '99999999999999999999999999999' AS r FROM input",
+            query: "SELECT CAST('99999999999999999999999999999' AS DECIMAL(38,0)) > i AS r FROM input",
+            expected_sql: "SELECT NUMERIC '99999999999999999999999999999' > i AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a filter without an input starts with one row in DuckDB",
+            query: "SELECT i IN (SELECT 1 WHERE FALSE) AS r FROM input",
+            expected_sql: "SELECT i IN (SELECT 1 FROM (SELECT 1) WHERE FALSE) AS r FROM input",
         },
         ConvertTestCase {
             description: "an omitted scale defaults to zero and an explicit scale survives",
@@ -647,6 +652,51 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "a failed safe cast returns NULL instead of raising",
             query: r#"SELECT CAST(CAST(TRY_CAST('range: negative' AS INTEGER) AS "NULL") AS DOUBLE) AS r FROM input"#,
             expected_reason: "custom",
+        },
+        RefuseTestCase {
+            description: "the value fits but the result scale would change",
+            query: "SELECT CAST(1 AS DECIMAL(38,0)) AS r FROM input",
+            expected_reason: "NUMERIC results",
+        },
+        RefuseTestCase {
+            description: "a wide decimal predicate cannot establish the time precision",
+            query: "SELECT TIME '12:00:00' AS r FROM input WHERE i > CAST(1 AS DECIMAL(38,0))",
+            expected_reason: "microsecond precision",
+        },
+        RefuseTestCase {
+            description: "the nullable subquery cannot prove NOT IN preserves rejection",
+            query: "SELECT i NOT IN (SELECT CAST(NULL AS DECIMAL(38,0))) AS r FROM input",
+            expected_reason: "NOT IN with a wide decimal",
+        },
+        RefuseTestCase {
+            description: "BigQuery disallows distinct struct arguments",
+            query: "SELECT COUNT(DISTINCT (i,b)) AS r FROM input",
+            expected_reason: "COUNT(DISTINCT STRUCT)",
+        },
+        RefuseTestCase {
+            description: "an ordinary comparison cannot use a bare NULL",
+            query: "SELECT i = NULL AS r FROM input",
+            expected_reason: "literal NULL operand",
+        },
+        RefuseTestCase {
+            description: "a cube cannot be paired with a plain key",
+            query: "SELECT i FROM input GROUP BY i, CUBE(b)",
+            expected_reason: "only grouping element",
+        },
+        RefuseTestCase {
+            description: "a decimal point cannot be kept in an output name",
+            query: r#"SELECT i AS "1.5" FROM input"#,
+            expected_reason: "period",
+        },
+        RefuseTestCase {
+            description: "the projected value would shadow the relation used to sort",
+            query: "SELECT a.i AS a FROM input AS a ORDER BY a.i",
+            expected_reason: "alias hides the relation",
+        },
+        RefuseTestCase {
+            description: "the guarded cast introduces a local binding in the grouping key",
+            query: "SELECT CAST(i AS DECIMAL(5,0)) AS r FROM input GROUP BY CAST(i AS DECIMAL(5,0))",
+            expected_reason: "repeated WITH expression",
         },
         RefuseTestCase {
             description: "the first negative integer beyond NUMERIC cannot be folded, even by TRY_CAST",
