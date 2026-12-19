@@ -11,11 +11,17 @@ import sqlbabel
 from scripts.compatibility._helpers.inputs import script_assessments
 from scripts.compatibility.constants import LIFECYCLE_RECEIPT, MANAGED_RECEIPT
 from scripts.compatibility.types import Row
-from tests.unit.scripts.compatibility._test_types import ScriptTestCase
+from tests.unit.scripts.compatibility._test_types import CommandTestCase, ScriptTestCase
 
 
-@pytest.mark.parametrize("strict", [False, True])
-def test_given_empty_archive_when_converting_then_restore_is_refused(strict: bool) -> None:
+@pytest.mark.parametrize(
+    "test_case",
+    (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
+    ids=lambda case: case.description,
+)
+def test_given_empty_archive_when_converting_then_restore_is_refused(
+    test_case: CommandTestCase,
+) -> None:
     root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
     packet: Row = json.loads((root / LIFECYCLE_RECEIPT).read_text())
     steps: list[Row] = packet["steps"]
@@ -26,14 +32,16 @@ def test_given_empty_archive_when_converting_then_restore_is_refused(strict: boo
         [["TOTALS", "NEVER_EXPIRE"]],
         [],
     ]
-    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(strict=strict, no_config=True)
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        strict=test_case.strict, no_config=True
+    )
     statements: list[str] = packet["plan"]["definitions"] + [
         steps[i]["sql"] for i in (2, 4, 6, 9, 11)
     ]
     for sql in statements:
         conversion: sqlbabel.Conversion = sqlbabel.convert(sql=sql, options=options)
         assert not conversion.converted and not conversion.sql, sql
-        assert [d.code for d in conversion.diagnostics] == ["SBL0002"], sql
+        assert [d.code for d in conversion.diagnostics] == [test_case.expected_code], sql
 
 
 @pytest.mark.parametrize(

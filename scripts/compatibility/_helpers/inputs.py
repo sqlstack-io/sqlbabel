@@ -142,21 +142,27 @@ def script_assessments(*, snapshot: Path, forms: dict[str, str], managed: bool) 
     return assessments
 
 
-def link_lifecycle(snapshot: Path, assessments: dict[str, Row]) -> None:
+def lifecycle_observations(snapshot: Path) -> dict[str, Row]:
     """Keep the original standalone refusals distinct from the grouped source checks."""
     path: Path = snapshot / LIFECYCLE_RECEIPT
     if digest(path) != LIFECYCLE_DIGEST:
         raise InputMismatch("plan and lifecycle observations differ from the reviewed receipt")
     packet: Row = json.loads(path.read_text())
+    links: dict[str, Row] = {}
     for form, position in packet["plan"]["forms"].items():
-        assessments[form]["source_observation"] = {
-            "receipt": LIFECYCLE_RECEIPT,
-            "definition": position,
-            "deployments": packet["plan"]["deployments"],
+        links[form] = {
+            "source_observation": {
+                "receipt": LIFECYCLE_RECEIPT,
+                "definition": position,
+                "deployments": packet["plan"]["deployments"],
+            }
         }
     for form, steps in packet["forms"].items():
-        assessments[form]["source_observation"] = {"receipt": LIFECYCLE_RECEIPT, "steps": steps}
-        assessments[form]["reason"] = LIFECYCLE_LIMITS[form]
+        links[form] = {
+            "source_observation": {"receipt": LIFECYCLE_RECEIPT, "steps": steps},
+            "reason": LIFECYCLE_LIMITS[form],
+        }
+    return links
 
 
 def model_refusals(snapshot: Path) -> dict[str, Row]:

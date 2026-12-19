@@ -17,7 +17,7 @@ from scripts.compatibility._helpers.inputs import (
     digest,
     exclusions,
     external_assessments,
-    link_lifecycle,
+    lifecycle_observations,
     namespace_assessments,
     pinned_snapshot,
     script_assessments,
@@ -79,7 +79,11 @@ def report(dialect: str) -> Row:
         routines = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=False)
         managed = script_assessments(snapshot=snapshot, forms=baseline["forms"], managed=True)
         standalone = standalone_refusals(snapshot=snapshot, forms=baseline["forms"])
-        link_lifecycle(snapshot, namespaces | routines | managed | standalone)
+        refusals: dict[str, Row] = namespaces | routines | managed | standalone
+        for form, link in lifecycle_observations(snapshot).items():
+            if form not in refusals or refusals[form]["outcome"] != REFUSED:
+                raise InputMismatch(f"review lifecycle evidence after conversion changed: {form}")
+            refusals[form].update(link)
     assessed: Counter[str] = states.copy()
     for assessments in (external, namespaces, routines, managed, standalone, recorded):
         assessed[UNMEASURED] -= len(assessments)
