@@ -10,6 +10,9 @@ mod test_convert;
 #[path = "tests/test_databricks.rs"]
 mod test_databricks;
 #[cfg(feature = "databricks")]
+#[path = "tests/test_databricks_fixtures.rs"]
+mod test_databricks_fixtures;
+#[cfg(feature = "databricks")]
 #[path = "tests/test_databricks_mutations.rs"]
 mod test_databricks_mutations;
 #[cfg(feature = "databricks")]

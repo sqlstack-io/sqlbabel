@@ -67,6 +67,26 @@ fn lookup(wanted: &str, columns: &Columns) -> Result<(String, DuckdbType), Refus
         .ok_or_else(|| unresolved_node("column", format!("no input column named {wanted}")))
 }
 
+/// Helpers that render an unqualified name need a single, visible input.
+pub(super) fn bound_column(
+    payload: &Value,
+    input: &Input,
+) -> Result<(String, DuckdbType), Refusal> {
+    if payload["table"].is_null() || input.outer.is_some() || input.generated.is_some() {
+        return column(payload, &input.columns);
+    }
+    let fields = understood(payload, "column", &["name", "table"])?;
+    let table = name(field(fields, "table"))?;
+    if !input
+        .relation
+        .as_ref()
+        .is_some_and(|(_, visible)| visible.eq_ignore_ascii_case(&table))
+    {
+        return Err(unresolved_node("column", format!("no input named {table}")));
+    }
+    lookup(&name(field(fields, "name"))?, &input.columns)
+}
+
 fn input_column(payload: &Value, columns: &Input) -> Result<(String, DuckdbType), Refusal> {
     let fields = understood(payload, "column", &["name", "table"])?;
     let (item, ty) = lookup(&name(field(fields, "name"))?, &columns.columns)?;

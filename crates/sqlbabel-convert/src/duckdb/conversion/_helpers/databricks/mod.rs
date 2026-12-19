@@ -14,6 +14,7 @@ pub(crate) mod effects;
 pub(crate) mod enum_writes;
 pub(crate) mod expressions;
 pub(crate) mod files;
+pub(crate) mod fixtures;
 pub(crate) mod formatting;
 pub(crate) mod functions;
 pub(crate) mod geometry;

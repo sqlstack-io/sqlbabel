@@ -5,6 +5,7 @@ pub mod constants;
 pub(crate) mod errors;
 pub mod main;
 pub mod models;
+pub(crate) mod types;
 
 #[cfg(test)]
 mod tests;
