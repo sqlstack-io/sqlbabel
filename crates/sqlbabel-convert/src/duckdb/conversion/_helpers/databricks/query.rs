@@ -17,6 +17,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     column, expression, name, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::files::file_query;
+use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::grouped::histogram;
 use crate::duckdb::conversion::_helpers::databricks::interval_results::interval_result;
@@ -1046,7 +1047,9 @@ pub(super) fn fixture_rows(
     }
     let cte = understood(cte, "cte", &["alias", "this"])?;
     let mut alias = name(field(cte, "alias"))?;
-    let (mut body, mut columns) = rows(field(cte, "this"), log)?;
+    let normalized = positional_rows(field(cte, "this"))?;
+    let input = normalized.as_ref().unwrap_or(field(cte, "this"));
+    let (mut body, mut columns) = rows(input, log)?;
     if !rest.is_empty() {
         let mut seen = vec![alias.to_ascii_lowercase()];
         for next in rest {
@@ -1094,7 +1097,7 @@ pub(super) fn fixture_rows(
             "a record name cannot also qualify the input relation".to_owned(),
         ));
     }
-    columns.distinct = distinct_keys(field(cte, "this"), &columns);
+    columns.distinct = distinct_keys(input, &columns);
     for (index, (name, ty)) in columns.columns.iter().enumerate() {
         if matches!(
             ty,
@@ -1106,19 +1109,19 @@ pub(super) fn fixture_rows(
                 | DuckdbType::Date
                 | DuckdbType::Timestamp
                 | DuckdbType::TimestampTz
-        ) && let Some(values) = text_values(field(cte, "this"), index)
+        ) && let Some(values) = text_values(input, index)
         {
             columns.text_values.push((name.clone(), values));
         }
         if matches!(ty, DuckdbType::Double | DuckdbType::Signed { .. })
-            && let Some(values) = numeric_values(field(cte, "this"), index)
+            && let Some(values) = numeric_values(input, index)
         {
             columns.numeric_values.push((name.clone(), values));
         }
         if let DuckdbType::Decimal { precision, scale } = *ty
             && precision > DOUBLE_DECIMAL_DIGITS
             && scale <= DOUBLE_DECIMAL_DIGITS
-            && let Some(values) = numeric_values(field(cte, "this"), index)
+            && let Some(values) = numeric_values(input, index)
             && values
                 .iter()
                 .flatten()
@@ -1126,7 +1129,7 @@ pub(super) fn fixture_rows(
         {
             columns.small_decimals.push(name.clone());
         }
-        if matches!(ty, DuckdbType::List(_)) && stable_column(field(cte, "this"), index) {
+        if matches!(ty, DuckdbType::List(_)) && stable_column(input, index) {
             columns.stable_grades.push(name.clone());
         }
     }

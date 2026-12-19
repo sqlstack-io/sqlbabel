@@ -1,0 +1,63 @@
+//! Databricks conversion of positional DuckDB rows.
+
+use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
+use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+
+#[test]
+fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "positional union rows inherit the first row's names",
+            query: "WITH t AS (SELECT 1 AS i, 'x' AS s UNION ALL SELECT 2, 'y' UNION ALL SELECT 3, 'z') SELECT t.s AS r FROM t ORDER BY t.i NULLS LAST",
+            expected_sql: "WITH `t` AS (SELECT CAST('1' AS INT) AS `i`, 'x' AS `s` UNION ALL SELECT CAST('2' AS INT) AS `i`, 'y' AS `s` UNION ALL SELECT CAST('3' AS INT) AS `i`, 'z' AS `s`) SELECT `t`.`s` AS `r` FROM `t` ORDER BY `t`.`i` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a decimal replacement applies to the named column in every branch",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(2,0)) AS i) FROM (SELECT 'x' AS s, 7 AS i UNION ALL SELECT 'y', 12)) SELECT i FROM t",
+            expected_sql: "WITH `t` AS (SELECT 'x' AS `s`, CAST(CAST('7' AS INT) AS DECIMAL(2,0)) AS `i` UNION ALL SELECT 'y' AS `s`, CAST(CAST('12' AS INT) AS DECIMAL(2,0)) AS `i`) SELECT `i` AS `i` FROM `t`",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze_databricks(test_case.query).expect("query converts");
+        assert_eq!(
+            converted.sql, test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_incompatible_rows_when_converting_then_refuse_the_union() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "a later row cannot change the type of a positional column",
+            query: "WITH t AS (SELECT 1 AS i UNION ALL SELECT '2') SELECT i FROM t",
+            expected_reason: "equal column types",
+        },
+        RefuseTestCase {
+            description: "an ordinal that overflows the replacement cannot be rounded or omitted",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(1,0)) AS i) FROM (SELECT 1 AS i UNION ALL SELECT 10)) SELECT i FROM t",
+            expected_reason: "decimal",
+        },
+        RefuseTestCase {
+            description: "the cast cannot move below a fractional union",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(2,0)) AS i) FROM (SELECT 1 AS i UNION ALL SELECT 1.5)) SELECT i FROM t",
+            expected_reason: "integer literals",
+        },
+        RefuseTestCase {
+            description: "normalising a replacement must not drop a filter",
+            query: "WITH t AS (SELECT * REPLACE (CAST(i AS DECIMAL(2,0)) AS i) FROM (SELECT 1 AS i UNION ALL SELECT 2) WHERE i > 1) SELECT i FROM t",
+            expected_reason: "where_clause",
+        },
+    ];
+    for test_case in test_cases {
+        let refused = analyze_databricks(test_case.query).expect_err("query refuses");
+        assert!(
+            refused.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refused.reason
+        );
+    }
+}
