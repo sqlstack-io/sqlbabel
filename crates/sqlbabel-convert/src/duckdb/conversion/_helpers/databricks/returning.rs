@@ -87,10 +87,28 @@ fn inserted(
         return Err(unsupported("the inserted value must be an integer literal"));
     }
     let sql = value(literal, *ty, &Input::default(), log)?;
-    let (projected, _) = expression(item, input, log)?;
+    let projected = projection(item, input, log)?;
     write["returning"] = Value::Null;
     Ok((
         insert(&write, table, input, log)?,
         format!("SELECT {projected} FROM VALUES ({sql}) AS `{alias}`(`{key}`)"),
     ))
+}
+
+// DuckDB uses the source expression as the heading. The target's explicit cast changes it.
+fn projection(item: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
+    let (sql, _) = expression(item, input, log)?;
+    if let Some(column) = item.get("column") {
+        let label = name(&column["name"])?;
+        return Ok(format!("{sql} AS `{label}`"));
+    }
+    let add = &item["add"];
+    let label = name(&add["left"]["column"]["name"])?;
+    let Some(n) = add["right"]["literal"]["value"]
+        .as_str()
+        .filter(|s| s.bytes().all(|b| b.is_ascii_digit()))
+    else {
+        return Err(unsupported("expected a column plus an integer literal"));
+    };
+    Ok(format!("{sql} AS `({label} + {n})`"))
 }

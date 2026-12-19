@@ -78,8 +78,11 @@ pub const ENVIRONMENT_ERRORS: &[(&str, &str)] = &[
 ];
 /// What opens a Databricks error class at the start of its message.
 pub const ERROR_CLASS_OPEN: char = '[';
-/// What starts the name of every schema the recorder runs an effect case in; a returned cell holding it after import names an object of another run or case.
+/// The effect recorder and its isolated control runs use separate schema prefixes.
 pub const RUN_SCHEMA_PREFIX: &str = "sqb_e2_";
+pub const CONTROL_SCHEMA_PREFIX: &str = "sqb_ctrl_";
+pub const CONTROL_SUFFIX_LENGTH: usize = 20;
+pub const SCHEMA_PREFIXES: &[&str] = &[RUN_SCHEMA_PREFIX, CONTROL_SCHEMA_PREFIX];
 /// What a schema or catalog a case creates is named, before its number: `s<n>` or `c<n>`.
 pub const CREATED_NAME_KINDS: &[char] = &['s', 'c'];
 /// What a Databricks error message or returned cell holds that evidence never records, each a pattern and what a message is stored with in its place, applied in order: URLs and storage paths in any case, addresses, request and trace ids, workspace ids, the account, the metastore, principals, buckets, workspace hosts, cluster ids, pipeline, update and statement ids, and warehouse ids.

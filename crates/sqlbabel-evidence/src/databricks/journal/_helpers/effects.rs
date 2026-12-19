@@ -8,7 +8,8 @@ use crate::databricks::journal::_helpers::outcomes::{
     create_new, metadata, recorded_failure, text_arrow, warehouse_column,
 };
 use crate::databricks::journal::constants::{
-    CREATED_NAME_KINDS, FAILED, RUN_SCHEMA_PREFIX, SUCCEEDED, UNRECORDED_COLUMNS,
+    CONTROL_SCHEMA_PREFIX, CONTROL_SUFFIX_LENGTH, CREATED_NAME_KINDS, FAILED, RUN_SCHEMA_PREFIX,
+    SCHEMA_PREFIXES, SUCCEEDED, UNRECORDED_COLUMNS,
 };
 use crate::databricks::journal::models::{
     JournalEffect, JournalProbe, JournalRow, JournalStatement, RowImport, RunNames,
@@ -155,7 +156,16 @@ fn imported_effect(
 
 /// Each name the case ran under, paired with what the receipt writes for it; or why the recorder's names are not the run's own.
 fn case_names(names: &RunNames) -> Result<Vec<(String, String)>, String> {
-    if !names.schema.starts_with(RUN_SCHEMA_PREFIX) {
+    let control = names
+        .schema
+        .strip_prefix(CONTROL_SCHEMA_PREFIX)
+        .is_some_and(|suffix| {
+            suffix.len() == CONTROL_SUFFIX_LENGTH
+                && suffix
+                    .bytes()
+                    .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        });
+    if !control && !names.schema.starts_with(RUN_SCHEMA_PREFIX) {
         return Err(format!(
             "the case ran in schema `{}`, not one of the recorder's",
             names.schema
@@ -210,7 +220,7 @@ fn with_case_names(rows: &JournalProbe, names: &[(&str, &str)]) -> Result<Journa
             if *named {
                 *text = case_name_cell(text, names);
             }
-            if text.contains(RUN_SCHEMA_PREFIX) {
+            if SCHEMA_PREFIXES.iter().any(|prefix| text.contains(prefix)) {
                 return Err(format!(
                     "a returned cell `{text}` names an object of another run or case"
                 ));

@@ -4,7 +4,7 @@ use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 use crate::databricks::journal::constants::RECORDABLE_UNCLASSED_MESSAGES;
 use crate::databricks::profile::constants::{
-    CAST_INVALID_INPUT, CAST_TARGET_MARKER, ERROR_CLASS_FIELD, ERROR_CLASS_KINDS,
+    CAST_INVALID_INPUT, CAST_TARGET_MARKER, CHECK_VIOLATION, ERROR_CLASS_FIELD, ERROR_CLASS_KINDS,
     MULTIPLE_MERGE_MATCHES, PARSER_DISAGREEMENT, TEXT_TARGET_KINDS, UNCLASSED_OPENING_KINDS,
 };
 use crate::results::models::RecordedFailure;
@@ -23,6 +23,10 @@ pub(crate) fn databricks_kind(failure: &RecordedFailure) -> Option<ErrorKind> {
         .find(|(opening, _)| message.starts_with(opening))
     {
         return Some(*kind);
+    }
+    if message.starts_with(CHECK_VIOLATION) {
+        return (failure.sqlstate.as_deref() == Some("23001"))
+            .then_some(ErrorKind::ConstraintViolation);
     }
     let bracket = message.strip_prefix('[')?.split_once(']')?.0;
     if bracket == MULTIPLE_MERGE_MATCHES {

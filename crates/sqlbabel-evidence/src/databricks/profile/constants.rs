@@ -93,6 +93,8 @@ pub const UNCLASSED_OPENING_KINDS: &[(&str, ErrorKind)] = &[
 pub const ERROR_CLASS_FIELD: &str = "ErrorClass=";
 /// Only this exact condition identifies competing writes to a single target row.
 pub const MULTIPLE_MERGE_MATCHES: &str = "DELTA_MULTIPLE_SOURCE_ROW_MATCHING_TARGET_ROW_IN_MERGE";
+/// The Delta CHECK error names both the violated constraint and the offending values.
+pub const CHECK_VIOLATION: &str = "[DELTA_VIOLATE_CONSTRAINT_WITH_VALUES]";
 /// The kinds of the Databricks error classes a conversion may meet.
 pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("DIVIDE_BY_ZERO", ErrorKind::DivisionByZero),

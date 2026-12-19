@@ -24,7 +24,7 @@ fn given_returning_writes_when_converting_then_read_only_the_changed_rows() {
             description: "only the inserted row",
             statement: "WITH added AS (INSERT INTO items VALUES (7) RETURNING *) SELECT id + 2 FROM added",
             expected_sql: Some(
-                "BEGIN ATOMIC INSERT INTO `items` (`id`) VALUES (CAST('7' AS INT)); SELECT (`id` + CAST('2' AS INT)) FROM VALUES (CAST('7' AS INT)) AS `added`(`id`); END",
+                "BEGIN ATOMIC INSERT INTO `items` (`id`) VALUES (CAST('7' AS INT)); SELECT (`id` + CAST('2' AS INT)) AS `(id + 2)` FROM VALUES (CAST('7' AS INT)) AS `added`(`id`); END",
             ),
         },
         ReturningTestCase {
