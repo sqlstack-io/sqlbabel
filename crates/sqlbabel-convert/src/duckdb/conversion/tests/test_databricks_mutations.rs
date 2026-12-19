@@ -1,11 +1,293 @@
 //! Bind closed writes to their declared tables and key domains.
 
+use crate::duckdb::analysis::main::analyze_databricks_copy_schema::analyze_databricks_copy_schema;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
-use crate::duckdb::conversion::tests::test_types::{JoinedMutationTestCase, ObservedWriteTestCase};
+use crate::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
+use crate::duckdb::conversion::tests::test_types::{
+    JoinedMutationTestCase, ObservedWriteTestCase, ReturningTestCase,
+};
+
+#[test]
+fn given_optimizer_commands_when_converting_then_preserve_scope_with_a_notice() {
+    let setup = ["CREATE TABLE items (qty INT, code INT)".to_owned()];
+    let test_cases = [
+        ReturningTestCase {
+            description: "the only table in the database",
+            statement: "ANALYZE",
+            expected_sql: Some("ANALYZE TABLE `items` COMPUTE STATISTICS FOR ALL COLUMNS"),
+        },
+        ReturningTestCase {
+            description: "column statistics never delete old data files",
+            statement: "VACUUM ANALYZE items(code)",
+            expected_sql: Some("ANALYZE TABLE `items` COMPUTE STATISTICS FOR COLUMNS `code`"),
+        },
+        ReturningTestCase {
+            description: "the requested column must exist",
+            statement: "VACUUM items(missing)",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "no whole-database storage operations",
+            statement: "VACUUM FULL",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks_effect(
+            (&setup, &[test_case.statement.to_owned()]),
+            &["items".to_owned()],
+        );
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|effect| effect.statements.join("; "))
+                .as_deref(),
+            test_case.expected_sql,
+            "{}: {result:?}",
+            test_case.description
+        );
+        assert_eq!(
+            result.is_ok_and(|effect| effect
+                .provenance
+                .divergences
+                .contains_key("optimizer_statistics")),
+            test_case.expected_sql.is_some(),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_schema_copy_when_binding_then_require_the_complete_inventory() {
+    let test_cases = [
+        ObservedWriteTestCase {
+            description: "one seeded table with mixed nullability",
+            setup: &[
+                "CREATE TABLE items (id INT NOT NULL, label VARCHAR)",
+                "INSERT INTO items VALUES (2, NULL)",
+                "ATTACH ':memory:' AS dest",
+            ],
+            statements: &["COPY FROM DATABASE memory TO dest (SCHEMA)"],
+            probe: "dest.items",
+            expected_sql: Some(
+                "CREATE TABLE `items` (`id` INT NOT NULL, `label` STRING) USING DELTA",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "an extra view would also need copying",
+            setup: &[
+                "CREATE TABLE items (id INT)",
+                "INSERT INTO items VALUES (2)",
+                "CREATE VIEW v AS SELECT id FROM items",
+                "ATTACH ':memory:' AS dest",
+            ],
+            statements: &["COPY FROM DATABASE memory TO dest (SCHEMA)"],
+            probe: "dest.items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "do not copy to a different destination",
+            setup: &[
+                "CREATE TABLE items (id INT)",
+                "INSERT INTO items VALUES (2)",
+                "ATTACH ':memory:' AS dest",
+            ],
+            statements: &["COPY FROM DATABASE memory TO other (SCHEMA)"],
+            probe: "other.items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a data copy cannot leave rows behind",
+            setup: &[
+                "CREATE TABLE items (id INT)",
+                "INSERT INTO items VALUES (2)",
+                "ATTACH ':memory:' AS dest",
+            ],
+            statements: &["COPY FROM DATABASE memory TO dest"],
+            probe: "dest.items",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case.setup.iter().map(|s| s.to_string()).collect();
+        let statements: Vec<String> = test_case.statements.iter().map(|s| s.to_string()).collect();
+        let result = analyze_databricks_copy_schema((&setup, &statements), test_case.probe);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|effect| effect.statements.join("; "))
+                .as_deref(),
+            test_case.expected_sql,
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_returning_writes_when_converting_then_read_only_the_changed_rows() {
+    let setup = [
+        "CREATE TABLE items (id INT)".to_owned(),
+        "INSERT INTO items VALUES (12)".to_owned(),
+    ];
+    let test_cases = [
+        ReturningTestCase {
+            description: "all rows",
+            statement: "UPDATE items SET id = id + 1 RETURNING id",
+            expected_sql: Some(
+                "BEGIN ATOMIC UPDATE `items` SET `id` = (`id` + CAST('1' AS INT)); SELECT `id` FROM `items`; END",
+            ),
+        },
+        ReturningTestCase {
+            description: "a bare column keeps the bound name",
+            statement: "WITH added AS (INSERT INTO items VALUES (7) RETURNING *) SELECT ID FROM added",
+            expected_sql: Some(
+                "BEGIN ATOMIC INSERT INTO `items` (`id`) VALUES (CAST('7' AS INT)); SELECT `id` FROM VALUES (CAST('7' AS INT)) AS `added`(`id`); END",
+            ),
+        },
+        ReturningTestCase {
+            description: "an expression keeps the reference spelling and reads only the inserted row",
+            statement: "WITH added AS (INSERT INTO items VALUES (7) RETURNING *) SELECT ID + 2 FROM added",
+            expected_sql: Some(
+                "BEGIN ATOMIC INSERT INTO `items` (`id`) VALUES (CAST('7' AS INT)); SELECT (`id` + CAST('2' AS INT)) AS `(ID + 2)` FROM VALUES (CAST('7' AS INT)) AS `added`(`id`); END",
+            ),
+        },
+        ReturningTestCase {
+            description: "a filter can omit rows",
+            statement: "UPDATE items SET id = 7 WHERE id = 12 RETURNING id",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "no projection",
+            statement: "UPDATE items SET id = 7",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "unbound projection",
+            statement: "UPDATE items SET id = 7 RETURNING missing",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "reading the whole table would include the seed",
+            statement: "WITH added AS (INSERT INTO items VALUES (7) RETURNING *) SELECT id FROM items",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "more than one row",
+            statement: "WITH added AS (INSERT INTO items VALUES (7), (9) RETURNING *) SELECT id FROM added",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "altered returning value",
+            statement: "WITH added AS (INSERT INTO items VALUES (7) RETURNING id + 1) SELECT id FROM added",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks_returning(
+            (&setup, &[test_case.statement.to_owned()]),
+            &["items".to_owned()],
+        );
+        assert_eq!(
+            result
+                .ok()
+                .map(|converted| converted.statements.join("; "))
+                .as_deref(),
+            test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_named_checks_when_inserting_then_allow_unknown_only_for_nullable_inputs() {
+    let test_cases = [
+        ObservedWriteTestCase {
+            description: "a null value passes the named check",
+            setup: &["CREATE TABLE items (qty INT, CONSTRAINT minimum CHECK (qty > 3))"],
+            statements: &["INSERT INTO items VALUES (NULL), (4)"],
+            probe: "items",
+            expected_sql: Some(
+                "ALTER TABLE `items` ADD CONSTRAINT `minimum` CHECK (`qty` IS NULL OR `qty` > 3)",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "a second constraint cannot be discarded",
+            setup: &[
+                "CREATE TABLE items (qty INT, CONSTRAINT minimum CHECK (qty > 3), UNIQUE(qty))",
+            ],
+            statements: &["INSERT INTO items VALUES (4)"],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "an expression can return null for a non-null input",
+            setup: &["CREATE TABLE items (qty INT, CONSTRAINT minimum CHECK (NULLIF(qty, 1) > 3))"],
+            statements: &["INSERT INTO items VALUES (1)"],
+            probe: "items",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case.setup.iter().map(|s| s.to_string()).collect();
+        let statements: Vec<String> = test_case.statements.iter().map(|s| s.to_string()).collect();
+        let result =
+            analyze_databricks_effect((&setup, &statements), &[test_case.probe.to_owned()]);
+        assert_eq!(
+            result.as_ref().ok().map(|effect| effect.setup[1].as_str()),
+            test_case.expected_sql,
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_closed_scripts_when_observing_writes_then_bind_the_destination_and_domain() {
     let test_cases = [
+        ObservedWriteTestCase {
+            description: "a new constraint is installed in the creation step",
+            setup: &[
+                "CREATE TABLE items (qty INT)",
+                "INSERT INTO items VALUES (2)",
+            ],
+            statements: &[
+                "CREATE TABLE fresh (qty INT, CONSTRAINT minimum CHECK (qty > 3))",
+                "INSERT INTO fresh VALUES (4)",
+            ],
+            probe: "fresh",
+            expected_sql: Some(
+                "BEGIN CREATE TABLE `fresh` (`qty` INT) USING DELTA; ALTER TABLE `fresh` ADD CONSTRAINT `minimum` CHECK (`qty` IS NULL OR `qty` > 3); END; INSERT INTO `fresh` (`qty`) VALUES (CAST('4' AS INT))",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "a schema can contain a table that shadows its source",
+            setup: &["CREATE TABLE items (qty INT)"],
+            statements: &[
+                "CREATE SCHEMA memory.archive",
+                "CREATE TABLE archive.items AS SELECT qty FROM items",
+                "INSERT INTO items SELECT qty FROM memory.archive.items",
+            ],
+            probe: "items",
+            expected_sql: Some(
+                "CREATE SCHEMA `s1`; CREATE TABLE `s1`.`items` USING DELTA AS SELECT `qty` AS `qty` FROM `items`; INSERT INTO `items` (`qty`) SELECT `qty` FROM `s1`.`items`",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "the copied table cannot be read from a different schema",
+            setup: &["CREATE TABLE items (qty INT)"],
+            statements: &[
+                "CREATE SCHEMA archive",
+                "CREATE TABLE archive.items AS SELECT qty FROM items",
+                "INSERT INTO items SELECT qty FROM other.items",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
         ObservedWriteTestCase {
             description: "the last sequence value exceeds the column range",
             setup: &[

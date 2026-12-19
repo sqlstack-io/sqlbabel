@@ -22,7 +22,7 @@ use crate::databricks::journal::constants::{
     SQLSTATE_CLASS_LENGTH, SQLSTATE_LENGTH, SQLSTATE_MARKER, SUCCEEDED,
 };
 use crate::databricks::journal::models::{JournalColumn, JournalFailure, JournalRow};
-use crate::databricks::profile::constants::ARROW_STREAM;
+use crate::databricks::profile::constants::{ARROW_STREAM, CHECK_VIOLATION};
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
@@ -135,6 +135,7 @@ pub(crate) fn recorded_failure(
         });
     }
     let recordable = match sqlstate.as_deref() {
+        state if message.starts_with(CHECK_VIOLATION) => state == Some("23001"),
         Some(state) => {
             (RECORDABLE_SQLSTATE_CLASSES.contains(&&state[..SQLSTATE_CLASS_LENGTH])
                 || RECORDABLE_ERROR_CLASSES.contains(&error_class(message)))

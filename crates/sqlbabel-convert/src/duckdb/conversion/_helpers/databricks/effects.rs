@@ -22,14 +22,32 @@ pub(crate) fn setup_table(first: &Expression) -> Result<(String, Input, String),
 }
 
 pub(super) fn table_definition(table_node: &Value) -> Result<(String, Input, String), Refusal> {
+    simple_table(table_node, false)
+}
+
+pub(super) fn simple_table(
+    table_node: &Value,
+    allow_required: bool,
+) -> Result<(String, Input, String), Refusal> {
     let fields = understood(table_node, "create_table", &["name", "columns"])?;
     let table = local_table(field(fields, "name"))?;
     let mut input = Input::default();
     let mut definitions: Vec<String> = Vec::new();
     for column in list(fields, "columns") {
-        understood(column, "column", &["name", "data_type"])?;
+        let required = allow_required
+            && column["nullable"] == false
+            && matches!(column["constraints"].as_array().map(Vec::as_slice), Some([constraint]) if constraint == "NotNull");
+        if required {
+            understood(
+                column,
+                "column",
+                &["name", "data_type", "nullable", "constraints"],
+            )?;
+        } else {
+            understood(column, "column", &["name", "data_type"])?;
+        }
         let key = name(&column["name"])?;
-        if !column["nullable"].is_null()
+        if (!required && !column["nullable"].is_null())
             || input
                 .columns
                 .iter()
@@ -46,7 +64,8 @@ pub(super) fn table_definition(table_node: &Value) -> Result<(String, Input, Str
             Some("var_char") => ("STRING", DuckdbType::Varchar),
             _ => return Err(unsupported("the table requires INTEGER or VARCHAR columns")),
         };
-        definitions.push(format!("`{key}` {sql}"));
+        let constraint = if required { " NOT NULL" } else { "" };
+        definitions.push(format!("`{key}` {sql}{constraint}"));
         input.columns.push((key, kind));
     }
     let sql = checked(format!(
@@ -108,6 +127,24 @@ pub(super) fn value(
         ));
     }
     Ok(sql)
+}
+
+pub(crate) fn seed_rows(
+    seed: &[Expression],
+    (table, input): (&str, &Input),
+    mut setup: Vec<String>,
+    log: &ProvenanceLog,
+) -> Result<Vec<String>, Refusal> {
+    for item in seed {
+        let node = tree(item)?;
+        let Some(seed_insert) = node.get("insert") else {
+            return Err(unsupported(
+                "after CREATE TABLE the setup can only insert rows into that table",
+            ));
+        };
+        setup.push(insert(seed_insert, table, input, log)?);
+    }
+    Ok(setup)
 }
 
 pub(crate) fn insert(
@@ -225,7 +262,7 @@ fn named_insert(
 }
 
 /// Use DELETE for TRUNCATE to preserve the affected-row count on a table without constraints.
-fn mutation(
+pub(super) fn mutation(
     node: &Value,
     table: &str,
     input: &Input,

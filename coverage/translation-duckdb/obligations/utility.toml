@@ -5,6 +5,17 @@
 # statement of a signed declared-refusal group is a declared refusal. See README.md.
 
 [[obligation]]
+id = "dd.utility.analyze.t001"
+form = "dd.utility.analyze"
+kind = "effect"
+target = "no input"
+note = "Collect optimizer statistics for the only table in a new database without changing its rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/analyze.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.utility.call.t001"
 form = "dd.utility.call"
 kind = "type_combination"
@@ -68,6 +79,17 @@ note = "List tables in a new session."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/utility/pragmas.pragma.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.utility.pragmas.pragma-assign.t001"
+form = "dd.utility.pragmas.pragma-assign"
+kind = "effect"
+target = "no input"
+note = "Use an assignment pragma to change the session time zone."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/pragmas.pragma-assign.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -178,4 +200,15 @@ note = "Summarize the projected quantity."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/utility/summarize.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.utility.vacuum.t001"
+form = "dd.utility.vacuum"
+kind = "effect"
+target = "no input"
+note = "Collect statistics for quantity alone and leave the code column and all rows intact."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/vacuum.hand.toml#h001"]
 required = true

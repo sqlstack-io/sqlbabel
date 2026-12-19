@@ -17,10 +17,13 @@ from sqlbabel_record.recording.constants import (
     EXACT_CALL_TYPES,
     EXPLAIN_PREFIX,
     FLOW_OPERATOR,
+    MERGE,
+    MERGE_COUNTS,
     MISSING_VARIABLE_ERROR,
     PARAMETER_KEY_COLUMN,
     PARAMETER_VALUE_COLUMN,
     QUERY_ID_CHARACTERS,
+    REQUIRED_MERGE_COUNTS,
     SESSION_DEPENDENT_SQLSTATES,
     SESSION_FAILURE_SQLSTATE_CLASSES,
     SHOW_SESSION_PARAMETERS,
@@ -214,7 +217,24 @@ class SnowflakeSession:
         cursor: Any = self._connection.cursor()
         try:
             cursor.execute(statement)
-            if statement.split(maxsplit=1)[0].upper() in COUNTED_DML:
+            command: str = statement.split(maxsplit=1)[0].upper()
+            if command == MERGE:
+                names: tuple[str, ...] = tuple(
+                    column.name.lower() for column in cursor.description or ()
+                )
+                row: tuple[int, ...] | None = cursor.fetchone()
+                if (
+                    not REQUIRED_MERGE_COUNTS <= set(names) <= MERGE_COUNTS
+                    or len(names) != len(set(names))
+                    or row is None
+                    or len(row) != len(names)
+                    or any(type(value) is not int or value < 0 for value in row)
+                    or cursor.fetchone() is not None
+                    or sum(row) != cursor.rowcount
+                ):
+                    raise RecorderError("missing or inconsistent MERGE row counts")
+                return sum(row)
+            if command in COUNTED_DML:
                 count: int | None = cursor.rowcount
                 return count
             return None

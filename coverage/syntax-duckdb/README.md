@@ -44,20 +44,17 @@ a product was read, not only the headings. None scopes a form or an option to a 
 
 ## Documented but unsupported syntax: observed limits
 
-One rule, as in the SQL Server root: a statement, clause or option that an in-set
-page names, even if only to say DuckDB 2.0.0 does not support it, is a documented form and stays
-in the denominator. Where 2.0.0 refuses it, wherever the refusal happens (while parsing, in the
-binder or at execution), it is an observed-limit form: its obligations are hand-written
-`[[limit]]` rows in `limits.toml` with `expect = "observe"`, each with SQL that exercises the
-refusal (with the tables it needs created in the same text), and a `[[reading]]` keeps the
-supported part of a form derived as usual. The receipts record the refusal, but the cases are
-never settled or scored: `UNOBSERVABLE_FORMS` (whole forms) and `UNOBSERVABLE_TEXTS` (refused
-texts of otherwise supported forms) in `scripts/syntax_obligations_duckdb/constants.py` keep
-them `expect = "observe"`, out of settlement, as the SQL Server root's lists do. So an
-observed-limit obligation is never satisfied, and an observed-limit form stays in the
-denominator without verifying. A restriction on combining syntax the forms already spell (EXPLAIN (SQL) with
-ANALYZE, RETURNING with DISTINCT, a CTAS with constraints, RETURNING or ON CONFLICT on a table
-with row triggers) is a negative or a semantic rule, not a form.
+The syntax audit covers all 994 documented forms. Translation from DuckDB starts with
+986 forms for every target. DuckDB 2.0.0 (`d54cbbe3df`) rejects eight whole forms: adding
+CHECK or FOREIGN KEY constraints, dropping a constraint, cascading deletes, schema or database
+comments, INSTEAD OF triggers, temporary triggers and VACUUM FULL. Their `source_rejections`
+in `limits.toml` identify all 16 observed cases. Keep the receipts and their repeats to check
+again when upgrading DuckDB. If the engine accepts a spelling, restore the form to translation.
+
+A limitation on one spelling leaves the form in translation. For example, DuckDB accepts
+`ALTER DATABASE d1 SET ALIAS TO n2` with or without `IF EXISTS`. The diagram's `RENAME TO`
+remains an observation. Table options stay in scope because DuckLake tables support SET and
+RESET. Each `expect = "observe"` case records the refusal without satisfying an obligation.
 
 | Syntax | Page | 2.0.0 refuses it | Catalogued as |
 | --- | --- | --- | --- |
@@ -159,9 +156,9 @@ root, grouped by the commit that retired it, with the reason; the builder reserv
 so they are never issued again, and fails if a retired id reappears in `obligations/` or if a
 rebuild drops an id that `retired.toml` does not list, so a changed meaning always takes a new id.
 
-8,980 obligations and 5,857 cases (28 of them observed): query 987/654, dml 669/460, ddl 1,204/922,
-transaction_session 56/41, security_admin 61/36, utility 388/285, functions 4,246/2,641, expressions
-1,369/818. At the pin every scored case's expectation matches the engine's verdict.
+9,007 obligations and 5,878 cases (28 of them observed): query 987/654, dml 669/460, ddl 1,222/939,
+transaction_session 56/41, security_admin 61/36, utility 388/285, functions 4,254/2,642, expressions
+1,370/821. At the pin every scored case's expectation matches the engine's verdict.
 
 ## Receipts
 
@@ -222,15 +219,10 @@ target/debug/syntax-coverage validate --root coverage/syntax-duckdb
 target/debug/syntax-coverage summary --root coverage/syntax-duckdb
 ```
 
-`validate` prints `valid, 994 forms, 6719 receipts (0 superseded or withdrawn)` and `summary`
-prints `checked 994 forms, 0 problems` and `910 of 994 forms verified (91.55%), 0 excluded,
-0 retired (absent from the pinned pages); obligations 8712/8980`. The parser meets 8,712 of the
-8,980 obligations. A form verifies only when every required obligation is met and a current review
-in `reviews/<family>.toml` approves its fingerprint. Independent family reviews approve 910 forms
-and request changes on 54 (`ChangesRequested`). The other 30 are not reviewed yet
-(`Unreviewed`): 13 forms are observed limits (`AwaitingObservation`) and 18 parse only through the
-parser's opaque fallback (`OpaqueFallback`), one form being both. The engine side is complete: every case has one current
-receipt that agrees with its expectation.
+`summary` reports 974 of 994 forms verified (97.99%) and 8,970 of 9,007 obligations met.
+A form verifies only when every required obligation is met and a current review in
+`reviews/<family>.toml` approves its fingerprint. A source acceptance alone gives no
+translation credit.
 
 Five receipts record a refusal the parser does not make, all of them observed limits that
 DuckDB 2.0.0 refuses while parsing: `ALTER TABLE ... DROP CONSTRAINT`, `COMMENT ON SCHEMA`,
