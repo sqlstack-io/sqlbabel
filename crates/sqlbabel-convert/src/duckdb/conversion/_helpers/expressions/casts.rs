@@ -269,6 +269,24 @@ pub(crate) fn converted(
     try_cast: bool,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    if let DuckdbType::Decimal {
+        precision,
+        scale: 0,
+    } = target
+        && precision > NUMERIC_WHOLE_DIGITS
+    {
+        let whole = match &value.constant {
+            Some(Constant::Null) => return Ok(constant(Constant::Null, target)),
+            Some(Constant::Int(n)) => Some(*n),
+            Some(Constant::Text(text)) => integer_text(text),
+            _ => None,
+        };
+        if let Some(n) = whole
+            && n.unsigned_abs() < 10u128.pow(u32::from(NUMERIC_WHOLE_DIGITS))
+        {
+            return Ok(constant(Constant::Decimal(n), target));
+        }
+    }
     numeric_fits(target)?;
     let source = value.data_type;
     if let Some(Constant::Null) = value.constant {

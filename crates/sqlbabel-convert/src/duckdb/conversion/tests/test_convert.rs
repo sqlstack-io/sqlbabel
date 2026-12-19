@@ -31,6 +31,16 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT '5.426657103235053e-166' AS r FROM input",
         },
         ConvertTestCase {
+            description: "a known whole value and a typed NULL fit even when the declared decimal is wider",
+            query: "SELECT CAST(-2 AS DECIMAL(38,0)) AS r, CAST(NULL AS DECIMAL(38,0)) AS s FROM input",
+            expected_sql: "SELECT NUMERIC '-2' AS r, CAST(NULL AS NUMERIC) AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "the largest whole NUMERIC remains exact in a wider decimal",
+            query: "SELECT CAST('99999999999999999999999999999' AS DECIMAL(38,0)) AS r FROM input",
+            expected_sql: "SELECT NUMERIC '99999999999999999999999999999' AS r FROM input",
+        },
+        ConvertTestCase {
             description: "an omitted scale defaults to zero and an explicit scale survives",
             query: "SELECT CAST(1.23 AS DECIMAL(8)) AS r, CAST(1.23 AS DECIMAL(8,2)) AS s FROM input",
             expected_sql: "SELECT NUMERIC '1' AS r, NUMERIC '1.23' AS s FROM input",
@@ -623,6 +633,21 @@ fn given_invalid_decimal_modifiers_when_converting_then_both_targets_refuse() {
 #[test]
 fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "the first negative integer beyond NUMERIC cannot be folded, even by TRY_CAST",
+            query: "SELECT TRY_CAST('-100000000000000000000000000000' AS DECIMAL(38,0)) AS r FROM input",
+            expected_reason: "holds values BigQuery's NUMERIC",
+        },
+        RefuseTestCase {
+            description: "a computed cast still requires the target domain to fit",
+            query: "SELECT CAST(i AS DECIMAL(38,0)) AS r FROM input",
+            expected_reason: "holds values BigQuery's NUMERIC",
+        },
+        RefuseTestCase {
+            description: "a folded whole value retains its width for arithmetic",
+            query: "SELECT CAST(1 AS DECIMAL(38,0)) + CAST(2 AS DECIMAL(38,0)) AS r FROM input",
+            expected_reason: "holds values BigQuery's NUMERIC",
+        },
         RefuseTestCase {
             description: "DuckDB can print a large binary power as twice its value",
             query: "SELECT CAST(2.4178516392292583e24 AS VARCHAR) AS r FROM input",
