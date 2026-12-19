@@ -4,9 +4,9 @@
 
 [[signoff]]
 subject = "function-links"
-sha256 = "abf0c81abe6bc4c6aff7af29fcd8d01f070e9205f6bb21103a1642b3752058bf"
+sha256 = "4759facc79e1cae8688775664dbf01a78f3c5f44a49907a8fee75953bcdc61a2"
 scope = "full"
-reviewed_utc = "2026-12-17T17:28:50Z"
+reviewed_utc = "2026-12-18T14:47:15Z"
 
 [[signoff]]
 subject = "declared-refusal:float-raise"
@@ -40,9 +40,9 @@ reviewed_utc = "2026-12-18T07:07:55Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "ae4683f6c650e11dbfc554fba359a3605103a76c8f18b7fc38d3e7160eb2b459"
+sha256 = "643499d922900f16f54b289af79ff34626858b256d68362c882ef335b3b6e9a6"
 scope = "full"
-reviewed_utc = "2026-12-18T07:00:37Z"
+reviewed_utc = "2026-12-18T14:47:15Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
@@ -337,7 +337,7 @@ hash = "d35171869be942a7e0bfc4946899299747f9ec9f27f4580ea4ad7bfdf0ffd183"
 reason = "Setup requires an enforced primary key to decide which existing row INSERT OR REPLACE overwrites. The INSERT itself remains untested."
 
 [limits."dd.dml.insert.t006"]
-hash = "4ac422449722473b4583dccfa81c56e7917e149497e5c81f4e33922485fd006a"
+hash = "118853839c248974cfacbf281f8474691fcf72fc93d4966799bb94f0fd8cc4c6"
 reason = "ON CONFLICT DO NOTHING depends on duplicate detection. Conversion stops at the primary key in setup before it can test the skipped insert."
 
 [limits."dd.dml.update.returning.t001"]
