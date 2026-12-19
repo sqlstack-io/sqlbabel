@@ -388,7 +388,7 @@ impl Project<'_> {
                 (value, key.clone(), ty)
             } else if let Some(key) = &alias {
                 let (sql, ty) = self.expression(expr, inputs)?;
-                if !matches!(node_kind(expr), Some(("boolean" | "literal", _))) {
+                if reads_input(expr) {
                     keys.push((output.len() + 1).to_string());
                 }
                 (sql, key.clone(), ty)
@@ -404,7 +404,7 @@ impl Project<'_> {
         unique(&output)?;
         if grouped && !keys.is_empty() {
             relation.push_str(&format!(" GROUP BY {}", keys.join(", ")));
-        } else if (aggregated && !keys.is_empty()) || (grouped && !aggregated) {
+        } else if aggregated && !keys.is_empty() {
             return Err(outside(
                 "group_by",
                 "expected grouped keys or a scalar aggregate".to_owned(),
@@ -433,6 +433,12 @@ impl Project<'_> {
         };
         let wide = match target {
             Dialect::BigQuery => "BIGNUMERIC".to_owned(),
+            Dialect::Snowflake if scale == MAX_DECIMAL_PRECISION => {
+                return Err(outside(
+                    "sum",
+                    "Snowflake NUMBER supports at most 37 fractional digits".to_owned(),
+                ));
+            }
             Dialect::Snowflake => format!("NUMBER(38, {scale})"),
             _ => format!("DECIMAL(38, {scale})"),
         };
@@ -948,6 +954,18 @@ impl Project<'_> {
             }
         }
         found.ok_or_else(|| unresolved_node("column", format!("no declared column `{spelling}`")))
+    }
+}
+
+/// GROUP BY ALL excludes expressions that read no input, even inside a function.
+fn reads_input(node: &Value) -> bool {
+    match node {
+        Value::Object(fields) => {
+            matches!(node_kind(node), Some(("column" | "name_path", _)))
+                || fields.values().any(reads_input)
+        }
+        Value::Array(items) => items.iter().any(reads_input),
+        _ => false,
     }
 }
 

@@ -20,6 +20,7 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     ConfiguredAllowTestCase,
     DeepChainTestCase,
     DuckdbJoinTestCase,
+    DuckdbScaleTestCase,
     DuckdbSourceTestCase,
     FailureTestCase,
     JoinGuardTestCase,
@@ -110,6 +111,19 @@ def test_given_joined_sources_when_converting_then_bind_each_scope(
     assert "GROUP BY 1, 3" in grouped.sql
     assert "COUNT(DISTINCT" in grouped.sql
     assert "NULLIF(" in grouped.sql
+    with duckdb.connect() as connection:
+        connection.execute("CREATE TABLE orders AS SELECT 'open' AS status FROM range(5)")
+        for query in (
+            "SELECT (1) AS k, COUNT(*) AS n FROM orders WHERE status = 'closed' GROUP BY ALL",
+            "SELECT COALESCE(1, 2) AS k FROM orders GROUP BY ALL",
+            "SELECT COALESCE(status, 'closed') AS k FROM orders GROUP BY ALL",
+        ):
+            result: Conversion = sqlbabel.convert(sql=query, options=options)
+            assert result.converted, result.diagnostics
+            assert (
+                connection.execute(result.sql.replace("`", '"')).fetchall()
+                == connection.execute(query).fetchall()
+            )
     for sql in (
         "SELECT status, COUNT(*) AS n FROM orders",
         "SELECT status, COUNT(*) AS n FROM orders GROUP BY opened",
@@ -122,6 +136,36 @@ def test_given_joined_sources_when_converting_then_bind_each_scope(
         "SELECT o.status FROM (SELECT status FROM orders o) t",
     ):
         assert not sqlbabel.convert(sql=sql, options=options).converted, sql
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DuckdbScaleTestCase(
+            description="maximum Snowflake scale", scale=37, expected_converted=True
+        ),
+        DuckdbScaleTestCase(
+            description="unsupported scale cannot round down", scale=38, expected_converted=False
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_snowflake_sum_when_widening_then_respect_the_scale_limit(
+    test_case: DuckdbScaleTestCase,
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "sqlbabel.toml").write_text('[project]\nsources = "tables"\n')
+    tables: Path = tmp_path / "tables"
+    tables.mkdir()
+    (tables / "orders.yml").write_text(
+        "sources:\n  - name: orders\n    table: orders\n    columns:\n"
+        f"      - name: fine\n        type: DECIMAL(38,{test_case.scale})\n"
+    )
+    options: ConvertOptions = ConvertOptions(dialect="duckdb", target="snowflake", project=tmp_path)
+    fine: Conversion = sqlbabel.convert(sql="SELECT SUM(fine) AS s FROM orders", options=options)
+    assert fine.converted == test_case.expected_converted
+    assert bool(fine.sql) == test_case.expected_converted
+    assert (f"NUMBER(38, {test_case.scale})" in fine.sql) == test_case.expected_converted
 
 
 @pytest.mark.parametrize(
