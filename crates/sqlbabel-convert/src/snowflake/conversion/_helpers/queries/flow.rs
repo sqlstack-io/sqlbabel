@@ -18,8 +18,9 @@ fn scalar(node: &Value) -> bool {
     }
 }
 
-fn source(source: &mut Value, step: usize) -> Option<usize> {
-    let table = source.get_mut("table")?.as_object_mut()?;
+/// Keep the source alias so the generated CTE name cannot become a qualifier.
+fn source(source: &Value, step: usize) -> Option<(Value, bool)> {
+    let table = source.get("table")?.as_object()?;
     if !unexpected_fields(table, &["name", "alias"]).is_empty() {
         return None;
     }
@@ -27,41 +28,58 @@ fn source(source: &mut Value, step: usize) -> Option<usize> {
     if flag(name, "quoted") {
         return None;
     }
-    let offset = name["name"]
-        .as_str()?
-        .strip_prefix('$')?
-        .parse::<usize>()
-        .ok()?;
-    let index = step.checked_sub(offset)?;
-    if offset == 0 {
+    let Ok(offset) = name["name"].as_str()?.strip_prefix('$')?.parse::<usize>() else {
         return None;
-    }
-    // Do not expose the generated CTE name as a qualifier in the user's SELECT.
-    if table.get("alias").is_none_or(Value::is_null) {
-        table.insert("alias".into(), Value::Object(name.clone()));
-    }
-    table.insert("name".into(), json!({"name":format!("FLOW_{index}")}));
-    Some(offset)
+    };
+    let index = step.checked_sub(offset)?;
+    let alias = table
+        .get("alias")
+        .filter(|v| !v.is_null())
+        .unwrap_or(&table["name"]);
+    let relation = json!({"table":{"name":{"name":format!("FLOW_{index}")},"alias":alias}});
+    (offset > 0).then_some((relation, offset == 1))
 }
 
 /// A flow's tree nests on the left, but each step counts its inputs backwards from itself.
 pub(super) fn query(mut node: &Value) -> Option<Value> {
-    let mut steps = Vec::new();
+    let mut steps: Vec<&Value> = Vec::new();
     while let Some(operator) = node.get("operator") {
-        if operator.pointer("/operator/identifier/name")?.as_str()? != "->>" {
+        let "->>" = operator.pointer("/operator/identifier/name")?.as_str()? else {
             return None;
-        }
+        };
         steps.push(operator.get("expression")?);
         node = operator.get("this")?;
     }
     steps.push(node);
     let last = steps.len().checked_sub(1)?;
-    let mut ctes = Vec::new();
+    let mut ctes: Vec<Value> = Vec::new();
     for (step, statement) in steps.into_iter().rev().enumerate() {
         let mut select = statement.get("select")?.as_object()?.clone();
+        if let Some(with) = select.get("with").and_then(Value::as_object) {
+            if step != 0 || flag(with, "recursive") {
+                return None;
+            }
+            for cte in list(with, "ctes") {
+                let body = cte.pointer("/this/select")?.as_object()?;
+                if !unexpected_fields(body, &["expressions"]).is_empty()
+                    || !list(body, "expressions").iter().all(|item| {
+                        integer_literal(item.pointer("/alias/this").unwrap_or(item)).is_some()
+                    })
+                {
+                    return None;
+                }
+            }
+        }
         if !unexpected_fields(
             &select,
-            &["expressions", "from", "where_clause", "joins", "order_by"],
+            &[
+                "expressions",
+                "from",
+                "where_clause",
+                "joins",
+                "order_by",
+                "with",
+            ],
         )
         .is_empty()
             || !list(&select, "expressions")
@@ -98,15 +116,17 @@ pub(super) fn query(mut node: &Value) -> Option<Value> {
                     }
                 }
             } else {
-                previous = source(input, step)? == 1;
+                (*input, previous) = source(input, step)?;
             }
         }
         if let Some(joins) = select.get_mut("joins").and_then(Value::as_array_mut) {
             for join in joins {
-                if step != last || join["kind"] != "Cross" {
+                if step != last || !matches!(join["kind"].as_str(), Some("Cross")) {
                     return None;
                 }
-                previous |= source(join.get_mut("this")?, step)? == 1;
+                let (relation, recent) = source(join.get("this")?, step)?;
+                join["this"] = relation;
+                previous |= recent;
             }
         }
         if step > 0 && !previous {

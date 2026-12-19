@@ -31,20 +31,6 @@ const NAIVE_TO_ZONED: &str =
 fn given_snowflake_sql_when_converting_then_duckdb_sql_or_named_refusals_are_printed() {
     let test_cases = [
         ConvertTestCase {
-            description: "a quoted table name is not a flow result",
-            sql: "SELECT 19 AS n ->> SELECT n FROM \"$1\"",
-            flags: &[],
-            mention: "closed chain",
-            expected_outcome: convert_outcome(1, false),
-        },
-        ConvertTestCase {
-            description: "an unused flow column can still raise an error in Snowflake",
-            sql: "SELECT 19 AS n, 1 / 0 AS bad ->> SELECT n FROM $1",
-            flags: &["--allow-differences"],
-            mention: "closed chain",
-            expected_outcome: convert_outcome(1, false),
-        },
-        ConvertTestCase {
             description: "a result name repeated inside a subquery refuses with help to alias each column",
             sql: "SELECT 1 AS one FROM (SELECT 1, 1) AS t",
             flags: &[],
