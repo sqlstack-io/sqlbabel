@@ -1118,8 +1118,6 @@ fn grouping(
         })
         .collect();
     let same = |left: &str, right: &str| level.context.profile.same_identifier(left, right);
-    // An unqualified key only sources with unknown columns can hold is one relation's column: the
-    // first read that names a relation for it claims it, and a read naming another stays ungrouped.
     let claims: RefCell<FxHashMap<String, String>> = RefCell::new(FxHashMap::default());
     let grouped = |(table, name): &(Option<String>, String)| {
         grouped_columns.iter().any(|(grouped_table, grouped_name)| {
