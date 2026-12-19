@@ -1555,7 +1555,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: CONCAT,
         constructs: &["node:concat", "fn:CONCAT"],
-        conditions: "VARCHAR, NUMBER, FLOAT, BOOLEAN or DATE operands; NUMBER, BOOLEAN and DATE are formatted as Snowflake does, FLOAT as its ::VARCHAR text, recorded over many rows; JSON-held VARIANTs as ::VARCHAR writes them, relying on json_fidelity. The || operator accepts BOOLEAN columns and literals but refuses direct equality results. Text constants concatenate to a text constant.",
+        conditions: "VARCHAR, NUMBER, FLOAT, BOOLEAN or DATE operands; NUMBER, BOOLEAN and DATE are formatted as Snowflake does, FLOAT as its ::VARCHAR text, recorded over many rows; JSON-held VARIANTs as ::VARCHAR writes them, relying on json_fidelity. The || operator accepts BOOLEAN columns, literals and AND, OR or NOT results but refuses direct comparison and IS NULL results. Text constants concatenate to a text constant.",
         failures: &[],
     },
     RuleSpec {

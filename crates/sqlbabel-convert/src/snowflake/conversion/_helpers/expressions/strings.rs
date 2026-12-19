@@ -469,10 +469,15 @@ pub(crate) fn concat_operator(payload: &Value, site: Site<'_>) -> Result<Emitted
         while let Some(inner) = part.pointer("/paren/this") {
             part = inner;
         }
-        if matches!(node_kind(part), Some(("eq", _))) {
+        let rejected = match node_kind(part) {
+            Some(("eq" | "neq" | "lt" | "lte" | "gt" | "gte", _)) => true,
+            Some(("is_null", test)) => test.get("not") == Some(&Value::Bool(false)),
+            _ => false,
+        };
+        if rejected {
             return Err(outside_conditions(
                 construct,
-                "an equality result used directly with ||".to_owned(),
+                "a comparison or IS NULL result used directly with ||".to_owned(),
             ));
         }
     }
