@@ -1,15 +1,16 @@
 //! Snowflake result types and isolated replay of Snowflake's local integer table and view fixtures.
 
 use sqlbabel_convert::snowflake::analysis::models::Analysis;
-use sqlbabel_evidence::cases::models::LoadedCase;
+use sqlbabel_evidence::cases::models::{CatalogueKind, LoadedCase};
 use sqlbabel_evidence::constants::NO_EFFECT_RULE;
 use sqlbabel_evidence::dialects::types::EvidenceProfile;
 use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
 use sqlbabel_evidence::verify::models::EffectConversion;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
+use crate::analysis::constants::{MAX_STAGE_NAME, STATEMENT_REFUSAL, VIEW};
 use crate::analysis::main::local_script::local_script;
+use crate::analysis::main::stage_script::stage_script;
 use crate::analysis::models::LocalRelation;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -81,6 +82,33 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
         .chain(&effect.statements)
         .map(String::as_str)
         .collect();
+    if effect
+        .state
+        .iter()
+        .any(|probe| probe.catalogue == Some(CatalogueKind::Stages))
+    {
+        if !effect
+            .state
+            .iter()
+            .all(|probe| probe.catalogue == Some(CatalogueKind::Stages))
+        {
+            return refused();
+        }
+        let Some(mut setup) = stage_script(&source.join(";\n"), source.len()) else {
+            return refused();
+        };
+        let statements = setup.split_off(case.setup.len());
+        return EffectConversion::Converted {
+            setup,
+            statements,
+            probes: effect
+                .state
+                .iter()
+                .map(|probe| stage_probe(&probe.names))
+                .collect(),
+            provenance: Box::default(),
+        };
+    }
     let converted = if effect.state.iter().any(|probe| probe.table.is_some()) {
         local_script(&source.join(";\n"), source.len())
     } else {
@@ -206,4 +234,63 @@ fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
         SnowflakeType::TimestampLtz { .. } => "TIMESTAMP_LTZ",
         SnowflakeType::SemiStructured | SnowflakeType::Null => return None,
     })
+}
+
+/// Accept only complete scripts. The literal grammar rules out embedded separators.
+pub(crate) fn stage_statements(sql: &str, count: usize) -> Option<Vec<&str>> {
+    if count <= 1
+        || !sql
+            .split_ascii_whitespace()
+            .any(|word| word.eq_ignore_ascii_case("stage"))
+    {
+        return None;
+    }
+    let statements = sql
+        .trim_end()
+        .trim_end_matches(';')
+        .split(';')
+        .map(str::trim)
+        .collect::<Vec<_>>();
+    (statements.len() == count).then_some(statements)
+}
+
+/// The accompanying table must declare its own columns without reading an existing object.
+pub(crate) fn stage_table(sql: &str) -> Option<(String, String)> {
+    let table = local_sql(sql)?;
+    let parts = table.split_ascii_whitespace().collect::<Vec<_>>();
+    local_relation(&table, &parts, &BTreeMap::new())?;
+    Some((parts.get(2)?.to_string(), table))
+}
+
+/// Only unqualified names. The colon keeps the file store outside the local table grammar.
+pub(crate) fn stage_name(name: &str) -> Option<String> {
+    (name.starts_with(|c: char| c.is_ascii_alphabetic())
+        && name.len() <= MAX_STAGE_NAME
+        && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_'))
+    .then(|| format!("\"stage:{}\"", name.to_ascii_uppercase()))
+}
+
+/// Normalize only the statement head. A literal comment must have no escapes or expressions.
+pub(crate) fn stage_head(sql: &str) -> Option<(String, Option<&str>)> {
+    let Some((head, text)) = sql.split_once('\'') else {
+        return Some((sql.to_ascii_uppercase(), None));
+    };
+    let value = text.strip_suffix('\'')?;
+    (!value.is_empty()
+        && value
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b' ')))
+    .then(|| (head.to_ascii_uppercase(), Some(value)))
+}
+
+/// Read the actual file stores and their comments, including absence after a rename or drop.
+fn stage_probe(names: &[String]) -> String {
+    let stores = names
+        .iter()
+        .map(|name| format!("'stage:{}'", name.to_ascii_uppercase().replace('\'', "''")))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "SELECT lower(substr(table_name, 7)) AS name, 'Internal Named' AS stage_type, comment FROM duckdb_tables() WHERE temporary AND database_name = 'temp' AND schema_name = 'main' AND table_name IN ({stores}) ORDER BY 1"
+    )
 }

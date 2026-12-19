@@ -127,7 +127,7 @@ def _probe_state(sql: str) -> dict[str, object]:
     )
     if table:
         return {"table": table[1]}
-    stage = re.fullmatch(
+    stage: re.Match[str] | None = re.fullmatch(
         r"SELECT \$1::INT AS id, \$2::INT AS units FROM @([a-z][a-z0-9_]*) ORDER BY 1, 2", sql
     )
     if stage:

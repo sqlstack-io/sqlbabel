@@ -45,6 +45,7 @@ use crate::analysis::main::local_script::local_script;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::python_functions::python_functions;
 use crate::analysis::main::refused_construct::refused_construct;
+use crate::analysis::main::stage_script::stage_script;
 use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
 use crate::analysis::models::RuleDialect;
@@ -848,6 +849,18 @@ pub(crate) fn analysis_report(
     (schema, options): (&Schema, &ConversionOptions),
     (choices, parameters, profile): (&ConversionChoices, &BTreeMap<String, String>, String),
 ) -> Result<ConvertReport, String> {
+    if analysis.parsed
+        && analysis.statements > 1
+        && let Some(statements) = stage_script(sql, analysis.statements)
+    {
+        return Ok(ConvertReport {
+            converted: true,
+            profile,
+            sql: statements.join(";\n"),
+            notes: vec!["Internal stages store files in temporary DuckDB tables for this connection only. Run the script in a fresh session.".to_owned()],
+            ..empty_report()
+        });
+    }
     if analysis.parsed
         && analysis.statements > 1
         && let Some(statements) = local_script(sql, analysis.statements)

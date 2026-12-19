@@ -1,5 +1,8 @@
 //! Pipeline constants.
 
+/// Snowflake's identifier limit, in bytes for the unquoted ASCII subset.
+pub(crate) const MAX_STAGE_NAME: usize = 255;
+
 /// The normalized object kind of a view in a local script.
 pub(crate) const VIEW: &str = "VIEW";
 

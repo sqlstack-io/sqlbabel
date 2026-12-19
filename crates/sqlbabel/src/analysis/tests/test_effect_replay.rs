@@ -5,8 +5,9 @@ use sqlbabel_evidence::replay::models::{ReplaySettings, ReplayedStatement};
 
 use crate::analysis::_helpers::snowflake_conversion::local_sql;
 use crate::analysis::main::local_script::local_script;
+use crate::analysis::main::stage_script::stage_script;
 use crate::analysis::tests::test_types::{
-    LocalScriptTestCase, ReplaceReplayTestCase, SnowflakeReplayTestCase,
+    LocalScriptTestCase, ReplaceReplayTestCase, SnowflakeReplayTestCase, StageReplayTestCase,
 };
 
 #[test]
@@ -73,6 +74,107 @@ fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_w
         let sql = format!("{setup}; {}", test_case.steps);
         assert_eq!(
             local_script(&sql, sql.split(';').count()).is_some(),
+            test_case.expected_converted,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_stage_when_renamed_then_its_files_and_comment_follow_the_new_name() {
+    let test_cases = [
+        StageReplayTestCase {
+            description: "the renamed stage retains the bytes and derives their size",
+            probe: "SELECT path || ':' || decode(content) || ':' || size_bytes FROM temp.main.\"stage:ARCHIVE\"",
+            expected_value: "part.csv:7,-3:4",
+        },
+        StageReplayTestCase {
+            description: "only the new name exists and the comment keeps its case",
+            probe: "SELECT table_name || ':' || comment FROM duckdb_tables() WHERE temporary",
+            expected_value: "stage:ARCHIVE:New Files",
+        },
+    ];
+    let sql = "CREATE STAGE inbox DIRECTORY = (ENABLE = TRUE); ALTER STAGE inbox SET COMMENT = 'New Files'; ALTER STAGE INBOX RENAME TO archive";
+    let mut setup = stage_script(sql, 3).expect("closed stage script");
+    setup.insert(
+        1,
+        "INSERT INTO temp.main.\"stage:INBOX\" VALUES ('part.csv', '7,-3')".to_owned(),
+    );
+    let settings = ReplaySettings {
+        time_zone: "UTC".to_owned(),
+        null_order: "nulls_last_on_asc_first_on_desc".to_owned(),
+    };
+    for test_case in test_cases {
+        let probes = [test_case.probe.to_owned()];
+        let replay = replay_effect((&setup, &[], &probes), &settings).expect("read renamed stage");
+        let rows = replay.after[0].batches[0]
+            .column(0)
+            .as_any()
+            .downcast_ref::<StringArray>()
+            .expect("stage contents");
+        assert_eq!(
+            (rows.len(), rows.value(0)),
+            (1, test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_stage_script_when_a_name_changes_then_only_local_objects_are_writable() {
+    let test_cases = [
+        LocalScriptTestCase {
+            description: "drop uses the new name",
+            steps: "ALTER STAGE inbox RENAME TO archive; DROP STAGE archive",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "an unknown stage cannot be dropped",
+            steps: "DROP STAGE other",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "the old name is gone",
+            steps: "ALTER STAGE inbox RENAME TO archive; DROP STAGE inbox",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "renaming cannot overwrite another stage",
+            steps: "CREATE STAGE archive; ALTER STAGE inbox RENAME TO ARCHIVE",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a dropped stage cannot be altered",
+            steps: "DROP STAGE inbox; ALTER STAGE inbox SET COMMENT = 'gone'",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "create or alter cannot replace existing files",
+            steps: "CREATE OR ALTER STAGE inbox COMMENT = 'existing'",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "external storage is outside local scripts",
+            steps: "CREATE STAGE external_data URL = 's3://example.invalid/files'",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a comment cannot be an expression",
+            steps: "ALTER STAGE inbox SET COMMENT = 'a' || 'b'",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a named file format needs a reader",
+            steps: "CREATE FILE FORMAT csv_in TYPE = CSV",
+            expected_converted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("CREATE STAGE inbox; {}", test_case.steps);
+        assert_eq!(
+            stage_script(&sql, sql.split(';').count()).is_some(),
             test_case.expected_converted,
             "{}",
             test_case.description
