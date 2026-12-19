@@ -198,9 +198,6 @@ CASE_REFUSALS: dict[str, str] = {
     "sf.expressions.data-types-numeric.decfloat": (
         "A fixed decimal cannot represent the recorded DECFLOAT exponent range."
     ),
-    "sf.expressions.data-types-period.typed-literal": (
-        "The typed period inputs need half-open date or timestamp bounds."
-    ),
     "sf.expressions.data-types-uuid": (
         "UUID conversions include case normalization and malformed input handling."
     ),
