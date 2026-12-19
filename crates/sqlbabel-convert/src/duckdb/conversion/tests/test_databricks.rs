@@ -442,6 +442,16 @@ fn given_a_typed_query_when_converting_then_databricks_preserves_types_and_nulls
             expected_sql: r#"WITH `t` AS (SELECT '{"x":[-0],"y":-1,"z":-0.0}' AS `x`) SELECT IF(COUNT(*) = 0, NULL, '{"x":["UBIGINT"],"y":"BIGINT","z":"DOUBLE"}') AS `r` FROM `t`"#,
         },
         ConvertTestCase {
+            description: "a negative exponent cannot rescue excess whole digits",
+            query: "WITH t AS (SELECT '123e-2' AS x) SELECT TRY_CAST(x AS DECIMAL(4,2)) AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT '123e-2' AS `x`) SELECT CAST(NULL AS DECIMAL(4,2)) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
+            description: "adding a positive interval at the calendar floor stays in range",
+            query: "WITH t AS (SELECT '0001-01-01 00:00:00+00'::TIMESTAMPTZ AS d, '1 day'::INTERVAL AS i) SELECT d + i AS r FROM t",
+            expected_sql: "WITH `t` AS (SELECT TIMESTAMP_MICROS(-62135596800000000) AS `d`, ARRAY(0L, 1L, 0L) AS `i`) SELECT TIMESTAMPADD(MICROSECOND, `i`[2], TIMESTAMPADD(DAY, `i`[1], TIMESTAMPADD(MONTH, `i`[0], `d`))) AS `r` FROM `t`",
+        },
+        ConvertTestCase {
             description: "the first overflowing factorial keeps its final checked product",
             query: "WITH t AS (SELECT 34 AS x) SELECT factorial(x) AS r FROM t",
             expected_sql: "WITH `t` AS (SELECT CAST('34' AS INT) AS `x`) SELECT CASE WHEN `x` = 34 THEN CAST('8683317618811886495518194401280000000' AS DECIMAL(38,0)) * `x` ELSE CAST(NULL AS DECIMAL(38,0)) END AS `r` FROM `t`",
@@ -1151,6 +1161,11 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             expected_reason: "no Databricks cast from Decimal",
         },
         RefuseTestCase {
+            description: "a whole day of elapsed hours would change the calendar field",
+            query: "WITH t AS (SELECT '22 hours'::INTERVAL AS a, '-2 hours'::INTERVAL AS b) SELECT a - b AS r FROM t",
+            expected_reason: "no exact Databricks arithmetic",
+        },
+        RefuseTestCase {
             description: "subtracting a day from year one loses the era in the result transport",
             query: "WITH t AS (SELECT DATE '0001-01-01' AS d, '1 day'::INTERVAL AS i) SELECT d - i AS r FROM t",
             expected_reason: "no exact Databricks arithmetic",
@@ -1454,6 +1469,16 @@ fn given_an_unproven_query_when_converting_then_databricks_refuses_it_whole() {
             description: "a tied mode cannot depend on execution order",
             query: "WITH t AS (SELECT 1 AS a UNION ALL SELECT 2 AS a) SELECT mode(a) AS r FROM t",
             expected_reason: "expected at most one distinct non-null mode candidate",
+        },
+        RefuseTestCase {
+            description: "grouping can change the point order even with an increasing input index",
+            query: "WITH t AS (SELECT 1 AS i, 3::DOUBLE AS x, 2::DOUBLE AS y, 'a' AS g UNION ALL SELECT 2 AS i, 1::DOUBLE AS x, 4::DOUBLE AS y, 'a' AS g) SELECT g, lttb(x,y,3) AS r FROM t GROUP BY g",
+            expected_reason: "expected an ordered reduction",
+        },
+        RefuseTestCase {
+            description: "a split slope that rounds differently cannot replace fused subtraction",
+            query: "WITH t AS (SELECT 1 AS i, 3 AS y, 5 AS x UNION ALL SELECT 2 AS i, -7 AS y, 2 AS x UNION ALL SELECT 3 AS i, 0 AS y, 4 AS x) SELECT regr_intercept(y,x) AS r FROM t",
+            expected_reason: "cannot guarantee intercept rounding for complete pairs",
         },
         RefuseTestCase {
             description: "a later complete regression pair requires numerical agreement",

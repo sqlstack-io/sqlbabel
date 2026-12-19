@@ -214,6 +214,16 @@ pub(super) fn text_values(node: &Value, index: usize) -> Option<Vec<String>> {
     Some(values)
 }
 
+/// DuckDB checks whole digits before applying a negative exponent.
+fn oversized_mantissa(text: &str, whole: u8) -> bool {
+    let Some((digits, exponent)) = text.split_once(['e', 'E']) else {
+        return false;
+    };
+    digits.as_bytes().iter().all(u8::is_ascii_digit)
+        && digits.trim_start_matches('0').len() > usize::from(whole)
+        && exponent.parse::<i8>().is_ok_and(|power| power < 0)
+}
+
 /// An integer mantissa times a positive power of ten, provably outside INT.
 fn exponent_overflow(text: &str) -> bool {
     let Some((base, power)) = text.split_once(['e', 'E']) else {
@@ -389,6 +399,18 @@ pub(super) fn text_projection(
             return Ok(Some((sql, target)));
         }
         let invalid_word = |s: &str| s.bytes().all(|b| b.is_ascii_alphabetic());
+        if let DuckdbType::Decimal { precision, scale } = target
+            && !values.is_empty()
+            && values
+                .iter()
+                .all(|s| oversized_mantissa(s, precision - scale))
+        {
+            let _rule = log.rule(CAST_RULE);
+            return Ok(Some((
+                format!("CAST(NULL AS DECIMAL({precision},{scale}))"),
+                target,
+            )));
+        }
         let spelling = match target {
             DuckdbType::Date if values.iter().all(|s| date_or_invalid_word(s)) => "DATE".to_owned(),
             DuckdbType::INTEGER

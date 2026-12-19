@@ -166,15 +166,20 @@ pub(super) fn calendar_operator(
     };
     let subtract = matches!(kind, "sub");
     let day = i128::from(MICROS_PER_DAY);
-    let mut reach = 0;
+    let (mut backward, mut forward) = (0, 0);
+    let direction = if subtract { -1 } else { 1 };
     let result = match (*ty, *unit) {
         (Date | Timestamp | TimestampTz, Interval) => {
             const MAX_MONTH_DAYS: i128 = 31;
             for value in values(amount)? {
                 let span = interval_text(value)?;
-                let days =
-                    i128::from(span.months).abs() * MAX_MONTH_DAYS + i128::from(span.days).abs();
-                reach = reach.max(days * day + i128::from(span.micros).abs());
+                let fields = [
+                    direction * i128::from(span.months) * MAX_MONTH_DAYS * day,
+                    direction * i128::from(span.days) * day,
+                    direction * i128::from(span.micros),
+                ];
+                backward = backward.min(fields.iter().copied().filter(|n| *n < 0).sum());
+                forward = forward.max(fields.iter().copied().filter(|n| *n > 0).sum());
             }
             shift_calendar(x, *ty, amount, subtract)
         }
@@ -184,7 +189,9 @@ pub(super) fn calendar_operator(
                 .iter()
                 .find(|(key, _)| format!("`{key}`") == *amount)?;
             for offset in offsets.iter().flatten() {
-                reach = reach.max((*offset as i128).abs() * day);
+                let shift = direction * (*offset as i128) * day;
+                backward = backward.min(shift);
+                forward = forward.max(shift);
             }
             let op = if subtract { "-" } else { "+" };
             (
@@ -193,7 +200,7 @@ pub(super) fn calendar_operator(
             )
         }
         (Date, Time) if !subtract => {
-            reach = day;
+            forward = day;
             (
                 format!("CAST(TIMESTAMPADD(MICROSECOND, {amount}, {x}) AS TIMESTAMP_NTZ)"),
                 Timestamp,
@@ -207,8 +214,8 @@ pub(super) fn calendar_operator(
         } else {
             naive_instant(value)?
         });
-        if instant - reach < i128::from(EPOCH_MICROS_RANGE.0)
-            || instant + reach > i128::from(EPOCH_MICROS_RANGE.1)
+        if instant + backward < i128::from(EPOCH_MICROS_RANGE.0)
+            || instant + forward > i128::from(EPOCH_MICROS_RANGE.1)
         {
             return None;
         }

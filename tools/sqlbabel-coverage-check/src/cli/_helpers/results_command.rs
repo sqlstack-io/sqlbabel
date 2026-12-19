@@ -23,7 +23,8 @@ use crate::results::main::microsecond_receipt_problems::microsecond_receipt_prob
 use crate::results::main::results_baseline::results_baseline;
 use crate::results::main::unfitted_cases::unfitted_cases;
 use crate::results::models::{
-    Classification, FormTally, ResultsBaseline, ResultsDiff, ResultsReport, StatementsFile,
+    Classification, FormTally, ResultState, ResultsBaseline, ResultsDiff, ResultsFiles,
+    ResultsReport, StatementsFile,
 };
 use crate::translation::constants::TRANSLATION_DIR;
 
@@ -107,6 +108,31 @@ fn tally_line(name: &str, tally: &FormTally, converting: bool) -> String {
         + &declared_clause(tally.matching_with_declared_refusals, converting)
 }
 
+/// Pending effects and signed divergences are not conversion refusals.
+fn assessed_forms(report: &ResultsReport, files: &ResultsFiles) -> FormTally {
+    let mut assessed = report.forms.clone();
+    let Some(limits) = &files.review.limits else {
+        return assessed;
+    };
+    for form in &report.form_results {
+        if form.state == ResultState::Unmeasured
+            && form.statements == 0
+            && matches!(
+                form.classification,
+                Some(Classification::DocumentedLimit { .. })
+            )
+            && form
+                .unmet_obligations
+                .iter()
+                .all(|id| limits.contains_key(id))
+        {
+            assessed.unmeasured -= 1;
+            assessed.refused += 1;
+        }
+    }
+    assessed
+}
+
 fn report_lines(report: &ResultsReport) -> Vec<String> {
     let statements = &report.statements;
     let converting = !report.declared_convert_refusals.is_empty();
@@ -164,6 +190,12 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
         ),
         tally_line("total", &report.forms, converting),
     ];
+    if let Some(assessed) = &report.assessed_forms {
+        lines.push(format!(
+            "assessed forms including named refusals: {} refused, {} unmeasured (strict counts unchanged)",
+            assessed.refused, assessed.unmeasured
+        ));
+    }
     for form in &report.form_results {
         match &form.classification {
             Some(Classification::DocumentedLimit { evidence }) => {
@@ -450,8 +482,11 @@ pub(crate) fn results(
             .map_err(|error| fail(&[format!("{}: {error}", path.display())]))?;
         say(&format!("wrote {}", path.display()));
     }
-    let report =
+    let mut report =
         measure_results(&coverage, &files, &recorded).map_err(|problems| fail(&problems))?;
+    if policy.databricks_target {
+        report.assessed_forms = Some(assessed_forms(&report, &files));
+    }
     if let Some(path) = report_path {
         let text = serde_json::to_string_pretty(&report).unwrap_or_default() + "\n";
         std::fs::write(path, text)

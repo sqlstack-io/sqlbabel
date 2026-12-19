@@ -11,7 +11,9 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::json::group_structure;
 use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
-use crate::duckdb::conversion::_helpers::databricks::reductions::{bivariate, moments, statistic};
+use crate::duckdb::conversion::_helpers::databricks::reductions::{
+    bivariate, exact_intercept, moments, statistic,
+};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::expressions::casts::{decimal_text_value, target_type};
 use crate::duckdb::conversion::_helpers::expressions::lists::integer_bins;
@@ -20,7 +22,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, outside, outside_function, understood,
 };
 use crate::duckdb::conversion::constants::AGGREGATE_RULE;
-use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType, Element};
 
 type ResultColumn = (String, DuckdbType);
 
@@ -425,6 +427,7 @@ pub(super) fn reduction(
             | "COVAR_SAMP"
             | "REGR_SXY"
             | "REGR_INTERCEPT"
+            | "LTTB"
             | "REGR_SLOPE"
             | "REGR_R2"
             | "WEIGHTED_AVG"
@@ -466,6 +469,9 @@ pub(super) fn reduction(
     };
     if matches!(name, "MEDIAN") && rest.is_empty() {
         return group_median(arg, false, input).map(Some);
+    }
+    if matches!(name, "LTTB") {
+        return triangle(args, input).map(Some);
     }
     if matches!(name, "COUNT_IF" | "COUNTIF") && rest.is_empty() {
         let (predicate, DuckdbType::Boolean) = expression(arg, input, log)? else {
@@ -665,6 +671,47 @@ pub(super) fn reduction(
     Ok(Some(result))
 }
 
+/// With three samples the endpoints are fixed and only one triangle must be chosen.
+fn triangle(args: &[Value], input: &Input) -> Result<ResultColumn, Refusal> {
+    let [x, y, n] = args else {
+        return Err(unsupported());
+    };
+    if integer(n) != Some(3) || input.grouped || input.generated.is_some() || input.outer.is_some()
+    {
+        return Err(outside_function(
+            "LTTB",
+            "expected an ordered reduction to three points over ungrouped rows".to_owned(),
+        ));
+    }
+    let axis = |arg: &Value| {
+        let (key, DuckdbType::Double) = column(&arg["column"], &input.columns)? else {
+            return Err(unsupported());
+        };
+        for value in numbers(input, &key)?.iter().flatten() {
+            const SCALE: f64 = 256.0;
+            const MAX_COORDINATE: f64 = (1 << 24) as f64;
+            let scaled = value * SCALE;
+            if scaled.fract() != ZERO || scaled.abs() > MAX_COORDINATE {
+                return Err(unsupported());
+            }
+        }
+        Ok(key)
+    };
+    let (x, y) = (axis(x)?, axis(y)?);
+    let point =
+        format!("IF(`{x}` IS NULL OR `{y}` IS NULL, NULL, NAMED_STRUCT('x', `{x}`, 'y', `{y}`))");
+    let rows = gathered(sequence(input)?, &point);
+    let area = "ABS((v[0].x - ELEMENT_AT(v, -1).x) * (p.y - v[0].y) - (v[0].x - p.x) * (ELEMENT_AT(v, -1).y - v[0].y))";
+    let winner = format!(
+        "AGGREGATE(SLICE(v, 2, ARRAY_SIZE(v) - 2), NAMED_STRUCT('area', -1D, 'point', v[0]), (s, p) -> IF({area} > s.area, NAMED_STRUCT('area', {area}, 'point', p), s), s -> s.point)"
+    );
+    let sql = format!(
+        "GET(TRANSFORM(ARRAY(ARRAY_COMPACT({rows})), v -> CASE WHEN ARRAY_SIZE(v) = 0 THEN NULL WHEN ARRAY_SIZE(v) <= 3 THEN v ELSE ARRAY(v[0], {winner}, ELEMENT_AT(v, -1)) END), 0)"
+    );
+    let element = Element::of(DuckdbType::Double).ok_or_else(unsupported)?;
+    Ok((sql, DuckdbType::Pairs(element, element)))
+}
+
 /// Regression functions take y first and discard the entire pair if either side is null.
 fn paired(
     name: &str,
@@ -684,17 +731,24 @@ fn paired(
         return Err(unsupported());
     }
     if matches!(name, "REGR_INTERCEPT") {
-        if numbers(input, y)?
+        let pairs: Vec<(f64, f64)> = numbers(input, &x)?
             .iter()
-            .zip(numbers(input, &x)?)
-            .any(|(a, b)| a.is_some() && b.is_some())
+            .zip(numbers(input, y)?)
+            .filter_map(|(a, b)| a.zip(*b))
+            .collect();
+        if pairs.is_empty() {
+            return Ok((format!("REGR_INTERCEPT(`{y}`, `{x}`)"), DuckdbType::Double));
+        }
+        if input.generated.is_some()
+            || input.outer.is_some()
+            || sequence(input).is_err()
+            || !exact_intercept(&pairs, input.grouped || input.filtered)
         {
             return Err(outside_function(
                 name,
                 "cannot guarantee intercept rounding for complete pairs".to_owned(),
             ));
         }
-        return Ok((format!("REGR_INTERCEPT(`{y}`, `{x}`)"), DuckdbType::Double));
     }
     if !matches!(name, "REGR_AVGX" | "REGR_AVGY" | "REGR_SXX" | "REGR_SYY") {
         if numbers(input, y)?

@@ -67,6 +67,43 @@ fn native(unit: Span, amount: &str, values: &[Option<f64>], signed: bool) -> Opt
     }
 }
 
+/// ANSI day-time intervals carry whole days, unlike DuckDB's independent fields.
+fn subday_difference(pair: &Value, input: &DatabricksInput) -> Option<String> {
+    let operand = |node: &Value| {
+        let Ok((key, DuckdbType::Interval)) = column(&node["column"], &input.columns) else {
+            return None;
+        };
+        let (_, values) = input.text_values.iter().find(|(name, _)| *name == key)?;
+        Some((key, values))
+    };
+    let (left, xs) = operand(&pair["left"])?;
+    let (right, ys) = operand(&pair["right"])?;
+    if xs.is_empty() || ys.is_empty() {
+        return Some("CAST(NULL AS INTERVAL DAY TO SECOND)".to_owned());
+    }
+    let bounds = |values: &[String]| {
+        let mut low = i64::MAX;
+        let mut high = i64::MIN;
+        for value in values {
+            let span = interval_text(value)?;
+            if span.months != 0 || span.days != 0 {
+                return None;
+            }
+            low = low.min(span.micros);
+            high = high.max(span.micros);
+        }
+        Some((low, high))
+    };
+    let (xmin, xmax) = bounds(xs)?;
+    let (ymin, ymax) = bounds(ys)?;
+    if xmax.checked_sub(ymin)? >= MICROS_PER_DAY || xmin.checked_sub(ymax)? <= -MICROS_PER_DAY {
+        return None;
+    }
+    Some(format!(
+        "MAKE_DT_INTERVAL(0, 0, 0, CAST(`{left}`[2] - `{right}`[2] AS DECIMAL(11,0)) / 1000000)"
+    ))
+}
+
 fn duration(pair: &Value, input: &DatabricksInput) -> Option<String> {
     let mut earliest = i64::MAX;
     let mut latest = i64::MIN;
@@ -127,7 +164,7 @@ pub(super) fn interval_result(
     log: &ProvenanceLog,
 ) -> Result<Option<(String, DuckdbType)>, Refusal> {
     let (sql, construct) = if let Some(pair) = node.get("sub") {
-        let Some(sql) = duration(pair, input) else {
+        let Some(sql) = duration(pair, input).or_else(|| subday_difference(pair, input)) else {
             return Ok(None);
         };
         understood(pair, "sub", &["left", "right"])?;

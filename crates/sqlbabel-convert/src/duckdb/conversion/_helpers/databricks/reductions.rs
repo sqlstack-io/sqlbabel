@@ -1,5 +1,6 @@
 //! Ordered reductions over DuckDB lists and fixed arrays in Databricks SQL.
 
+use crate::duckdb::conversion::constants::DOUBLE_ZERO;
 use crate::duckdb::conversion::models::DuckdbType;
 
 /// Strict reads of compacted pairs reject both NULL elements and ZIP_WITH padding.
@@ -33,6 +34,41 @@ pub(super) fn vector(name: &str, left: &str, right: &str, ty: DuckdbType) -> Opt
     })
 }
 
+/// Check that splitting the slope reproduces DuckDB's fused final subtraction for every possible group.
+pub(super) fn exact_intercept(pairs: &[(f64, f64)], grouped: bool) -> bool {
+    const MAX_GROUP_BITS: usize = 8;
+    if pairs.len() > MAX_GROUP_BITS || !pairs.windows(2).any(|w| w[0].0 != w[1].0) {
+        return false;
+    }
+    let all = (1 << pairs.len()) - 1;
+    for mask in (if grouped { 1 } else { all })..=all {
+        let (mut x, mut y, mut xx, mut xy, mut n) = (0.0, 0.0, 0.0, 0.0, 0.0);
+        let (mut sx, mut sy) = (0.0, 0.0);
+        for (i, &(a, b)) in pairs.iter().enumerate() {
+            if mask & (1 << i) == 0 {
+                continue;
+            }
+            xx += (a - x) * (a - x) * n / (n + 1.0);
+            xy += (a - x) * (b - y) * n / (n + 1.0);
+            x = (a + x * n) / (n + 1.0);
+            y = (b + y * n) / (n + 1.0);
+            sx += a;
+            sy += b;
+            n += 1.0;
+        }
+        if xx == DOUBLE_ZERO {
+            continue;
+        }
+        let slope = (xy / n) / (xx / n);
+        let high = f64::from(slope as f32);
+        let split = (y - high * x) - (slope - high) * x;
+        if !split.is_finite() || split.to_bits() != (-slope).mul_add(sx / n, sy / n).to_bits() {
+            return false;
+        }
+    }
+    true
+}
+
 /// Each UNION ALL branch supplies one partial state. Combining means rounds differently from updating a single vector.
 pub(super) fn bivariate(name: &str, values: &str) -> String {
     if matches!(name, "WEIGHTED_AVG" | "WAVG") {
@@ -47,6 +83,12 @@ pub(super) fn bivariate(name: &str, values: &str) -> String {
         "COVAR_POP" => "s.xy / s.n".to_owned(),
         "COVAR_SAMP" => "TRY_DIVIDE(s.xy, s.n - 1)".to_owned(),
         "REGR_SXY" => "s.n * (s.xy / s.n)".to_owned(),
+        "REGR_INTERCEPT" => {
+            let high = "CAST(CAST(m AS FLOAT) AS DOUBLE)";
+            format!(
+                "GET(TRANSFORM(ARRAY(TRY_DIVIDE(s.xy / s.n, s.xx / s.n)), m -> (s.y - {high} * s.x) - (m - {high}) * s.x), 0)"
+            )
+        }
         "REGR_SLOPE" => {
             "COALESCE(TRY_DIVIDE(s.xy / s.n, s.xx / s.n), CAST('NaN' AS DOUBLE))".to_owned()
         }
