@@ -24,3 +24,30 @@ class ReviewTestCase:
     original: str
     replacement: str
     expected_message: str
+
+
+@dataclass(frozen=True)
+class ReadTestCase:
+    description: str
+    expected_step: int
+    query: str
+
+
+@dataclass(frozen=True)
+class CommandTestCase:
+    description: str
+    strict: bool
+    expected_code: str
+
+
+@dataclass(frozen=True)
+class NamespaceTestCase:
+    description: str
+    strict: bool
+    expected_database: str
+
+
+@dataclass(frozen=True)
+class ColumnTestCase:
+    description: str
+    expected_converted: bool

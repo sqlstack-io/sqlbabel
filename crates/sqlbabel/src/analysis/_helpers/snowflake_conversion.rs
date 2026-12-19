@@ -7,6 +7,9 @@ use sqlbabel_evidence::dialects::types::EvidenceProfile;
 use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
 use sqlbabel_evidence::verify::models::EffectConversion;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+use sqlbabel_syntax::tokens::models::TokenType;
+use sqlbabel_syntax::{Dialect, Expression};
+use sqlbabel_syntax_snowflake::{dialect_tokens, parse_expressions};
 
 use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
 use crate::analysis::main::local_script::local_script;
@@ -722,4 +725,157 @@ pub(crate) fn alter_relation<'a>(
         _ => return None,
     }
     Some((objects, sql.to_owned()))
+}
+
+/// Only unquoted names and numeric data are eligible, so case folding cannot alter literals.
+pub(crate) fn namespace_source(sql: &str) -> Option<String> {
+    let sql = sql.trim();
+    let sql = sql.strip_suffix(';').unwrap_or(sql);
+    if !sql.get(..6)?.eq_ignore_ascii_case("create")
+        || !sql.contains(';')
+        || sql.matches(';').count() >= crate::analysis::constants::NAMESPACE_STATEMENT_LIMIT
+    {
+        return None;
+    }
+    Some(sql.to_ascii_uppercase())
+}
+
+/// Ignore only whitespace. Strings, quoted names and comments must never become commands.
+pub(crate) fn namespace_words(sql: &str) -> Option<Vec<&str>> {
+    let Ok(tokens) = sqlbabel_syntax_snowflake::tokenize(sql, sqlbabel_syntax::Dialect::Snowflake)
+    else {
+        return None;
+    };
+    let words = tokens
+        .iter()
+        .filter(|token| token.kind != sqlbabel_tokenize::TokenKind::Whitespace)
+        .map(|token| token.text(sql))
+        .collect::<Vec<_>>();
+    (matches!(words.as_slice(), ["CREATE", "TRANSIENT", "DATABASE", ..]) && words.contains(&";"))
+        .then_some(words)
+}
+
+/// Move only to a fresh name, or exchange two distinct, known objects.
+pub(crate) fn exchange<'a, T>(
+    mut objects: BTreeMap<&'a str, T>,
+    (old, new): (&'a str, &'a str),
+    (action, prep): (&str, &str),
+) -> Option<(BTreeMap<&'a str, T>, bool)> {
+    let value = objects.remove(old)?;
+    match (action, prep, objects.insert(new, value)) {
+        ("RENAME", "TO", None) if old != new => Some((objects, false)),
+        ("SWAP", "WITH", Some(other)) => {
+            objects.insert(old, other);
+            Some((objects, true))
+        }
+        _ => None,
+    }
+}
+
+/// Quoting a literal or a bare context function would turn it into a column lookup.
+pub(crate) fn namespace_name(s: &str) -> Option<String> {
+    if s.len() > crate::analysis::constants::IDENTIFIER_LIMIT
+        || !s.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        || !s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        || s.starts_with("CURRENT_")
+        || matches!(
+            s,
+            "SYSTEM"
+                | "SYSDATE"
+                | "LOCALTIME"
+                | "LOCALTIMESTAMP"
+                | "USER"
+                | "SESSION_USER"
+                | "SYSTEM_USER"
+                | "TEMP"
+                | "MEMORY"
+                | "MAIN"
+                | "INFORMATION_SCHEMA"
+                | "PG_CATALOG"
+                | "SQLBABEL_SWAP"
+        )
+    {
+        return None;
+    }
+    let Ok(tokens) = dialect_tokens(s, Dialect::Snowflake) else {
+        return None;
+    };
+    if !matches!(tokens.as_slice(), [token] if matches!(token.token_type, TokenType::Var | TokenType::Identifier))
+    {
+        return None;
+    }
+    let Ok(expressions) = parse_expressions(tokens, Dialect::Snowflake) else {
+        return None;
+    };
+    matches!(expressions.as_slice(), [Expression::Column(_)]).then(|| format!("\"{s}\""))
+}
+
+pub(crate) fn create_or_drop_namespace<'a>(
+    mut databases: crate::analysis::types::LocalDatabases<'a>,
+    mut output: Vec<String>,
+    statement: &[&'a str],
+) -> Option<(crate::analysis::types::LocalDatabases<'a>, Vec<String>)> {
+    match statement {
+        ["CREATE", "TRANSIENT", "DATABASE", db, options @ ..] => {
+            let options = options
+                .strip_suffix(&["DATA_RETENTION_TIME_IN_DAYS", "=", "0"])
+                .unwrap_or(options);
+            let target = namespace_name(db)?;
+            output.push(format!("ATTACH ':memory:' AS {target}"));
+            let schemas = match options {
+                [] => {
+                    output.push(format!("CREATE SCHEMA {target}.\"PUBLIC\""));
+                    BTreeMap::from([("PUBLIC", BTreeMap::new())])
+                }
+                ["CLONE", source] => {
+                    output.push(format!(
+                        "COPY FROM DATABASE {} TO {target}",
+                        namespace_name(source)?
+                    ));
+                    databases.get(source).cloned()?
+                }
+                _ => return None,
+            };
+            if databases.insert(*db, schemas).is_some() {
+                return None;
+            }
+        }
+        [
+            "CREATE",
+            "TRANSIENT",
+            "SCHEMA",
+            db,
+            ".",
+            schema,
+            options @ ..,
+        ] => {
+            let schemas = databases.get_mut(db)?;
+            let target = format!("{}.{}", namespace_name(db)?, namespace_name(schema)?);
+            output.push(format!("CREATE SCHEMA {target}"));
+            let tables = match options {
+                [] | ["DATA_RETENTION_TIME_IN_DAYS", "=", "0"] => BTreeMap::new(),
+                ["CLONE", source_db, ".", source] if source_db == db => {
+                    let tables = schemas.get(source)?;
+                    for table in tables.keys() {
+                        output.push(format!("CREATE TABLE {target}.{table} AS SELECT * FROM \"{db}\".\"{source}\".{table}"));
+                    }
+                    tables.clone()
+                }
+                _ => return None,
+            };
+            if schemas.insert(*schema, tables).is_some() {
+                return None;
+            }
+        }
+        ["DROP", "SCHEMA", db, ".", schema] => {
+            databases.get_mut(db)?.remove(schema)?;
+            output.push(format!("DROP SCHEMA \"{db}\".\"{schema}\" CASCADE"));
+        }
+        ["DROP", "DATABASE", db] => {
+            databases.remove(db)?;
+            output.push(format!("DETACH \"{db}\""));
+        }
+        _ => return None,
+    }
+    Some((databases, output))
 }
