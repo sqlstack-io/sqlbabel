@@ -55,7 +55,8 @@ use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
 use crate::analysis::models::{ExternalView, RuleDialect};
 use crate::cli::_helpers::project::{
-    dialect_choices, every_policy, project_choices, refused_uses, unconfirmed_assumptions,
+    dialect_choices, duckdb_sources, every_policy, project_choices, refused_uses,
+    unconfirmed_assumptions,
 };
 use crate::cli::models::{
     CheckArguments, CheckDialect, CheckReport, ColorArguments, ConvertArguments, ConvertRefusal,
@@ -88,8 +89,8 @@ use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect
 use sqlbabel_convert::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
 use sqlbabel_convert::databricks::zones::main::with_zone_rules::with_zone_rules;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
-use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks as duckdb_to_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
+use sqlbabel_convert::duckdb::analysis::main::analyze_project::analyze_project;
 use sqlbabel_convert::duckdb::conversion::constants::{
     BIT_AS_TEXT, CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
     JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, SAMPLE_DIFFERENT_ROWS,
@@ -119,6 +120,7 @@ use sqlbabel_parse::postgres::scan::models::TokenKind as PostgresToken;
 use sqlbabel_parse::sqlite::parse::main::parse::parse as parse_sqlite;
 use sqlbabel_parse::sqlite::scan::main::scan::scan as scan_sqlite;
 use sqlbabel_parse::sqlite::scan::models::TokenKind as SqliteToken;
+use sqlbabel_syntax::tokens::models::Dialect;
 use sqlbabel_syntax::{Expression, Parsed};
 
 /// What allows a known difference that the configuration does not allow, in `convert --json`.
@@ -1087,20 +1089,28 @@ pub(crate) fn duckdb_report(
     arguments: &ConvertArguments,
     sql: &str,
 ) -> Result<ConvertReport, String> {
-    if arguments.target == TargetDialect::Databricks {
-        return dialect_report(arguments, sql, &DUCKDB_DATABRICKS_REPORTING, || {
-            Ok(duckdb_to_databricks(sql).map(|converted| (converted.sql, converted.provenance)))
-        });
-    }
+    let reporting = match arguments.target {
+        TargetDialect::Databricks => &DUCKDB_DATABRICKS_REPORTING,
+        _ => &DUCKDB_REPORTING,
+    };
     let choices = dialect_choices(
         &arguments.conversion,
         &arguments.session,
-        (
-            DUCKDB_REPORTING.dialect,
-            (DUCKDB_REPORTING.policy)(),
-            DUCKDB_REPORTING.declared,
-        ),
+        (reporting.dialect, (reporting.policy)(), reporting.declared),
     )?;
+    let (tables, warnings) = duckdb_sources(&arguments.conversion, &choices)?;
+    if arguments.target == TargetDialect::Databricks {
+        let mut report = dialect_report(arguments, sql, reporting, || {
+            Ok(analyze_project(
+                sql,
+                &tables,
+                (Dialect::Databricks, DuckdbOptions::default()),
+            )
+            .map(|converted| (converted.sql, converted.provenance)))
+        })?;
+        report.warnings.extend(warnings);
+        return Ok(report);
+    }
     let options = DuckdbOptions {
         list_any_order: !choices.refused.contains(LIST_ANY_ORDER),
         listagg_any_order: !choices.refused.contains(LISTAGG_ANY_ORDER),
@@ -1119,7 +1129,7 @@ pub(crate) fn duckdb_report(
     let setup = RefCell::new(Vec::new());
     let mut report = dialect_report(arguments, sql, &DUCKDB_REPORTING, || {
         let query = |sql: &str| {
-            analyze_duckdb(sql, options).map(|converted| {
+            analyze_project(sql, &tables, (Dialect::BigQuery, options)).map(|converted| {
                 setup.replace(converted.setup);
                 (converted.sql, converted.provenance)
             })
@@ -1133,6 +1143,7 @@ pub(crate) fn duckdb_report(
     if report.converted {
         report.setup = setup.into_inner();
     }
+    report.warnings.extend(warnings);
     Ok(with_json_number_note(with_case_note(report), options))
 }
 
@@ -1236,7 +1247,7 @@ fn dialect_report(
     convert: impl FnOnce() -> Result<ScriptConversion, String>,
 ) -> Result<ConvertReport, String> {
     let snowflake_options = arguments.schema.is_some()
-        || arguments.conversion.project.is_some()
+        || (arguments.conversion.project.is_some() && arguments.dialect != SourceDialect::Duckdb)
         || arguments.conversion.python_runtime
         || arguments.overrides.is_some()
         || !arguments.verified_overrides.is_empty();

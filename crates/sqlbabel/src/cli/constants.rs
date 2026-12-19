@@ -51,7 +51,8 @@ pub const BIGQUERY_OPTIONS_ERROR: &str = "--dialect bigquery takes no project, s
 /// The session profile DuckDB → BigQuery conversions run under.
 pub const DUCKDB_PROFILE: &str = "bigquery-default-v1";
 /// Why `--dialect duckdb` exits 2 with a Snowflake-only option.
-pub const DUCKDB_OPTIONS_ERROR: &str = "--dialect duckdb takes no project, schema, override, verified-override or python-runtime option";
+pub const DUCKDB_OPTIONS_ERROR: &str =
+    "--dialect duckdb takes no schema, override, verified-override or python-runtime option";
 /// Why `convert` exits 2 for a source and target no rules convert between.
 pub const TARGET_ERROR: &str = "--dialect duckdb takes --target bigquery or --target databricks";
 /// Only SQLite parameters and Snowflake stages have bindings.
