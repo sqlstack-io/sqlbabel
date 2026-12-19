@@ -4,9 +4,9 @@
 
 [[signoff]]
 subject = "function-links"
-sha256 = "abf0c81abe6bc4c6aff7af29fcd8d01f070e9205f6bb21103a1642b3752058bf"
+sha256 = "4759facc79e1cae8688775664dbf01a78f3c5f44a49907a8fee75953bcdc61a2"
 scope = "full"
-reviewed_utc = "2026-12-17T17:28:50Z"
+reviewed_utc = "2026-12-18T14:47:15Z"
 
 [[signoff]]
 subject = "declared-refusal:float-raise"
@@ -16,15 +16,15 @@ reviewed_utc = "2026-12-08T22:33:00Z"
 
 [[signoff]]
 subject = "not-translatable:triggers-macros-sequences-indexes"
-sha256 = "219bae9e429b133bc92ef39c02ecf3e5ab7090c42c78636a0d8ad1da9bbbfde0"
+sha256 = "b38aa29d17b44efd3fc1003cbe62b6f0259b3795e0ef0d20e41af82cfa1d5740"
 scope = "full"
-reviewed_utc = "2026-12-18T07:07:55Z"
+reviewed_utc = "2026-12-19T00:15:37Z"
 
 [[signoff]]
 subject = "not-translatable:engine-catalog-and-meta"
-sha256 = "6fbaf92a3e2d725a071e8bb785c7c6f67049f3c4bbb0d33d8d8fea144837b3ca"
+sha256 = "452c2644e7adb1b0d4d5df47c428e62b8c08ccb654d787cf45973b9b6eefb83b"
 scope = "full"
-reviewed_utc = "2026-12-08T22:33:00Z"
+reviewed_utc = "2026-12-19T00:15:37Z"
 
 [[signoff]]
 subject = "not-translatable:nondeterministic"
@@ -40,9 +40,9 @@ reviewed_utc = "2026-12-18T07:07:55Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "ae4683f6c650e11dbfc554fba359a3605103a76c8f18b7fc38d3e7160eb2b459"
+sha256 = "8dc265786a300e6fb9a9ab6555a61402eb98d9fb2f1ba2446950cdf4c9de9641"
 scope = "full"
-reviewed_utc = "2026-12-18T07:00:37Z"
+reviewed_utc = "2026-12-19T00:15:37Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
@@ -195,10 +195,10 @@ scope = "full"
 reviewed_utc = "2026-12-10T19:07:18Z"
 
 [[signoff]]
-subject = "not-translatable:constraint-spellings-duckdb-rejects"
-sha256 = "570a0fa4f500011757dd0bfdfd2d3da3d81e5341a9c4fb730552f6de1ecf6823"
+subject = "not-translatable:ducklake-table-options"
+sha256 = "e71c162f33795c0bc35ee3f3b1628d2fe4df7c28b5c6d20fcf72bc61fde86962"
 scope = "full"
-reviewed_utc = "2026-12-10T21:58:00Z"
+reviewed_utc = "2026-12-19T00:15:37Z"
 
 [[signoff]]
 subject = "not-translatable:enforced-constraints"
@@ -337,7 +337,7 @@ hash = "d35171869be942a7e0bfc4946899299747f9ec9f27f4580ea4ad7bfdf0ffd183"
 reason = "Setup requires an enforced primary key to decide which existing row INSERT OR REPLACE overwrites. The INSERT itself remains untested."
 
 [limits."dd.dml.insert.t006"]
-hash = "4ac422449722473b4583dccfa81c56e7917e149497e5c81f4e33922485fd006a"
+hash = "118853839c248974cfacbf281f8474691fcf72fc93d4966799bb94f0fd8cc4c6"
 reason = "ON CONFLICT DO NOTHING depends on duplicate detection. Conversion stops at the primary key in setup before it can test the skipped insert."
 
 [limits."dd.dml.update.returning.t001"]

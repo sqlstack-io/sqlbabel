@@ -857,10 +857,11 @@ CALL_NAME: re.Pattern[str] = re.compile(r"(?<![\w$])([A-Za-z_][A-Za-z0-9_]*)\s*\
 
 OBSERVED_LIMIT: str = (
     "documented syntax DuckDB 2.0.0 refuses (README, observed limits): its cases stay observed and"
-    " are never settled or scored, so the form stays in the denominator and does not verify"
+    " are never settled or scored"
 )
+ALTER_DATABASE: str = "dd.ddl.alter-database"
+DATABASE_RENAME: re.Pattern[str] = re.compile(r"^ALTER DATABASE .* RENAME TO ")
 UNOBSERVABLE_FORMS: dict[str, str] = {
-    "dd.ddl.alter-database": OBSERVED_LIMIT + "; RENAME TO is refused while parsing",
     "dd.ddl.alter-table.add-check": OBSERVED_LIMIT + "; execution raises Not implemented",
     "dd.ddl.alter-table.add-foreign-key": OBSERVED_LIMIT + "; execution raises Not implemented",
     "dd.ddl.alter-table.drop-constraint": OBSERVED_LIMIT + "; refused while parsing",
@@ -871,6 +872,7 @@ UNOBSERVABLE_FORMS: dict[str, str] = {
     "dd.utility.vacuum.vacuum-full": OBSERVED_LIMIT + "; refused while parsing",
 }
 UNOBSERVABLE_TEXTS: dict[re.Pattern[str], str] = {
+    DATABASE_RENAME: OBSERVED_LIMIT + "; RENAME TO is refused while parsing",
     re.compile(r"^(?:SET|RESET) LOCAL\b"): OBSERVED_LIMIT + "; LOCAL is refused while parsing",
     re.compile(r"\bCREATE TRIGGER \S+ BEFORE .* FOR EACH ROW\b"): (
         OBSERVED_LIMIT + "; execution raises BEFORE FOR EACH ROW triggers are not yet supported"
