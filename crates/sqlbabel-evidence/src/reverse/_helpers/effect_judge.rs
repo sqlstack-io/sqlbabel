@@ -184,28 +184,26 @@ pub(crate) fn reverse_effect_judge(
         Some((statement, file)) => (std::slice::from_ref(statement), Some(file)),
         None => (source, None),
     };
-    let absence;
-    let initial = if let [probe] = converted_probes.as_slice()
+    let mut initial = probes.clone();
+    if let Some(probe) = converted_probes.first()
         && probe.starts_with("BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables ")
-        && let Some([state]) = case.effect.as_ref().map(|effect| effect.state.as_slice())
+        && let Some(state) = case.effect.as_ref().and_then(|effect| effect.state.first())
         && let Some(table) = &state.table
-        && table
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
     {
-        absence = [format!(
-            "SELECT count(*) AS table_count FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = current_schema() AND lower(table_name) = '{}'",
-            table.to_ascii_lowercase()
-        )];
-        &absence[..]
-    } else {
-        &probes[..]
-    };
-    let replay = match replay_with_input((&case.setup, source), (initial, &probes), &settings, file)
-    {
-        Ok(replay) => replay,
-        Err(error) => return failed(format!("DuckDB failed: {error}")),
-    };
+        let database = match table.split_once('.') {
+            Some((db, _)) => format!("'{db}'"),
+            None => "current_database()".to_owned(),
+        };
+        initial[0] = format!(
+            "SELECT count(*) AS table_count FROM duckdb_tables() WHERE database_name = {database} AND schema_name = current_schema() AND lower(table_name) = '{}'",
+            table.rsplit('.').next().unwrap_or_default()
+        );
+    }
+    let replay =
+        match replay_with_input((&case.setup, source), (&initial, &probes), &settings, file) {
+            Ok(replay) => replay,
+            Err(error) => return failed(format!("DuckDB failed: {error}")),
+        };
     let expected = case.expected_divergence.as_deref();
     let mut checked: Option<ErrorCheck> = None;
     for (index, (recorded, replayed)) in loaded
@@ -311,6 +309,12 @@ fn source_probe(probe: &StateProbe) -> Option<String> {
     let table = probe.table.as_deref()?;
     match probe.catalogue {
         None => Some(format!("SELECT * FROM {table}")),
+        Some(CatalogueKind::Columns) => {
+            let (db, table) = table.split_once('.')?;
+            Some(format!(
+                "SELECT column_name, CAST(ordinal_position AS BIGINT) AS pos, data_type AS kind, is_nullable FROM information_schema.columns WHERE table_catalog = '{db}' AND table_schema = 'main' AND table_name = '{table}'"
+            ))
+        }
         Some(CatalogueKind::Comments)
             if table
                 .bytes()

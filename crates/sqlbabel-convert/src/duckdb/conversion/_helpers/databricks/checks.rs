@@ -58,6 +58,17 @@ fn checked_inserts(
     })
 }
 
+/// Observe absence before creation and all rows after creation.
+pub(super) fn created_table_probe(table: &str) -> Result<String, Refusal> {
+    let key = table.to_ascii_lowercase();
+    let lookup = format!(
+        "FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = '{key}'"
+    );
+    checked(format!(
+        "BEGIN IF EXISTS (SELECT 1 {lookup}) THEN SELECT * FROM `{key}`; ELSE SELECT count(*) AS table_count {lookup}; END IF; END"
+    ))
+}
+
 /// Dispatch writes that require constraints before binding the base table.
 pub(crate) fn constrained(
     first: &Expression,
@@ -80,13 +91,7 @@ pub(crate) fn constrained(
         let block = checked(format!("BEGIN {}; END", effect.setup.join("; ")))?;
         effect.setup = vec![setup, seed];
         effect.statements.insert(0, block);
-        let key = probe.to_ascii_lowercase();
-        let lookup = format!(
-            "FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = '{key}'"
-        );
-        effect.probes = vec![checked(format!(
-            "BEGIN IF EXISTS (SELECT 1 {lookup}) THEN SELECT * FROM `{key}`; ELSE SELECT count(*) AS table_count {lookup}; END IF; END"
-        ))?];
+        effect.probes = vec![created_table_probe(probe)?];
         return Ok(Some(effect));
     }
     if let ([initial], [write], [probe]) = (seed, statements, probes)

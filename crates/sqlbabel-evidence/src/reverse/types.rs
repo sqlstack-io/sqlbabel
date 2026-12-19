@@ -110,6 +110,15 @@ pub trait ReverseTarget: EvidenceProfile {
         let converted = (setup.as_slice(), statements.as_slice(), probes.as_slice());
         let key = effect_key(self, &case.reference, converted);
         let parts = converted_parts(case, converted);
+        let mut setup = setup;
+        for sql in &mut setup {
+            if sql.starts_with("CREATE SCHEMA ") || sql.starts_with("USE SCHEMA ") {
+                match self.pending_statement(sql) {
+                    Ok(marked) if marked != *sql => *sql = marked,
+                    _ => return None,
+                }
+            }
+        }
         let statements = if statements
             .first()
             .is_some_and(|sql| sql.starts_with("CREATE SCHEMA "))

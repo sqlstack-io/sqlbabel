@@ -1,10 +1,131 @@
 //! Bind closed writes to their declared tables and key domains.
 
+use crate::duckdb::analysis::main::analyze_databricks_copy_schema::analyze_databricks_copy_schema;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
 use crate::duckdb::conversion::tests::test_types::{
     JoinedMutationTestCase, ObservedWriteTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_optimizer_commands_when_converting_then_preserve_scope_with_a_notice() {
+    let setup = ["CREATE TABLE items (qty INT, code INT)".to_owned()];
+    let test_cases = [
+        ReturningTestCase {
+            description: "the only table in the database",
+            statement: "ANALYZE",
+            expected_sql: Some("ANALYZE TABLE `items` COMPUTE STATISTICS FOR ALL COLUMNS"),
+        },
+        ReturningTestCase {
+            description: "column statistics never delete old data files",
+            statement: "VACUUM ANALYZE items(code)",
+            expected_sql: Some("ANALYZE TABLE `items` COMPUTE STATISTICS FOR COLUMNS `code`"),
+        },
+        ReturningTestCase {
+            description: "the requested column must exist",
+            statement: "VACUUM items(missing)",
+            expected_sql: None,
+        },
+        ReturningTestCase {
+            description: "no whole-database storage operations",
+            statement: "VACUUM FULL",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_databricks_effect(
+            (&setup, &[test_case.statement.to_owned()]),
+            &["items".to_owned()],
+        );
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|effect| effect.statements.join("; "))
+                .as_deref(),
+            test_case.expected_sql,
+            "{}: {result:?}",
+            test_case.description
+        );
+        assert_eq!(
+            result.is_ok_and(|effect| effect
+                .provenance
+                .divergences
+                .contains_key("optimizer_statistics")),
+            test_case.expected_sql.is_some(),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_schema_copy_when_binding_then_require_the_complete_inventory() {
+    let test_cases = [
+        ObservedWriteTestCase {
+            description: "one seeded table with mixed nullability",
+            setup: &[
+                "CREATE TABLE items (id INT NOT NULL, label VARCHAR)",
+                "INSERT INTO items VALUES (2, NULL)",
+                "ATTACH ':memory:' AS dest",
+            ],
+            statements: &["COPY FROM DATABASE memory TO dest (SCHEMA)"],
+            probe: "dest.items",
+            expected_sql: Some(
+                "CREATE TABLE `items` (`id` INT NOT NULL, `label` STRING) USING DELTA",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "an extra view would also need copying",
+            setup: &[
+                "CREATE TABLE items (id INT)",
+                "INSERT INTO items VALUES (2)",
+                "CREATE VIEW v AS SELECT id FROM items",
+                "ATTACH ':memory:' AS dest",
+            ],
+            statements: &["COPY FROM DATABASE memory TO dest (SCHEMA)"],
+            probe: "dest.items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "do not copy to a different destination",
+            setup: &[
+                "CREATE TABLE items (id INT)",
+                "INSERT INTO items VALUES (2)",
+                "ATTACH ':memory:' AS dest",
+            ],
+            statements: &["COPY FROM DATABASE memory TO other (SCHEMA)"],
+            probe: "other.items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
+            description: "a data copy cannot leave rows behind",
+            setup: &[
+                "CREATE TABLE items (id INT)",
+                "INSERT INTO items VALUES (2)",
+                "ATTACH ':memory:' AS dest",
+            ],
+            statements: &["COPY FROM DATABASE memory TO dest"],
+            probe: "dest.items",
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case.setup.iter().map(|s| s.to_string()).collect();
+        let statements: Vec<String> = test_case.statements.iter().map(|s| s.to_string()).collect();
+        let result = analyze_databricks_copy_schema((&setup, &statements), test_case.probe);
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .map(|effect| effect.statements.join("; "))
+                .as_deref(),
+            test_case.expected_sql,
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_returning_writes_when_converting_then_read_only_the_changed_rows() {

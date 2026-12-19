@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_copy_schema::analyze_databricks_copy_schema;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect;
@@ -72,9 +73,18 @@ pub(crate) fn duckdb_effect_conversion(
     }
     let mut probes: Vec<String> = Vec::new();
     let mut comments = None;
+    let mut copied = None;
     for probe in &effect.state {
         match (probe.catalogue, &probe.table) {
             (None, Some(table)) => probes.push(table.clone()),
+            (Some(CatalogueKind::Columns), Some(table))
+                if target == DuckdbTarget::Databricks
+                    && !effect.returning
+                    && matches!(effect.state.as_slice(), [_, _])
+                    && probes.first() == Some(table) =>
+            {
+                copied = Some(table)
+            }
             (Some(CatalogueKind::Session), None)
                 if target == DuckdbTarget::Databricks
                     && effect.state.len() == 1
@@ -131,9 +141,10 @@ pub(crate) fn duckdb_effect_conversion(
             );
         }
         DuckdbTarget::Bigquery => analyze_effect(script, &probes, DuckdbOptions::default()),
-        DuckdbTarget::Databricks => match comments {
-            Some(table) => analyze_databricks_comments(script, table),
-            None => analyze_databricks_effect(script, &probes),
+        DuckdbTarget::Databricks => match (comments, copied) {
+            (Some(table), _) => analyze_databricks_comments(script, table),
+            (_, Some(table)) => analyze_databricks_copy_schema(script, table),
+            _ => analyze_databricks_effect(script, &probes),
         },
     };
     match result {

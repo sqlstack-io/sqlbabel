@@ -6,6 +6,8 @@ pub mod analyze_databricks;
 #[cfg(feature = "databricks")]
 pub mod analyze_databricks_comments;
 #[cfg(feature = "databricks")]
+pub mod analyze_databricks_copy_schema;
+#[cfg(feature = "databricks")]
 pub mod analyze_databricks_effect;
 #[cfg(feature = "databricks")]
 pub mod analyze_databricks_returning;

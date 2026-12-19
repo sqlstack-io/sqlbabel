@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::files::copy_csv;
 use crate::duckdb::conversion::_helpers::databricks::joined_mutations::joined_mutation;
 use crate::duckdb::conversion::_helpers::databricks::prepared::prepared_inserts;
 use crate::duckdb::conversion::_helpers::databricks::schemas::schema_writes;
+use crate::duckdb::conversion::_helpers::databricks::statistics::statistics;
 use crate::duckdb::conversion::_helpers::databricks::typed_updates::typed_update;
 use crate::duckdb::conversion::_helpers::databricks::variables::variable_insert;
 use crate::duckdb::conversion::_helpers::databricks::views::{table_as, view_mutations};
@@ -123,6 +124,10 @@ fn single_table(
         view_mutations(statements, &table, &input, &log)?
     } else if let Some(schema) = first.get("create_schema") {
         schema_writes(schema, &statements[1..], (&table, &input), &log)?
+    } else if let Some(command) = first.get("utility_statement")
+        && statements.len() == 1
+    {
+        vec![statistics(command, (&table, &input), &log)?]
     } else if let Some(create) = first.get("create_table")
         && !create["as_select"].is_null()
         && matches!(
