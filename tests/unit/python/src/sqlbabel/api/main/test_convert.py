@@ -163,6 +163,15 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
     assert test_case.expected_limit in total.sql
     assert f"{test_case.quote}{test_case.expected_label}{test_case.quote}" in unnamed.sql
     assert ("sum(o.NET)" in str(unnamed.report["warnings"])) == test_case.expected_warning
+    keyword: Conversion = sqlbabel.convert(
+        sql='SELECT SUM("order"."Net") FROM marts.orders "order"', options=options
+    )
+    assert keyword.converted, keyword.diagnostics
+    assert ('sum("order".Net)' in str(keyword.report["warnings"])) == test_case.expected_warning
+    label: str = 'sum("order".Net)'.replace(test_case.quote, test_case.quote * 2)
+    assert (
+        f"{test_case.quote}{label}{test_case.quote}" in keyword.sql
+    ) != test_case.expected_warning
     assert sqlbabel.convert(
         sql="SELECT marts.orders.net FROM marts.orders", options=options
     ).converted
