@@ -111,6 +111,31 @@ def test_given_joined_sources_when_converting_then_bind_each_scope(
     assert "GROUP BY 1, 3" in grouped.sql
     assert "COUNT(DISTINCT" in grouped.sql
     assert "NULLIF(" in grouped.sql
+    daily: str = "WITH daily AS (SELECT opened, COUNT(*) AS n FROM orders GROUP BY ALL) "
+    frame: str = (
+        "OVER (PARTITION BY DATE_TRUNC('week', opened) ORDER BY opened "
+        "ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)"
+    )
+    weekly: Conversion = sqlbabel.convert(
+        sql=daily + f"SELECT DISTINCT FIRST_VALUE(n) {frame} AS initial, "
+        f"AVG(n) {frame} AS mean_value FROM daily",
+        options=options,
+    )
+    assert weekly.converted, weekly.diagnostics
+    assert "SELECT DISTINCT FIRST_VALUE(" in weekly.sql
+    assert (
+        weekly.sql.count("ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING")
+        == 3
+    )
+    assert "NULLIF(COUNT(" in weekly.sql
+    for unsafe in (
+        frame.replace("ORDER BY opened", "ORDER BY n"),
+        frame.replace("ORDER BY opened", "ORDER BY opened DESC"),
+        frame.replace("UNBOUNDED FOLLOWING", "CURRENT ROW"),
+    ):
+        assert not sqlbabel.convert(
+            sql=daily + f"SELECT FIRST_VALUE(n) {unsafe} AS initial FROM daily", options=options
+        ).converted
     with duckdb.connect() as connection:
         connection.execute("CREATE TABLE orders AS SELECT 'open' AS status FROM range(5)")
         for query in (
