@@ -5,7 +5,7 @@ use sqlbabel_convert::databricks::analysis::main::typed_calls::typed_calls as da
 use sqlbabel_convert::duckdb::analysis::main::typed_calls::typed_calls as duckdb_typed_calls;
 use sqlbabel_convert::postgres::analysis::main::typed_calls::typed_calls as postgres_typed_calls;
 use sqlbabel_convert::sqlite::analysis::main::typed_calls::typed_calls as sqlite_typed_calls;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use crate::analysis::errors::CasePreparationError;
@@ -60,6 +60,29 @@ use crate::analysis::main::bound_execution::bound_execution;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::with_helpers::with_helpers;
+
+/// The two namespaces owned by a closed transfer script.
+#[derive(Debug, Default)]
+pub(crate) struct StageCatalog {
+    pub(crate) stages: BTreeMap<String, StageFile>,
+    pub(crate) tables: BTreeMap<String, StageTable>,
+}
+
+/// A stage can receive one file. Removal does not authorize an overwrite.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum StageFile {
+    Empty,
+    Written,
+    Removed,
+}
+
+/// A load consumes a fresh destination. Never infer whether Snowflake skips a repeat load.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum StageTable {
+    Empty,
+    Populated,
+    Loaded,
+}
 
 /// A relation created in a local integer script. A view depends on its immediate source.
 #[derive(Debug)]

@@ -1,5 +1,12 @@
 //! Pipeline constants.
 
+/// A closed stage script claims a fresh schema before it touches any user table.
+pub(crate) const STAGE_SCHEMA: &str = "sqlbabel_stages";
+
+/// The supported CSV shape has two Snowflake INT fields.
+pub(crate) const STAGE_FIELDS: usize = 2;
+pub(crate) const INTEGER_DIGITS: usize = 38;
+
 /// Snowflake's identifier limit, in bytes for the unquoted ASCII subset.
 pub(crate) const MAX_STAGE_NAME: usize = 255;
 

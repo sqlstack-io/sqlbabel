@@ -4,6 +4,7 @@ use sqlbabel_evidence::replay::main::replay_effect::replay_effect;
 use sqlbabel_evidence::replay::models::{ReplaySettings, ReplayedStatement};
 
 use crate::analysis::_helpers::snowflake_conversion::local_sql;
+use crate::analysis::constants::STAGE_SCHEMA;
 use crate::analysis::main::local_script::local_script;
 use crate::analysis::main::stage_script::stage_script;
 use crate::analysis::tests::test_types::{
@@ -82,43 +83,91 @@ fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_w
 }
 
 #[test]
-fn given_a_stage_when_renamed_then_its_files_and_comment_follow_the_new_name() {
+fn given_a_stage_when_reopened_then_the_second_connection_can_load_and_remove_the_file() {
     let test_cases = [
         StageReplayTestCase {
-            description: "the renamed stage retains the bytes and derives their size",
-            probe: "SELECT path || ':' || decode(content) || ':' || size_bytes FROM temp.main.\"stage:ARCHIVE\"",
-            expected_value: "part.csv:7,-3:4",
+            description: "the direct load preserves both signed pairs",
+            probe: "SELECT string_agg(id || ':' || units, ',' ORDER BY id) FROM direct_load",
+            expected_value: "2:11,7:-3",
         },
         StageReplayTestCase {
-            description: "only the new name exists and the comment keeps its case",
-            probe: "SELECT table_name || ':' || comment FROM duckdb_tables() WHERE temporary",
-            expected_value: "stage:ARCHIVE:New Files",
+            description: "the projected load exchanges the columns",
+            probe: "SELECT string_agg(id || ':' || units, ',' ORDER BY id) FROM swapped",
+            expected_value: "-3:7,11:2",
         },
     ];
-    let sql = "CREATE STAGE inbox DIRECTORY = (ENABLE = TRUE); ALTER STAGE inbox SET COMMENT = 'New Files'; ALTER STAGE INBOX RENAME TO archive";
-    let mut setup = stage_script(sql, 3).expect("closed stage script");
-    setup.insert(
-        1,
-        "INSERT INTO temp.main.\"stage:INBOX\" VALUES ('part.csv', '7,-3')".to_owned(),
+    let first = "CREATE STAGE inbox DIRECTORY = (ENABLE = TRUE); CREATE TABLE orders (id INT, units INT); INSERT INTO orders VALUES (7, -3); INSERT INTO orders VALUES (2, 11); COPY INTO @inbox/rows FROM orders FILE_FORMAT = (TYPE = CSV COMPRESSION = NONE) SINGLE = TRUE; ALTER STAGE inbox SET COMMENT = 'New Files'; ALTER STAGE INBOX RENAME TO archive";
+    let sql = format!(
+        "{first}; CREATE TABLE direct_load (id INT, units INT); CREATE TABLE swapped (id INT, units INT); COPY INTO direct_load FROM @archive; COPY INTO swapped FROM (SELECT $2::INT, $1::INT FROM @archive); REMOVE @archive/rows"
     );
-    let settings = ReplaySettings {
-        time_zone: "UTC".to_owned(),
-        null_order: "nulls_last_on_asc_first_on_desc".to_owned(),
-    };
+    let script = stage_script(&sql, sql.split(';').count()).expect("closed script");
+    let (write, read) = script.split_at(first.split(';').count());
+    let directory = tempfile::tempdir().expect("temporary database");
+    let path = directory.path().join("files.db");
+    let open = || duckdb::Connection::open(&path).expect("open database");
+    open().execute_batch(&write.join("; ")).expect("stage file");
+    let second = open();
+    let listing = format!(
+        "SELECT path || ':' || size_bytes || ':' || comment FROM {STAGE_SCHEMA}.archive CROSS JOIN duckdb_tables() WHERE schema_name = '{STAGE_SCHEMA}' AND table_name = 'ARCHIVE'"
+    );
+    let file: String = second
+        .query_row(&listing, [], |row| row.get(0))
+        .expect("list file");
+    second
+        .execute_batch(&read.join("; "))
+        .expect("load and remove");
+    drop(second);
+    let reopened = open();
+    let remaining: i64 = reopened
+        .query_row(
+            &format!("SELECT count(*) FROM {STAGE_SCHEMA}.archive"),
+            [],
+            |row| row.get(0),
+        )
+        .expect("list after removal");
     for test_case in test_cases {
-        let probes = [test_case.probe.to_owned()];
-        let replay = replay_effect((&setup, &[], &probes), &settings).expect("read renamed stage");
-        let rows = replay.after[0].batches[0]
-            .column(0)
-            .as_any()
-            .downcast_ref::<StringArray>()
-            .expect("stage contents");
+        let rows: String = reopened
+            .query_row(test_case.probe, [], |row| row.get(0))
+            .expect("read destination");
         assert_eq!(
-            (rows.len(), rows.value(0)),
-            (1, test_case.expected_value),
+            (file.as_str(), remaining, rows.as_str()),
+            ("rows:10:New Files", 0, test_case.expected_value),
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_a_stage_schema_when_it_exists_then_no_statement_mutates_the_database() {
+    let test_cases = [
+        StageReplayTestCase {
+            description: "an earlier table creation never ran",
+            probe: "SELECT count(*)::VARCHAR FROM duckdb_tables() WHERE lower(table_name) = 'orders'",
+            expected_value: "0",
+        },
+        StageReplayTestCase {
+            description: "the existing store remains intact",
+            probe: "SELECT marker FROM inbox",
+            expected_value: "original",
+        },
+    ];
+    let script = stage_script(
+        "CREATE TABLE orders (id INT, units INT); CREATE STAGE inbox; DROP STAGE inbox",
+        3,
+    )
+    .expect("stage script");
+    let db = duckdb::Connection::open_in_memory().expect("database");
+    db.execute_batch(&format!("CREATE SCHEMA {STAGE_SCHEMA}; CREATE TABLE {STAGE_SCHEMA}.inbox AS SELECT 'original' AS marker")).expect("existing store");
+    db.execute_batch(&script.join("; "))
+        .expect_err("schema collision");
+    db.execute_batch(&format!("SET schema = '{STAGE_SCHEMA}'"))
+        .expect("read existing store");
+    for test_case in test_cases {
+        let value: String = db
+            .query_row(test_case.probe, [], |row| row.get(0))
+            .expect("read unchanged database");
+        assert_eq!(value, test_case.expected_value, "{}", test_case.description);
     }
 }
 
@@ -129,6 +178,26 @@ fn given_a_stage_script_when_a_name_changes_then_only_local_objects_are_writable
             description: "drop uses the new name",
             steps: "ALTER STAGE inbox RENAME TO archive; DROP STAGE archive",
             expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "a second session can still read the renamed stage",
+            steps: "ALTER STAGE inbox RENAME TO archive",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "dropping one stage leaves the other persistent",
+            steps: "CREATE STAGE archive; DROP STAGE inbox",
+            expected_converted: true,
+        },
+        LocalScriptTestCase {
+            description: "a local listing cannot reproduce Snowflake file metadata",
+            steps: "LIST @inbox",
+            expected_converted: false,
+        },
+        LocalScriptTestCase {
+            description: "a repeat load may be skipped",
+            steps: "CREATE TABLE t (a INT, b INT); INSERT INTO t VALUES (2, 9); COPY INTO @inbox/rows FROM t FILE_FORMAT = (TYPE = CSV COMPRESSION = NONE) SINGLE = TRUE; TRUNCATE TABLE t; COPY INTO t FROM @inbox; COPY INTO t FROM @inbox",
+            expected_converted: false,
         },
         LocalScriptTestCase {
             description: "an unknown stage cannot be dropped",
@@ -152,7 +221,7 @@ fn given_a_stage_script_when_a_name_changes_then_only_local_objects_are_writable
         },
         LocalScriptTestCase {
             description: "create or alter cannot replace existing files",
-            steps: "CREATE OR ALTER STAGE inbox COMMENT = 'existing'",
+            steps: "CREATE OR ALTER STAGE inbox COMMENT = 'existing'; DROP STAGE inbox",
             expected_converted: false,
         },
         LocalScriptTestCase {
@@ -162,12 +231,12 @@ fn given_a_stage_script_when_a_name_changes_then_only_local_objects_are_writable
         },
         LocalScriptTestCase {
             description: "a comment cannot be an expression",
-            steps: "ALTER STAGE inbox SET COMMENT = 'a' || 'b'",
+            steps: "ALTER STAGE inbox SET COMMENT = 'a' || 'b'; DROP STAGE inbox",
             expected_converted: false,
         },
         LocalScriptTestCase {
             description: "a named file format needs a reader",
-            steps: "CREATE FILE FORMAT csv_in TYPE = CSV",
+            steps: "CREATE FILE FORMAT csv_in TYPE = CSV; DROP STAGE inbox",
             expected_converted: false,
         },
     ];

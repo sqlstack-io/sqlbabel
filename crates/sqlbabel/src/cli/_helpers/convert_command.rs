@@ -38,6 +38,7 @@ use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::tokens::models::SourceLocation;
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::analysis::constants::STAGE_SCHEMA;
 use crate::analysis::main::check_dialect_source::check_dialect_source;
 use crate::analysis::main::check_source::check_source;
 use crate::analysis::main::dialect_rejections::dialect_rejections;
@@ -853,11 +854,15 @@ pub(crate) fn analysis_report(
         && analysis.statements > 1
         && let Some(statements) = stage_script(sql, analysis.statements)
     {
+        let notice = format!(
+            "Run the whole script in a fresh file-backed DuckDB database. It creates the {STAGE_SCHEMA} schema to store internal stage files across connections. Stop on the first error."
+        );
         return Ok(ConvertReport {
             converted: true,
             profile,
             sql: statements.join(";\n"),
-            notes: vec!["Internal stages store files in temporary DuckDB tables for this connection only. Run the script in a fresh session.".to_owned()],
+            notes: vec![notice.clone()],
+            session_notes: vec![notice],
             ..empty_report()
         });
     }
