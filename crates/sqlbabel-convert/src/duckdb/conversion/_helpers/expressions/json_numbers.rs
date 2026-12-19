@@ -160,7 +160,7 @@ pub(crate) fn json_double_sql(v: &str) -> String {
     )
 }
 
-/// Use the shortest digit count with explicit precision for DuckDB's ties-to-even rounding, refusing text that does not round-trip.
+/// Round shortest digits to even, keeping the unique round-trip spelling at asymmetric power-of-two boundaries.
 pub(crate) fn printed_double(value: f64) -> Option<String> {
     let sign = match value.is_sign_negative() {
         true => "-",
@@ -173,18 +173,22 @@ pub(crate) fn printed_double(value: f64) -> Option<String> {
         FpCategory::Subnormal | FpCategory::Normal => {}
     }
     let magnitude = value.abs();
+    if magnitude > (1_u128 << u64::BITS) as f64
+        && magnitude.to_bits().trailing_zeros() >= f64::MANTISSA_DIGITS - 1
+    {
+        return None;
+    }
     let shortest = format!("{magnitude:e}");
     let (mantissa, _) = shortest.split_once('e')?;
     let precision = mantissa
         .split_once('.')
         .map_or(0, |(_, fraction)| fraction.len());
-    let scientific = format!("{magnitude:.precision$e}");
-    let Ok(rounded) = scientific.parse::<f64>() else {
-        return None;
+    let candidate = format!("{magnitude:.precision$e}");
+    let scientific = match candidate.parse::<f64>() {
+        Ok(rounded) if rounded.to_bits() == magnitude.to_bits() => candidate,
+        Ok(_) => shortest,
+        Err(_) => return None,
     };
-    if rounded.to_bits() != magnitude.to_bits() {
-        return None;
-    }
     let (mantissa, exponent) = scientific.split_once('e')?;
     let Ok(exponent) = exponent.parse::<i32>() else {
         return None;

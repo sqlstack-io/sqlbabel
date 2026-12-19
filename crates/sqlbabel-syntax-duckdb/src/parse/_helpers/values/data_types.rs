@@ -95,9 +95,14 @@ fn first_length(modifiers: &[Expression]) -> Option<u32> {
     }
 }
 
-/// The second modifier, when it is a number that fits.
+/// A decimal scale can also spell integer zero with a minus sign.
 fn second_length(modifiers: &[Expression]) -> Option<u32> {
-    first_length(modifiers.get(1..).unwrap_or_default())
+    match modifiers.get(1..)? {
+        [Expression::Neg(operand)] => {
+            first_length(std::slice::from_ref(&operand.this)).filter(|scale| *scale == 0)
+        }
+        rest => first_length(rest),
+    }
 }
 
 /// Whether a word is one of the interval units.

@@ -26,9 +26,19 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT '1000000000000000.2' AS r, '1000000000000000.8' AS s FROM input",
         },
         ConvertTestCase {
+            description: "a power of two has a narrower rounding interval on its lower side",
+            query: "SELECT CAST(5.426657103235053e-166 AS VARCHAR) AS r FROM input",
+            expected_sql: "SELECT '5.426657103235053e-166' AS r FROM input",
+        },
+        ConvertTestCase {
             description: "an omitted scale defaults to zero and an explicit scale survives",
             query: "SELECT CAST(1.23 AS DECIMAL(8)) AS r, CAST(1.23 AS DECIMAL(8,2)) AS s FROM input",
             expected_sql: "SELECT NUMERIC '1' AS r, NUMERIC '1.23' AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "negated integer zero remains a valid decimal scale",
+            query: "SELECT CAST(1 AS DECIMAL(8,-0)) AS r FROM input",
+            expected_sql: "SELECT NUMERIC '1' AS r FROM input",
         },
         ConvertTestCase {
             description: "equi_width_bins over known integers folds to DuckDB's boundaries, each integer",
@@ -613,6 +623,11 @@ fn given_invalid_decimal_modifiers_when_converting_then_both_targets_refuse() {
 #[test]
 fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "DuckDB can print a large binary power as twice its value",
+            query: "SELECT CAST(2.4178516392292583e24 AS VARCHAR) AS r FROM input",
+            expected_reason: "DOUBLE text",
+        },
         RefuseTestCase {
             description: "equi_width_bins over DOUBLE bounds, whose boundaries floating point steps decide",
             query: "SELECT equi_width_bins(0.1, 2.7, 4, false) AS r FROM input",
