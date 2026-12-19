@@ -104,6 +104,36 @@ fn span_field(text: &str, start: Option<&str>, end: Option<&str>, unit: &str) ->
     }
 }
 
+/// Apply the sign once and move by the entire span, so month-end clamping happens once.
+fn span_amount(text: &str, spec: &Value) -> Option<(i64, &'static str)> {
+    let (sign, digits) = match text.strip_prefix('-') {
+        Some(rest) => (-1_i64, rest),
+        None => (1, text),
+    };
+    let start = spec["this"].as_str();
+    let end = spec["expression"].as_str();
+    let part = |unit| span_field(digits, start, end, unit).map(i64::from);
+    match (start?, end?) {
+        ("Year", "Month") => {
+            let months = part("YEAR")? * i64::from(MONTHS_PER_YEAR) + part("MONTH")?;
+            Some((sign * months, INTERVAL_MONTH))
+        }
+        ("Day", "Second") => {
+            let hours = part("DAY")? * i64::from(HOURS_PER_DAY) + part("HOUR")?;
+            let minutes = hours * i64::from(MINUTES_PER_HOUR) + part("MINUTE")?;
+            let seconds = minutes * 60 + part("SECOND")?;
+            let fraction = match digits.split_once('.') {
+                Some((_, tail)) if tail.len() <= 6 => format!("{tail:0<6}").parse::<i64>().ok()?,
+                Some(_) => return None,
+                None => 0,
+            };
+            let micros = seconds.checked_mul(1_000_000)?.checked_add(fraction)?;
+            Some((sign * micros, "MICROSECOND"))
+        }
+        _ => None,
+    }
+}
+
 /// Whether `payload`, a `+` or `-`, adds an interval to its left operand.
 pub(crate) fn adds_interval(payload: &Value) -> bool {
     payload
@@ -215,6 +245,7 @@ pub(crate) fn interval_literal(
                 _ => None,
             }
         }
+        Some(spec) if spec["type"] == INTERVAL_SPAN => return Ok(span_amount(&text, spec)),
         Some(spec) => spec
             .get("unit")
             .and_then(Value::as_str)
