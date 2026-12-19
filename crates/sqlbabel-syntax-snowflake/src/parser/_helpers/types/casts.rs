@@ -859,7 +859,7 @@ impl Parser {
         Ok((Some(precision), scale))
     }
 
-    // Snowflake parses NUMBER(39) and rejects it during type checking (1811).
+    /// Checks that the modifier fits the syntax tree. Snowflake rejects `NUMBER(39)` at type checking.
     fn decimal_modifier(&mut self, name: &str) -> Result<u32> {
         let invalid = || format!("Decimal {name} out of range");
         let number = self
