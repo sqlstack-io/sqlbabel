@@ -87,6 +87,16 @@ fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contr
 fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_keep_duckdbs_rows() {
     let test_cases = [
         ConvertTestCase {
+            description: "HAVING reads the input column hidden by the sum",
+            query: "SELECT g, sum(x) AS x FROM input GROUP BY g HAVING max(x) > 2",
+            expected_sql: "SELECT input.g, SUM(input.x) AS x FROM input GROUP BY input.g HAVING MAX(input.x) > 2",
+        },
+        ConvertTestCase {
+            description: "a repeated aggregate in ORDER BY keeps the relation alias",
+            query: "SELECT t.g, sum(t.x) AS x FROM input AS t GROUP BY t.g ORDER BY sum(t.x)",
+            expected_sql: "SELECT t.g, SUM(t.x) AS x FROM input AS t GROUP BY t.g ORDER BY SUM(t.x) NULLS LAST",
+        },
+        ConvertTestCase {
             description: "distinct keys stay uniform in each group after filtering",
             query: "SELECT g, entropy(ordinal) FILTER (WHERE x IS NOT NULL) AS r FROM input GROUP BY g",
             expected_sql: "SELECT g, [0.0, 0.0, 1.0, 1.584962500721156][OFFSET(COUNT(DISTINCT IF(x IS NOT NULL, ordinal, NULL)))] AS r FROM input GROUP BY g",
