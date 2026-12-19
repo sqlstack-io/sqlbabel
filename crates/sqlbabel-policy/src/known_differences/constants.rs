@@ -49,9 +49,10 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         ),
         fine_when: "For ORDER BY and extremes, use flat arrays of booleans, integers, strings \
                     or JSON null, or objects with one integer entry.",
-        wrong_when: "Comparing nested containers, objects with multiple keys or arrays with \
-                     fractional elements can raise an error. ARRAY_SORT can also raise for two \
-                     different arrays or objects, or numbers that tie as doubles.",
+        wrong_when: "Unsupported comparisons of nested values, multi-key objects or arrays with \
+                     fractions, or ARRAY_SORT of distinct arrays, distinct objects or numbers tied \
+                     as doubles: DuckDB raises an error where Snowflake returns a value, never a \
+                     different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
