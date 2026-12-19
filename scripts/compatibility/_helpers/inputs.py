@@ -34,6 +34,9 @@ from scripts.compatibility.constants import (
     SESSION_DIGEST,
     SESSION_RECEIPT,
     SESSION_REFUSALS,
+    STAGE_DIGEST,
+    STAGE_RECEIPT,
+    STAGE_REFUSALS,
     UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -183,6 +186,7 @@ def standalone_refusals(*, snapshot: Path, forms: dict[str, str]) -> dict[str, R
     for receipt, expected, reasons in (
         (SESSION_RECEIPT, SESSION_DIGEST, SESSION_REFUSALS),
         (RELATION_RECEIPT, RELATION_DIGEST, RELATION_REFUSALS),
+        (STAGE_RECEIPT, STAGE_DIGEST, STAGE_REFUSALS),
     ):
         path: Path = snapshot / receipt
         if digest(path) != expected:

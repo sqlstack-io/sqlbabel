@@ -121,6 +121,22 @@ RELATION_REFUSALS: dict[int, str] = {
     23: "Clearing a table metric schedule requires the Snowflake scheduling service.",
     24: "Clearing a view metric schedule requires the Snowflake scheduling service.",
 }
+STAGE_RECEIPT: str = "convert/snowflake/stages/receipts/observations.json"
+STAGE_DIGEST: str = "cce1c8680745a29d1493e3fd13bac81c38ef3df937bc057a005cda88fb633fdb"
+STAGE_REFUSALS: dict[int, str] = {
+    2: "DESCRIBE returns the properties of a named file format.",
+    3: "SHOW FILE FORMATS enumerates formats in the source schema.",
+    5: "Enabling the directory makes staged paths queryable after refresh.",
+    6: "DESCRIBE exposes stage properties including directory settings.",
+    7: "SHOW STAGES includes restored objects in the source schema.",
+    9: "LIST enumerates files in the internal stage, outside the local inbox.",
+    10: "Refresh must expose rows.csv through the stage directory.",
+    13: "The directory supplies a file URL to copy under a new name.",
+    18: "The source reads the assigned stage tag as local.",
+    20: "Removing the tag changes the stage tag lookup to NULL.",
+    25: "Restoring a dropped stage requires its retained history.",
+    26: "Clearing the retention override requires a stage recovery policy.",
+}
 DRIVER_RECEIPT: str = "convert/snowflake/driver_binds/receipts/observations.json"
 DRIVER_DIGEST: str = "082b99389bc4ed966204728327b5b2534951166b344116c0e7395e19a7209baf"
 MODEL_RECEIPT: str = "convert/snowflake/models/receipts/observations.json"
@@ -131,4 +147,36 @@ METRIC_ASSOCIATIONS: dict[int, str] = {
     16: "sf.functions.dmf-referential-integrity-count.table",
     17: "sf.functions.dmf-referential-integrity-count.table.syntax",
     18: "sf.functions.dmf-row-count-difference",
+}
+REFUSED: str = "refused"
+SOURCE_ERROR: str = "error"
+WINDOW_ERROR: str = "Snowflake rejected the window calls. Refusal does not reproduce the error."
+CASE_REFUSALS: dict[str, str] = {
+    "sf.expressions.data-types-datetime.interval-yearmonthqualifier-daytimequalifier": (
+        "The casts depend on interval field qualifiers and precision."
+    ),
+    "sf.expressions.data-types-numeric.decfloat": (
+        "A fixed decimal cannot represent the recorded DECFLOAT exponent range."
+    ),
+    "sf.expressions.data-types-period.typed-literal": (
+        "The typed period inputs need half-open date or timestamp bounds."
+    ),
+    "sf.expressions.data-types-uuid": (
+        "UUID conversions include case normalization and malformed input handling."
+    ),
+    "sf.functions.cbrt": (
+        "Rounding can change equality. Accepting cbrt_rounding does not cover DECFLOAT."
+    ),
+    "sf.functions.datasketches-hll-combine": (
+        "An estimate cannot replace the input sketches in a union."
+    ),
+    "sf.functions.hll-combine.hll-combine": (
+        "The source merges overlapping states rather than adding their estimates."
+    ),
+    "sf.functions.hll-combine.hll-combine-over": (
+        "The source merges sketch states within each partition."
+    ),
+    "sf.functions.hll-estimate.hll-estimate-over": WINDOW_ERROR,
+    "sf.functions.hll-export.hll-export-over": WINDOW_ERROR,
+    "sf.functions.hll-import.hll-import-over": WINDOW_ERROR,
 }

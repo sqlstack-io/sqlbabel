@@ -25,8 +25,10 @@ def test_given_standalone_statements_when_converting_then_driver_results_do_not_
     root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
     baseline: Row = json.loads(Path("coverage/translation/results-baseline.json").read_text())
     items: dict[str, Row] = standalone_refusals(snapshot=root, forms=baseline["forms"])
-    assert len(items) == 43
-    assert sum("case_id" in item for item in items.values()) == 14
+    assert len(items) == 62
+    assert sum("case_id" in item for item in items.values()) == 21
+    assert items["sf.dml.copy-files.from-select-from"]["steps"] == [13, 14]
+    assert items["sf.ddl.alter-stage.refresh"]["steps"] == [10, 11]
     assert (
         sum(item["outcome"] != "refused" for item in items.values()) == test_case.expected_partial
     )

@@ -6,12 +6,16 @@ from pathlib import Path
 
 from scripts.compatibility.constants import (
     BOUNDED,
+    CASE_REFUSALS,
     EFFECT,
     MATCH,
     MET,
     MISSING,
+    REFUSED,
     ROWS,
+    SOURCE_ERROR,
     SOURCES,
+    UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
@@ -89,4 +93,36 @@ def witnesses(*, baseline: Row, obligations: list[Row], cases: dict[str, Row]) -
                     {"obligation": item["id"], "reference": ref, "state": baseline["forms"][form]},
                 )
                 break
+    return found
+
+
+def case_refusals(
+    *, baseline: Row, obligations: list[Row], cases: dict[str, Row]
+) -> dict[str, Row]:
+    """The required examples refuse, even where another construct blocked them first."""
+    found: dict[str, Row] = {}
+    for form, reason in CASE_REFUSALS.items():
+        refs: list[str] = sorted(
+            {
+                ref.removeprefix("cases/")
+                for item in obligations
+                if item["form"] == form and item["required"]
+                for ref in item["cases"]
+            }
+        )
+        if (
+            baseline["forms"].get(form) != UNMEASURED
+            or not refs
+            or any(
+                cases[ref]["outcome"] != REFUSED or cases[ref]["source"] not in (ROWS, SOURCE_ERROR)
+                for ref in refs
+            )
+        ):
+            raise InputMismatch(f"review the recorded refusals for {form}")
+        found[form] = {
+            "outcome": REFUSED,
+            "reason": reason,
+            "references": refs,
+            "sources": dict(Counter(cases[ref]["source"] for ref in refs)),
+        }
     return found
