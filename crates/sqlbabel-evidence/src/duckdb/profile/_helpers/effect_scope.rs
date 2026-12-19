@@ -192,6 +192,9 @@ fn statement_problem(tokens: &[Token]) -> Option<String> {
             return None;
         }
         ["USE", schema] => !schema.is_empty(),
+        ["USE", "MEMORY", "", schema] => {
+            tokens[2].kind == TokenKind::Char('.') && !schema.is_empty()
+        }
         ["ANALYZE" | "VACUUM"] | ["VACUUM", "ANALYZE" | "FULL", ..] => true,
         ["WITH", _, "AS", _, "DELETE" | "UPDATE" | "INSERT", ..] => {
             tokens[3].kind == TokenKind::Char('(') && returning_consumer(tokens, &words)

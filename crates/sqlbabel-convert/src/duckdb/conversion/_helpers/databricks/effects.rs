@@ -110,6 +110,24 @@ pub(super) fn value(
     Ok(sql)
 }
 
+pub(crate) fn seed_rows(
+    seed: &[Expression],
+    (table, input): (&str, &Input),
+    mut setup: Vec<String>,
+    log: &ProvenanceLog,
+) -> Result<Vec<String>, Refusal> {
+    for item in seed {
+        let node = tree(item)?;
+        let Some(seed_insert) = node.get("insert") else {
+            return Err(unsupported(
+                "after CREATE TABLE the setup can only insert rows into that table",
+            ));
+        };
+        setup.push(insert(seed_insert, table, input, log)?);
+    }
+    Ok(setup)
+}
+
 pub(crate) fn insert(
     node: &Value,
     table: &str,

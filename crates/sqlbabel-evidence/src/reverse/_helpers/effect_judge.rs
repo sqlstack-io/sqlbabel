@@ -184,7 +184,25 @@ pub(crate) fn reverse_effect_judge(
         Some((statement, file)) => (std::slice::from_ref(statement), Some(file)),
         None => (source, None),
     };
-    let replay = match replay_with_input((&case.setup, source, &probes), &settings, file) {
+    let absence;
+    let initial = if let [probe] = converted_probes.as_slice()
+        && probe.starts_with("BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables ")
+        && let Some([state]) = case.effect.as_ref().map(|effect| effect.state.as_slice())
+        && let Some(table) = &state.table
+        && table
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    {
+        absence = [format!(
+            "SELECT count(*) AS table_count FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = current_schema() AND lower(table_name) = '{}'",
+            table.to_ascii_lowercase()
+        )];
+        &absence[..]
+    } else {
+        &probes[..]
+    };
+    let replay = match replay_with_input((&case.setup, source), (initial, &probes), &settings, file)
+    {
         Ok(replay) => replay,
         Err(error) => return failed(format!("DuckDB failed: {error}")),
     };

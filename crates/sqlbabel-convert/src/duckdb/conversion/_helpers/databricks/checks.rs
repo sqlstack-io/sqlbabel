@@ -7,7 +7,7 @@ use sqlbabel_syntax::Expression;
 
 use crate::duckdb::conversion::_helpers::databricks::conflicts::conflict_insert;
 use crate::duckdb::conversion::_helpers::databricks::effects::{
-    checked, insert, table_definition, tree, unsupported,
+    checked, insert, setup_table, table_definition, tree, unsupported,
 };
 use crate::duckdb::conversion::_helpers::databricks::expressions::{column, name};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
@@ -65,6 +65,30 @@ pub(crate) fn constrained(
     statements: &[Expression],
     probes: &[String],
 ) -> Result<Option<ConvertedEffect>, Refusal> {
+    if let ([initial], [definition, write @ Expression::Insert(_)], [probe]) =
+        (seed, statements, probes)
+        && let Some(create) = tree(definition)?.get("create_table")
+        && create["constraints"][0].get("Check").is_some()
+    {
+        let (base, input, setup) = setup_table(first)?;
+        if base.eq_ignore_ascii_case(probe) {
+            return Err(unsupported("the constrained table must be new"));
+        }
+        let mut effect = checked_inserts(create.clone(), std::slice::from_ref(write), probe)?;
+        let log = ProvenanceLog::default();
+        let seed = insert(&tree(initial)?["insert"], &base, &input, &log)?;
+        let block = checked(format!("BEGIN {}; END", effect.setup.join("; ")))?;
+        effect.setup = vec![setup, seed];
+        effect.statements.insert(0, block);
+        let key = probe.to_ascii_lowercase();
+        let lookup = format!(
+            "FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = '{key}'"
+        );
+        effect.probes = vec![checked(format!(
+            "BEGIN IF EXISTS (SELECT 1 {lookup}) THEN SELECT * FROM `{key}`; ELSE SELECT count(*) AS table_count {lookup}; END IF; END"
+        ))?];
+        return Ok(Some(effect));
+    }
     if let ([initial], [write], [probe]) = (seed, statements, probes)
         && let Some(node) = tree(write)?.get("insert")
         && (!node["conflict_action"].is_null() || !node["on_conflict"].is_null())

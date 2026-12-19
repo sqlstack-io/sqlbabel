@@ -73,6 +73,20 @@ fn given_duckdb_metadata_reads_when_loading_then_only_local_commands_run_without
 fn given_a_duckdb_effect_case_when_loading_then_its_scope_is_checked_with_the_duckdb_scanner() {
     let test_cases = [
         DialectLoadTestCase {
+            description: "use a schema in the in-memory database",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"USE memory.archive\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        DialectLoadTestCase {
+            description: "use cannot name a different database",
+            dialect: "duckdb",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"USE external_db.archive\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is a USE statement, which an effect case may not run"),
+        },
+        DialectLoadTestCase {
             description: "attach a new in-memory catalog",
             dialect: "duckdb",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",

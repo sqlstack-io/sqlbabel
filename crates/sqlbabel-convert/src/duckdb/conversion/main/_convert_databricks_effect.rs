@@ -3,12 +3,13 @@
 use crate::duckdb::conversion::_helpers::databricks::alterations::{alter_columns, rename_source};
 use crate::duckdb::conversion::_helpers::databricks::checks::constrained;
 use crate::duckdb::conversion::_helpers::databricks::effects::{
-    checked, insert, mutations, setup_table, tree, unsupported,
+    checked, insert, mutations, seed_rows, setup_table, tree, unsupported,
 };
 use crate::duckdb::conversion::_helpers::databricks::enum_writes::enum_write;
 use crate::duckdb::conversion::_helpers::databricks::files::copy_csv;
 use crate::duckdb::conversion::_helpers::databricks::joined_mutations::joined_mutation;
 use crate::duckdb::conversion::_helpers::databricks::prepared::prepared_inserts;
+use crate::duckdb::conversion::_helpers::databricks::schemas::schema_writes;
 use crate::duckdb::conversion::_helpers::databricks::typed_updates::typed_update;
 use crate::duckdb::conversion::_helpers::databricks::variables::variable_insert;
 use crate::duckdb::conversion::_helpers::databricks::views::{table_as, view_mutations};
@@ -101,19 +102,11 @@ pub(in crate::duckdb) fn convert_databricks_effect(
 fn single_table(
     (seed, statements): (&[Expression], &[Expression]),
     (table, input): (String, DatabricksInput),
-    mut setup: Vec<String>,
+    setup: Vec<String>,
     log: ProvenanceLog,
 ) -> Result<ConvertedEffect, Refusal> {
     let (seed, prepared) = split_preparation(seed)?;
-    for item in seed {
-        let node = tree(item)?;
-        let Some(seed_insert) = node.get("insert") else {
-            return Err(unsupported(
-                "after CREATE TABLE the setup can only insert rows into that table",
-            ));
-        };
-        setup.push(insert(seed_insert, &table, &input, &log)?);
-    }
+    let mut setup = seed_rows(seed, (&table, &input), setup, &log)?;
     let first = tree(&statements[0])?;
     let statements = if let Some(template) = prepared {
         let (view, writes) = prepared_inserts(template, statements, (&table, &input), &log)?;
@@ -128,6 +121,8 @@ fn single_table(
         typed_update((seed, statements), (&table, &input), &log)?
     } else if first.get("create_view").is_some() {
         view_mutations(statements, &table, &input, &log)?
+    } else if let Some(schema) = first.get("create_schema") {
+        schema_writes(schema, &statements[1..], (&table, &input), &log)?
     } else if let Some(create) = first.get("create_table")
         && !create["as_select"].is_null()
         && matches!(

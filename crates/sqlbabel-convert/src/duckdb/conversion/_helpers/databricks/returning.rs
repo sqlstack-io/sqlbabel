@@ -95,7 +95,7 @@ fn inserted(
     ))
 }
 
-// DuckDB uses the source expression as the heading. The target's explicit cast changes it.
+/// DuckDB uses the source expression as the heading. The target's explicit cast changes it.
 fn projection(item: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
     let (sql, _) = expression(item, input, log)?;
     if item.get("column").is_some() {
@@ -103,11 +103,11 @@ fn projection(item: &Value, input: &Input, log: &ProvenanceLog) -> Result<String
     }
     let add = &item["add"];
     let label = name(&add["left"]["column"]["name"])?;
-    let Some(n) = add["right"]["literal"]["value"]
+    let n = add["right"]["literal"]["value"]
         .as_str()
-        .filter(|s| s.bytes().all(|b| b.is_ascii_digit()))
-    else {
+        .unwrap_or_default();
+    if n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) {
         return Err(unsupported("expected a column plus an integer literal"));
-    };
+    }
     Ok(format!("{sql} AS `({label} + {n})`"))
 }

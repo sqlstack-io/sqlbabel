@@ -110,6 +110,20 @@ pub trait ReverseTarget: EvidenceProfile {
         let converted = (setup.as_slice(), statements.as_slice(), probes.as_slice());
         let key = effect_key(self, &case.reference, converted);
         let parts = converted_parts(case, converted);
+        let statements = if statements
+            .first()
+            .is_some_and(|sql| sql.starts_with("CREATE SCHEMA "))
+        {
+            statements
+                .iter()
+                .map(|sql| match self.pending_statement(sql) {
+                    Ok(marked) if marked != *sql => Some(marked),
+                    _ => None,
+                })
+                .collect::<Option<Vec<_>>>()?
+        } else {
+            statements
+        };
         Some(PendingCase {
             format: EVIDENCE_FORMAT,
             case_hash: key,

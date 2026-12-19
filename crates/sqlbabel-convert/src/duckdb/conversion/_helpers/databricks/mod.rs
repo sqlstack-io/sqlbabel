@@ -33,6 +33,7 @@ pub(crate) mod query;
 pub(crate) mod records;
 pub(crate) mod reductions;
 pub(crate) mod returning;
+pub(crate) mod schemas;
 pub(crate) mod series;
 pub(crate) mod session;
 pub(crate) mod subqueries;

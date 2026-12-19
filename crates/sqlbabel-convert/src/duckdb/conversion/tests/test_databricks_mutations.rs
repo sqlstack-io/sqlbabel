@@ -129,6 +129,45 @@ fn given_named_checks_when_inserting_then_allow_unknown_only_for_nullable_inputs
 fn given_closed_scripts_when_observing_writes_then_bind_the_destination_and_domain() {
     let test_cases = [
         ObservedWriteTestCase {
+            description: "a new constraint is installed in the creation step",
+            setup: &[
+                "CREATE TABLE items (qty INT)",
+                "INSERT INTO items VALUES (2)",
+            ],
+            statements: &[
+                "CREATE TABLE fresh (qty INT, CONSTRAINT minimum CHECK (qty > 3))",
+                "INSERT INTO fresh VALUES (4)",
+            ],
+            probe: "fresh",
+            expected_sql: Some(
+                "BEGIN CREATE TABLE `fresh` (`qty` INT) USING DELTA; ALTER TABLE `fresh` ADD CONSTRAINT `minimum` CHECK (`qty` IS NULL OR `qty` > 3); END; INSERT INTO `fresh` (`qty`) VALUES (CAST('4' AS INT))",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "a schema can contain a table that shadows its source",
+            setup: &["CREATE TABLE items (qty INT)"],
+            statements: &[
+                "CREATE SCHEMA memory.archive",
+                "CREATE TABLE archive.items AS SELECT qty FROM items",
+                "INSERT INTO items SELECT qty FROM memory.archive.items",
+            ],
+            probe: "items",
+            expected_sql: Some(
+                "CREATE SCHEMA `s1`; CREATE TABLE `s1`.`items` USING DELTA AS SELECT `qty` AS `qty` FROM `items`; INSERT INTO `items` (`qty`) SELECT `qty` FROM `s1`.`items`",
+            ),
+        },
+        ObservedWriteTestCase {
+            description: "the copied table cannot be read from a different schema",
+            setup: &["CREATE TABLE items (qty INT)"],
+            statements: &[
+                "CREATE SCHEMA archive",
+                "CREATE TABLE archive.items AS SELECT qty FROM items",
+                "INSERT INTO items SELECT qty FROM other.items",
+            ],
+            probe: "items",
+            expected_sql: None,
+        },
+        ObservedWriteTestCase {
             description: "the last sequence value exceeds the column range",
             setup: &[
                 "CREATE TABLE items (id INTEGER, label VARCHAR)",
