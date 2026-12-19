@@ -233,12 +233,12 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "zone_rules",
-        title: "CONVERT_TIMEZONE reads a region name by DuckDB's tz database release",
+        title: "CONVERT_TIMEZONE and TIMESTAMP_TZ_FROM_PARTS use DuckDB's time zone rules",
         differs: "Snowflake reads a region name such as Asia/Tokyo by the rules of its own tz \
                   database release, and DuckDB by the release its ICU carries. Releases change a \
                   region's rules when its government changes them.",
         details: Some(
-            "CONVERT_TIMEZONE of a region name is affected, given as text or per row. Refusing \
+            "Both functions use these rules for a region name given as text or per row. Refusing \
              this difference, or --strict, refuses it instead.",
         ),
         fine_when: "Every zone is UTC or another name always at offset zero, or the region's \

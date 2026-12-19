@@ -59,7 +59,7 @@ fn given_convert_timezone_of_a_region_name_when_converting_then_it_relies_on_zon
             description: "strict mode refuses CONVERT_TIMEZONE to a region name, whose rules DuckDB reads from its own tz release",
             sql: "SELECT CONVERT_TIMEZONE('UTC', 'Asia/Tokyo', '2024-07-01 12:00:00'::TIMESTAMP_NTZ) AS t",
             flags: &["--strict"],
-            mention: "error[SBL0008]: CONVERT_TIMEZONE reads a region name by DuckDB's tz database release",
+            mention: "error[SBL0008]: CONVERT_TIMEZONE and TIMESTAMP_TZ_FROM_PARTS use DuckDB's time zone rules",
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {

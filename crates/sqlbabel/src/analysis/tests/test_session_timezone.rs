@@ -231,6 +231,31 @@ fn given_timestamp_casts_when_converting_then_utc_text_and_naive_time_keep_their
             sql: "SELECT CAST('2024-06-01 12:00:00.5 +0530'::TIMESTAMP_LTZ AS VARCHAR) AS v",
             expected_outcome: Ok("2024-06-01 06:30:00.500 Z"),
         },
+        FirstValueTestCase {
+            description: "the first occurrence of a repeated hour keeps daylight time",
+            sql: "SELECT CONVERT_TIMEZONE('America/New_York', '2024-11-03 05:30:00 +0000'::TIMESTAMP_TZ)::VARCHAR AS v",
+            expected_outcome: Ok("2024-11-03 01:30:00.000 -0400"),
+        },
+        FirstValueTestCase {
+            description: "the second occurrence keeps standard time",
+            sql: "SELECT CONVERT_TIMEZONE('America/New_York', '2024-11-03 06:30:00 +0000'::TIMESTAMP_TZ)::VARCHAR AS v",
+            expected_outcome: Ok("2024-11-03 01:30:00.000 -0500"),
+        },
+        FirstValueTestCase {
+            description: "building a repeated local hour chooses the earlier instant",
+            sql: "SELECT TIMESTAMP_TZ_FROM_PARTS(2024,11,3,1,30,0,0,'America/New_York')::VARCHAR AS v",
+            expected_outcome: Ok("2024-11-03 01:30:00.000 -0400"),
+        },
+        FirstValueTestCase {
+            description: "an explicit mask keeps the half-hour offset",
+            sql: "SELECT TO_CHAR(TIMESTAMP_TZ_FROM_PARTS(2024,7,1,9,30,0,0,'Asia/Kolkata'), 'YYYY-MM-DD HH24:MI:SS TZH:TZM') AS v",
+            expected_outcome: Ok("2024-07-01 09:30:00 +05:30"),
+        },
+        FirstValueTestCase {
+            description: "unproven rounding below milliseconds still raises",
+            sql: "SELECT CONVERT_TIMEZONE('UTC', '2024-07-01 12:00:00.1239 +0000'::TIMESTAMP_TZ)::VARCHAR AS v",
+            expected_outcome: Err("whole milliseconds"),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

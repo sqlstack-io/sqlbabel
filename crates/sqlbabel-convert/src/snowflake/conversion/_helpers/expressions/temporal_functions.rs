@@ -1368,10 +1368,10 @@ fn formatted_date(
             ));
         }
     };
-    let Some(known) = DATE_FORMATS.iter().find(|known| match known.named_month {
-        true => known.snowflake == written,
-        false => known.snowflake.eq_ignore_ascii_case(&written),
-    }) else {
+    let Some(known) = DATE_FORMATS
+        .iter()
+        .find(|known| known.snowflake.eq_ignore_ascii_case(&written))
+    else {
         return Err(refuse(format!(
             "TO_DATE with format '{written}', which no recording shows"
         )));
@@ -1560,6 +1560,15 @@ pub(crate) fn temporal_text(
         SnowflakeType::Null => Some(NANOSECOND_DIGITS),
         SnowflakeType::Number { .. } | SnowflakeType::Float => {
             return super::numeric_functions::number_text(&operand, &written, construct, site);
+        }
+        SnowflakeType::TimestampTz { .. }
+            if written == "YYYY-MM-DD HH24:MI:SS TZH:TZM"
+                && let Some(zone) = &operand.zone =>
+        {
+            return Ok(Emitted::new(
+                super::casts::zoned_clock_text(&operand.sql, zone, true, site.context.log),
+                SnowflakeType::Varchar,
+            ));
         }
         zoned @ SnowflakeType::TimestampTz { .. } => {
             return Err(refuse(zoned_local(
@@ -1861,6 +1870,12 @@ pub(crate) fn timestamp_from_parts_call(
         _ => SnowflakeType::TimestampNtz { precision },
     };
     let zoned = !matches!(data_type, SnowflakeType::TimestampNtz { .. });
+    let (arguments, zone) = match arguments {
+        [parts @ .., zone] if name == "TIMESTAMP_TZ_FROM_PARTS" && parts.len() == 7 => {
+            (parts, Some(zone_operand(zone, construct, site)?))
+        }
+        _ => (arguments, None),
+    };
     if zoned && !matches!(arguments.len(), 6 | 7) {
         return Err(refuse(format!(
             "{name} requires six or seven numeric parts for UTC conversion"
@@ -1915,6 +1930,21 @@ pub(crate) fn timestamp_from_parts_call(
             return Err(refuse(format!("{name} with these arguments")));
         }
     };
+    if let Some(zone) = zone {
+        let utc = zone_to_zone(
+            &sql,
+            [&zone.sql, "'UTC'"],
+            SnowflakeType::TimestampNtz {
+                precision: MICROSECOND_DIGITS,
+            },
+            log,
+        );
+        return Ok(Emitted {
+            utc_offset: zone.literal.as_deref() == Some(UTC_ZONE),
+            zone: Some(zone.sql),
+            ..Emitted::new(utc_zoned(&utc, log), data_type)
+        });
+    }
     if zoned {
         diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
         return Ok(Emitted {

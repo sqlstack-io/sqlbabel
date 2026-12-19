@@ -653,6 +653,16 @@ fn cast_sql(
             SnowflakeType::Varchar,
             _,
         ) => timestamp_text(operand, target, (context, construct)),
+        (SnowflakeType::TimestampTz { precision: 9 }, SnowflakeType::Varchar, _)
+            if let Some(zone) = &operand.zone =>
+        {
+            let _rule = cast_rule(CAST_TO_TEXT, log);
+            Ok(bounded(
+                zoned_clock_text(&operand.sql, zone, false, log),
+                target,
+                log,
+            ))
+        }
         (
             SnowflakeType::TimestampLtz { precision },
             SnowflakeType::TimestampNtz { .. }
@@ -1452,6 +1462,40 @@ fn timestamp_text(
         ))
     }
 }
+/// Derive the offset from the instant, since a repeated local hour has two possible offsets.
+pub(super) fn zoned_clock_text(
+    sql: &str,
+    zone: &str,
+    formatted: bool,
+    log: &ProvenanceLog,
+) -> String {
+    let (pattern, separator) = if formatted {
+        ("%Y-%m-%d %H:%M:%S", ":")
+    } else {
+        (NTZ_OUTPUT_PATTERN, "")
+    };
+    let utc = utc_wall_time(sql, log);
+    let wall = utc_to_zone(
+        "z[1]",
+        "z[2]",
+        SnowflakeType::TimestampNtz {
+            precision: MICROSECOND_DIGITS,
+        },
+        log,
+    );
+    let unproven =
+        raised("Zoned timestamp text requires whole milliseconds and a whole-minute offset");
+    format!(
+        "list_transform([row({utc}, {zone})], lambda z: \
+         list_transform([{wall}], lambda wall_clock: \
+         list_transform([date_diff('second', z[1], wall_clock)], lambda delta: \
+         CASE WHEN epoch_us(wall_clock) % 1000 <> 0 OR delta % 60 <> 0 THEN CAST({unproven} AS VARCHAR) \
+         ELSE strftime(wall_clock, '{pattern}') || ' ' || CASE WHEN delta = 0 THEN 'Z' \
+         ELSE printf('%s%02d{separator}%02d', IF(delta < 0, '-', '+'), abs(delta) // 3600, abs(delta) // 60 % 60) \
+         END END)[1])[1])[1]"
+    )
+}
+
 /// Explicit TZH:TZM uses a colon; the default timestamp format uses compact offsets.
 pub(crate) fn written_clock(wall: &str, text: &str, formatted: bool) -> Emitted {
     let (fraction, offset) = match formatted {
