@@ -1,11 +1,37 @@
 //! Bind closed writes to their declared tables and key domains.
 
+use crate::duckdb::analysis::main::analyze_databricks_comments::analyze_databricks_comments;
 use crate::duckdb::analysis::main::analyze_databricks_copy_schema::analyze_databricks_copy_schema;
 use crate::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use crate::duckdb::analysis::main::analyze_databricks_returning::analyze_databricks_returning;
 use crate::duckdb::conversion::tests::test_types::{
-    JoinedMutationTestCase, ObservedWriteTestCase, ReturningTestCase,
+    JoinedMutationTestCase, ObservedWriteTestCase, RefuseTestCase, ReturningTestCase,
 };
+
+#[test]
+fn given_column_comments_when_observing_then_require_the_declared_column() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "same column on another table",
+            query: "COMMENT ON COLUMN other.label IS 'Blue'",
+            expected_reason: "local column",
+        },
+        RefuseTestCase {
+            description: "a comment cannot introduce string substitution",
+            query: "COMMENT ON COLUMN items.label IS '$name'",
+            expected_reason: "literal comment",
+        },
+    ];
+    for test_case in test_cases {
+        let setup = ["CREATE TABLE items (label VARCHAR)".to_owned()];
+        let result = analyze_databricks_comments((&setup, &[test_case.query.to_owned()]), "items");
+        assert!(
+            matches!(result, Err(error) if error.reason.contains(test_case.expected_reason)),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_optimizer_commands_when_converting_then_preserve_scope_with_a_notice() {
